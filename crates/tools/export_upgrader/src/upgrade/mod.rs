@@ -76,9 +76,9 @@ pub(crate) fn resolve_input(path: &Path) -> Result<PathBuf, CliError> {
 }
 
 /// The run's verdict: `migration_clean` and
-/// exit 0 when no finding is an Error or Fatal and no finding drops anything
-/// but a leftover; `migration_not_clean` and exit 1 otherwise, a Warning that
-/// drops a folder included, since the compile would lose it.
+/// exit 0 when no finding is an Error or Fatal and none dropped what a clean
+/// upgrade keeps ([`drops_content`]); `migration_not_clean` and exit 1 otherwise,
+/// a Warning that drops a folder included, since the compile would lose it.
 pub(crate) fn verdict(worst: Option<Severity>, dropped: bool) -> (Code, u8) {
     if worst.is_none_or(|worst| worst < Severity::Error) && !dropped {
         (Code::MigrationClean, CLEAN)

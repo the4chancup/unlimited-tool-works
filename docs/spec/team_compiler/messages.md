@@ -40,6 +40,7 @@ pub enum Severity {
 
 pub enum Disposition {
     Keep,
+    PassedThrough,                        // kept by `pass_through`, where the finding would have dropped it
     DropFile,
     DropSlot,                             // discard one normalized players.txt assignment
     DropPart,
@@ -88,8 +89,9 @@ Principles:
 
   One character in three may differ, counted on the longer name; past that there is no field. The
   finding and its drop stay: a wrong guess compiled silently would be worse than the miss.
-- **Consequences are explicit**: `Disposition` records whether the finding keeps content, drops a
-  file, normalized roster slot, folder, or export, or aborts the run. Severity remains a
+- **Consequences are explicit**: `Disposition` records whether the finding keeps content (of itself, or
+  because `pass_through` is on), drops a file, a part of a player's models, a normalized roster slot, a
+  folder or an export, or aborts the run. Severity remains a
   presentation/filtering concern. File-scoped consequences still roll up according to Red's rules
   (model-file failures drop the folder; standalone texture/portrait failures may drop only the
   file). A line-local `RosterEntry` finding with `DropSlot` removes only that normalized
@@ -110,7 +112,7 @@ Principles:
   Error that a census shows on models the game renders fine is a wrong severity in the format
   crate, fixed there, not an exception here.
 - **`pass_through`** overrides only eligible content-level `DropFile`/`DropFolder` dispositions to
-  keep-with-flag, as in Red, while retaining the original severity. Not eligible:
+  `PassedThrough`, as in Red, while retaining the original severity. Not eligible:
   - findings whose content cannot exist (failed conversion/packing, unproducible logos);
   - unused content (`shared_folder_orphaned`);
   - contradictory directives that leave no value to keep (`fpc_conflict`,
@@ -238,7 +240,7 @@ savefile messages are new.
 | `model_merged` | I | pre-Fox: several boots models merged into one `boots.model` and its `.mtl` (a shared boots folder holding several, or an `ingame_face.toml` player's boots parts, a combined boots link's model included), in the order `fmdl_merged`'s merge takes; the pre-Fox twin of `fmdl_merged` | none |
 | `model_merge_flags_conflict` | E | pre-Fox: merged parts' `.model` headers carry different `flags`, a field of unknown meaning (0 in every file but two Konami face-montage models), so the merge has no rule to combine them (context: `parts`, the two models) | that package left out (`DropPart`), as for `merge_material_conflict` |
 | `model_hand_split` | I | a face model's vertices carry hand-skeleton (`skh_`) weights, so its hands were cut off at the wrist: on Fox into the player's gloves, on pre-Fox into two more `face.xml` entries, `<stem>_glove_l` and `<stem>_glove_r` (`pipeline.md` step 6 of "Per-export serial steps", `spec/model_conversion/hand_split.md` "Pipeline integration"; context: `model`, the model file, and `gloves`, the parts made: `glove_l`, `glove_r` or both). Reported by `compile`, where the model is compiled | none |
-| `merge_material_conflict` | E | merged parts define the same material name differently (the merges `fmdl_merged` and `model_merged` report; context: `material`; `parts`, the two models) | that package (face, boots or gloves) left out (`DropPart`); the folder's other packages and its textures are still packed, so the player is built incomplete (beside a blank face, no head over the stock body): the Error on the player's folder is what tells the member the folder is not usable until the conflict is fixed, and the help says so |
+| `merge_material_conflict` | E | merged parts define the same material name differently (the merges `fmdl_merged` and `model_merged` report; context: `material`; `parts`, the two models) | that package (face, boots or gloves) left out (`DropPart`); a shared folder's models are one task with its textures, so the folder is left out (`DropFolder`); a player folder's other packages and its textures are still packed, so the player is built incomplete (beside a blank face, no head over the stock body): the Error on the player's folder is what tells the member the folder is not usable until the conflict is fixed, and the help says so |
 | `skl_merge_conflict` | E | merged parts have incompatible skeletons: a bone two of them share is not the same in both. In a Fox FMDL the bone's `world_position` differs by `3e-3` or more on a component, its parents have different names (a root beside a parent is no conflict), or, under one parent, its `local_position` differs by as much. In the parts' `.skl` files a translation or rotation component differs by as much, or the parents do in the same way; a part with no `.skl` counts as bringing the target version's body skeleton. The pre-Fox merge compares `.model` bone matrices within `1e-4` per component ("`pes_model::ops::merge`" in the Library crates spec). Also raised for a single part: a `.model` converted for PES 18-21 whose member `.skl` of the same stem is not, byte for byte, the skeleton the conversion writes for it (TC-MOD-89). Context: `bone`, or `skeleton` when the skeleton files differ; `parts`, the two models that disagree, or the one that repeats a bone's name or whose own `.skl` differs from the skeleton its conversion wrote | that package left out (`DropPart`), as for `merge_material_conflict` |
 | `skl_no_slot` | W | Fox: a member's `.skl` paired with a model resolving to `face_high`/`hair_high`/`oral` (no skeleton slot exists for those; context: `file`, the `.skl`, or the `.common` link whose Common model it pairs with). The skeleton a conversion generates for a model of those roles or for a glove part is dropped with no finding (`pipeline.md` step 3 "Format conversion"): the member authored no file, and every converted face gets one | SKL ignored (no-op file) |
 | `face_file_not_used` | I | a face file (`face_diff.bin`, `face_diff.xml`, and on PES 18-21 `fcl_hair_sim.fclo`, which on PES 15-17 is the other engine's companion and reported by nothing; on PES 15-17 also a member's `face.xml` under `ingame_face.toml`) in a player folder with no face model (a link to a `Faces/` folder holding none gives none; on PES 15-17 a `face.xml` of its own gives it one), under `ingame_face.toml` or not, in a shared `Faces/` folder in the same case, or in a shared `Boots/` or `Gloves/` folder, which gives no face; a blank face folder always takes the bundled face diff (context: the file) | file not read |

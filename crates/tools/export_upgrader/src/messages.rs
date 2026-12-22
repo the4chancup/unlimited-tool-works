@@ -45,7 +45,7 @@ pub(crate) enum Code {
     /// from `UnmigratedReason`'s closed set, then `other`, the other
     /// candidate's input path, where two candidates claim one place.
     UnmigratedContent,
-    /// The last line: no Error finding, nothing dropped but a leftover.
+    /// The last line: no Error finding, and nothing dropped that a clean upgrade keeps.
     MigrationClean,
     /// The last line otherwise; nothing is written ("Verification").
     MigrationNotClean,
@@ -459,7 +459,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "migration_clean",
         Severity::Info,
-        r#"The report's last line, when there was no Error finding and no finding dropped anything but a leftover."#,
+        r#"The report's last line, when there was no Error finding and nothing was left out that shows in game. A leftover, a `.ftex` whose `.dds` is kept and a model hidden far away do not count."#,
         r#"The upgraded export is written."#,
     ),
     (

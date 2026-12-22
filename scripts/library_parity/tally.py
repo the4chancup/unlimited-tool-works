@@ -39,7 +39,7 @@ def main():
         outcome = "-"
         if os.path.isfile(log):
             lines = open(log, encoding="utf-8").read().splitlines()
-            errors = sorted({line.split(" Error ")[1].split()[0] for line in lines[3:] if " Error " in line})
+            errors = sorted({line.split(" Error ")[1].split()[0].rstrip(":") for line in lines[3:] if " Error " in line})
             outcome = f"exit {lines[1].split()[1]}: " + (",".join(errors) or "-")
         print(f"  {index:4} PES {version} red exit {red_code} {red_seconds}s | ours {outcome[:90]} | {summary}")
         report = os.path.join(HERE, JOBS, str(index), "parity.tsv")

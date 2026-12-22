@@ -48,7 +48,7 @@ RED_COMMIT = config.RED_COMMIT
 PREFOX_VERSION = config.PREFOX_VERSION
 FOX_VERSION = config.FOX_VERSION
 FLOOR_BYTES = 10 * 10**9
-LINE = re.compile(r"^- (?:(.*?): )?(Error|Warning|Info) (\S+)")
+LINE = re.compile(r"^- (?:(.*?): )?(Error|Warning|Info) ([^\s:]+)")
 WEARER = re.compile(r"wearer_assumed at (Boots|Gloves)/([kg]\d+)[^(]*\(id=(\d+), slot=(\d+)\)")
 TEAM = re.compile(r"export_identified \(team=[^,]*, id=(\d+)\)")
 

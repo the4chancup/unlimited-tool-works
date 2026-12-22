@@ -323,6 +323,9 @@ pub struct StateWords {
     pub done_with_errors: &'static str,
     /// The `Blocked` state's word.
     pub blocked: &'static str,
+    /// What a blocked cell's window says before the codes that skip the export; `None` where
+    /// the tool gives the cell a note of its own on it.
+    pub blocked_by: Option<&'static str>,
     /// The word of every cell of a row that is off ([`crate::Row::off`]), whatever its state.
     pub off: &'static str,
 }
@@ -340,6 +343,7 @@ impl StateWords {
         done_with_warnings: "Done with warnings",
         done_with_errors: "Done with errors",
         blocked: "Blocked",
+        blocked_by: Some("Blocked: this export is skipped"),
         off: "Off: not compiled",
     };
 }

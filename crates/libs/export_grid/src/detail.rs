@@ -780,15 +780,15 @@ fn body(
         state_name(shown.state, shown.outline, words)
     };
     ui.label(RichText::new(state).color(visuals.weak_text_color()));
-    if shown.state == CellState::Blocked && !row.off {
+    if shown.state == CellState::Blocked
+        && !row.off
+        && let Some(blocked_by) = words.blocked_by
+    {
         let causes = drop_export_codes(row);
         if !causes.is_empty() {
             ui.label(
-                RichText::new(format!(
-                    "Blocked: this export is skipped ({})",
-                    causes.join(", ")
-                ))
-                .color(visuals.weak_text_color()),
+                RichText::new(format!("{blocked_by} ({})", causes.join(", ")))
+                    .color(visuals.weak_text_color()),
             );
         }
     }
@@ -875,7 +875,7 @@ fn body(
 
 /// The codes of `row`'s findings that drop the whole export: the label's and every
 /// cell's, each once, in the order `cell_places` walks them. They are what a blocked
-/// cell's window names, since the dropping finding sits on the label alone.
+/// cell's window names, since the dropping finding sits on another cell.
 fn drop_export_codes(row: &Row) -> Vec<String> {
     let mut codes: Vec<String> = Vec::new();
     for (_, cell) in cell_places(row) {

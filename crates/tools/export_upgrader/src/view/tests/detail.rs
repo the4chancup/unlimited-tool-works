@@ -18,7 +18,7 @@ use super::{
 };
 
 /// The note every cell but the label carries while the export holds an Error.
-const UNWRITTEN: &str = "An export with an Error is not written: fix the red cell first";
+pub(super) const UNWRITTEN: &str = "An export with an Error is not written: fix the red cell first";
 
 /// How many widgets read `text`: a `ui.label` also leaves a TextRun node, so
 /// only Labels count.

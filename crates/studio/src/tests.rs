@@ -137,6 +137,7 @@ fn installing_the_logger_sets_the_verbosity_level() {
 #[test]
 fn every_catalog_row_is_written_for_a_member() {
     const WORDS: &[&str] = &[
+        "PassedThrough",
         "DropFile",
         "DropPart",
         "DropSlot",

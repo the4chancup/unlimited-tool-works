@@ -1030,7 +1030,7 @@ fn severity(code: &str, disposition: Disposition, raised: bool) -> Severity {
         CatalogSeverity::Error => Severity::Error,
         CatalogSeverity::Fatal => Severity::Fatal,
         // Keyed by the setting, not the disposition: `pass_through` keeps a disallowed file
-        // (`Keep`) but its finding stays an Error.
+        // (`PassedThrough`) but its finding stays an Error.
         CatalogSeverity::ErrorOrInfo if raised => Severity::Error,
         CatalogSeverity::ErrorOrInfo => Severity::Info,
         CatalogSeverity::ErrorOrWarning if raised => Severity::Error,
@@ -1281,8 +1281,11 @@ mod tests {
                 severity(code, Disposition::DropFolder, true),
                 Severity::Error
             );
-            // pass_through's Keep does not lower it.
-            assert_eq!(severity(code, Disposition::Keep, true), Severity::Error);
+            // Kept by `pass_through`, it stays one.
+            assert_eq!(
+                severity(code, Disposition::PassedThrough, true),
+                Severity::Error
+            );
             assert_eq!(severity(code, Disposition::Keep, false), Severity::Info);
         }
     }
@@ -1291,7 +1294,9 @@ mod tests {
     fn a_failed_pack_is_fatal_only_when_it_aborts_the_run() {
         for disposition in [
             Disposition::Keep,
+            Disposition::PassedThrough,
             Disposition::DropFile,
+            Disposition::DropPart,
             Disposition::DropSlot,
             Disposition::DropFolder,
             Disposition::DropExport,

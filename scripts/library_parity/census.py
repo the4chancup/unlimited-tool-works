@@ -34,7 +34,7 @@ import variants
 
 HERE = config.CENSUS_DIR
 OUT = os.path.join(HERE, "out")
-LINE = re.compile(r"^- (?:(.*?): )?(Error|Warning|Info) (\S+)")
+LINE = re.compile(r"^- (?:(.*?): )?(Error|Warning|Info) ([^\s:]+)")
 
 
 def inputs():

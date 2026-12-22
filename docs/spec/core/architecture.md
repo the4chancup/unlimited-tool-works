@@ -602,7 +602,7 @@ pub enum FolderStatus {
     Processing,      // being processed by the pipeline
     Done,            // processed successfully
     DoneWithWarning, // processed with warnings
-    DoneWithErrors,  // written despite Error-level findings (pass_through, or DropFile where remaining content was processed)
+    DoneWithErrors,  // written despite Error-level findings (pass_through, or DropFile/DropPart where remaining content was processed)
 }
 ```
 
@@ -620,8 +620,8 @@ need a header to be read:
 The source name comes from the export's `ExportStarted` or `ExportNamed` event. The scope is
 the folder or file path, `<file> line <n>` for a roster entry, and nothing for the export itself
 or a run-wide finding. The context fields, when the finding has any, follow in parentheses, in
-template order. A finding that dropped its file, part, roster line, folder or export, or whose content
-`pass_through` kept, ends with a phrase saying so, since a Warning can drop a whole folder. Other events print nothing,
+template order. A finding that dropped its file, part, roster line, folder or export, that stopped the
+run, or whose content `pass_through` kept, ends with a phrase saying so, since a Warning can drop a whole folder. Other events print nothing,
 `Output` aside; an export a run of several exports refused or aborted prints as `error: <reason>`
 (`ExportRefused`).
 

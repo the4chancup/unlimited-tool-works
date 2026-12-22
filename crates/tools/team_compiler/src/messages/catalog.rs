@@ -290,7 +290,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "model_merge_flags_conflict",
         CatalogSeverity::Error,
         r#"In PES 2015 to 2017, `.model` files being merged carry different header `flags`, whose meaning is unknown, so there is no rule to combine them."#,
-        r#"That part of the folder (face, boots or gloves) is left out, as for `merge_material_conflict`. Drop all but one of the files being merged."#,
+        r#"That part of a player's folder, or the whole shared folder, is left out, as for `merge_material_conflict`. Drop all but one of the files being merged."#,
     ),
     (
         "model_hand_split",
@@ -302,13 +302,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "merge_material_conflict",
         CatalogSeverity::Error,
         r#"Models merged into one define a material of the same name differently."#,
-        r#"That part of the folder (face, boots or gloves) is left out, but the rest still builds, so the player is built incomplete. Treat the folder as broken until the materials agree."#,
+        r#"In a player's folder, that part (face, boots or gloves) is left out, but the rest still builds, so the player is built incomplete. A shared folder is left out whole. Treat the folder as broken until the materials agree."#,
     ),
     (
         "skl_merge_conflict",
         CatalogSeverity::Error,
         r#"Models merged into one disagree on their skeleton (a bone differs, or their `.skl` files do). Also a `.model` compiled for PES 2018 to 2021 whose `.skl` is not the one the compiler makes from the model's own bones."#,
-        r#"That part of the folder (face, boots or gloves) is left out, as for `merge_material_conflict`. If the cause is the `.skl` of such a `.model`, remove it, and the compiler uses its own."#,
+        r#"That part of a player's folder, or the whole shared folder, is left out, as for `merge_material_conflict`. If the cause is the `.skl` of such a `.model`, remove it, and the compiler uses its own."#,
     ),
     (
         "skl_no_slot",
@@ -680,13 +680,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "model_conversion_failed",
         CatalogSeverity::Error,
         r#"A model the compiler must convert cannot be converted or written, or its converted form triggers an Error in its format's checks."#,
-        r#"That part (face, boots or gloves) is left out, even with `pass_through` on, but the folder's other parts and textures still build. A collar file is left out alone, so the kits wear the game's own collar."#,
+        r#"In a player's folder, that part (face, boots or gloves) is left out, but the other parts and the textures still build. A shared folder is left out whole. Both happen even with `pass_through` on. A collar file is left out alone, so the kits wear the game's own collar."#,
     ),
     (
         "vertex_too_far_from_origin",
         CatalogSeverity::Error,
         r#"A model has a vertex more than 5000 units from the origin, which lags the game for the whole matchday (an export's file is checked as it is, a converted one in its target form)."#,
-        r#"If the export's own file has it, the folder is left out (a `Common/` file is left out alone). If a converted model has it, that part (face, boots or gloves) is left out, or the collar file alone. Either happens even with `pass_through` on."#,
+        r#"If the export's own file has it, the folder is left out (a `Common/` file is left out alone). If a converted model has it, that part of a player's folder (face, boots or gloves) is left out, or the whole shared folder, or the collar file alone. All of this happens even with `pass_through` on."#,
     ),
     (
         "model_broken",
