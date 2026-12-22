@@ -10585,7 +10585,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the merges of `fmdl` and `pes_model`)
     - [/] **N1fvariants** (Tier 2, briefed in the same worktree, `.tmp/n1fvariants.md`; it starts after `N1euview`) a texture
       set with no file for one of the kits (`kit_variants.rs` and its callers)
-    - [/] **N1fcheck** (Tier 2, briefed 2026-12-22 as the four after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`,
+    - [/] **N1fcheck** (Tier 2, briefed 2026-12-22 as the three after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`,
       each file named after its round; they run one at a time in this order) the Compiler's check: collars across exports, the installed kits, a kit's missing
       colours, an enlarged logo, shared folders that conflict (`deep/`, `validation.rs`, `check.rs`, `check/live/`)
     - [/] **N1fexports** (Tier 2) `aesthetics_export`'s findings: the nearest name, and what is needed to fix each
