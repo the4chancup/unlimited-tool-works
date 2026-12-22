@@ -445,6 +445,20 @@ fn a_compile_gives_each_picture_the_size_of_the_texture_it_made() {
         (1_398_128, 0),
         "the unchanged one keeps its size, read again with its export"
     );
+
+    let exports = temp.path().join("exports");
+    let renamed = exports.join("co Midcup Renamed");
+    fs::rename(exports.join("co Midcup Sizes"), &renamed).unwrap();
+    let players = renamed.join("Players");
+    fs::rename(players.join("07 - B"), players.join("07 - C")).unwrap();
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(row(tool.rows(), "/co/").key, "co Midcup Renamed", "premise");
+    assert_eq!(
+        in_vram(&mut tool, |row| player(row, 7)),
+        (1_398_128, 0),
+        "a picture under another path keeps its size"
+    );
 }
 
 // The kit is drawn for the other engine and its number atlas is a column, so the compile

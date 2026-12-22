@@ -514,8 +514,8 @@ function addSizes(rows) {
 // deep check at once, as a folder does (DECISIONS 2026-11-23).
 const shallow = r => r.archive && /\.7z$/i.test(r.display);
 // What a cell measures in the chosen unit: null while it is not measured (not
-// read yet, or VRAM inside a .7z before a compile). VRAM is exact after a
-// compile, and before one counts every picture with alpha (a PNG, a WebP) as DXT5.
+// read yet, or VRAM inside a .7z before a compile). VRAM counts a picture with
+// alpha (a PNG, a WebP) as DXT5 until a compile converts it.
 function sizeOf(r, cell, measure = S.measure) {
   if (cell === r.label) {
     if (ROOT_ONLY[r.key]) return measure === "disk" ? ROOT_ONLY[r.key] : null;
@@ -850,7 +850,7 @@ function legend() {
     h("span", { class: "tc-unit" + (sizes ? "" : " off"), title: sizes ? null : "The unit of the Sizes colouring" },
       selectable("Disk", S.measure === "disk", () => { S.measure = "disk"; }, "The files' size on disk"),
       selectable("VRAM", S.measure === "vram", () => { S.measure = "vram"; },
-        "The textures' and models' size in the game's video memory: exact after a compile; before one, a PNG or other picture with alpha counts as DXT5")),
+        "The textures' and models' size in the game's video memory. A PNG or other picture with alpha counts as DXT5 until a compile converts it.")),
     h("span", { class: "sep-v" }), h("span", {}, "Sort"),
     combo(SORT_NAMES, S.sort, v => { S.sort = v; }, { title: "The order of the rows" }));
   const bar = (...kids) => h("div", { class: "tc-legend-bar top weak", "data-panel": "legend" }, ...kids, modes);
