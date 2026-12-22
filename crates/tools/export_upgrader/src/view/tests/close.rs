@@ -49,6 +49,10 @@ fn close_requests(requests: &Receiver<ShellRequest>) -> usize {
 fn a_run_holds_the_close_with_its_prompt() {
     let mut w = open("close_hold", PesVersion::Pes21);
     assert!(
+        !StudioTool::holds_close(&w.tool),
+        "no run in flight would hold nothing"
+    );
+    assert!(
         !StudioTool::hold_close(&mut w.tool),
         "no run in flight holds nothing"
     );
@@ -56,6 +60,11 @@ fn a_run_holds_the_close_with_its_prompt() {
     assert_eq!(prompt_titles(&nodes), 0, "no prompt with no run in flight");
 
     let release = released_run(&mut w);
+    assert!(
+        StudioTool::holds_close(&w.tool),
+        "a run in flight would hold a close"
+    );
+    assert!(!w.tool.close_prompt, "asking that opens no prompt");
     assert!(
         StudioTool::hold_close(&mut w.tool),
         "premise: a run in flight holds the close"

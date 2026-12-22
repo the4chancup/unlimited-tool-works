@@ -15,6 +15,11 @@ fn a_window_close_prompts_and_each_answer_does_what_it_says() {
     // Cancel keeps everything: the session as it was, no close asked.
     let mut tool = dirty_tool(&path);
     assert!(
+        StudioTool::holds_close(&tool),
+        "a dirty session would hold a close"
+    );
+    assert!(tool.view.prompt.is_none(), "asking that opens no prompt");
+    assert!(
         StudioTool::hold_close(&mut tool),
         "a dirty session holds the close"
     );
@@ -40,6 +45,7 @@ fn a_window_close_prompts_and_each_answer_does_what_it_says() {
         requests.try_recv().expect("the close request"),
         ShellRequest::Close
     );
+    assert!(!StudioTool::holds_close(&tool), "nothing left to hold");
     assert!(
         !StudioTool::hold_close(&mut tool),
         "the re-asked close is not held"

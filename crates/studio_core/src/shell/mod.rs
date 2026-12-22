@@ -22,6 +22,7 @@ mod title;
 mod update_dialog;
 mod window_size;
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::{Arc, Mutex};
@@ -31,6 +32,7 @@ use std::time::Instant;
 use crossbeam_channel::Receiver;
 #[cfg(not(target_arch = "wasm32"))]
 use crossbeam_channel::TryRecvError;
+use elevation::ElevationError;
 use log::debug;
 #[cfg(not(target_arch = "wasm32"))]
 use log::warn;
@@ -42,7 +44,7 @@ use crate::settings::{Theme, WindowPlace};
 use crate::status::ActionEffect;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::status::{Notice, NoticeAction, NoticeKind, ShellCondition};
-use crate::tool::{PlannedTool, ShellRequest, StudioTool, ToolContext};
+use crate::tool::{PlannedTool, RestartRefusal, ShellRequest, StudioTool, ToolContext};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::updater;
 
@@ -158,6 +160,18 @@ fn updated_notice(last_run: Option<&str>, own: &str) -> Option<Notice> {
 #[cfg(not(target_arch = "wasm32"))]
 type SessionStart = Box<dyn FnOnce(&std::path::Path) -> String>;
 
+/// Starts the program as administrator with the arguments it is given, and returns once it is
+/// launched.
+type StartElevated = Box<dyn FnMut(&[OsString]) -> Result<(), ElevationError>>;
+
+/// The window's `StartElevated`: this same executable, with its folder as the working folder.
+fn start_elevated(args: &[OsString]) -> Result<(), ElevationError> {
+    let exe = std::env::current_exe().map_err(|error| {
+        ElevationError::Failed(format!("cannot locate the executable: {error}"))
+    })?;
+    elevation::relaunch_elevated(&exe, args, exe.parent())
+}
+
 /// The window: the registered tools in sidebar order, the platform handle they share, the
 /// receiving end of their shell requests, and which tool's view is on screen.
 pub struct StudioApp {
@@ -193,12 +207,15 @@ pub struct StudioApp {
     /// first frame checks it against the monitors), `None` once sent.
     window_start: Option<window_size::Opening>,
     /// The last normal place a frame reported (not maximized or fullscreen, its rects known
-    /// and in the pass's own points), written to `window_main` at exit.
+    /// and in the pass's own points), which `save_window_place` writes.
     window_place: Option<WindowPlace>,
     /// Whether the window was maximized on its last frame that was not minimized (a window
     /// minimized from maximized and closed from the taskbar closed maximized), written with
-    /// `window_place` at exit: the window reopens maximized, restoring to that place.
+    /// `window_place`: the window reopens maximized, restoring to that place.
     window_maximized: bool,
+    /// What starts the program for a tool's restart as administrator: `start_elevated` in the
+    /// window, a fake in the tests, since the real one opens Windows' permission prompt.
+    start_elevated: StartElevated,
     /// Reads the screen's monitors from the frame's window (`window_size::monitors`); a
     /// test replaces it with a fixed list, since a test's frame has no window.
     #[cfg(not(target_arch = "wasm32"))]
@@ -332,6 +349,7 @@ impl StudioApp {
             window_start: Some(window_size::Opening::Fit),
             window_place: None,
             window_maximized: false,
+            start_elevated: Box::new(start_elevated),
             #[cfg(not(target_arch = "wasm32"))]
             monitors: window_size::monitors,
             #[cfg(not(target_arch = "wasm32"))]
@@ -491,7 +509,65 @@ impl StudioApp {
                 // A log line's message-code link: the same `open_help` the sidebar's
                 // `?` uses, modal close included.
                 ShellRequest::OpenHelp(target) => self.open_help(&target),
+                ShellRequest::RestartElevated { tool, args } => {
+                    self.restart_elevated(egui_ctx, tool, args);
+                }
             }
+        }
+    }
+
+    /// The first tool, in sidebar order, that `holds` says would hold the window's close. A
+    /// CLI-only tool is never asked: it can never become the active view, so it could never
+    /// show its prompt.
+    fn first_holding(&mut self, holds: impl Fn(&mut dyn StudioTool) -> bool) -> Option<usize> {
+        let cli_only = self.cli_only;
+        self.tools
+            .iter_mut()
+            .position(|tool| !cli_only.contains(&tool.id()) && holds(tool.as_mut()))
+    }
+
+    /// Starts the program again as administrator on `--gui <asker> <args>` and asks for this
+    /// window's close, or tells the asker why nothing started. The permission prompt comes
+    /// before the close, because a No must leave the window as it was.
+    fn restart_elevated(
+        &mut self,
+        egui_ctx: &egui::Context,
+        asker: &'static str,
+        args: Vec<OsString>,
+    ) {
+        let refusal = if let Some(index) = self.first_holding(|tool| tool.holds_close()) {
+            RestartRefusal::Held(self.tools[index].label())
+        } else {
+            // Before the start: the new window reads its place from the settings file while
+            // this one is still open.
+            self.save_window_place();
+            let mut command = vec![OsString::from("--gui"), OsString::from(asker)];
+            command.extend(args);
+            match (self.start_elevated)(&command) {
+                Ok(()) => {
+                    egui_ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    return;
+                }
+                Err(ElevationError::Declined) => RestartRefusal::Declined,
+                Err(error @ (ElevationError::Unsupported | ElevationError::Failed(_))) => {
+                    RestartRefusal::Failed(error.to_string())
+                }
+            }
+        };
+        if let Some(tool) = self.tools.iter_mut().find(|tool| tool.id() == asker) {
+            tool.restart_refused(refusal, &self.ctx);
+        }
+    }
+
+    /// Writes the window's last normal place, and whether it was maximized, to `window_main`
+    /// in the settings file. A window that never reported a place writes nothing.
+    fn save_window_place(&mut self) {
+        if let Some(place) = self.window_place {
+            self.ctx.settings().lock().unwrap().common.window_main = Some(WindowPlace {
+                maximized: self.window_maximized,
+                ..place
+            });
+            self.save_settings();
         }
     }
 
@@ -829,7 +905,7 @@ impl eframe::App for StudioApp {
             }
             None => {}
         }
-        // The window's last normal place is kept for `on_exit` to write.
+        // The window's last normal place is kept for `save_window_place` to write.
         if let Some(place) = window_size::place_of(&viewport, screen_rect, zoom) {
             self.window_place = Some(place);
         }
@@ -899,21 +975,15 @@ impl eframe::App for StudioApp {
         // cancels the close and becomes the active view, its prompt answering through
         // `ToolContext::request_close`. A close the shell initiated itself takes the same
         // path, `ShellRequest::Close` coming back as a close request, so no second path
-        // exists. A CLI-only tool is never asked:
-        // it can never become the active view, so it could never show its prompt.
+        // exists.
         // A close no tool holds goes through after this frame, and asks the window to hide
         // first (Wayland cannot hide one):
         // eframe applies the frame's commands, then drops the drawing surface before the
         // window, and in between Windows shows what lies under it, never painted and white
         // on either theme.
-        let cli_only = self.cli_only;
         let closing = egui_ctx.input(|input| input.viewport().close_requested());
         let holder = closing
-            .then(|| {
-                self.tools
-                    .iter_mut()
-                    .position(|tool| !cli_only.contains(&tool.id()) && tool.hold_close())
-            })
+            .then(|| self.first_holding(|tool| tool.hold_close()))
             .flatten();
         if closing && holder.is_none() {
             egui_ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
@@ -1058,20 +1128,13 @@ impl eframe::App for StudioApp {
         }
     }
 
-    /// The window's last normal place, and whether it was maximized, go into `window_main` as
-    /// the window closes. eframe calls this once, on every exit path. A running update
-    /// install is cancelled first and waited for, so its swap is never cut midway. It
-    /// starts no program: after Restart now, `run_gui` hands the new one back.
+    /// Saves the window's place as the window closes. eframe calls this once, on every exit
+    /// path. A running update install is cancelled first and waited for, so its swap is never
+    /// cut midway. It starts no program: after Restart now, `run_gui` hands the new one back.
     fn on_exit(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
         self.update_dialog.stop_install();
-        if let Some(place) = self.window_place {
-            self.ctx.settings().lock().unwrap().common.window_main = Some(WindowPlace {
-                maximized: self.window_maximized,
-                ..place
-            });
-            self.save_settings();
-        }
+        self.save_window_place();
     }
 }
 

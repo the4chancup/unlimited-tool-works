@@ -41,6 +41,7 @@ fn no_run_in_flight_holds_no_close_and_draws_no_prompt() {
     let temp = crate::testing::scratch("view_close_idle");
     let (ctx, _requests) = tool_context_with_requests(temp.path(), "");
     let mut tool = Tool::new();
+    assert!(!tool.holds_close(), "no run in flight would hold nothing");
     assert!(!tool.hold_close(), "no run in flight holds nothing");
     let mut window = Headless::new();
     let nodes = view_nodes(&mut tool, &ctx, &mut window, 3);
@@ -56,6 +57,7 @@ fn a_compile_in_flight_holds_the_close_with_its_prompt() {
     let mut tool = Tool::new();
     let (release_run, until) = unbounded();
     tool.run_log = RunLog::in_flight(until);
+    assert!(tool.holds_close(), "a compile in flight would hold a close");
     let mut window = Headless::new();
     let nodes = view_nodes(&mut tool, &ctx, &mut window, 3);
     assert!(!prompt_drawn(&nodes), "no prompt until a close is asked");

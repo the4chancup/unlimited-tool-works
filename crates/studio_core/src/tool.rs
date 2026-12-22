@@ -4,6 +4,7 @@
 //! and requests to the shell (switch tool, notify).
 
 use std::collections::BTreeMap;
+use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -105,6 +106,19 @@ pub trait StudioTool {
         false
     }
 
+    /// Whether `hold_close` would hold a close asked now, answered without opening a prompt
+    /// or changing anything. It may be true for work that is not written yet and turns out
+    /// to change nothing. It is never false for a close `hold_close` would hold, so a tool
+    /// that implements one implements both. Default: nothing holds the close.
+    fn holds_close(&self) -> bool {
+        false
+    }
+
+    /// The answer to this tool's `ToolContext::restart_elevated` when nothing started, and
+    /// why. A restart that goes through calls nothing: the window closes, and the tool with
+    /// it. Default: no-op.
+    fn restart_refused(&mut self, _refusal: RestartRefusal, _ctx: &ToolContext) {}
+
     /// What the tool is doing in the background, for the status bar and the window title.
     /// Default: nothing.
     fn activity(&self) -> Option<ToolActivity> {
@@ -197,6 +211,27 @@ pub enum ShellRequest {
     /// Close the window: a close prompt's answer. The shell sends it back through the
     /// window's own close path, which asks every tool again.
     Close,
+    /// Start the app again as administrator, then close this window
+    /// (`ToolContext::restart_elevated`).
+    RestartElevated {
+        /// The id of the tool that asks: the new window opens on it, and a refusal goes to it.
+        tool: &'static str,
+        /// The arguments after `--gui <tool>`.
+        args: Vec<OsString>,
+    },
+}
+
+/// Why the shell did not restart the app for a tool's `ToolContext::restart_elevated`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RestartRefusal {
+    /// A tool would hold the window's close (`StudioTool::holds_close`): its label. No
+    /// permission prompt opened.
+    Held(&'static str),
+    /// The member answered No to the permission prompt.
+    Declined,
+    /// The program could not be started: the reason, a platform with no permission prompt
+    /// included.
+    Failed(String),
 }
 
 /// What the sidebar's exe check found at its last listing of the resolved PES folder
@@ -434,6 +469,15 @@ impl ToolContext {
     /// every request does.
     pub fn request_close(&self) {
         self.request(ShellRequest::Close);
+    }
+
+    /// Asks the shell to start the app again as administrator and close this window. `tool`
+    /// is the asker's own id, and `args` the arguments after `--gui <tool>`: the command its
+    /// `gui_run` carries on with in the new window. When nothing starts, the window stays
+    /// and the asker's `StudioTool::restart_refused` is told why. The send wakes the GUI, as
+    /// every request does.
+    pub fn restart_elevated(&self, tool: &'static str, args: Vec<OsString>) {
+        self.request(ShellRequest::RestartElevated { tool, args });
     }
 
     /// Queues a shell request for the end of the frame. Crate-private: the tools' ways in are

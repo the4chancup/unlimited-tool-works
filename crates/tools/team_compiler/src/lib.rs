@@ -568,7 +568,7 @@ impl StudioTool for Tool {
     /// upgrade takes moments and has no Cancel, so its close waits for the run's
     /// end and asks nothing. A close already chosen is not asked again.
     fn hold_close(&mut self) -> bool {
-        if !self.run_log.is_running() {
+        if !self.holds_close() {
             return false;
         }
         if !self.run_log.can_cancel() {
@@ -577,6 +577,11 @@ impl StudioTool for Tool {
             self.detail.close_prompt = true;
         }
         true
+    }
+
+    /// Whether a run is in flight, a compile or the DpFileList upgrade.
+    fn holds_close(&self) -> bool {
+        self.run_log.is_running()
     }
 
     /// The run's events into the log; the grid checked again once a run ends. A

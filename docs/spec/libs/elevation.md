@@ -19,7 +19,7 @@ install directory need an elevation path.
 - **CLI behavior**: an access-denied output path fails cleanly (a clear error and
   a non-zero exit) instead of half-written CPKs.
 
-POSIX builds get an euid check in place of UAC. Consumers: `team_compiler`.
+POSIX builds get an euid check in place of UAC. Consumers: `team_compiler` and `studio_core`.
 
 The crate's whole surface:
 
