@@ -105,7 +105,8 @@ each line saying what it waits on.
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
-  the loop; its fixes are merged (`a1tcsurvfix`).
+  the loop; its fixes are merged (`a1tcsurvfix`). The latest checkpoint passed at `06e6ec550` on 2026-12-22, with no mutant
+  left alive (`.tmp/lead/pipeline_06e6ec550.log`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -134,8 +135,8 @@ each line saying what it waits on.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
-  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first three ruled and their
-  fixes on the branch, the fourth running (`N1fcheck`), the other three briefed. The compile's early look at the
+  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first four ruled and their
+  fixes on the branch, the other three briefed. The compile's early look at the
   savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
@@ -10609,10 +10610,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       this was the surface's one paid round. Fixed on the branch (`f522a90d1`): four texts, a second copy of the referees' rule, and a test each
       for a combined and for a plainly linked shared folder. Three wrong versions red, the full checks passed
       (`.tmp/lead/verify_n1fvariants.log`)
-    - [~] **N1fcheck** (Tier 2, running since 2026-12-22 13:18; briefed as the three after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`,
-      each file named after its round; they run one at a time in this order) the Compiler's check: collars across exports, the installed kits, a kit's missing
-      colours, an enlarged logo, shared folders that conflict (`deep/`, `validation.rs`, `check.rs`, `check/live/`)
-    - [/] **N1fexports** (Tier 2) `aesthetics_export`'s findings: the nearest name, and what is needed to fix each
+    - [x] **N1fcheck** 2026-12-22 (Tier 2), the Compiler's check: collars across exports, the installed kits, a kit's missing
+      colours, an enlarged logo, shared folders that conflict. Eleven of 15 concerns accepted (`.tmp/lead/rulings_n1fcheck.md`), none
+      changing what a real export gives, so this was the surface's one paid round. Fixed on the branch (`8efd4cc47`): an export that
+      changes no installed kit no longer has the installed CPKs opened a second time, six texts, and four gaps in the tests. Six wrong
+      versions red, the full checks passed (`.tmp/lead/verify_n1fcheck.log`, but for the formatter, run after it)
+    - [/] **N1fexports** (Tier 2; briefed as the two after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`, each file named
+      after its round; they run one at a time, after `N2euview`) `aesthetics_export`'s findings: the nearest name, and what is
+      needed to fix each
     - [/] **N1fphrase** (Tier 2) what a finding's line says was left out, in the two windows, the logs and the parity
       scripts
     - [/] **N1fheld** (Tier 1 for the imported shirt number, Tier 2 for the rest) the four squad branches: the shirt
