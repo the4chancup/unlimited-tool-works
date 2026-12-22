@@ -61,7 +61,7 @@ each line saying what it waits on.
   the draft. A third Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round over them ruled, ending its reviews (`N2cancelstop`);
   its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`), Neon's round ruled (`N1strip`), one on a real input, its fixes merged (`n1stripfix`) and Neon's second round ruled, ending its reviews (`N2strip`), one on a real input, its fixes made (`n2stripfix`); and its close prompt
-  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round ruled (`N1close`), one on a real input, its fixes merged (`n1closefix`), a second round over them owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round ruled (`N1close`), one on a real input, its fixes merged (`n1closefix`), and Neon's second round ruled, ending its reviews (`N2close`); the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes merged (`s1a1sqsparsefixfix`). The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
@@ -1010,8 +1010,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                (`.tmp/lead/brief_n1closefix.md`), landed first time: no prompt after a Cancel, the rule both tools copied
                now one type beside the shared prompt (`RunClose`), and the tests (`e40028cfd`, merge `556e6bf0a`). Its
                full checks passed (`.tmp/lead/n1closefix_verify.log`), the lead's three wrong versions red
-             - [ ] **N2close** [after n1closefix] Neon's second round, over the fixes; its brief is written
-               (`4cc-studio-temp/review_n1cancelstop/.tmp/n2close.md`)
+             - [x] **N2close** Neon's second round, over the fixes, ruled 2026-12-22 (`.tmp/lead/rulings_n2close.md`):
+               1 of 2 accepted, a doc comment that left out the cancelled run, which ends the close's reviews. Its
+               fix, by the lead with the ruling, and one more case in the prompt's test; two wrong versions red
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `1daa1688c`): Opus, landed first time;
