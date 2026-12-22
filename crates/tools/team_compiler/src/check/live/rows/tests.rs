@@ -310,13 +310,13 @@ fn a_finding_in_a_portraits_folder_named_in_capitals_lands_on_the_portraits_cell
 }
 
 // An export in the old layout shows its message and no cells, and its label's
-// size still counts every file the listing holds, the root folders' included:
-// `Kit Textures/` and `Faces/`'s files both.
+// size still counts every file the listing holds, at any depth: `Kit Textures/`'s,
+// a root folder that is no content folder, and `Faces/`'s, the old players folder.
 #[test]
 fn an_old_layout_exports_label_counts_its_root_folders_files() {
     let mb = 1_048_576;
     let export = TestExport::new("a Midcup Old", PesVersion::Pes21)
-        .sized("Kit Textures/kit.dds", 2 * mb)
+        .sized("Kit Textures/714/kit.dds", 2 * mb)
         .sized("Faces/03 - A/face.dds", 3 * mb);
     let (mut checked, teams) = checked_source(&export, None, false);
     checked.messages.push(Message {
@@ -377,9 +377,9 @@ fn a_dropped_player_folders_cell_takes_its_files_size_on_disk() {
 }
 
 // An export the deep pass's own finding drops has a VRAM map and no resolved
-// export: its label still carries the VRAM size.
+// export: its label and its cells still carry their VRAM sizes.
 #[test]
-fn a_dropped_exports_label_keeps_its_vram_size() {
+fn a_dropped_export_keeps_its_vram_sizes() {
     let mb = 1_048_576;
     let (mut checked, teams) = sizes_checked(Some(sizes_vram()));
     checked.resolved = None;
@@ -390,5 +390,15 @@ fn a_dropped_exports_label_keeps_its_vram_size() {
             .and_then(|size| size.bytes(export_grid::Unit::Vram)),
         Some(17 * mb + 1980),
         "the label's VRAM size does not wait on resolved"
+    );
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("the row has cells")
+    };
+    assert_eq!(
+        cell_of(lines, "01")
+            .size
+            .and_then(|size| size.bytes(export_grid::Unit::Vram)),
+        Some(110),
+        "01's own texture and link file, without the Boots folder his link names"
     );
 }
