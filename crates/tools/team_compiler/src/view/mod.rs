@@ -58,7 +58,8 @@ pub(crate) enum Intent {
     OpenOutputFolder,
     /// Enter in a row's ID cell: the typed ID is checked, then written to the teams list.
     EnterId(EnteredId),
-    /// A click on a button of a row's message.
+    /// A click on a button of a row's message: Full or Midcup, which renames the row's
+    /// export, or the reassign question's Yes or No.
     AnswerRow(RowButton),
 }
 
@@ -325,6 +326,7 @@ pub(crate) fn show(
         rows,
         Painting {
             checking,
+            running: log.is_running(),
             colouring: detail.colouring,
             unit: detail.unit,
         },

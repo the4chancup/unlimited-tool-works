@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use aesthetics_export::RefSlot;
-use anyhow::Context;
+use anyhow::{Context, bail};
 use pes_version::{Engine, PesVersion};
 use vtree::ScopePath;
 
@@ -522,6 +522,28 @@ pub(crate) fn replace_file(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Renames the file or folder at `source` to `to` in the folder it is in, unless something
+/// there already has that name: `fs::rename` alone would replace a file.
+pub(crate) fn rename_entry(source: &Path, to: &str) -> anyhow::Result<()> {
+    let target = source.with_file_name(to);
+    let taken = target
+        .try_exists()
+        .with_context(|| format!("cannot tell whether {} exists", target.display()))?;
+    if taken {
+        let from = source.file_name().unwrap_or_default().to_string_lossy();
+        bail!(
+            "cannot rename {from} to {}, because that name is already taken",
+            target.display()
+        );
+    }
+    fs::rename(source, &target).with_context(|| {
+        format!(
+            "cannot rename {} to {to}, perhaps because another program has it open",
+            source.display()
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -579,6 +601,51 @@ mod tests {
         );
         assert!(path.join("kept").is_dir());
         assert_eq!(names(root), ["the-file.txt"], "no temporary left");
+    }
+
+    #[test]
+    fn a_rename_onto_a_taken_name_is_refused_and_one_onto_a_free_name_is_made() {
+        let temp = scratch("paths_rename_entry");
+        let root = temp.path();
+        let (faces, teams) = (root.join("4cc_40_faces.cpk"), root.join("4cc_41_teams.cpk"));
+        fs::write(&faces, b"faces").unwrap();
+        fs::write(&teams, b"teams").unwrap();
+
+        let error = rename_entry(&faces, "4cc_41_teams.cpk").unwrap_err();
+
+        assert_eq!(
+            format!("{error:#}"),
+            format!(
+                "cannot rename 4cc_40_faces.cpk to {}, because that name is already taken",
+                teams.display()
+            )
+        );
+        assert_eq!(fs::read(&faces).unwrap(), b"faces");
+        assert_eq!(fs::read(&teams).unwrap(), b"teams");
+
+        fs::remove_file(&teams).unwrap();
+        rename_entry(&faces, "4cc_41_teams.cpk").unwrap();
+        assert_eq!(fs::read(&teams).unwrap(), b"faces");
+        assert_eq!(names(root), ["4cc_41_teams.cpk"]);
+    }
+
+    #[test]
+    fn a_rename_the_system_refuses_gives_the_likely_cause_and_the_system_s() {
+        let temp = scratch("paths_rename_entry_refused");
+        // Nothing at the source: a refusal every system gives.
+        let source = temp.path().join("4cc_40_faces.cpk");
+
+        let error = rename_entry(&source, "4cc_41_teams.cpk").unwrap_err();
+
+        let system = error.root_cause().to_string();
+        assert_eq!(
+            format!("{error:#}"),
+            format!(
+                "cannot rename {} to 4cc_41_teams.cpk, perhaps because another program has it \
+                 open: {system}",
+                source.display()
+            )
+        );
     }
 
     #[test]

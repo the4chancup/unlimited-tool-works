@@ -19,12 +19,12 @@ fn unlisted_egg(test: &str) -> (ScratchFolder, ToolContext, Tool, Headless) {
 }
 
 /// The teams list on disk, as text.
-fn list_text(root: &Path) -> String {
+pub(super) fn list_text(root: &Path) -> String {
     fs::read_to_string(root.join("data/teams_list.txt")).unwrap()
 }
 
 /// The ID `name` has in the teams list on disk.
-fn id_on_disk(root: &Path, name: &str) -> Option<u16> {
+pub(super) fn id_on_disk(root: &Path, name: &str) -> Option<u16> {
     let list = TeamsList::parse(&list_text(root)).unwrap();
     list.id_of(&TeamName::new(name).unwrap()).map(TeamId::get)
 }
@@ -88,7 +88,7 @@ fn type_at(
 
 /// A click into the `???` ID cell, its text replaced by `text`, then Enter; the nodes of the
 /// frame after Enter, which shows what it changed.
-fn enter_id(
+pub(super) fn enter_id(
     window: &mut Headless,
     tool: &mut Tool,
     ctx: &ToolContext,

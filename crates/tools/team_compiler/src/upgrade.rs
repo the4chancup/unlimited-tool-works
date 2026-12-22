@@ -18,7 +18,7 @@ use studio_core::{Disposition, Message, Scope, Severity, ToolContext};
 use crate::events::RunEvents;
 use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::{DPFILELIST, UPGRADE_COMMAND};
-use crate::paths::replace_file;
+use crate::paths::{rename_entry, replace_file};
 use crate::templates::{self, Templates};
 
 /// The file the replaced list is kept as, beside it in `download/`.
@@ -291,7 +291,7 @@ pub(crate) fn run(
     }
     for (from, to) in &plan.renames {
         if apply {
-            rename(download, from, to)?;
+            rename_entry(&download.join(from), to)?;
         }
         let context = vec![("from", from.clone()), ("to", to.clone())];
         events.message(finding(Code::DpfilelistCpkRenamed, context));
@@ -387,27 +387,9 @@ fn file_names(folder: &Path) -> anyhow::Result<BTreeSet<String>> {
     Ok(names)
 }
 
-/// Renames the CPK `from` to `to` in `download`, unless a file took the name `to` since the
-/// folder was listed: `fs::rename` would replace it.
-fn rename(download: &Path, from: &str, to: &str) -> anyhow::Result<()> {
-    let source = download.join(from);
-    let target = download.join(to);
-    let exists = target
-        .try_exists()
-        .with_context(|| format!("cannot tell whether {} exists", target.display()))?;
-    if exists {
-        bail!(
-            "cannot rename {from} to {}, because a file of that name already exists",
-            target.display()
-        );
-    }
-    fs::rename(&source, &target)
-        .with_context(|| format!("cannot rename {} to {to}", source.display()))
-}
-
 /// Writes `bytes` as the new file `name` in `download`, never over an existing one and never
 /// half-written under its name: the bytes land in a temporary sibling first, renamed into
-/// place by `rename`, which refuses a name taken since the listing. A run killed mid-write
+/// place by `rename_entry`, which refuses a name taken since the listing. A run killed mid-write
 /// leaves only the temporary, which the game does not read; a file cut short under the CPK's
 /// own name would be read, and kept by every later run, which writes no name that exists.
 /// A rename rather than a hard link, which is atomic and refuses a taken name by itself:
@@ -416,7 +398,7 @@ fn write_new(download: &Path, name: &str, bytes: &[u8]) -> anyhow::Result<()> {
     let temporary = format!(".{name}-{}.tmp", std::process::id());
     let written = fs::write(download.join(&temporary), bytes)
         .with_context(|| format!("cannot write {}", download.join(name).display()))
-        .and_then(|()| rename(download, &temporary, name));
+        .and_then(|()| rename_entry(&download.join(&temporary), name));
     if written.is_err()
         && let Err(removal) = fs::remove_file(download.join(&temporary))
     {
@@ -671,7 +653,7 @@ mod tests {
 
         let error = write_new(download, "4cc_61_midcup.cpk", b"another").unwrap_err();
         assert!(
-            format!("{error:#}").ends_with("a file of that name already exists"),
+            format!("{error:#}").ends_with("because that name is already taken"),
             "{error:#}"
         );
         assert_eq!(fs::read(&path).unwrap(), b"placeholder");
@@ -696,41 +678,6 @@ mod tests {
         assert!(write_new(download, "4cc_61_midcup.cpk", b"placeholder").is_err());
 
         assert!(!download.join("4cc_61_midcup.cpk").exists());
-    }
-
-    #[test]
-    fn a_rename_onto_a_file_that_appeared_since_the_listing_is_refused() {
-        let temp = scratch("upgrade_rename_held");
-        let download = temp.path();
-        fs::write(download.join("4cc_40_faces.cpk"), b"faces").unwrap();
-        fs::write(download.join("4cc_41_teams.cpk"), b"teams").unwrap();
-
-        let error = rename(download, "4cc_40_faces.cpk", "4cc_41_teams.cpk").unwrap_err();
-
-        assert_eq!(
-            format!("{error:#}"),
-            format!(
-                "cannot rename 4cc_40_faces.cpk to {}, because a file of that name already \
-                 exists",
-                download.join("4cc_41_teams.cpk").display()
-            )
-        );
-        assert_eq!(
-            fs::read(download.join("4cc_40_faces.cpk")).unwrap(),
-            b"faces"
-        );
-        assert_eq!(
-            fs::read(download.join("4cc_41_teams.cpk")).unwrap(),
-            b"teams"
-        );
-
-        fs::remove_file(download.join("4cc_41_teams.cpk")).unwrap();
-        rename(download, "4cc_40_faces.cpk", "4cc_41_teams.cpk").unwrap();
-        assert_eq!(
-            fs::read(download.join("4cc_41_teams.cpk")).unwrap(),
-            b"faces"
-        );
-        assert!(!download.join("4cc_40_faces.cpk").exists());
     }
 
     // TC-DEP-09's install with every listed CPK's file given: what the dialog shows.

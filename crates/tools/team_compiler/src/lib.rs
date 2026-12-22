@@ -26,6 +26,7 @@ mod paths;
 mod plan;
 mod processing;
 mod reader;
+mod row_actions;
 mod run_cells;
 mod settings;
 mod templates;
@@ -47,6 +48,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use aesthetics_export::ExportCoverage;
 use elevation::ElevationError;
 use export_grid::{EnteredId, Row, RowButton, Unit};
 use pes_version::PesVersion;
@@ -309,10 +311,24 @@ impl Tool {
         }
     }
 
-    /// A click on a row's question: No takes the question away, the typed text kept. Yes
-    /// answers from the ID cell's current text, as the draft's `confirmId(r, true)` does:
-    /// a text that is no team ID leaves the `NotAnId` note in the question's place, and any
-    /// other is written — Yes being the answer to "reassign?".
+    /// A click on Full or Midcup in the row keyed `row`: its export is renamed with `tag` in
+    /// its name, at the path the row was read from, whatever folder the settings name by now.
+    /// Every export is then checked again, which brings the row back under the new name. A
+    /// rename that is refused is a line in the log and starts no check.
+    fn tag_export(&mut self, ctx: &ToolContext, row: &str, tag: ExportCoverage) {
+        let Some(path) = row_actions::export_path(self.live_check.rows(), row) else {
+            return;
+        };
+        match row_actions::add_tag(path, row, tag) {
+            Ok(()) => self.start_check(ctx),
+            Err(error) => self.run_log.append_refusal(&format!("{error:#}")),
+        }
+    }
+
+    /// A click on Yes or No, the reassign question's buttons. No takes the question away, the
+    /// typed text kept. Yes answers from the ID cell's current text, as the draft's
+    /// `confirmId(r, true)` does: a text that is no team ID leaves the `NotAnId` note in the
+    /// question's place, and any other is written — Yes being the answer to "reassign?".
     fn answer_question(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, button: RowButton) {
         if !matches!(self.id_notes.get(&button.row), Some(Note::InUse { .. })) {
             return;
@@ -644,7 +660,10 @@ impl StudioTool for Tool {
                 self.run_log.start_upgrade(download, delete, ctx)
             }
             Some(Intent::EnterId(entered)) => self.enter_id(ctx, ui.ctx(), entered),
-            Some(Intent::AnswerRow(button)) => self.answer_question(ctx, ui.ctx(), button),
+            Some(Intent::AnswerRow(button)) => match row_actions::tag_of(button.label) {
+                Some(tag) => self.tag_export(ctx, &button.row, tag),
+                None => self.answer_question(ctx, ui.ctx(), button),
+            },
             None => {}
         }
     }

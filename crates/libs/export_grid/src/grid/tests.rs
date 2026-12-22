@@ -361,14 +361,22 @@ fn a_message_stands_where_the_cells_would_in_its_tone_s_colour() {
     }
 }
 
-/// `team_row` asking "Full or Midcup?" in place of its cells, with the two buttons that
-/// answer it.
-fn asking_row() -> Row {
+/// A button with no tooltip that never waits.
+fn plain_button(label: &'static str) -> GridButton {
+    GridButton {
+        label,
+        tooltip: None,
+        waits: None,
+    }
+}
+
+/// `team_row` asking "Full or Midcup?" in place of its cells, with `buttons` after it.
+fn asking_row(buttons: Vec<GridButton>) -> Row {
     Row {
         body: RowBody::Messages(vec![crate::rows::RowMessage {
             text: "Full or Midcup?".to_owned(),
             tone: Tone::Warning,
-            buttons: vec!["Full", "Midcup"],
+            buttons,
         }]),
         ..team_row()
     }
@@ -376,15 +384,23 @@ fn asking_row() -> Row {
 
 /// A click at `pos` on the grid of `rows`: what the release's frame returned.
 fn click(window: &mut Headless, rows: &[Row], pos: Pos2) -> GridResponse {
-    window.frame(press(pos), |ui| plain(ui, &COLUMNS, rows, false));
+    click_with(window, rows, pos, Painting::default())
+}
+
+/// `click` on the grid painted as `painting` says.
+fn click_with(window: &mut Headless, rows: &[Row], pos: Pos2, painting: Painting) -> GridResponse {
+    window.frame(press(pos), |ui| plain_with(ui, &COLUMNS, rows, painting));
     window
-        .frame_with(release(pos), |ui| plain(ui, &COLUMNS, rows, false))
+        .frame_with(release(pos), |ui| plain_with(ui, &COLUMNS, rows, painting))
         .0
 }
 
 #[test]
 fn a_messages_buttons_stand_after_its_text_and_report_their_label() {
-    let rows = [asking_row()];
+    let rows = [asking_row(vec![
+        plain_button("Full"),
+        plain_button("Midcup"),
+    ])];
     let mut window = Headless::new();
     let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
     let text = drawn.one("Full or Midcup?");
@@ -415,6 +431,61 @@ fn a_messages_buttons_stand_after_its_text_and_report_their_label() {
 }
 
 #[test]
+fn a_waiting_button_is_greyed_while_a_check_or_a_run_is_in_flight() {
+    let (renames, wait, keeps) = ("Renames the export", "Once the run ends", "Keeps it");
+    let rows = [asking_row(vec![
+        GridButton {
+            tooltip: Some(renames.to_owned()),
+            waits: Some(wait),
+            ..plain_button("Full")
+        },
+        GridButton {
+            tooltip: Some(keeps.to_owned()),
+            ..plain_button("No")
+        },
+    ])];
+    for (checking, running) in [(false, false), (true, false), (false, true)] {
+        let painting = Painting {
+            checking,
+            running,
+            ..Painting::default()
+        };
+        let in_flight = checking || running;
+        for (label, reports, tooltip) in [
+            ("Full", !in_flight, if in_flight { wait } else { renames }),
+            ("No", true, keeps),
+        ] {
+            let case = format!("{label}, checking {checking}, running {running}");
+            let mut window = Headless::new();
+            window
+                .ctx
+                .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
+            let frame = |window: &mut Headless, events| {
+                window.frame(events, |ui| plain_with(ui, &COLUMNS, &rows, painting))
+            };
+            let at = frame(&mut window, Vec::new()).one(label).center();
+            // The pointer rests before the click: egui shows no tooltip right after one.
+            frame(&mut window, vec![egui::Event::PointerMoved(at)]);
+            let mut shown = Vec::new();
+            for _ in 0..5 {
+                let drawn = frame(&mut window, Vec::new());
+                shown = [renames, wait, keeps]
+                    .into_iter()
+                    .filter(|text| !drawn.all(text).is_empty())
+                    .collect();
+            }
+            assert_eq!(shown, [tooltip], "{case}: the tooltip");
+            let clicked = click_with(&mut window, &rows, at, painting).row_button;
+            assert_eq!(
+                clicked.map(|button| button.label),
+                reports.then_some(label),
+                "{case}: the click reported"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_rows_second_message_follows_the_first_one_gap_on() {
     let message = |text: &str, tone, buttons| crate::rows::RowMessage {
         text: text.to_owned(),
@@ -427,7 +498,7 @@ fn a_rows_second_message_follows_the_first_one_gap_on() {
             message(
                 "702 is in use by /a/; reassign?",
                 Tone::Warning,
-                vec!["Yes", "No"],
+                vec![plain_button("Yes"), plain_button("No")],
             ),
             message("Full or Midcup?", Tone::Warning, Vec::new()),
         ]),

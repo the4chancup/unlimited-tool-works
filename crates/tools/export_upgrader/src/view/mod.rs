@@ -237,6 +237,7 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
                 rows,
                 Painting {
                     checking,
+                    running: tool.run.is_some(),
                     colouring: Colouring::Status,
                     unit: Unit::Disk,
                 },

@@ -420,8 +420,8 @@ impl RunLog {
     }
 
     /// Adds a refusal's line, `Error - ` followed by `error`'s text, at the log's end: a
-    /// run's, or a click's that could not start one (the upgrade's preview, the output
-    /// folder). A refused check's is `set_check_refusal`'s.
+    /// run's, or that of a click that could not do what it is for (the upgrade's preview, the
+    /// output folder, an export's rename). A refused check's is `set_check_refusal`'s.
     pub(crate) fn append_refusal(&mut self, error: &str) {
         self.lines.push(LogLine::plain(Severity::Error, error));
     }

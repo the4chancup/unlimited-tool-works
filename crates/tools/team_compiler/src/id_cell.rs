@@ -9,12 +9,12 @@ use std::io;
 use std::path::Path;
 
 use anyhow::Context as _;
-use export_grid::{IdCell, Row, RowBody, RowMessage, Tone};
+use export_grid::{GridButton, IdCell, Row, RowBody, RowMessage, Tone};
 use teams_list::{TeamId, TeamName, TeamsList};
 
 use crate::messages::Code;
 
-/// The question's buttons, left to right.
+/// The labels of the question's buttons, left to right.
 const QUESTION_BUTTONS: [&str; 2] = [YES, "No"];
 /// Yes's label among the question's buttons.
 pub(crate) const YES: &str = "Yes";
@@ -240,7 +240,14 @@ fn noted(row: &mut Row, note: &Note) {
         let question = RowMessage {
             text: format!("{}; reassign?", note.text()),
             tone: Tone::Warning,
-            buttons: QUESTION_BUTTONS.to_vec(),
+            buttons: QUESTION_BUTTONS
+                .iter()
+                .map(|&label| GridButton {
+                    label,
+                    tooltip: None,
+                    waits: None,
+                })
+                .collect(),
         };
         match &mut row.body {
             RowBody::Messages(messages) => messages.push(question),

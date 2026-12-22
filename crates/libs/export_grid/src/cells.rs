@@ -93,12 +93,15 @@ pub enum Colouring {
     Sizes,
 }
 
-/// How the grid paints its cells.
+/// How the grid paints its cells, and what is in flight while it does.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Painting {
     /// A check is running: in Status, the cells holding no run's outcome take the
     /// Checking colours (`shown`); the Sizes colouring keeps the size colours.
     pub checking: bool,
+    /// A run of the tool's is in flight. Like `checking`, it greys the rows' buttons that
+    /// wait ([`crate::GridButton::waits`]).
+    pub running: bool,
     /// What the cells are coloured by.
     pub colouring: Colouring,
     /// The unit a size is measured in when `colouring` is [`Colouring::Sizes`].

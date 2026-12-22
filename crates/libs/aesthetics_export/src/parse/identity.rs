@@ -14,6 +14,16 @@ pub enum ExportCoverage {
     Midcup,
 }
 
+impl ExportCoverage {
+    /// The tag's word in an export's name: `Full` or `Midcup`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ExportCoverage::Full => "Full",
+            ExportCoverage::Midcup => "Midcup",
+        }
+    }
+}
+
 /// The export's canonical team name, from its display stem (the folder name,
 /// or the archive name without extension): the first non-empty token of
 /// `display_name`, split on `.`, whitespace, `-`, `+` and `_`, folded through
@@ -42,10 +52,33 @@ pub fn coverage(display_name: &str) -> Option<ExportCoverage> {
     }
 }
 
+/// `name`, an untagged export's folder or archive name, with `tag` right after
+/// its first word, where [`coverage`] reads it. Every other character is kept,
+/// an archive's extension included (`asp-Spring` → `asp Full-Spring`,
+/// `asp.zip` → `asp Full.zip`).
+pub fn with_coverage(name: &str, tag: ExportCoverage) -> String {
+    let (team, rest) = split_after_first_word(name);
+    format!("{team} {}{rest}", tag.as_str())
+}
+
+/// `name` cut right after its first word: the word with any separators before
+/// it, then the rest from the next separator on (`_co - Spring` → `_co` and
+/// ` - Spring`). The rest is empty when nothing follows the word, or when
+/// `name` has no word.
+pub fn split_after_first_word(name: &str) -> (&str, &str) {
+    let start = name
+        .find(|c: char| !is_name_separator(c))
+        .unwrap_or(name.len());
+    let end = name[start..]
+        .find(is_name_separator)
+        .map_or(name.len(), |length| start + length);
+    name.split_at(end)
+}
+
 /// Whether `c` separates the words of an export's display name: `.`, `-`,
 /// `+`, `_` or whitespace (the first word is the team's key, the second the
 /// coverage tag).
-pub fn is_name_separator(c: char) -> bool {
+fn is_name_separator(c: char) -> bool {
     c == '.' || c == '-' || c == '+' || c == '_' || c.is_whitespace()
 }
 
@@ -90,5 +123,39 @@ mod tests {
         assert_eq!(coverage("co Spring"), None);
         assert_eq!(coverage("co"), None);
         assert_eq!(coverage("co Fullback"), None);
+    }
+
+    #[test]
+    fn the_tag_goes_after_the_first_word_whatever_parts_the_words() {
+        for (name, full, midcup) in [
+            (
+                "asp Aesthetics",
+                "asp Full Aesthetics",
+                "asp Midcup Aesthetics",
+            ),
+            (
+                "asp-Spring 2026",
+                "asp Full-Spring 2026",
+                "asp Midcup-Spring 2026",
+            ),
+            ("asp", "asp Full", "asp Midcup"),
+            ("asp.zip", "asp Full.zip", "asp Midcup.zip"),
+            (
+                "_asp - Spring",
+                "_asp Full - Spring",
+                "_asp Midcup - Spring",
+            ),
+        ] {
+            assert_eq!(coverage(name), None, "premise: {name} is untagged");
+            for (tag, expected) in [
+                (ExportCoverage::Full, full),
+                (ExportCoverage::Midcup, midcup),
+            ] {
+                let tagged = with_coverage(name, tag);
+                assert_eq!(tagged, expected);
+                assert_eq!(coverage(&tagged), Some(tag), "{tagged}");
+                assert_eq!(team_name(&tagged), team_name(name), "{tagged}");
+            }
+        }
     }
 }
