@@ -68,7 +68,8 @@ each line saying what it waits on.
   (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes made
   (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop's first round ruled (`S1a1sqsparsefix`), one on a
-  real input, its fixes merged (`s1a1sqsparsefixfix`) and the second round running (`S2a1sqsparsefix`). Astra's round over the settings section is
+  real input, its fixes merged (`s1a1sqsparsefixfix`) and the second round ruled, ending that loop (`S2a1sqsparsefix`); Astra's
+  second round is owed. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The fixes of the third round over a compile's outcomes on the grid (`S3runcells`) are merged
   (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own
@@ -3045,9 +3046,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 lead's review found the scroll test's second half passing on an undo that always scrolls, since
                 the active cell was in view: it is scrolled out first now. It also removed a key check egui makes
                 redundant, and three copied scenes
-              - [~] **S2a1sqsparsefix** the loop's second round, in two parts, the first running since
-                2026-12-22 12:00, the second in the review queue (`4cc-studio-temp/review_s2runpes/.tmp/S2a1sqsparsefix_a.md`, `_b.md`), then Astra's second
-                round (`A2sqsparse`)
+              - [x] **S2a1sqsparsefix** 2026-12-22, the loop's second round, in two parts. Five of 12 concerns accepted
+                (`.tmp/lead/lowswe_rulings/S2a1sqsparsefix_duck_rulings.md`), none on a real input, so the loop ends: a sentence of the help,
+                a doc comment, and test setups that nothing checked. Merged (`48d1658d9`), the full checks
+                passed (`.tmp/lead/verify_s2sqsparsefix.log`)
+              - [ ] **A2sqsparse** Astra's second round, over the fixes since its first; to be briefed as one with
+                `A2sqshow`, whose code it shares
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
@@ -3258,7 +3262,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                   column, a table cell, is never narrower than its heading, so only the build was captured.
                   `.tmp/lead/sqlook/`: `a_*.png`, `bp_*.png`, `dp_*.png`, `e_*.png`, scripts `apart.sh`,
                   `draft_apart.py`, `no_cards.py`
-              - [ ] **A2sqshow** Astra's second round, owed once `s1a1sqsparsefixfix` is merged
+              - [ ] **A2sqshow** Astra's second round, over the fixes since its first; to be briefed as one with
+                `A2sqsparse`
             - [x] **uniquelabel** merged 2026-12-13 (`01a66e3b2`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
               Ran 2026-12-13 00:14 to 00:41 on SWE-2 Flash Medium in `4cc-studio-temp/sk_uniquelabel`
