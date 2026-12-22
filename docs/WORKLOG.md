@@ -117,7 +117,8 @@ each line saying what it waits on.
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
-  Its fixes are merged (`s2sizesfix`); Neon's one round is going (`N1sizes`).
+  Its fixes are merged (`s2sizesfix`), and so are those of Neon's first round (`n1sizesfix`); it owes a
+  second one (`N2sizes`), which waits for its turn after `sk/findsync`'s first.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -1561,8 +1562,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          2026-12-22 (`.tmp/lead/rulings_s2sizes.md`): 8 of 23 accepted, none on a real input, which ends the loop
        - [x] **s2sizesfix** [after S2sizes] 2026-12-22, its fixes, tests and texts alone, by the lead
          (`c04f38447`, merge `f80733a4e`), eight wrong versions red
-       - [~] **N1sizes** [after s2sizesfix] Neon's one round over the three slices and their fixes (Tier 2),
-         briefed in `4cc-studio-temp/review_s2sizes` (`.tmp/n1sizes.md`), going since 2026-12-22 10:53
+       - [x] **N1sizes** [after s2sizesfix] Neon's round over the three slices and their fixes (Tier 2), ruled 2026-12-22
+         (`.tmp/lead/rulings_n1sizes.md`): 6 of 12 accepted, one on a real input, so it owes a second round
+       - [x] **n1sizesfix** [after N1sizes] 2026-12-22, its fixes by the lead (`03599d3cf`, merge `4fdee2062`), seven wrong
+         versions red: a row that asks about its team's ID keeps its place under the sort, where Largest player sent it to
+         the bottom of the grid; a portrait in a picture format counts as DXT5 in VRAM, as the compile makes it; three
+         outcomes no test saw
+       - [/] **N2sizes** [after n1sizesfix] Neon's second round, over those fixes and the surface again, briefed in
+         `4cc-studio-temp/review_s2sizes` (`.tmp/n2sizes.md`); it starts after `N1ftextures`
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -10548,8 +10555,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the slices' own commits show, and each changed file belongs to one round. They take the place of the rounds the
       slices of `A1findings` still owed, and of `A1held`'s for the four squad branches merged in. `marker`, `collars`
       and `conflict` had Astra's round before the merge, so their files are read here for what the merge did to them
-    - [/] **N1ftextures** (Tier 1, briefed in `4cc-studio-temp/review_n2runcells`, `.tmp/n1ftextures.md`; it starts after
-      `N1sizes`) the textures a Fox model names, found missing by `check` before a compile:
+    - The merge into main waits for these rounds and not for Astra's, whose queue is long, because every day on a
+      branch adds conflicts. The three Tier 1 parts get Astra's loop over main instead, before the release that ships
+      them:
+      - [ ] **A1ftextures** [after N1ftextures] the textures a Fox model names
+      - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, for what the merge changed in the files of
+        `marker`, `collars` and `conflict`, which had their round before it
+      - [ ] **A1fshirt** [after N1fheld] the shirt number imported into the save, which no Astra round has read
+    - [/] **N1ftextures** (Tier 1, briefed in `4cc-studio-temp/review_n2runcells`, `.tmp/n1ftextures.md`; it waits
+      for a free Devin session since 2026-12-22 11:04) the textures a Fox model names, found missing by `check` before a compile:
       `model_textures.rs`, `processing/model.rs`, `processing/texture.rs`, `deep/materials.rs` and their tests
     - [/] **N1fcompile** (Tier 1, briefed in the same worktree, `.tmp/n1fcompile.md`; it starts after the one above) what a compile
       plans and writes: the two parts a merge conflict names, the stage of a
@@ -10569,7 +10583,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     (`f248627b0`, `6100efe19`), `parts` (`b70114d38`, `d998afb20`), `closest` (`4891ac973`, `c194db56a`, `cfd4b8a93`),
     `warnings` (`misplaced` `ed31a2ee1` and `nokits` `04e01aecd`), `context` (`4c34e690c`, `97f959c0f`), `phrase`
     (`a7fa68b84`, `4dc549ffc`). Next in the Codex queue after `A2ushell1`, ahead of the shell's and the
-    Save editor's other rounds: `sk/findings` merges only once they are done, and the Compiler's later
+    Save editor's other rounds: `sk/findings` merges, as `sk/findsync`, only once those are done, and the Compiler's later
     slices for 0.1.0 wait for that merge (`REL010/scope`). `sk_squad_s3b/.tmp/a1findings.md` is the
     first draft, over the whole branch: its wording is the model, and each round's brief covers one
     slice's commits. New lines per slice, counted 2026-12-12 from its commits: `marker` 262, `collars`
