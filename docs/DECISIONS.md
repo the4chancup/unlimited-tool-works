@@ -22900,3 +22900,21 @@ Why: the button added its word and kept the later one (`b Full Spring Full`), wh
 proposed the shorter name, each through a function of its own from a different branch. The shorter name is the one a
 member would type.
 Plan: `team_compiler/gui.md` "Untagged export" edited on `sk/findsync`, with the code; worklog item `findsync`.
+
+## 2026-12-22 — export_upgrader — a PES version switched during an upgrade is followed once the upgrade has ended
+Decision: while an upgrade runs, the window neither looks for another version's save nor reads the exports again.
+It did both at once when the version changed.
+Why: the read's end took the finished exports' Upgraded marks and the progress line away while the upgrade was still
+going. The sidebar also follows a PES that starts, so a member can meet this without touching the selector. A changed
+`old_exports` already waited in the same way. Turning the selector off during an upgrade would stop it too, but it
+would lock the other tools' version for this one's sake.
+Plan: `export_upgrader.md` "Save" and EU-GUI-16 edited.
+
+## 2026-12-22 — team_compiler — three cases of the sizes in the detail window and the strip
+Decision: in the Sizes colouring, a player folder that serves several players is listed once among a team's largest
+players; a size that would round to `0.0 MB` reads `under 0.1 MB`; the strip shows no total while no export is
+measured.
+Why: the draft left the first open, and showed `0.0 MB` and `at least 0.0 MB` in the other two. The list is there to say what to
+shrink, and such a folder is shrunk once. A file that exists never weighs nothing, and a total of nothing tells a
+member nothing.
+Plan: `team_compiler/gui.md` "Sizes and sorting", TC-GUI-42 and TC-GUI-43; the draft follows.

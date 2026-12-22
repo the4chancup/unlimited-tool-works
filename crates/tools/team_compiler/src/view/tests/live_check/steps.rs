@@ -1,5 +1,5 @@
 //! What the grid shows while a check goes, step by step. The scenes hold a folder export and a
-//! `.7z`, since the folder's step always comes first.
+//! `.7z`, since the folder's step always comes first, and one of them a second `.7z`.
 
 use super::*;
 
@@ -35,15 +35,22 @@ fn step_frame(window: &mut Headless, tool: &mut Tool, ctx: &ToolContext) -> Vec<
 #[test]
 fn every_export_is_a_row_at_once_and_takes_its_cells_once_it_is_checked() {
     let temp = folder_and_archive("view_steps_every_row");
+    let last = "egg Midcup Tracer.7z";
+    add_archive(temp.path(), last, last);
     let ctx = tool_context(temp.path(), "");
     let mut tool = Tool::new();
     let mut window = Headless::new();
     window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
     let nodes = step_frame(&mut window, &mut tool, &ctx);
-    assert_eq!(shown_exports(&mut tool), [FOLDER, ARCHIVE]);
-    for (key, label, id) in [(FOLDER, "/a/", "702"), (ARCHIVE, "/co/", "714")] {
+    assert_eq!(shown_exports(&mut tool), [FOLDER, ARCHIVE, last]);
+    for (key, label, id) in [
+        (FOLDER, "/a/", "702"),
+        (ARCHIVE, "/co/", "714"),
+        (last, "/egg/", "792"),
+    ] {
         let row = keyed(tool.rows(), key);
         assert_eq!(row.label.text, label);
+        assert_eq!(row.label.place, key, "the file its detail window names");
         assert_eq!(row.id, Some(IdCell::Known(id.to_owned())));
         assert!(!has_cells(row), "{label}");
         assert!(drawn_as_checked(&window, &nodes, label), "{label}");
@@ -61,6 +68,10 @@ fn every_export_is_a_row_at_once_and_takes_its_cells_once_it_is_checked() {
     let nodes = step_frame(&mut window, &mut tool, &ctx);
     assert!(player(keyed(tool.rows(), ARCHIVE), 5).is_some());
     assert!(!drawn_as_checked(&window, &nodes, "/co/"), "checked too");
+    assert!(!has_cells(keyed(tool.rows(), last)), "one `.7z` at a time");
+
+    step_frame(&mut window, &mut tool, &ctx);
+    assert!(player(keyed(tool.rows(), last), 5).is_some());
     finish_check(&mut tool, &ctx);
 }
 

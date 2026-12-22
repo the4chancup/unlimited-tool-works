@@ -263,7 +263,14 @@ impl Tool {
     /// failed too: a read of no export ends with no rows, which clears the last
     /// read's. Otherwise a read starts when the listing holds an export and the
     /// Save text differs from the text the last start was made with.
+    ///
+    /// During a run nothing is looked up, because a read's end takes the run's
+    /// outcomes off the grid. What changes meanwhile, the folder or the selected
+    /// version, waits for the first frame after the run's end.
     pub(crate) fn refresh(&mut self, ctx: &ToolContext) {
+        if self.run.is_some() {
+            return;
+        }
         let changed = self.folder_settled(ctx);
         if changed || self.exports.is_none() {
             let folder = old_exports(ctx);
@@ -293,16 +300,14 @@ impl Tool {
         }
     }
 
-    /// Whether `old_exports` has changed since it was listed and then been
+    /// Whether `old_exports` has changed since its watch began and then been
     /// quiet for a second. Until that second is over, a frame is asked for at
-    /// its end. During a run the answer is no: the change waits for the first
-    /// frame after the run's end.
+    /// its end.
     fn folder_settled(&self, ctx: &ToolContext) -> bool {
-        let change = match &self.watch {
-            Some(watch) if self.run.is_none() => watch.change(Instant::now()),
-            _ => FolderChange::None,
+        let Some(watch) = &self.watch else {
+            return false;
         };
-        match change {
+        match watch.change(Instant::now()) {
             FolderChange::None => false,
             FolderChange::Settling(left) => {
                 ctx.request_repaint_after(left);
