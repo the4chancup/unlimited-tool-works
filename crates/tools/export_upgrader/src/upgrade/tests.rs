@@ -1024,20 +1024,35 @@ fn a_run_cancelled_while_it_writes_leaves_nothing_of_that_export() {
 #[test]
 fn a_cancel_past_the_run_s_last_check_lets_it_end_as_usual() {
     let (root, folder) = refs_pair("run_cancel_late");
-    let out = root.join("out");
-    let args = UpgradeArgs {
-        exports: Vec::new(),
-        all: Some(folder),
-        savefile: None,
-        loose: false,
-        coverage: None,
-        output: Some(out.clone()),
+    let run_into = |out: &Path, cancel: RunCancel| {
+        let args = UpgradeArgs {
+            exports: Vec::new(),
+            all: Some(folder.clone()),
+            savefile: None,
+            loose: false,
+            coverage: None,
+            output: Some(out.to_path_buf()),
+        };
+        let (ctx, events_rx) = test_ctx();
+        let cancel = Arc::new(cancel);
+        run(&args, &ctx, &cancel).unwrap();
+        drop(ctx);
+        let events: Vec<_> = events_rx.iter().map(|envelope| envelope.event).collect();
+        (cancel, events)
     };
-    let (ctx, _events_rx) = test_ctx();
-    let cancel = Arc::new(RunCancel::at_check(10_000));
-    run(&args, &ctx, &cancel).unwrap();
-    drop(ctx);
-    assert!(!cancel.stopped_run(), "the run never checked the cancel");
+    let (never, _) = run_into(&root.join("never"), RunCancel::default());
+
+    let out = root.join("out");
+    let (cancel, events) = run_into(&out, RunCancel::after_check(never.checks()));
+    assert!(cancel.is_cancelled(), "premise: Cancel was clicked");
+    assert!(!cancel.stopped_run(), "the run did not stop for it");
     assert!(out.join("refs Autumn upgraded").is_dir());
     assert!(out.join("refs Spring upgraded").is_dir());
+    assert!(
+        events.iter().any(|event| matches!(
+            event,
+            PipelineEvent::Output(text) if text == "Upgraded: 2. Not upgraded: 0."
+        )),
+        "the run's tally is sent"
+    );
 }

@@ -288,6 +288,7 @@ fn the_fox_common_reference_needs_a_folder_but_sourceimages_and_sourceimages() {
     for directory in [
         "/Assets/pes16/model/character/common/sourceimages/",
         "/Assets/pes16/model/character/common/sourceimages/sourceimages/",
+        "/Assets/pes16/model/character/common/SourceImages/sourceimages/",
         "/Assets/pes16/model/character/common/000/not_the_marker_end_at_all/",
     ] {
         assert_eq!(reference_into_fox_common(directory), None, "{directory}");
@@ -298,8 +299,8 @@ fn the_fox_common_reference_needs_a_folder_but_sourceimages_and_sourceimages() {
 fn fmdl_entries_the_classes_keep_are_not_written() {
     // The kept spellings: the Studio short form for a `dummy_` stem, the
     // game's kit texture folder, and a directory below the game's own
-    // `sourceimages/` (kept as written, not `common_folder/`), twice to set
-    // the fixture's fourth entry.
+    // `sourceimages/` in either letter case (kept as written, not
+    // `common_folder/`).
     let face = fmdl(&[
         ("team_common_folder/", "dummy_nrm.dds"),
         (
@@ -311,7 +312,7 @@ fn fmdl_entries_the_classes_keep_are_not_written() {
             "zero.dds",
         ),
         (
-            "/Assets/pes16/model/character/common/sourceimages/sub/",
+            "/Assets/pes16/model/character/common/SourceImages/sub/",
             "zero.dds",
         ),
     ]);

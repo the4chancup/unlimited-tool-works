@@ -5,10 +5,10 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A run's cancel, held by the window that clicks it and read by the run.
-/// Cancelling stops the run at its next check: before an export's upgrade
-/// begins, and before each file the run writes into its staging folder. The
-/// run then ends before it puts anything else in place. The command line
-/// hands its run one never cancelled.
+/// Cancelling stops the run at its next check: before it starts writing an
+/// export, and before each file it writes into the staging folder. The run
+/// then puts nothing else in place, and ends once the exports it was reading
+/// ahead are read. The command line hands its run one never cancelled.
 #[derive(Default)]
 pub(crate) struct RunCancel {
     /// Whether Cancel was clicked.
@@ -18,6 +18,9 @@ pub(crate) struct RunCancel {
     /// The `stop_here` call `at_check` cancels from, in tests only.
     #[cfg(test)]
     cancel_at: Option<usize>,
+    /// The `stop_here` call `after_check` cancels after, in tests only.
+    #[cfg(test)]
+    cancel_after: Option<usize>,
     /// The `stop_here` calls so far, in tests only.
     #[cfg(test)]
     checks: AtomicUsize,
@@ -50,6 +53,10 @@ impl RunCancel {
             self.stopped_run.store(true, Ordering::SeqCst);
             return true;
         }
+        #[cfg(test)]
+        if self.cancel_after == Some(self.checks()) {
+            self.cancel();
+        }
         false
     }
 
@@ -65,6 +72,16 @@ impl RunCancel {
     pub(crate) fn at_check(check: usize) -> RunCancel {
         RunCancel {
             cancel_at: Some(check),
+            ..RunCancel::default()
+        }
+    }
+
+    /// A cancel as if clicked just after the `check`-th `stop_here` call
+    /// (1-based) let the run go on, for tests.
+    #[cfg(test)]
+    pub(crate) fn after_check(check: usize) -> RunCancel {
+        RunCancel {
+            cancel_after: Some(check),
             ..RunCancel::default()
         }
     }
