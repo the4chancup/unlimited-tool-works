@@ -4,6 +4,7 @@
 //! cannot be read.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 use aesthetics_export::{DEFAULT_KIT_ICON, read_colors_txt, team_name};
@@ -16,6 +17,7 @@ use kit_config::KitSlot;
 use pes_savefile::EditFile;
 use studio_core::{CatalogRow, CliError, LogLine, Message, Scope, Severity};
 
+use crate::ahead::read_ahead;
 use crate::cli::UpgradeArgs;
 use crate::kits;
 use crate::messages;
@@ -72,10 +74,16 @@ pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
 pub(crate) fn read_rows(paths: Vec<PathBuf>, save_text: String, output: PathBuf) -> Vec<ReadRow> {
     let catalog = messages::catalog();
     let save = load_save(&save_text);
-    paths
-        .into_iter()
-        .map(|path| read_row(&path, &save_text, &output, &save, &catalog))
-        .collect()
+    let mut rows = Vec::with_capacity(paths.len());
+    read_ahead(
+        &paths,
+        |path| read_row(path, &save_text, &output, &save, &catalog),
+        |_, row| {
+            rows.push(row);
+            ControlFlow::Continue(())
+        },
+    );
+    rows
 }
 
 /// The rows the grid shows before the first read ends: each export's label

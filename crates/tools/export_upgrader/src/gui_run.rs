@@ -80,8 +80,9 @@ pub(crate) enum ReadPoll {
     Stopped,
 }
 
-/// The window's read of the listed exports: one thread reads every export in
-/// turn as the upgrade reads it up to the write, its ended rows the grid's.
+/// The window's read of the listed exports: a thread has every export read as
+/// the upgrade reads it up to the write, a few at once
+/// ([`grid_rows::read_rows`]), its ended rows the grid's.
 /// A read starts when the Save text differs from the text the last start was
 /// made with; a start while one runs marks it to run again once it ends, the
 /// ended read's rows dropped then.

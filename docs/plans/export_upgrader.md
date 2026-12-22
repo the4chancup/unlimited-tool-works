@@ -126,6 +126,13 @@ built: `spec/export_upgrader.md` "CLI"):
   every output goes inside `-o` or beside its input, and nothing an export does stops the
   run. The exit code is the highest any export's run gave.
 
+  **Read ahead, written one at a time.** The run writes the exports one after another, in
+  order, and while it writes one it reads the next three, each on a thread of its own, since
+  reading takes most of an upgrade's time. We do not run whole upgrades side by side: four at
+  once are hardly faster, two exports giving one output folder would race for it, and a run's
+  lines would have to be put back in order. No more than four exports are held at once,
+  because a `.7z` is held in memory whole, decompressed.
+
   **What refuses the whole run**, before any export is read: an argument error that is the
   same for all (a flag, a savefile that does not read as a save), and an `--all` folder that
   is missing, is no folder or holds no export.
@@ -187,8 +194,8 @@ the bundle's folders already say where old and new exports live, and the one lau
 members use (`quick_upgrade.bat`) reads the same two.
 
 - **The folder.** On opening, the view reads `old_exports` and lists every export in it (a
-  folder, `.zip` or `.7z`), each read as the upgrade reads it up to the write: its cells
-  show what the run would do and what stops it, before anything is written. The folder is
+  folder, `.zip` or `.7z`), each read as the upgrade reads it up to the write, four at a
+  time: its cells show what the run would do and what stops it, before anything is written. The folder is
   watched as the Compiler watches `exports`, so an export copied in appears and is read.
   A folder, `.zip` or `.7z` dropped on the view is copied into `old_exports`, as the
   Compiler's drop copies into `exports`, and refused with a notice when `old_exports`
@@ -316,10 +323,10 @@ members use (`quick_upgrade.bat`) reads the same two.
     folder and **Copy report** (the run's lines as the log shows them, for a member
     asking for help in the cup's thread). Upgrade is enabled once any export is ready,
     and during the run it reads Cancel.
-- **The run** upgrades every ready export, in parallel, through the command's own code, so
-  the view upgrades nothing the command line would refuse. The run takes the exports in the
-  grid's order, a few folders at a time, so the cells change down the grid as their folders
-  are written. The run ends with the notice `Upgraded N exports`, carrying Open exports
+- **The run** upgrades every ready export through the command's own code, so the view
+  upgrades nothing the command line would refuse. It takes the exports in the grid's order
+  and writes them one at a time ("CLI", Several exports at once), so the cells change down
+  the grid as each export is written. The run ends with the notice `Upgraded N exports`, carrying Open exports
   folder. A run that writes none ends with `No export upgraded: check the log`, in the
   error colour and with no action, as no folder holds anything new to open.
   - **Cancel** stops the run. Exports already written stay in `exports`, and one being
