@@ -11053,12 +11053,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [ ] **writebar** the light bar along a cell being written (`plans/export_upgrader.md` "Cell states",
           as the Compiler's). Waits for the maintainer (`questions.html` `upgrade-sweep`): the draft sweeps
           each cell on its own (DECISIONS 2026-11-26), while the upgrade reads a whole export, then writes it
-          in one pass (`upgrade/mod.rs` `upgrade_export`), so the build can tell only the export being
+          in one pass (`upgrade/mod.rs` `finish_export`), so the build can tell only the export being
           upgraded. `export_grid` has no processing state yet (the Compiler's comes with its `run`, TC-GUI-12):
           whichever lands first builds the bar there, for both tools
-        - [ ] **parallelrun** the run upgrades the ready exports in parallel, a few at a time
-          (`plans/export_upgrader.md` "The run"); the built run upgrades them one after another
-          (`upgrade/mod.rs` `run`), found 2026-12-13
+        - [x] **parallelrun** 2026-12-22, with this line's commit: a run of several exports reads three ahead while
+          it writes one, and the window's first read of the list reads four at once (`ahead.rs`). Made by the
+          lead, ten wrong versions red. Timed on 26 real exports, the same files and the same printed lines
+          as before (`.tmp/lead/upgrade_timing_run.log`; DECISIONS 2026-12-22)
+          - [ ] **S1parallelrun** the SWE-2 loop's first round, over this change (Tier 1: the upgrader's output)
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
@@ -11971,9 +11973,12 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
-- [ ] **DRV081** the mutation driver restarted, to run on the cycle's version 0.8.1, which this
-  project is on. It waits for the hold on the PC lane, the maintainer's own, to be taken off:
-  whether it is still needed is asked on the questions page (`pc-lane-hold`)
+- [ ] **DRV081** the mutation driver restarted, to run on the cycle's newest version, 0.8.2: `bonsai.version`
+  set to it, then both lanes restarted and the VPS's deployed. This project is on 0.8.1, and 0.8.2 runs a
+  mutant again on this PC when the VPS counted it as caught only because its test was killed for memory. It
+  waits for the hold on the PC lane, the maintainer's own, to be taken off: whether it is still needed is
+  asked on the questions page (`pc-lane-hold`). The first time the VPS kills a test so, the cycle's lead is told
+  what the driver printed and where it filed the mutant
 - [ ] **TIPSOFF** three greyed controls whose tooltip never shows, since egui opens `on_hover_text`
   only on an enabled widget (`s1sizesfix`'s search): the Save editor's Edit menu entries for Copy
   and Paste (`view/mod.rs`, the `entry` closure), the Ruleset editor's medal checkbox with no
