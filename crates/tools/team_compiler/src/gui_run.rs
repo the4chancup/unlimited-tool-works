@@ -762,7 +762,7 @@ mod tests {
 
     use super::*;
     use crate::Tool;
-    use crate::testing::{install_pes, poll_until_done, sandbox, tool_context};
+    use crate::testing::{install_pes, poll_until_done, sandbox, scratch, tool_context};
 
     /// The lines of a clean compile of the sandbox's tracer export, installed into its PES
     /// folder (`install_pes`), up to `patch_written`, whose path `tracer_lines` fills in.
@@ -896,6 +896,43 @@ mod tests {
             finish(&mut log);
             assert_eq!(log.texts(), lines, "stops: {stops}");
         }
+    }
+
+    #[test]
+    fn an_upgrade_after_a_cancelled_compile_has_neither_its_cancel_nor_its_cancel_line() {
+        let temp = scratch("gui_run_upgrade_after_cancel");
+        let root = temp.path();
+        install_pes(root);
+        let cancel = Arc::new(RunCancel::default());
+        let compile = Arc::clone(&cancel);
+        cancel.cancel();
+        let run = CommandRun::start(&context(), move |_| {
+            compile.stop_run();
+            Ok(1)
+        });
+        let mut log = RunLog {
+            run: Some(run),
+            cancel: Some(cancel),
+            ..RunLog::default()
+        };
+        finish(&mut log);
+        let compile_lines = [
+            "Info - Run finished with exit code 1",
+            "Warning - The run was cancelled",
+        ];
+        assert_eq!(log.texts(), compile_lines, "premise");
+
+        let download = root.join("PES/download");
+        log.start_upgrade(download, BTreeSet::new(), &tool_context(root, ""));
+        assert!(!log.can_cancel(), "an upgrade has no Cancel");
+        finish(&mut log);
+        let texts = log.texts();
+        assert_eq!(texts[..2], compile_lines, "the compile's lines stay");
+        assert_eq!(
+            texts.last().map(String::as_str),
+            Some("Info - Run finished with exit code 0"),
+            "{texts:?}"
+        );
     }
 
     #[test]
