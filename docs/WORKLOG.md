@@ -129,7 +129,7 @@ each line saying what it waits on.
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
   last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
   few (`pick`) comes in two slices. The first, a menu on a row's label (`pickrow`), is merged, and the second,
-  a column of checkboxes (`pickcolumn`), is being prepared.
+  a column of checkboxes (`pickcolumn`), is being built.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
@@ -1212,7 +1212,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [~] **pickcolumn** [after pickrow] the compile column and its toggle in the Compile button's menu. The
            plan, the draft, TC-GUI-45 and the decision are on `sk/pick` (`68373ea74`): a row has a checkbox unless a
            compile skips its export whole, and Compile is disabled while no box is ticked. Briefed
-           (`4cc-studio-temp/sk_pick/.tmp/brief_pickcolumn.md`) for an Opus sidekick, not launched yet
+           (`4cc-studio-temp/sk_pick/.tmp/brief_pickcolumn.md`) for an Opus sidekick, which runs since 2026-12-22 18:59
        - [ ] **upgrade** [after tag] Upgrade on an old export's row: the shell switches to the Export upgrader with
          that export as its input
        - [ ] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
@@ -1362,9 +1362,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          takes it in)
          - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
            parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Astra's one round
-       - [ ] **shallow** [after rowbyrow] a `.7z`'s entry table first, its cells blue, then its deep check in
-         its turn, its pictures kept with its row (TC-GUI-04). It also settles the cells of a `.7z` whose
-         `players.txt` is not read: a disabled one shows no player cell today, and `0/0` portraits
+       - [ ] **shallow** [after GRID/rest/rows/pick/pickcolumn] a `.7z`'s row drawn from its entry table first, its cells blue, then
+         from its deep check in its turn, purple, as a folder's (TC-GUI-04): today it stays without cells until the deep
+         check, and is blue after it. Designed 2026-12-22 (`docs/plans/team_compiler/gui.md` "Live validation"), its brief
+         `.tmp/lead/brief_shallow.md`; it waits because both slices edit the row's code. An archive with a roster
+         file still gets its cells from its deep check alone; none of the real exports at hand holds one
+       - [ ] **sevenpics** [after shallow] a `.7z`'s pictures (logo, portraits, kit textures) kept with its row by its
+         deep check, scaled down as the detail window draws them (`docs/plans/team_compiler/gui.md` "Live validation")
        - [x] **euwatch** 2026-12-22, the Export upgrader's list watches `old_exports` the same way (EU-GUI-16): an
          Opus sidekick's, landed first time (`5a669511a`, merge `deae449ea`). The lead's five wrong versions red, one of
          them only once its test checked that a deleted folder is not read again and again; the full checks

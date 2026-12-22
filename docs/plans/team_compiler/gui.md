@@ -430,8 +430,17 @@ describing the install the window opened on.
   decompressing it whole into one buffer, so its deep check costs its whole unpacked size in
   memory. A `.7z` therefore gets a shallow check first: its entry table alone (file names,
   sizes, structure), read without decompressing, which catches naming, nesting and file-type
-  issues in milliseconds. Its content-dependent checks (roster syntax, config parsing) wait,
-  and the parse result records the roster as *unread* rather than missing.
+  issues in milliseconds. Everything that needs a file's contents (config parsing, the models, the
+  textures) waits for the deep check.
+
+  An archive with a roster file (`players.txt`, or a referee export's `refs.txt`) gets no shallow
+  check: only that file says which player each folder is, and reading it means unpacking the
+  archive. Its row stays in the Checking colours until its deep check. Such
+  archives are too rare for a state of their own: the team exports we have number their player
+  folders and hold no such file, and a run compiles one referee export at most.
+
+  A shallow result never takes the place of a deep one: while an archive already checked is
+  checked again, its row keeps its cells in the Checking colours, as a folder's does.
 
   Its deep check comes once every folder and `.zip` export has been checked, one `.7z` at a
   time, each when its unpacked size fits the memory budget the compile uses (the compile's own
@@ -440,8 +449,9 @@ describing the install the window opened on.
   checked in one to two seconds, against holding every archive's contents for as long as the
   view is open.
 
-  **Shallow-passed cells are blue instead of purple** until the deep check replaces their
-  result, indicating the export may still contain issues that only a deep check would find.
+  **Cells with only a shallow check are blue instead of purple**, since the export may still have
+  issues that only its deep check would find. They stay blue, the row's buttons and ID field usable,
+  until the deep check replaces them.
 - **Compile-start deep check for `.7z` exports**: a `.7z` whose deep check has not run yet when
   Compile is pressed gets it then, before the process-or-skip decision. Its solid data is
   decompressed into an archive-owned buffer, never extracted into a mutable filesystem tree.

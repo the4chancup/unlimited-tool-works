@@ -22991,3 +22991,15 @@ Why: by content and not by path, because a file replaced after the compile would
 size, and an export renamed or disabled would lose a size that still holds. The check after a compile
 reads every export again anyway, so no row has to be corrected in place.
 Plan: `plans/team_compiler/gui.md` "Sizes and sorting", under Disk | VRAM; TC-GUI-29.
+
+## 2026-12-22 — team_compiler — an archive with a roster file waits for its deep check
+Decision: a `.7z` that holds a `players.txt` or a `refs.txt` gets no shallow check. Its row stays in the
+Checking colours until its deep check, where the plan had its cells drawn from a roster recorded as not
+read. Every other `.7z` shows its shallow check first, in blue, and a shallow result never takes the place
+of a deep one.
+Why: only the roster file says which player each folder is, so a row drawn without it would guess. Of the
+23 real exports at hand none holds one, since all number their player folders, and a run compiles one
+referee export at most. So the state would add a case to the export object model that almost no archive
+reaches.
+Plan: `plans/team_compiler/gui.md` "Live validation", the shallow check; `plans/team_compiler/pipeline.md`;
+`spec/aesthetics_export/object_model.md`, "Small metadata" and `SmallMetadata`; TC-GUI-04.

@@ -208,7 +208,10 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
                 warning or error, and the .zip row's cells the same; the .7z's cells are partial-ok (blue) or
                 partial-error from its entry table alone, nothing decompressed, until the folder
                 and the .zip are checked, then end as their deep check ends, the .7z's buffer
-                released after it; GIVEN a Midcup export with a full-body player, whose team has
+                released after it; GIVEN the .7z holds a players.txt THEN its row stays in the
+                Checking colours until its deep check; WHEN every export is checked again THEN
+                the cells the .7z's deep check gave stay, in the Checking colours, until the next
+                one ends; GIVEN a Midcup export with a full-body player, whose team has
                 a kit that the installed CPKs hold no config for THEN its row shows the Warning
                 kit_config_fpc_unpatched
 TC-GUI-05  GIVEN the view open on an exports folder

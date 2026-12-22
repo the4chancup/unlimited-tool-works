@@ -306,9 +306,8 @@ Resolved decisions:
   is open; no result is kept on disk (`gui.md` "Live validation", "Kept results").
 - **Only a `.7z` is checked shallowly first**: a `.zip` is read one entry at a time, as a folder
   is, and gets the deep check at once; a solid `.7z`'s shallow check reads its entry table
-  alone, with the roster recorded as unread, and its deep check runs once the other exports
-  are checked, within the memory budget (`gui.md` "Shallow check, then a deep one in its
-  turn").
+  alone, and its deep check runs once the other exports are checked, within the memory budget
+  (`gui.md` "Shallow check, then a deep one in its turn").
 - **Model source selection**: in-representation duplicates are rejected (`model_source_ambiguous`).
 - **Source snapshot**: the grid's kept results compare the same value (`gui.md` "Live
   validation", "Kept results").
