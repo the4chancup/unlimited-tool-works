@@ -2053,7 +2053,7 @@ pub(super) fn insert(
 mod tests {
     use std::fs;
     use std::path::Path;
-    use std::sync::LazyLock;
+    use std::sync::{Arc, LazyLock};
 
     use pes_model::ops::paths::texture_paths;
 
@@ -2883,6 +2883,7 @@ mod tests {
             },
             budget: MemoryBudget::new(usize::MAX),
             compress_dds: false,
+            made_sizes: Arc::default(),
         };
         let mut files = TaskFiles::from([
             (fmdl.path.clone(), fmdl_bytes),

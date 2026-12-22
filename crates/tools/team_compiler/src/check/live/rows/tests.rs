@@ -2,7 +2,7 @@ use std::collections::BTreeSet as StdBTreeSet;
 
 use aesthetics_export::test_exports::{Requirement, TestExport};
 use aesthetics_export::{ValidationContext, parse_listing, team_name};
-use dds_convert::VramSize;
+use dds_convert::{SourceHash, VramSize};
 use export_grid::{NamedSize, SizeKind};
 use pes_version::PesVersion;
 use studio_core::{Disposition, ExportId, MessageCode};
@@ -38,7 +38,7 @@ fn sizes_vram() -> BTreeMap<ScopePath, VramSize> {
     .map(|(path, bytes, assumed_dxt5)| {
         let size = VramSize {
             bytes,
-            assumed_dxt5,
+            assumed_dxt5: assumed_dxt5.then_some(SourceHash([0; 32])),
         };
         (ScopePath::new(path).unwrap(), size)
     })
@@ -499,7 +499,7 @@ fn a_dropped_player_folders_cell_takes_its_files_size_on_disk() {
     let mut vram = BTreeMap::new();
     let measured = VramSize {
         bytes: 50,
-        assumed_dxt5: false,
+        assumed_dxt5: None,
     };
     vram.insert(ScopePath::new("Players/01 - A/face.dds").unwrap(), measured);
     let (checked, teams) = checked_source(&export, Some(vram), true);

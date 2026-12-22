@@ -22982,3 +22982,12 @@ The branch of `findsync` does not wait for a paid round any more. Its last part,
 as `N1fheld`, gets a round of SWE-2 (`S1fheld`) before the merge, and Astra's over main after it.
 Why: the maintainer's ruling. Astra's queue is long, and each day on a branch adds conflicts.
 Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model.
+
+## 2026-12-22 — team_compiler — the window remembers a converted picture's real size by its content
+Decision: when a compile started from the window converts a picture a check could only count as DXT5,
+the size of the texture it made is kept in memory under the picture's hash, and every later check of that
+window uses it. Nothing is written to disk, so a new start counts the picture as DXT5 again.
+Why: by content and not by path, because a file replaced after the compile would otherwise keep the old
+size, and an export renamed or disabled would lose a size that still holds. The check after a compile
+reads every export again anyway, so no row has to be corrected in place.
+Plan: `plans/team_compiler/gui.md` "Sizes and sorting", under Disk | VRAM; TC-GUI-29.

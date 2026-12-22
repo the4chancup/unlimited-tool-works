@@ -382,8 +382,10 @@ TC-GUI-29  GIVEN an export holding a 1024 × 1024 PNG with an alpha channel and 
            WHEN VRAM is picked before a compile
            THEN the PNG counts as DXT5 with its mips (about 1.3 MB) and the DDS as its payload,
                 and the window says the PNG is counted as DXT5 until a compile; GIVEN the PNG's
-                pixels all opaque and a compile run THEN it counts as DXT1 (about 0.7 MB);
-                GIVEN a .7z export before its deep check THEN its cells are not measured;
+                pixels all opaque and a compile run from the window THEN it counts as DXT1
+                (about 0.7 MB) and the note is gone, as with a kit's picture that the compile
+                re-lays for the other engine; GIVEN another PNG put in its place after that
+                compile THEN it counts as DXT5 until the next one; GIVEN a .7z export before its deep check THEN its cells are not measured;
                 GIVEN Status picked WHEN VRAM is clicked THEN nothing changes, the unit
                 staying Disk; GIVEN Sizes picked WHEN VRAM is picked THEN the cells recolour
                 by the VRAM sizes

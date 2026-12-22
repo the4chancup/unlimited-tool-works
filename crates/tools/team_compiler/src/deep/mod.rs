@@ -1772,7 +1772,7 @@ fn vram_size(checked: Checked, name: &str, bytes: &[u8]) -> Option<VramSize> {
     if let Some(unpacked) = wezlib::unpacked_len(bytes) {
         return Some(VramSize {
             bytes: u64::from(unpacked),
-            assumed_dxt5: false,
+            assumed_dxt5: None,
         });
     }
     let Checked::Texture(format, rule) = checked else {
@@ -3994,7 +3994,7 @@ mod tests {
         );
         let vram = |file: &str| {
             let size = pass.vram.get(&path(file))?;
-            Some((size.bytes, size.assumed_dxt5))
+            Some((size.bytes, size.assumed_dxt5.is_some()))
         };
         for file in [
             "Players/05 - B/skin.png",

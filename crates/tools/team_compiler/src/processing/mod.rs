@@ -31,6 +31,7 @@ use vtree::ScopePath;
 
 use crate::bins::KitColorEntry;
 use crate::bins::installed::InstalledPaths;
+use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
 use crate::paths::{self, TextureHome};
 use crate::plan::roles::{ModelPackage, texture_format};
@@ -73,13 +74,16 @@ pub(crate) struct CompileContext {
     /// `dds_compression` setting resolved for the run's version
     /// (`TeamCompilerSettings::compresses_dds`), never on Fox.
     pub(crate) compress_dds: bool,
+    /// Where the tasks keep the sizes of the textures they make of pictures
+    /// (`RunInputs::made_sizes`).
+    pub(crate) made_sizes: Arc<MadeSizes>,
 }
 
 impl CompileContext {
     /// The context of a run for `version` compiling `compiled_exports` exports (those with at
     /// least one planned task) with `templates` and the `installed` CPKs' entry paths, its
     /// entries going to `target`, its tasks charging `budget`, its DDS entries wrapped when
-    /// `compress_dds`, with a fresh converter.
+    /// `compress_dds`, with a fresh converter and sizes of its own.
     pub(crate) fn new(
         version: PesVersion,
         compiled_exports: usize,
@@ -98,6 +102,7 @@ impl CompileContext {
             target,
             budget,
             compress_dds,
+            made_sizes: Arc::default(),
         }
     }
 }

@@ -92,7 +92,7 @@ fn the_window_gives_a_cell_s_sizes_in_the_sizes_colouring_alone() {
         block_lines(&drawn),
         [
             "On disk: 54 MB",
-            "In VRAM: 60 MB (3 textures counted as DXT5)",
+            "In VRAM: 60 MB (3 textures counted as DXT5 until a compile)",
             "Includes Boots/Kaiju, 22 MB, a shared folder he links to",
             "Includes Faces/Round, 2.0 MB, a shared folder he links to",
             "Largest files, on disk",
@@ -157,7 +157,7 @@ fn the_sizes_say_what_was_measured_of_each_cell() {
             "p2",
             &[
                 "On disk: 54 MB",
-                "In VRAM: 60 MB (a texture counted as DXT5)",
+                "In VRAM: 60 MB (a texture counted as DXT5 until a compile)",
             ],
         ),
         ("p3", &["On disk: 54 MB", "In VRAM: not measured"]),

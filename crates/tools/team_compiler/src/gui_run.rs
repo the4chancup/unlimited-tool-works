@@ -19,6 +19,7 @@ use studio_core::{
 
 use crate::cancel::RunCancel;
 use crate::check::live::LiveCheck;
+use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, TOOL_ID};
 use crate::run_cells::RunCells;
 use crate::view::mode_label;
@@ -255,15 +256,17 @@ impl RunLog {
     /// parser, preflight and verdict, so the button cannot compile anything the command line
     /// would refuse: a mode the command refuses (sideload where no runtime serves it) is
     /// refused the same way, its `Error - ` line in the log. `running` is the tool's
-    /// running-PES probe, handed to `cli::run`. The previous run's lines go, and so does
-    /// what the previous compile reported for the run strip; the check's lines stay. Called
-    /// only while no run is in flight (while one runs, the button cancels it or
+    /// running-PES probe and `made_sizes` the sizes its checks read
+    /// ([`LiveCheck::made_sizes`]), both handed to `cli::run`. The previous run's lines go, and
+    /// so does what the previous compile reported for the run strip; the check's lines stay.
+    /// Called only while no run is in flight (while one runs, the button cancels it or
     /// is disabled).
     pub(crate) fn start_compile(
         &mut self,
         ctx: &ToolContext,
         mode: cli::Mode,
         running: fn() -> Vec<RunningPes>,
+        made_sizes: &Arc<MadeSizes>,
     ) {
         self.lines.truncate(self.check_len);
         // The check's verdict on the game's list stays: the run's preflight reports it again
@@ -278,8 +281,9 @@ impl RunLog {
             .expect("every `Mode` is a `--mode` value, a valid compiler command line");
         let cancel = Arc::new(RunCancel::default());
         self.cancel = Some(Arc::clone(&cancel));
+        let made_sizes = Arc::clone(made_sizes);
         self.run = Some(CommandRun::start(ctx, move |ctx| {
-            cli::run(&matches, ctx, running, &cancel)
+            cli::run(&matches, ctx, running, &cancel, &made_sizes)
         }));
     }
 
@@ -821,13 +825,13 @@ mod tests {
         let mut log = RunLog::default();
         assert!(!log.is_running());
 
-        log.start_compile(&ctx, cli::Mode::Normal, Vec::new);
+        log.start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
         assert!(log.is_running());
         finish(&mut log);
         assert_eq!(log.texts(), tracer_lines(root));
         assert!(root.join("PES/download/4cc_99_test.cpk").is_file());
 
-        log.start_compile(&ctx, cli::Mode::Normal, Vec::new);
+        log.start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
         finish(&mut log);
         assert_eq!(log.texts(), tracer_lines(root));
     }
@@ -946,7 +950,7 @@ mod tests {
         let ctx = tool_context(root, "");
         let mut tool = Tool::new();
         tool.run_log
-            .start_compile(&ctx, cli::Mode::Normal, Vec::new);
+            .start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
         poll_until_done(|| {
             tool.tick(&ctx);
             tool.run_log.is_running()
@@ -1134,7 +1138,7 @@ mod tests {
         // A compile the command line refuses before it compiles: it sends nothing.
         let temp = sandbox("gui_run_strip_second");
         let ctx = tool_context(temp.path(), "[compiler]\ncpk_name = 'a/b'\n");
-        log.start_compile(&ctx, cli::Mode::Normal, Vec::new);
+        log.start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
         let now = Instant::now();
         assert_eq!(log.run_line(), None, "no line while it runs");
         let live = log.live_line(now).unwrap();
@@ -1623,7 +1627,7 @@ mod tests {
         let ctx = tool_context(root, "[compiler]\ncpk_name = 'a/b'\n");
         let mut log = RunLog::default();
         log.set_check(&[identified_row("co Midcup Map", "/co/", "714")], &[]);
-        log.start_compile(&ctx, cli::Mode::Normal, Vec::new);
+        log.start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
         finish(&mut log);
         let lines = log.lines();
         assert_eq!(lines.len(), 3, "{lines:?}");
