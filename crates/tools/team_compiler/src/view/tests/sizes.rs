@@ -1,9 +1,10 @@
 //! The Sizes colouring: the legend's Status | Sizes toggle repaints each measured
 //! cell green to red by its size in the picked unit, the button staying under the
-//! pointer.
+//! pointer, and a cell's window gives its sizes.
 
 use egui::Color32;
 
+use super::detail::pin_cell;
 use super::*;
 
 // The Sizes colouring end to end: a player folder grown by a sparse
@@ -98,6 +99,175 @@ fn the_vram_unit_recolours_the_cells() {
         Color32::from_rgb(0x3f, 0xb9, 0x50),
         "grid_size_small: the click on Disk took the unit back"
     );
+}
+
+/// `root`'s texture `path`, a DDS of `width` by `height` and one level whose payload is sparse:
+/// as DXT5 it takes a byte a pixel, after a header of 128.
+fn add_sparse_dds(root: &Path, path: &str, [width, height]: [u32; 2]) {
+    let mut header = [0; 128];
+    header[..4].copy_from_slice(b"DDS ");
+    // The header's length, its flags (caps, height, width, pixel format), the sides, the pixel
+    // format's length and flags (a FourCC), then the caps (a texture).
+    for (at, value) in [
+        (4, 124),
+        (8, 0x1007),
+        (12, height),
+        (16, width),
+        (76, 32),
+        (80, 4),
+        (108, 0x1000),
+    ] {
+        header[at..at + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    header[84..88].copy_from_slice(b"DXT5");
+    add_file(root, path, &header);
+    let path = root.join("exports").join(path);
+    let file = fs::File::options().write(true).open(path).unwrap();
+    file.set_len(128 + u64::from(width) * u64::from(height))
+        .unwrap();
+}
+
+/// Checks that the labels `texts` are each shown once, the first above the second and so on.
+fn stand_in_order(nodes: &[accesskit::Node], texts: &[&str]) {
+    let tops: Vec<f32> = texts
+        .iter()
+        .map(|text| cell_rect(nodes, text).top())
+        .collect();
+    assert!(tops.is_sorted_by(|a, b| a < b), "{texts:?} at {tops:?}");
+}
+
+// TC-GUI-28
+#[test]
+fn a_player_s_window_names_the_shared_folder_his_size_takes_in() {
+    let temp = sandbox("view_window_shared_size");
+    let root = temp.path();
+    list_teams(root);
+    add_sparse_dds(
+        root,
+        "co Midcup Sizes/Players/06 - A/face.dds",
+        [4096, 2560],
+    );
+    add_file(root, "co Midcup Sizes/Players/06 - A/Kaiju.boots", b"");
+    add_sparse_dds(root, "co Midcup Sizes/Boots/Kaiju/boots.dds", [4096, 3840]);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+    let nodes = pin_cell(&mut window, &nodes, "06", &mut tool, &ctx);
+    stand_in_order(
+        &nodes,
+        &[
+            "On disk: 25 MB",
+            "Includes Boots/Kaiju, 15 MB, a shared folder he links to",
+        ],
+    );
+}
+
+// The PNG's 1024 x 1024 chain takes 1,398,128 bytes as DXT5, the DDS its 2 MB.
+// TC-GUI-29
+#[test]
+fn a_player_s_window_says_his_png_counts_as_dxt5() {
+    let temp = sandbox("view_window_png_size");
+    let root = temp.path();
+    list_teams(root);
+    let pixels = [200, 30, 40, 128].repeat(1024 * 1024);
+    let png = dds_convert::encode_png(&pixels, 1024, 1024).unwrap();
+    add_file(root, "co Midcup Sizes/Players/06 - A/skin.png", &png);
+    add_sparse_dds(
+        root,
+        "co Midcup Sizes/Players/06 - A/face.dds",
+        [2048, 1024],
+    );
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+    let nodes = pin_cell(&mut window, &nodes, "06", &mut tool, &ctx);
+    stand_in_order(
+        &nodes,
+        &[
+            "On disk: 2.0 MB",
+            "In VRAM: 3.3 MB (a texture counted as DXT5)",
+            "face.dds",
+            "skin.png",
+        ],
+    );
+}
+
+// Referees, since only their roster gives one folder to two of them: 01 and 35.
+// TC-GUI-42
+#[test]
+fn the_window_lists_the_largest_files_and_the_label_s_the_largest_players() {
+    let temp = sandbox("view_window_largest");
+    let root = temp.path();
+    add_file(
+        root,
+        "refs Cup/players.txt",
+        b"01 Heron\n02 Crane\n03 Stork\n04 Egret\n05 Finch\n06 Robin\n35 Heron\n",
+    );
+    for (path, size) in [
+        ("Players/Heron/face.dds", [4096, 3072]),
+        ("Players/Heron/hair.dds", [2048, 1536]),
+        ("Players/Heron/skin.dds", [2048, 1024]),
+        ("Players/Heron/eyes.dds", [1024, 1024]),
+        ("Players/Heron/neck.dds", [1024, 512]),
+        ("Players/Heron/tiny.dds", [64, 32]),
+        ("Boots/Kaiju/boots.dds", [4096, 3840]),
+        ("Players/Crane/face.dds", [1024, 1024]),
+        ("Players/Stork/face.dds", [2048, 2048]),
+        ("Players/Egret/face.dds", [2048, 1024]),
+        ("Players/Finch/face.dds", [2048, 1536]),
+        ("Players/Robin/face.dds", [64, 32]),
+    ] {
+        add_sparse_dds(root, &format!("refs Cup/{path}"), size);
+    }
+    add_file(root, "refs Cup/Players/Heron/Kaiju.boots", b"");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+
+    let nodes = pin_cell(&mut window, &nodes, "01", &mut tool, &ctx);
+    stand_in_order(
+        &nodes,
+        &[
+            "On disk: 34 MB",
+            "Largest files, on disk",
+            "Boots/Kaiju/boots.dds",
+            "face.dds",
+            "hair.dds",
+            "skin.dds",
+            "eyes.dds",
+        ],
+    );
+    assert!(!shows_text(&nodes, "neck.dds"), "five files at most");
+
+    let nodes = pin_cell(&mut window, &nodes, "/refs/", &mut tool, &ctx);
+    stand_in_order(
+        &nodes,
+        &[
+            "Largest players, on disk",
+            "Heron",
+            "Stork",
+            "Finch",
+            "Egret",
+            "Crane",
+        ],
+    );
+    assert!(!shows_text(&nodes, "Robin"), "five players at most");
+
+    let nodes = click_labeled(&mut window, &nodes, "Status", &mut tool, &ctx);
+    for text in ["On disk: 44 MB", "Largest players, on disk", "Heron"] {
+        assert!(!shows_text(&nodes, text), "{text}, in Status");
+    }
+
+    let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+    assert!(shows_text(&nodes, "On disk: 44 MB"), "premise: the label's");
+    let nodes = pin_cell(&mut window, &nodes, "06", &mut tool, &ctx);
+    assert!(shows_text(&nodes, "On disk: under 0.1 MB"));
 }
 
 // The unit pair's tooltips: greyed outside Sizes with no word of why, each says

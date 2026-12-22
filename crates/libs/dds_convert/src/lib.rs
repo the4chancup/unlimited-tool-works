@@ -335,6 +335,16 @@ fn raster_probe((width, height, _): (u32, u32, bool)) -> Probe {
     }
 }
 
+/// A texture's size in the game's video memory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VramSize {
+    /// In bytes.
+    pub bytes: u64,
+    /// Whether it counts as DXT5 a picture that may compile to a DXT1: its header shows alpha,
+    /// and only a full decode tells whether every pixel is opaque.
+    pub assumed_dxt5: bool,
+}
+
 /// The size in the game's video memory of a source no WESYS wrapper holds:
 /// a DDS's payload — its length less its header, 148 bytes when its FourCC
 /// is `DX10`, else 128, the rest of the header never checked; an FTEX's
@@ -342,7 +352,7 @@ fn raster_probe((width, height, _): (u32, u32, bool)) -> Probe {
 /// compile makes of it — the full mip chain, each level `ceil(w/4) *
 /// ceil(h/4)` blocks of 8 bytes (DXT1) when its header shows no alpha, else 16
 /// (DXT5). `always_dxt5` is for a texture the compile makes a DXT5 with or
-/// without alpha.
+/// without alpha, whose size is then never an assumed one.
 ///
 /// # Errors
 ///
@@ -352,7 +362,11 @@ pub fn vram_size(
     bytes: &[u8],
     format: SourceFormat,
     always_dxt5: bool,
-) -> Result<u64, ConvertError> {
+) -> Result<VramSize, ConvertError> {
+    let measured = |bytes| VramSize {
+        bytes,
+        assumed_dxt5: false,
+    };
     match format {
         SourceFormat::Dds => {
             let header = if bytes.get(84..88) == Some(b"DX10") {
@@ -360,9 +374,9 @@ pub fn vram_size(
             } else {
                 128
             };
-            Ok(bytes.len().saturating_sub(header) as u64)
+            Ok(measured(bytes.len().saturating_sub(header) as u64))
         }
-        SourceFormat::Ftex => Ok(ftex::unpacked_len(bytes)?),
+        SourceFormat::Ftex => Ok(measured(ftex::unpacked_len(bytes)?)),
         SourceFormat::Png
         | SourceFormat::Jpeg
         | SourceFormat::Bmp
@@ -370,19 +384,20 @@ pub fn vram_size(
         | SourceFormat::Tga
         | SourceFormat::Tiff => {
             let (width, height, has_alpha) = raster::header(bytes, format)?;
-            Ok(picture_vram(width, height, has_alpha || always_dxt5))
+            Ok(picture_vram(width, height, has_alpha, always_dxt5))
         }
         SourceFormat::Jxl => {
             let (width, height, has_alpha) = jpeg_xl::header(bytes)?;
-            Ok(picture_vram(width, height, has_alpha || always_dxt5))
+            Ok(picture_vram(width, height, has_alpha, always_dxt5))
         }
     }
 }
 
-/// The VRAM size of the DDS a picture-format texture compiles to, a DXT5 or
-/// else a DXT1, over the full mip chain `mips::chain_len` gives.
-fn picture_vram(width: u32, height: u32, dxt5: bool) -> u64 {
-    let block_bytes: u8 = if dxt5 { 16 } else { 8 };
+/// The VRAM size of the DDS a picture-format texture compiles to, over the full
+/// mip chain `mips::chain_len` gives: a DXT5 when its header shows alpha
+/// (`has_alpha`) or it is `always_dxt5`, else a DXT1.
+fn picture_vram(width: u32, height: u32, has_alpha: bool, always_dxt5: bool) -> VramSize {
+    let block_bytes: u8 = if has_alpha || always_dxt5 { 16 } else { 8 };
     let mut total = 0u64;
     let (mut width, mut height) = (width, height);
     for _ in 0..mips::chain_len(width, height) {
@@ -390,7 +405,10 @@ fn picture_vram(width: u32, height: u32, dxt5: bool) -> u64 {
         total += blocks * u64::from(block_bytes);
         (width, height) = mips::halved(width, height);
     }
-    total
+    VramSize {
+        bytes: total,
+        assumed_dxt5: has_alpha && !always_dxt5,
+    }
 }
 
 /// The `usize` length of a buffer a texture dimension declares. On a
@@ -2787,59 +2805,103 @@ mod tests {
 
     /// The VRAM size of a picture-format texture: the DDS the compile makes
     /// of it, DXT5 with alpha or when it always is one, DXT1 otherwise, over the
-    /// full mip chain — 8 or 16 bytes a `ceil(w/4) * ceil(h/4)` block.
+    /// full mip chain — 8 or 16 bytes a `ceil(w/4) * ceil(h/4)` block. It is
+    /// assumed to be a DXT5 only where alpha alone makes it one.
     #[test]
     fn vram_size_counts_a_picture_as_the_dds_the_compile_makes() {
         // 256x256 chains to 5,463 blocks; 100x60 to 517.
-        for (bytes, format, always_dxt5, expected) in [
+        for (bytes, format, always_dxt5, expected, assumed_dxt5) in [
             (
                 picture(SourceFormat::Png, 256, 256, false),
                 SourceFormat::Png,
                 false,
                 5_463 * 8,
+                false,
             ),
             (
                 picture(SourceFormat::Png, 256, 256, true),
                 SourceFormat::Png,
                 false,
                 5_463 * 16,
+                true,
             ),
-            (png_trns(256, 256), SourceFormat::Png, false, 5_463 * 16),
+            (
+                picture(SourceFormat::Png, 256, 256, true),
+                SourceFormat::Png,
+                true,
+                5_463 * 16,
+                false,
+            ),
+            (
+                png_trns(256, 256),
+                SourceFormat::Png,
+                false,
+                5_463 * 16,
+                true,
+            ),
             (
                 picture(SourceFormat::Png, 256, 256, false),
                 SourceFormat::Png,
                 true,
                 5_463 * 16,
+                false,
             ),
             (
                 picture(SourceFormat::Png, 100, 60, false),
                 SourceFormat::Png,
                 false,
                 517 * 8,
+                false,
             ),
             (
                 picture(SourceFormat::Jpeg, 256, 256, false),
                 SourceFormat::Jpeg,
                 false,
                 5_463 * 8,
+                false,
             ),
             (
                 picture(SourceFormat::Tga, 256, 256, true),
                 SourceFormat::Tga,
                 false,
                 5_463 * 16,
+                true,
             ),
             // The crate's grey-alpha JPEG XL fixture is 32x16: 45 blocks.
-            (JXL_GREY_ALPHA.to_vec(), SourceFormat::Jxl, false, 45 * 16),
+            (
+                JXL_GREY_ALPHA.to_vec(),
+                SourceFormat::Jxl,
+                false,
+                45 * 16,
+                true,
+            ),
+            (
+                JXL_GREY_ALPHA.to_vec(),
+                SourceFormat::Jxl,
+                true,
+                45 * 16,
+                false,
+            ),
             // Its RGB sibling stores no alpha: DXT1, unless the compile always makes a DXT5.
-            (JXL_RGB.to_vec(), SourceFormat::Jxl, false, 45 * 8),
-            (JXL_RGB.to_vec(), SourceFormat::Jxl, true, 45 * 16),
+            (JXL_RGB.to_vec(), SourceFormat::Jxl, false, 45 * 8, false),
+            (JXL_RGB.to_vec(), SourceFormat::Jxl, true, 45 * 16, false),
         ] {
             assert_eq!(
                 vram_size(&bytes, format, always_dxt5).unwrap(),
-                expected,
+                VramSize {
+                    bytes: expected,
+                    assumed_dxt5,
+                },
                 "{format:?}, always DXT5 {always_dxt5}"
             );
+        }
+    }
+
+    /// A size of `bytes` that rests on no assumption.
+    fn measured(bytes: u64) -> VramSize {
+        VramSize {
+            bytes,
+            assumed_dxt5: false,
         }
     }
 
@@ -2847,7 +2909,10 @@ mod tests {
     /// length its file holds: 128, 32 and 8 bytes for this one's three.
     #[test]
     fn vram_size_of_an_ftex_is_its_levels_unpacked() {
-        assert_eq!(vram_size(FTEX_BC1, SourceFormat::Ftex, false).unwrap(), 168);
+        assert_eq!(
+            vram_size(FTEX_BC1, SourceFormat::Ftex, false).unwrap(),
+            measured(168)
+        );
     }
 
     /// A DDS's VRAM size is its payload: the length less its header, 148
@@ -2857,10 +2922,13 @@ mod tests {
         let payload = BC1.len() - 128;
         assert_eq!(
             vram_size(BC1, SourceFormat::Dds, false).unwrap(),
-            payload as u64
+            measured(payload as u64)
         );
         let mut dx10 = vec![0u8; 200];
         dx10[84..88].copy_from_slice(b"DX10");
-        assert_eq!(vram_size(&dx10, SourceFormat::Dds, false).unwrap(), 52);
+        assert_eq!(
+            vram_size(&dx10, SourceFormat::Dds, false).unwrap(),
+            measured(52)
+        );
     }
 }

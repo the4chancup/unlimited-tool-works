@@ -215,6 +215,7 @@ pub fn show(
         columns,
         rows,
         checking,
+        colouring,
         catalog: sources.catalog,
     };
     let window = detail.window(

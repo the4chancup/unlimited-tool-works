@@ -2,6 +2,8 @@ use std::collections::BTreeSet as StdBTreeSet;
 
 use aesthetics_export::test_exports::{Requirement, TestExport};
 use aesthetics_export::{ValidationContext, parse_listing, team_name};
+use dds_convert::VramSize;
+use export_grid::{NamedSize, SizeKind};
 use pes_version::PesVersion;
 use studio_core::{Disposition, ExportId, MessageCode};
 
@@ -22,21 +24,29 @@ fn cell_of<'a>(lines: &'a [Line], text: &str) -> &'a Cell {
 }
 
 /// A VRAM map of the sizes tests' export that measures one file of each kind of folder a
-/// cell sums.
-fn sizes_vram() -> BTreeMap<ScopePath, u64> {
+/// cell sums, the boots' texture and two of `Kits/all/` assumed to be DXT5.
+fn sizes_vram() -> BTreeMap<ScopePath, VramSize> {
     [
-        ("Players/01 - A/face.dds", 100),
-        ("Boots/Crocs/boots.dds", 200),
-        ("Kits/all/kit_nrm.dds", 50),
-        ("Portraits/01.png", 300),
+        ("Players/01 - A/face.dds", 100, false),
+        ("Boots/Crocs/boots.png", 200, true),
+        ("Kits/all/kit_nrm.dds", 50, false),
+        ("Kits/all/kit_back.png", 1_048_576, true),
+        ("Kits/all/kit_spec.png", 1_048_576, true),
+        ("Portraits/01.png", 300, false),
     ]
     .into_iter()
-    .map(|(path, size)| (ScopePath::new(path).unwrap(), size))
+    .map(|(path, bytes, assumed_dxt5)| {
+        let size = VramSize {
+            bytes,
+            assumed_dxt5,
+        };
+        (ScopePath::new(path).unwrap(), size)
+    })
     .collect()
 }
 
 /// The row of the sizes tests' export, checked with the deep pass's VRAM map `vram`.
-fn sizes_row(vram: Option<BTreeMap<ScopePath, u64>>) -> Row {
+fn sizes_row(vram: Option<BTreeMap<ScopePath, VramSize>>) -> Row {
     let (checked, teams) = sizes_checked(vram);
     export_row(checked, &teams).0
 }
@@ -45,7 +55,7 @@ fn sizes_row(vram: Option<BTreeMap<ScopePath, u64>>) -> Row {
 /// VRAM map `vram`: two players linking one Boots folder, the second through two link
 /// files and with a portrait of his own, the first's portrait in `Portraits/`, and a kit
 /// taking the `all/` textures.
-fn sizes_checked(vram: Option<BTreeMap<ScopePath, u64>>) -> (CheckedSource, TeamsList) {
+fn sizes_checked(vram: Option<BTreeMap<ScopePath, VramSize>>) -> (CheckedSource, TeamsList) {
     let mb = 1_048_576;
     let export = TestExport::new("a Midcup Sizes", PesVersion::Pes21)
         .without(Requirement::Portraits)
@@ -53,7 +63,7 @@ fn sizes_checked(vram: Option<BTreeMap<ScopePath, u64>>) -> (CheckedSource, Team
         .sized("Portraits/02.png", 700)
         .sized("Players/01 - A/face.dds", 10 * mb)
         .sized("Players/01 - A/Crocs.boots", 10)
-        .sized("Boots/Crocs/boots.dds", 15 * mb)
+        .sized("Boots/Crocs/boots.png", 15 * mb)
         .sized("Players/02 - B/face.dds", 5 * mb)
         .sized("Players/02 - B/portrait.png", 500)
         .sized("Players/02 - B/Crocs.boots", 10)
@@ -63,9 +73,9 @@ fn sizes_checked(vram: Option<BTreeMap<ScopePath, u64>>) -> (CheckedSource, Team
         .sized("Kits/p1/kit_mask.dds", 4 * mb)
         .sized("Kits/all/kit_mask.dds", 3 * mb)
         .sized("Kits/all/kit_nrm.dds", mb)
-        .sized("Kits/all/kit_spec.dds", mb)
+        .sized("Kits/all/kit_spec.png", mb)
         .sized("Kits/all/kit_srm.dds", mb)
-        .sized("Kits/all/kit_back.dds", mb);
+        .sized("Kits/all/kit_back.png", mb);
     checked_source(&export, vram, true)
 }
 
@@ -76,7 +86,7 @@ fn sizes_checked(vram: Option<BTreeMap<ScopePath, u64>>) -> (CheckedSource, Team
 /// fixture that stops resolving fails the test that built it.
 fn checked_source(
     export: &TestExport,
-    vram: Option<BTreeMap<ScopePath, u64>>,
+    vram: Option<BTreeMap<ScopePath, VramSize>>,
     must_resolve: bool,
 ) -> (CheckedSource, TeamsList) {
     let (listing, metadata) = export.listing();
@@ -170,12 +180,134 @@ fn a_rows_cells_carry_their_disk_sizes() {
     }
 }
 
+/// `sizes` as names and bytes on disk.
+fn named(sizes: &[NamedSize]) -> Vec<(&str, u64)> {
+    sizes
+        .iter()
+        .map(|size| (size.name.as_str(), size.disk))
+        .collect()
+}
+
+/// Checks what `cell`'s window says of its size: how many textures are assumed to be DXT5, the
+/// shared folders and the largest files.
+fn says(cell: &Cell, assumed_dxt5: usize, shared: &[(&str, u64)], largest: &[(&str, u64)]) {
+    let detail = &cell.size_detail;
+    assert_eq!(named(&detail.largest), largest, "{}: largest", cell.text);
+    assert_eq!(named(&detail.shared), shared, "{}: shared", cell.text);
+    assert_eq!(detail.assumed_dxt5, assumed_dxt5, "{}: assumed", cell.text);
+}
+
+// What each window lists beside its cell's total: five files at most, equal ones in the order of
+// their paths, one of the cell's own folder by its path in it and any other by its path in the
+// export. Both players link Boots/Crocs, whose texture the label counts once, with the kit's two.
+#[test]
+fn a_rows_cells_say_what_weighs_most_in_them() {
+    let mb = 1_048_576;
+    let row = sizes_row(Some(sizes_vram()));
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("the row has cells")
+    };
+    let boots = ("Boots/Crocs", 15 * mb);
+    let boots_file = ("Boots/Crocs/boots.png", 15 * mb);
+    says(
+        cell_of(lines, "01"),
+        1,
+        &[boots],
+        &[boots_file, ("face.dds", 10 * mb), ("Crocs.boots", 10)],
+    );
+    // Two link files to one folder, which is named once.
+    says(
+        cell_of(lines, "02"),
+        1,
+        &[boots],
+        &[
+            boots_file,
+            ("face.dds", 5 * mb),
+            ("portrait.png", 500),
+            ("Crocs.boots", 10),
+            ("inner/Crocs.boots", 10),
+        ],
+    );
+    // Seven files, four of them of 1 MB.
+    says(
+        cell_of(lines, "K1"),
+        2,
+        &[],
+        &[
+            ("kit_mask.dds", 4 * mb),
+            ("kit.dds", 2 * mb),
+            ("Kits/all/kit_back.png", mb),
+            ("Kits/all/kit_nrm.dds", mb),
+            ("Kits/all/kit_spec.png", mb),
+        ],
+    );
+    let Position::Cell(portraits) = &lines[0].groups[1][0] else {
+        panic!("the row has a portraits cell")
+    };
+    let own = ("Players/02 - B/portrait.png", 500);
+    says(portraits, 0, &[], &[("01.png", 1000), own]);
+    says(
+        &row.label,
+        3,
+        &[],
+        &[("01 - A", 25 * mb + 10), ("02 - B", 20 * mb + 520)],
+    );
+}
+
+// Seven folders, the first backing referees 01 and 35: the label lists it once among the five
+// largest, a tie in the order of the folders. The referees have no portraits cell.
+#[test]
+fn a_labels_largest_players_are_five_folders_each_once() {
+    let mut export = TestExport::new("refs Cup", PesVersion::Pes21).file(
+        "players.txt",
+        "01 A\n02 B\n03 C\n04 D\n05 E\n06 F\n07 G\n35 A\n",
+    );
+    for (folder, size) in [
+        ("A", 900),
+        ("B", 100),
+        ("C", 500),
+        ("D", 700),
+        ("E", 500),
+        ("F", 200),
+        ("G", 600),
+    ] {
+        export = export.sized(&format!("Players/{folder}/face.dds"), size);
+    }
+    let (checked, teams) = checked_source(&export, None, false);
+    let row = export_row(checked, &teams).0;
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("the row has cells")
+    };
+    let Position::Cell(last) = &lines[1].groups[0][11] else {
+        panic!("premise: referee 35 has a cell")
+    };
+    assert_eq!(last.size, cell_of(lines, "01").size, "premise: one folder");
+    let largest = [("A", 900), ("D", 700), ("G", 600), ("C", 500), ("E", 500)];
+    says(&row.label, 0, &[], &largest);
+}
+
+// With no `Portraits/` folder the cell has none of its own: a portrait is named by its whole path.
+#[test]
+fn a_portraits_cell_with_no_folder_names_its_files_by_their_paths() {
+    let export = TestExport::new("a Midcup Portraits", PesVersion::Pes21)
+        .without(Requirement::Portraits)
+        .sized("Players/05 - A/face.dds", 100)
+        .sized("Players/05 - A/portrait.png", 40);
+    let (checked, teams) = checked_source(&export, None, true);
+    let row = export_row(checked, &teams).0;
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("the row has cells")
+    };
+    let portrait = ("Players/05 - A/portrait.png", 40);
+    says(cell_of(lines, "1/1"), 0, &[], &[portrait]);
+}
+
 // An export the structure pass refused has no resolved links: each cell still has the size
-// of its own folder's files.
+// of its own folder's files, and its window names those alone and no shared folder.
 #[test]
 fn a_refused_exports_cells_carry_their_own_folders_sizes() {
     let mb = 1_048_576;
-    let (mut checked, teams) = sizes_checked(None);
+    let (mut checked, teams) = sizes_checked(Some(sizes_vram()));
     checked.resolved = None;
     let row = export_row(checked, &teams).0;
     let RowBody::Lines(lines) = &row.body else {
@@ -189,6 +321,14 @@ fn a_refused_exports_cells_carry_their_own_folders_sizes() {
         let cell = cell_of(lines, text);
         assert_eq!(cell.size.map(|size| size.disk), Some(size), "{text}");
     }
+    let own = [("face.dds", 10 * mb), ("Crocs.boots", 10)];
+    says(cell_of(lines, "01"), 0, &[], &own);
+    let own = [
+        ("kit_mask.dds", 4 * mb),
+        ("kit.dds", 2 * mb),
+        ("config.toml", 100),
+    ];
+    says(cell_of(lines, "K1"), 0, &[], &own);
 }
 
 // Each cell's VRAM size sums the same files its disk size sums: a file the
@@ -211,8 +351,8 @@ fn a_rows_cells_carry_their_vram_sizes() {
     // 02's own files on disk; the shared Boots folder his link names adds
     // its texture at the map's 200 once, the two link files on disk.
     assert_eq!(vram_of(lines, "02"), Some(5 * mb + 720));
-    // The kit's own 6 MB and 100 bytes on disk, the measured all/ texture, and the three
-    // of 1 MB it takes beside it on disk.
+    // The kit's own 6 MB and 100 bytes on disk, and the all/ textures it takes: one the map
+    // measures at 50 bytes, two it measures at 1 MB, and one of 1 MB on disk.
     assert_eq!(vram_of(lines, "K1"), Some(9 * mb + 150));
     let Position::Cell(portraits) = &lines[0].groups[1][0] else {
         panic!("the row has a portraits cell")
@@ -244,8 +384,10 @@ fn a_rows_cells_carry_their_vram_sizes() {
         if let Some(size) = cell.size {
             assert_eq!(size.vram, None, "{}", cell.text);
         }
+        assert_eq!(cell.size_detail.assumed_dxt5, 0, "{}", cell.text);
     }
     assert_eq!(row.label.size.and_then(|size| size.vram), None);
+    assert_eq!(row.label.size_detail.assumed_dxt5, 0);
 }
 
 // A kit folder the export lists but leaves empty — a placeholder kit — still draws its
@@ -353,7 +495,11 @@ fn a_dropped_player_folders_cell_takes_its_files_size_on_disk() {
         .sized("Players/02 - B/face.dds", 3 * mb)
         .sized("Players/02 - B/junk.xyz", 7);
     let mut vram = BTreeMap::new();
-    vram.insert(ScopePath::new("Players/01 - A/face.dds").unwrap(), 50);
+    let measured = VramSize {
+        bytes: 50,
+        assumed_dxt5: false,
+    };
+    vram.insert(ScopePath::new("Players/01 - A/face.dds").unwrap(), measured);
     let (checked, teams) = checked_source(&export, Some(vram), true);
     let row = export_row(checked, &teams).0;
     let RowBody::Lines(lines) = &row.body else {

@@ -69,7 +69,7 @@ fn error_tier(severity: Option<Severity>) -> u8 {
 }
 
 /// `row`'s export size in `unit`, `None` for a row never measured in it.
-fn export_size(row: &Row, unit: Unit) -> Option<u64> {
+pub(super) fn export_size(row: &Row, unit: Unit) -> Option<u64> {
     row.label.size.and_then(|size| size.bytes(unit))
 }
 

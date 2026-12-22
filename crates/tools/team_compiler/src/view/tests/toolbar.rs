@@ -1,7 +1,7 @@
 //! The toolbar: the strip summing up the grid, its counts showing only their lines in the
 //! log, and the log starting collapsed when, open, it would hide some of the grid's rows.
 
-use export_grid::Line;
+use export_grid::{CellSize, Line, SizeKind};
 use studio_core::{Message, PipelineEvent, Severity};
 use teams_list::TeamsList;
 
@@ -213,9 +213,18 @@ fn a_strip_too_long_for_its_room_is_cut_short_with_an_ellipsis() {
 fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
     let mut rows = listed_rows(2);
     rows[0].label.messages = vec![finding("player_folder_number_invalid", Severity::Error)];
+    // In the Sizes colouring the counts end with the total of the first row alone: the second
+    // is off, so it is no export left to measure.
+    rows[0].label.size = Some(CellSize {
+        kind: SizeKind::Export,
+        disk: 5 * 1_048_576,
+        vram: None,
+    });
+    rows[1].off = true;
     let ctx = settings_only_context();
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
+    detail.colouring = Colouring::Sizes;
     let mut window = Headless::new();
 
     // During a compile: its live line alone, none of the grid's counts.
@@ -294,7 +303,15 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
     });
     assert_eq!(
         strip_parts(&nodes),
-        [line, " — ", "2 exports", " · ", "1 with errors"]
+        [
+            line,
+            " — ",
+            "2 exports",
+            " · ",
+            "1 with errors",
+            " · ",
+            "5.0 MB on disk"
+        ]
     );
     let (_, nodes) = window.frame(Vec::new(), |ui| {
         show(
@@ -323,6 +340,48 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
         )
     });
     assert_eq!(strip_parts_beside(&nodes, "Test output")[0], line);
+}
+
+// /egg/ weighs 120 MB with its files, /a/ 480 and /co/, which is off, 300. /a/'s name says neither
+// `Full` nor `Midcup`, so it is blocked before the check reads its files: it has no size in VRAM.
+// TC-GUI-43
+#[test]
+fn the_strip_ends_with_the_exports_total_in_the_sizes_colouring() {
+    let temp = sandbox("view_toolbar_total");
+    let root = temp.path();
+    list_teams(root);
+    for (player, megabytes) in [
+        ("egg Midcup Tracer/Players/06 - B", 120),
+        ("a Spring 2026/Players/01 - A", 480),
+        ("co Midcup Off/Players/01 - A", 300),
+    ] {
+        fs::create_dir_all(root.join("exports").join(player)).unwrap();
+        add_sparse_file(root, &format!("{player}/big.bin"), megabytes);
+    }
+    add_file(root, "co Midcup Off/NO_USE", b"");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+
+    // The exports are listed and none is read yet.
+    let nodes = compared_frame(&mut window, &mut tool, &ctx);
+    let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+    assert_eq!(strip_parts(&nodes), ["3 exports"], "none measured");
+
+    finish_check(&mut tool, &ctx);
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let ends_with = |nodes: &[accesskit::Node], total: &str| {
+        let strip = strip_parts(nodes);
+        assert_eq!(strip[..3], ["3 exports", " · ", "2 skipped"], "{strip:?}");
+        assert_eq!(strip[strip.len() - 2..], [" · ", total], "{strip:?}");
+    };
+    ends_with(&nodes, "600 MB on disk");
+    let nodes = click_labeled(&mut window, &nodes, "VRAM", &mut tool, &ctx);
+    ends_with(&nodes, "at least 120 MB in VRAM");
+    let nodes = click_labeled(&mut window, &nodes, "Status", &mut tool, &ctx);
+    let strip = strip_parts(&nodes).concat();
+    assert!(!strip.contains("MB"), "{strip}");
 }
 
 /// The label reading `text`.
