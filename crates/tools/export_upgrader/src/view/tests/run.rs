@@ -14,7 +14,7 @@ use super::{
     tick_until_done, toggled, written,
 };
 use crate::messages::INPUT;
-use crate::test_support::complete_old;
+use crate::test_support::complete_old_with_a_face;
 
 // EU-GUI-01
 #[test]
@@ -24,7 +24,7 @@ fn an_upgrade_the_parser_refuses_is_an_error_line_in_the_log() {
     // field holds and the member can click Upgrade.
     let refs = w.root.join("old_exports/refs 2026");
     fs::create_dir_all(&refs).unwrap();
-    complete_old(&refs);
+    complete_old_with_a_face(&refs);
     draw_empty(&mut w);
     // `--savefile` followed by another flag: the parse fails before the
     // run starts, and the member reads why in the log.

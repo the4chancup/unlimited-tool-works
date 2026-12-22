@@ -444,9 +444,9 @@ fn a_bronze_drag_onto_silver_reorders(test: &str, press: impl Fn(&accesskit::Nod
 }
 
 // ST-WHEEL-01 in the editor: a wheel notch over a tier's rate steps it
-// by one, as one undoable edit.
+// by one, and a run of them over one rate is one undoable edit.
 #[test]
-fn a_wheel_notch_over_a_rate_is_one_undoable_edit() {
+fn a_run_of_wheel_notches_over_a_rate_is_one_undoable_edit() {
     let (ctx, _events, _path, mut view) = official_opened("wheel_rate");
     let mut window = Headless::sized(1800.0, 900.0);
     view.section = Section::Tiers;
@@ -463,22 +463,33 @@ fn a_wheel_notch_over_a_rate_is_one_undoable_edit() {
         source: egui::MouseWheelSource::Wheel,
         modifiers: egui::Modifiers::default(),
     };
-    let at = centre(spin(&frame.nodes, "92"));
-    window.frame(vec![egui::Event::PointerMoved(at), notch_up], |ui| {
-        show(ui, &mut view, &ctx)
-    });
-    assert_eq!(ruleset(&view).tiers[1].rate, 93, "a notch up adds one");
-    window.draw(&mut view, &ctx);
+    let bronze = centre(spin(&frame.nodes, "86"));
+    let silver = centre(spin(&frame.nodes, "92"));
+    for at in [bronze, silver, silver, silver] {
+        window.frame(
+            vec![egui::Event::PointerMoved(at), notch_up.clone()],
+            |ui| show(ui, &mut view, &ctx),
+        );
+        window.draw(&mut view, &ctx);
+    }
+    let rates = |view: &RulesetView| [ruleset(view).tiers[1].rate, ruleset(view).tiers[2].rate];
+    assert_eq!(rates(&view), [95, 87], "a notch up adds one");
+    let stepped = ruleset(&view).clone();
+    click_role(
+        &mut window,
+        &mut view,
+        &ctx,
+        Role::Button,
+        "+ Add medal system",
+    );
+    assert_ne!(ruleset(&view), &stepped, "premise: the click is an edit");
     ctrl_key(&mut window, &mut view, &ctx, egui::Key::Z);
-    assert_eq!(
-        ruleset(&view).tiers[1].rate,
-        92,
-        "one Ctrl+Z undoes the notch"
-    );
-    assert!(
-        !view.document.as_ref().unwrap().is_dirty(),
-        "the notch was the only edit"
-    );
+    assert_eq!(rates(&view), [95, 87], "a click after the run is not in it");
+    ctrl_key(&mut window, &mut view, &ctx, egui::Key::Z);
+    assert_eq!(rates(&view), [92, 87], "one Ctrl+Z undoes Silver's run");
+    ctrl_key(&mut window, &mut view, &ctx, egui::Key::Z);
+    assert_eq!(rates(&view), [92, 86]);
+    assert!(!view.document.as_ref().unwrap().is_dirty());
 }
 
 /// Ctrl+S leaves the keyboard where it is, so the id field never loses
@@ -715,7 +726,10 @@ fn a_shared_tier_id_marks_the_rail_and_blocks_save() {
     click_labeled(&mut window, &frame.nodes, "Save", &mut view, &ctx);
     assert_file_unchanged(&path, &before);
     let frame = window.draw(&mut view, &ctx);
-    assert_shown(&frame, &["Not saved", "\"gold\""]);
+    assert_shown(
+        &frame,
+        &["Not saved", "tiers[1]: tier id \"gold\" is used twice"],
+    );
 
     // The dialog's OK dismisses it, then Undo clears the mark (the
     // Edit menu's Undo — the field's own undo would need focus, which

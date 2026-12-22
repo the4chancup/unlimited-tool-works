@@ -27,11 +27,10 @@ use vtree::ScopePath;
 
 use crate::bins::Rgb;
 use crate::bins::shared_ids::SharedIds;
-use crate::kit_variants::{kit_number, model_variant_sets};
+use crate::kit_variants::{self, model_variant_sets};
 use crate::messages::{Code, tool_message};
 use crate::mtl_search::mtl_for;
 use crate::paths::{PackageKey, REFEREE_TEAM_ID, TextureHome};
-use collars::export_collar;
 use ids::{PlannedModelIds, assigned_shared_ids, folder_ids};
 use item_rows::{RowPlayer, export_rows};
 use roles::{
@@ -50,7 +49,7 @@ pub(crate) struct PlanReport {
     pub(crate) manifest: BuildManifest,
     /// Planning's findings (`team_colors_missing`, `link_combined`, `kit_texture_not_used`,
     /// `kit_config_generated`, `kit_placeholder`, `kit_variant_model_left_out`,
-    /// `collar_id_conflict`, `model_gltf_unsupported`).
+    /// `model_gltf_unsupported`).
     pub(crate) messages: Vec<Message>,
 }
 
@@ -106,6 +105,44 @@ pub(crate) struct TeamKits {
     /// installed. Empty for a `Full` export, whose kits without one get the template
     /// as part of their task.
     pub(crate) configless: Vec<ConfiglessKit>,
+}
+
+impl TeamKits {
+    /// `kits`, an export's by slot, as the edits of its team's kit configs read them.
+    pub(crate) fn new(
+        export_id: ExportId,
+        team_id: u16,
+        coverage: ExportCoverage,
+        edits: TeamKitEdits,
+        kits: &BTreeMap<KitSlot, KitFolder>,
+    ) -> TeamKits {
+        let configless = kits
+            .iter()
+            .filter(|(_, kit)| keeps_installed(kit, coverage))
+            .map(|(slot, kit)| {
+                let has = |stem: &str| kit.textures.iter().any(|t| t.stem == stem);
+                ConfiglessKit {
+                    slot: *slot,
+                    path: kit.path.clone(),
+                    textures: TexturePresence {
+                        kit: true,
+                        back: has("kit_back"),
+                        chest: has("kit_chest"),
+                        leg: has("kit_leg"),
+                        name: has("kit_name"),
+                    },
+                }
+            })
+            .collect();
+        TeamKits {
+            export_id,
+            team_id,
+            coverage,
+            edits,
+            slots: kits.keys().copied().collect(),
+            configless,
+        }
+    }
 }
 
 /// A `Midcup` export's kit holding no `config.toml` (`TeamKits::configless`).
@@ -663,21 +700,22 @@ pub(crate) enum TaskKind {
         /// The main file and the small one, each with its fit tag.
         logo: LogoFiles,
     },
-    /// The referees' marker: the refs export's `ref_marker.dds`, converted as a Common
-    /// texture is. On Fox it goes out in the referees' Common output beside the bundled
-    /// marker model, written as their reserved collar with its texture pointed at it — both
-    /// or neither, since a collar naming a texture the CPK lacks would draw untextured under
-    /// every referee. On PES 15-17 the texture alone goes out as the referee template's prop
-    /// texture, no model (`processing/referee_marker.rs`). One task per refs export holding
-    /// the file.
+    /// The referees' marker: the refs export's `ref_marker.dds`, converted. On Fox it is
+    /// written as the texture of each of the five referee kits (`referee_N.ftex`), and the
+    /// bundled marker model as their marker collar, its texture pointed at the first kit's.
+    /// Both or neither: a collar naming a texture the CPK lacks would draw untextured under
+    /// every referee. On pre-Fox the texture alone goes out, at the template prop's texture
+    /// path: a `.mtl` beside a nocloth model stops it drawing, so no collar can carry it
+    /// there. One task per refs export holding the file.
     RefereeMarker {
         /// The export's root `ref_marker.dds`.
         marker: FileDescriptor,
     },
-    /// The team's collar: its `Collars/collar_<ID>` model compiled for the target — an FMDL
-    /// on Fox, a `.model` on PES 15-17, kept in the format it is written in or converted
-    /// from the other with the stock collars' material names — written in place of stock
-    /// collar `id`. One task per team export holding a collar it claimed
+    /// The team's collar: its `Collars/collar_<ID>` model written in place of stock collar
+    /// `id`. One already in the target's format goes out as it is, its materials named as its
+    /// author named them, but for a pre-Fox `.model` posed off the version's skeleton, which is
+    /// moved onto it. One in the other engine's format is converted, its materials given the
+    /// stock collars' names. One task per team export holding a collar it claimed
     /// (`collars::export_collar`).
     Collar {
         /// The collar file.
@@ -1041,6 +1079,10 @@ pub(crate) struct ExportToPlan {
     /// the patch holds no `[appearance]` for their players, an invalid file holding back
     /// the player's whole look.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
+    /// The collar the export keeps of its `Collars/` files, claimed run-wide by validation
+    /// (`collars::export_collar`), with the stock collar it replaces; `None` for a referee
+    /// export and for one that keeps none, whose kits wear the collars their configs name.
+    pub(crate) collar: Option<(FileDescriptor, u8)>,
 }
 
 /// Plans the run over the identity-resolved exports, given in `ExportId` order, for the target
@@ -1051,9 +1093,8 @@ pub(crate) struct ExportToPlan {
 /// stem it beats (`drop_common_gltfs`). The textures a team export's kit holds that the target does not emit
 /// are dropped from it (`drop_unused_kit_textures`). Every export's note goes into the
 /// manifest, and a team export's colors; one with no root `colors.txt` reports
-/// `team_colors_missing`, and its team keeps the colors it had. A team export's collar is
-/// claimed against the run-wide list of the collars earlier exports claimed
-/// (`collars::export_collar`), and every kit config of the team wears the collar it keeps. A
+/// `team_colors_missing`, and its team keeps the colors it had. The collar validation left a team
+/// export (`ExportToPlan::collar`) goes into every kit config of the team. A
 /// refs export plans its referee folders, shared folders, Common textures and marker under
 /// team id 999 (`REFEREE_TEAM_ID`), each folder's packages keyed by its referee slots, and
 /// nothing else: it has no colors record, kits, rows, portraits, logo or collar.
@@ -1072,9 +1113,6 @@ pub(crate) fn plan_run(
     let mut notes = Vec::new();
     let mut shared_ids = Vec::new();
     let mut messages = Vec::new();
-    // Each claimed collar's ID and its claimant's name. Planning is serial and takes the
-    // exports in canonical order, so the earlier export keeps a collar two exports claim.
-    let mut claimed_collars: BTreeMap<u8, String> = BTreeMap::new();
     for ExportToPlan {
         export_id,
         export: mut resolved,
@@ -1085,6 +1123,7 @@ pub(crate) fn plan_run(
         metal_models,
         settings: mut player_settings,
         settings_refused,
+        collar,
     } in exports
     {
         drop_gltf_folders(export_id, &mut resolved, version, &mut messages);
@@ -1130,15 +1169,7 @@ pub(crate) fn plan_run(
         // The kit numbers the export defines, ascending (its kits go by slot), which each
         // textures task, and each pre-Fox face, completes its variant sets against. A refs
         // export's kit folder is `file_not_used` whole: it defines none.
-        let kits: Vec<u8> = match team {
-            Some(_) => export
-                .kits
-                .kits
-                .keys()
-                .filter_map(|slot| kit_number(*slot))
-                .collect(),
-            None => Vec::new(),
-        };
+        let kits = kit_variants::kit_numbers(&export);
         kit_variant_model_messages(
             export_id,
             &export,
@@ -1479,19 +1510,8 @@ pub(crate) fn plan_run(
         // `.mtl` brings from its directory), a per-file test since the task above a
         // kit-token folder's set holds subfolder textures; the directory's other files are
         // the linking folders' or are read by nothing (`file_not_used`).
-        let mut texture_directories: BTreeMap<String, (ScopePath, Vec<FileDescriptor>)> =
-            BTreeMap::new();
-        for file in export.common.iter().filter(|file| {
-            texture_format(file.path.name()).is_some()
-                && is_read_common_file(&file.path, version.engine(), &linked_common)
-        }) {
-            let directory = texture_directory(&file.path);
-            texture_directories
-                .entry(directory.fold_key())
-                .or_insert_with(|| (directory, Vec::new()))
-                .1
-                .push(file.clone());
-        }
+        let mut texture_directories =
+            common_texture_directories(&export.common, version.engine(), &linked_common);
         // `Common/` holding no texture of its own has no entry, but still emits the map:
         // an empty entry for it, first, as the texture directories order it.
         if converts_metal {
@@ -1574,24 +1594,19 @@ pub(crate) fn plan_run(
                 TaskKind::Portrait { player_id, file },
             ));
         }
-        let collar = export_collar(
-            export_id,
-            &export.export_display_name,
-            &export.collars,
-            version.engine(),
-            &mut claimed_collars,
-            &mut messages,
-        );
         let edits = TeamKitEdits {
             fpc,
             collar: collar.as_ref().map(|(_, id)| *id),
         };
-        // The kits go by slot, so `slots` is ascending.
-        let mut slots = Vec::new();
-        let mut configless = Vec::new();
+        team_kits.push(TeamKits::new(
+            export_id,
+            team_id,
+            export.coverage,
+            edits,
+            &export.kits.kits,
+        ));
         let midcup = export.coverage == ExportCoverage::Midcup;
         for (slot, kit) in export.kits.kits {
-            slots.push(slot);
             let folder = || Scope::Folder {
                 export_id,
                 path: kit.path.clone(),
@@ -1601,28 +1616,13 @@ pub(crate) fn plan_run(
             // place, or the template written where none is installed, `kit_configs`),
             // and without a main texture it is no placeholder (the installed
             // textures stay). The two findings are a `Full` export's.
-            if kit.config.is_none() {
-                if keeps_installed(&kit, export.coverage) {
-                    let has = |stem: &str| kit.textures.iter().any(|t| t.stem == stem);
-                    configless.push(ConfiglessKit {
-                        slot,
-                        path: kit.path.clone(),
-                        textures: TexturePresence {
-                            kit: true,
-                            back: has("kit_back"),
-                            chest: has("kit_chest"),
-                            leg: has("kit_leg"),
-                            name: has("kit_name"),
-                        },
-                    });
-                } else {
-                    messages.push(tool_message(
-                        Code::KitConfigGenerated,
-                        folder(),
-                        Disposition::Keep,
-                        vec![],
-                    ));
-                }
+            if !midcup && kit.config.is_none() {
+                messages.push(tool_message(
+                    Code::KitConfigGenerated,
+                    folder(),
+                    Disposition::Keep,
+                    vec![],
+                ));
             }
             if !midcup && !kit.textures.iter().any(|texture| texture.stem == "kit") {
                 messages.push(tool_message(
@@ -1643,14 +1643,6 @@ pub(crate) fn plan_run(
                 },
             ));
         }
-        team_kits.push(TeamKits {
-            export_id,
-            team_id,
-            coverage: export.coverage,
-            edits,
-            slots,
-            configless,
-        });
         // A Midcup over no record whose folders took no ID writes none: an empty one would
         // read to the next Midcup above it as "no shared folders".
         if export.coverage != ExportCoverage::Midcup
@@ -2204,6 +2196,31 @@ fn common_directories(common: &[FileDescriptor]) -> Vec<(ScopePath, Vec<FileDesc
             .push(file.clone());
     }
     directories.into_values().collect()
+}
+
+/// The `Common/` texture directories a target of `engine` packs, `common`'s texture files
+/// grouped by `texture_directory`, keyed case-folded as the game's file system folds paths,
+/// `Common/` itself first when it holds one; `linked` is `linked_common_files`, which on
+/// PES 18-21 decides which of `Common/`'s subfolder files a link reaches. Planning's
+/// CommonTextures tasks and `kit_variant_missing`'s check share the grouping.
+pub(crate) fn common_texture_directories(
+    common: &[FileDescriptor],
+    engine: Engine,
+    linked: &BTreeSet<ScopePath>,
+) -> BTreeMap<String, (ScopePath, Vec<FileDescriptor>)> {
+    let mut directories: BTreeMap<String, (ScopePath, Vec<FileDescriptor>)> = BTreeMap::new();
+    for file in common.iter().filter(|file| {
+        texture_format(file.path.name()).is_some()
+            && is_read_common_file(&file.path, engine, linked)
+    }) {
+        let directory = texture_directory(&file.path);
+        directories
+            .entry(directory.fold_key())
+            .or_insert_with(|| (directory, Vec::new()))
+            .1
+            .push(file.clone());
+    }
+    directories
 }
 
 /// The `Common/` directory whose textures task covers the `Common/` file at `path`: its own

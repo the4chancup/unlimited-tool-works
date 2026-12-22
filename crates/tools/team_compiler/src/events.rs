@@ -267,6 +267,7 @@ pub(crate) fn task_outcome(messages: &[Message]) -> FolderStatus {
         matches!(
             message.disposition,
             Disposition::DropFolder
+                | Disposition::DropPart
                 | Disposition::DropSlot
                 | Disposition::DropExport
                 | Disposition::AbortRun
@@ -337,6 +338,11 @@ mod tests {
             task_outcome(&[finding(Code::FolderPackFailed, Disposition::DropFolder)]),
             FolderStatus::Error,
             "a dropped folder means the task's unit was not written"
+        );
+        assert_eq!(
+            task_outcome(&[finding(Code::FolderPackFailed, Disposition::DropPart)]),
+            FolderStatus::Error,
+            "a dropped part is the whole of its task's unit"
         );
         assert_eq!(
             task_outcome(&[

@@ -259,10 +259,10 @@ fn the_label_s_copy_messages_puts_the_export_s_log_lines_on_the_clipboard() {
     assert_eq!(
         window.copied.as_deref(),
         Some(
-            "Warning - /co/ - shared_folder_orphaned at Boots/Solo\n\
+            "Warning - /co/ - shared_folder_orphaned at Boots/Solo: folder left out\n\
              Info - /co/ - export_identified (team=/co/, id=714)\n\
-             Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)\n\
-             Error - /co/ - fpc_conflict at Players/07 - C"
+             Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe, case=unknown): folder left out\n\
+             Error - /co/ - fpc_conflict at Players/07 - C: folder left out"
         )
     );
     assert_eq!(

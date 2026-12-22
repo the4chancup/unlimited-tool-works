@@ -13,7 +13,7 @@ use aesthetics_export::{
     ModelFormat, ModelSuffix, ParsedAestheticsExport, PlayerIndex, PlayerSlot,
     ResolvedAestheticsExport, SharedKind, SmallMetadata, SourceError, ValidatedAestheticsExport,
     ValidatedRoster, ValidationContext, common_link_name, common_link_target, is_txt_note,
-    model_suffix, parse_listing, read_colors_txt,
+    misplaced_type, model_suffix, parse_listing, read_colors_txt,
 };
 use anyhow::Context;
 use kit_config::KitSlot;
@@ -31,7 +31,10 @@ use crate::bins::shared_ids::SharedIds;
 use crate::bins::{KIT_COLORS, Rgb, TEAM_COLORS};
 use crate::cli::RunInputs;
 use crate::deep;
+use crate::kit_variants::texture_variant_messages;
 use crate::messages::{Code, issue_message, tool_message};
+use crate::model_textures::model_texture_messages;
+use crate::plan::collars::export_collar;
 use crate::plan::ids::{
     PlannedModelIds, assigned_shared_ids, folder_ids, shared_folders_with_no_model,
 };
@@ -60,7 +63,7 @@ pub(crate) struct CheckedSource {
     /// The source.
     pub(crate) source: ExportSource,
     /// Its findings: its route's when it was set aside, else its issues and its identity, then
-    /// `duplicate_aesthetics_export` when another export resolved to its team.
+    /// those that take every source of the run (`finish_sources`).
     pub(crate) messages: Vec<Message>,
     /// The export with its identity resolved; `None` when a finding dropped it.
     pub(crate) resolved: Option<ResolvedAestheticsExport>,
@@ -89,6 +92,9 @@ pub(crate) struct CheckedSource {
     /// (`deep::ContentPass::metal_models`), which planning reads for the template environment
     /// map on PES 15-17; empty when the deep pass did not run. Read only beside `resolved`.
     pub(crate) metal_models: BTreeSet<ScopePath>,
+    /// The collar the export keeps of its `Collars/` files, with the stock collar it replaces
+    /// (`claim_collars`). Read only beside `resolved`.
+    pub(crate) collar: Option<(FileDescriptor, u8)>,
     /// Each player folder's settings, its `settings.toml` joined with its
     /// `ingame_face.toml`'s keys, by folder path (`deep::ContentPass::settings`), which planning resolves the compiled players' patch
     /// entries from; empty when the deep pass did not run. Read only beside `resolved`.
@@ -178,9 +184,10 @@ pub(crate) fn run_findings(inputs: &RunInputs, sources: &[ExportSource]) -> Vec<
 /// with `keep_archives` (`compile`'s, not `check`'s) kept decompressed for its tasks when
 /// `keeps_archive` admits it. A texture `.common` link may name a texture of the team's Common
 /// output that one of the `installed` CPKs holds. The same paths say which player slots already
-/// have an installed portrait. Then the exports of a team several of `routed` resolve to are
-/// refused (`refuse_duplicate_teams`), so a caller that leaves some exports out leaves out
-/// whole teams.
+/// have an installed portrait. Then come the rules that look past one export
+/// (`finish_sources`): the exports of one team refuse each other, and only the first of those
+/// replacing a stock collar keeps it. So a caller that gives some of the exports alone gives
+/// every export of their teams and, when one holds a collar, every export that holds one.
 pub(crate) fn check_routed(
     inputs: &RunInputs,
     installed: &InstalledPaths,
@@ -191,7 +198,7 @@ pub(crate) fn check_routed(
 ) -> Vec<CheckedSource> {
     let mut sources =
         pool.install(|| check_sources(inputs, installed, routed, budget, keep_archives));
-    refuse_duplicate_teams(&mut sources);
+    finish_sources(&mut sources, inputs.common.pes_version.engine());
     sources
 }
 
@@ -234,6 +241,36 @@ fn refuse_duplicate_teams(sources: &mut [CheckedSource]) {
             // A refused export has no task, so a `.7z` kept for its tasks goes now.
             checked.content = None;
         }
+    }
+}
+
+/// The rules that take every source of the run. The duplicate rule goes first: a refused export
+/// claims no collar.
+fn finish_sources(sources: &mut [CheckedSource], engine: Engine) {
+    refuse_duplicate_teams(sources);
+    claim_collars(sources, engine);
+}
+
+/// Each team export's collar, claimed in the sources' order (`export_collar`), so the earlier
+/// export keeps one that two replace.
+fn claim_collars(sources: &mut [CheckedSource], engine: Engine) {
+    let mut claimed: BTreeMap<u8, String> = BTreeMap::new();
+    for checked in sources {
+        let Some(resolved) = &checked.resolved else {
+            continue;
+        };
+        if !matches!(resolved.identity, ExportIdentity::Team { .. }) {
+            continue;
+        }
+        let export = &resolved.export;
+        checked.collar = export_collar(
+            checked.source.export_id,
+            &export.export_display_name,
+            &export.collars,
+            engine,
+            &mut claimed,
+            &mut checked.messages,
+        );
     }
 }
 
@@ -404,12 +441,16 @@ fn check_source(
     let mut settings = BTreeMap::new();
     let mut settings_refused = BTreeSet::new();
     let mut vram = None;
+    let mut used_textures = BTreeMap::new();
+    // The installed CPKs' Common texture stems, computed once for the deep pass's `.mtl`
+    // lookups and the FMDL texture check alike.
+    let installed_stems = installed_common_stems(inputs, installed, team_id);
     if let Some(validated) = &report.validated {
         let pass = deep::content_findings(
             validated,
             &content,
             inputs.common.pes_version,
-            installed_common_stems(inputs, installed, team_id),
+            installed_stems.clone(),
             context.pass_through,
         );
         hand_weighted = pass.hand_weighted;
@@ -417,6 +458,7 @@ fn check_source(
         settings = pass.settings;
         settings_refused = pass.settings_refused;
         vram = Some(pass.vram);
+        used_textures = pass.used_textures;
         if !pass.findings.is_empty() {
             report = report.with_content_findings(pass.findings, &context);
         }
@@ -446,43 +488,56 @@ fn check_source(
         .iter()
         .map(|issue| issue_message(issue, source.export_id, strict))
         .collect();
+    let (version, export_id) = (inputs.common.pes_version, source.export_id);
     // `None` means an issue dropped the export, and that issue is already among the messages.
     let resolved = report.validated.and_then(|validated| {
         match validated.resolve_identity(&inputs.teams_list) {
             Ok(resolved) => {
                 messages.push(identified_message(export.clone(), &resolved.identity));
+                messages.extend(kit_colors_messages(&resolved, &kit_menus, export_id));
                 messages.extend(model_name_messages(
                     &resolved,
-                    inputs.common.pes_version,
-                    source.export_id,
+                    version,
+                    export_id,
+                    &hand_weighted,
+                ));
+                messages.extend(model_texture_messages(
+                    &resolved,
+                    version,
+                    export_id,
+                    &hand_weighted,
+                    &used_textures,
+                    installed_stems.as_ref(),
+                ));
+                messages.extend(texture_variant_messages(
+                    &resolved,
+                    version,
+                    export_id,
                     &hand_weighted,
                 ));
                 messages.extend(no_model_messages(
                     &resolved,
-                    inputs.common.pes_version,
-                    source.export_id,
+                    version,
+                    export_id,
                     &hand_weighted,
                 ));
                 messages.extend(settings_id_messages(
                     &resolved,
-                    inputs.common.pes_version,
-                    source.export_id,
+                    version,
+                    export_id,
                     &settings,
                     &hand_weighted,
                 ));
                 messages.extend(fpc_settings_messages(
                     &resolved,
-                    inputs.common.pes_version,
-                    source.export_id,
+                    version,
+                    export_id,
                     &mut settings,
                     &hand_weighted,
                     inputs.hide_ids,
                 ));
                 messages.extend(settings_name_messages(
-                    &resolved,
-                    inputs.common.pes_version,
-                    source.export_id,
-                    &settings,
+                    &resolved, version, export_id, &settings,
                 ));
                 // The team's shared-IDs record the installed CPKs hold, which a `Midcup`
                 // export's folders keep their IDs from and its `shared_ids_unrecorded` reads.
@@ -490,17 +545,11 @@ fn check_source(
                     ExportIdentity::Team { id, .. } => installed.shared_ids(id.get()),
                     ExportIdentity::Referees => None,
                 };
-                let exhausted = pool_messages(
-                    &resolved,
-                    inputs.common.pes_version,
-                    &export,
-                    &hand_weighted,
-                    record,
-                );
+                let exhausted = pool_messages(&resolved, version, &export, &hand_weighted, record);
                 if exhausted.is_empty() {
                     messages.extend(unrecorded_message(
                         &resolved,
-                        inputs.common.pes_version,
+                        version,
                         &export,
                         &hand_weighted,
                         record,
@@ -532,6 +581,7 @@ fn check_source(
         notes,
         hand_weighted,
         metal_models,
+        collar: None,
         settings,
         settings_refused,
         vram,
@@ -560,6 +610,7 @@ fn skipped(
         notes: None,
         hand_weighted: BTreeSet::new(),
         metal_models: BTreeSet::new(),
+        collar: None,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
         vram: None,
@@ -731,6 +782,41 @@ fn kit_menus(
         }
     }
     menus
+}
+
+/// `kit_colors_missing` on each kit of a `Full` team export that neither lists two colors
+/// (`kit_menus`) nor has a main texture to take them from. A main texture that gives none is the
+/// kit's task's to report, which decodes it.
+fn kit_colors_messages(
+    resolved: &ResolvedAestheticsExport,
+    kit_menus: &BTreeMap<KitSlot, KitMenu>,
+    export_id: ExportId,
+) -> Vec<Message> {
+    let export = &resolved.export;
+    match (&resolved.identity, export.coverage) {
+        (ExportIdentity::Team { .. }, ExportCoverage::Full) => {}
+        (ExportIdentity::Referees, _) | (_, ExportCoverage::Midcup) => return Vec::new(),
+    }
+    export
+        .kits
+        .kits
+        .iter()
+        .filter(|(slot, kit)| {
+            !kit_menus.contains_key(slot)
+                && !kit.textures.iter().any(|texture| texture.stem == "kit")
+        })
+        .map(|(_, kit)| {
+            tool_message(
+                Code::KitColorsMissing,
+                Scope::Folder {
+                    export_id,
+                    path: kit.path.clone(),
+                },
+                Disposition::Keep,
+                vec![],
+            )
+        })
+        .collect()
 }
 
 /// The text of `export`'s root `notes.txt`, read from `content`, its BOM removed, or `None`
@@ -1098,6 +1184,8 @@ fn no_model_messages(
 /// - `fmdl_fcl_hair_fallback` for each Fox model the `fcl_hair` merge takes without being
 ///   named for it, its name saying nothing about what it is. A model takes its role from its
 ///   name, at any depth of the folder.
+/// - `model_name_type_misplaced` beside it when the name says boots, gloves or hands before its
+///   end.
 /// - `skl_no_slot` for each `.skl` paired with a `face_high`, `hair_high` or `oral` model,
 ///   which has no slot to land in and is ignored (TC-MOD-13).
 /// - `face_file_not_used` for each face file of a folder with no face model, which is not read
@@ -1349,6 +1437,24 @@ fn file_role_messages(
             Disposition::Keep,
             vec![("file", deep::relative(&file.path, path))],
         ));
+        let linked = common_link_name(name);
+        let stem = file_stem(linked.as_deref().unwrap_or(name));
+        if code == Code::FmdlFclHairFallback
+            && let Some(misplaced) = misplaced_type(stem)
+        {
+            messages.push(tool_message(
+                Code::ModelNameTypeMisplaced,
+                Scope::Folder {
+                    export_id,
+                    path: path.clone(),
+                },
+                Disposition::Keep,
+                vec![
+                    ("file", deep::relative(&file.path, path)),
+                    ("rename", format!("new_{misplaced}{}", &name[stem.len()..])),
+                ],
+            ));
+        }
     }
 }
 
@@ -1565,6 +1671,30 @@ mod tests {
             [
                 "Warning skl_no_slot [Keep] at Players/03 - A (file=face_high.fmdl.common)",
                 "Info fmdl_fcl_hair_fallback [Keep] at Players/03 - A (file=legs.fmdl.common)",
+            ]
+        );
+        assert_eq!(names(&export, PesVersion::Pes17), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_boots_or_gloves_type_before_the_name_s_end_is_reported_with_a_name_to_give_it() {
+        let files = [
+            ("Players/03 - A/boots - Copy.fmdl", 1),
+            ("Players/03 - A/boots_oral.fmdl", 1),
+            ("Players/03 - A/boots_oral.skl", 1),
+            ("Players/03 - A/glove_l2.fmdl.common", 0),
+            ("Players/03 - A/new_boots.fmdl", 1),
+            ("Common/glove_l2.fmdl", 1),
+        ];
+        let export = resolved("co Midcup Names", &files, &[], None);
+        assert_eq!(
+            names(&export, PesVersion::Pes21),
+            [
+                "Info fmdl_fcl_hair_fallback [Keep] at Players/03 - A (file=boots - Copy.fmdl)",
+                "Warning model_name_type_misplaced [Keep] at Players/03 - A (file=boots - Copy.fmdl, rename=new_boots.fmdl)",
+                "Warning skl_no_slot [Keep] at Players/03 - A (file=boots_oral.skl)",
+                "Info fmdl_fcl_hair_fallback [Keep] at Players/03 - A (file=glove_l2.fmdl.common)",
+                "Warning model_name_type_misplaced [Keep] at Players/03 - A (file=glove_l2.fmdl.common, rename=new_glove_l.fmdl.common)",
             ]
         );
         assert_eq!(names(&export, PesVersion::Pes17), Vec::<String>::new());
@@ -2066,7 +2196,12 @@ mod tests {
     /// `file_name`, numbered `export_id`, as validation leaves a clean export: identified as
     /// its name's team, holding one kit.
     fn identified(export_id: u64, file_name: &str) -> CheckedSource {
-        let resolved = resolved(file_name, &[("Kits/p1/kit.dds", 1)], &[], None);
+        identified_with(export_id, file_name, &[("Kits/p1/kit.dds", 1)])
+    }
+
+    /// `identified`, holding `files` (path, size).
+    fn identified_with(export_id: u64, file_name: &str, files: &[(&str, u64)]) -> CheckedSource {
+        let resolved = resolved(file_name, files, &[], None);
         let export = Scope::Export {
             export_id: ExportId(export_id),
         };
@@ -2080,12 +2215,50 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            collar: None,
             settings: BTreeMap::new(),
             settings_refused: BTreeSet::new(),
             vram: None,
             revision: None,
             content: None,
         }
+    }
+
+    #[test]
+    fn a_full_export_s_kit_with_no_colors_and_no_main_texture_has_its_colors_missing() {
+        let kits = [
+            ("Kits/p1/kit.dds", 1),
+            ("Kits/p2/kit_back.dds", 1),
+            ("Kits/g1/kit_back.dds", 1),
+        ];
+        let menus = BTreeMap::from([(
+            KitSlot::G1,
+            KitMenu {
+                colors: [[0, 0, 0]; KIT_COLORS],
+                icon: DEFAULT_ICON,
+            },
+        )]);
+        let missing = |export: &ResolvedAestheticsExport| -> Vec<String> {
+            kit_colors_messages(export, &menus, ExportId(0))
+                .iter()
+                .map(|message| match &message.scope {
+                    Scope::Folder { path, .. } => {
+                        format!("{} {}", message.code.code, path.as_str())
+                    }
+                    scope => panic!("{scope:?}"),
+                })
+                .collect()
+        };
+        let full = resolved("co Full Kits", &kits, &[], None);
+        assert_eq!(missing(&full), ["kit_colors_missing Kits/p2"]);
+        let midcup = resolved("co Midcup Kits", &kits, &[], None);
+        assert_eq!(missing(&midcup), Vec::<String>::new());
+        let referees: Vec<(&str, u64)> = [("Players/Ref A/face_high.fmdl", 1)]
+            .into_iter()
+            .chain(kits)
+            .collect();
+        let referees = resolved("refs Full Cup", &referees, &[], Some(b"01 Ref A\n"));
+        assert_eq!(missing(&referees), Vec::<String>::new());
     }
 
     /// `file_name`, numbered `export_id`, as validation leaves an export its `NO_USE` marker
@@ -2109,6 +2282,7 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            collar: None,
             settings: BTreeMap::new(),
             settings_refused: BTreeSet::new(),
             vram: None,
@@ -2547,5 +2721,39 @@ mod tests {
         let (export, issues) = resolved_with_check("co Midcup Names", &files, &[], None, false);
         assert_eq!(issues, ["file_type_disallowed"]);
         assert_eq!(names(&export, PesVersion::Pes21), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_refused_or_a_referee_export_s_collar_is_free_for_the_next() {
+        // The /co/ exports are refused as two of one team.
+        let collar: &[(&str, u64)] = &[("Collars/collar_13.fmdl", 1), ("Kits/p1/kit.dds", 1)];
+        let mut referees = identified_with(2, "dbg Midcup Home", collar);
+        referees.resolved = Some(resolved(
+            "refs Cup",
+            &[
+                ("Collars/collar_13.fmdl", 1),
+                ("Players/Ref A/face_high.fmdl", 1),
+            ],
+            &[],
+            Some(b"01 Ref A\n"),
+        ));
+        let mut sources = vec![
+            identified_with(0, "co Midcup A", collar),
+            identified_with(1, "co Midcup B", collar),
+            referees,
+            identified_with(3, "a Midcup Home", collar),
+        ];
+
+        finish_sources(&mut sources, PesVersion::Pes21.engine());
+
+        assert!(sources[0].resolved.is_none() && sources[1].resolved.is_none());
+        assert!(sources[2].resolved.is_some() && sources[2].collar.is_none());
+        let kept = &sources[3];
+        assert!(kept.collar.is_some());
+        assert!(
+            kept.messages
+                .iter()
+                .all(|message| message.code.code != "collar_id_conflict")
+        );
     }
 }

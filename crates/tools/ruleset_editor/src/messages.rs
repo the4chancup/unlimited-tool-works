@@ -137,8 +137,7 @@ pub(crate) fn summary_written(path: &Path) -> Message {
 
 /// The `rules_finding` messages for one `LoadError`: `Rules` fans out to one
 /// message per rule, `Parse` carries its line and column, the rest their text.
-/// `validate` prints them and the view's refused-open and refused-save
-/// listings show them.
+/// `validate` prints them.
 pub(crate) fn findings(error: &LoadError) -> Vec<Message> {
     match error {
         LoadError::Rules(rules) => rules
@@ -163,21 +162,23 @@ pub(crate) fn findings(error: &LoadError) -> Vec<Message> {
     }
 }
 
-/// `error`'s findings as text lines, as `validate` prints them (the
-/// view's refused-open and refused-save listings).
+/// `error`'s findings as the window's refused-open and refused-save lists
+/// show them, each with its place first.
 pub(crate) fn finding_lines(error: &LoadError) -> Vec<String> {
-    findings(error).iter().map(finding_text).collect()
-}
-
-/// One finding's text, as `validate` prints it: the context fields in
-/// order (`line=12, column=5, error=…`, `path=tiers[1], rule=…`).
-fn finding_text(finding: &Message) -> String {
-    finding
-        .context
-        .iter()
-        .map(|(key, value)| format!("{key}={value}"))
-        .collect::<Vec<_>>()
-        .join(", ")
+    match error {
+        LoadError::Rules(rules) => rules.iter().map(ToString::to_string).collect(),
+        LoadError::Parse {
+            line,
+            column,
+            message,
+        } => {
+            // rhai ends its message with the same place.
+            let place = format!(" (line {line}, position {column})");
+            let message = message.trim_end_matches(&place);
+            vec![format!("Line {line}, column {column}: {message}")]
+        }
+        other => vec![other.to_string()],
+    }
 }
 
 /// The message for `code` with its context fields, in template order.

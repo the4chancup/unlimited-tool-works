@@ -332,7 +332,7 @@ fn a_format_error_drops_its_folder_unless_pass_through_keeps_it() {
     for command in ["check", "compile"] {
         let run = sandbox.run(&pass_through_settings(&sandbox), &command_args(command));
         let validated = [
-            "Error fmdl_mesh_over_face_limit [Keep] at Players/05 - Striker (file=boots.fmdl, count=21846)",
+            "Error fmdl_mesh_over_face_limit [PassedThrough] at Players/05 - Striker (file=boots.fmdl, count=21846)",
             striker_weights,
             WINGER_WEIGHTS,
             IDENTIFIED,
@@ -469,7 +469,7 @@ fn pass_through_keeps_a_common_mtl_s_eligible_error_and_the_player_whose_link_pa
     assert_eq!(
         findings_of(&lines, "co Midcup Legs"),
         [
-            "Error mtl_state_invalid [Keep] at Common/legs.mtl (file=legs.mtl, count=1)",
+            "Error mtl_state_invalid [PassedThrough] at Common/legs.mtl (file=legs.mtl, count=1)",
             IDENTIFIED,
             TEAM_COLORS_MISSING,
             "Info xml_face_neck_added [Keep] at Players/05 - A ()",

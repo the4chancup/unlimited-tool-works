@@ -954,23 +954,23 @@ mod tests {
 
     #[test]
     fn a_root_referee_marker_goes_at_the_source_s_root_in_test_mode() {
-        // The refs export's `ref_marker.dds` sits at its root, so its entries — the marker
-        // texture and the marker collar model — land at the source's root, as a root logo's
-        // do.
+        // The refs export's `ref_marker.dds` sits at its root, so its entries — the referee
+        // kits' textures and the marker collar model — land at the source's root, as a root
+        // logo's do.
         let kind = TaskKind::RefereeMarker {
             marker: file("ref_marker.dds"),
         };
         let game_paths = [
-            paths::common_texture(Engine::Fox, paths::REFEREE_TEAM_ID, "ref_marker"),
-            paths::collar(Engine::Fox, paths::REFEREE_MARKER_COLLAR),
+            paths::referee_kit_texture(1),
+            paths::referee_marker(Engine::Fox),
         ];
         let game_paths: Vec<&str> = game_paths.iter().map(String::as_str).collect();
         assert_placed(
             kind,
             &game_paths,
             &[
-                "egg Midcup Tracer/ref_marker.ftex",
-                "egg Midcup Tracer/collar_077.fmdl",
+                "egg Midcup Tracer/referee_1.ftex",
+                "egg Midcup Tracer/referee_collar_255.fmdl",
             ],
         );
     }

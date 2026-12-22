@@ -18,6 +18,60 @@ pub(super) struct Seen {
     referees: bool,
 }
 
+/// What makes the row of one export depend on another: the exports sharing a tie are read and
+/// checked together.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Tie {
+    /// The team: two exports of one refuse each other.
+    Team(TeamName),
+    /// Holding a collar (`Routed::holds_collar`): only the first of the exports replacing a
+    /// stock collar keeps it.
+    Collars,
+}
+
+/// The ties of an export of `team` that `holds_collar` or not. An export with neither has none.
+fn ties(team: Option<&TeamName>, holds_collar: bool) -> BTreeSet<Tie> {
+    let team = team.map(|team| Tie::Team(team.clone()));
+    team.into_iter()
+        .chain(holds_collar.then_some(Tie::Collars))
+        .collect()
+}
+
+/// `reached` with the ties of every export that shares one with it, directly or through another
+/// export; `exports` are the ties of each.
+fn joined(mut reached: BTreeSet<Tie>, exports: &[BTreeSet<Tie>]) -> BTreeSet<Tie> {
+    loop {
+        let before = reached.len();
+        for ties in exports {
+            if !ties.is_disjoint(&reached) {
+                reached.extend(ties.iter().cloned());
+            }
+        }
+        if reached.len() == before {
+            return reached;
+        }
+    }
+}
+
+/// `routed` in one group per set of exports their ties join ([`Tie`]), in the order of each
+/// group's first export; the order inside a group stays that of `routed`. What each shows is
+/// known only once its whole group is checked. An export with no tie is a group of its own.
+pub(super) fn tied_groups(mut routed: Vec<Routed>) -> Vec<Vec<Routed>> {
+    let ties_of = |routed: &Routed| ties(routed.source.team_name.as_ref(), routed.holds_collar());
+    let all: Vec<BTreeSet<Tie>> = routed.iter().map(ties_of).collect();
+    let mut groups = Vec::new();
+    while !routed.is_empty() {
+        let first = routed.remove(0);
+        let reached = joined(ties_of(&first), &all);
+        let (tied, others) = routed
+            .into_iter()
+            .partition::<Vec<_>, _>(|routed| !ties_of(routed).is_disjoint(&reached));
+        groups.push(std::iter::once(first).chain(tied).collect());
+        routed = others;
+    }
+    groups
+}
+
 /// An export as a check saw it.
 #[derive(Clone)]
 pub(super) struct SeenExport {
@@ -25,9 +79,17 @@ pub(super) struct SeenExport {
     /// Its folder's or archive's name, which is its row's key.
     pub(super) file_name: String,
     team: Option<TeamName>,
+    /// Whether it held a collar (`Routed::holds_collar`).
+    holds_collar: bool,
     /// What it looked like when the check listed it. `None` when it could not be listed, or
     /// while the check has yet to read it: the next check reads it either way.
     revision: Option<SourceRevision>,
+}
+
+impl SeenExport {
+    fn ties(&self) -> BTreeSet<Tie> {
+        ties(self.team.as_ref(), self.holds_collar)
+    }
 }
 
 impl Seen {
@@ -38,6 +100,7 @@ impl Seen {
                 path: routed.source.path.clone(),
                 file_name: routed.source.file_name.clone(),
                 team: routed.source.team_name.clone(),
+                holds_collar: routed.holds_collar(),
                 revision: routed.revision.clone(),
             })
             .collect();
@@ -68,8 +131,9 @@ impl Seen {
 ///
 /// - the last check did not see it as it is now, did not get to read it, or could not list it;
 /// - its team has another ID in the teams list, or lost or gained its ID there;
-/// - it is of the same team as one of those, or as an export that is gone: two exports of a
-///   team refuse each other, so each one's row depends on the other.
+/// - it shares a tie with one of those, or with an export that is gone ([`Tie`]), directly or
+///   through another export: each one's row depends on the other. The ties an export had when
+///   the last check saw it count beside those it has now.
 pub(super) fn exports_to_read(last: Option<&Seen>, now: &Seen) -> BTreeSet<String> {
     let Some(last) = last.filter(|last| last.referees == now.referees) else {
         return now
@@ -82,30 +146,29 @@ pub(super) fn exports_to_read(last: Option<&Seen>, now: &Seen) -> BTreeSet<Strin
         .exports
         .iter()
         .filter(|export| !now.exports.iter().any(|other| other.path == export.path));
-    let mut teams: BTreeSet<&TeamName> = gone.filter_map(|export| export.team.as_ref()).collect();
+    let mut reached: BTreeSet<Tie> = gone.flat_map(SeenExport::ties).collect();
     let mut to_read = BTreeSet::new();
     for export in &now.exports {
+        let before = last.exports.iter().find(|other| other.path == export.path);
         let unchanged = export.revision.is_some()
-            && last
-                .exports
-                .iter()
-                .any(|other| other.path == export.path && other.revision == export.revision);
+            && before.is_some_and(|before| before.revision == export.revision);
         let same_id = export
             .team
             .as_ref()
             .is_none_or(|team| last.teams_list.id_of(team) == now.teams_list.id_of(team));
         if !(unchanged && same_id) {
             to_read.insert(export.file_name.clone());
-            teams.extend(&export.team);
+            reached.extend(export.ties());
+            reached.extend(before.into_iter().flat_map(SeenExport::ties));
         }
     }
-    let of_those_teams = now.exports.iter().filter(|export| {
-        export
-            .team
-            .as_ref()
-            .is_some_and(|team| teams.contains(team))
-    });
-    to_read.extend(of_those_teams.map(|export| export.file_name.clone()));
+    let all: Vec<BTreeSet<Tie>> = now.exports.iter().map(SeenExport::ties).collect();
+    let reached = joined(reached, &all);
+    for (export, ties) in now.exports.iter().zip(&all) {
+        if !ties.is_disjoint(&reached) {
+            to_read.insert(export.file_name.clone());
+        }
+    }
     to_read
 }
 
@@ -218,6 +281,72 @@ mod tests {
             "one copied in",
             copy_in,
             &["a Full Cup", "a Midcup One", "a Midcup Two"],
+        );
+    }
+
+    /// Gives a collar to one of /a/'s two exports and to /v/'s.
+    fn two_collars(root: &Path) {
+        for export in ["a Midcup Two", "v Midcup Spring"] {
+            write(root, &format!("{export}/Collars/collar_13.fmdl"), "a model");
+        }
+    }
+
+    // /a/'s other export holds no collar, but is read with the one that does.
+    #[test]
+    fn a_check_reads_the_exports_holding_a_collar_together_with_the_others_of_their_teams() {
+        let holders = ["a Midcup One", "a Midcup Two", "v Midcup Spring"].as_slice();
+        let after =
+            |case, change, expected| reads_after(case, two_collars, change, TEAMS, expected);
+        let edit = |root: &Path| write(root, "v Midcup Spring/notes.txt", "a note");
+        after("a holder edited", edit, holders);
+        let teammate = |root: &Path| write(root, "a Midcup One/notes.txt", "a note");
+        after("a holder's teammate edited", teammate, holders);
+        let new_teammate = |root: &Path| write(root, "v Midcup Tour/players.txt", "01 A");
+        let with_tour = [holders, &["v Midcup Tour"]].concat();
+        after("a holder's teammate copied in", new_teammate, &with_tour);
+        let gone = |root: &Path| fs::remove_dir_all(root.join("v Midcup Spring")).unwrap();
+        after("a holder gone", gone, &holders[..2]);
+        let taken_out =
+            |root: &Path| fs::remove_dir_all(root.join("v Midcup Spring/Collars")).unwrap();
+        after("a collar taken out", taken_out, holders);
+        let disabled = |root: &Path| write(root, "v Midcup Spring/NO_USE", "");
+        after("a holder disabled", disabled, holders);
+        let put_in = |root: &Path| write(root, "egg Midcup Tracer/Collars/collar_9.fmdl", "one");
+        let with_egg = [&holders[..2], &["egg Midcup Tracer"], &holders[2..]].concat();
+        after("a collar put in", put_in, &with_egg);
+        let no_holder = |root: &Path| edit_roster(root, "01 AB", Duration::ZERO);
+        after("another edited", no_holder, &["egg Midcup Tracer"]);
+    }
+
+    #[test]
+    fn the_exports_that_ties_join_are_one_group_in_their_own_order() {
+        let temp = scratch("live_tied_groups");
+        let root = temp.path();
+        for export in [
+            "-",
+            "_",
+            "a Midcup One",
+            "a Midcup Two",
+            "egg Midcup Tracer",
+            "v Midcup Spring",
+        ] {
+            write(root, &format!("{export}/players.txt"), "01 A");
+        }
+        two_collars(root);
+        let routed = reader::route(reader::discover(root, &[]).unwrap().sources);
+        let names = |group: Vec<Routed>| -> Vec<String> {
+            let names = group.into_iter().map(|routed| routed.source.file_name);
+            names.collect()
+        };
+        let groups: Vec<Vec<String>> = tied_groups(routed).into_iter().map(names).collect();
+        assert_eq!(
+            groups,
+            [
+                vec!["-"],
+                vec!["_"],
+                vec!["a Midcup One", "a Midcup Two", "v Midcup Spring"],
+                vec!["egg Midcup Tracer"],
+            ]
         );
     }
 

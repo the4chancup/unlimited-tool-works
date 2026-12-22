@@ -189,7 +189,7 @@ fn tick_until_done(w: &mut Window) {
 }
 
 /// `name`'s fixture folder (`tests/fixtures/<name>`) copied into `old_exports`,
-/// then completed for a clean upgrade (`test_support::complete_old`).
+/// then completed for a clean upgrade (`test_support::complete_old_with_a_face`).
 fn old_export(w: &Window, name: &str) {
     fixture_export(w, name, &[]);
 }
@@ -208,7 +208,7 @@ fn fixture_export(w: &Window, name: &str, files: &[(&str, &[u8])]) {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, bytes).unwrap();
     }
-    crate::test_support::complete_old(&folder);
+    crate::test_support::complete_old_with_a_face(&folder);
 }
 
 /// The export `old_exports/<name>` read directly with `save`, as the
@@ -261,7 +261,7 @@ fn minimal_old_export(w: &Window, name: &str, team: &str) {
     fs::create_dir_all(folder.join("Other")).unwrap();
     fs::write(folder.join("Other/readme.txt"), b"x").unwrap();
     fs::write(folder.join("co Note.txt"), crate::test_exports::note(team)).unwrap();
-    crate::test_support::complete_old(&folder);
+    crate::test_support::complete_old_with_a_face(&folder);
 }
 
 /// `minimal_old_export` of `/co/` at `old_exports/<name>` with its `Other`
@@ -742,7 +742,7 @@ fn bad_note_export(w: &Window) {
         "Team: /co/\r\n\r\nTeam Colours:\r\n- 1st: 048 146 082\r\n- 2nd: blue\r\n- 3rd: 000 000 000\r\n",
     )
     .unwrap();
-    crate::test_support::complete_old(&export);
+    crate::test_support::complete_old_with_a_face(&export);
 }
 
 /// A window whose old exports are `bad_note_export`'s alone, its save
@@ -1159,7 +1159,7 @@ fn a_read_export_s_face_line_holds_its_slots_and_portraits() {
     fs::write(faces.join("face_diff.bin"), b"diff").unwrap();
     fs::create_dir_all(export.join("Portraits")).unwrap();
     fs::write(export.join("Portraits/player_XXX05.dds"), b"portrait").unwrap();
-    crate::test_support::complete_old(&export);
+    crate::test_support::complete_old_with_a_face(&export);
     let save = game_save(&w.documents, PesVersion::Pes21, None);
     // The premise: the read's planned writes hold `Portraits/05.dds`.
     let args = crate::cli::UpgradeArgs {
@@ -1731,7 +1731,7 @@ fn an_export_with_no_note_and_nothing_left_out_leaves_their_places_empty() {
         .unwrap(),
     )
     .unwrap();
-    crate::test_support::complete_old(&export);
+    crate::test_support::complete_old_with_a_face(&export);
     let save = game_save(&w.documents, PesVersion::Pes21, None);
 
     // The premises: the export reads through; nothing is left out; the
@@ -1894,7 +1894,7 @@ fn with_no_save_a_team_export_is_not_read() {
     // with no save.
     let refs = w.root.join("old_exports/refs 2026");
     fs::create_dir_all(&refs).unwrap();
-    crate::test_support::complete_old(&refs);
+    crate::test_support::complete_old_with_a_face(&refs);
     draw_empty(&mut w);
     read_to_end(&mut w);
 
@@ -2007,7 +2007,7 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/co Spring"),
         &input,
     );
-    crate::test_support::complete_old(&input);
+    crate::test_support::complete_old_with_a_face(&input);
     let reference = w.root.join("reference");
     let args = [
         std::ffi::OsString::from("export-upgrader"),

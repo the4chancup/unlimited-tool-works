@@ -87,6 +87,28 @@ pub(crate) fn verdict(worst: Option<Severity>, dropped: bool) -> (Code, u8) {
     }
 }
 
+/// Whether `message` drops something a clean upgrade keeps. A leftover is none: the Studio export
+/// is complete without it, and the Warning tells the author what was left behind. Nor is the
+/// `.ftex` of a resolved `.dds`/`.ftex` pair, whose `.dds` stays, nor a far-hidden model, which
+/// never drew anything in game.
+fn drops_content(message: &Message) -> bool {
+    message.disposition != Disposition::Keep
+        && message.code.code.as_ref() != Code::LeftoverDropped.as_str()
+        && message.code.code.as_ref() != Code::TextureDuplicateDropped.as_str()
+        && message.code.code.as_ref() != Code::ModelFarDropped.as_str()
+}
+
+/// `message` as a member is shown it, by the run and by the window's read alike: one that keeps
+/// an upgrade from being clean drops the export, since the upgrade then writes nothing.
+pub(crate) fn as_reported(mut message: Message) -> Message {
+    if message.scope.export_id().is_some()
+        && (drops_content(&message) || message.severity >= Severity::Error)
+    {
+        message.disposition = Disposition::DropExport;
+    }
+    message
+}
+
 /// What the run upgrades: a team's export or the referee package. The
 /// Studio format names no team ID: the save's team is found by name,
 /// whatever ID the save gives it.
@@ -202,18 +224,11 @@ impl RunEvents {
         );
     }
 
-    /// One finding, addressed to the export its scope names.
+    /// One finding, addressed to the export its scope names ([`as_reported`]).
     pub(crate) fn message(&mut self, message: Message) {
         self.worst = self.worst.max(Some(message.severity));
-        // A leftover is the one drop that keeps the run clean (step 10):
-        // the Studio export is complete without it and the Warning tells
-        // the author what was left behind. A dropped `.ftex` of a resolved
-        // `.dds`/`.ftex` pair is the same: the `.dds` it duplicated stayed.
-        // So is a far-hidden model: it never drew anything in game either.
-        self.dropped |= message.disposition != Disposition::Keep
-            && message.code.code.as_ref() != Code::LeftoverDropped.as_str()
-            && message.code.code.as_ref() != Code::TextureDuplicateDropped.as_str()
-            && message.code.code.as_ref() != Code::ModelFarDropped.as_str();
+        self.dropped |= drops_content(&message);
+        let message = as_reported(message);
         self.emit(message.scope.export_id(), PipelineEvent::Message(message));
     }
 

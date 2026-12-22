@@ -20,6 +20,7 @@ mod gui_run;
 mod id_cell;
 mod kit_variants;
 mod messages;
+mod model_textures;
 mod mtl_search;
 mod output;
 mod paths;

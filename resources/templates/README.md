@@ -83,7 +83,8 @@ a one-off copy, nothing to regenerate).
 The kit configs are five distinct files, each repeated under every competition's name with
 the same number (`referee_ACL_1.bin` is `referee_CL_1.bin`), as Red ships them. The five
 kit textures are one texture, five times. The kit configs are loose files of the referee
-CPK, never entries of the bins CPK's `UniformParameter.bin` (`team_compiler/referees.md`).
+CPK; on PES 18-21 the Compiler also writes each as its `UniformParameter.bin` entry
+(`team_compiler/referees.md`).
 
 ## `referees_prefox/`
 
@@ -125,13 +126,13 @@ texture of the `referee_prop.model` the game draws under the referee by itself (
 
 ## `referee_marker.fmdl`
 
-The Fox referee marker: the model a Fox compile writes into the referee CPK as collar 77 when
+The Fox referee marker: the model a Fox compile writes into the referee CPK as collar 255 when
 the refs export holds `ref_marker.dds` (the Compiler's plan, `team_compiler/referees.md`
 "Referee export processing"). A square 1.5 m wide on the ground: one mesh, 4 vertices, material
 `judge_watch` (shader `fox3ddf_blin`), each vertex weighted 255 to the bone `static` and to
 nothing else, so no animation moves it (static painting). Its textures are
 `Base_Tex_SRGB` `/Assets/pes16/model/character/common/000/sourceimages/cup_logo.dds`, which
-the compiler points at the converted `ref_marker.dds` in the referees' Common output, and the
+the compiler points at the first referee kit's texture, and the
 game's `dummy_nrm.tga` and `dummy_srm.tga` under `/Assets/pes16/model/character/common/sourceimages/`.
 
 Source: the 4cc refs compiler's `referee_prop.fmdl` (the maintainer's copy, dated 2023-06-02),

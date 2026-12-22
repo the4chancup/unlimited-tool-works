@@ -2273,6 +2273,10 @@ EU-REP-05  GIVEN EU-PLY-10's export: face folders "XXX23 - Bahsaka" and "XXX23 -
                 slot_taken with `other` naming "Faces/XXX23 - Bahsaka", the second boots folder
                 id_taken with `other` "Boots/k0430 - A", the two misnamed slot_invalid and
                 id_invalid with no `other`
+EU-REP-06  GIVEN a referee export whose refs.txt lists one of its two referee folders
+           WHEN it is upgraded
+           THEN the Warning player_unlisted names the other folder, its line ending "export
+                skipped"; nothing is written, and the exit code is 1
 EU-REP-03  GIVEN an old export whose migration needs no manual attention
            WHEN it is upgraded
            THEN the report holds no finding above Info and says the migration is clean, and the

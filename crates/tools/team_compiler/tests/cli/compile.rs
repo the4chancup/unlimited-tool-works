@@ -502,7 +502,9 @@ fn an_export_without_its_coverage_tag_is_skipped_and_the_one_beside_it_compiled(
         sandbox.write(&format!("exports/{name}/{CLEAN_PLAYER}"), &clean_model());
         sandbox.complete(&format!("exports/{name}"));
     }
-    let tag_missing = ["Error export_tag_missing [DropExport] (name=co Spring 2026)"];
+    let tag_missing = [
+        "Error export_tag_missing [DropExport] (name=co Spring 2026, full=co Full Spring 2026, midcup=co Midcup Spring 2026)",
+    ];
 
     let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
 
@@ -510,7 +512,7 @@ fn an_export_without_its_coverage_tag_is_skipped_and_the_one_beside_it_compiled(
         check.messages(),
         [
             "a Midcup Spring 2026: Info export_identified [Keep] (team=/a/, id=702)",
-            "co Spring 2026: Error export_tag_missing [DropExport] (name=co Spring 2026)",
+            "co Spring 2026: Error export_tag_missing [DropExport] (name=co Spring 2026, full=co Full Spring 2026, midcup=co Midcup Spring 2026)",
         ]
     );
     assert_eq!(check.exit_code(), 1);
@@ -583,7 +585,9 @@ fn only_the_second_word_is_the_coverage_tag_in_any_letter_case() {
         run.messages(),
         [
             "a FULL v2: Info export_identified [Keep] (team=/a/, id=702)",
-            "b Spring Full: Error export_tag_missing [DropExport] (name=b Spring Full)",
+            "a FULL v2: Warning kit_colors_missing [Keep] at Kits/p1 ()",
+            "a FULL v2: Warning kit_colors_missing [Keep] at Kits/g1 ()",
+            "b Spring Full: Error export_tag_missing [DropExport] (name=b Spring Full, full=b Full Spring, midcup=b Midcup Spring)",
             "co midcup day 5: Info export_identified [Keep] (team=/co/, id=714)",
         ]
     );
@@ -669,7 +673,7 @@ fn pass_through_compiles_a_folder_with_a_missing_link_and_still_reports_the_erro
     assert_eq!(
         findings_of(&run.messages(), "co Midcup Links"),
         [
-            "Error link_target_missing [Keep] at Players/07 - B (link=Crocs.boots)",
+            "Error link_target_missing [PassedThrough] at Players/07 - B (link=Crocs.boots)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=fcl_hair.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=glove_l.fmdl, count=2)",
@@ -808,8 +812,8 @@ const DROP_CASES: [DropCase; 8] = [
         // which pass_through keeps; the folder is dropped all the same.
         findings: &[
             "Error shared_link_duplicate [DropFolder] at Players/07 - B (kind=boots)",
-            "Error link_target_missing [Keep] at Players/07 - B (link=Crocs.boots)",
-            "Error link_target_missing [Keep] at Players/07 - B (link=Mud.boots)",
+            "Error link_target_missing [PassedThrough] at Players/07 - B (link=Crocs.boots)",
+            "Error link_target_missing [PassedThrough] at Players/07 - B (link=Mud.boots)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=fcl_hair.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=glove_l.fmdl, count=2)",
@@ -850,7 +854,7 @@ const DROP_CASES: [DropCase; 8] = [
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=fcl_hair.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=glove_l.fmdl, count=2)",
-            "Error kit_folder_invalid [DropFolder] at Kits/p10 ()",
+            "Error kit_folder_invalid [DropFolder] at Kits/p10 (closest=p1)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
         ],

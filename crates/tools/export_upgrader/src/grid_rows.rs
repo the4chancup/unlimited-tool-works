@@ -313,6 +313,7 @@ fn read_outcome_row(
         .chain(&read.steps)
         .chain(&read.fallback)
         .cloned()
+        .map(upgrade::as_reported)
         .collect();
     let ready = !findings
         .iter()

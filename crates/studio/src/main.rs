@@ -14,6 +14,7 @@ mod console;
 mod crash_dump;
 mod gui_log;
 mod instance;
+mod played_version;
 mod session_link;
 #[cfg(test)]
 mod test_dir;
@@ -33,9 +34,9 @@ use studio_core::icons;
 use studio_core::repro::{Recorder, SessionEnd, SessionHeader, session_folder_name};
 use studio_core::updater::{self, CheckReply, Fetch};
 use studio_core::{
-    AppPaths, CommonSettings, EXE_NAME, LaunchMode, PlannedTool, SETTINGS_FILE_NAME, Settings,
-    StudioApp, StudioTool, ToolContext, parse_launch, resolve_data_dir, run_cli, run_gui, run_help,
-    settings_file_writable, user_config_dir,
+    AppPaths, CommonSettings, EXE_NAME, ExeCheck, LaunchMode, PlannedTool, SETTINGS_FILE_NAME,
+    Settings, StudioApp, StudioTool, ToolContext, parse_launch, resolve_data_dir, run_cli, run_gui,
+    run_help, settings_file_writable, user_config_dir,
 };
 
 use crate::console::{RunLog, log_panics, spawn_notice_printer, spawn_printer};
@@ -46,6 +47,7 @@ use crate::crash_dump::{
 use crate::gui_log::{
     PANIC_EXIT, guard_gui, install_gui_logger, install_panic_hook, show_dialog, unclean_notice,
 };
+use crate::played_version::played_version;
 
 /// The suite's whole registry as data, in sidebar order. The shell lists after the
 /// registered tools every entry whose id no
@@ -529,12 +531,20 @@ fn run_gui_mode(
     // through the requests channel — the shell consumes no run events of its own.
     let (events_tx, _) = unbounded();
     let (requests_tx, requests_rx) = unbounded();
-    let ctx = ToolContext::new(
-        Arc::new(Mutex::new(settings)),
-        paths,
-        events_tx,
-        requests_tx,
-    );
+    let settings = Arc::new(Mutex::new(settings));
+    let ctx = ToolContext::new(Arc::clone(&settings), paths, events_tx, requests_tx);
+    // A first run has no settings file yet: its dialog's PES version starts on the
+    // version the member played last, or the newest one in its default folder. Nothing is
+    // written until the dialog's location choice saves the settings.
+    if ctx.paths().data_dir.is_none() {
+        let documents = directories::UserDirs::new()
+            .and_then(|dirs| dirs.document_dir().map(Path::to_path_buf));
+        if let Some(version) = played_version(documents.as_deref(), |version| {
+            ctx.pes_exe_check_for(version) == ExeCheck::Found
+        }) {
+            settings.lock().unwrap().common.pes_version = version;
+        }
+    }
     // A refused launch comes before the log, the monitor and the session start, so it
     // leaves none of them behind in the data folder.
     if let Some((tool, matches)) = autorun

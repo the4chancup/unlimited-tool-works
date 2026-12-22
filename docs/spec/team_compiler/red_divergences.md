@@ -929,7 +929,7 @@ check on record), or **Records disagree** (the repository states two different t
 - **Red:** passed collar files through without changing the configs.
 - **Ours:** derives the replaced stock collar's ID from the `collar_<ID>` filename and sets
   it as the collar and winter collar in all of the team's kit configs — the "intentional
-  deviation from Red" the spec names — with 105 (FPC) and 77 (referee marker) reserved and
+  deviation from Red" the spec names — with 105 (FPC) reserved and
   `collar_id_conflict` for a second claimant.
 - **Why:** it puts the custom model on every player at once, a quick alternative to
   per-player models.
@@ -1040,30 +1040,34 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** writes nothing for it (referees are full FPC; compare RD-79's team-player
   `fpc_on` marker).
 - **Why:** an empty package and no package look the same in game.
-- **Evidence:** One export (refs lan party). Whether an empty package and none look the same is
-  still to be seen in game.
-- **Status:** Not checked.
+- **Evidence:** in game on PES 2021 (2026-12-05), with `refs lan party`, where all referees but two
+  have a gloves folder with no model, compiled once as ours and once with Red's empty gloves
+  package added for each of them. In both, a modelless official's hands were his own model's:
+  a gauntlet without the package, a mannequin's fingers with it. The export has no modelless
+  boots folder, so the boots half is not seen.
+- **Status:** Checked for gloves; boots not seen.
 - **Stated in:** classes.md I20; `spec/export_upgrader.md` step 3 (the modelless-folder
   rule the referee export shares).
 
-### RD-66: The referee marker is a reserved collar, not a system-file write
+### RD-66: The referee marker is a collar model, not a system-file write
 
 - **Red:** on Fox, with its Move Cpks setting on, wrote `cup_logo.ftex` into the system file
   `Data/dt00_x64.cpk` after an interactive prompt the first time; on pre-Fox it moved the
   marker over the referee template prop's texture in Red's own template folder, from which
   the refs CPK is built (`referee_tools.py:441-509`). The findings that went with the Fox
   route, `ref_marker_needs_consent` and `dt00_write_failed`, are retired.
-- **Ours:** shows the marker through reserved collar 77 — a prop model (`referee_prop.fmdl`
-  on Fox, the template's `referee_prop.model` on pre-Fox) and a texture inside the refs
-  CPK; nothing outside the refs CPK is written and no consent/backup is needed.
-- **Why:** writing a system CPK needs a consent setting, a backup and a way back, while the
-  collar keeps everything inside the refs CPK. Whether a copy of `cup_logo.ftex` in a
-  `download/` CPK would show in place of dt00's own was never tested.
+- **Ours:** on Fox the marker is a model on collar 255, which is no stock collar a kit
+  config's byte can name; on pre-Fox it is
+  the template's own prop (`referee_prop.model`). Its texture is inside the refs CPK;
+  on Fox the referee kit configs are also entries of the team side's
+  `UniformParameter.bin`. No game file is written, so no consent or backup is needed.
+- **Why:** writing a system CPK needs a consent setting, a backup and a way back, and neither
+  route needs one written. Whether a copy of `cup_logo.ftex` in a `download/` CPK would show in
+  place of dt00's own was never tested.
 - **Evidence:** in-game on PES 17 (2026-10-09): a `.mtl` beside a nocloth `.model` is read
   and stops the collar drawing, so the pre-Fox route keeps Red's template prop; the marker
   shows under each official checked on PES 17 with the cup's referee CPK in the form the
-  compiler writes (4.y-ingame2(b)); collar 77 is used by none of the 4,635 kit configs on
-  the maintainer's machine (surveyed 2026-10-03).
+  compiler writes (4.y-ingame2(b)).
 - **Status:** Checked.
 - **Stated in:** `referees.md` "Referee export processing" (the marker paragraphs);
   `messages.md` "Referees".

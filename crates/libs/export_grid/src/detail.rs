@@ -850,7 +850,12 @@ fn body(
                     .find(|row| row.code == message.code.code)
                 {
                     ui.label(code_spans(ui, row.when, visuals.text_color()));
-                    ui.label(code_spans(ui, row.effect, visuals.text_color()));
+                    let effect = if message.disposition == Disposition::PassedThrough {
+                        "Kept anyway."
+                    } else {
+                        row.effect
+                    };
+                    ui.label(code_spans(ui, effect, visuals.text_color()));
                 }
             }
         });

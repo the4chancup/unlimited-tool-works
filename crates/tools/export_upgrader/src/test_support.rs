@@ -24,6 +24,14 @@ pub(crate) fn complete_old(export: &Path) {
     crate::test_exports::complete_old(export, &[]);
 }
 
+/// `complete_old` for the window's tests, but for the kit a `Full` export then lacks: a kit is
+/// content, and without it an export that has none gets a player's face folder, whose cell they
+/// act on.
+pub(crate) fn complete_old_with_a_face(export: &Path) {
+    let without = [crate::test_exports::OldRequirement::Kits];
+    crate::test_exports::complete_old(export, &without);
+}
+
 /// The files below `folder`, counted; a folder itself is no file.
 pub(crate) fn file_count(folder: &Path) -> usize {
     fs::read_dir(folder)

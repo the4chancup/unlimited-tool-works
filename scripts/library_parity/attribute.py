@@ -29,6 +29,10 @@ EQUAL = {"exact", "fmdl_equal", "ftex_equal", "dds_equal", "dds_reencoded_equal"
          "uniparam_equal", "fpk_equal", "cpk_equal", "relocated", "relocated_id", "renamed_model",
          "studio_record"}
 FINDING = re.compile(r"^- [^:]*: (Error|Warning|Info) (\S+)(?: at (.*?))?(?: \((.*)\))?$")
+# What the line of a finding that dropped something ends with (`disposition_phrase` in
+# `studio_core`'s `events.rs`).
+OUTCOME = re.compile(
+    r": (?:(?:file|part|folder) left out|(?:slot|export) skipped|run stopped|kept anyway)$", re.M)
 WEARER = re.compile(r"wearer_assumed at (Boots|Gloves)/([kg])(\d+).*?\(id=\d+, slot=(\d+)\)$", re.M)
 # Red's item folder `k2352 - family` and the shared folder name the upgrade may make of it.
 ITEM_FOLDER = re.compile(r" at (Boots|Gloves)/([kg]\d+) - (.*?) \(", re.M)
@@ -40,6 +44,12 @@ ITEM_MODEL = r" at (?:Boots|Gloves)/([kg]\d+)"
 FACE_MODEL = r" at (?:Faces|Players)/\w{0,3}?(\d\d)\b"
 # The exports holding game-path face folders.
 GAME_PATH_EXPORTS = {"FGOG Aesthetic Export from VGL6", "FGOG Aesthetic Export minipatch.zip", "co_fetus_new_aesthetics"}
+
+
+def log_text(path):
+    """The log at `path`, its findings' lines without the phrase saying what they dropped."""
+    with open(path, encoding="utf-8") as log:
+        return OUTCOME.sub("", log.read())
 
 
 def findings(text):
@@ -64,8 +74,8 @@ def job_dir(index):
 class Job:
     def __init__(self, index):
         job = job_dir(index)
-        self.upgrade = open(os.path.join(job, "upgrade.txt"), encoding="utf-8").read()
-        self.compile = open(os.path.join(job, "compile.txt"), encoding="utf-8").read()
+        self.upgrade = log_text(os.path.join(job, "upgrade.txt"))
+        self.compile = log_text(os.path.join(job, "compile.txt"))
         self.findings = findings(self.compile)
         team = TEAM.search(self.compile)
         self.team = int(team.group(1)) if team else None
@@ -296,10 +306,13 @@ def cause_of(job, side, red, ours, class_, detail, version):
     if job.midcup and class_ == "ours_only" and kind == "bins" and any("kit_config_generated" in codes for codes in job.codes.values()):
         return "I29 Midcup kit config from the template: nothing installed in this measurement"
     referee = os.path.basename(job.source).lower().startswith("refs")
-    if referee and (class_ == "ours_only" and (kind == "bins" or re.search(r"ref_marker\.|collar_077\.", lower))
+    if referee and (class_ == "ours_only" and (kind == "bins" or re.search(r"referee_collar_255\.fmdl", lower))
+                    or class_ == "ftex_differs" and re.search(r"referee_[1-5]\.ftex$", lower)
+                    or class_ == "kitconfig_differs" and re.search(r"/uniform/team/referee/referee_[a-z]+_\d+\.bin$", lower)
                     or class_ == "red_only" and re.search(r"/common/999/[^/]+/sourceimages/#windx11/portrait\.ftex$", lower)):
-        return ("I21 a refs export's template output: the bins and the marker (referees.md), "
-                "a referee's portrait not packed (no referee shows one)")
+        return ("I21 a refs export's template output: the bins, the marker model, its kit "
+                "textures and configs (referees.md), a referee's portrait not packed "
+                "(no referee shows one)")
     if class_ in ("cpk_differs", "fpk_differs", "relocated_id_differs") and "a member differs" in detail:
         return "container (its member lines)"
     # An Error in the owner slot drops or replaces its content; the tool then pairs Red's

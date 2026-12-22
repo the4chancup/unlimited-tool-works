@@ -387,8 +387,9 @@ pub enum ImportNote {
         /// The value's label.
         label: String,
     },
-    /// A face type above the target's cap, a skin colour the target lacks
-    /// (`SettingKey::version_kind`), or a motion above the target's top; `to` is written in its place.
+    /// A shirt number or a motion above the target's top, a face type above the target's cap,
+    /// or a skin colour the target lacks (`SettingKey::version_kind`); `to` is written in its
+    /// place.
     Capped {
         /// The dotted key path.
         path: String,

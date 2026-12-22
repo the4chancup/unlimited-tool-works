@@ -296,7 +296,7 @@ fn a_bare_fpc_marker_is_an_on_directive() {
 
 #[test]
 fn the_dotted_marker_spellings_are_disallowed_files() {
-    for (files, folder_path, file) in [
+    for (files, folder_path, file, case) in [
         (
             &[
                 ("Players/03 - A/face_high.fmdl", 10),
@@ -304,11 +304,13 @@ fn the_dotted_marker_spellings_are_disallowed_files() {
             ][..],
             "Players/03 - A",
             "fpc.on",
+            "unknown",
         ),
         (
             &[("Kits/p1/kit.dds", 9), ("Kits/p1/icon.txt", 2)][..],
             "Kits/p1",
             "icon.txt",
+            "unknown",
         ),
     ] {
         let report = report("egg Midcup", files, &[], &[]);
@@ -318,7 +320,10 @@ fn the_dotted_marker_spellings_are_disallowed_files() {
             "{file}"
         );
         assert_eq!(report.issues[0].scope, folder(folder_path));
-        assert_eq!(report.issues[0].context, vec![("file", file.to_owned())]);
+        assert_eq!(
+            report.issues[0].context,
+            vec![("file", file.to_owned()), ("case", case.to_owned())]
+        );
     }
 }
 
@@ -408,16 +413,25 @@ fn a_txt_note_is_admitted_in_a_model_folder_but_not_in_a_kit_folder() {
     assert_eq!(report.issues[0].scope, folder("Players/04 - B"));
     assert_eq!(
         report.issues[0].context,
-        vec![("file", "settings.toml.txt".to_owned())]
+        vec![
+            ("file", "settings.toml.txt".to_owned()),
+            ("case", "hidden_txt".to_owned())
+        ]
     );
     assert_eq!(
         report.issues[1].context,
-        vec![("file", "skin.dds.txt".to_owned())]
+        vec![
+            ("file", "skin.dds.txt".to_owned()),
+            ("case", "hidden_txt".to_owned())
+        ]
     );
     assert_eq!(report.issues[2].scope, folder("Kits/p1"));
     assert_eq!(
         report.issues[2].context,
-        vec![("file", "notes.txt".to_owned())]
+        vec![
+            ("file", "notes.txt".to_owned()),
+            ("case", "place".to_owned())
+        ]
     );
     let validated = report.validated.unwrap();
     assert_eq!(validated.players.len(), 1);
@@ -609,7 +623,10 @@ fn a_subfolder_s_files_are_typed_by_their_names_under_ingame_face_too() {
     assert_eq!(report.issues[1].scope, folder("Players/05 - C"));
     assert_eq!(
         report.issues[1].context,
-        vec![("file", "common/extra/readme.doc".to_owned())]
+        vec![
+            ("file", "common/extra/readme.doc".to_owned()),
+            ("case", "unknown".to_owned())
+        ]
     );
     // A's boots, glove and texture take their roles from their names: no finding.
     let validated = report.validated.unwrap();
@@ -741,7 +758,10 @@ fn a_write_names_marker_in_a_player_folder_is_out_of_place() {
         vec![(
             "file_type_disallowed",
             Disposition::DropFolder,
-            vec![("file", "write_names".to_owned())]
+            vec![
+                ("file", "write_names".to_owned()),
+                ("case", "place".to_owned())
+            ]
         )]
     );
 
@@ -759,6 +779,68 @@ fn a_write_names_marker_in_a_player_folder_is_out_of_place() {
     );
     let files = &kept.validated.unwrap().players[0].files;
     assert!(files.iter().any(|file| file.path.name() == "write_names"));
+}
+
+#[test]
+fn a_disallowed_file_directly_in_a_player_folder_names_the_nearest_marker() {
+    // `fpc_on.psd` is no marker's spelling, `qqqqqq` has nothing near, and a subfolder takes no
+    // marker.
+    let report = report(
+        "egg Midcup",
+        &[
+            ("Players/03 - A/fpc-on", 0),
+            ("Players/04 - B/ingamefac.toml", 0),
+            ("Players/05 - C/fpc_on.psd", 0),
+            ("Players/06 - D/qqqqqq", 0),
+            ("Players/07 - E/sub/fpc-on", 0),
+            ("Players/08 - F/hair.dds", 9),
+        ],
+        &[],
+        &[],
+    );
+    let disallowed: Vec<&ValidationIssue> = report
+        .issues
+        .iter()
+        .filter(|issue| issue.code == "file_type_disallowed")
+        .collect();
+    assert_eq!(disallowed.len(), 5, "{:?}", report.issues);
+    assert_eq!(
+        disallowed[0].context,
+        vec![
+            ("file", "fpc-on".to_owned()),
+            ("case", "unknown".to_owned()),
+            ("closest", "fpc_on".to_owned())
+        ]
+    );
+    assert_eq!(
+        disallowed[1].context,
+        vec![
+            ("file", "ingamefac.toml".to_owned()),
+            ("case", "unknown".to_owned()),
+            ("closest", "ingame_face.toml".to_owned())
+        ]
+    );
+    assert_eq!(
+        disallowed[2].context,
+        vec![
+            ("file", "fpc_on.psd".to_owned()),
+            ("case", "unknown".to_owned())
+        ]
+    );
+    assert_eq!(
+        disallowed[3].context,
+        vec![
+            ("file", "qqqqqq".to_owned()),
+            ("case", "unknown".to_owned())
+        ]
+    );
+    assert_eq!(
+        disallowed[4].context,
+        vec![
+            ("file", "sub/fpc-on".to_owned()),
+            ("case", "unknown".to_owned())
+        ]
+    );
 }
 
 #[test]

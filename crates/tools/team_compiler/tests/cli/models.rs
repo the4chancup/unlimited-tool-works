@@ -899,7 +899,7 @@ fn a_subfolder_s_marker_and_settings_are_file_type_disallowed_and_count_for_noth
             .iter()
             .map(|name| {
                 format!(
-                    "{severity} file_type_disallowed [{disposition}] at Players/05 - A (file=jessie/{name})"
+                    "{severity} file_type_disallowed [{disposition}] at Players/05 - A (file=jessie/{name}, case=place)"
                 )
             })
             .collect()
@@ -1909,8 +1909,8 @@ fn parts_with_a_skeleton_mismatch_or_a_material_defined_twice_leave_their_boots_
             "Info fmdl_weights_not_normalized [Keep] at Players/09 - C (file=boots.fmdl, count=1662)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
-            "Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs)",
-            "Error merge_material_conflict [DropFolder] at Players/07 - B (material=shirt)"
+            "Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)",
+            "Error merge_material_conflict [DropPart] at Players/07 - B (material=shirt, parts=boots.fmdl, x_boots.fmdl)"
         ]
     );
     assert_eq!(run.exit_code(), 1);
@@ -1979,7 +1979,7 @@ fn same_named_boots_and_skeletons_in_two_directories_of_one_folder_conflict() {
     let lines = run.messages();
     assert!(
         findings_of(&lines, "co Midcup SubSkeletons").contains(
-            &"Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs)"
+            &"Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, jessie/boots.fmdl)"
         ),
         "{lines:#?}"
     );
@@ -2031,7 +2031,7 @@ fn fox_merge_parts_sharing_a_bone_posed_differently_is_a_skl_merge_conflict() {
         .clone();
     assert!(
         findings.contains(&format!(
-            "Error skl_merge_conflict [DropFolder] at Players/05 - A (bone={bone})"
+            "Error skl_merge_conflict [DropPart] at Players/05 - A (bone={bone}, parts=boots.fmdl, x_boots.fmdl)"
         )),
         "{findings:#?}"
     );
@@ -2056,7 +2056,7 @@ fn fox_merge_parts_with_a_bone_named_twice_is_a_skl_merge_conflict() {
     );
     assert!(
         findings.contains(&format!(
-            "Error skl_merge_conflict [DropFolder] at Players/05 - A (bone={bone})"
+            "Error skl_merge_conflict [DropPart] at Players/05 - A (bone={bone}, parts=x_boots.fmdl)"
         )),
         "{findings:#?}"
     );

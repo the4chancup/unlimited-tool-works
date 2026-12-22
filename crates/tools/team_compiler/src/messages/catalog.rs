@@ -133,20 +133,14 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_colors_missing",
         CatalogSeverity::Warning,
-        r#"A `Full` export's kit has no usable `colors.txt` and no main texture to take the menu colors from, as is always the case for a placeholder kit without a `colors.txt`."#,
-        r#"Magenta and black are written, so the gap shows in the game's menus. Give the kit a `colors.txt` or a `kit` texture."#,
+        r#"A `Full` export's kit has no usable `colors.txt`, and its main texture is missing or shows a transparent shirt. A placeholder kit without a `colors.txt` is always such a kit."#,
+        r#"Magenta and black are written, so the gap shows in the game's menus. Give the kit a `colors.txt`, or a `kit` texture if it has none."#,
     ),
     (
         "kit_layout_converted",
         CatalogSeverity::Info,
         r#"The kit's layout marker says its main texture was drawn for PES 2015 to 2017 (`pre-fox`) or PES 2018 to 2021 (`fox`), and the compile is for the other group."#,
         r#"The sock parts of `kit`, and of its `kit_mask` or `kit_srm`, are moved to the layout of the version compiled for, and the other textures are untouched."#,
-    ),
-    (
-        "kit_collar_reserved",
-        CatalogSeverity::Error,
-        r#"A kit's collar or winter collar is 77, the referees' reserved collar, once the FPC and custom-collar rules have run."#,
-        r#"The kit is left out, because its players would wear the referees' marker. Give it another collar."#,
     ),
     (
         "collar_id_invalid",
@@ -157,8 +151,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "collar_id_conflict",
         CatalogSeverity::Error,
-        r#"The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 77 and 105."#,
-        r#"The file is left out and the team's kits keep their own collars."#,
+        r#"The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 105."#,
+        r#"The file is left out, and no kit wears it."#,
     ),
     (
         "logo_fit_applied",
@@ -273,6 +267,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         CatalogSeverity::Info,
         r#"In PES 2018 to 2021, a model whose name says nothing about what it is (`torso.fmdl`) is taken for face content and merged into the face's `fcl_hair.fmdl`."#,
         r#"Nothing to do. Name a model as boots or gloves when it is one."#,
+    ),
+    (
+        "model_name_type_misplaced",
+        CatalogSeverity::Warning,
+        r#"In PES 2018 to 2021, a model's name says boots, glove or hand, but not at its end (`boots2.fmdl`), so the model is taken for face content and merged into the face's `fcl_hair.fmdl`."#,
+        r#"The model is shown as hair. Rename it, and any `.common` link to it, to end with that word (`new_boots.fmdl`)."#,
     ),
     (
         "fmdl_merged",
@@ -505,8 +505,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "shared_texture_conflict",
         CatalogSeverity::Error,
-        r#"Two shared folders a player combines hold different textures of one name. A `.common` link always counts as different from a file."#,
-        r#"The player folder is left out. Make the copies identical, which packs them once, or put the texture in the player's own folder, whose copy wins."#,
+        r#"Two shared folders a player combines hold different textures at the same path inside them, whatever the case or extension of the file (`jessie/Skin.dds` and `jessie/skin.png` are one path). A `.common` link always counts as different from a file."#,
+        r#"The player folder is left out. Make the copies identical, which packs them once, or put the texture at the same path in the player's own folder, whose copy wins."#,
     ),
     (
         "shared_texture_overridden",
@@ -673,8 +673,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_gltf_unsupported",
         CatalogSeverity::Error,
-        r#"A model is a `.glb` or `.gltf`, which the compiler does not read yet, with none of its name in the game's own format beside it. `compile` reports it, `check` does not."#,
-        r#"The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format."#,
+        r#"A model is a `.glb` or `.gltf`, which the compiler does not read yet. `compile` reports one with no model of its name in the game's own format beside it, and ignores one with such a model beside it. A `Collars/` glTF is reported even beside a model of its name, and it is the only one `check` reports."#,
+        r#"The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format; a `Collars/` glTF is reported even beside the converted model, so move the glTF out of `Collars/`."#,
     ),
     (
         "model_conversion_failed",
@@ -1391,6 +1391,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         CatalogSeverity::Error,
         r#"In PES 2015 to 2017, a `face_edithair.xml` or `hair.xml` sits anywhere in a player or shared folder."#,
         r#"The folder is left out."#,
+    ),
+    (
+        "kits_folder_missing",
+        CatalogSeverity::Warning,
+        r#"A team's `Full` export has no kits."#,
+        r#"Placeholder kits replace the team's in the game. Add the kits, or write `Midcup` for `Full` in the export's name to keep the ones in the game."#,
     ),
     (
         "kit_folder_invalid",

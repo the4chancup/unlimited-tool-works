@@ -36,6 +36,67 @@ fn a_common_link_resolves_or_drops_the_player() {
     assert_eq!(validated.players[0].files[0].kind, FileKind::CommonLink);
 }
 
+#[test]
+fn a_missing_common_target_names_the_nearest_common_file_of_its_extension() {
+    // `jesie.fmdl` finds `Common/jessie.fmdl`; `zzzz.fmdl` has nothing near,
+    // and a `.dds` link is compared against `.dds` files alone.
+    let report = report(
+        "egg Midcup",
+        &[
+            ("Common/jessie.fmdl", 10),
+            ("Common/torso.fmdl", 10),
+            ("Common/hair.dds", 9),
+            ("Common/pants_kit1.dds", 9),
+            ("Common/pants_kitF.dds", 9),
+            ("Common/jessie/body.fmdl", 10),
+            ("Players/01 - A/jesie.fmdl.common", 0),
+            ("Players/02 - B/zzzz.fmdl.common", 0),
+            ("Players/03 - C/hair.dss.common", 0),
+            ("Players/04 - D/pans_kitN.dds.common", 0),
+            ("Players/05 - E/jessie/bod.fmdl.common", 0),
+            ("Players/06 - F/pans_kit1.dds.common", 0),
+            ("Players/07 - G/pans_kitF.dds.common", 0),
+            ("Players/08 - H/pans_kit2.dds.common", 0),
+        ],
+        &[],
+        &[],
+    );
+    let missing: Vec<&ValidationIssue> = report
+        .issues
+        .iter()
+        .filter(|issue| issue.code == "common_link_missing")
+        .collect();
+    assert_eq!(missing.len(), 8, "{:?}", report.issues);
+    assert_eq!(
+        missing[0].context,
+        vec![
+            ("link", "jesie.fmdl.common".to_owned()),
+            ("path", "Common/jesie.fmdl".to_owned()),
+            ("closest", "Common/jessie.fmdl".to_owned())
+        ]
+    );
+    assert_eq!(
+        missing[1].context,
+        link_path("zzzz.fmdl.common", "Common/zzzz.fmdl")
+    );
+    // `hair.dss` is no `.dds`: `Common/hair.dds` is not its candidate.
+    assert_eq!(
+        missing[2].context,
+        link_path("hair.dss.common", "Common/hair.dss")
+    );
+    for (issue, closest) in [
+        (missing[3], "Common/pants_kitN.dds"),
+        (missing[4], "Common/jessie/body.fmdl"),
+        (missing[5], "Common/pants_kit1.dds"),
+        // No link names the `kitF` texture itself.
+        (missing[6], "Common/pants_kitN.dds"),
+        // There is no `pants_kit2.dds`.
+        (missing[7], "Common/pants_kitN.dds"),
+    ] {
+        assert_eq!(issue.context.last(), Some(&("closest", closest.to_owned())));
+    }
+}
+
 /// The default context with the installed CPKs holding the team's Common textures `stems`,
 /// folded as the consumer folds them.
 fn installed(stems: &[&str]) -> ValidationContext {
@@ -120,6 +181,10 @@ fn a_common_file_off_the_allowlist_drops_or_keeps() {
         strict.issues[0].scope,
         IssueScope::File(ScopePath::new("Common/x.exe").unwrap())
     );
+    assert_eq!(
+        strict.issues[0].context,
+        vec![("case", "unknown".to_owned())]
+    );
     assert!(strict.validated.unwrap().common.is_empty());
 
     let lenient = report_with(
@@ -151,7 +216,7 @@ fn only_model_files_directly_in_collars_are_kept() {
     let disallowed = |path: &str, file: &str| ValidationIssue {
         code: "file_type_disallowed",
         scope: IssueScope::File(ScopePath::new(path).unwrap()),
-        context: vec![("file", file.to_owned())],
+        context: vec![("file", file.to_owned()), ("case", "place".to_owned())],
         disposition: Disposition::DropFile,
         passed_through: false,
     };
@@ -473,10 +538,9 @@ fn a_common_link_naming_the_kitf_fallback_or_an_empty_set_is_common_link_missing
         issue_codes(&fallback),
         vec![("common_link_missing", Disposition::DropFolder)]
     );
-    assert_eq!(
-        fallback.issues[0].context,
-        link_path("armor_bsm.dds.common", "Common/kitF/armor_bsm.dds")
-    );
+    let mut context = link_path("armor_bsm.dds.common", "Common/kitF/armor_bsm.dds");
+    context.push(("closest", "Common/kitN/armor_bsm.dds".to_owned()));
+    assert_eq!(fallback.issues[0].context, context);
 
     // Another file in a member folder is no member of `armor_bsm`'s set.
     let missing = report(

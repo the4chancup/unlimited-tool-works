@@ -224,7 +224,7 @@ fn archive_export_files(w: &Window, name: &str, files: &[(&str, &[u8])]) {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, bytes).unwrap();
     }
-    crate::test_support::complete_old(&src);
+    crate::test_support::complete_old_with_a_face(&src);
     let mut files = Vec::new();
     collect(&src, &src, &mut files);
     files.sort();

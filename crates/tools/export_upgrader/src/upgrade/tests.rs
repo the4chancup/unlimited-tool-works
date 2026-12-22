@@ -806,6 +806,7 @@ fn the_read_s_findings_are_the_upgrade_s_input_findings_in_order() {
         .chain(&read.steps)
         .chain(&read.fallback)
         .cloned()
+        .map(as_reported)
         .collect();
     assert_eq!(sent, expected);
 }

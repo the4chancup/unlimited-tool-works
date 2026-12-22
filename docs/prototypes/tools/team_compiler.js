@@ -419,10 +419,15 @@ const severity = code => {
   const s = (catalog(code) || {}).severity || "Error";
   return s === "W" ? "Warning" : s.startsWith("E") ? "Error" : s;
 };
+// What each finding leaves out, for the sample's codes that leave something out.
+const LEFT_OUT = { player_folder_number_invalid: "folder left out", shared_folder_orphaned: "folder left out",
+  texture_not_div4: "folder left out", texture_not_pow2: "file left out", portrait_name_invalid: "file left out",
+  duplicate_aesthetics_export: "export skipped", export_disabled: "export skipped", export_layout_old: "export skipped",
+  export_tag_missing: "export skipped", team_name_unknown: "export skipped" };
 // A finding as the log and the console print it: the code, ` at ` the file or
-// folder it is about, then its context fields.
+// folder it is about, its context fields, then what was left out.
 const findingText = (cell, code) => code + ((cell.at || {})[code] ? " at " + cell.at[code] : "")
-  + ((cell.ctx || {})[code] ? ` (${cell.ctx[code]})` : "");
+  + ((cell.ctx || {})[code] ? ` (${cell.ctx[code]})` : "") + (LEFT_OUT[code] ? ": " + LEFT_OUT[code] : "");
 // Worst severity first, then by code.
 const RANK = { Fatal: 0, Error: 1, Warning: 2, Info: 3 };
 const sorted = codes => [...codes].sort((a, b) =>

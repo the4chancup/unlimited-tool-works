@@ -169,12 +169,20 @@ fn logos_tagged_crop_and_stretch_fill_the_square_and_a_small_one_is_upscaled() {
     assert_eq!(
         findings_of(&messages, "egg Midcup Small"),
         [
+            "Warning logo_upscaled [Keep] at logo.png (file=logo.png, size=300x300, target=512)",
             identified("egg", 792).as_str(),
             TEAM_COLORS_MISSING,
-            "Warning logo_upscaled [Keep] at logo.png (file=logo.png, size=300x300, target=512)",
         ]
     );
     assert_eq!(run.exit_code(), 0);
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    assert_eq!(
+        findings_of(&check.messages(), "egg Midcup Small"),
+        [
+            "Warning logo_upscaled [Keep] at logo.png (file=logo.png, size=300x300, target=512)",
+            identified("egg", 792).as_str(),
+        ]
+    );
     let logos = compiled_logos(&sandbox);
     assert_eq!(logos.len(), 9);
     // The crop keeps the red centre alone.
@@ -212,7 +220,7 @@ fn a_small_logo_gives_the_128_pixel_one_and_an_undecodable_one_drops_the_whole_l
     );
     sandbox.write(
         "exports/dbg Midcup Broken/logo.png",
-        &png(600, 600, |_, _| RED),
+        &png(300, 300, |_, _| RED),
     );
     sandbox.write("exports/dbg Midcup Broken/logo_small.png", b"not an image");
     sandbox.complete("exports/co Midcup Pair");
@@ -228,6 +236,7 @@ fn a_small_logo_gives_the_128_pixel_one_and_an_undecodable_one_drops_the_whole_l
     assert_eq!(
         findings_of(&messages, "dbg Midcup Broken"),
         [
+            "Warning logo_upscaled [Keep] at logo.png (file=logo.png, size=300x300, target=512)",
             "Error logo_file_invalid [DropFile] at logo_small.png (file=logo_small.png, error=image decode failed: Format error decoding Png: Invalid PNG signature.)",
             identified("dbg", 790).as_str(),
             TEAM_COLORS_MISSING,

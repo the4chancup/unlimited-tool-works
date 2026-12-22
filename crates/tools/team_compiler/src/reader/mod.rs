@@ -114,6 +114,23 @@ pub(crate) struct Routed {
     pub(crate) revision: Option<SourceRevision>,
 }
 
+impl Routed {
+    /// Whether the export is headed for validation and has a file directly in a folder named
+    /// `Collars`: it may replace a stock collar, which another export may replace too. The
+    /// folder counts wherever it sits, since validation takes a wrapper folder around the
+    /// export's own folders away (`parse_listing`).
+    pub(crate) fn holds_collar(&self) -> bool {
+        let Route::Validate { listing, .. } = &self.route else {
+            return false;
+        };
+        listing.entries.iter().any(|entry| {
+            let folder = entry.path.rsplit(['/', '\\']).nth(1);
+            matches!(entry.kind, ListedKind::File { .. })
+                && folder.is_some_and(|name| name.eq_ignore_ascii_case("Collars"))
+        })
+    }
+}
+
 /// Whether `path` names a `.zip` or `.7z` archive.
 pub(crate) fn is_archive(path: &Path) -> bool {
     archive_kind(path).is_some()
@@ -627,6 +644,31 @@ mod tests {
             "{routed:?}"
         );
         assert!(matches!(routed[1].route, Route::Disabled(_)), "{routed:?}");
+    }
+
+    #[test]
+    fn an_export_holds_a_collar_with_a_file_directly_in_a_collars_folder() {
+        for (path, holds) in [
+            ("Collars/collar_13.fmdl", true),
+            ("collars/collar_13.fmdl", true),
+            // Validation takes a wrapper folder and a doubled layer away.
+            ("co export/Collars/collar_13.fmdl", true),
+            ("Collars/Collars/collar_13.fmdl", true),
+            ("Collars/old/collar_13.fmdl", false),
+            ("Common/collar_13.fmdl", false),
+            ("Collars", false),
+        ] {
+            let temp = scratch("reader_holds_collar");
+            let file = temp.path().join("co Midcup Team").join(path);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, "").unwrap();
+            let mut routed = route(discover(temp.path(), &[]).unwrap().sources);
+            assert_eq!(routed[0].holds_collar(), holds, "{path}");
+
+            fs::write(temp.path().join("co Midcup Team/NO_USE"), "").unwrap();
+            routed = route(discover(temp.path(), &[]).unwrap().sources);
+            assert!(!routed[0].holds_collar(), "{path}, disabled");
+        }
     }
 
     #[test]

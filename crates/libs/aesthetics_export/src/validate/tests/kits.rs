@@ -108,6 +108,71 @@ fn an_invalid_kit_head_gets_no_own_findings() {
     );
 }
 
+#[test]
+fn an_invalid_kit_folder_names_the_nearest_head() {
+    let report = report(
+        "egg Midcup",
+        &[],
+        &["Kits/al", "Kits/p10", "Kits/qwerty"],
+        &[],
+    );
+    let invalid: Vec<&ValidationIssue> = report
+        .issues
+        .iter()
+        .filter(|issue| issue.code == "kit_folder_invalid")
+        .collect();
+    assert_eq!(invalid.len(), 3, "{:?}", report.issues);
+    assert_eq!(invalid[0].context, vec![("closest", "all".to_owned())]);
+    assert_eq!(invalid[1].context, vec![("closest", "p1".to_owned())]);
+    assert_eq!(invalid[2].context, vec![]);
+}
+
+#[test]
+fn a_disallowed_file_directly_in_a_kit_folder_names_the_nearest_marker() {
+    // `fpc-on` is a player's marker, and a subfolder takes no marker.
+    let report = report(
+        "egg Midcup",
+        &[
+            ("Kits/p1/kit.dds", 9),
+            ("Kits/p1/prefox", 0),
+            ("Kits/p2/kit.dds", 9),
+            ("Kits/p2/fpc-on", 0),
+            ("Kits/p3/kit.dds", 9),
+            ("Kits/p3/sub/prefox", 0),
+        ],
+        &[],
+        &[],
+    );
+    let disallowed: Vec<&ValidationIssue> = report
+        .issues
+        .iter()
+        .filter(|issue| issue.code == "file_type_disallowed")
+        .collect();
+    assert_eq!(disallowed.len(), 3, "{:?}", report.issues);
+    assert_eq!(
+        disallowed[0].context,
+        vec![
+            ("file", "prefox".to_owned()),
+            ("case", "unknown".to_owned()),
+            ("closest", "pre-fox".to_owned())
+        ]
+    );
+    assert_eq!(
+        disallowed[1].context,
+        vec![
+            ("file", "fpc-on".to_owned()),
+            ("case", "unknown".to_owned())
+        ]
+    );
+    assert_eq!(
+        disallowed[2].context,
+        vec![
+            ("file", "sub/prefox".to_owned()),
+            ("case", "unknown".to_owned())
+        ]
+    );
+}
+
 // TC-KIT-04
 #[test]
 fn a_kit_inherits_only_the_stems_it_lacks() {
@@ -239,17 +304,17 @@ fn empty_kit(path: &str) -> KitFolder {
 
 #[test]
 fn a_full_export_without_kits_gets_an_empty_p1_and_g1() {
-    let report = report(
-        "co Full Spring",
-        &[
-            ("Players/03 - A/face_high.fmdl", 10),
-            ("Players/03 - A/portrait.dds", 9),
-            ("logo.png", 9),
-        ],
-        &[],
-        &[],
+    let export = TestExport::new("co Full Spring", PesVersion::Pes21)
+        .sized("Players/03 - A/face_high.fmdl", 10)
+        .sized("Players/03 - A/portrait.dds", 9)
+        .sized("logo.png", 9)
+        .without(Requirement::Kits);
+    let report = report_of(&export);
+    assert_eq!(
+        issue_codes(&report),
+        vec![("kits_folder_missing", Disposition::Keep)]
     );
-    assert_eq!(issue_codes(&report), vec![]);
+    assert_eq!(report.issues[0].scope, IssueScope::Export);
     let kits = report.validated.unwrap().kits.kits;
     assert_eq!(
         kits,
@@ -507,7 +572,7 @@ fn an_icon_marker_outside_a_kit_folder_is_no_icon() {
         vec![(
             "file_type_disallowed",
             Disposition::DropFolder,
-            vec![("file", "icon_5".to_owned())]
+            vec![("file", "icon_5".to_owned()), ("case", "place".to_owned())]
         )]
     );
     assert_eq!(
@@ -515,7 +580,7 @@ fn an_icon_marker_outside_a_kit_folder_is_no_icon() {
         vec![(
             "file_type_disallowed",
             Disposition::DropFolder,
-            vec![("file", "pre-fox".to_owned())]
+            vec![("file", "pre-fox".to_owned()), ("case", "place".to_owned())]
         )]
     );
 }
@@ -607,7 +672,10 @@ fn a_kit_file_below_a_subfolder_offends() {
     );
     assert_eq!(
         report.issues[0].context,
-        vec![("file", "extra/kit_back.dds".to_owned())]
+        vec![
+            ("file", "extra/kit_back.dds".to_owned()),
+            ("case", "place".to_owned())
+        ]
     );
 }
 

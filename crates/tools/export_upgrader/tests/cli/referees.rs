@@ -43,7 +43,7 @@ fn refs_txt_becomes_the_canonical_players_txt_and_the_marker_is_carried() {
     assert_eq!(run.exit_code(), 0, "{}", run.stdout());
     assert!(
         run.stdout()
-            .contains("- refs Spring: Warning leftover_dropped at refs Note.txt\n"),
+            .contains("- refs Spring: Warning leftover_dropped at refs Note.txt: file left out\n"),
         "{}",
         run.stdout()
     );
@@ -153,6 +153,27 @@ fn a_root_referee_folders_model_counts_toward_the_pre_fox_version() {
 /// folders `arbiter` and `eiki`; the caller writes their files.
 fn referee_export(sandbox: &Sandbox) {
     sandbox.write("refs Spring/refs.txt", b"01 arbiter\n02 eiki\n");
+}
+
+// EU-REP-06
+#[test]
+fn a_referee_folder_the_roster_does_not_list_stops_the_upgrade() {
+    let sandbox = Sandbox::new("ref_unlisted");
+    sandbox.write("refs Spring/refs.txt", b"01 arbiter\n");
+    sandbox.write("refs Spring/Players/arbiter/boots.fmdl", b"boots");
+    sandbox.write("refs Spring/Players/eiki/boots.fmdl", b"boots");
+
+    let run = upgrade(&sandbox, "refs Spring");
+    let stdout = run.stdout();
+    assert_eq!(run.exit_code(), 1, "{stdout}");
+    assert!(
+        stdout.contains(
+            "- refs Spring upgraded: Warning player_unlisted at Players/eiki: export skipped\n"
+        ),
+        "{stdout}"
+    );
+    assert!(stdout.contains("migration_not_clean"), "{stdout}");
+    sandbox.assert_nothing_written("refs Spring upgraded", &stdout);
 }
 
 // EU-REF-02
@@ -268,7 +289,7 @@ fn two_spellings_of_one_kit_texture_in_one_location_keep_the_lettered_one() {
     );
     assert!(
         run.stdout().contains(
-            "- refs Spring: Warning leftover_dropped at Players/arbiter/face/u0731p1.dds\n"
+            "- refs Spring: Warning leftover_dropped at Players/arbiter/face/u0731p1.dds: file left out\n"
         ),
         "{}",
         run.stdout()

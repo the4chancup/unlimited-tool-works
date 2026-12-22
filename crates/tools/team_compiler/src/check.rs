@@ -4,14 +4,22 @@
 
 pub(crate) mod live;
 
-use studio_core::{Disposition, Scope, Severity, ToolContext};
+use std::path::Path;
 
+use aesthetics_export::{ExportCoverage, ExportIdentity};
+use studio_core::{Disposition, Message, Scope, Severity, ToolContext};
+
+use crate::bins::WorkingBins;
 use crate::bins::installed::{self, InstalledPaths};
-use crate::cli::RunInputs;
+use crate::bins::kit_configs::installed_kit_warnings;
+use crate::cli::{self, RunInputs};
+use crate::compile::OutputMode;
 use crate::events::RunEvents;
 use crate::messages::{Code, tool_message};
+use crate::plan::{EffectiveTeamKitFpc, TeamKitEdits, TeamKits};
 use crate::reader::{self, ExportSource};
-use crate::validation::{ValidationPass, run_budget, run_pool, validation_pass};
+use crate::templates::Templates;
+use crate::validation::{CheckedSource, ValidationPass, run_budget, run_pool, validation_pass};
 
 /// The `check` command: validation, each export reported between its start and its end.
 /// Textures for links and installed portraits are looked up in the installed CPKs `compile`
@@ -29,7 +37,7 @@ pub(crate) fn run(inputs: &RunInputs, ctx: &ToolContext) -> anyhow::Result<Optio
             vec![("path", path.display().to_string())],
         ));
     }
-    let pass = validate(inputs, discovery.sources)?;
+    let pass = validate(inputs, discovery.sources, ctx.paths().data_dir.as_deref())?;
     for message in pass.run_messages {
         events.message(message);
     }
@@ -43,19 +51,135 @@ pub(crate) fn run(inputs: &RunInputs, ctx: &ToolContext) -> anyhow::Result<Optio
     Ok(events.worst())
 }
 
-/// `check`'s validation of `sources`, against the installed CPKs of [`installed_paths`].
-fn validate(inputs: &RunInputs, sources: Vec<ExportSource>) -> anyhow::Result<ValidationPass> {
-    let installed = installed_paths(inputs, reader::holds_referees(&sources));
+/// `check`'s validation of `sources`, against the installed CPKs of [`installed_paths`], then the
+/// findings on the installed kit configs ([`InstalledKits`]), with the templates of `data_dir`.
+fn validate(
+    inputs: &RunInputs,
+    sources: Vec<ExportSource>,
+    data_dir: Option<&Path>,
+) -> anyhow::Result<ValidationPass> {
+    let referees = reader::holds_referees(&sources);
+    let installed = installed_paths(inputs, referees);
     let pool = run_pool(inputs)?;
     // No tasks follow a check, so no archive is kept past its check.
-    validation_pass(
+    let mut pass = validation_pass(
         inputs,
         sources,
         &installed,
         &run_budget(inputs),
         &pool,
         false,
-    )
+    )?;
+    InstalledKits::new(inputs, referees, data_dir).check(&mut pass.sources);
+    Ok(pass)
+}
+
+/// The installed kit configs, as one check warns about them. The templates and the installed
+/// bins are opened once, for the first `Midcup` team export the check comes to.
+pub(crate) struct InstalledKits<'a> {
+    inputs: &'a RunInputs,
+    /// Whether the exports hold a refs export that is not disabled.
+    referees: bool,
+    data_dir: Option<&'a Path>,
+    /// What was opened: nothing yet, or what `installed_bins` gave.
+    bins: Option<Option<WorkingBins>>,
+}
+
+impl<'a> InstalledKits<'a> {
+    pub(crate) fn new(
+        inputs: &'a RunInputs,
+        referees: bool,
+        data_dir: Option<&'a Path>,
+    ) -> InstalledKits<'a> {
+        InstalledKits {
+            inputs,
+            referees,
+            data_dir,
+            bins: None,
+        }
+    }
+
+    /// Adds to the findings of each `Midcup` team export of `sources` the Warnings a `compile`
+    /// in normal mode reports as it writes the team's FPC values and collar into the installed
+    /// kit configs. Nothing when the bins cannot be opened (`installed_bins`).
+    pub(crate) fn check(&mut self, sources: &mut [CheckedSource]) {
+        let teams: Vec<(&mut Vec<Message>, TeamKits)> =
+            sources.iter_mut().filter_map(team_kits).collect();
+        if teams.is_empty() {
+            return;
+        }
+        let opened = self
+            .bins
+            .get_or_insert_with(|| installed_bins(self.inputs, self.referees, self.data_dir));
+        let Some(bins) = opened else {
+            return;
+        };
+        for (messages, team) in teams {
+            match installed_kit_warnings(bins, &team, self.inputs.common.pes_version) {
+                Ok(warnings) => messages.extend(warnings),
+                Err(error) => log::debug!("team {}'s installed kits: {error:#}", team.team_id),
+            }
+        }
+    }
+}
+
+/// The PES folder of each `installed_bins` call, for the test that counts a check's.
+#[cfg(test)]
+pub(crate) static INSTALLED_BINS_CALLS: std::sync::Mutex<Vec<std::path::PathBuf>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// The bins a `compile` in normal mode builds on. `None` when no installed CPK can be looked in,
+/// or when the settings, a template or an installed bin is refused, which `compile` reports.
+fn installed_bins(
+    inputs: &RunInputs,
+    referees: bool,
+    data_dir: Option<&Path>,
+) -> Option<WorkingBins> {
+    #[cfg(test)]
+    INSTALLED_BINS_CALLS
+        .lock()
+        .unwrap()
+        .push(inputs.common.pes_folder());
+    let installing = OutputMode::Normal { no_deploy: false };
+    let (layout, refs) = cli::compile_settings(&inputs.settings, &installing).ok()?;
+    let (templates, _) = Templates::read(data_dir).ok()?;
+    let opened = installed::working_bins(
+        &inputs.common.pes_folder(),
+        layout.boundary(),
+        refs.as_ref().filter(|_| referees),
+        inputs.settings.multicpk_mode,
+        inputs.common.pes_version,
+        false,
+        &templates,
+    );
+    match opened {
+        Ok((bins, InstalledPaths::Known(_), _)) => Some(bins),
+        Ok((_, InstalledPaths::Unknown, _)) | Err(_) => None,
+    }
+}
+
+/// The findings and the kits of `checked` when it is a team's `Midcup` export.
+fn team_kits(checked: &mut CheckedSource) -> Option<(&mut Vec<Message>, TeamKits)> {
+    let resolved = checked.resolved.as_ref()?;
+    let ExportIdentity::Team { id, .. } = &resolved.identity else {
+        return None;
+    };
+    let export = &resolved.export;
+    if export.coverage != ExportCoverage::Midcup {
+        return None;
+    }
+    let edits = TeamKitEdits {
+        fpc: EffectiveTeamKitFpc::of(export),
+        collar: checked.collar.as_ref().map(|(_, id)| *id),
+    };
+    let kits = TeamKits::new(
+        checked.source.export_id,
+        id.get(),
+        export.coverage,
+        edits,
+        &export.kits.kits,
+    );
+    Some((&mut checked.messages, kits))
 }
 
 /// The installed CPKs `compile` would use, in which a check looks up textures for links and

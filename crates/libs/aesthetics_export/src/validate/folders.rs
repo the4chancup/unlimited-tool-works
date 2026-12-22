@@ -8,14 +8,16 @@ use vtree::ScopePath;
 
 use crate::FileKind;
 use crate::conventions::{
-    Marker, MetadataFile, SharedKind, classify, common_link_name, folder_player_name, is_boots,
-    is_explicit_face, is_gloves, is_player_singleton, is_txt_note, model_suffix, shared_link_name,
+    Marker, MetadataFile, SharedKind, classify, common_link_name, disallowed_case,
+    folder_player_name, is_boots, is_explicit_face, is_gloves, is_player_singleton, is_txt_note,
+    model_suffix, shared_link_name,
 };
 use crate::listing::ValidationContext;
 use crate::parse::{AestheticsExportDraft, ExportKind, FileDescriptor, FolderDraft};
 use crate::validate::{Disposition, IssueScope, ValidationIssue};
 use crate::validate::{issue_in, strict_disposition};
 
+use super::closest::{closest, marker_closest};
 use super::links;
 
 /// A player folder: the sanitized main reference point for one player.
@@ -361,6 +363,12 @@ pub(crate) fn relative(path: &ScopePath, folder: &ScopePath) -> String {
         .join("/")
 }
 
+/// A `Common/` file's path below `Common/` (`jessie/body.fmdl`): the path a
+/// `.common` link's target names.
+pub(crate) fn below_common(file: &FileDescriptor) -> String {
+    file.path.segments().skip(1).collect::<Vec<_>>().join("/")
+}
+
 /// "Model content" (the allowlist table): models, textures, `.skl`, `.fclo`,
 /// `.xml`, `.mtl`, material tomls and `.bin`, and a `.txt` note
 /// (`is_txt_note`), which no package reads.
@@ -486,16 +494,27 @@ pub(crate) fn check_player(
 
     // 1. The file-type allowlist.
     for file in &folder.files {
-        let allowed = match position(&file.path, &folder.path) {
+        let at = position(&file.path, &folder.path);
+        let allowed = match at {
             Position::Direct => player_direct_allowed(file),
             Position::Below => player_below_allowed(file),
         };
         if !allowed {
+            let mut issue_context = vec![
+                ("file", relative(&file.path, &folder.path)),
+                ("case", disallowed_case(file.path.name()).to_owned()),
+            ];
+            if at == Position::Direct
+                && let Some(closest) =
+                    marker_closest(file.path.name(), &["fpc_on", "fpc_off", "ingame_face.toml"])
+            {
+                issue_context.push(("closest", closest));
+            }
             issues.push(issue_in(
                 context,
                 "file_type_disallowed",
                 scope.clone(),
-                vec![("file", relative(&file.path, &folder.path))],
+                issue_context,
                 strict_disposition(context, Disposition::DropFolder),
             ));
         }
@@ -525,19 +544,26 @@ pub(crate) fn check_player(
     // 3.-4. A link's target must exist (the resolver is `links`'s).
     let resolved = links::player_links(folder, draft);
     for link in &resolved {
-        if let links::ResolvedLinkKind::Shared(_) = &link.kind
+        if let links::ResolvedLinkKind::Shared(kind) = &link.kind
             && link.target.is_none()
         {
+            let mut issue_context = vec![("link", link.link_name.clone())];
+            if let Some((_, name)) = shared_link_name(&link.link_name) {
+                let existing = shared_folders(draft, *kind).iter();
+                if let Some(closest) = closest(&name, existing.map(|folder| folder.path.name())) {
+                    issue_context.push(("closest", closest));
+                }
+            }
             issues.push(issue_in(
                 context,
                 "link_target_missing",
                 scope.clone(),
-                vec![("link", link.link_name.clone())],
+                issue_context,
                 Disposition::DropFolder,
             ));
         }
     }
-    links::common_link_missing(&scope, &resolved, context, issues);
+    links::common_link_missing(&scope, &resolved, &draft.common, context, issues);
 
     // 5. The in-game face marker's old spellings are reported, never read:
     // `ingame_face.toml` is the marker now.
@@ -726,7 +752,10 @@ pub(crate) fn check_shared(
                 context,
                 "file_type_disallowed",
                 scope.clone(),
-                vec![("file", relative(&file.path, &folder.path))],
+                vec![
+                    ("file", relative(&file.path, &folder.path)),
+                    ("case", disallowed_case(file.path.name()).to_owned()),
+                ],
                 strict_disposition(context, Disposition::DropFolder),
             ));
         }
@@ -736,7 +765,7 @@ pub(crate) fn check_shared(
     // stay unread (`file_not_used`, the consumer's), so nothing resolves them here.
     if let pes_version::Engine::Fox = context.version.engine() {
         let resolved = links::shared_links(folder, draft);
-        links::common_link_missing(&scope, &resolved, context, issues);
+        links::common_link_missing(&scope, &resolved, &draft.common, context, issues);
     }
 
     // Texture stems collide per directory of the tree, as a player's: a texture `.common`
@@ -839,7 +868,7 @@ pub(crate) fn check_common(
                 context,
                 "common_file_disallowed",
                 IssueScope::File(file.path.clone()),
-                vec![],
+                vec![("case", disallowed_case(file.path.name()).to_owned())],
                 strict_disposition(context, Disposition::DropFile),
             ));
         }
@@ -880,7 +909,10 @@ pub(crate) fn check_collars(
                 context,
                 "file_type_disallowed",
                 IssueScope::File(file.path.clone()),
-                vec![("file", relative(&file.path, &folder))],
+                vec![
+                    ("file", relative(&file.path, &folder)),
+                    ("case", disallowed_case(file.path.name()).to_owned()),
+                ],
                 strict_disposition(context, Disposition::DropFile),
             ));
         }
