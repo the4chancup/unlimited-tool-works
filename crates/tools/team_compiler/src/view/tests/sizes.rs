@@ -10,7 +10,8 @@ use super::*;
 // 40 MB file the check lists but never opens (`big.bin` is no format the check
 // reads, so `set_len` alone makes it; a texture or model would be parsed) turns
 // its cell `grid_size_large` under Sizes, a small player's `grid_size_small`,
-// and the `Sizes` button keeps its rect across the click.
+// the legend shows the size guide in place of the states, and the `Sizes` button
+// keeps its rect across the click.
 #[test]
 fn the_sizes_colouring_recolours_the_measured_cells() {
     let temp = sandbox("view_grid_sizes");
@@ -26,8 +27,14 @@ fn the_sizes_colouring_recolours_the_measured_cells() {
     let sizes_button = button(&nodes, "Sizes");
     let before = node_rect(sizes_button).expect("the Sizes button has bounds");
     let status_fill = painted_fill(&window, cell_rect(&nodes, "01"));
+    // One entry of each legend: the states' and the size guide's.
+    let legends = |nodes: &[accesskit::Node]| {
+        ["Checking", "Not measured yet"].map(|entry| shows_text(nodes, entry))
+    };
+    assert_eq!(legends(&nodes), [true, false], "the states' legend");
 
     let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+    assert_eq!(legends(&nodes), [false, true], "the size guide's legend");
     let after = node_rect(button(&nodes, "Sizes")).expect("the Sizes button has bounds");
     assert_eq!(before, after, "the Sizes button stays under the pointer");
     assert_eq!(
@@ -48,6 +55,7 @@ fn the_sizes_colouring_recolours_the_measured_cells() {
         status_fill,
         "01 back in its state's fill"
     );
+    assert_eq!(legends(&nodes), [true, false], "the states' legend again");
 }
 
 // Six 2048x2048 RGBA PNGs of one flat colour — a few KB on disk,
@@ -139,10 +147,10 @@ fn the_unit_pair_says_why_it_is_off_and_what_it_measures() {
 }
 
 // In Status the held unit's button draws as a disabled button, not
-// in the selection's blue — `lock_selection`'s fill. Drawn over no rows, as
-// the toolbar's paint tests are.
+// in the selection's blue — `lock_selection`'s fill — and in Sizes in that blue.
+// Drawn over no rows, as the toolbar's paint tests are.
 #[test]
-fn the_held_unit_draws_disabled_outside_sizes() {
+fn the_held_unit_draws_disabled_outside_sizes_and_selected_in_it() {
     let ctx = settings_only_context();
     let log = RunLog::default();
     let mut panel = LogPanel::new(TOOL_ID);
@@ -158,29 +166,35 @@ fn the_held_unit_draws_disabled_outside_sizes() {
         .visuals
         .selection
         .bg_fill;
-    let disk = button(&nodes, "Disk");
-    let bounds = disk.bounds().expect("the Disk button has bounds");
-    let centre = egui::pos2(
-        ((bounds.x0 + bounds.x1) / 2.0) as f32,
-        ((bounds.y0 + bounds.y1) / 2.0) as f32,
-    );
-    // The fill painted last over the button's centre: the disabled look's
-    // neutral grey, where an enabled selection would paint `blue`.
-    let fill = window
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape) if shape.rect.contains(centre) && shape.fill.a() > 0 => {
-                Some(shape.fill)
-            }
-            _ => None,
-        })
-        .next_back()
-        .expect("the Disk button has a fill");
+    // The fill painted last over the Disk button's centre.
+    let disk_fill = |window: &Headless, nodes: &[accesskit::Node]| {
+        let at = centre(button(nodes, "Disk"));
+        window
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape) if shape.rect.contains(at) && shape.fill.a() > 0 => {
+                    Some(shape.fill)
+                }
+                _ => None,
+            })
+            .next_back()
+            .expect("the Disk button has a fill")
+    };
+    let fill = disk_fill(&window, &nodes);
     assert_ne!(fill, blue, "the held Disk button is not the selection blue");
     assert!(
         fill.r() == fill.g() && fill.g() == fill.b(),
         "the held Disk button's fill {fill:?} is neutral grey, the disabled look"
+    );
+
+    let nodes = click_on(&mut window, button(&nodes, "Sizes"), |window, events| {
+        frame(window, events)
+    });
+    assert_eq!(
+        disk_fill(&window, &nodes),
+        blue,
+        "in Sizes the held Disk button is the selection's"
     );
 }
 
