@@ -963,8 +963,7 @@ fn bottom_bar(
 }
 
 /// A refused open's listing (RE-FILE-03): the file's name, then one
-/// line per finding as `validate` prints them — the start page's block
-/// and the dialog share it.
+/// line per finding. The start page's block and the dialog share it.
 pub(crate) fn refused_block(ui: &mut egui::Ui, name: &str, lines: &[String]) {
     ui.colored_label(
         ui.visuals().error_fg_color,

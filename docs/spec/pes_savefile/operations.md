@@ -52,6 +52,9 @@ impl TeamToml {
 }
 ```
 
+A shirt number above the highest the target's roster can hold is written as that highest, with
+a `Capped` note, whichever version the document is from.
+
 Key by key, on a document from another version:
 
 - `name`/`shirt_name` longer than the target's field are cropped with a `TextCropped` note
@@ -652,9 +655,10 @@ pub enum ImportNote {
     /// A label the target version cannot encode (a PES 18 instruction into 17, a style the
     /// target's list lacks); written as `off`/the list's rule.
     NotEncodable { path: String, label: String },
-    /// A face type above the target's cap (reset to 0, the 2.17f rule), a skin colour the
-    /// target lacks (reset to `"light"`), or a motion above the target's top; `from`
-    /// and `to` are the document's TOML text (`"custom"`, a one-based motion's shown number).
+    /// A shirt number or a motion above the target's top (written as the top), a face type
+    /// above the target's cap (reset to 0, the 2.17f rule), or a skin colour the target lacks
+    /// (reset to `"light"`); `from` and `to` are the document's TOML text (`"custom"`, a
+    /// one-based motion's shown number).
     Capped { path: String, from: String, to: String },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
     EmptySlot { slot: u8 },
