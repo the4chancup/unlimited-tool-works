@@ -131,7 +131,8 @@ each line saying what it waits on.
   last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
   few (`pick`) came in two slices, a menu on a row's label (`pickrow`) and a column of checkboxes
   (`pickcolumn`), both merged; their reviews and their look in the built window are left. So are those of
-  the button that hands an old export to the Export upgrader (`upgrade`), merged too.
+  the button that hands an old export to the Export upgrader (`upgrade`), merged too. The empty grid and an
+  export dropped on it (`drop`) are with a sidekick.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
@@ -1233,8 +1234,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [ ] **A1rowupgrade** [after S1rowupgrade] Astra's one round (Tier 2)
          - [ ] **rowupgradelook** the button in the built window beside the draft, with a cold run and a move across two
            drives, which no test can make; in one build with `pickcolumnlook`
-       - [ ] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
-         the grid copied into the exports folder
+       - [~] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
+         the grid copied into the exports folder (TC-GUI-47). With an Opus sidekick since 2026-12-22 20:20, on `sk/drop` in
+         `4cc-studio-temp/sk_n1n1cicfix` (brief `.tmp/lead/brief_drop.md`). Its card is `export-drop-copying` on the UI
+         decisions page
        - [ ] **renames** the detail window's one-click fixes: a hidden `.txt`, an old portrait name, a player folder's
          missing separator
        - [ ] **save** the savefile step's findings: Apply in Save editor on `savefile_missing`, and the Edit mode
@@ -1392,7 +1395,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            build with `pickcolumnlook`
        - [~] **sevenpics** [after shallow] a `.7z`'s pictures (logo, portraits, kit textures) kept with its row by its
          deep check, scaled down as the detail window draws them (`docs/plans/team_compiler/gui.md` "Live validation",
-         "Discard-and-re-read"; TC-GUI-31). With an Opus sidekick, on `sk/sevenpics` in `4cc-studio-temp/sk_pick` (brief
+         "Discard-and-re-read"; TC-GUI-31). With an Opus sidekick since 2026-12-22 20:14, on `sk/sevenpics` in `4cc-studio-temp/sk_pick` (brief
          `.tmp/lead/brief_sevenpics.md`)
        - [x] **euwatch** 2026-12-22, the Export upgrader's list watches `old_exports` the same way (EU-GUI-16): an
          Opus sidekick's, landed first time (`5a669511a`, merge `deae449ea`). The lead's five wrong versions red, one of
