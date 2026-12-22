@@ -22948,3 +22948,14 @@ Why: the read starts only a second after the last change, so while a large expor
 a read that had not begun. The new ones hold during the copy and during the read, so neither needs a tooltip of its own.
 
 Plan: `plans/export_upgrader.md` "GUI" (Upgrade, in the toolbar's list) and EU-GUI-01.
+
+## 2026-12-22 — save_editor — what a paste on Squad counts, and the Edit menu with no cell to act on
+
+Decision: on Squad, a paste's notice counts the selected cells that take the text, those already holding it included. An empty
+Cards held cell copies nothing. The Edit menu's Copy and Paste say what they act on (`Copies X's Speed`, `Pastes into the selected
+cells`), and when they are dead their tooltips say why: `No cell is selected`, `The active cell is empty`.
+
+Why: the draft counted the cells that changed, so a paste of a value the cells already held showed no notice, as if the key had
+not worked. The draft's two entries stayed clickable with no cell selected and did nothing.
+
+Plan: `plans/save_editor.md`, the Edit menu's paragraph, the Squad screen's "Copy and paste" and SE-GUI-115; the draft follows.
