@@ -533,6 +533,9 @@ fn a_resumed_game_start_is_made_on_the_first_tick_unless_the_game_runs() {
                 expected,
                 "{name}: {tick} tick, before any check"
             );
+            // The second tick reads the probe again, as after the member has closed the game:
+            // only the start being made once keeps it from being made again.
+            tool.running_read = None;
         }
         assert!(!tool.live_check.has_started(), "{name}: premise, no check");
     }

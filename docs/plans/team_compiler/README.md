@@ -217,7 +217,10 @@ TC-GUI-05  GIVEN the view open on an exports folder
                 checked export is edited (its players.txt given an unparseable line) THEN a
                 second later its row is checked again and shows the new finding; WHEN the folder
                 changes again while that check runs THEN another check follows it, and the row
-                ends with what the last one found
+                ends with what the last one found; WHEN a row's own button changes the folder THEN
+                the check it starts is the only one; GIVEN a run in flight, or one waiting for the
+                check to end, WHEN the folder changes THEN the check waits for that run's end;
+                GIVEN the check after a change is refused THEN it is not started again by itself
 TC-GUI-06  GIVEN the view open on two checked exports
            WHEN a file of one is edited
            THEN only that one is checked again, the other's row keeping its statuses with no
@@ -485,7 +488,7 @@ TC-GUI-39  GIVEN a PES exe that Windows starts only as administrator, and the ap
                 closes and a new one, running as administrator, starts the game, and a later
                 start from it prompts for nothing; WHEN another PES version was selected
                 meanwhile THEN the game started is still the one asked for, and none when that
-                version already runs; GIVEN a tool holding unsaved work, or a
+                version already runs; GIVEN a tool holding unsaved work or a run in flight, or a
                 quick compile about to close its window THEN the prompt is for the game alone
                 and the app is not restarted; WHEN any of these prompts is declined THEN
                 nothing starts, the window stays open and the log's last line is an Error; WHEN

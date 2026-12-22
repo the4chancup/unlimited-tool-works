@@ -203,8 +203,7 @@ pub(crate) fn cpk_file_name(cpk_stem: &CpkStem) -> String {
     format!("{}.cpk", cpk_stem.as_str())
 }
 
-/// The file name of `version`'s game executable, `PES2021.exe`: what the preflight
-/// checks for in the PES folder, and what the Launch PES button starts.
+/// The file name of `version`'s game executable, in its game folder: `PES2021.exe`.
 pub(crate) fn pes_exe(version: PesVersion) -> String {
     format!("PES{}.exe", version.year())
 }

@@ -51,13 +51,14 @@ use std::time::{Duration, Instant};
 use elevation::ElevationError;
 use export_grid::{EnteredId, Row, RowButton, Unit};
 use pes_version::PesVersion;
+use pipeline::FolderChange;
 use studio_core::{
     CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RestartRefusal, RunningPes,
     StudioTool, Theme, ToolActivity, ToolContext,
 };
 use teams_list::TeamId;
 
-use crate::check::live::{LiveCheck, Polled};
+use crate::check::live::{LiveCheck, MakeWatch, Polled};
 use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
@@ -65,9 +66,8 @@ use crate::row_actions::RowAction;
 use crate::view::sort::Sort;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
-/// How often `tick` re-reads the running-PES probe for the Launch PES button's
-/// disabled state and the Compile button's writability badge: the state may lag a
-/// launch or an exit by this much, and a frame asks nothing of the system.
+/// How often `tick` re-reads the running-PES probe into `detail.running_versions`, which may
+/// lag a launch or an exit by this much: a frame asks nothing of the system.
 const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
 
 /// What starts a game's exe: `Tool::launcher`.
@@ -145,7 +145,7 @@ impl Tool {
     pub fn with_running_probe(running: fn() -> Vec<RunningPes>) -> Tool {
         Tool {
             run_log: RunLog::default(),
-            live_check: LiveCheck::default(),
+            live_check: LiveCheck::new(exports_watch()),
             detail: GridDetail::new(),
             id_notes: IdNotes::default(),
             shown_rows: ShownRows::default(),
@@ -582,6 +582,20 @@ fn running_probe() -> fn() -> Vec<RunningPes> {
     || Vec::new()
 }
 
+/// What makes the watch over the grid's exports folder: the system's.
+#[cfg(not(test))]
+fn exports_watch() -> MakeWatch {
+    check::live::watch_exports
+}
+
+/// `exports_watch` under `cargo test`: no watch, or a test that writes an export and then
+/// takes over a second on a loaded machine would meet a check it never asked for. A test of
+/// the watch gives its tool the real one.
+#[cfg(test)]
+fn exports_watch() -> MakeWatch {
+    |_, _| None
+}
+
 /// Windows' error 740, "The requested operation requires elevation": what starting a
 /// program answers when it asks for administrator rights (its manifest or compatibility
 /// flags) and the caller has none. No other platform's error numbers collide with it.
@@ -734,6 +748,10 @@ impl StudioTool for Tool {
     /// check's findings replace the last check's at the top of the log. A refused check is
     /// the check's one `Error - ` line there.
     ///
+    /// The grid is also checked again once the exports folder has changed and then been
+    /// quiet for a second ([`LiveCheck::folder_change`]); until then a frame is asked for
+    /// at that second's end. During a run the change waits for the check at the run's end.
+    ///
     /// A queued game's start is made on the first tick, unless that version already runs. Any
     /// other queued autorun fires when a check ends (`fire_autorun`); a run that ends while it
     /// waits drops it: that run was the member's, so the command's place is taken. Once a
@@ -753,7 +771,7 @@ impl StudioTool for Tool {
     /// which the run strip, the status bar and the window title show. While the Compile or
     /// the sideload mode is picked, the running-PES probe is read at most once every
     /// `RUNNING_PROBE_EVERY`, ahead of the run-in-flight return so it goes on during a
-    /// compile, for the Launch PES button's disabled state and the Compile button's badge.
+    /// compile.
     fn tick(&mut self, ctx: &ToolContext) {
         let now = Instant::now();
         if matches!(self.detail.mode, cli::Mode::Normal | cli::Mode::Sideload)
@@ -824,6 +842,16 @@ impl StudioTool for Tool {
                 self.run_log.set_check_refusal(&refusal);
                 self.fire_autorun(ctx);
             }
+        }
+        // The queued compile may have started just above.
+        if self.run_log.is_running() {
+            return;
+        }
+        // Asked after the poll, whose outcome brings the changes made while its check ran.
+        match self.live_check.folder_change(now) {
+            FolderChange::None => {}
+            FolderChange::Settling(left) => ctx.request_repaint_after(left),
+            FolderChange::Settled => self.start_check(ctx),
         }
     }
 

@@ -182,9 +182,10 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   for nothing, where asking for the game alone would prompt at every start.
 
   The game alone is started through the prompt, and the window stays as it is, when a tool would
-  hold the close (unsaved work), since starting a game should neither lose that work nor ask
-  about it. The same goes for a quick compile about to close its window, which has nothing to
-  relaunch for. A declined prompt starts nothing, leaves the window open and is a line in the log.
+  hold the close (unsaved work, a run in flight), since starting a game should neither lose that
+  work nor ask about it. The same goes for a quick compile about to close its window, which has
+  nothing to relaunch for. A prompt that is declined or fails starts nothing, leaves the window
+  open and is a line in the log.
 - **The savefile in the preflight**: the save's header is read with the destination preflight
   (live in the GUI, before any export is read in the CLI), so a save of another version or a
   damaged one (`savefile_invalid`) is reported before minutes of compiling rather than rolling

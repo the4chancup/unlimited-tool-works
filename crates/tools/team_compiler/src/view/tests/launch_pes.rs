@@ -267,7 +267,7 @@ fn a_second_click_after_a_start_launches_nothing() {
 const RUN_PES: &str = "[compiler]\nrun_pes = true\n";
 
 /// `run_pes` and `quick_compile_close_on_success` both on.
-const RUN_PES_AND_CLOSE: &str =
+pub(super) const RUN_PES_AND_CLOSE: &str =
     "[compiler]\nrun_pes = true\nquick_compile_close_on_success = true\n";
 
 /// The run-end launch tests' scene: a scratch root, `ctx` over it holding `extra`'s

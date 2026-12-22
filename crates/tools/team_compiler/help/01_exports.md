@@ -13,6 +13,9 @@ co Full Spring 2026/
     notes.txt                a note for whoever compiles the cup
 ```
 
+The window checks the exports by itself, and again a moment after anything in the exports folder
+changes.
+
 **The export's name**
 
 The first word is the team (`co` for /co/) and the second says what the export covers:

@@ -1,10 +1,12 @@
 //! The window's grid check: `check`'s own validation, run on a thread of its own, its outcome
 //! turned there into the rows the grid paints, one per export. Each finding goes to the cell
-//! of what it is about: a player's, the portraits', a kit's, or the team label's.
+//! of what it is about: a player's, the portraits', a kit's, or the team label's. The check
+//! also watches the exports folder, so that the window checks again once it has changed.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 use aesthetics_export::{
     AestheticsExportDraft, ExportKind, FileDescriptor, FileKind, FolderDraft, KitTextureSource,
@@ -17,6 +19,7 @@ use export_grid::{
     RowBody, RowMessage, SizeKind, Tone, TopBox, Width,
 };
 use kit_config::KitSlot;
+use pipeline::{FolderChange, FolderWatch};
 use studio_core::{Disposition, LogLine, Message, Scope, Severity, ToolContext};
 use teams_list::{TeamName, TeamsList};
 use vtree::{ScopePath, fold_name};
@@ -33,8 +36,9 @@ use crate::validation::{CheckedSource, KitMenu};
 
 /// What a check's thread hands back: the rows, their `Layout`s by row key (where a run's
 /// tasks and findings land), the run-scoped findings, whether a CPK the run installs cannot
-/// be written for want of rights, the teams list the check read and the file it read it
-/// from, or the text of the refusal's `Error - ` line.
+/// be written for want of rights, the teams list the check read, the file it read it from
+/// and the watch over the exports folder it read, or the text of the refusal's `Error - `
+/// line. A refusal has no watch: no change in the exports folder lifts one.
 type Outcome = Result<
     (
         Vec<Row>,
@@ -43,9 +47,14 @@ type Outcome = Result<
         bool,
         TeamsList,
         Option<PathBuf>,
+        Option<FolderWatch>,
     ),
     String,
 >;
+
+/// What makes the watch over the exports folder a check is about to read; `None` when the
+/// folder is not watched.
+pub(crate) type MakeWatch = fn(&Path, &ToolContext) -> Option<FolderWatch>;
 
 /// What `LiveCheck::poll` found.
 #[derive(Debug, PartialEq)]
@@ -61,8 +70,7 @@ pub(crate) enum Polled {
 }
 
 /// The grid's check: the rows of the last check that ended, its run-scoped findings and
-/// its download refusal, and the check in flight.
-#[derive(Default)]
+/// its download refusal, the watch over the exports folder, and the check in flight.
 pub(crate) struct LiveCheck {
     rows: Vec<Row>,
     /// Each row's `Layout` by row key, from the same check as `rows`: where a run's
@@ -81,6 +89,12 @@ pub(crate) struct LiveCheck {
     /// The file `rows`' check read `teams_list` from; `None` before a check has ended,
     /// or for a relative `teams_list_path` with no data folder to resolve it in.
     teams_list_file: Option<PathBuf>,
+    /// Makes each check's watch: `watch_exports` in production, none under `cargo test`
+    /// (`exports_watch` in `lib.rs`).
+    make_watch: MakeWatch,
+    /// The watch the last check that ended made just before it listed the exports folder;
+    /// `None` before a check has ended, after a refused one, and when it could not be made.
+    watch: Option<FolderWatch>,
     running: Option<JoinHandle<Outcome>>,
     /// A check was asked for while one ran: it starts once that one ends, and the ended
     /// one's outcome is dropped, since it may predate what made the caller ask.
@@ -89,8 +103,26 @@ pub(crate) struct LiveCheck {
 }
 
 impl LiveCheck {
+    /// No check started, and `make_watch` to make each one's watch.
+    pub(crate) fn new(make_watch: MakeWatch) -> LiveCheck {
+        LiveCheck {
+            rows: Vec::new(),
+            layouts: BTreeMap::new(),
+            rows_version: 0,
+            list: Vec::new(),
+            download_refused: false,
+            teams_list: None,
+            teams_list_file: None,
+            make_watch,
+            watch: None,
+            running: None,
+            again: false,
+            started: false,
+        }
+    }
+
     /// Starts a check on a thread of its own, or, while one runs, asks for another once it
-    /// ends.
+    /// ends. The check watches the exports folder from before it lists it.
     pub(crate) fn start(&mut self, ctx: &ToolContext) {
         self.started = true;
         if self.running.is_some() {
@@ -98,14 +130,15 @@ impl LiveCheck {
             return;
         }
         let ctx = ctx.clone();
-        self.running = Some(std::thread::spawn(move || check_rows(&ctx)));
+        let make_watch = self.make_watch;
+        self.running = Some(std::thread::spawn(move || check_rows(&ctx, make_watch)));
     }
 
-    /// Takes the check's outcome once its thread has ended: its rows replace the grid's, or
-    /// the grid keeps its rows and the refusal is returned for the log. The outcome is
-    /// dropped instead when another check was asked for while it ran — it may predate what
-    /// made the caller ask — and the asked-for check starts. Returns at once while the
-    /// check runs.
+    /// Takes the check's outcome once its thread has ended: its rows and its watch replace
+    /// the last check's. A refused check leaves the rows and no watch, and its refusal is
+    /// returned for the log. The outcome is dropped instead, its watch with it, when
+    /// another check was asked for while it ran — it may predate what made the caller
+    /// ask — and the asked-for check starts. Returns at once while the check runs.
     pub(crate) fn poll(&mut self, ctx: &ToolContext) -> Polled {
         let Some(running) = self.running.take_if(|running| running.is_finished()) else {
             return Polled::Nothing;
@@ -115,8 +148,11 @@ impl LiveCheck {
             self.start(ctx);
             return Polled::Nothing;
         }
+        // Dropped whatever the outcome: the change this check was started for would stay
+        // settled in it, and start another check at every tick.
+        self.watch = None;
         match outcome {
-            Ok(Ok((rows, layouts, list, download_refused, teams_list, teams_list_file))) => {
+            Ok(Ok((rows, layouts, list, download_refused, teams_list, teams_list_file, watch))) => {
                 // Replaced together: a list older than the rows would gate Compile on a
                 // `DpFileList.bin` that may have changed since, and a file older than
                 // the list would take an ID write to a list the check never read.
@@ -126,11 +162,22 @@ impl LiveCheck {
                 self.download_refused = download_refused;
                 self.teams_list = Some(teams_list);
                 self.teams_list_file = teams_list_file;
+                self.watch = watch;
                 self.rows_version += 1;
                 Polled::Rows
             }
             Ok(Err(error)) => Polled::Refused(error),
             Err(_) => Polled::Refused("the grid's check stopped because it crashed".to_owned()),
+        }
+    }
+
+    /// What has happened in the exports folder, as of `now`, since the last check listed it.
+    /// `None` while a check is in flight, whose own watch comes with its outcome, and while
+    /// the folder is not watched.
+    pub(crate) fn folder_change(&self, now: Instant) -> FolderChange {
+        match &self.watch {
+            Some(watch) if !self.is_running() => watch.change(now),
+            _ => FolderChange::None,
         }
     }
 
@@ -186,13 +233,31 @@ impl LiveCheck {
     }
 }
 
+/// The watch over `exports_root` in production. Each change asks `ctx` for a frame, so a
+/// window at rest ticks again. A folder that cannot be watched is a line in the diagnostic
+/// log, and its changes show at the next check.
+pub(crate) fn watch_exports(exports_root: &Path, ctx: &ToolContext) -> Option<FolderWatch> {
+    let wake = ctx.clone();
+    match FolderWatch::new(exports_root, move || {
+        wake.request_repaint_after(Duration::ZERO);
+    }) {
+        Ok(watch) => Some(watch),
+        Err(error) => {
+            log::warn!("the grid is not checked again when its exports change: {error}");
+            None
+        }
+    }
+}
+
 /// The check a thread runs: `check` with no arguments, its preflight included, each export's
 /// outcome made a row, and the findings about the run rather than one export (the
 /// `.upgrading` staging folders' and the validate pass's, as `check` reports them, then the
 /// `DpFileList.bin` ones a normal compile's preflight would report) with the download
-/// folder's writability verdict beside them.
-fn check_rows(ctx: &ToolContext) -> Outcome {
+/// folder's writability verdict beside them. `make_watch`'s watch begins before the exports
+/// folder is listed, so a change made while the check reads is seen.
+fn check_rows(ctx: &ToolContext, make_watch: MakeWatch) -> Outcome {
     let inputs = cli::check_inputs(ctx).map_err(|error| error.to_string())?;
+    let watch = make_watch(&inputs.exports_root, ctx);
     let discovery = reader::discover(&inputs.exports_root, &inputs.exports)
         .map_err(|error| format!("{error:#}"))?;
     let referees = reader::holds_referees(&discovery.sources);
@@ -235,6 +300,7 @@ fn check_rows(ctx: &ToolContext) -> Outcome {
         download_refused,
         inputs.teams_list,
         teams_list_file,
+        watch,
     ))
 }
 
@@ -1235,19 +1301,20 @@ impl LiveCheck {
                 .map_err(|_| "the test dropped its check".to_owned())?;
             let teams_list =
                 TeamsList::parse("ID\tName\n").expect("a header alone is a teams list");
-            Ok((rows, BTreeMap::new(), Vec::new(), false, teams_list, None))
+            Ok((
+                rows,
+                BTreeMap::new(),
+                Vec::new(),
+                false,
+                teams_list,
+                None,
+                None,
+            ))
         });
         LiveCheck {
-            rows: Vec::new(),
-            layouts: BTreeMap::new(),
-            rows_version: 0,
-            list: Vec::new(),
-            download_refused: false,
-            teams_list: None,
-            teams_list_file: None,
             running: Some(running),
-            again: false,
             started: true,
+            ..LiveCheck::new(crate::exports_watch())
         }
     }
 
