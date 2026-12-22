@@ -852,14 +852,15 @@ mod tests {
             (activity.tool_label, activity.progress),
             ("The Compiler", None)
         );
-        tool.run_log
-            .append_test_events([studio_core::PipelineEvent::Progress {
-                processed: 3,
+        tool.run_log.append_test_events([3, 4].map(|processed| {
+            studio_core::PipelineEvent::Progress {
+                processed,
                 total: 10,
-            }]);
+            }
+        }));
         let since = started.elapsed();
         let activity = tool.activity().unwrap();
-        assert_eq!(activity.progress, Some((3, 10)));
+        assert_eq!(activity.progress, Some((4, 10)), "the latest");
         assert!(activity.elapsed >= since, "{activity:?}, {since:?}");
         drop(release);
         testing::poll_until_done(|| {

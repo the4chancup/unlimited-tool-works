@@ -1906,11 +1906,13 @@ fn assert_split(team: &Path, refs: &Path) {
     }
 }
 
-// TC-REF-02
+// TC-REF-02, ST-CLI-03
 #[test]
 fn a_refs_export_beside_a_team_goes_into_its_own_cpk_promoted_after_the_team_s() {
     let sandbox = Sandbox::new("ref_beside_team");
     refs_beside_co(&sandbox);
+    let path = "common/etc/4cc_override.bin";
+    sandbox.write(&format!("data/overrides/{path}"), b"the operator's file");
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
@@ -1930,27 +1932,6 @@ fn a_refs_export_beside_a_team_goes_into_its_own_cpk_promoted_after_the_team_s()
         ],
         "one each, the team CPK first"
     );
-    let written = cpk_entries(&output.join("4cc_99_test.cpk")).len()
-        + cpk_entries(&output.join(REFS_CPK)).len();
-    assert_eq!(
-        run.complete().files_written,
-        written,
-        "both CPKs' tables of contents, the referee template tree's entries among the refs CPK's"
-    );
-}
-
-// ST-CLI-03
-#[test]
-fn complete_counts_every_entry_and_its_bytes_the_overrides_and_the_refs_cpk_s_included() {
-    let sandbox = Sandbox::new("ref_beside_team_bytes");
-    refs_beside_co(&sandbox);
-    let path = "common/etc/4cc_override.bin";
-    sandbox.write(&format!("data/overrides/{path}"), b"the operator's file");
-
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-
-    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
-    let output = sandbox.root.join("output");
     assert!(
         cpk_entries(&output.join(TEAM_CPK)).contains_key(path),
         "premise: the override is in the team CPK"
@@ -1958,7 +1939,8 @@ fn complete_counts_every_entry_and_its_bytes_the_overrides_and_the_refs_cpk_s_in
     let complete = run.complete();
     assert_eq!(
         (complete.files_written, complete.bytes_written),
-        cpk_counts(&[output.join(TEAM_CPK), output.join(REFS_CPK)])
+        cpk_counts(&[output.join(TEAM_CPK), output.join(REFS_CPK)]),
+        "both CPKs' tables of contents, the referee template tree's entries among the refs CPK's"
     );
 }
 

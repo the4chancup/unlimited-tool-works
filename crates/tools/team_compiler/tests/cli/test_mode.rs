@@ -80,7 +80,7 @@ fn hair_textures(bytes: &[u8]) -> Vec<TexturePath> {
     texture_paths(&FmdlFile::read(bytes).unwrap()).unwrap()
 }
 
-// TC-OUT-07
+// TC-OUT-07, ST-CLI-03
 #[test]
 fn test_mode_writes_each_export_s_files_unpacked_and_the_bins_under_bins() {
     let normal = Sandbox::new("test_mode_normal_twin");
@@ -135,16 +135,15 @@ fn test_mode_writes_each_export_s_files_unpacked_and_the_bins_under_bins() {
     assert_eq!(snapshot(&sandbox.root.join("PES")), pes);
     assert!(!sandbox.root.join("output/4cc_99_test.cpk").exists());
     assert!(!sandbox.root.join("output/.staging").exists());
-}
-
-// ST-CLI-03
-#[test]
-fn test_mode_processes_and_packs_no_cpk() {
-    let sandbox = Sandbox::new("test_mode_stages");
-
-    let run = compile_test_mode(&sandbox, &tracer_copy(&sandbox));
-
-    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    // The run's end counts the files of the tree, and no stage packs a CPK.
+    let complete = run.complete();
+    assert_eq!(
+        (complete.files_written, complete.bytes_written),
+        (
+            written.len(),
+            written.values().map(|bytes| bytes.len() as u64).sum()
+        )
+    );
     let stages: Vec<String> = strip_events(&run)
         .into_iter()
         .filter(|event| event.starts_with("stage "))
