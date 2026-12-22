@@ -33,6 +33,7 @@ use crate::session::cup::cup_teams;
 use crate::view::SaveView;
 use crate::view::generate::PickFolderDialog;
 use crate::view::multi_aatf::{counted, range_ids, team_combo};
+use crate::view::portraits::GameReads;
 
 /// The dialog's title, the menu entry's label without its ellipsis.
 const TITLE: &str = "Save formation pictures for a range of teams";
@@ -51,12 +52,9 @@ pub(crate) struct RangeDialog {
     /// The Portraits box: this run's alone, never written back to the
     /// formation bar's setting.
     portraits: bool,
-    /// The run's read of the install's `player-dummy.png`: `None` until a
-    /// picture's starters lack a portrait and it is read, the answer
-    /// since (`Some(None)` the install serving none), so a run reads it
-    /// once however many of its pictures need it (`read_images`). Taken
-    /// out for a picture's write and put back after (`write_next`).
-    placeholder: Option<Option<egui::ColorImage>>,
+    /// The install's images the run's pictures share. Taken out for a
+    /// picture's write and put back after (`write_next`).
+    reads: GameReads,
     /// Where the dialog is: picking, writing or showing the result.
     stage: Stage,
 }
@@ -130,7 +128,7 @@ impl RangeDialog {
             // An absolute setting replaces `exe_dir` in the join.
             folder: exe_dir.join(folder_setting).display().to_string(),
             portraits,
-            placeholder: None,
+            reads: GameReads::default(),
             stage: Stage::Picking,
         })
     }
@@ -139,7 +137,7 @@ impl RangeDialog {
     /// they are now (`flat` the grain box, `settings` the settings box),
     /// at `width`.
     fn start(&mut self, file: &EditFile, flat: bool, settings: bool, width: f32) {
-        self.placeholder = None;
+        self.reads = GameReads::default();
         self.stage = Stage::Writing {
             ids: range_ids(file, self.first, self.last),
             written: 0,
@@ -529,14 +527,11 @@ fn result(
 /// dialog's path (`save_picture`), under the name `picture_file_name`
 /// gives it, then moves the run on and asks for the next frame.
 fn write_next(ui: &egui::Ui, view: &mut SaveView, team_id: u32, options: PictureOptions) {
-    // The run's shared dummy read is taken out for the write: it cannot be
-    // lent to `save_picture` through the view it is a field of.
-    let (folder, mut placeholder) = {
+    // The shared images are taken out for the write: they cannot be lent
+    // to `save_picture` through the view they are a field of.
+    let (folder, mut reads) = {
         let dialog = view.pictures_range.as_mut().expect("the open dialog");
-        (
-            dialog.folder.clone(),
-            std::mem::take(&mut dialog.placeholder),
-        )
+        (dialog.folder.clone(), std::mem::take(&mut dialog.reads))
     };
     let session = view.session.as_ref().expect("the dialog's save");
     let name = &session
@@ -552,11 +547,11 @@ fn write_next(ui: &egui::Ui, view: &mut SaveView, team_id: u32, options: Picture
         options,
         &folder,
         &file_name,
-        &mut placeholder,
+        &mut reads,
     )
     .map_err(|error| format!("Could not write {file_name}: {error}"));
     let dialog = view.pictures_range.as_mut().expect("the open dialog");
-    dialog.placeholder = placeholder;
+    dialog.reads = reads;
     dialog.wrote(written);
     ui.ctx().request_repaint();
 }
@@ -610,12 +605,12 @@ mod tests {
     }
 
     // A run over two teams whose starters no listed CPK holds a portrait
-    // of reads the game's `player-dummy.png` once: the first picture's
-    // read is kept in the run's `placeholder` for the second, here the
-    // dummy a listed `download` CPK holds. The run is driven frame by
-    // frame through `range_dialog`, as the window does.
+    // of reads the install's CPK list, the game's pitch and its
+    // `player-dummy.png` once each, for the first picture. The run is driven frame by frame through
+    // `range_dialog`, as the window does.
+    // SE-GUI-110
     #[test]
-    fn a_range_run_reads_the_games_dummy_once() {
+    fn a_range_run_reads_the_games_images_once() {
         let ctx = egui::Context::default();
         studio_core::theme::install(&ctx);
         let dir = crate::test_support::scratch("range_dummy_once");
@@ -630,6 +625,7 @@ mod tests {
             "range_dummy_once_pes",
             &[("4cc_40_faces.cpk", entries)],
         );
+        crate::test_support::game_pitch(&pes);
 
         // The run over cup teams 716 and 717 of the PES 2021 fixture.
         let mut view = SaveView::new();
@@ -641,7 +637,7 @@ mod tests {
         dialog.last = 717;
         dialog.start(file, false, false, 400.0);
         view.pictures_range = Some(dialog);
-        crate::view::portraits::reset_placeholder_reads();
+        crate::view::portraits::take_install_reads();
         for _ in 0..10 {
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -671,9 +667,13 @@ mod tests {
             "both pictures written"
         );
         assert_eq!(
-            crate::view::portraits::placeholder_reads(),
-            1,
-            "the run's two pictures share one read"
+            crate::view::portraits::take_install_reads(),
+            [
+                "DpFileList.bin",
+                "common/menu/general/gamePlan.bin",
+                "common/render/symbol/blank/player-dummy.png"
+            ],
+            "the run's two pictures share one read of each"
         );
     }
 }

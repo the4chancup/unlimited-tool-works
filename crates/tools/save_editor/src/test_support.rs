@@ -257,6 +257,16 @@ pub(crate) fn base_cpk(pes: &Path, name: &str, entries: CpkEntries<'_>) {
     write_cpk(&pes.join("Data").join(name), entries);
 }
 
+/// PES 2021's menu pack holding the Game Plan screen's pitch.
+pub(crate) const GAME_PLAN: &[u8] =
+    include_bytes!("../../../libs/apk/tests/fixtures/pes21_gamePlan.bin");
+
+/// `GAME_PLAN` written where PES 2021's install `pes` keeps it.
+pub(crate) fn game_pitch(pes: &Path) {
+    let entries: CpkEntries<'_> = &[("common/menu/general/gamePlan.bin", GAME_PLAN)];
+    base_cpk(pes, "dt11_x64.cpk", entries);
+}
+
 /// A `player-dummy.png` as a CPK holds it: a 128 x 128 PNG encoded by
 /// `dds_convert`, every pixel `colour`.
 pub(crate) fn dummy_png(colour: [u8; 4]) -> Vec<u8> {

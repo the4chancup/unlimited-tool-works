@@ -10,6 +10,7 @@ rust-version.workspace = true
 [dependencies]
 aatf.workspace = true
 anyhow.workspace = true
+apk.workspace = true
 clap.workspace = true
 color_tools.workspace = true
 cpk.workspace = true
