@@ -1551,7 +1551,7 @@ const BUILD_HELP = {
           "code": "import_value_capped",
           "effect": "The value is replaced (the face type by 0, the motion by its last, the skin by light), and the rest of the import is written.",
           "severity": "Warning",
-          "when": "The team file holds a value outside what the save's version offers: a face type above its cap, a motion above its last, or a skin colour it lacks."
+          "when": "The team file, from another PES version, holds a value outside what the save's version offers: a face type above its cap, a motion above its last, or a skin colour it lacks."
         },
         {
           "code": "import_slot_empty",

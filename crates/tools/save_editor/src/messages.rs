@@ -30,9 +30,9 @@ pub(crate) enum Code {
     /// `import-toml`: a value the save's version cannot store (an instruction it lacks);
     /// written as off (`path`, `label`).
     ImportValueNotEncodable,
-    /// `import-toml`: a face type above the save's version's cap, a motion above its last,
-    /// or a skin colour the version lacks (`SettingKey::version_kind`); written as `to`
-    /// (`path`, `from`, `to`).
+    /// `import-toml`: in a team file of another version, a face type above the save's
+    /// version's cap, a motion above its last, or a skin colour it lacks
+    /// (`SettingKey::version_kind`); written as `to` (`path`, `from`, `to`).
     ImportValueCapped,
     /// `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`).
     ImportSlotEmpty,
@@ -241,7 +241,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     ),
     (
         Code::ImportValueCapped,
-        r#"The team file holds a value outside what the save's version offers: a face type above its cap, a motion above its last, or a skin colour it lacks."#,
+        r#"The team file, from another PES version, holds a value outside what the save's version offers: a face type above its cap, a motion above its last, or a skin colour it lacks."#,
         r#"The value is replaced (the face type by 0, the motion by its last, the skin by light), and the rest of the import is written."#,
     ),
     (
