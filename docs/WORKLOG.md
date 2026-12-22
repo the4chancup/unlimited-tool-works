@@ -60,7 +60,7 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round owed;
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round over them running (`N2cancelstop`);
   its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`) and Neon's round owed; and its close prompt
   merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
@@ -905,7 +905,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              - [x] **n1cancelstopfix** 2026-12-22, its fixes, by the lead (`b12a54f9b`, merge `4d5496a4a`): a
                cancelled run packs nothing; `coordinate`'s doc; the tests of a normal run's wake and of an upgrade
                after a cancelled compile; the test that raced its own compile holds it. Six wrong versions red
-             - [ ] **N2cancelstop** [after n1cancelstopfix] Neon's second round, which the round rule asks for
+             - [~] **N2cancelstop** Neon's second round, over the fixes, started 2026-12-22
+               (`4cc-studio-temp/review_n1cancelstop/.tmp/n2cancelstop.md`)
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
