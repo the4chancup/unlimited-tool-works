@@ -737,6 +737,20 @@ pub(crate) struct TeamKitEdits {
     pub(crate) collar: Option<u8>,
 }
 
+impl TeamKitEdits {
+    /// Whether the export sets nothing in its team's kit configs, so that the ones it does not
+    /// resend stay as they are.
+    pub(crate) fn is_empty(self) -> bool {
+        matches!(
+            self,
+            TeamKitEdits {
+                fpc: EffectiveTeamKitFpc::Unknown,
+                collar: None,
+            }
+        )
+    }
+}
+
 /// Whether the team's kit configs must carry the FPC values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EffectiveTeamKitFpc {

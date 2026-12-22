@@ -208,8 +208,9 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
                 warning or error, and the .zip row's cells the same; the .7z's cells are partial-ok (blue) or
                 partial-error from its entry table alone, nothing decompressed, until the folder
                 and the .zip are checked, then end as their deep check ends, the .7z's buffer
-                released after it; GIVEN an installed kit config that the compile cannot give an
-                export's full-body values THEN that export's row shows the Warning
+                released after it; GIVEN a Midcup export with a full-body player, whose team has
+                a kit that the installed CPKs hold no config for THEN its row shows the Warning
+                kit_config_fpc_unpatched
 TC-GUI-05  GIVEN the view open on an exports folder
            WHEN an export folder is copied in and the exports folder has then been quiet for a
                 second
@@ -241,7 +242,8 @@ TC-GUI-07  GIVEN an export whose team is not on the teams list
            WHEN the view draws its row
            THEN the ID cell is red and editable; typing an ID in 701-920 and Enter writes it to
                 the data directory's teams_list.txt, and the exports of the team that gained the
-                ID and of the team that lost it are checked again; while the
+                ID and of the team that lost it are checked again, with every export holding a
+                collar when one of theirs does; while the
                 re-check that write starts runs the cell offers no field; an entry out of
                 range keeps the cell red with the reason in its tooltip; an ID another team
                 holds asks "in use by {team}; reassign?" and writes only on yes; GIVEN the

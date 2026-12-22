@@ -19,7 +19,7 @@ use super::{UniColorBin, WorkingBins, kit_slot};
 use crate::deep::version_clamped;
 use crate::messages::{Code, tool_message};
 use crate::paths;
-use crate::plan::{ConfiglessKit, EffectiveTeamKitFpc, TeamKitEdits, TeamKits};
+use crate::plan::{ConfiglessKit, EffectiveTeamKitFpc, TeamKits};
 use crate::processing::Entry;
 
 /// What `patch_fpc` did to one kit slot's config.
@@ -150,8 +150,9 @@ pub(crate) fn loose_kit_configs(
 }
 
 /// The Warnings a compile for `version` would report on `team`'s installed kit configs, every
-/// kit of its export taken as compiled. The edits are made on `bins`, which the caller drops. An
-/// error when `UniColor.bin` has no record of the team, as the compile's own edits give.
+/// kit of its export taken as compiled. The edits are made on `bins`, in this team's configs alone:
+/// one set of bins serves every team of a check, which writes none of it. An error when
+/// `UniColor.bin` has no record of the team, as the compile's own edits give.
 pub(crate) fn installed_kit_warnings(
     bins: &mut WorkingBins,
     team: &TeamKits,
@@ -210,21 +211,18 @@ fn patchable_slots<'a>(
 
 /// The slots of the kits `team`'s record in `uni_color` holds, ascending, that its `Midcup`
 /// export has no kit task for: the slots whose configs it edits. A kit number no slot has, a
-/// second goalkeeper kit, is skipped. None when the export has nothing to give (its FPC status
-/// Unknown and no collar), the record not being read then.
+/// second goalkeeper kit, is skipped. None when the export has nothing to give
+/// (`TeamKitEdits::is_empty`), the record not being read then.
 fn absent_slots(uni_color: &UniColorBin, team: &TeamKits) -> anyhow::Result<Vec<KitSlot>> {
-    match team.edits {
-        TeamKitEdits {
-            fpc: EffectiveTeamKitFpc::Unknown,
-            collar: None,
-        } => Ok(Vec::new()),
-        TeamKitEdits { .. } => Ok(uni_color
-            .kits(team.team_id)?
-            .into_iter()
-            .filter_map(kit_slot)
-            .filter(|slot| !team.slots.contains(slot))
-            .collect()),
+    if team.edits.is_empty() {
+        return Ok(Vec::new());
     }
+    Ok(uni_color
+        .kits(team.team_id)?
+        .into_iter()
+        .filter_map(kit_slot)
+        .filter(|slot| !team.slots.contains(slot))
+        .collect())
 }
 
 /// Edits `team`'s config of `slot`, a kit its `Midcup` export does not hold, for `version`;
@@ -426,6 +424,7 @@ mod tests {
 
     use super::*;
     use crate::bins::WorkingBins;
+    use crate::plan::TeamKitEdits;
     use crate::templates::Templates;
 
     /// The export every `kit_configs` test reports on.

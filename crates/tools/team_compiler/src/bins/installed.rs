@@ -14,9 +14,10 @@
 //! disabled, since the run replaces it. The same walk keeps every entry path of the
 //! CPKs below the boundary, for the lookups of installed textures and portraits; the
 //! bins CPK's own paths are not among them. `check` makes the same walk for the paths
-//! and the records, reading no bin and no kit config. On PES 15-17
-//! `compile`'s walk also gathers the loose kit configs a `Midcup` export's edits start from
-//! (`WorkingBins::loose_kit_configs`).
+//! and the records, reading no bin and no kit config ([`installed_paths`]). When a `Midcup`
+//! export gives FPC values or a collar, it makes `compile`'s walk too ([`working_bins`]), for the
+//! findings on the installed kit configs. On PES 15-17 that walk also gathers the loose kit
+//! configs a `Midcup` export's edits start from (`WorkingBins::loose_kit_configs`).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs::{self, File};

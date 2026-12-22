@@ -317,7 +317,7 @@ the face step's search finds (`spec/model_format.md` "Pre-Fox: the `.mtl` a `.mo
 **Textures** (file-scoped):
 
 - in model folders the folder fails, and so does a kit, whose config names its textures;
-- elsewhere (`Common/`, portraits) the file is dropped;
+- elsewhere (`Common/`, portraits, the referee marker) the file is dropped;
 - the logo sources are the exception: main and `_small` fail as one atomic producer of the
   game's three sizes.
 

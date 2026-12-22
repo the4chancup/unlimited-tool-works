@@ -359,6 +359,14 @@ mod tests {
         with("a lost its own", lost, &["a Midcup One", "a Midcup Two"]);
         let moved = "ID\tName\n702\t/a/\n714\t/co/\n713\t/egg/\n";
         with("egg has another", moved, &["egg Midcup Tracer"]);
+        let holders = &["a Midcup One", "a Midcup Two", "v Midcup Spring"];
+        reads_after(
+            "a collar's holder gained one",
+            two_collars,
+            nothing,
+            gained,
+            holders,
+        );
     }
 
     #[test]

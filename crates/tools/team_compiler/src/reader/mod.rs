@@ -651,8 +651,9 @@ mod tests {
         for (path, holds) in [
             ("Collars/collar_13.fmdl", true),
             ("collars/collar_13.fmdl", true),
-            // Validation takes a wrapper folder and a doubled layer away.
+            // Validation takes a wrapper folder away.
             ("co export/Collars/collar_13.fmdl", true),
+            // The folder counts wherever it sits.
             ("Collars/Collars/collar_13.fmdl", true),
             ("Collars/old/collar_13.fmdl", false),
             ("Common/collar_13.fmdl", false),

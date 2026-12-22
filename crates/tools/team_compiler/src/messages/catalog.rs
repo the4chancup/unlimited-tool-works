@@ -518,7 +518,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "texture_too_small",
         CatalogSeverity::Error,
         r#"A texture has a side under 4 pixels, smaller than one compression block."#,
-        r#"It is left out, and where it sits decides what goes with it: a texture in a model folder or a kit folder takes the folder with it, while a `Common/` or portrait file is left out alone."#,
+        r#"It is left out, and where it sits decides what goes with it: a texture in a model folder or a kit folder takes the folder with it, while a `Common/` file, a portrait or the referee marker is left out alone."#,
     ),
     (
         "texture_not_pow2",

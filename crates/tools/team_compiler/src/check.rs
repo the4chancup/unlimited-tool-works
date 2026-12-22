@@ -75,7 +75,7 @@ fn validate(
 }
 
 /// The installed kit configs, as one check warns about them. The templates and the installed
-/// bins are opened once, for the first `Midcup` team export the check comes to.
+/// bins are opened once, for the first export the check comes to that changes any (`team_kits`).
 pub(crate) struct InstalledKits<'a> {
     inputs: &'a RunInputs,
     /// Whether the exports hold a refs export that is not disabled.
@@ -158,7 +158,8 @@ fn installed_bins(
     }
 }
 
-/// The findings and the kits of `checked` when it is a team's `Midcup` export.
+/// The findings and the kits of `checked` when it is a team's `Midcup` export that sets something
+/// in the installed kit configs.
 fn team_kits(checked: &mut CheckedSource) -> Option<(&mut Vec<Message>, TeamKits)> {
     let resolved = checked.resolved.as_ref()?;
     let ExportIdentity::Team { id, .. } = &resolved.identity else {
@@ -172,6 +173,9 @@ fn team_kits(checked: &mut CheckedSource) -> Option<(&mut Vec<Message>, TeamKits
         fpc: EffectiveTeamKitFpc::of(export),
         collar: checked.collar.as_ref().map(|(_, id)| *id),
     };
+    if edits.is_empty() {
+        return None;
+    }
     let kits = TeamKits::new(
         checked.source.export_id,
         id.get(),

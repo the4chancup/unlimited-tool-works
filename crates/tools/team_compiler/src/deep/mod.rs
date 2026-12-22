@@ -2747,8 +2747,19 @@ mod tests {
         // 1000 x 500: `fit` maps the 1000 side, `crop` and `stretch` the 500 one. The small file
         // is measured against 128, and neither is upscaled at its largest target exactly.
         type Logos<'a> = &'a [(&'a str, (u32, u32))];
-        let cases: [(Logos, Vec<ContentFinding>); 7] = [
+        let cases: [(Logos, Vec<ContentFinding>); 12] = [
             (&[("logo.png", (1000, 500))], vec![]),
+            (&[("logo.png", (500, 1000))], vec![]),
+            (&[("logo_crop.png", (512, 1000))], vec![]),
+            (&[("logo_stretch.png", (512, 1000))], vec![]),
+            (
+                &[("logo_crop.png", (500, 1000))],
+                vec![upscaled("logo_crop.png", "500x1000", "512")],
+            ),
+            (
+                &[("logo_stretch.png", (500, 1000))],
+                vec![upscaled("logo_stretch.png", "500x1000", "512")],
+            ),
             (
                 &[("logo_crop.png", (1000, 500))],
                 vec![upscaled("logo_crop.png", "1000x500", "512")],
@@ -4009,6 +4020,7 @@ mod tests {
     #[test]
     fn combined_folders_conflict_on_a_texture_path_they_hold_differently() {
         let (small, large, link) = (bc1_dds(4, 4), bc1_dds(8, 8), Vec::new());
+        let picture = png(8, 8);
         // `other_blocks` is `large`'s picture with its last block byte flipped: the two are
         // one size under one header, differing only in their blocks.
         let mut other_blocks = large.clone();
@@ -4086,6 +4098,14 @@ mod tests {
                     ("Boots/Crocs/skin.dds", &large),
                 ],
                 Some(("Skin", "face,boots")),
+            ),
+            // The extension is no part of the path.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.png", &picture),
+                ],
+                face_boots,
             ),
             // A subfolder is part of the path.
             (

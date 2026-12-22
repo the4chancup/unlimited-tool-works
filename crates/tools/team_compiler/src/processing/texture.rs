@@ -282,8 +282,8 @@ fn complete_kit_variants(textures: &mut Vec<(String, Vec<u8>)>, kits: &[u8], eng
 /// path as its folder's copy would: two of different packages that differ are
 /// `shared_texture_conflict` (`texture_conflict`), which fails the player's textures task and so
 /// leaves his folder out, while two links at one path name the one `Common/` file. The deep pass
-/// reports the conflicts it can see before planning. One it cannot is of a gloves folder that
-/// combines only with hands split off the player's own models, which that pass is what finds.
+/// reports the conflicts before planning, but for the one it cannot see
+/// (`spec/team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)").
 fn resolve_path(
     path: &str,
     copies: &[TextureCopy],

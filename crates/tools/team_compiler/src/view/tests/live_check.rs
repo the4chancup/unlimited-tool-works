@@ -814,15 +814,35 @@ fn an_installed_kit_the_compile_cannot_change_is_a_warning_on_its_team_s_row() {
     let unpatched = rows_showing(&mut tool, "kit_config_fpc_unpatched");
     assert_eq!(unpatched, PAIR);
 
-    let pes_folder = root.join("PES");
-    let opened = || {
-        let calls = INSTALLED_BINS_CALLS.lock().unwrap();
-        calls.iter().filter(|folder| **folder == pes_folder).count()
-    };
-    assert_eq!(opened(), 1, "once for all the teams, each checked apart");
+    assert_eq!(bins_opened(root), 1, "once for all the teams, each apart");
     tool.start_check(&ctx, Reach::Changed);
     finish_check(&mut tool, &ctx);
-    assert_eq!(opened(), 1, "not by a check that reads no export");
+    assert_eq!(bins_opened(root), 1, "not by a check that reads no export");
+}
+
+/// How many times a check has opened the installed bins of `root`'s PES folder.
+fn bins_opened(root: &Path) -> usize {
+    let pes_folder = root.join("PES");
+    let calls = INSTALLED_BINS_CALLS.lock().unwrap();
+    calls.iter().filter(|folder| **folder == pes_folder).count()
+}
+
+#[test]
+fn the_installed_bins_are_opened_for_an_export_that_changes_the_installed_kits_alone() {
+    let temp = sandbox("view_installed_kits_unread");
+    let root = temp.path();
+    install_pes(root);
+    list_teams(root);
+    add_rostered(root, PAIR[0]);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    assert_eq!(bins_opened(root), 0, "no full-body player and no collar");
+
+    add_with_collar(root, PAIR[1]);
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(bins_opened(root), 1, "a collar");
 }
 
 /// Asserts that the steps taken since `rows_version` was `before` are those of one check of every
