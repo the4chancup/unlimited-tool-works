@@ -355,9 +355,9 @@ const BUILD_HELP = {
         },
         {
           "code": "skl_merge_conflict",
-          "effect": "That part of the folder is left out, as for `merge_material_conflict`.",
+          "effect": "That part of the folder (face, boots or gloves) is left out, as for `merge_material_conflict`. If the cause is the `.skl` of such a `.model`, remove it, and the compiler uses its own.",
           "severity": "Error",
-          "when": "Models merged into one disagree on their skeleton (a bone differs, or their `.skl` files do)."
+          "when": "Models merged into one disagree on their skeleton (a bone differs, or their `.skl` files do). Also a `.model` compiled for PES 2018 to 2021 whose `.skl` is not the one the compiler makes from the model's own bones."
         },
         {
           "code": "skl_no_slot",
@@ -733,7 +733,7 @@ const BUILD_HELP = {
         },
         {
           "code": "vertex_too_far_from_origin",
-          "effect": "If the export's own file has it, the folder is left out (a `Common/` file is left out alone). If a converted model has it, that part is left out. Either happens even with `pass_through` on.",
+          "effect": "If the export's own file has it, the folder is left out (a `Common/` file is left out alone). If a converted model has it, that part (face, boots or gloves) is left out, or the collar file alone. Either happens even with `pass_through` on.",
           "severity": "Error",
           "when": "A model has a vertex more than 5000 units from the origin, which lags the game for the whole matchday (an export's file is checked as it is, a converted one in its target form)."
         },

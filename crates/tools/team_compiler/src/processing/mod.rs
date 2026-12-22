@@ -334,9 +334,9 @@ pub(crate) fn process_task(
         // PES 15-17 runs the same-engine pre-check, read with the templates' `uniform.mtl` as
         // its set since a collar carries none: one posed off the version's skeleton is moved
         // onto it, its material names kept, and any other goes out as it is, a WESYS-wrapped
-        // one still wrapped: the game reads both. An FMDL for PES 15-17 is converted on the
-        // version's body table, no `.skl` being read beside a collar, its materials named as
-        // the stock collars' for the shared `uniform.mtl`, which dresses it: its own material
+        // one still wrapped: the game reads both. An FMDL for PES 15-17 is converted as a
+        // player's FMDL with no `.skl` is, none being read beside a collar, its materials named
+        // as the stock collars' for the shared `uniform.mtl`, which dresses it: its own material
         // set is not written. A `.model` for PES 18-21 is converted with the templates'
         // `uniform.mtl` as its `.mtl`, its materials the stock collars' Fox set by name; the
         // skeleton the conversion may write is dropped with no finding, a collar having no
@@ -4212,6 +4212,10 @@ mod tests {
         assert_eq!(
             warned_texture(&batch.messages[0]),
             format!("{}u0714p1.dds", paths::KIT_TEXTURE_DIRECTORY)
+        );
+        assert_eq!(
+            package_names(&batch),
+            ["face_diff.bin", "face_high.fmdl", "hair_high.fmdl"]
         );
     }
 
