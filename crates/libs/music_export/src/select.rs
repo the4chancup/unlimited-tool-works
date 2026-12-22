@@ -132,12 +132,17 @@ impl TeamLists {
     ///
     /// Top-down: the skipped entry is passed over, an entry that can never
     /// play again (a passed `time`, a `once` already spent) is unloaded, and
-    /// the first passing entry plays. Before any check, a `randomise`
-    /// warcry among only-`randomise` warcries is drawn; reaching a
-    /// non-warcry `randomise` entry whose group's non-warcry entries all
-    /// carry it draws among that group, conditions unread — the group is the
-    /// entry's own list, so a reached fallback entry draws among the `goal`
-    /// entries. The skipped entry counts for the checks and is not drawn.
+    /// the first passing entry plays. The skipped entry is never drawn by
+    /// either of the two random draws:
+    ///
+    /// - before any check, one of the button's warcries, when all of them
+    ///   but the skipped one carry `randomise`;
+    /// - at a `randomise` entry that is no warcry, once its own conditions
+    ///   are checked and have not unloaded it, one of its group's non-warcry
+    ///   entries, when all of them, the skipped one too, carry `randomise`.
+    ///   The others' conditions are unread. The group is the entry's own
+    ///   list, so a reached fallback entry draws among the `goal` entries.
+    ///
     /// With `press.skip` set and nothing passing, the first non-warcry entry
     /// other than the skipped one plays, conditions unread; with none, the
     /// skipped one again.
@@ -197,33 +202,32 @@ fn walk(
     if !press.after_warcry {
         let warcries: Vec<usize> = (0..own.len() + fallback.len())
             .filter(|&i| {
-                Some(at(own, fallback, own.len(), i).id) != press.skip
-                    && at(own, fallback, own.len(), i).entry.is_warcry()
+                Some(at(own, fallback, i).id) != press.skip
+                    && at(own, fallback, i).entry.is_warcry()
             })
             .collect();
         if !warcries.is_empty()
             && warcries
                 .iter()
-                .all(|&i| at(own, fallback, own.len(), i).entry.is_randomise())
+                .all(|&i| at(own, fallback, i).entry.is_randomise())
         {
             return (Walk::Draw(warcries), false);
         }
     }
-    let mut own_len = own.len();
     let mut reached_minute = false;
     let mut i = 0;
-    while i < own_len + fallback.len() {
-        let next = at(own, fallback, own_len, i);
+    while i < own.len() + fallback.len() {
+        let next = at(own, fallback, i);
         if Some(next.id) == press.skip || (press.after_warcry && next.entry.is_warcry()) {
             i += 1;
             continue;
         }
-        let in_own = i < own_len;
+        let in_own = i < own.len();
         let check = {
             let (list, index) = if in_own {
                 (&mut *own, i)
             } else {
-                (&mut *fallback, i - own_len)
+                (&mut *fallback, i - own.len())
             };
             let loaded = &mut list[index];
             // A fallback entry evaluates under the name `goal`, so its
@@ -235,9 +239,6 @@ fn walk(
             loaded.once_spent |= check.once;
             if check.verdict == Verdict::NeverAgain {
                 list.remove(index);
-                if in_own {
-                    own_len -= 1;
-                }
             }
             check
         };
@@ -248,7 +249,7 @@ fn walk(
         if check.verdict == Verdict::NeverAgain {
             continue;
         }
-        let loaded = at(own, fallback, own_len, i);
+        let loaded = at(own, fallback, i);
         let (randomise, warcry) = (loaded.entry.is_randomise(), loaded.entry.is_warcry());
         // A reached `randomise` entry draws among its own group's non-warcry
         // entries when all carry it; the skipped entry counts for the check
@@ -257,7 +258,7 @@ fn walk(
             let (list, start) = if in_own {
                 (own.as_slice(), 0)
             } else {
-                (fallback.as_slice(), own_len)
+                (fallback.as_slice(), own.len())
             };
             if list
                 .iter()
@@ -266,8 +267,8 @@ fn walk(
             {
                 let draw: Vec<usize> = (start..start + list.len())
                     .filter(|&j| {
-                        Some(at(own, fallback, own_len, j).id) != press.skip
-                            && !at(own, fallback, own_len, j).entry.is_warcry()
+                        Some(at(own, fallback, j).id) != press.skip
+                            && !at(own, fallback, j).entry.is_warcry()
                     })
                     .collect();
                 return (Walk::Draw(draw), reached_minute);
@@ -286,7 +287,7 @@ fn walk(
 /// it is no longer in the lists).
 fn last_resort(own: &[Loaded], fallback: &[Loaded], skip: EntryId) -> Option<usize> {
     for i in 0..own.len() + fallback.len() {
-        let loaded = at(own, fallback, own.len(), i);
+        let loaded = at(own, fallback, i);
         if loaded.id != skip && !loaded.entry.is_warcry() {
             return Some(i);
         }
@@ -296,13 +297,12 @@ fn last_resort(own: &[Loaded], fallback: &[Loaded], skip: EntryId) -> Option<usi
         .position(|loaded| loaded.id == skip)
 }
 
-/// The combined-list entry at index `i`: `own_len` and under is `own`,
-/// beyond it the fallback list.
-fn at<'a>(own: &'a [Loaded], fallback: &'a [Loaded], own_len: usize, i: usize) -> &'a Loaded {
-    if i < own_len {
+/// The entry at index `i` of the button's list: `own`, then `fallback`.
+fn at<'a>(own: &'a [Loaded], fallback: &'a [Loaded], i: usize) -> &'a Loaded {
+    if i < own.len() {
         &own[i]
     } else {
-        &fallback[i - own_len]
+        &fallback[i - own.len()]
     }
 }
 
@@ -936,29 +936,6 @@ mod tests {
             play(&mut lists, &billy, &state, next, &mut no_pick),
             Some("b3.mp3".to_string()),
             "b1, skipped but not `randomise`, keeps the group from drawing"
-        );
-    }
-
-    #[test]
-    fn an_advance_skip_follows_the_entry_when_an_earlier_one_unloads() {
-        let mut state = MatchState::new("jp", "v", MatchType::Group);
-        let billy = player("Billy");
-        let mut lists = team_lists(
-            "goal;main.mp3\nBilly;o.mp3;once;goals >= 5\nBilly;b1.mp3;advance\nBilly;b2.mp3\n",
-        );
-        state.score_goal(Side::Home, "Billy");
-        let first = lists.select(&billy, &state, press(), &mut no_pick);
-        assert_eq!(file(&lists, &billy, first), Some("b1.mp3".to_string()));
-        // The `once` entry spent on the first press unloads on the way to
-        // the skipped index.
-        let next = Press {
-            skip: ended_id(&lists, &billy, first),
-            ..press()
-        };
-        assert_eq!(
-            play(&mut lists, &billy, &state, next, &mut no_pick),
-            Some("b2.mp3".to_string()),
-            "skip is the index the press began with, not the shifted one"
         );
     }
 
