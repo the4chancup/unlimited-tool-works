@@ -108,7 +108,7 @@ each line saying what it waits on.
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
   the loop; its fixes are merged (`a1tcsurvfix`). The latest checkpoint passed at `b35e1c05f` on 2026-12-22
   (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the one over the slices merged since passed too, with no
-  mutant left alive (`CK37B6`).
+  mutant left alive (`CK37B6`). The next one runs (`CK018A`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -10380,6 +10380,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK018A** the checkpoint pipeline over main past `37b632ace`, started 2026-12-22 21:35 at `018a1be67`
+                      (`.tmp/lead/pipeline_018a1be6.log`): a `.7z`'s pictures, the empty exports folder and the drop, the
+                      hand-made mip levels
                     - [x] **CK37B6** the checkpoint pipeline over main past `b35e1c05f`, 2026-12-22 20:24 to 21:31 at
                       `37b632ace` (`.tmp/lead/pipeline_37b632ac.log`): the column that picks what a compile takes, the
                       Upgrade button on an old export's row, a `.7z`'s cells before its turn, and the answers to the
