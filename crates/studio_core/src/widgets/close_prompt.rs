@@ -220,6 +220,11 @@ mod tests {
     fn a_close_asks_at_most_one_prompt_and_one_close_of_the_shell() {
         // (the case, whether the run can be kept, whether Cancel and close is
         // clicked, whether the window closes at the run's end)
+        let prompted = |nodes: &[accesskit::Node]| {
+            nodes
+                .iter()
+                .any(|node| node.label() == Some("Cancel and close"))
+        };
         for (case, can_keep, cancel, closes) in [
             ("a run kept until its end", true, false, false),
             ("a run cancelled from the prompt", true, true, true),
@@ -230,10 +235,7 @@ mod tests {
             let mut close = RunClose::default();
             close.hold(can_keep);
             let nodes = settled(&ctx, &mut close);
-            let prompted = nodes
-                .iter()
-                .any(|node| node.label() == Some("Cancel and close"));
-            assert_eq!(prompted, can_keep, "{case}: the prompt");
+            assert_eq!(prompted(&nodes), can_keep, "{case}: the prompt");
             if cancel {
                 let at = centre_of(button_bounds(&nodes, "Cancel and close"));
                 assert!(click(&ctx, &mut close, at), "{case}: the click");
@@ -245,6 +247,12 @@ mod tests {
             let expected: &[ShellRequest] = if closes { &[ShellRequest::Close] } else { &[] };
             assert_eq!(asked, expected, "{case}: the run's end");
             assert_eq!(close, RunClose::Unasked, "{case}: nothing is left");
+
+            let nodes = settled(&ctx, &mut close);
+            assert!(!prompted(&nodes), "{case}: no prompt under the next run");
+            close.run_ended(&tool_ctx);
+            let asked = requests.try_iter().count();
+            assert_eq!(asked, 0, "{case}: no close at the next run's end");
         }
     }
 }
