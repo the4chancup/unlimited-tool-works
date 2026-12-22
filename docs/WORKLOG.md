@@ -1209,12 +1209,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [ ] **A1pickrow** [after S1pickrow] Astra's one round (Tier 2), once the SWE-2 loop has ended
            - [ ] **pickrowlook** the menu in the built window beside the draft's, both themes, a greyed entry with its
              tooltip among the states; with `sizes2blook`
-         - [~] **pickcolumn** [after pickrow] the compile column and its toggle in the Compile button's menu. Settled
-           by the lead's map: a row has a checkbox unless it has a button of its own (untagged, old, disabled,
-           clashing); an unticked row is drawn as a disabled one and counts among the skipped; Compile is disabled
-           while no box is ticked, since a compile given no export takes them all; a quick compile leaves the
-           unticked rows out too. Briefed (`.tmp/lead/brief_pickcolumn.md`), its first lines listing what the lead
-           writes before it goes out: the plan's sentences, TC-GUI-45, and the disabled Compile in the draft
+         - [~] **pickcolumn** [after pickrow] the compile column and its toggle in the Compile button's menu. The
+           plan, the draft, TC-GUI-45 and the decision are on `sk/pick` (`68373ea74`): a row has a checkbox unless a
+           compile skips its export whole, and Compile is disabled while no box is ticked. Briefed
+           (`4cc-studio-temp/sk_pick/.tmp/brief_pickcolumn.md`) for an Opus sidekick, not launched yet
        - [ ] **upgrade** [after tag] Upgrade on an old export's row: the shell switches to the Export upgrader with
          that export as its input
        - [ ] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
