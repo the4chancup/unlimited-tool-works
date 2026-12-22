@@ -151,8 +151,8 @@ pub(crate) struct ContentPass {
     pub(crate) settings_refused: BTreeSet<ScopePath>,
     /// Each file the pass read, by its export path, with its size in the game's video
     /// memory in bytes (`file_outcome`): a WESYS-wrapped file's declared unpacked length,
-    /// a texture's header-read DDS size. A file whose bytes give no size is not among
-    /// them.
+    /// a texture's size by [`dds_convert::vram_size`]. A file whose bytes give no size is
+    /// not among them.
     pub(crate) vram: BTreeMap<ScopePath, u64>,
 }
 
@@ -1697,9 +1697,8 @@ fn file_outcome(
         Ok(bytes) => bytes,
         Err(unread) => return ContentPass::findings_only(vec![unread]),
     };
-    // The file's size in the game's video memory, read from the bytes already held: a
-    // WESYS wrapper's declared unpacked length, else a texture's header-read DDS size.
-    // A model that is not wrapped adds nothing.
+    // The file's size in the game's video memory (`ContentPass::vram`), read from the bytes
+    // already held. A model that is not wrapped adds nothing.
     let mut vram = BTreeMap::new();
     if let Some(unpacked) = wezlib::unpacked_len(&bytes) {
         vram.insert(file.path.clone(), u64::from(unpacked));

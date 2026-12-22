@@ -2831,8 +2831,9 @@ mod tests {
             ),
             // The crate's grey-alpha JPEG XL fixture is 32x16: 45 blocks.
             (JXL_GREY_ALPHA.to_vec(), SourceFormat::Jxl, false, 45 * 16),
-            // Its RGB sibling stores no alpha: DXT1.
+            // Its RGB sibling stores no alpha: DXT1, unless the compile always makes a DXT5.
             (JXL_RGB.to_vec(), SourceFormat::Jxl, false, 45 * 8),
+            (JXL_RGB.to_vec(), SourceFormat::Jxl, true, 45 * 16),
         ] {
             assert_eq!(
                 vram_size(&bytes, format, always_dxt5).unwrap(),
