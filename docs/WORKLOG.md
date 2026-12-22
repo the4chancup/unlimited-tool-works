@@ -72,8 +72,9 @@ each line saying what it waits on.
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The fixes of the third round over a compile's outcomes on the grid (`S3runcells`) are merged
   (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own
-  cell. The loop's fourth round ends it (`S4runcells`), and Neon's one round runs (`N1runcells`), over the
-  light bar and the first real compile's tests too.
+  cell. The loop's fourth round ends it (`S4runcells`), and Neon's round, over the light bar and the first
+  real compile's tests too, is ruled (`N1runcells`), three on a real input; its fixes come after the
+  check's own slice below, which changes the same code.
   The Export upgrader window's SWE-2 loop has ended, and its Astra round is queued. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
@@ -1397,10 +1398,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                - [x] **S4runcells** 2026-12-22, the loop's fourth round, over `s3runcellsfix` (at `068a8e12a`), ruled
                  (`.tmp/lead/rulings_s4runcells.md`): none of its 3 accepted, which ends the loop. Two asked
                  for a check that `rowbyrow` gets, where the code it guards changes
-               - [~] **N1runcells** [after S4runcells] Neon's one round (Tier 2) over the run's outcomes on the
-                 grid, `run_cells.rs` and what feeds and draws it, `runbar` and `rundrop` included, in place of a
-                 round each. Started 2026-12-22 08:02 (brief and findings in
-                 `4cc-studio-temp/review_s4runcells/.tmp/`, at `38cecba01`)
+               - [x] **N1runcells** 2026-12-22, Neon's round (Tier 2) over the run's outcomes on the grid,
+                 `run_cells.rs` and what feeds and draws it, `runbar` and `rundrop` included, in place of a
+                 round each (at `38cecba01`). Ruled (`.tmp/lead/rulings_n1runcells.md`): 5 of 9 accepted, three on a real
+                 input, so a second round is owed. An unlisted team compiled beside others keeps its red ring
+                 after its ID is typed in, and Copy messages leaves out what only the compile found. The plan's
+                 "Cell states" corrected by the lead
+               - [ ] **n1runcellsfix** [after GRID/rest/watcher/rowbyrow] its fixes, one slice: an export the compile dropped whole
+                 takes none of the run's findings, Copy messages copies what the compile alone found, two docs
+               - [ ] **N2runcells** [after n1runcellsfix] Neon's second round, over the fixes and what `rowbyrow`
+                 changes of the same code
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `3b66d16ec`): SWE-2 Flash, 22
@@ -9076,8 +9083,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             citing no scenario; the report's claim that its neighbours cite none was wrong). Its wrong version,
             the promotion called CPK by CPK, red by `perturb_check.py` on its assertion (the bins CPK replaced);
             `team_compiler` 1,038 + 682 and `studio` tests, clippy and fmt passed
-      - [ ] **coB2** a second paid round over `cofix`'s diff with `cobfix2`'s, owed since the maintainer's answer
-        made coB-7 real (5 accepted, two of reach (a)); on Neon, back since 2026-12-21
+      - [ ] **coB2** [after N1runcells] a second paid round over `cofix`'s diff, owed since the maintainer's answer
+        made coB-7 real (5 accepted, two of reach (a)); on Neon, back since 2026-12-21. `cobfix2`'s half, which it
+        was to read too, has had Astra's two rounds since (`A1cobfix2`, `A2cobfix2`). Briefed 2026-12-22
+        (`4cc-studio-temp/review_a2cobfix2/.tmp/n2compileout.md`, at `ce1e1cd86`): every way a compile can end once
+        its CPKs are staged
     - [/] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
       files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
       Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `3c7844e14`; brief `.tmp/tx.md`,
