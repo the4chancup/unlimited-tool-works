@@ -136,8 +136,8 @@ each line saying what it waits on.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
-  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first four ruled and their
-  fixes on the branch, the fifth running (`N1fexports`), the other two briefed. The compile's early look at the
+  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first five ruled and their
+  fixes on the branch, the sixth launched (`N1fphrase`), the last briefed. The compile's early look at the
   savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
@@ -10621,11 +10621,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       changing what a real export gives, so this was the surface's one paid round. Fixed on the branch (`8efd4cc47`): an export that
       changes no installed kit no longer has the installed CPKs opened a second time, six texts, and four gaps in the tests. Six wrong
       versions red, the full checks passed (`.tmp/lead/verify_n1fcheck.log`, but for the formatter, run after it)
-    - [~] **N1fexports** (Tier 2; briefed as the two after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`, each file named
-      after its round; they run one at a time) `aesthetics_export`'s findings: the nearest name, and what is
-      needed to fix each. Running since 2026-12-22 13:48
-    - [/] **N1fphrase** (Tier 2) what a finding's line says was left out, in the two windows, the logs and the parity
-      scripts
+    - [x] **N1fexports** 2026-12-22 (Tier 2), `aesthetics_export`'s findings: the nearest name, and what is needed to fix
+      each. Eight of 13 concerns accepted (`.tmp/lead/rulings_n1fexports.md`), none changing what a real export gives, so this was
+      the surface's one paid round. Fixed on the branch (`0ce32dc47`): a link that spells `kitN` in small letters is told
+      the set's name, two catalog rows, the spec and the plan say what the code does, and four gaps in the tests are closed.
+      Six wrong versions red, the full checks passed (`.tmp/lead/verify_n1fexports.log`)
+    - [~] **N1fphrase** (Tier 2; briefed as the one after it is, in `4cc-studio-temp/review_n2runcells/.tmp/`, each file named
+      after its round; they run one at a time) what a finding's line says was left out, in the two windows, the logs
+      and the parity scripts. Launched 2026-12-22 14:13, starting as soon as a Devin session is free
     - [/] **N1fheld** (Tier 1 for the imported shirt number, Tier 2 for the rest) the four squad branches: the shirt
       number, the first run's PES version, the Ruleset editor's undo, the player `check-aatf` names
   - [/] **A1findings** [after findsync] its open rounds are `findsync`'s Neon rounds since 2026-12-22. `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
