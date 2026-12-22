@@ -119,6 +119,28 @@ fn the_label_menu_s_open_folder_opens_the_export_and_no_window_shows_under_the_m
     }
 }
 
+// A pointer's click closes any menu it lands in; one made with Enter closes it only through the
+// entry's own code.
+// TC-GUI-44
+#[test]
+fn the_label_menu_s_entries_picked_without_the_pointer_close_it() {
+    let (mut scene, _) = ToolScene::new("view_pick_keyboard", |_| {});
+    scene.tool.detail.mode = Mode::Test;
+    let mut pick = |downs: usize| {
+        label_menu(&mut scene, "/egg/");
+        for _ in 0..downs {
+            scene.frame(vec![key(egui::Key::ArrowDown)]);
+        }
+        scene.frame(vec![key(egui::Key::Enter)]);
+        let nodes = scene.frame(Vec::new());
+        assert!(!labeled(&nodes, COMPILE_ONLY), "{downs}: the menu closed");
+        (scene.opened().len(), scene.tool.run_log.is_running())
+    };
+    assert_eq!(pick(2), (1, false), "Open folder");
+    assert_eq!(pick(1), (1, true), "Compile only this export");
+    run_to_end(&mut scene.tool, &scene.ctx);
+}
+
 /// Checks the entry of the open menu `nodes` draw: greyed unless `enabled`, a click on it then
 /// starting nothing, and with `tip` its tooltip, or with none of the button's.
 fn check_entry(

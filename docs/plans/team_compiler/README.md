@@ -211,7 +211,10 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
                 released after it; GIVEN the .7z holds a players.txt THEN its row stays in the
                 Checking colours until its deep check; WHEN every export is checked again THEN
                 the cells the .7z's deep check gave stay, in the Checking colours, until the next
-                one ends; GIVEN a Midcup export with a full-body player, whose team has
+                one ends; GIVEN the .7z's team is not on the teams list THEN its label shows
+                team_name_unknown and its other cells are blocked before its deep check; GIVEN a
+                disabled .7z beside another THEN its row does not wait for the other's deep
+                check; GIVEN a Midcup export with a full-body player, whose team has
                 a kit that the installed CPKs hold no config for THEN its row shows the Warning
                 kit_config_fpc_unpatched
 TC-GUI-05  GIVEN the view open on an exports folder
@@ -298,6 +301,16 @@ TC-GUI-44  GIVEN the view open on two checked exports, Test output picked
                 its tooltip then the button's; GIVEN a game folder that needs administrator
                 rights and the Compile mode picked THEN the window the restart opens compiles that
                 export alone, and so does this one when the prompt is declined
+TC-GUI-47  GIVEN an exports folder with no export
+           WHEN the check has listed it
+           THEN the grid's place shows "No exports found", the folder's path, the drop's invitation and Open
+                exports folder, which opens it; WHEN a folder export and a .7z are dropped on the view THEN each
+                is copied into the exports folder, its files the same, the strip naming the one being copied, a
+                notice saying it was, and its row appears and is checked; the exports dropped are still where they
+                were; GIVEN exports in the grid THEN a drop does the same; WHEN a name the folder already holds is
+                dropped THEN nothing is copied and a notice names it, and the same for a .txt; WHEN the copy
+                fails THEN a notice says why and nothing of it is left; WHEN a compile runs or a check is made
+                while an export is being copied THEN neither takes it
 TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exports folder beside the app
            WHEN Upgrade on its row is clicked
            THEN the export is in old_exports, created for it, its row leaves the grid and the Export

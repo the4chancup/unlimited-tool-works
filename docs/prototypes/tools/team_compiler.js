@@ -400,7 +400,7 @@ const busyPhase = (cell, periodMs) => ((performance.now() - cell.busyAt) % perio
 // colour: what the cells show, "status" or "sizes"; measure: on "disk" or in
 // "vram"; sort: the rows' order (SORTS); compiled: a compile has run, so VRAM
 // sizes are exact.
-const S = { rows: sampleRows(), mode: "normal", column: false, unticked: {}, pin: null, hover: null,
+const S = { rows: sampleRows(), mode: "normal", column: false, unticked: {}, copying: [], pin: null, hover: null,
   colour: "status", measure: "disk", sort: "name", compiled: false,
   highlight: null, run: null, last: null, finished: false, ids: {}, logScroll: 0,
   // Where the member left the detail window (null until it first opens), and
@@ -1182,6 +1182,7 @@ function toolbar() {
   const sum = summary();
   const strip = run
     ? `${run.stage} · ${mmss(run.elapsed)} · ${run.files} files written (${Math.round(run.mb)} MB) · ${run.memory} MB of system memory in use`
+    : S.copying.length ? `Copying ${S.copying[0]}…`
     : S.last && sum.length ? [S.last, "  —  ", ...sum] : S.last || sum;
   const off = compileOff();
   const main = button(run ? "Cancel" : MODES[S.mode], run ? cancelRun : () => compile(),
@@ -1476,27 +1477,41 @@ function liveCheck(rows, then) {
 // ---- The file drop (gui.md "Row actions", the empty grid) ----
 // A folder, .zip or .7z dropped anywhere on the grid, filled or empty, is
 // copied into the exports folder and checked like any new export; a name
-// the folder already holds is refused, naming it, and nothing is copied.
-// sample: every new name becomes /ck/'s export (the teams list's 712).
+// the folder already holds is refused, naming it, and nothing is copied, and
+// so is a file that is no export. The strip names the export being copied.
+// sample: every new name becomes /ck/'s export (the teams list's 712), and
+// each copy takes a second and a half.
 function dropNames(names) {
   for (const name of names) {
     if (S.rows.some(r => r.display === name)) {
       publishNotice(`${name} is already in the exports folder: nothing copied`, null, "warning");
       continue;
     }
-    const r = { key: "ck" + S.rows.length, name: "/ck/", id: 712, display: name,
-      archive: /\.(zip|7z)$/i.test(name),
-      label: { status: "fullOk", codes: [] }, players: players(1, 23),
-      kits: { GK: kit("g1", "#202020", "#f0c020"), K1: kit("p1", "#f0f0f0", "#108040"),
-        K2: kit("p2", "#108040", "#f0f0f0") },
-      portraits: { count: 23, status: "fullOk", codes: [], folder: "Portraits" } };
-    if (shallow(r)) { r.label.status = "partialOk";
-      for (const cell of cellsOf(r)) cell.status = "partialOk"; }
-    D.empty = false;
-    S.rows.push(r);
-    publishNotice(`${name} copied into the exports folder`, null, "success");
-    liveCheck([r]);
+    if (/\.\w{1,4}$/.test(name) && !/\.(zip|7z)$/i.test(name)) {
+      publishNotice(`${name} not copied: an export is a folder, a .zip or a .7z`, null, "warning");
+      continue;
+    }
+    S.copying.push(name);
+    if (S.copying.length === 1) setTimeout(copied, 1500);
   }
+  render();
+}
+// The first export being copied has all its files, and the next one starts.
+function copied() {
+  const name = S.copying.shift();
+  if (S.copying.length) setTimeout(copied, 1500);
+  const r = { key: "ck" + S.rows.length, name: "/ck/", id: 712, display: name,
+    archive: /\.(zip|7z)$/i.test(name),
+    label: { status: "fullOk", codes: [] }, players: players(1, 23),
+    kits: { GK: kit("g1", "#202020", "#f0c020"), K1: kit("p1", "#f0f0f0", "#108040"),
+      K2: kit("p2", "#108040", "#f0f0f0") },
+    portraits: { count: 23, status: "fullOk", codes: [], folder: "Portraits" } };
+  if (shallow(r)) { r.label.status = "partialOk";
+    for (const cell of cellsOf(r)) cell.status = "partialOk"; }
+  D.empty = false;
+  S.rows.push(r);
+  publishNotice(`${name} copied into the exports folder`, null, "success");
+  liveCheck([r]);
   render();
 }
 function dropZone(el) {

@@ -325,7 +325,21 @@ second click would act on a name or a marker already gone.
   grid's place, the folder's path, an **Open exports folder** button and a line saying an
   export can be dropped here. A folder, `.zip` or `.7z` dropped anywhere on the grid is copied
   into the exports folder (refused, naming it, when that name exists) and checked like any new
-  export; the drop works on a filled grid too.
+  export; the drop works on a filled grid too, whose area is outlined while something is dragged
+  over it. A dropped file of another type is refused, and so is a folder the exports folder is in,
+  which would be copied into itself without end.
+
+  The copy runs on a thread of its own, one export after another, because a large export takes
+  seconds. Meanwhile the strip reads `Copying <name>…`, unless a compile's own line is there. Its
+  end is a notice: copied, or failed with the system's reason.
+
+  While it is copied, the export stands in the exports folder under its name with `.copying` after it,
+  which neither the check nor a compile takes for an export, and is renamed once whole. Copied under its own name, a
+  compile started meanwhile would build half of it without a word. A copy the app's closing cuts short leaves that
+  folder or file, and the next drop of the same export clears it.
+
+  Windows lets nothing be dropped on a program that runs as administrator, so in a window
+  restarted for a compile the drop does nothing.
 - **Compile one export, or a chosen few.** A right-click on a row's label opens a menu
   with **Open folder** and **Compile only this export**, which is the CLI's `--export` from the
   grid, in the current output mode. The compile is greyed on a row whose export a compile skips

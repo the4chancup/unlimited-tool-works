@@ -23022,3 +23022,11 @@ Why: a box on a skipped export would promise a compile it does not get. A compil
 empty the button would do the opposite of what the grid shows. A quick compile's own arguments name no export, and compiling them all
 after the restart would install what the member had left out. A member who unticks boxes is at the window, so its staying open costs nothing.
 Plan: `plans/team_compiler/gui.md` "Row actions", under "Compile one export, or a chosen few"; TC-GUI-45; the draft follows.
+
+## 2026-12-22 — team_compiler — an export dropped on the grid is copied under a temporary name, and the strip says so
+Decision: a dropped export is copied into the exports folder as `<name>.copying` and renamed once whole. The check and the compile pass
+over that name. While it is copied the strip reads `Copying <name>…`. A file that is no export, and a folder the exports folder is in, are refused with a notice.
+Why: the plan said only that a drop is copied. Copied under its own name, a large export would be there in half for some seconds, and a compile
+started then would build that half with no error. A copy that shows nothing until its end looks like a drop that did not work, so the
+member drops it again.
+Plan: `plans/team_compiler/gui.md` "Row actions", "The empty grid"; TC-GUI-47; the Compiler's draft (`dropNames`, `toolbar`).
