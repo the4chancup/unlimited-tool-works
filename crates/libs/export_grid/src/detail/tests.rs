@@ -11,12 +11,13 @@ use studio_core::{Disposition, ExportId, LogLine};
 use vtree::ScopePath;
 
 use super::*;
-use crate::cells::{StateWords, Width};
+use crate::cells::{Checking, StateWords, Width};
 use crate::grid::show;
-use crate::rows::{Columns, IdCell, Line, OpenButton, WindowLook};
+use crate::rows::{Columns, FixButton, IdCell, Line, OpenButton, WindowLook};
 use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, repeated, wheel};
 
 mod findings;
+mod fixes;
 mod label_menu;
 mod sizes;
 mod ticks;
@@ -302,6 +303,10 @@ struct Scene {
     pointing: Option<CellKey>,
     /// The rows being checked, handed to `show` each frame.
     checking: Checking<'static>,
+    /// Whether a run is in flight, handed to `show` each frame.
+    running: bool,
+    /// The button each finding gets, none unless a test gives one.
+    fixes: fn(&Row, &Message) -> Option<FixButton>,
     /// What the cells are coloured by, handed to `show` each frame.
     colouring: Colouring,
     /// A modal drawn over the grid (a tool's dialog). `modal_closed` holds whether its
@@ -351,6 +356,8 @@ impl Scene {
             asked: Vec::new(),
             pointing: None,
             checking: Checking::NoRow,
+            running: false,
+            fixes: |_, _| None,
             colouring: Colouring::Status,
             modal: false,
             modal_closed: false,
@@ -376,6 +383,8 @@ impl Scene {
             asked,
             pointing,
             checking,
+            running,
+            fixes,
             colouring,
             modal,
             modal_closed,
@@ -402,6 +411,7 @@ impl Scene {
             catalog,
             pictures: &mut pictures,
             label_menu: &mut label_menu,
+            fixes,
         };
         window.frame_with(events, |ui| {
             if *menu {
@@ -423,6 +433,7 @@ impl Scene {
                         rows,
                         crate::Painting {
                             checking: *checking,
+                            running: *running,
                             colouring: *colouring,
                             ..Default::default()
                         },

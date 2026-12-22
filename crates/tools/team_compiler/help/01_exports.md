@@ -28,6 +28,11 @@ The first word is the team (`co` for /co/) and the second says what the export c
 An export whose name has neither is not compiled. Its row in the window then has a button for
 each, which renames the export.
 
+Some wrong names inside the export have a button too: a file with an extra `.txt`, which Windows may
+hide (`settings.toml.txt`), a portrait named `player_05.dds` and a player folder named `15_Snuffy`.
+Click the cell or the team's name that shows the problem, then **Rename** under the problem's text.
+A `.zip` or `.7z` export has no such button.
+
 A referee export's name starts with `refs` and needs no second word.
 
 **Players**

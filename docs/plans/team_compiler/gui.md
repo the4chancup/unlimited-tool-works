@@ -315,7 +315,9 @@ second click would act on a name or a marker already gone.
 
   Each is a rename refused when the target name exists (the log says so), and the row
   revalidates as after any rename. The buttons are for a folder export only: inside an archive
-  nothing is renamed, so an archive's finding has no button. These fixes widen the precedent
+  nothing is renamed, so an archive's finding has no button. In an export whose folders are nested once
+  too often (`nested_folders_fixed`), the finding names the entry without the extra folder, and the
+  rename is made where the entry is on disk. These fixes widen the precedent
   of the GUI renaming in an export, which the untagged row's **Full**/**Midcup** buttons set.
 - **An old export offers its upgrade.** A row red with `export_layout_old` or
   `player_layout_proto` carries an **Upgrade** button. It moves the export into the `old_exports`

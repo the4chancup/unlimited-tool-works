@@ -824,6 +824,7 @@ mod compile;
 mod compile_menu;
 mod detail;
 mod exports_drop;
+mod fixes;
 mod grid;
 mod id_cell;
 mod launch_pes;

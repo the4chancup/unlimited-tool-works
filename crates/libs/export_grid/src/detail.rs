@@ -1,8 +1,8 @@
 //! The detail window (the draft's `.tc-detail`): what one cell stands for, opened by resting
 //! the pointer on the cell, kept open by a click that pins it. It shows the cell's folder,
-//! its state, in the Sizes colouring its sizes, and its findings with the catalog's texts, and
-//! offers the grid's open button ([`OpenButton`]) and, on the label of a row with log lines,
-//! Copy messages.
+//! its state, in the Sizes colouring its sizes, and its findings with the catalog's texts,
+//! each with the button that fixes it when the tool gives one ([`FixButton`]). It offers the
+//! grid's open button ([`OpenButton`]) and, on the label of a row with log lines, Copy messages.
 
 mod sizes;
 
@@ -14,10 +14,11 @@ use studio_core::widgets::add_enabled;
 use studio_core::{CatalogRow, Disposition, LogLine, Message, MessageCode, Scope, Severity};
 
 use crate::cells::{
-    Cell, CellState, Checking, Colouring, Open, Outline, PictureFile, Position, RADIUS, TopBox,
+    Cell, CellState, Colouring, Open, Outline, Painting, PictureFile, Position, RADIUS, TopBox,
     state_name,
 };
-use crate::rows::{Columns, OpenButton, Row, RowBody, WindowLook};
+use crate::grid::{button_or_why, in_flight};
+use crate::rows::{Columns, FixButton, OpenButton, Row, RowBody, WindowLook};
 
 /// How long the pointer rests on a cell before its window opens. It is longer than the
 /// sidebar's 0.1 s, so a pointer crossing the grid does not flash a window this big over
@@ -44,6 +45,8 @@ const BOX_GAP: f32 = 8.0;
 const LINE_GAP: f32 = 2.0;
 /// The room above each finding.
 const FINDING_GAP: f32 = 6.0;
+/// The room above the button that fixes a finding (the draft's `.fix`).
+const FIX_GAP: f32 = 4.0;
 /// The pin, on a pinned cell and in the window's title bar.
 const PIN: &str = "📌";
 /// The pin badge's radius, and its glyph's size on the badge and in the title bar.
@@ -227,6 +230,17 @@ pub struct GridResponse {
     /// The key of the row whose checkbox was clicked. The box changes once the tool gives the
     /// row its new [`Row::tick`].
     pub ticked: Option<String>,
+    /// A click on the button under a finding ([`Sources::fixes`]).
+    pub fix: Option<FixClick>,
+}
+
+/// A click on the button that fixes a finding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FixClick {
+    /// The key of the row whose window holds the finding.
+    pub row: String,
+    /// The finding.
+    pub finding: Message,
 }
 
 /// What the member typed into a row's ID cell and confirmed with Enter.
@@ -261,17 +275,19 @@ pub struct Sources<'a> {
     /// it answers true the label does not count as hovered: no window opens on it, and one a
     /// hover opened closes. A pinned window stays, and a click on the label still counts.
     pub label_menu: &'a mut dyn FnMut(&Row, &egui::Response) -> bool,
+    /// The button that fixes a finding of the row; `None` for a finding with no fix. It is asked
+    /// each frame for every finding of the cell whose window is drawn.
+    pub fixes: &'a dyn Fn(&Row, &Message) -> Option<FixButton>,
 }
 
-/// What the window shows a cell from: the grid's columns and rows as `show` was handed them,
-/// which rows are being checked, what the cells are coloured by, and the catalog that explains a
-/// finding.
+/// What the window shows a cell from: the grid's columns, rows and painting as `show` was handed
+/// them, the catalog that explains a finding, and the buttons that fix one ([`Sources::fixes`]).
 pub(crate) struct Contents<'a> {
     pub(crate) columns: &'a Columns,
     pub(crate) rows: &'a [Row],
-    pub(crate) checking: Checking<'a>,
-    pub(crate) colouring: Colouring,
+    pub(crate) painting: Painting<'a>,
     pub(crate) catalog: &'a [CatalogRow],
+    pub(crate) fixes: &'a dyn Fn(&Row, &Message) -> Option<FixButton>,
 }
 
 /// What the pointer did on the grid's cells this frame.
@@ -551,9 +567,9 @@ impl Detail {
         let Contents {
             columns,
             rows,
-            checking,
-            colouring,
+            painting,
             catalog,
+            fixes,
         } = *contents;
         let now = ui.input(|input| input.time);
         let mut response = GridResponse::default();
@@ -619,7 +635,8 @@ impl Detail {
                             dragged = Some(bar.drag.drag_delta());
                         }
                         egui::Frame::NONE.inner_margin(BODY_MARGIN).show(ui, |ui| {
-                            let shown_state = crate::cells::shown(cell, checking.reads(&row.key));
+                            let checking = painting.checking.reads(&row.key);
+                            let shown_state = crate::cells::shown(cell, checking);
                             body(
                                 ui,
                                 &key,
@@ -629,8 +646,10 @@ impl Detail {
                                     state: shown_state.0,
                                     outline: shown_state.1,
                                     window: columns.window,
-                                    colouring,
+                                    colouring: painting.colouring,
                                     catalog,
+                                    fixes,
+                                    in_flight: in_flight(painting, &row.key),
                                 },
                                 pictures,
                                 &mut response,
@@ -759,14 +778,16 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
 }
 
 /// What the body draws for the cell: its state and ring as shown (`cells::shown`),
-/// the grid's window look, what its cells are coloured by, and the catalog that explains a
-/// finding.
+/// the grid's window look, what its cells are coloured by, the catalog that explains a finding,
+/// the buttons that fix one ([`Sources::fixes`]), and whether those are greyed ([`in_flight`]).
 struct Shown<'a> {
     state: CellState,
     outline: Option<Outline>,
     window: WindowLook,
     colouring: Colouring,
     catalog: &'a [CatalogRow],
+    fixes: &'a dyn Fn(&Row, &Message) -> Option<FixButton>,
+    in_flight: bool,
 }
 
 /// The window's body above its buttons: the top box with the cell's pictures when the look has one,
@@ -776,7 +797,7 @@ struct Shown<'a> {
 /// cell's `From` and `To` paths and notes, in the Sizes colouring its sizes (`sizes::block`),
 /// then the findings worst first, or "No findings.". The findings scroll when they would push the
 /// buttons off the screen, each cell's window keeping its own scroll offset. A finding's code
-/// clicked lands in `response`.
+/// clicked lands in `response`, and so does the button under it.
 fn body(
     ui: &mut egui::Ui,
     key: &CellKey,
@@ -902,6 +923,24 @@ fn body(
                     for text in [row.when, effect] {
                         ui.add_space(LINE_GAP);
                         ui.label(code_spans(ui, text, visuals.text_color()));
+                    }
+                }
+                if let Some(fix) = (shown.fixes)(row, message) {
+                    ui.add_space(FIX_GAP);
+                    let greyed = shown.in_flight.then_some(fix.waits);
+                    let button = egui::Button::new(fix.label).wrap();
+                    // The id is the finding's, not its place's alone: a check that ends between a
+                    // press and its release can put another finding there.
+                    let clicked = ui
+                        .push_id(format!("{message:?}"), |ui| {
+                            button_or_why(ui, button, Some(fix.tooltip), greyed).clicked()
+                        })
+                        .inner;
+                    if clicked {
+                        response.fix = Some(FixClick {
+                            row: row.key.clone(),
+                            finding: message.clone(),
+                        });
                     }
                 }
             }
