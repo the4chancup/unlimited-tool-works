@@ -8,7 +8,9 @@ use pes_savefile::schema::schema_for;
 use studio_core::theme::palette;
 use team_widgets::cards::playing_style_text;
 
+use super::prompt::click_prompt_x;
 use crate::session::cup::cup_teams;
+use crate::view::prompt::{self, Pending};
 
 /// The PES 2021 fixture with /gd/'s players named `P<id>` (the fixture
 /// names every player alike) and its first two roster slots swapped, so
@@ -483,6 +485,44 @@ fn a_save_opened_on_squad_opens_on_the_player_list() {
         selector_combo(nodes.iter()).value(),
         Some("All teams"),
         "the selector reads All teams"
+    );
+}
+
+// 72210 moved, the unsaved-changes prompt asked by another save's opening and
+// the move put back there by its X, which moves the closing save's cells and
+// opens the other save: Squad entered on it draws one cell, in the selected
+// player's row and the table's first column, none of the closed save's.
+#[test]
+fn the_closed_saves_cells_do_not_reach_the_next_save() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_cells_closed", 1600.0, DEFAULT_PANE.y);
+    let other = gd_named("squad_cells_opened");
+    view.session.as_mut().unwrap().move_player(722, 9, 3);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Age", false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Speed", true);
+    assert_eq!(view.squad_cell.slot, 3, "premise: 72210's cell is active");
+    assert_eq!(cells_apart(&view).len(), 1, "premise: with 72203's apart");
+
+    prompt::open(&mut view, Pending::Open(other.clone()));
+    click_prompt_x(&mut window, &mut view, "/gd/ · Player order");
+    assert_eq!(
+        view.session.as_ref().unwrap().path(),
+        other.as_path(),
+        "premise: the other save is open"
+    );
+
+    view.selected = Some(Selection::Player(722, 5));
+    press_squad(&mut window, &mut view);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (washed, edged) = selection_paint(&shapes, &window.ctx.global_style().visuals);
+    let cell = table_cell_bounds(&nodes, "P72206", "Pos");
+    assert_eq!(washed.len(), 1, "one cell is selected");
+    assert_eq!(edged.len(), 1, "and it is active");
+    assert!(
+        painted_cell(washed[0], cell) && painted_cell(edged[0], cell),
+        "72206's Pos: washed {washed:?}, edged {edged:?}, expected {cell:?}"
     );
 }
 
