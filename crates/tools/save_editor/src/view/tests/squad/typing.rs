@@ -132,20 +132,13 @@ fn typed_text_lands_in_every_selected_cell_that_takes_it() {
     assert_eq!(view.squad_cell.slot, 5, "72206's row is the active one");
 }
 
-// The players selected together take the text and the rows between them do not (SE-GUI-108).
+// The players selected together take the text and the rows between them do not.
+// SE-GUI-108
 #[test]
 fn typed_text_lands_in_the_groups_rows_alone() {
     let (mut view, mut window) = squad_selection_window("squad_typing_108", 1600.0, DEFAULT_PANE.y);
     let heading = stat_name(PesVersion::Pes21, "speed");
-    pick_cells(
-        &mut window,
-        &mut view,
-        &[
-            ("P72203", heading.as_str(), false),
-            ("P72206", "Name", true),
-            ("P72210", "Name", true),
-        ],
-    );
+    pick_apart_names(&mut window, &mut view, heading.as_str());
     assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
     assert_eq!(view.squad_cell.apart.len(), 2, "premise: three cells apart");
     assert_eq!(
@@ -182,8 +175,10 @@ fn typed_text_lands_in_the_groups_rows_alone() {
     assert_eq!(view.squad_cell.slot, 9, "the cells apart survived the Undo");
     assert_eq!(view.squad_cell.apart.len(), 2);
     assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
+    let column = view.squad_cell.column;
     press(&mut window, &mut view, egui::Key::ArrowUp);
     assert_eq!(view.squad_cell.slot, 8, "Up stepped to 72209's row");
+    assert_eq!(view.squad_cell.column, column, "Up kept the column");
     assert!(
         view.squad_cell.apart.is_empty() && view.group.is_empty(),
         "72209's cell alone is selected"

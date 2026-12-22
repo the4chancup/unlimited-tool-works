@@ -226,7 +226,7 @@ fn widths(
         .filter_map(|(at, column)| matches!(column.cell, CellRead::Held { .. }).then_some(at))
         .collect();
     if let Some(&last) = held_at.last() {
-        let need = galley("Cards held").size().x + 2.0 * CELL_PAD;
+        let need = galley(columns::HELD_HEADING).size().x + 2.0 * CELL_PAD;
         let have: f32 = held_at.iter().map(|&at| widths[at]).sum();
         if have < need {
             widths[last] += need - have;
@@ -414,8 +414,12 @@ pub(super) fn show(
     // them, each in its column — `follow`'s rebuild is for a selection
     // made outside the table.
     let traded = std::mem::take(&mut selection.cell.traded);
-    // `follow` is taken even when the trade keeps the cells: left set,
-    // the next draw would rebuild the cells apart as a fresh follow.
+    // `follow` is set when the next draw must put the cell on the
+    // selected player — Squad entered, a selection made outside the
+    // table, or the selected player moved — so an undo that moves only
+    // a cell selected apart scrolls nothing. It is taken even when the
+    // trade keeps the cells: left set, the next draw would rebuild the
+    // cells apart as a fresh follow.
     let follow = std::mem::take(&mut selection.cell.follow);
     let followed = !traded && (follow || !on_row);
     if followed {
@@ -434,7 +438,7 @@ pub(super) fn show(
                 .map(|&(_, slot)| super::Apart {
                     slot,
                     key: columns::key_at(&cols, selection.cell.column)
-                        .unwrap_or_default()
+                        .expect("the active cell's column was clamped or drawn")
                         .to_owned(),
                 })
                 .collect()
@@ -551,7 +555,7 @@ pub(super) fn show(
     if listed {
         egui::Popup::open_id(ui.ctx(), list);
     }
-    let mut reveal = listed || (followed && !rows.is_empty());
+    let mut reveal = listed || ((followed || follow) && !rows.is_empty());
     // Escape first: egui has already taken the keyboard from the field.
     if selection.typing.is_some()
         && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
@@ -563,16 +567,14 @@ pub(super) fn show(
     } else {
         table_id
     };
-    // While the selection is cleared, Enter does nothing and `move_step`
-    // would read it as a move: take it first.
+    // While the selection is cleared, Enter does nothing, with Shift or
+    // without, and `move_step` would read it as a move: take it first.
+    // `NONE` matches both, since egui ignores a Shift not asked for.
     if selection.cell.none
         && ui.memory(|memory| memory.focused()) == Some(table_id)
         && !ui.input(|input| input.modifiers.alt)
     {
-        ui.input_mut(|input| {
-            input.consume_key(egui::Modifiers::SHIFT, egui::Key::Enter);
-            input.consume_key(egui::Modifiers::NONE, egui::Key::Enter);
-        });
+        ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
     }
     let step = move_step(ui, holder);
     // A move key, a press anywhere and the field losing the keyboard end
@@ -735,6 +737,7 @@ pub(super) fn show(
     // row's bottom, not the frame's, when the rows end above it.
     let rows_bottom = (inner.min.y + content.y - shown_offset.y).min(inner.max.y);
     if empty_press(ui, inner, columns_right, rows_bottom) {
+        egui::Popup::close_id(ui.ctx(), list);
         selection.cell.apart.clear();
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
@@ -928,7 +931,7 @@ pub(super) fn show(
                         egui::pos2(vis_left, head_top),
                         egui::pos2(vis_right, head_top + head_height),
                     ),
-                    ("Cards held", "Cards held"),
+                    (columns::HELD_HEADING, columns::HELD_HEADING),
                     HeadingDir::Left,
                     SortBy::Held,
                     selection.sort,

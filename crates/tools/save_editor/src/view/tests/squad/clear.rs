@@ -1,5 +1,7 @@
-use super::typing::{pick_cells, player, press, type_text};
+use super::typing::{player, press, type_text};
 use super::*;
+
+use pes_savefile::interchange::team_toml::labels::POSITIONS;
 
 /// `stat_name`'s Finishing heading.
 fn finishing() -> String {
@@ -44,15 +46,7 @@ fn a_press_below_the_rows_clears_the_selection() {
         entry.stats.finishing = value;
         view.session.as_mut().unwrap().edit_players(vec![entry]);
     }
-    pick_cells(
-        &mut window,
-        &mut view,
-        &[
-            ("P72203", finishing.as_str(), false),
-            ("P72206", "Name", true),
-            ("P72210", "Name", true),
-        ],
-    );
+    pick_apart_names(&mut window, &mut view, finishing.as_str());
     assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
     let (nodes, shapes) = frame(&mut window, &mut view);
     assert_row_fills(
@@ -69,10 +63,22 @@ fn a_press_below_the_rows_clears_the_selection() {
         "premise: room below the rows"
     );
     assert!(
+        nodes.iter().any(|node| {
+            node.role() == Role::ScrollBar
+                && node.bounds().is_some_and(|bounds| {
+                    bounds.x1 - bounds.x0 > bounds.y1 - bounds.y0
+                        && bounds.y0 >= f64::from(table.max.y) - 12.0
+                        && bounds.x0 >= f64::from(table.min.x)
+                        && bounds.x1 <= f64::from(table.max.x) + 1.0
+                })
+        }),
+        "premise: the content is wider than the frame"
+    );
+    assert!(
         [72203, 72206, 72210]
             .iter()
-            .any(|id| player(&view, *id).stats.finishing != 77),
-        "premise: the three do not all read Finishing 77"
+            .all(|id| player(&view, *id).stats.finishing != 77),
+        "premise: none of the three reads Finishing 77"
     );
 
     // The scroll bar is outside the scroll area's inner rect: its press
@@ -227,6 +233,13 @@ fn entering_squad_again_ends_the_cleared_state() {
     click_squad_label(&mut window, &mut view, &nodes, "P72203", &finishing, false);
     let at = empty_below(&mut window, &mut view);
     click_at(&mut window, &mut view, at);
+    let (_, shapes) = frame(&mut window, &mut view);
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (washed, edged) = selection_paint(&shapes, &visuals);
+    assert!(
+        washed.is_empty() && edged.is_empty(),
+        "nothing is washed or edged before Stats"
+    );
     press_segment(&mut window, &mut view, "Stats");
     press_segment(&mut window, &mut view, "Squad");
     let (nodes, shapes) = frame(&mut window, &mut view);
@@ -237,5 +250,111 @@ fn entering_squad_again_ends_the_cleared_state() {
     assert!(
         edged.iter().any(|&rect| painted_cell(rect, cell)),
         "72203's Finishing is active"
+    );
+}
+
+// Pos's list open on the last row stands over the empty space below the
+// rows: a click on an item writes the position and the cell stays edged —
+// the press is on the list's layer, not the table's empty space.
+// SE-GUI-109
+#[test]
+fn a_list_item_over_the_empty_space_writes_and_keeps_the_cell() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_clear_list_below", 1600.0, DEFAULT_PANE.y + 400.0);
+    let last = gd_ids(view.session.as_ref().unwrap().file())
+        .last()
+        .copied()
+        .expect("/gd/ has players");
+    let name = format!("P{last}");
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, &name, "Pos", false);
+    press(&mut window, &mut view, egui::Key::Enter);
+    let nodes = draw(&mut window, &mut view);
+    let item = node_labeled(&nodes, Role::Button, "LB");
+    let bounds = item.bounds().expect("the item's bounds");
+    let last_bottom = heading_bounds(&nodes, "#").y1 + 23.0 * 20.0;
+    assert!(
+        bounds.y0 >= last_bottom - 1.0,
+        "premise: the item stands below the last row: {bounds:?} vs {last_bottom}"
+    );
+
+    click(&mut window, item, &mut view);
+    let lb = POSITIONS
+        .iter()
+        .position(|code| *code == "LB")
+        .expect("LB is a position") as u8;
+    assert_eq!(player(&view, last).positions.registered, lb, "LB written");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    let cell = table_cell_bounds(&nodes, &name, "Pos");
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, cell)),
+        "the Pos cell stays edged"
+    );
+}
+
+// With the selection cleared on Pos, Enter opens no list and edges
+// nothing, and Shift+Enter does not bring the cell back.
+// SE-GUI-109
+#[test]
+fn enter_and_shift_enter_do_nothing_while_cleared() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_clear_pos_keys", 1600.0, DEFAULT_PANE.y + 200.0);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Pos", false);
+    let at = empty_below(&mut window, &mut view);
+    click_at(&mut window, &mut view, at);
+    assert!(view.squad_cell.none, "premise: the selection is cleared");
+
+    for (which, modifiers) in [
+        (egui::Key::Enter, egui::Modifiers::NONE),
+        (egui::Key::Enter, egui::Modifiers::SHIFT),
+    ] {
+        super::block::press_key(&mut window, &mut view, which, modifiers);
+        let (nodes, shapes) = frame(&mut window, &mut view);
+        assert!(
+            !nodes
+                .iter()
+                .any(|node| node.role() == Role::Button && node.label() == Some("LB")),
+            "{modifiers:?}+Enter opened no Pos list"
+        );
+        let visuals = window.ctx.global_style().visuals.clone();
+        let (_, edged) = selection_paint(&shapes, &visuals);
+        assert!(edged.is_empty(), "{modifiers:?}+Enter edged nothing");
+        assert!(view.squad_cell.none, "{modifiers:?}+Enter kept it cleared");
+    }
+}
+
+// A move key after a clear brings the active cell back where it was,
+// the anchor on its row: a Shift+click then blocks from that row, not
+// from the row the cleared block started on.
+// SE-GUI-109
+#[test]
+fn a_move_key_after_a_clear_keeps_the_anchor_on_the_active_row() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_clear_anchor", 1600.0, DEFAULT_PANE.y);
+    let finishing = finishing();
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", &finishing, false);
+    let nodes = draw(&mut window, &mut view);
+    super::block::shift_click_squad_label(&mut window, &mut view, &nodes, "P72210", &finishing);
+    assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
+    assert_eq!(
+        view.squad_cell.anchor.slot, 2,
+        "premise: 72203's is the anchor"
+    );
+    let at = empty_below(&mut window, &mut view);
+    click_at(&mut window, &mut view, at);
+    press(&mut window, &mut view, egui::Key::ArrowDown);
+    assert_eq!(view.squad_cell.slot, 9, "Down brought the cell back");
+    assert_eq!(view.squad_cell.anchor.slot, 9, "the anchor is on his row");
+
+    let nodes = draw(&mut window, &mut view);
+    super::block::shift_click_squad_label(&mut window, &mut view, &nodes, "P72215", &finishing);
+    assert_eq!(view.squad_cell.slot, 14, "72215's cell is active");
+    assert_eq!(
+        view.squad_cell.anchor.slot, 9,
+        "the block starts at 72210's row"
     );
 }

@@ -56,10 +56,11 @@ The table works like a spreadsheet:
 - Enter or a double-click on a registered position or a playing style opens its list.
 - Ctrl+click adds a cell to the selection or takes it out, and Ctrl with a drag adds a
   block, so cells in different rows and columns can be selected together. A typed value,
-  Space and a pick from a list reach each of them. Enter keeps them selected; a plain
-  click, an arrow or Tab ends them.
+  Space, a pick from a list and a click on a selected card's box reach each of them that
+  can take it. Enter keeps them selected; any other plain click, an arrow or Tab ends them.
 - A click on the empty space below or beside the rows clears the selection.
-- Players selected together on another screen come here as their cells in one column.
+- Players of the team shown here that were selected together on another screen come as
+  their cells in one column.
 
 A click on a heading sorts the rows here, not in the save. A third click brings back the
 roster's order.

@@ -406,3 +406,43 @@ fn a_drag_away_from_an_open_list_closes_it() {
     type_text(&mut window, &mut view, "5");
     assert!(view.squad_typing.is_some(), "the typing reached the table");
 }
+
+// A press on the empty space below the rows closes Pos's open list:
+// the press moves 20 points before the release, so no click lands, and
+// nothing stays edged.
+#[test]
+fn a_press_below_the_rows_closes_the_open_list() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_lists_empty_close", 1600.0, DEFAULT_PANE.y + 200.0);
+    pick(&mut window, &mut view, "P72203", "Pos");
+    press(&mut window, &mut view, egui::Key::Enter);
+    let nodes = draw(&mut window, &mut view);
+    let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
+    list_row(&nodes, cell, "LB");
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let table = table_rect(&shapes, window.ctx.global_style().visuals.extreme_bg_color);
+    let last_bottom = heading_bounds(&nodes, "#").y1 + 23.0 * 20.0;
+    let at = egui::pos2(table.min.x + 300.0, (last_bottom + 10.0) as f32);
+    assert!(at.y < table.max.y, "premise: the press is inside the table");
+
+    window.frame(pointer_at(at, true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let moved = at + egui::vec2(20.0, 0.0);
+    window.frame(vec![egui::Event::PointerMoved(moved)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    window.frame(pointer_at(moved, false), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        !nodes
+            .iter()
+            .any(|node| node.role() == Role::Button && node.label() == Some("LB")),
+        "the list closed"
+    );
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    assert!(edged.is_empty(), "nothing is edged");
+}

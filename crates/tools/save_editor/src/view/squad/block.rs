@@ -123,7 +123,7 @@ fn apart(table: &TableModel, slot: u8, column: usize) -> Apart {
     Apart {
         slot,
         key: super::columns::key_at(table.columns, column)
-            .unwrap_or_default()
+            .expect("a selected cell's column was clamped or drawn")
             .to_owned(),
     }
 }
@@ -160,7 +160,9 @@ pub(super) fn empty_press(
 /// block's cells, then the cells apart — becomes the active one, the
 /// only selected cell never leaving; without Ctrl a
 /// Shift press widens the active cell's block alone and a plain press
-/// ends the cells apart. Every press syncs the players selected together
+/// ends the cells apart. After a click on empty space cleared the
+/// selection, Ctrl and Shift have nothing to add to or widen, so the
+/// press is a plain one. Every press syncs the players selected together
 /// to the cells. Returns whether a drag from the press widens the active
 /// cell's block. A Ctrl+press that added a cell arms one, as every other
 /// press does; a Ctrl+press that took a cell out arms none, and one on

@@ -865,13 +865,13 @@ fn the_cards_short_columns_are_narrower() {
             let player = file.player_mut(id).unwrap();
             player.skills = pes_savefile::model::PlayerSkills::default();
             if id == 72203 {
-                player.skills.skills[scissors] = true;
+                player.skills.skills[heading] = true;
                 player.skills.com_styles[ranger] = true;
             }
         }
         let last = gd_ids(&file).last().copied().unwrap();
         let player = file.player_mut(last).unwrap();
-        player.skills.skills[heading] = true;
+        player.skills.skills[scissors] = true;
         player.skills.skills[track] = true;
         file.save(&path).unwrap();
     }
@@ -898,12 +898,12 @@ fn the_cards_short_columns_are_narrower() {
     };
 
     // A held column is as wide as the widest first chip in it, not one
-    // row's: both players' second chips start at one x, past the wider
-    // first chip (72203's Scissors Feint over the other's Heading).
+    // row's: the later holder's Track Back is wider than the first
+    // holder's Heading, and both players' second chips start at one x.
     view.squad_cards = CardsShown::Owned;
     let nodes = draw(&mut window, &mut view);
-    let owned = column_width(&nodes, "Scissors Feint", "Long Ranger");
-    let (first, second, _, other_second) = {
+    let owned = column_width(&nodes, "Heading", "Long Ranger");
+    let (first, second, other_first, other_second) = {
         let cells = row_cells(&nodes, "P72203");
         let bounds = |text: &str| {
             cells
@@ -921,23 +921,27 @@ fn the_cards_short_columns_are_narrower() {
                 .unwrap_or_else(|| panic!("{last_name} holds {text}"))
         };
         (
-            bounds("Scissors Feint"),
+            bounds("Heading"),
             bounds("Long Ranger"),
-            other_bounds("Heading"),
             other_bounds("Track Back"),
+            other_bounds("Scissors Feint"),
         )
     };
+    assert!(
+        other_first.x1 > first.x1,
+        "premise: the later holder's first chip is the wider one"
+    );
     assert_eq!(
         second.x0, other_second.x0,
         "both players' second chips start at one x"
     );
     assert!(
-        second.x0 > first.x1,
-        "the second column starts past the wider first chip"
+        second.x0 > first.x1 && other_second.x0 > other_first.x1,
+        "the second column starts past both first chips"
     );
     view.squad_cards = CardsShown::Short;
     let nodes = draw(&mut window, &mut view);
-    let short = column_width(&nodes, "Scissors", "LongRanger");
+    let short = column_width(&nodes, "Heading", "LongRanger");
     assert!(
         short < owned,
         "Short's first held column {short} is narrower than Owned's {owned}"
@@ -1041,21 +1045,6 @@ fn cards_all(nodes: &[accesskit::Node]) -> &accesskit::Node {
         .expect("the Cards toggle's All")
 }
 
-/// `player_id`'s roster slot on `team` (marks.rs' `slot_of`, the same
-/// read kept local to this module).
-fn squad_slot(view: &SaveView, team: u32, player_id: u32) -> u8 {
-    view.session
-        .as_ref()
-        .unwrap()
-        .file()
-        .team(team)
-        .unwrap()
-        .roster
-        .iter()
-        .position(|slot| slot.player_id == player_id)
-        .expect("rostered") as u8
-}
-
 /// A press — a Ctrl+click with `ctrl` — on `name`'s row's cell under
 /// `heading`, at the cell's left edge so a card cell's box is not hit
 /// (a press on the box flips the card instead of selecting the cell).
@@ -1073,20 +1062,7 @@ fn click_squad_cell(
         ((bounds.y0 + bounds.y1) / 2.0) as f32,
     );
     if ctrl {
-        window.frame(
-            [egui::Event::ModifiersChanged(egui::Modifiers::COMMAND)]
-                .into_iter()
-                .chain(pointer_at_with(at, true, egui::Modifiers::COMMAND))
-                .collect(),
-            |ui| show(ui, view, &|| Vec::new()),
-        );
-        window.frame(pointer_at_with(at, false, egui::Modifiers::COMMAND), |ui| {
-            show(ui, view, &|| Vec::new())
-        });
-        window.frame(
-            vec![egui::Event::ModifiersChanged(egui::Modifiers::default())],
-            |ui| show(ui, view, &|| Vec::new()),
-        );
+        ctrl_click_at(window, at, view);
     } else {
         press_release(window, at, |ui| show(ui, view, &|| Vec::new()));
     }
@@ -1170,8 +1146,8 @@ fn a_hidden_apart_cell_leaves_the_group_and_a_shown_one_returns() {
     let (mut view, mut window, nodes) = apart_cells("squad_apart_group");
     untick_abilities(&mut window, &mut view, &nodes);
     let nodes = draw(&mut window, &mut view);
-    let slot_72207 = squad_slot(&view, 722, 72207);
-    let slot_72203 = squad_slot(&view, 722, 72203);
+    let slot_72207 = slot_of(&view, 722, 72207);
+    let slot_72203 = slot_of(&view, 722, 72203);
     assert!(
         view.group.contains(&(722, slot_72207)) && view.group.contains(&(722, slot_72203)),
         "premise: both players are selected together: {:?}",
@@ -1203,6 +1179,49 @@ fn a_hidden_apart_cell_leaves_the_group_and_a_shown_one_returns() {
         view.group.contains(&(722, slot_72203)),
         "and the other stays: {:?}",
         view.group
+    );
+}
+
+// A skill cell selected apart hides with Skills unticked; the COM style
+// cell selected apart after it stays washed — the hidden key does not
+// end the wash.
+#[test]
+fn a_hidden_apart_cell_does_not_hide_the_shown_one() {
+    let path = gd_named("squad_apart_com");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let com = card_name(COM_STYLES[0]);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_cell(&mut window, &mut view, &nodes, "P72207", &com, false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_cell(
+        &mut window,
+        &mut view,
+        &nodes,
+        "P72203",
+        "Pinpoint Crossing",
+        true,
+    );
+    let nodes = draw(&mut window, &mut view);
+    click_squad_cell(&mut window, &mut view, &nodes, "P72203", "Pos", true);
+    assert_eq!(view.squad_cell.apart.len(), 2, "premise: two cells apart");
+
+    let nodes = draw(&mut window, &mut view);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::CheckBox, "Skills"),
+        &mut view,
+    );
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (washed, _) = selection_paint(&shapes, &visuals);
+    let cell = table_cell_bounds(&nodes, "P72207", &com);
+    assert!(
+        washed.iter().any(|&rect| painted_cell(rect, cell)),
+        "the COM style's cell stays washed after Skills is unticked"
     );
 }
 
