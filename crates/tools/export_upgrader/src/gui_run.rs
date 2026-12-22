@@ -253,8 +253,9 @@ impl Tool {
     /// Save text or the exports folder differs from the last start's.
     ///
     /// During a run nothing is looked up, because a read's end takes the run's
-    /// outcomes off the grid. What changes meanwhile, the folder or the selected
-    /// version, waits for the first frame after the run's end.
+    /// outcomes off the grid. What changes meanwhile (`old_exports`, the exports
+    /// folder or the selected version) waits for the first frame after the run's
+    /// end.
     pub(crate) fn refresh(&mut self, ctx: &ToolContext) {
         if self.run.is_some() {
             return;
@@ -316,7 +317,7 @@ impl Tool {
             .as_ref()
             .is_some_and(|watch| watch.change(Instant::now()) != FolderChange::None);
         if changing || self.reads.is_running() {
-            Some("The old exports are being read")
+            Some("Waiting for the old exports to be read")
         } else if self.save_text.is_empty() && !self.reads.rows().is_empty() {
             Some("Fill in the Save field first")
         } else if !self.reads.any_ready() {

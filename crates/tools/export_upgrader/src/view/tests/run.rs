@@ -263,14 +263,21 @@ fn a_run_asks_for_a_frame_at_each_second_of_its_time() {
 
     // The tick alone: with another tool in view, this one is not drawn.
     let release_run = released_run(&mut w);
+    w.tool.run_started -= Duration::from_millis(400);
+    let before = w.tool.run_started.elapsed();
     tick(&mut w);
+    let after = w.tool.run_started.elapsed();
     let delays = asked.lock().unwrap().clone();
     let [delay] = delays[..] else {
         panic!("one frame asked for: {delays:?}")
     };
+    // The tick read the time somewhere between the two, so the frame falls between these.
+    let last_second = Duration::from_secs((after + delay).as_secs());
     assert!(
-        !delay.is_zero() && delay <= Duration::from_secs(1),
-        "{delay:?}"
+        before + delay <= last_second,
+        "no whole second from {:?} to {:?}",
+        before + delay,
+        after + delay
     );
     release_run.send(()).unwrap();
     tick_until_done(&mut w);
