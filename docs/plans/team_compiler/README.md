@@ -208,7 +208,8 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
                 warning or error, and the .zip row's cells the same; the .7z's cells are partial-ok (blue) or
                 partial-error from its entry table alone, nothing decompressed, until the folder
                 and the .zip are checked, then end as their deep check ends, the .7z's buffer
-                released after it
+                released after it; GIVEN an installed kit config that the compile cannot give an
+                export's full-body values THEN that export's row shows the Warning
 TC-GUI-05  GIVEN the view open on an exports folder
            WHEN an export folder is copied in and the exports folder has then been quiet for a
                 second

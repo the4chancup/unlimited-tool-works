@@ -721,7 +721,8 @@ TC-OUT-04  GIVEN a previous <cpk_name>.cpk and one export whose only player fold
            link_target_missing, pass_through off
            WHEN it is compiled
            THEN no CPK is written, the previous CPK is byte-identical to before, and the exit
-                code is 1
+                code is 1; GIVEN a refs export whose only referee folder is dropped THEN neither the
+                referee CPK nor any file of its template tree is written
 TC-OUT-05  GIVEN a previous <cpk_name>.cpk that another process holds open without delete sharing,
            or, with multicpk_mode on, a folder at the path of a CPK the run promotes after the
            first and a previous CPK at each other one's path
@@ -1648,7 +1649,10 @@ TC-TEX-18  GIVEN Common/skin.dds, and slot 05 holding face_high.fmdl and boots.f
                 runs, and slot 05 is left out; the second export reports no conflict and keeps both
                 packages, hair_high.fmdl and k0625's boots.fmdl naming skin in
                 /Assets/pes16/model/character/common/714/sourceimages/, the CPK holding that
-                skin.ftex and none in his texture home
+                skin.ftex and none in his texture home; GIVEN slot 05 linking a Faces/ and a
+                Gloves/ folder that hold different skin.dds, his gloves combining only through the
+                hands split from his body.fmdl, THEN the compile alone reports the conflict and
+                leaves him out
 TC-TEX-13  GIVEN slot 05 holding no model and an env.dds that is a 128x128 DXT5 cube map with
            eight mip levels (the bundled template's bytes); the textures task reads no model,
            and a Fox model converted for PES 17 would add its own findings to the run
@@ -2112,7 +2116,8 @@ TC-CMN-02  GIVEN Collars/collar_105.fmdl, Collars/neck.fmdl and Collars/collar_9
 TC-CMN-03  GIVEN exports /a/ and /co/ each holding Collars/collar_12.fmdl, /co/ also p1/config.toml
            WHEN the root is compiled
            THEN /a/ keeps its collar (canonical order) and /co/ reports collar_id_conflict, its
-                collar dropped and its configs not rewritten; check reports the same conflict
+                collar dropped and its configs not rewritten; check reports the same conflict;
+                GIVEN each holding Collars/collar_12.model WHEN compiled for PES 17 THEN the same
 TC-CMN-04  GIVEN slot 05's face model referencing pants_kitN, with pants_kit1.dds and pants_kit3.dds
            in the folder, and Kits/ holding p1, p2 and p3
            WHEN the export is compiled for PES 21
@@ -2529,7 +2534,8 @@ TC-REF-06  GIVEN a refs export with ref_marker.dds, and a PES folder with dt00_x
                 configs whose collar is 255;
                 dt00_x64.cpk is byte-identical and the exit code is 0
 TC-REF-07  withdrawn: the referees' marker takes no collar from the teams
-TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one texture_codec_unsupported drops
+TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one that texture_codec_unsupported or
+           texture_too_small drops
            WHEN it is compiled for PES 21 or PES 17
            THEN the referee CPK holds no marker model (on PES 17, none of TC-REF-04's) and no
                 marker texture (the template's kit textures, or on PES 17 its prop texture, at
