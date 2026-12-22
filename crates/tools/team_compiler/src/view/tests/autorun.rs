@@ -1,6 +1,7 @@
 //! A `UTW --gui compiler compile` launch's autorun: the command `gui_run` accepts, the compile
 //! that starts by itself once the grid's first check ends, and the window's close after it.
 
+use super::launch_pes::{RUN_PES_AND_CLOSE, recorder};
 use super::*;
 use crate::testing::tool_context_with_requests;
 use crate::{Asked, Autorun, cli};
@@ -151,9 +152,10 @@ fn an_autorun_runs_the_launch_s_mode_and_the_button_reads_it() {
     );
 }
 
-// TC-GUI-18
+// The game started is the one the compile kept as it began, a real compile's from its start.
+// TC-GUI-18, TC-GUI-37
 #[test]
-fn with_the_setting_on_only_an_autorun_ending_with_code_0_closes_the_window() {
+fn only_an_autorun_ending_with_code_0_starts_pes_and_closes_the_window() {
     for (name, disallowed, exit_code, closes) in [
         ("view_autorun_close_clean", false, 0, true),
         ("view_autorun_close_errors", true, 1, false),
@@ -170,8 +172,10 @@ fn with_the_setting_on_only_an_autorun_ending_with_code_0_closes_the_window() {
                 b"notes",
             );
         }
-        let (ctx, requests) = tool_context_with_requests(root, CLOSE_ON_SUCCESS);
+        let (ctx, requests) = tool_context_with_requests(root, RUN_PES_AND_CLOSE);
+        let (launched, launch) = recorder();
         let mut tool = Tool::new();
+        tool.launcher = launch;
         tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
         autorun_through(&mut tool, &ctx, &mut Headless::new());
         assert_eq!(
@@ -180,6 +184,12 @@ fn with_the_setting_on_only_an_autorun_ending_with_code_0_closes_the_window() {
             "{name}"
         );
         assert_eq!(asked_to_close(&requests), closes, "{name}");
+        let started = if closes {
+            vec![root.join("PES/PES2021.exe")]
+        } else {
+            Vec::new()
+        };
+        assert_eq!(*launched.lock().unwrap(), started, "{name}");
     }
 }
 

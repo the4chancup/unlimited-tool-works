@@ -488,7 +488,7 @@ TC-GUI-39  GIVEN a PES exe that Windows starts only as administrator, and the ap
                 closes and a new one, running as administrator, starts the game, and a later
                 start from it prompts for nothing; WHEN another PES version was selected
                 meanwhile THEN the game started is still the one asked for, and none when that
-                version already runs; GIVEN a tool holding unsaved work, or a
+                version already runs; GIVEN a tool holding unsaved work or a run in flight, or a
                 quick compile about to close its window THEN the prompt is for the game alone
                 and the app is not restarted; WHEN any of these prompts is declined THEN
                 nothing starts, the window stays open and the log's last line is an Error; WHEN

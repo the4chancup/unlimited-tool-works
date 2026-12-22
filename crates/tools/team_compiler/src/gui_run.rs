@@ -55,7 +55,7 @@ enum CompileEnd {
     Cancelled,
 }
 
-/// The game a compile is for: its PES version and the folder it is installed in.
+/// An installed game: its PES version and the folder it is in.
 #[derive(Debug, Clone)]
 pub(crate) struct Game {
     pub(crate) version: PesVersion,
@@ -657,14 +657,15 @@ impl RunLog {
     }
 
     /// `in_flight` as the DpFileList upgrade `start_upgrade` runs after a compile: no
-    /// Cancel, and the ended compile's strip kept with its end already set, so the run
-    /// in flight is no compile whatever the strip says.
+    /// Cancel, and the ended compile's strip and game kept, its end already set, so the
+    /// run in flight is no compile whatever they say.
     #[cfg(test)]
     pub(crate) fn in_flight_upgrade(until: Receiver<()>) -> RunLog {
         let mut log = RunLog::in_flight(until);
         log.cancel = None;
         if let Some(compile) = &mut log.compile {
             compile.end = Some(CompileEnd::Finished(Duration::ZERO));
+            log.ended_compile = Some((compile.mode, compile.game.clone()));
         }
         log
     }

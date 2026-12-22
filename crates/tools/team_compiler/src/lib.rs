@@ -66,9 +66,8 @@ use crate::row_actions::RowAction;
 use crate::view::sort::Sort;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
-/// How often `tick` re-reads the running-PES probe for the Launch PES button's
-/// disabled state and the Compile button's writability badge: the state may lag a
-/// launch or an exit by this much, and a frame asks nothing of the system.
+/// How often `tick` re-reads the running-PES probe into `detail.running_versions`, which may
+/// lag a launch or an exit by this much: a frame asks nothing of the system.
 const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
 
 /// What starts a game's exe: `Tool::launcher`.
@@ -772,7 +771,7 @@ impl StudioTool for Tool {
     /// which the run strip, the status bar and the window title show. While the Compile or
     /// the sideload mode is picked, the running-PES probe is read at most once every
     /// `RUNNING_PROBE_EVERY`, ahead of the run-in-flight return so it goes on during a
-    /// compile, for the Launch PES button's disabled state and the Compile button's badge.
+    /// compile.
     fn tick(&mut self, ctx: &ToolContext) {
         let now = Instant::now();
         if matches!(self.detail.mode, cli::Mode::Normal | cli::Mode::Sideload)

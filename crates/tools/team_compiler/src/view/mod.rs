@@ -157,10 +157,9 @@ pub(crate) struct GridDetail {
     /// The window's close asked while a run is in flight, with its prompt
     /// (`Tool::hold_close`).
     pub(crate) run_close: RunClose,
-    /// The PES versions the running-PES probe last reported: `Tool::tick` reads the
-    /// probe at most once every 5 seconds, and only while the Compile or the sideload
-    /// mode is picked, so the Launch PES button's disabled state and the Compile
-    /// button's badge may lag a launch or an exit by that much.
+    /// The PES versions that run: those the running-PES probe last reported and those the
+    /// tool has started since. `Tool::tick` reads the probe at most once every 5 seconds,
+    /// and only while the Compile or the sideload mode is picked.
     pub(crate) running_versions: Vec<PesVersion>,
     /// Whether the last check found the game's `download/` refusing the run's CPKs for
     /// want of rights, while the app is not elevated. The Compile button's badge then says
