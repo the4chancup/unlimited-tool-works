@@ -99,6 +99,17 @@ impl DropScene {
         assert_eq!(notice.action, None, "{}", notice.text);
         (notice.kind, notice.text)
     }
+
+    /// The log's lines that say what became of something dropped, without their `Error - `.
+    fn logged(&self) -> Vec<String> {
+        let lines = self.scene.tool.run_log.texts();
+        lines
+            .iter()
+            .filter_map(|line| line.strip_prefix("Error - "))
+            .filter(|line| line.contains("copied"))
+            .map(str::to_owned)
+            .collect()
+    }
 }
 
 /// Every file under `folder`, its path from there with its bytes; for a file, its own bytes.
@@ -225,11 +236,23 @@ fn a_name_the_exports_folder_holds_is_refused() {
     add_file(scene.scene.temp.path(), SEVEN_Z, b"ours");
     let before = files(&scene.exports);
     scene.drop_from_desk(&[CO, SEVEN_Z]);
+    let refusal = |name| format!("{name} is already in the exports folder: nothing copied");
     for name in [CO, SEVEN_Z] {
-        let text = format!("{name} is already in the exports folder: nothing copied");
-        assert_eq!(scene.notice(), warning(text));
+        assert_eq!(scene.notice(), warning(refusal(name)));
     }
     assert_eq!(files(&scene.exports), before);
+
+    // The next copy's notice takes the refusals' place, and a check follows it.
+    scene.drop_from_desk(&[ZIP]);
+    assert_eq!(scene.notice(), copied(ZIP));
+    let ToolScene { tool, ctx, .. } = &mut scene.scene;
+    tool.start_check(ctx, Reach::Changed);
+    finish_check(tool, ctx);
+    assert_eq!(
+        scene.logged(),
+        [CO, SEVEN_Z].map(refusal),
+        "the refusals alone"
+    );
 }
 
 // TC-GUI-47
@@ -246,6 +269,8 @@ fn what_is_no_export_or_holds_the_exports_folder_is_refused() {
         let text = format!("{name} not copied: the exports folder is inside it");
         assert_eq!(scene.notice(), warning(text));
     }
+    assert_eq!(scene.logged().len(), 3, "a line each");
+    assert_eq!(scene.logged()[0], no_export);
     assert_eq!(names_in(&scene.exports), Vec::<String>::new());
 }
 
@@ -257,7 +282,8 @@ fn a_copy_that_fails_says_why_and_leaves_nothing() {
     let reason = fs::File::open(&gone).unwrap_err();
     scene.drop(&[gone]);
     let text = format!("co Midcup Gone.zip not copied: {reason}");
-    assert_eq!(scene.notice(), (NoticeKind::Error, text));
+    assert_eq!(scene.notice(), (NoticeKind::Error, text.clone()));
+    assert_eq!(scene.logged(), [text]);
     assert_eq!(names_in(&scene.exports), Vec::<String>::new());
 }
 

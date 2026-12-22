@@ -342,7 +342,9 @@ second click would act on a name or a marker already gone.
 
   The copy runs on a thread of its own, one export after another, because a large export takes
   seconds. Meanwhile the strip reads `Copying <name>…`, unless a compile's own line is there. Its
-  end is a notice: copied, or failed with the system's reason.
+  end is a notice: copied, or failed with the system's reason. A refusal and a failure are also
+  lines in the log: when several exports are dropped at once, only the last one's notice stays, and
+  a member who missed that their new version was refused would compile the old one.
 
   While it is copied, the export stands in the exports folder under its name with `.copying` after it,
   which neither the check nor a compile takes for an export, and is renamed once whole. Copied under its own name, a

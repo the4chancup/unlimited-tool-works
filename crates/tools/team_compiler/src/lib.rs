@@ -722,7 +722,9 @@ impl StudioTool for Tool {
             .stamp_processing(ui.ctx().input(|input| input.time));
         self.refresh_rows();
         let dropped = ui.input(|input| input.raw.dropped_files.clone());
-        self.detail.exports_drop.take(ctx, &dropped);
+        self.detail
+            .exports_drop
+            .take(ctx, &mut self.run_log, &dropped);
         let rows = &self.shown_rows.rows;
         let checking = self.live_check.checking();
         let panel = &mut self.log_panel;
@@ -875,7 +877,7 @@ impl StudioTool for Tool {
                 self.start(ctx, Asked::Game(version));
             }
         }
-        self.detail.exports_drop.poll(ctx);
+        self.detail.exports_drop.poll(ctx, &mut self.run_log);
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll(now);
         self.run_log.place_cells(&self.live_check);
