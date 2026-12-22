@@ -23052,3 +23052,11 @@ Why: the files are written in a fixed order, so many cells wait for a slower one
 on 15 threads showed about 40 cells moving, and the bar no longer told which were being compiled. Turning a cell green
 at the end of its work would be wrong: a compile that is cancelled or fails before the write leaves nothing of it.
 Plan: `plans/team_compiler/gui.md` "Cell states"; TC-GUI-12; the Compiler's draft (`startRun`).
+
+## 2026-12-22 — process — a sidekick may write a fixture's code; what the fixture expects stays the lead's
+Decision: the lead writes each fixture's expected outcome and the wrong versions its test must fail on. A sidekick may write the
+fixture's code from them, and every wrong version is seen to fail before the merge (the maintainer).
+Why: a wrong fixture passes instead of failing, so what it expects has to come from the lead. The code around it does not: making the
+VTL12 Friendlies sample team legal took several rounds of builds, and the wrong versions show whether the code tests what it should.
+Golden files and measurements stay the lead's whole, since no wrong version checks them.
+Plan: no plan edit needed, it is how the work runs: `RUNBOOK.md` "Lead and sidekick".

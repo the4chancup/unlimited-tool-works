@@ -480,7 +480,8 @@ This section holds what a brief and a review name in this project; the method of
 sidekick and reviewing its work is the development cycle's.
 
 **What the lead hand-writes**: the workspace lints, CI, `rust-toolchain.toml`, the acceptance-ID
-scanner, any fixture or golden file, any measurement.
+scanner, any golden file, any measurement, and what each fixture expects: its outcome, and the
+wrong versions its test must fail on. A sidekick may write a fixture's code from those.
 
 **What a brief names here.** Its reading pointers name the plan sections and
 `CONTRIBUTING.md`; it gives the acceptance IDs and the step's `→ verify:` criterion. Its Verify list names, beside the

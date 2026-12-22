@@ -130,8 +130,9 @@ each line saying what it waits on.
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
   last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
   few (`pick`) came in two slices, a menu on a row's label (`pickrow`) and a column of checkboxes
-  (`pickcolumn`), both merged; their reviews and their look in the built window are left. So are those of
-  the button that hands an old export to the Export upgrader (`upgrade`), merged too, and those of the empty
+  (`pickcolumn`), both merged; the free review of the first is over, that of the second nearly, and a cold run of
+  their windows is left. The button that hands an old export to the Export upgrader (`upgrade`) is merged too and
+  its free review is ruled: the referees' old exports need it as well. Left are the reviews and the look of the empty
   grid and an export dropped on the window (`drop`), merged as well. The button that makes a finding's one obvious
   rename (`renames`) is merged too, its reviews and its look left.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
@@ -1222,8 +1223,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            disabled while no box is ticked. By an Opus sidekick, 18:59 to 19:31, reviewed by the lead, its full checks passed
            (`.tmp/lead/verify_pickcolumn.log`). With the boxes shown, a clashing archive's Move to unused ends 13 points past
            the default window, in the draft too: the grid scrolls sideways to it
-           - [ ] **S1pickcolumn** its SWE-2 round (Tier 2), briefed in two parts, the second with `S1findsyncsurv`, in the
-             `LOWSWE` queue, in `4cc-studio-temp/held_music` at `357750fb9` (don't move it)
+           - [/] **S1pickcolumn** its SWE-2 round (Tier 2), in two parts, both ruled 2026-12-22
+             (`.tmp/lead/lowswe_rulings/S1pickcolumn_duck_rulings.md`): 3 of 14 accepted, none on a real input, two wrong
+             wordings (fixed in `76f25538d`) and one test that looked for less than its scenario says (fixed on
+             `sk/pickcolfix`). It closes once what the resumed SWE-2.1 run adds is ruled (`PICKRESUME`); until then
+             `4cc-studio-temp/held_music` is not moved
            - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2), with `S1findsyncsurv`'s tests
            - [/] **pickcolumnlook** the column in the built window beside the draft: seen on 2026-12-22 (`0.1.0-test.6`), as
              the draft draws it, one export unticked and none ticked. Its cold run is left, in one run with
@@ -1232,9 +1236,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `old_exports` and switches to the Export upgrader (TC-GUI-46). The lead's own: seven wrong versions red
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_upgrade.log`), its full checks passed
          (`.tmp/lead/verify_upgrade2.log`). Its card is `old-export-upgrade-button` on the UI decisions page
-         - [ ] **S1rowupgrade** its SWE-2 round (Tier 2), briefed, in the `LOWSWE` queue, in
-           `4cc-studio-temp/review_rowupgrade` at `bd80852c7` (don't move it)
-         - [ ] **A1rowupgrade** [after S1rowupgrade] Astra's one round (Tier 2)
+         - [x] **S1rowupgrade** its SWE-2 round (Tier 2), ruled 2026-12-22
+           (`.tmp/lead/lowswe_rulings/S1rowupgrade_duck_rulings.md`): 4 of 10 accepted, one on a real input, ending the loop
+         - [ ] **refslayout** S1rowupgrade's fixes, the lead's, on `sk/pickcolfix` (`4cc-studio-temp/fix_postruncheck`): a referee
+           export with a `Refs list.txt` at its root and no `Players/`, as four of the eleven real ones, gives the old
+           layout's finding and so Upgrade, where today it is refused as having several export folders in it (seen on
+           "refs for Winter 25 Day 2"); the help says to start the upgrade in the Export upgrader; the button is tested on a
+           referee export in a `.zip`
+         - [ ] **A1rowupgrade** [after refslayout] Astra's one round (Tier 2)
          - [/] **rowupgradelook** the button in the built window beside the draft: seen on 2026-12-22 (`0.1.0-test.6`). On
            one drive the export moved and the upgrader opened, listing it; from another drive the move was refused, the
            export left in place and the reason written in the log. Its cold run is left, in one run with
@@ -10971,10 +10980,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `.tmp/brief_vtl12ffix2.notes.md` there). Reviewed by the lead on 2026-12-19: every wrong
           version red. The lead fixed a card-limit setup that already held Weighted Pass, so the
           Weighted Pass test gave a player the card twice, and three comments with wrong facts
-          (`.tmp/lead_review.md` there); the tree, uncommitted, holds the slice and the fixes. Its
-          merge waits for the maintainer's answer on the questions card `fixtures-by-hand-split` (the
-          code a sidekick writes from the lead's outcomes and wrong versions); if no, the lead writes
-          them. Its `mincards` group is also `mincards`' red run, which its commit lacked
+          (`.tmp/lead_review.md` there). Committed 2026-12-22 (`efe073c7a`), once the maintainer had said that a
+          sidekick may write a fixture's code, with main brought in and `aatf`'s full checks passed
+          (`.tmp/lead/verify_vtl12ffix2.log`). It merges once the wrong versions, run again over main's
+          changed sample team, are all red (`.tmp/perturb_all_1222.log` there). Its `mincards` group is also
+          `mincards`' red run, which its commit lacked
       - [ ] **A1vtl12f** [after fix] the tier 2 paid round on Astra, over the ruleset, its fixtures and
         the fix
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
@@ -12454,8 +12464,8 @@ points there.
   later means that only one was: the round is tried again, and nothing is wrong. The sessions were often all taken, and at 03:01 and 03:21 it was a Neon review of this
   project that had taken the free one, since its launcher asked for one every 45 seconds. The launcher
   (`.tmp/lead/neon_when_free.py`) now lets a round go first, for an hour at most. The round of 06:23 started
-  minutes after the other project's lead was asked, once, to leave two sessions free. How the sessions
-  are shared is the maintainer's to say (card `devin-sessions-shared`)
+  minutes after the other project's lead was asked, once, to leave two sessions free. Since 2026-12-22 the limit of
+  seven sessions counts the free models' alone (the maintainer), so a Neon review neither takes a place nor waits for one
   A queued round's own item keeps its mark until the round is ruled
   - [x] **restartfail** 2026-12-19, a failure: the PC's restart at the maintainer's word killed the Devin
     CLI during `S1sizes3`, and the queue marked it and the next four briefs (`S1toolbar1`, `S1toolbar2`
@@ -12477,17 +12487,14 @@ points there.
     cancelled `S3ciC_b` ("Operation canceled by user"). The queue stopped and marked nothing, as
     `restartfail`'s fix meant, and was relaunched at 18:57 on another Devin login, where the free models'
     limit is rarely met (the maintainer). So the overseer, stopped for `toolbarlimit`, runs again
-- [ ] **ANSWERS1222** the maintainer's answers of 2026-12-22, whose cards leave the questions page as each lands:
-  - the last five crates' survivors (`mutation-survivors-when`): **now**, since 0.1.0 is in no hurry. `untriaged4` is free;
-  - the Devin sessions (`devin-sessions-shared`): the limit of seven is for the free models alone, and **a Neon review does not
-    count**. `launchcheck.py` counts every session: it has to leave Neon's out, and the accounts file has to say so
-    (on a branch in `claude-config-share`, `SHAREBRANCH`);
-  - fixtures (`fixtures-by-hand-split`): **a sidekick may write the code**, the lead still writing the outcomes and the wrong versions.
-    A decision entry, the runbook, and a request to the cycle's lead for its own rule. The slice that waited
-    on it (`VTL12F/data/fixtures`, in `4cc-studio-temp/sk_vtl12ffix2`) can merge;
-  - review loops before or after the read-back (`review-loops-or-pes21-readback`): obsolete, the card goes
-- [ ] **PICKRESUME** the SWE-2.1 run of `S1pickcolumn`'s first part ended without its pass over the tests and texts: it is resumed by
-  hand and what it adds is ruled before the round closes. If it cannot be, the gap goes into `A1pickcolumn`'s entry in
+- [x] **ANSWERS1222** 2026-12-22, the maintainer's answers on four cards, landed and the cards gone: the last five crates'
+  survivors are done now (`UNTRIAGED`); the limit of seven Devin sessions counts the free models' alone, which `launchcheck.py`
+  and the accounts file follow (branches in `claude-config-share` and its private part, for the maintainer to merge,
+  `SHAREBRANCH`); a sidekick may write a fixture's code (DECISIONS 2026-12-22, the runbook, a request to the cycle's lead for its own
+  rule); whether review loops go before the PES 2021 read-back is a question no longer open
+- [/] **PICKRESUME** the SWE-2.1 run of `S1pickcolumn`'s first part ended without its pass over the tests and texts: it was resumed by
+  hand on 2026-12-22 (`4cc-studio-temp/held_music/.tmp/S1pickcolumn_a_swe21.resumed.log`, its concerns in
+  `S1pickcolumn_a_swe21.resumed.findings.md` beside it), and what it adds is ruled before the round closes. If it cannot be, the gap goes into `A1pickcolumn`'s entry in
   `.tmp/lead/astra_queue.md`
 - [/] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
