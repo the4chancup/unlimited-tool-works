@@ -1341,18 +1341,18 @@ not a serial scheduling requirement.
   files of one stem in sibling folders `kit1` to `kit9` (and `kitF`) are one set, whose
   reference is `kitN/x`, completed below as a stem set is, each copy in its number's folder.
 
-  A texture set is completed by the task that converts the folder's textures (a model
-  folder's, or `Common/`'s). For each kit number the export defines (its `Kits/` folders `p1`
-  to `p9`; `g1` is not a number of its own) that the set lacks, `kit_variant_missing` is
-  reported on the folder, once per set and number, when the fallback is the lowest variant,
-  and on PES 15-17 the fallback's converted bytes are emitted under the missing variant's name.
-  On PES 18-21 the gaps get no copy: the fallback's bytes are emitted once under the
+  A texture set can lack a kit number the export defines (its `Kits/` folders `p1` to `p9`;
+  `g1` is not a number of its own). When its fallback is the lowest variant, each such number
+  is a `kit_variant_missing` on the folder, which validation reports before any task runs, for
+  `check` and a compile alike. The set is completed later, by the task that converts the
+  folder's textures (a model folder's, or `Common/`'s), which reports nothing. On PES 15-17 it
+  emits the fallback's converted bytes under each missing variant's name. On PES 18-21 the gaps get no copy: the fallback's bytes are emitted once under the
   reference's name (`pants_kitN.ftex`, a folder set's in its `kitN` folder), whatever numbers
   the export defines, none included, since FoxDen keeps a path whose variant for the kit picked
   does not exist.
 
   The set is found from the files, not from the models' references: a set exists only to be
-  referenced, and reading every model's path table in the textures task for the rare set
+  referenced, and reading every model's path table for the rare set
   nobody references would cost a second read of each model. An export with no kit folder
   defines no number, so no gap is reported or copied. A model's texture path naming a
   reference (`pants_kitN`) is pointed at the folder's texture home when the folder holds any

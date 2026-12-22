@@ -30,7 +30,7 @@ use crate::plan::{common_texture_directories, mapped_players};
 /// The kit number of a player kit `slot` (`p1` is 1); `None` for the goalkeeper's `g1`, which
 /// is not a number of its own: the number picked in the game selects the outfield and the
 /// goalkeeper kit together.
-pub(crate) fn kit_number(slot: KitSlot) -> Option<u8> {
+fn kit_number(slot: KitSlot) -> Option<u8> {
     match slot {
         KitSlot::P1 => Some(1),
         KitSlot::P2 => Some(2),
@@ -318,12 +318,12 @@ pub(crate) fn texture_variant_sets<'a>(
         .collect()
 }
 
-/// `kit_variant_missing` for `resolved`, one Warning per texture variant set of each folder
-/// planning gives a textures task and per kit number the export defines the set lacks, on
-/// the folder whose textures they are (`spec/model_format.md` "Kit-dependent assets"). The
-/// decision is `check`'s and `compile`'s alike, made once here: a compile's textures tasks
-/// complete the same sets against the same numbers without reporting. Empty for a refs
-/// export, which defines no kit number.
+/// `kit_variant_missing` for `resolved`: for each texture variant set without a `kitF`
+/// fallback in a folder planning gives a textures task, one Warning per kit number the
+/// export defines and the set lacks, on that folder (`spec/model_format.md` "Kit-dependent
+/// assets"). The decision is `check`'s and `compile`'s alike, made once here: a compile's
+/// textures tasks complete the same sets against the same numbers without reporting. Empty
+/// for an export that defines no kit number.
 ///
 /// The folders walked are planning's: each mapped player folder that plans a package
 /// (`plans_a_package`), his own textures then each combined folder's, as `resolve_path`
@@ -338,11 +338,11 @@ pub(crate) fn texture_variant_messages(
     hand_weighted: &BTreeSet<ScopePath>,
 ) -> Vec<Message> {
     let export = &resolved.export;
-    if export.team_name.is_referees() {
+    let kits = kit_numbers(export);
+    if kits.is_empty() {
         return Vec::new();
     }
     let engine = version.engine();
-    let kits = kit_numbers(export);
     let mut messages = Vec::new();
     for player in mapped_players(export) {
         if !plans_a_package(export, player, engine, hand_weighted) {
@@ -1053,6 +1053,70 @@ mod tests {
         );
 
         assert!(variant_messages(&export, PesVersion::Pes21).is_empty());
+    }
+
+    #[test]
+    fn a_combined_folder_s_variants_join_the_player_s_own() {
+        let with = |own: &[(&str, u64)]| {
+            let mut files = vec![
+                ("Players/05 - A/Round.face", 0),
+                ("Faces/Round/face_high.fmdl", 1),
+                ("Faces/Round/pants_kit1.dds", 1),
+            ];
+            files.extend_from_slice(own);
+            let kits = ["Kits/p1", "Kits/p2"];
+            let export = resolved_for("co Midcup Kits", PesVersion::Pes21, &files, &kits, None);
+            variant_messages(&export, PesVersion::Pes21)
+        };
+
+        assert_eq!(
+            with(&[]),
+            [(
+                "Players/05 - A".to_owned(),
+                "pants_kitN".to_owned(),
+                "2".to_owned(),
+                "pants_kit1".to_owned()
+            )]
+        );
+        assert_eq!(with(&[("Players/05 - A/pants_kit2.dds", 1)]), []);
+    }
+
+    #[test]
+    fn a_shared_folder_taking_an_id_reports_its_own_sets() {
+        let export = resolved_for(
+            "co Midcup Kits",
+            PesVersion::Pes21,
+            &[
+                ("Players/05 - A/face_high.fmdl", 1),
+                ("Players/05 - A/Crocs.boots", 0),
+                ("Players/05 - A/Mitts.gloves", 0),
+                ("Players/06 - B/face_high.fmdl", 1),
+                ("Players/06 - B/Crocs.boots", 0),
+                ("Players/06 - B/Mitts.gloves", 0),
+                ("Boots/Crocs/boots.fmdl", 1),
+                ("Boots/Crocs/sole_kit1.dds", 1),
+                ("Gloves/Mitts/glove_l.fmdl", 1),
+                ("Gloves/Mitts/palm_kit2.dds", 1),
+            ],
+            &["Kits/p1", "Kits/p2"],
+            None,
+        );
+
+        let missing = |folder: &str, reference: &str, kit: &str, copied: &str| {
+            (
+                folder.to_owned(),
+                reference.to_owned(),
+                kit.to_owned(),
+                copied.to_owned(),
+            )
+        };
+        assert_eq!(
+            variant_messages(&export, PesVersion::Pes21),
+            [
+                missing("Boots/Crocs", "sole_kitN", "2", "sole_kit1"),
+                missing("Gloves/Mitts", "palm_kitN", "1", "palm_kit2"),
+            ]
+        );
     }
 
     #[test]
