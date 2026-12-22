@@ -1279,12 +1279,18 @@ fn a_finding_s_code_link_asks_the_help_at_its_message() {
     click_cell(&mut w, "Note");
     rest(&mut w);
     let nodes = draw_empty(&mut w);
+    // The log's line of the same finding has the same link, drawn in the
+    // background layer, under the window's.
     let link = nodes
         .iter()
-        .find(|node| {
+        .filter(|node| {
             node.role() == accesskit::Role::Link && node.label() == Some("unmigrated_content")
         })
-        .expect("the finding's code link");
+        .find(|node| {
+            let layer = w.window.ctx.layer_id_at(centre(node));
+            layer.is_some_and(|layer| layer.order != egui::Order::Background)
+        })
+        .expect("the finding's code link inside the window");
     click(&mut w, link);
     let row = grid_row(&w, "co BadNote");
     let RowBody::Lines(lines) = &row.body else {
