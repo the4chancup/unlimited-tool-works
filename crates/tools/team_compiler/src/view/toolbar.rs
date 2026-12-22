@@ -51,8 +51,8 @@ pub(crate) struct Summary {
 /// Whether a compile skips `row`'s export whole. It does when the row is off (disabled, or
 /// unticked in the compile column), and when the check dropped the export: the row then has no
 /// cell past its label (its listing was not parsed, or it shows a message in place of the
-/// cells), or one of its cells is blocked. A row the check has not read yet has no cell either,
-/// and is not skipped unless it is off.
+/// cells), or one of its cells is blocked. A row with no check yet, not even a `.7z`'s shallow
+/// one, has no cell either, and is not skipped unless it is off.
 pub(super) fn skipped(row: &Row) -> bool {
     row.off
         || row.label.state != CellState::Unchecked
@@ -63,11 +63,11 @@ pub(super) fn skipped(row: &Row) -> bool {
 }
 
 /// `rows` summed up. A row that is [`skipped`] counts in no other way, since a Compile compiles
-/// none of it. A row the check has not read yet counts among the exports alone. The others count
-/// by the colour each cell shows, its worst finding's (the draft's cell status): a row is with
-/// errors when its label or one of its cells shows an Error or a Fatal, and with warnings when
-/// one shows a Warning, so a row can count in both. A cell holding both an Error and a Warning
-/// shows the Error alone, and counts only there.
+/// none of it. A row with no check yet counts among the exports alone. The others count by the
+/// colour each cell shows, its worst finding's (the draft's cell status): a row is with errors
+/// when its label or one of its cells shows an Error or a Fatal, and with warnings when one
+/// shows a Warning, so a row can count in both. A cell holding both an Error and a Warning shows
+/// the Error alone, and counts only there.
 pub(crate) fn summary(rows: &[Row]) -> Summary {
     let having = |wanted: fn(Severity) -> bool| {
         rows.iter()

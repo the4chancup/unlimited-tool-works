@@ -464,8 +464,7 @@ fn zip_and_folder(root: &Path, spelling: &str) {
     unzip(&fixture, &root.join("exports/a Midcup Tracer"));
 }
 
-// A `.zip` gets the folder's deep check: its cells show the folder form's states, not the
-// partial-ok of a `.7z` (whose listing alone is read).
+// A `.zip` gets the folder's deep check: its cells show the folder form's states.
 // TC-GUI-04
 #[test]
 fn a_zip_export_s_cells_show_the_folder_form_s_states() {
@@ -527,8 +526,8 @@ fn a_zip_export_s_boxes_name_the_pictures_the_folder_form_s_do() {
     }
 }
 
-// A `.7z` export's boxes stay empty: reading a picture out of a solid `.7z` means
-// decompressing it whole. Its cells are the shallow check's partial-ok.
+// A `.7z` export's boxes stay empty after its deep check too: reading a picture out of the
+// solid archive would decompress it whole again.
 // TC-GUI-04, TC-GUI-31
 #[test]
 fn a_7z_export_s_boxes_stay_empty() {
@@ -549,7 +548,7 @@ fn a_7z_export_s_boxes_stay_empty() {
         portraits(team).unwrap(),
     ] {
         assert_eq!(cell.top, TopBox::Empty, "{}", cell.text);
-        assert_eq!(cell.state, CellState::PartialOk, "{}", cell.text);
+        assert_eq!(cell.state, CellState::FullOk, "{}", cell.text);
     }
 }
 

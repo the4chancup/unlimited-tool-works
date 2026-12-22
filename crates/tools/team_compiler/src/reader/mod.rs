@@ -24,7 +24,7 @@ pub(crate) const NO_USE: &str = "NO_USE";
 pub(crate) const UNUSED_FOLDER: &str = "unused";
 
 /// One export source found by discovery: a folder or an archive.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct ExportSource {
     /// The source's id for this run, sequential in discovery order.
     pub(crate) export_id: ExportId,

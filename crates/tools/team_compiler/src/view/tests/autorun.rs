@@ -86,13 +86,14 @@ fn an_autorun_waits_for_the_whole_check_not_for_a_step_of_it() {
     let mut tool = Tool::new();
     tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
     Headless::new().frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    for step in ["first", "the folder's"] {
+    for step in ["first", "the shallow check's", "the folder's"] {
         next_step(&mut tool, &ctx);
         assert!(!tool.run_log.is_running(), "step: {step}");
     }
-    assert!(!has_cells(keyed(tool.rows(), archive)), "premise: not read");
+    let read = |tool: &Tool| deep_checked(keyed(tool.live_check.rows(), archive));
+    assert!(!read(&tool), "premise: not read");
     finish_check(&mut tool, &ctx);
-    assert!(has_cells(keyed(tool.rows(), archive)));
+    assert!(read(&tool));
     assert!(tool.run_log.is_running(), "the check's end starts it");
     poll_until_done(|| {
         tool.tick(&ctx);

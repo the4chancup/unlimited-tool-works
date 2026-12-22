@@ -350,6 +350,11 @@ fn has_cells(row: &Row) -> bool {
     matches!(&row.body, RowBody::Lines(lines) if !lines.is_empty())
 }
 
+/// Whether `row` shows a deep check: a `.7z`'s cells come from its entry table before that.
+fn deep_checked(row: &Row) -> bool {
+    row.label.state == CellState::FullOk
+}
+
 /// The cell at `position` of `row`'s line `line`, column group `group`.
 fn position(row: &Row, line: usize, group: usize, position: usize) -> Option<&Cell> {
     let RowBody::Lines(lines) = &row.body else {

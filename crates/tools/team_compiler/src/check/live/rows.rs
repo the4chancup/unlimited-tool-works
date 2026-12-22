@@ -95,10 +95,10 @@ fn id_cell(source: &ExportSource, teams_list: &TeamsList) -> IdCell {
     }
 }
 
-/// The row of an export new to the grid until a check has read it: its label (`label_text`) and
-/// its ID (`id_cell`), with no cells and no buttons. It has the key `export_row`'s will have, and
-/// its label opens the export as that one's will: a compile picked from the grid finds the
-/// export there.
+/// The row of an export new to the grid until its first check, shallow or deep, has a result:
+/// its label (`label_text`) and its ID (`id_cell`), with no cells and no buttons. It has the key
+/// `export_row`'s will have, and its label opens the export as that one's will: a compile picked
+/// from the grid finds the export there.
 pub(super) fn unread_row(source: &ExportSource, teams_list: &TeamsList) -> Row {
     let open = match source.kind {
         SourceKind::Folder => Open::Folder(source.path.clone()),
@@ -120,7 +120,18 @@ pub(super) fn unread_row(source: &ExportSource, teams_list: &TeamsList) -> Row {
     }
 }
 
-/// `checked`'s row: its label (`label_text`), its ID (`id_cell`, from `teams_list`) and its cells.
+/// Whether `row` shows a shallow check (`validation::shallow_check`).
+pub(super) fn shows_shallow(row: &Row) -> bool {
+    row.label.state == CellState::PartialOk
+}
+
+/// Whether `row` shows a deep check.
+pub(super) fn shows_deep(row: &Row) -> bool {
+    row.label.state == CellState::FullOk
+}
+
+/// `checked`'s row: its label (`label_text`), its ID (`id_cell`, from `teams_list`) and its cells,
+/// partial-ok when the check was `shallow` (`validation::shallow_check`) and full-ok otherwise.
 /// An export whose listing was not parsed (a balls export, an archive that cannot be read) has no
 /// cells. A disabled export's row is off, its cells those of its listing. The row is keyed by
 /// the export's folder or archive name. Its log lines, which the label's Copy messages copies, are
@@ -128,7 +139,11 @@ pub(super) fn unread_row(source: &ExportSource, teams_list: &TeamsList) -> Row {
 /// none otherwise: every export the check identifies carries an Info, and a clean export has
 /// nothing to send its member. Also gives the row's `Layout`, `None` for a row with no cells — one
 /// showing a message in place of them, or its label alone: where a run's tasks and findings land.
-pub(super) fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<Layout>) {
+pub(super) fn export_row(
+    checked: CheckedSource,
+    teams_list: &TeamsList,
+    shallow: bool,
+) -> (Row, Option<Layout>) {
     let source = &checked.source;
     let referee = source.is_referees();
     let disk = Disk {
@@ -142,12 +157,11 @@ pub(super) fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row
             SourceKind::Folder => false,
             SourceKind::Zip | SourceKind::SevenZ => true,
         },
-        shallow: source.kind == SourceKind::SevenZ,
+        shallow,
     };
-    let shallow = disk.shallow;
     // An export whose listing was not parsed shows no box: nothing is known of its files.
-    // Nor does a `.7z`: reading a picture out of the solid archive decompresses it
-    // whole, which only its deep check does.
+    // Nor does a `.7z`, deep-checked or not: the solid archive would be decompressed whole
+    // again to read one picture out of it.
     let boxes = (source.kind != SourceKind::SevenZ && checked.parsed.is_some()).then(|| Boxes {
         export: source.path.clone(),
         logo: logo_file(&checked, referee).map(|file| picture(&source.path, &file)),
@@ -239,8 +253,8 @@ struct Disk<'a> {
     files: Vec<&'a FileDescriptor>,
     /// Whether it is an archive, whose folders have no place of their own on disk.
     archive: bool,
-    /// Whether its cells draw the partial-ok ("Shallow check done (archive)") state: a
-    /// `.7z`'s alone; a `.zip` gets the folder's deep check.
+    /// Whether its check was the shallow one, whose cells draw the partial-ok ("Shallow check
+    /// done (archive)") state.
     shallow: bool,
 }
 
@@ -302,7 +316,7 @@ impl Disk<'_> {
     }
 }
 
-/// A cell showing `text` for `messages`: checked (partial-ok when `shallow`, a `.7z`),
+/// A cell showing `text` for `messages`: checked (partial-ok when the check was `shallow`),
 /// ringed by the worst Warning or Error, an Info changing nothing; blocked, with no ring, when
 /// its export will not compile. It has no folder: `Disk::cell` gives one.
 fn cell(text: String, messages: Vec<Message>, shallow: bool, blocked: bool) -> Cell {
@@ -600,8 +614,7 @@ fn logo_file(checked: &CheckedSource, referee: bool) -> Option<FileDescriptor> {
 }
 
 /// What an export's top boxes show: its files as pictures, and the file standing for the
-/// export (`logo_file`). A `.7z` export is never given one: reading a picture out of the
-/// solid archive would decompress it whole.
+/// export (`logo_file`). A `.7z` export is never given one: `export_row` says why.
 struct Boxes {
     /// The export's folder, or its `.zip` file.
     export: PathBuf,
