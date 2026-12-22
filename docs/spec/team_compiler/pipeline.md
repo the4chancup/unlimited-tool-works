@@ -2169,8 +2169,9 @@ not a serial scheduling requirement.
   starts the game. The command line never does either: scripts and build boxes run it, and a
   game starting there is not wanted. The window starts it through sideload mode's Launch PES
   button's launcher, so both start the same exe the same way. Windows refuses a plain start of an
-  exe set to "Run as administrator" (error 740), so the launcher starts that one through Windows'
-  own administrator prompt. A start that fails, a declined prompt included, is an Error line in
+  exe set to "Run as administrator" (error 740): how the app then gets the rights is in
+  `plans/team_compiler/pipeline.md` "6. Post-processing". A start that fails, a declined prompt
+  included, is an Error line in
   the log, and the window then stays open even with `quick_compile_close_on_success` on, or nobody
   would read the line.
 

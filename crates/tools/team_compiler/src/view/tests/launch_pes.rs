@@ -17,12 +17,12 @@ use crate::testing::{ScratchFolder, tool_context_with_requests};
 const ARROW: &str = "\u{23f7}";
 
 /// The probe reporting no game.
-fn no_pes() -> Vec<RunningPes> {
+pub(super) fn no_pes() -> Vec<RunningPes> {
     Vec::new()
 }
 
 /// The probe reporting PES 2021 running.
-fn pes21_running() -> Vec<RunningPes> {
+pub(super) fn pes21_running() -> Vec<RunningPes> {
     vec![RunningPes {
         version: PesVersion::Pes21,
         exe: None,
@@ -30,7 +30,7 @@ fn pes21_running() -> Vec<RunningPes> {
 }
 
 /// The probe reporting PES 2019 running.
-fn pes19_running() -> Vec<RunningPes> {
+pub(super) fn pes19_running() -> Vec<RunningPes> {
     vec![RunningPes {
         version: PesVersion::Pes19,
         exe: None,
@@ -38,7 +38,7 @@ fn pes19_running() -> Vec<RunningPes> {
 }
 
 /// A launcher recording each exe path it is handed into the returned list.
-fn recorder() -> (Arc<Mutex<Vec<PathBuf>>>, crate::Launcher) {
+pub(super) fn recorder() -> (Arc<Mutex<Vec<PathBuf>>>, crate::Launcher) {
     let launched = Arc::new(Mutex::new(Vec::new()));
     let record = launched.clone();
     (
@@ -289,7 +289,7 @@ fn run_end_scene(
 
 /// `entries` set into the shared settings' `[compiler]` table, as the settings
 /// menu writes them.
-fn set_compiler_entries(settings: &Arc<Mutex<Settings>>, entries: &toml::Table) {
+pub(super) fn set_compiler_entries(settings: &Arc<Mutex<Settings>>, entries: &toml::Table) {
     let mut locked = settings.lock().unwrap();
     let mut table = locked.tool(TOOL_ID).cloned().unwrap_or_default();
     for (key, value) in entries {
@@ -334,7 +334,7 @@ fn run_end_scene_settings(
 /// `tool`'s in-flight run brought to its end — `release` sent for exit code 0, its
 /// sender dropped for 1 — and ticked until the run and the check its end starts
 /// have ended.
-fn finish_run(
+pub(super) fn finish_run(
     tool: &mut Tool,
     ctx: &ToolContext,
     release: crossbeam_channel::Sender<()>,

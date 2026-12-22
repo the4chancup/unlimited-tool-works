@@ -49,10 +49,11 @@ use std::time::{Duration, Instant};
 
 use elevation::ElevationError;
 use export_grid::{EnteredId, Row, RowButton, Unit};
+use pes_version::PesVersion;
 use studio_core::widgets::CloseChoice;
 use studio_core::{
-    CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RunningPes, StudioTool, Theme,
-    ToolActivity, ToolContext,
+    CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RestartRefusal, RunningPes,
+    StudioTool, Theme, ToolActivity, ToolContext,
 };
 use teams_list::TeamId;
 
@@ -70,6 +71,9 @@ const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
 
 /// What starts a game's exe: `Tool::launcher`.
 type Launcher = Box<dyn FnMut(&Path) -> io::Result<()>>;
+
+/// What starts a game's exe as administrator: `Tool::elevated_launcher`.
+type ElevatedLauncher = Box<dyn FnMut(&Path) -> Result<(), ElevationError>>;
 
 /// The rows the grid draws, kept across frames and rebuilt only when the check's
 /// rows, the ID notes, the run's cells, the picked sort or the Sizes unit changed
@@ -103,10 +107,11 @@ pub struct Tool {
     checked_settings: Option<(CommonSettings, toml::Table)>,
     /// The edit buffers of the tool's section of the settings menu.
     settings_form: SettingsForm,
-    /// The compile a `UTW --gui compiler compile` launch asked for, from `gui_run` until
-    /// its run ends or it is dropped: when the check ends with the Compile button disabled,
-    /// or when another run ends while it waits.
+    /// What a `UTW --gui compiler` launch asked this window to start with.
     autorun: Autorun,
+    /// What waits for the shell's answer to `ask_restart`. Only a refusal reads it
+    /// (`restart_refused`): a restart that goes through closes the window.
+    asked: Option<Asked>,
     /// The member chose to close once the run in flight ends: the close prompt's
     /// "Cancel and close", or a close asked during the DpFileList upgrade, which has
     /// no prompt. `tick` asks the shell to close on the run's end, once.
@@ -115,9 +120,9 @@ pub struct Tool {
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
     /// the in-process command-line tests' probe through `with_running_probe`.
     running: fn() -> Vec<RunningPes>,
-    /// Whether the process runs with administrator rights, read once when the tool is built;
-    /// a test sets it, since the badge's elevation reason is `download_refused` only while
-    /// this is `false`.
+    /// Whether the process runs with administrator rights, read once when the tool is built.
+    /// While it does, a folder that refuses writes never sets `detail.elevation_needed`: a
+    /// restart would give the app nothing more. A test sets it.
     elevated: bool,
     /// When `detail.running_versions` was last read from `running`: `tick` reads
     /// the probe at most once every `RUNNING_PROBE_EVERY`, and only while the
@@ -126,6 +131,9 @@ pub struct Tool {
     /// What `launch_pes` starts a game's exe through: `spawn_pes` in production; a
     /// test replaces it with a recorder, since a test cannot start the game.
     launcher: Launcher,
+    /// What `launch_alone` starts a game's exe through: `prompt_pes`. A test that reaches it
+    /// replaces it, since a test cannot answer Windows' permission prompt.
+    elevated_launcher: ElevatedLauncher,
 }
 
 impl Tool {
@@ -148,31 +156,77 @@ impl Tool {
             checked_settings: None,
             settings_form: SettingsForm::default(),
             autorun: Autorun::Idle,
+            asked: None,
             close_when_run_ends: false,
             running,
             elevated: elevation::is_elevated(),
             running_read: None,
             launcher: Box::new(spawn_pes),
+            elevated_launcher: Box::new(prompt_pes),
         }
     }
 
-    /// Starts a queued autorun's compile, called when the grid's check ends. The Compile
-    /// button takes the autorun's mode, and the run starts through the click's own path when
-    /// the button would take a click in that mode ([`view::compile_state`]). When it would
-    /// not, the autorun is dropped, and the button's disabled tooltip says why.
+    /// Carries out a queued autorun through the click's own path (`ask_or_start`), called
+    /// when the grid's check ends. For a compile, the Compile button takes the autorun's mode
+    /// first; when the button would not take a click in that mode
+    /// ([`view::compile_state`]), the autorun is dropped, and the button's disabled tooltip
+    /// says why.
     fn fire_autorun(&mut self, ctx: &ToolContext) {
-        let Autorun::Queued(mode) = self.autorun else {
+        let Autorun::Queued(asked) = self.autorun else {
             return;
         };
-        self.detail.mode = mode;
-        let served = cli::sideload_served(ctx.common().pes_version);
-        self.autorun = if view::compile_state(&self.run_log, mode, served) == CompileState::Enabled
-        {
-            self.run_log.start_compile(ctx, mode, self.running);
-            Autorun::Running
-        } else {
-            Autorun::Idle
+        self.autorun = Autorun::Idle;
+        if let Asked::Compile { mode, .. } = asked {
+            self.detail.mode = mode;
+            let served = cli::sideload_served(ctx.common().pes_version);
+            if view::compile_state(&self.run_log, mode, served) != CompileState::Enabled {
+                return;
+            }
+        }
+        self.ask_or_start(ctx, asked);
+    }
+
+    /// Starts `asked`, or first asks for the app to restart as administrator when `asked`
+    /// writes to the game folder and the last check found that this needs the rights
+    /// (`detail.elevation_needed`). The ask comes before anything is read or started, since a
+    /// restart loses what this window has done.
+    fn ask_or_start(&mut self, ctx: &ToolContext, asked: Asked) {
+        let writes_to_game = match asked {
+            Asked::Compile { mode, .. } => {
+                matches!(mode, cli::Mode::Normal | cli::Mode::Sideload)
+            }
+            Asked::Upgrade => true,
+            // Only the start itself tells whether a game needs the rights (`launch_pes`).
+            Asked::Game(_) => false,
         };
+        if writes_to_game && self.detail.elevation_needed {
+            self.ask_restart(ctx, asked);
+        } else {
+            self.start(ctx, asked);
+        }
+    }
+
+    /// Asks the shell to restart the app as administrator, the new window starting with
+    /// `asked`, which is kept for `restart_refused`.
+    fn ask_restart(&mut self, ctx: &ToolContext, asked: Asked) {
+        self.asked = Some(asked);
+        ctx.restart_elevated(TOOL_ID, cli::gui_args(asked));
+    }
+
+    /// Starts `asked` in this window with the rights it has.
+    fn start(&mut self, ctx: &ToolContext, asked: Asked) {
+        match asked {
+            Asked::Compile { mode, quick } => {
+                self.run_log.start_compile(ctx, mode, self.running);
+                if quick {
+                    self.autorun = Autorun::Running;
+                }
+            }
+            Asked::Upgrade => self.open_upgrade(ctx),
+            Asked::Game(version) => {
+                self.launch_pes(ctx, &installed_game(ctx, version), false);
+            }
+        }
     }
 
     /// The Upgrade DpFileList button's click: `upgrade`'s preview of `download/` (found as the
@@ -323,15 +377,40 @@ impl Tool {
         }
     }
 
-    /// Starts `game`'s exe through `launcher`, not waited for: the Launch PES
-    /// button's click passes the selected version's game, a compile's end with
-    /// `run_pes` on the game the compile was for. Answers whether the game was
-    /// started. A version it started joins `detail.running_versions` at once, so a
-    /// second ask before the probe's next read starts nothing; a start that fails
-    /// is a line in the log, as a refused run's is.
-    fn launch_pes(&mut self, game: &Game) -> bool {
-        let exe = game.folder.join(output::deploy::pes_exe(game.version));
-        match (self.launcher)(&exe) {
+    /// Starts `game`'s exe through `launcher`, not waited for, and answers whether it was
+    /// started. The Launch PES button's click passes the selected version's game, a
+    /// compile's end with `run_pes` on the game the compile was for, and a launch that
+    /// resumes a game's start that version's (`installed_game`).
+    ///
+    /// Windows refuses an exe that runs only as administrator with
+    /// `ERROR_ELEVATION_REQUIRED`. The app then asks to restart with the rights, and the new
+    /// window starts the game, so later starts prompt for nothing. A window that is `closing`
+    /// has no later start: there the game alone is started through the prompt.
+    fn launch_pes(&mut self, ctx: &ToolContext, game: &Game, closing: bool) -> bool {
+        match (self.launcher)(&exe_of(game)) {
+            Err(error) if error.raw_os_error() == Some(ERROR_ELEVATION_REQUIRED) => {
+                if closing {
+                    return self.launch_alone(game);
+                }
+                self.ask_restart(ctx, Asked::Game(game.version));
+                false
+            }
+            answer => self.launched(game, answer.map_err(|error| error.to_string())),
+        }
+    }
+
+    /// Starts `game`'s exe alone as administrator, through Windows' permission prompt, the
+    /// app staying as it is. Answers whether it was started.
+    fn launch_alone(&mut self, game: &Game) -> bool {
+        let answer = (self.elevated_launcher)(&exe_of(game));
+        self.launched(game, answer.map_err(|error| error.to_string()))
+    }
+
+    /// Takes the `answer` to `game`'s start, and answers whether it was started. A started
+    /// version joins `detail.running_versions` at once, so a second ask before the probe's
+    /// next read starts nothing. A failed start is a line in the log, as a refused run's is.
+    fn launched(&mut self, game: &Game, answer: Result<(), String>) -> bool {
+        match answer {
             Ok(()) => {
                 if !self.detail.running_versions.contains(&game.version) {
                     self.detail.running_versions.push(game.version);
@@ -340,7 +419,7 @@ impl Tool {
             }
             Err(error) => {
                 self.run_log
-                    .append_refusal(&format!("cannot start {}: {error}", exe.display()));
+                    .append_refusal(&format!("cannot start {}: {error}", exe_of(game).display()));
                 false
             }
         }
@@ -413,17 +492,44 @@ fn check_settings(ctx: &ToolContext) -> (CommonSettings, toml::Table) {
     (common, ctx.tool_settings(TOOL_ID))
 }
 
-/// Where the compile a `UTW --gui compiler compile` launch asked for stands.
+/// Something the window does that may need administrator rights: what a click or a compile's
+/// end asks for, and what a `UTW --gui compiler` launch starts its window with. A restart as
+/// administrator carries it to the new window as that launch's arguments ([`cli::gui_args`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Asked {
+    /// A compile in this mode; `quick` when it is `quick_compile.bat`'s, whose window may
+    /// close at its end.
+    Compile { mode: cli::Mode, quick: bool },
+    /// The Upgrade DpFileList button's click.
+    Upgrade,
+    /// The start of this version's game.
+    Game(PesVersion),
+}
+
+/// Where what a `UTW --gui compiler` launch asked for stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Autorun {
-    /// No launch asked for one, or its run has ended or was dropped.
+    /// No launch asked for anything, or it was carried out or dropped.
     Idle,
-    /// Waiting for the grid's first check to end, then compiling in this mode. It is dropped
-    /// when the Compile button would be disabled at the check's end, or when another run ends
-    /// while it waits.
-    Queued(cli::Mode),
-    /// Its run is in flight: when the run ends, the window may close.
+    /// Waiting: a game's start for the first tick, a compile or the upgrade for the grid's
+    /// first check to end. Those two are dropped when another run ends while they wait, and a
+    /// compile also when the Compile button would be disabled at the check's end.
+    Queued(Asked),
+    /// A quick compile's run is in flight: when it ends, the window may close.
     Running,
+}
+
+/// `version`'s game, in the folder `ctx`'s settings give for that version.
+fn installed_game(ctx: &ToolContext, version: PesVersion) -> Game {
+    Game {
+        version,
+        folder: ctx.common().pes_folder_for(version),
+    }
+}
+
+/// The path of `game`'s exe.
+fn exe_of(game: &Game) -> PathBuf {
+    game.folder.join(output::deploy::pes_exe(game.version))
 }
 
 /// Whether `quick_compile_close_on_success` reads true in `ctx`'s `[compiler]` table now. A
@@ -472,35 +578,25 @@ fn running_probe() -> fn() -> Vec<RunningPes> {
 const ERROR_ELEVATION_REQUIRED: i32 = 740;
 
 /// `Tool::launcher` in production: `exe`, a game's `PES20xx.exe`, started and not
-/// waited for, its working folder the game folder it sits in. A start
-/// Windows refuses for want of administrator rights (`ERROR_ELEVATION_REQUIRED`) is
-/// retried through `elevation`'s prompt instead.
+/// waited for, its working folder the game folder it sits in.
 fn spawn_pes(exe: &Path) -> io::Result<()> {
     let folder = exe.parent().unwrap_or_else(|| Path::new("."));
-    start_game(
-        exe,
-        |exe| {
-            Command::new(exe).current_dir(folder).spawn()?;
-            Ok(())
-        },
-        |exe| elevation::relaunch_elevated(exe, &[], Some(folder)),
-    )
+    Command::new(exe).current_dir(folder).spawn()?;
+    Ok(())
 }
 
-/// `spawn`'s answer for starting `exe`, unless it is `ERROR_ELEVATION_REQUIRED`, when
-/// `elevated`'s is returned instead, its error turned into an `io::Error` with the
-/// same text: the exe asks for administrator rights a plain start cannot give it.
-fn start_game(
-    exe: &Path,
-    spawn: impl FnOnce(&Path) -> io::Result<()>,
-    elevated: impl FnOnce(&Path) -> Result<(), ElevationError>,
-) -> io::Result<()> {
-    match spawn(exe) {
-        Err(error) if error.raw_os_error() == Some(ERROR_ELEVATION_REQUIRED) => {
-            elevated(exe).map_err(io::Error::other)
-        }
-        answer => answer,
-    }
+/// `Tool::elevated_launcher`: `exe` started as `spawn_pes` starts it, but as administrator,
+/// through Windows' permission prompt.
+#[cfg(not(test))]
+fn prompt_pes(exe: &Path) -> Result<(), ElevationError> {
+    elevation::relaunch_elevated(exe, &[], exe.parent())
+}
+
+/// `prompt_pes` under `cargo test`: a panic, so that no test, a failing one included, opens
+/// the permission prompt on the screen of whoever runs it.
+#[cfg(test)]
+fn prompt_pes(exe: &Path) -> Result<(), ElevationError> {
+    panic!("a test must never ask Windows to start {}", exe.display());
 }
 
 impl StudioTool for Tool {
@@ -516,7 +612,9 @@ impl StudioTool for Tool {
         studio_core::icons::TEAM_COMPILER
     }
 
-    /// The window; the first time it is shown, it starts the grid's check.
+    /// The window; the first time it is shown, it starts the grid's check. A click on Compile
+    /// or Upgrade DpFileList goes through `ask_or_start`, which may ask for a restart as
+    /// administrator in place of starting anything.
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         if !self.run_log.is_running() {
             self.recheck_settings(ctx);
@@ -539,13 +637,15 @@ impl StudioTool for Tool {
             checking,
             &mut self.detail,
         ) {
-            Some(Intent::Compile(mode)) => self.run_log.start_compile(ctx, mode, self.running),
+            Some(Intent::Compile(mode)) => {
+                self.ask_or_start(ctx, Asked::Compile { mode, quick: false })
+            }
             Some(Intent::Cancel) => self.run_log.cancel(),
             Some(Intent::LaunchPes) => {
-                self.launch_pes(&Game::of(ctx));
+                self.launch_pes(ctx, &Game::of(ctx), false);
             }
             Some(Intent::OpenOutputFolder) => self.open_output_folder(ctx),
-            Some(Intent::UpgradeDpfl) => self.open_upgrade(ctx),
+            Some(Intent::UpgradeDpfl) => self.ask_or_start(ctx, Asked::Upgrade),
             Some(Intent::Upgrade(download, delete)) => {
                 self.run_log.start_upgrade(download, delete, ctx)
             }
@@ -584,22 +684,67 @@ impl StudioTool for Tool {
         self.run_log.is_running()
     }
 
+    /// What a restart as administrator that did not happen leaves to do here. A compile in the
+    /// normal mode starts all the same: it degrades to the output folder. A sideload compile
+    /// and the upgrade have nowhere else to write, so they start nothing: a No needs no
+    /// words, and a restart that failed is a line in the log. When a tool would hold the
+    /// window's close, none of them starts, the normal compile included: the line says what to
+    /// do first. A game's start that was refused is a line as any failed start is, but where a
+    /// tool holds the close, the game alone is started through the prompt.
+    fn restart_refused(&mut self, refusal: RestartRefusal, ctx: &ToolContext) {
+        let Some(asked) = self.asked.take() else {
+            return;
+        };
+        let has_other_place = match asked {
+            Asked::Game(version) => {
+                let game = installed_game(ctx, version);
+                match refusal {
+                    RestartRefusal::Held(_) => self.launch_alone(&game),
+                    RestartRefusal::Declined => {
+                        self.launched(&game, Err(ElevationError::Declined.to_string()))
+                    }
+                    RestartRefusal::Failed(error) => self.launched(&game, Err(error)),
+                };
+                return;
+            }
+            Asked::Compile { mode, .. } => mode == cli::Mode::Normal,
+            Asked::Upgrade => false,
+        };
+        match refusal {
+            RestartRefusal::Held(tool) => self.run_log.append_refusal(&format!(
+                "Writing to the game folder needs the app restarted as administrator. Save or \
+                 finish your work in the {tool} first, then try again"
+            )),
+            RestartRefusal::Declined | RestartRefusal::Failed(_) if has_other_place => {
+                self.start(ctx, asked)
+            }
+            RestartRefusal::Declined => {}
+            RestartRefusal::Failed(error) => self
+                .run_log
+                .append_refusal(&format!("cannot restart the app as administrator: {error}")),
+        }
+    }
+
     /// The run's events into the log; the grid checked again once a run ends. A
     /// check's rows reach the grid only while no run is in flight, since the run may
     /// change what they describe; its detail window then reads its pictures again, and the
     /// check's findings replace the last check's at the top of the log. A refused check is
-    /// the check's one `Error - ` line there. A queued autorun fires when a check ends
-    /// (`fire_autorun`); a run that ends while it waits drops it: that run was the member's,
-    /// so the command's place is taken. Once the autorun's run ends with exit code 0, and with
-    /// no Cancel clicked, the window is asked to close when `quick_compile_close_on_success`
-    /// is on. With `run_pes` on, a compile in the normal or sideload mode ending the same
-    /// way starts the game the compile was for, its own PES version and folder rather
-    /// than the selector's, through `launch_pes`, unless that
-    /// version is already running; a test compile and the DpFileList upgrade start
-    /// nothing, and a start that fails keeps the window open for its error line
-    /// instead of closing it. A close the member chose while the run was in flight
-    /// (`close_when_run_ends`) is asked on the run's end as well, its last line already
+    /// the check's one `Error - ` line there.
+    ///
+    /// A queued game's start is made on the first tick, unless that version already runs. Any
+    /// other queued autorun fires when a check ends (`fire_autorun`); a run that ends while it
+    /// waits drops it: that run was the member's, so the command's place is taken. Once a
+    /// quick compile's run ends with exit code 0, and with no Cancel clicked, the window is
+    /// asked to close when `quick_compile_close_on_success` is on.
+    ///
+    /// With `run_pes` on, a compile in the normal or sideload mode ending the same way starts
+    /// the game the compile was for, its own PES version and folder rather than the
+    /// selector's, through `launch_pes`, unless that version is already running; a test
+    /// compile and the DpFileList upgrade start nothing. A start that fails keeps a window
+    /// about to close open for its error line. A close the member chose while the run was in
+    /// flight (`close_when_run_ends`) is asked on the run's end as well, its last line already
     /// in the log.
+    ///
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
     /// which the run strip, the status bar and the window title show. While the Compile or
     /// the sideload mode is picked, the running-PES probe is read at most once every
@@ -618,6 +763,12 @@ impl StudioTool for Tool {
                 .collect();
             self.running_read = Some(now);
         }
+        if let Autorun::Queued(asked @ Asked::Game(version)) = self.autorun {
+            self.autorun = Autorun::Idle;
+            if !self.detail.running_versions.contains(&version) {
+                self.start(ctx, asked);
+            }
+        }
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll(now);
         self.run_log.place_cells(&self.live_check);
@@ -629,33 +780,21 @@ impl StudioTool for Tool {
             return;
         }
         if compiling {
-            // `run_pes` starts the game the compile was for once a compile in the
-            // normal or sideload mode ends with no error, before the autorun's close:
-            // a quick compile's run ends here too. A start that fails keeps the
-            // window open for its error line.
-            let mut start_failed = false;
+            let clean = exit_code == Some(0) && !self.run_log.cancelled();
+            let mut closing = clean && self.autorun == Autorun::Running && close_on_success(ctx);
+            self.autorun = Autorun::Idle;
+            // The game starts before the close is asked: a start that fails keeps the window
+            // open for its error line.
             if let Some((mode, game)) = self.run_log.ended_compile()
                 && matches!(mode, cli::Mode::Normal | cli::Mode::Sideload)
-                && exit_code == Some(0)
-                && !self.run_log.cancelled()
+                && clean
                 && run_pes(ctx)
                 && !self.detail.running_versions.contains(&game.version)
             {
-                start_failed = !self.launch_pes(&game);
+                closing &= self.launch_pes(ctx, &game, closing);
             }
-            match self.autorun {
-                Autorun::Running => {
-                    self.autorun = Autorun::Idle;
-                    if exit_code == Some(0)
-                        && !self.run_log.cancelled()
-                        && close_on_success(ctx)
-                        && !start_failed
-                    {
-                        ctx.request_close();
-                    }
-                }
-                Autorun::Queued(_) => self.autorun = Autorun::Idle,
-                Autorun::Idle => {}
+            if closing {
+                ctx.request_close();
             }
             if self.close_when_run_ends {
                 self.close_when_run_ends = false;
@@ -742,10 +881,10 @@ impl StudioTool for Tool {
         cli::run(matches, ctx, self.running, &Arc::default())
     }
 
-    /// `compile` with `--mode` alone ([`cli::gui_compile_mode`]): queued until the grid's
-    /// first check ends; `Autorun::Queued` says when it is dropped instead.
+    /// A quick compile, or what a restart as administrator was asked for ([`cli::gui_asked`]),
+    /// queued: `Autorun::Queued` says until when, and when it is dropped instead.
     fn gui_run(&mut self, matches: &clap::ArgMatches, _ctx: &ToolContext) -> anyhow::Result<()> {
-        self.autorun = Autorun::Queued(cli::gui_compile_mode(matches)?);
+        self.autorun = Autorun::Queued(cli::gui_asked(matches)?);
         Ok(())
     }
 
@@ -782,65 +921,6 @@ mod tests {
         let temp = testing::scratch("launch_missing_exe");
         let exe = temp.path().join("PES2021.exe");
         assert!(spawn_pes(&exe).is_err());
-    }
-
-    #[test]
-    fn start_game_retries_only_error_740_through_elevation() {
-        /// What the elevated launcher does when `start_game` calls it.
-        #[derive(Clone, Copy)]
-        enum Elevated {
-            /// Records the exe it was handed and starts the game.
-            Launch,
-            /// The member dismissed the prompt.
-            Decline,
-            /// Must not be called.
-            Never,
-        }
-        let exe = Path::new("PES2021.exe");
-        for (name, spawn_error, elevated, expected) in [
-            (
-                "elevation required",
-                io::Error::from_raw_os_error(ERROR_ELEVATION_REQUIRED),
-                Elevated::Launch,
-                Ok(()),
-            ),
-            (
-                "another error",
-                // Windows' and Linux's "file not found": an error of the system's, as 740 is.
-                io::Error::from_raw_os_error(2),
-                Elevated::Never,
-                Err(io::Error::from_raw_os_error(2).to_string()),
-            ),
-            (
-                "declined",
-                io::Error::from_raw_os_error(ERROR_ELEVATION_REQUIRED),
-                Elevated::Decline,
-                Err("the elevation prompt was declined".to_owned()),
-            ),
-        ] {
-            let mut handed = None;
-            let result = start_game(
-                exe,
-                |_| Err(spawn_error),
-                |path| {
-                    handed = Some(path.to_path_buf());
-                    match elevated {
-                        Elevated::Launch => Ok(()),
-                        Elevated::Decline => Err(ElevationError::Declined),
-                        Elevated::Never => panic!("elevated called for {name}"),
-                    }
-                },
-            );
-            assert_eq!(
-                result.map_err(|error| error.to_string()),
-                expected,
-                "{name}"
-            );
-            match elevated {
-                Elevated::Never => assert_eq!(handed, None, "{name}"),
-                _ => assert_eq!(handed.as_deref(), Some(exe), "{name}"),
-            }
-        }
     }
 
     #[test]

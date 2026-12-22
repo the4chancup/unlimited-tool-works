@@ -10,7 +10,11 @@ use crate::testing::ScratchFolder;
 use crate::view::toolbar::badge;
 
 const RUNNING: &str = "PES is running: the compile cannot replace the installed CPKs. Close the game, or the run writes to the output folder only";
-const ELEVATION: &str = "The game folder needs administrator rights to write to. Restart the app as administrator, or the run writes to the output folder only";
+#[cfg(windows)]
+const ELEVATION: &str = "Writing to the game folder needs administrator rights. When you compile, Windows asks for them and the app restarts with them";
+#[cfg(not(windows))]
+const ELEVATION: &str =
+    "The game folder needs administrator rights to write to. Restart the app as administrator";
 const WARNING: &str = "\u{26a0}";
 
 /// The probe reporting no game.
@@ -45,7 +49,7 @@ fn badge_node(nodes: &[accesskit::Node]) -> &accesskit::Node {
 // Assumes a user that is not root, as CI's runner and the remote mutation unit are: root
 // opens a read-only file for writing.
 /// `temp`'s `PES/download/4cc_99_test.cpk`, the run's own CPK, made read-only.
-fn readonly_test_cpk(temp: &ScratchFolder) {
+pub(super) fn readonly_test_cpk(temp: &ScratchFolder) {
     let old = temp.path().join("PES/download/4cc_99_test.cpk");
     fs::write(&old, b"the old CPK").unwrap();
     let mut permissions = fs::metadata(&old).unwrap().permissions();
@@ -54,13 +58,14 @@ fn readonly_test_cpk(temp: &ScratchFolder) {
 }
 
 #[test]
-fn badge_shows_only_in_the_compile_mode_and_prefers_running() {
+fn the_running_game_badges_the_normal_mode_and_the_missing_rights_both_installing_ones() {
     for mode in [Mode::Normal, Mode::Sideload, Mode::Test] {
         for running in [false, true] {
             for elevation_needed in [false, true] {
                 let expected = match (mode, running, elevation_needed) {
                     (Mode::Normal, true, _) => Some(RUNNING),
                     (Mode::Normal, false, true) => Some(ELEVATION),
+                    (Mode::Sideload, _, true) => Some(ELEVATION),
                     _ => None,
                 };
                 assert_eq!(
@@ -124,17 +129,22 @@ fn the_elevation_badge_follows_the_check_and_the_process_rights() {
     tool.elevated = false;
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
-    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    assert!(
-        shows_text(&nodes, WARNING),
-        "premise: the refused download shows the badge"
-    );
-    tooltip_is(
-        &mut window,
-        badge_node(&nodes),
-        ELEVATION,
-        |window, events| window.frame(events, |ui| tool.view(ui, &ctx)).1,
-    );
+    for mode in [Mode::Normal, Mode::Sideload] {
+        tool.detail.mode = mode;
+        let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        assert!(
+            shows_text(&nodes, WARNING),
+            "premise: the refused download shows the badge in {mode:?}"
+        );
+        tooltip_is(
+            &mut window,
+            badge_node(&nodes),
+            ELEVATION,
+            |window, events| window.frame(events, |ui| tool.view(ui, &ctx)).1,
+        );
+        // Off the badge, so the next mode's tooltip is its own.
+        window.frame(vec![egui::Event::PointerGone], |ui| tool.view(ui, &ctx));
+    }
 
     let mut elevated = Tool::with_running_probe(no_pes);
     elevated.elevated = true;

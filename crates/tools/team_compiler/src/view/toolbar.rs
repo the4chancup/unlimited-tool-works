@@ -28,8 +28,13 @@ const MAIN_MIN_WIDTH: f32 = 150.0;
 const SIDELOAD_UNSERVED_TIP: &str = "No runtime serves sideloaded files on PES 2015 and 2016";
 /// The badge's tooltip while the selected version's game runs.
 const BADGE_RUNNING: &str = "PES is running: the compile cannot replace the installed CPKs. Close the game, or the run writes to the output folder only";
-/// The badge's tooltip while the game's `download/` needs administrator rights.
-const BADGE_ELEVATION: &str = "The game folder needs administrator rights to write to. Restart the app as administrator, or the run writes to the output folder only";
+/// The badge's tooltip while the game's `download/` needs administrator rights. Only Windows
+/// has a permission prompt for the app to restart through.
+const BADGE_ELEVATION: &str = if cfg!(windows) {
+    "Writing to the game folder needs administrator rights. When you compile, Windows asks for them and the app restarts with them"
+} else {
+    "The game folder needs administrator rights to write to. Restart the app as administrator"
+};
 
 /// The grid summed up: its rows, how many of them a Compile skips, and how many of the others
 /// have an error or a warning.
@@ -200,19 +205,18 @@ pub(crate) fn mode_label(mode: Mode) -> &'static str {
     }
 }
 
-/// The Compile button's writability badge tooltip, `None` outside the installing mode, the
-/// only one that degrades when the game's `download/` cannot take the CPKs. `running` (the
-/// selected version among the probe's) wins over `elevation_needed` (the check's refused
-/// write probe while the app is not elevated): the badge holds one reason, and closing the
-/// game is the remedy at hand.
+/// The Compile button's writability badge tooltip: what keeps a compile in `mode` from writing
+/// to the game folder, `None` when nothing does. `running` (the selected version among the
+/// probe's) counts in the installing mode alone: it replaces CPKs, which the running game
+/// holds open. `elevation_needed` ([`GridDetail::elevation_needed`]) counts in the sideload
+/// mode too. The test mode writes nothing there. The badge holds one reason, and `running`
+/// wins: closing the game is the remedy at hand.
 pub(super) fn badge(mode: Mode, running: bool, elevation_needed: bool) -> Option<&'static str> {
-    if mode != Mode::Normal {
-        return None;
+    match mode {
+        Mode::Normal if running => Some(BADGE_RUNNING),
+        Mode::Normal | Mode::Sideload => elevation_needed.then_some(BADGE_ELEVATION),
+        Mode::Test => None,
     }
-    if running {
-        return Some(BADGE_RUNNING);
-    }
-    elevation_needed.then_some(BADGE_ELEVATION)
 }
 
 /// The arrow's menu (the draft's `modeMenu`): the three output modes, a pick writing
@@ -264,11 +268,10 @@ fn mode_menu(ui: &mut egui::Ui, log: &RunLog, mode: &mut Mode, served: bool) -> 
 /// and is disabled while the DpFileList upgrade runs, in the installing mode alone while
 /// `log`'s findings say the game's list is the cup's outdated one, and in the sideload mode
 /// while the selected PES version has no runtime to serve it. Its arrow opens the mode menu,
-/// disabled while a run is in flight. In the installing mode alone, a `⚠` badge beside the
-/// button names why the run would degrade: the selected version among
-/// `detail.running_versions`, else `detail.elevation_needed`. While `detail.mode` is the
-/// sideload one, the Launch PES button starts the selected version's game; it is disabled
-/// while the selected version is among `detail.running_versions`, the versions the
+/// disabled while a run is in flight. A `⚠` badge beside the button names what keeps the
+/// compile from writing to the game folder as things stand ([`badge`]). While `detail.mode`
+/// is the sideload one, the Launch PES button starts the selected version's game; it is
+/// disabled while the selected version is among `detail.running_versions`, the versions the
 /// running-PES probe last reported. A click on a count shows only its lines in `panel`.
 /// The `Intent` a click asked for, when one was made this frame.
 pub(crate) fn show(
