@@ -52,7 +52,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use pes_version::PesVersion;
-use studio_core::widgets::CloseChoice;
+use studio_core::widgets::RunClose;
 use studio_core::{
     CatalogRow, CliError, CommandRun, EventLines, HelpSection, HelpTopic, LogLine, LogPanel,
     StudioTool, ToolActivity, ToolContext,
@@ -101,14 +101,9 @@ pub struct Tool {
     catalog: Vec<CatalogRow>,
     /// The upgrade's run while one goes.
     run: Option<CommandRun>,
-    /// Whether the view draws the close prompt: the window's close was
-    /// asked while a run goes. The run's end closes it unanswered, the
-    /// window staying.
-    close_prompt: bool,
-    /// The member chose to close once the run in flight ends: the close
-    /// prompt's "Cancel and close". `tick_run` asks the shell to close on
-    /// the run's end, once.
-    close_when_run_ends: bool,
+    /// The window's close asked while a run goes, with its prompt
+    /// (`hold_close`).
+    run_close: RunClose,
     /// The run's Cancel, read by the command on its thread.
     cancel: Arc<RunCancel>,
     /// The exports whose `ExportProcessed` has arrived this run.
@@ -165,8 +160,7 @@ impl Tool {
             file_manager: Box::new(export_grid::open_in_file_manager),
             catalog: messages::catalog(),
             run: None,
-            close_prompt: false,
-            close_when_run_ends: false,
+            run_close: RunClose::default(),
             cancel: Arc::default(),
             ended: 0,
             formatter: EventLines::new(),
@@ -221,13 +215,6 @@ impl StudioTool for Tool {
         match view::show(ui, ctx, self) {
             Some(view::Intent::Upgrade) => self.upgrade(ctx),
             Some(view::Intent::Cancel) => self.cancel_run(),
-            Some(view::Intent::ClosePrompt(choice)) => match choice {
-                CloseChoice::CancelAndClose => {
-                    self.cancel_run();
-                    self.close_when_run_ends = true;
-                }
-                CloseChoice::Keep => {}
-            },
             None => {}
         }
     }
@@ -290,15 +277,14 @@ impl StudioTool for Tool {
 
     /// A run in flight holds the window's close with the prompt the view
     /// draws: Cancel and close cancels the run and closes the window once it
-    /// has ended, Keep upgrading leaves both. A close already chosen is not
-    /// asked again.
+    /// has ended, Keep upgrading leaves both. A run already cancelled has
+    /// nothing left to keep: its close waits for the run's end and asks
+    /// nothing.
     fn hold_close(&mut self) -> bool {
         if !self.holds_close() {
             return false;
         }
-        if !self.close_when_run_ends {
-            self.close_prompt = true;
-        }
+        self.run_close.hold(!self.cancel.is_cancelled());
         true
     }
 

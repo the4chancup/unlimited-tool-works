@@ -1,6 +1,6 @@
 //! The window's close during a run: the prompt a compile in flight raises, the
-//! close the tool asks for once the run has ended, and the DpFileList upgrade's
-//! silent wait. A run is held with `RunLog::in_flight`/`in_flight_dpfl` and
+//! close the tool asks for once the run has ended, and the silent wait for a run
+//! that cannot be kept. A run is held with `RunLog::in_flight`/`in_flight_dpfl` and
 //! released by sending on its channel, its cancel handle unread by the run, so a
 //! cancelled test run still ends only when released.
 
@@ -141,7 +141,8 @@ fn cancel_and_close_cancels_the_compile_and_asks_the_close_once_the_run_ends() {
     tool.tick(&ctx);
     tool.tick(&ctx);
     assert!(!asked_to_close(&requests), "nor while the run ends");
-    release_run.send(()).unwrap();
+    // The sender gone ends the run with exit code 1: the close needs no success.
+    drop(release_run);
     poll_until_done(|| {
         tool.tick(&ctx);
         tool.run_log.is_running()
@@ -153,7 +154,7 @@ fn cancel_and_close_cancels_the_compile_and_asks_the_close_once_the_run_ends() {
     );
     assert_eq!(
         tool.run_log.texts().last().map(String::as_str),
-        Some("Info - Run finished with exit code 0"),
+        Some("Info - Run finished with exit code 1"),
         "the run's last line is in the log first"
     );
     finish_check(&mut tool, &ctx);
@@ -172,32 +173,48 @@ fn cancel_and_close_cancels_the_compile_and_asks_the_close_once_the_run_ends() {
 
 // TC-GUI-23
 #[test]
-fn a_dpfilelist_upgrade_in_flight_holds_the_close_asking_nothing() {
-    let temp = crate::testing::scratch("view_close_dpfl");
-    let (ctx, requests) = tool_context_with_requests(temp.path(), "");
-    let mut tool = Tool::new();
-    let (release_run, until) = unbounded();
-    tool.run_log = RunLog::in_flight_dpfl(until);
-    assert!(tool.hold_close(), "premise: the upgrade holds the close");
-    let mut window = Headless::new();
-    let nodes = view_nodes(&mut tool, &ctx, &mut window, 3);
-    assert!(
-        !prompt_drawn(&nodes) && !labeled(&nodes, "Cancel and close"),
-        "no prompt for the upgrade"
-    );
-    tool.tick(&ctx);
-    assert!(!asked_to_close(&requests), "nothing asked while it runs");
-    release_run.send(()).unwrap();
-    poll_until_done(|| {
+fn a_run_that_cannot_be_kept_holds_the_close_asking_nothing() {
+    type InFlight = fn(Receiver<()>) -> RunLog;
+    // The upgrade has no Cancel; the compile's is clicked before the close.
+    for (run, in_flight, cancelled) in [
+        ("upgrade", RunLog::in_flight_dpfl as InFlight, false),
+        ("cancelled compile", RunLog::in_flight, true),
+    ] {
+        let temp = crate::testing::scratch("view_close_not_kept");
+        let (ctx, requests) = tool_context_with_requests(temp.path(), "");
+        let mut tool = Tool::new();
+        let (release_run, until) = unbounded();
+        tool.run_log = in_flight(until);
+        let mut window = Headless::new();
+        if cancelled {
+            let nodes = view_nodes(&mut tool, &ctx, &mut window, 1);
+            click_labeled(&mut window, &nodes, "Cancel", &mut tool, &ctx);
+            assert!(tool.run_log.cancelled(), "premise: Cancel was clicked");
+        }
+        assert!(tool.holds_close(), "{run}: it would hold a close");
+        assert!(tool.hold_close(), "{run}: it holds the close");
+        let nodes = view_nodes(&mut tool, &ctx, &mut window, 3);
+        assert!(
+            !prompt_drawn(&nodes) && !labeled(&nodes, "Cancel and close"),
+            "{run}: no prompt"
+        );
         tool.tick(&ctx);
-        tool.run_log.is_running()
-    });
-    assert_eq!(
-        close_requests(&requests),
-        1,
-        "the upgrade's end asks the shell to close"
-    );
-    finish_check(&mut tool, &ctx);
+        assert!(
+            !asked_to_close(&requests),
+            "{run}: nothing asked while it runs"
+        );
+        release_run.send(()).unwrap();
+        poll_until_done(|| {
+            tool.tick(&ctx);
+            tool.run_log.is_running()
+        });
+        assert_eq!(
+            close_requests(&requests),
+            1,
+            "{run}: its end asks the shell to close, once"
+        );
+        finish_check(&mut tool, &ctx);
+    }
 }
 
 // TC-GUI-23
@@ -223,5 +240,16 @@ fn a_run_ending_with_the_prompt_unanswered_closes_it_and_asks_nothing() {
         "the prompt closed with the run"
     );
     assert!(!asked_to_close(&requests), "the window stays");
+
+    let (release_second, until_second) = unbounded();
+    tool.run_log = RunLog::in_flight(until_second);
+    let nodes = view_nodes(&mut tool, &ctx, &mut window, 3);
+    assert!(tool.run_log.is_running(), "premise: a second run goes");
+    assert!(!prompt_drawn(&nodes), "the prompt does not come back");
+    release_second.send(()).unwrap();
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
     finish_check(&mut tool, &ctx);
 }
