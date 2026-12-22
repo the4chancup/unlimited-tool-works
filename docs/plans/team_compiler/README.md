@@ -316,12 +316,15 @@ TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/pla
                 folder holding settings.toml.txt
            WHEN the detail windows of its label, its portraits and that player are shown
            THEN each of the three findings has a button under it that names the file or folder and its
-                new name (15 - Snuffy, 05.dds, settings.toml), and a finding with no such fix has none; a click
-                renames it on disk and the row comes back checked under the new name; GIVEN two such
-                findings in one window THEN each has its own button; GIVEN the new name already taken
-                THEN a click renames nothing and the log names it; while the row is being checked,
-                or a compile runs, the buttons are greyed; GIVEN the same export as an archive THEN no
-                finding has a button
+                new name (15 - Snuffy, 05.dds, settings.toml), a name longer than the window wrapping inside
+                it, and a finding with no such fix has none; a click renames it on disk, even if the
+                exports folder setting has changed since the row was read, and the row comes back checked
+                under the new name; GIVEN two such findings in one window THEN each has its own button;
+                GIVEN the new name already taken THEN a click renames nothing and the log names it;
+                GIVEN the file deleted since the check THEN the log gives the system's reason; while the
+                row is being checked, or a compile runs, the buttons are greyed; GIVEN the same export as
+                an archive THEN no finding has a button; GIVEN a window not pinned, opened with a button
+                under the pointer, THEN a click pins its cell and renames nothing
 TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exports folder beside the app
            WHEN Upgrade on its row is clicked
            THEN the export is in old_exports, created for it, its row leaves the grid and the Export
@@ -398,7 +401,8 @@ TC-GUI-11  GIVEN the toolbar at rest
                 switches to PES 2016 THEN the pick stays, its main part disabled with its
                 tooltip, and a switch back enables it; WHEN Open output folder cannot create
                 the folder THEN the log gains a line saying so; WHEN Copy report is clicked
-                with the log filtered THEN the clipboard holds every line of the log
+                with the log filtered THEN the clipboard holds every line of the log; WHEN the pointer
+                rests on the arrow THEN its tooltip reads Compile options
 TC-GUI-12  GIVEN a run in flight
            WHEN frames are drawn
            THEN each cell being processed keeps its check color and label, a light bar

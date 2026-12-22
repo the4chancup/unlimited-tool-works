@@ -254,8 +254,8 @@ each line saying what it waits on.
   is committed (`VTL12F`, `data`), its wiring into the built-in rulesets merged and seen in the
   built windows (`wire`), and its fixtures merged (`fixtures`). Their SWE-2 round is ruled
   (`S1vtl12f`), ending the loop. It found that the ruleset leaves a medal's free A positions out of
-  the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
-  all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
+  the minimum of three cards, where VTLEditor counts them, and five fixture gaps, all fixed since (`fix`).
+  Astra's round is owed. The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
   (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
   it as Light under a black swatch (`skin0`), so on PES 2021 it is now written as Light
@@ -10922,7 +10922,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `euview/strip` makes it a shared widget that both toolbars draw, never a copy, and
     `GRID/rest/cancel`, which changes the strip, comes after it. The folder watch is one
     piece for both (`GRID/rest/watcher`; the upgrader's `old_exports` folder uses it)
-  - [~] **VTL12F** the /vt/ League 12 Friendlies ruleset in the Save editor (the maintainer, 2026-12-18;
+  - [/] **VTL12F** the /vt/ League 12 Friendlies ruleset in the Save editor (the maintainer, 2026-12-18;
     plan `aatf_rules.md` "VTL12 Friendlies"), ready by 2027-01-03. The pages are read
     (`.tmp/lead/vtl12/`: `wiki.txt` and `wiki_raw.txt` the Friendlies page, `rules.txt` the rules page,
     2026-12-18). The rules page's Squad section is not VTL11's as `spec/aatf_rules.md` records it,
@@ -10936,7 +10936,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       organizer kept all four (injury resistance 1, weak foot exactly 4/4, three cards counting no
       trick card, the medals' name colours), which the data block already checks (DECISIONS
       2026-12-19)
-    - [~] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests;
+    - [/] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests;
       its review round reads the Coverage table beside it. The data block is committed with its own
       logo (the page's, 84 pixels high, `vtl12f.png`), and the four `aatf` tests that read every
       embedded ruleset read it too. The drafts show it: a template before VTL11 in the Ruleset
@@ -10963,7 +10963,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         way" is wrong; five fixture gaps (each tier's targets, the colour specials on a silver and on
         every registered position, buffed's second A, each free card at the limit, the rules kept from
         VTL11)
-      - [/] **fix** [after S1vtl12f] the six rulings, with no round of their own:
+      - [x] **fix** 2026-12-22, the six rulings, with no round of their own:
         - [x] **mincards** 2026-12-19, with this line's commit, by the lead: the twelve colour specials
           give `cards: 1` in place of `a_positions: 1`, so a medal's free A within his colour costs a
           card the special gives back and counts toward the minimum of three as in VTLEditor; the
@@ -10972,19 +10972,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           which only the checkpoint on `b64e7e99` caught (2026-12-19 05:33): no commit check runs
           `ruleset_editor`'s tests for a ruleset file. Both now give the card; a slip met once, so no
           check is added
-        - [/] **fixtures** the five fixture gaps and a fixture for `mincards` (a medal with a free A
-          within his colour and two non-trick cards passes), its `perturb_check` list built from the
-          data block (each value VTL11 held differently set back, each list entry dropped, each tier
-          taken off each special; 148 wrong versions in six groups). On SWE-2 Flash Medium from 03:03 to
-          03:34 on 2026-12-19 in `4cc-studio-temp/sk_vtl12ffix2` (brief `.tmp/brief_vtl12ffix2.md`, report
-          `.tmp/brief_vtl12ffix2.notes.md` there). Reviewed by the lead on 2026-12-19: every wrong
-          version red. The lead fixed a card-limit setup that already held Weighted Pass, so the
-          Weighted Pass test gave a player the card twice, and three comments with wrong facts
-          (`.tmp/lead_review.md` there). Committed 2026-12-22 (`efe073c7a`), once the maintainer had said that a
-          sidekick may write a fixture's code, with main brought in and `aatf`'s full checks passed
-          (`.tmp/lead/verify_vtl12ffix2.log`). It merges once the wrong versions, run again over main's
-          changed sample team, are all red (`.tmp/perturb_all_1222.log` there). Its `mincards` group is also
-          `mincards`' red run, which its commit lacked
+        - [x] **fixtures** 2026-12-22 (`efe073c7a`, merge `ed466abfc`), the five fixture gaps and a fixture for
+          `mincards` (a medal with a free A within his colour and two non-trick cards passes). An SWE-2 sidekick's code,
+          from the lead's outcomes and wrong versions: each value VTL11 held differently set back, each list entry
+          dropped, each tier taken off each special. All 148 wrong versions red, planted again over main's changed
+          sample team (`4cc-studio-temp/sk_vtl12ffix2/.tmp/perturb_all_1222.log`), `aatf`'s full checks passed
+          (`.tmp/lead/verify_vtl12ffix2.log`). Its `mincards` group is also `mincards`' red run, which its commit lacked
       - [ ] **A1vtl12f** [after fix] the tier 2 paid round on Astra, over the ruleset, its fixtures and
         the fix
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
