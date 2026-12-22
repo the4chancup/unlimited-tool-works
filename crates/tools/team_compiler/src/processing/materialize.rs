@@ -133,20 +133,14 @@ fn test_package_folder(task: &BuildTask, folder: &str) -> String {
 }
 
 /// The folder, `/`-terminated, a test-mode entry of a task of `kind` goes in under `source`:
-/// the export folder the task works on, or for a portrait, the logo, the referees' marker and
-/// the collar, whose task names a file, that file's folder (none for a file at the export's
-/// root).
+/// the export folder the task works on, or for a task of one file (`TaskKind::is_one_file`),
+/// that file's folder (none for a file at the export's root).
 fn test_entry_folder(source: &str, kind: &TaskKind) -> String {
-    let folder = match kind {
-        TaskKind::Portrait { .. }
-        | TaskKind::Logo { .. }
-        | TaskKind::RefereeMarker { .. }
-        | TaskKind::Collar { .. } => kind.folder_path().parent(),
-        TaskKind::Models { .. }
-        | TaskKind::Textures { .. }
-        | TaskKind::CommonTextures { .. }
-        | TaskKind::CommonModels { .. }
-        | TaskKind::Kit { .. } => Some(kind.folder_path()),
+    let path = kind.folder_path();
+    let folder = if kind.is_one_file() {
+        path.parent()
+    } else {
+        Some(path)
     };
     match folder {
         Some(folder) => format!("{source}/{}/", folder.as_str()),
@@ -437,7 +431,7 @@ mod tests {
 
     #[test]
     fn a_package_file_in_a_subfolder_keeps_its_path_in_test_mode() {
-        // A pre-Fox face's package keys carry the file's path below the player folder
+        // A pre-Fox face's file keys carry the file's path below the player folder
         // (`jessie/body/oral_x_win32.model`), which test mode keeps.
         let kind = TaskKind::Models {
             folder: player_on(Engine::PreFox),

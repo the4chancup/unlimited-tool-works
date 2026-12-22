@@ -476,9 +476,10 @@ pub(crate) enum Code {
     /// holding it is left out (in `Common/`, the file, or the subfolder so named with every
     /// file below it).
     KitTokenOld,
-    /// A file a task reads cannot be read from its export; its folder is left out.
+    /// A file a task reads cannot be read from its export; the task's file or folder is left
+    /// out.
     SourceReadFailed,
-    /// A task could not build its entries; its folder is left out.
+    /// A task could not build its entries; the task's file or folder is left out.
     FolderPackFailed,
     /// The PES folder has no `download/DpFileList.bin`, so every bin is built on its bundled
     /// base: an Error when the run deploys, a Warning when it deploys nothing.

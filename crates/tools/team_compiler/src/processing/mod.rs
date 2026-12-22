@@ -115,14 +115,14 @@ fn cache_policy(compiled_exports: usize) -> CachePolicy {
 /// One file in a container: its path in a CPK, or its name in a bin, and its bytes.
 pub(crate) type Entry = (String, Vec<u8>);
 
-/// A note a task that succeeded makes on its folder: the code and its context. What a task
+/// A note a task that succeeded makes on its folder or file: the code and its context. What a task
 /// drops is its failure, a `TaskFailure`, not a finding.
 pub(crate) type Finding = (Code, Vec<(&'static str, String)>);
 
-/// Why a task failed: the finding reported on its folder (its file, for a portrait; its main
-/// file, for the logo). A failure with a finding of its own, such as a merge conflict between
-/// parts or a conversion that fails, carries that finding's code; any other error is
-/// `folder_pack_failed`, carrying the error chain.
+/// Why a task failed: the finding reported on its folder, or on its file for a task of one file
+/// (`TaskKind::is_one_file`; the logo's main file). A failure with a finding of its own, such as
+/// a merge conflict between parts or a conversion that fails, carries that finding's code; any
+/// other error is `folder_pack_failed`, carrying the error chain.
 pub(crate) struct TaskFailure {
     /// The finding's code.
     pub(crate) code: Code,
@@ -421,39 +421,26 @@ pub(crate) fn process_task(
     batch
 }
 
-/// The scope a task's findings name: its file for the kinds whose `folder_path` is a file
-/// (the kinds `dropped_unit` drops as a file), its folder for the rest, a kit's being a
-/// folder.
+/// The scope a task's findings name: its file for a task of one file
+/// (`TaskKind::is_one_file`), its folder for any other.
 pub(crate) fn task_scope(task: &BuildTask) -> Scope {
     let export_id = task.export_id;
     let path = task.kind.folder_path();
-    match &task.kind {
-        TaskKind::Portrait { .. }
-        | TaskKind::Logo { .. }
-        | TaskKind::RefereeMarker { .. }
-        | TaskKind::Collar { .. } => Scope::File { export_id, path },
-        TaskKind::Models { .. }
-        | TaskKind::Textures { .. }
-        | TaskKind::CommonTextures { .. }
-        | TaskKind::CommonModels { .. }
-        | TaskKind::Kit { .. } => Scope::Folder { export_id, path },
+    if task.kind.is_one_file() {
+        Scope::File { export_id, path }
+    } else {
+        Scope::Folder { export_id, path }
     }
 }
 
 /// What a failed task drops, whichever step failed (its sources' read or its processing):
-/// its unit. A portrait task is its one file, the logo task its files, the marker task its
-/// texture, the collar task its file, every other task a folder.
+/// its file for a task of one file (`TaskKind::is_one_file`; the logo's small files go with
+/// its main one), its folder for any other.
 pub(crate) fn dropped_unit(kind: &TaskKind) -> Disposition {
-    match kind {
-        TaskKind::Portrait { .. }
-        | TaskKind::Logo { .. }
-        | TaskKind::RefereeMarker { .. }
-        | TaskKind::Collar { .. } => Disposition::DropFile,
-        TaskKind::Models { .. }
-        | TaskKind::Textures { .. }
-        | TaskKind::CommonTextures { .. }
-        | TaskKind::CommonModels { .. }
-        | TaskKind::Kit { .. } => Disposition::DropFolder,
+    if kind.is_one_file() {
+        Disposition::DropFile
+    } else {
+        Disposition::DropFolder
     }
 }
 
@@ -2352,6 +2339,46 @@ mod tests {
     }
 
     #[test]
+    fn a_collar_that_does_not_convert_is_an_error_on_its_file_and_drops_it_alone() {
+        let collar = file("Collars/collar_12.model");
+        let path = collar.path.clone();
+
+        let batch = process(
+            TaskKind::Collar {
+                file: collar,
+                id: 12,
+            },
+            PesVersion::Pes21,
+            None,
+            TaskFiles::from([(path.clone(), b"no model".to_vec())]),
+        );
+
+        let [message] = batch.messages.as_slice() else {
+            panic!("{:?}", batch.messages);
+        };
+        assert_eq!(
+            (
+                message.code.code.as_ref(),
+                message.severity,
+                message.disposition
+            ),
+            (
+                "model_conversion_failed",
+                Severity::Error,
+                Disposition::DropFile
+            )
+        );
+        assert_eq!(
+            message.scope,
+            Scope::File {
+                export_id: ExportId(4),
+                path,
+            }
+        );
+        assert!(batch.entries.is_empty(), "{:?}", paths(&batch));
+    }
+
+    #[test]
     fn a_kit_whose_collar_is_76_compiles_as_it_is() {
         let batch = run_with(
             g1(configured_kit()),
@@ -4026,7 +4053,7 @@ mod tests {
             face(round(Vec::new())),
             &[("Faces/Round/hair_high.fmdl", &naming_missing("missing.dds"))],
         );
-        let (code, severity, disposition, context) = one_message(&batch);
+        let (code, severity, disposition, _) = one_message(&batch);
         assert_eq!(
             (code, severity, disposition),
             (
@@ -4035,12 +4062,7 @@ mod tests {
                 Disposition::Keep
             )
         );
-        assert!(
-            context
-                .iter()
-                .any(|(key, value)| key == "texture" && value == "./missing.dds"),
-            "{context:?}"
-        );
+        assert_eq!(warned_texture(&batch.messages[0]), "./missing.dds");
         assert!(!batch.entries.is_empty(), "the package is kept");
 
         // `missing.dds` beside the model resolves the stem: no finding.
@@ -4102,12 +4124,7 @@ mod tests {
                 }),
                 "{context:?}"
             );
-            assert!(
-                context
-                    .iter()
-                    .any(|(key, value)| key == "texture" && value == "./missing.dds"),
-                "{context:?}"
-            );
+            assert_eq!(warned_texture(&batch.messages[0]), "./missing.dds");
         }
 
         let batch = run_with(
@@ -4134,11 +4151,10 @@ mod tests {
             Some("Faces/Round/face_high.fmdl"),
             "{context:?}"
         );
-        assert!(
-            context
-                .iter()
-                .any(|(key, value)| key == "texture" && value == "./missing.dds"),
-            "{context:?}"
+        assert_eq!(warned_texture(&batch.messages[0]), "./missing.dds");
+        assert_eq!(
+            package_names(&batch),
+            ["face_diff.bin", "face_high.fmdl", "hair_high.fmdl"]
         );
     }
 
@@ -4148,7 +4164,11 @@ mod tests {
             face(round_face(&["face_high.fmdl", "hair_high.fmdl"])),
             &[
                 ("Faces/Round/face_high.fmdl", &naming_missing("missing.dds")),
-                ("Faces/Round/hair_high.fmdl", &naming_missing("other.dds")),
+                // The first part's file name, in another folder.
+                (
+                    "Faces/Round/hair_high.fmdl",
+                    &repointed("./textures/", "missing.dds"),
+                ),
             ],
         );
 
@@ -4163,7 +4183,11 @@ mod tests {
         );
         let mut textures: Vec<&str> = batch.messages.iter().map(warned_texture).collect();
         textures.sort_unstable();
-        assert_eq!(textures, ["./missing.dds", "./other.dds"]);
+        assert_eq!(textures, ["./missing.dds", "./textures/missing.dds"]);
+        assert_eq!(
+            package_names(&batch),
+            ["face_diff.bin", "face_high.fmdl", "hair_high.fmdl"]
+        );
     }
 
     #[test]
@@ -4176,7 +4200,7 @@ mod tests {
             ],
         );
 
-        let (code, severity, disposition, context) = one_message(&batch);
+        let (code, severity, disposition, _) = one_message(&batch);
         assert_eq!(
             (code, severity, disposition),
             (
@@ -4185,11 +4209,9 @@ mod tests {
                 Disposition::Keep
             )
         );
-        assert!(
-            context.iter().any(|(key, value)| {
-                key == "texture" && value == &format!("{}u0714p1.dds", paths::KIT_TEXTURE_DIRECTORY)
-            }),
-            "{context:?}"
+        assert_eq!(
+            warned_texture(&batch.messages[0]),
+            format!("{}u0714p1.dds", paths::KIT_TEXTURE_DIRECTORY)
         );
     }
 

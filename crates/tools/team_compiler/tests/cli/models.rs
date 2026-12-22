@@ -1955,17 +1955,19 @@ fn same_named_boots_and_skeletons_in_two_directories_of_one_folder_conflict() {
     let export = "exports/co Midcup SubSkeletons";
     let player = format!("{export}/Players/05 - A");
     // Two `boots` parts, each paired with the `.skl` of its own directory: two different
-    // valid body skeletons, so the merged boots cannot pick one.
+    // valid body skeletons, so the merged boots cannot pick one. The subfolder's is the
+    // target's own, the one a part with no `.skl` counts as bringing: were the root's part
+    // given it instead of its own, both would agree and no conflict would show.
     sandbox.write(
         &format!("{player}/boots.fmdl"),
         &tracer_player_file("boots.fmdl"),
     );
-    sandbox.write(&format!("{player}/boots.skl"), &body_skl("pes21"));
+    sandbox.write(&format!("{player}/boots.skl"), &body_skl("pes19"));
     sandbox.write(
         &format!("{player}/jessie/boots.fmdl"),
         &tracer_player_file("boots.fmdl"),
     );
-    sandbox.write(&format!("{player}/jessie/boots.skl"), &body_skl("pes19"));
+    sandbox.write(&format!("{player}/jessie/boots.skl"), &body_skl("pes21"));
     sandbox.write(
         &format!("{player}/shirt.dds"),
         &tracer_player_file("shirt.dds"),

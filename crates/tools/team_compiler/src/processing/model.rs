@@ -926,8 +926,7 @@ fn point_texture(
 /// the spelling the game's own models name the team by, which a member's FMDL can carry
 /// (the deep pass refuses a `000` below the game's Fox common directory alone,
 /// `fmdl_common_path_invalid`), or `team_folder` in any letter case, the
-/// Studio spelling. Any other segment stays as it is: a member never writes a directory
-/// the path table holds, so none is refused.
+/// Studio spelling. Any other segment stays as it is.
 fn team_directory(directory: &str, team_segment: &str) -> String {
     let id = team_segment.trim_matches('/');
     directory
