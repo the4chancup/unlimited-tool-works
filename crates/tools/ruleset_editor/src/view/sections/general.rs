@@ -82,7 +82,6 @@ pub(crate) fn show(ui: &mut egui::Ui, ruleset: &mut Ruleset, logo: &mut LogoFiel
             ui.end_row();
             ui.label("Event logo (optional)");
             event_logo(ui, ruleset, logo);
-            ui.end_row();
         });
     ui.weak(
         "The Save editor shows the logo on its top right while this ruleset is picked; a click \

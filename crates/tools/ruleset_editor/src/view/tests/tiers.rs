@@ -197,7 +197,7 @@ fn handle_x(nodes: &[accesskit::Node]) -> f64 {
 
 /// The section's painted frame in `frame`: the tall fill that is neither
 /// the rail's (150 wide) nor the whole pane's.
-fn section_fill(window: &Headless, frame: &Frame) -> egui::Rect {
+pub(super) fn section_fill(window: &Headless, frame: &Frame) -> egui::Rect {
     panel_fill_at(frame, &window.ctx, |rect| {
         rect.height() > 100.0 && rect.width() > 200.0 && rect.right() < window.screen.x - 1.0
     })
@@ -443,6 +443,56 @@ fn a_bronze_drag_onto_silver_reorders(test: &str, press: impl Fn(&accesskit::Nod
     );
 }
 
+/// One wheel notch with the pointer at `at`, up for 1.0 and down for -1.0,
+/// and the frame after it.
+fn wheel_notch(
+    window: &mut Headless,
+    view: &mut RulesetView,
+    ctx: &ToolContext,
+    at: egui::Pos2,
+    notch: f32,
+) {
+    let wheel = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: egui::vec2(0.0, notch),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::default(),
+    };
+    window.frame(vec![egui::Event::PointerMoved(at), wheel], |ui| {
+        show(ui, view, ctx)
+    });
+    window.draw(view, ctx);
+}
+
+/// A wheel notch over a free-cards count and over a medal system's count steps
+/// that count alone. Stepped down to 0, the free count's entry goes, and the
+/// medal count's stays: the systems still count the tier.
+#[test]
+fn a_wheel_notch_steps_a_free_count_and_a_medal_count() {
+    let com = |ruleset: &Ruleset| ruleset.tiers[1].free.get("com").copied();
+    let gold = |ruleset: &Ruleset| ruleset.medal_systems[2].counts.get("gold").copied();
+    type Case<'a> = (&'a str, &'a str, &'a dyn Fn(&Ruleset) -> Option<u8>);
+    let cases: [(Case, Option<u8>); 2] = [
+        (("4cc Spring 26", "COM styles", &com), None),
+        (("Divegrass Before Christmas 7", "GSSSS", &gold), Some(0)),
+    ];
+    for ((name, row, count), at_zero) in cases {
+        let (ctx, _events, _window, mut view) = tiers_view(template(name), true);
+        let mut window = Headless::sized(1800.0, 900.0);
+        let frame = set_expander(&mut window, &mut view, &ctx, 1, "Attacking Prowess", true);
+        let opened = ruleset(&view).clone();
+        assert_eq!(count(&opened), Some(1), "premise: {name}'s {row} count");
+        let at = centre(spin_right_of(&frame.nodes, row));
+        wheel_notch(&mut window, &mut view, &ctx, at, 1.0);
+        assert_eq!(count(ruleset(&view)), Some(2), "{row}: a notch up");
+        wheel_notch(&mut window, &mut view, &ctx, at, -1.0);
+        assert_eq!(ruleset(&view), &opened, "{row}: a notch down again");
+        wheel_notch(&mut window, &mut view, &ctx, at, -1.0);
+        assert_eq!(count(ruleset(&view)), at_zero, "{row}: a notch down to 0");
+    }
+}
+
 // ST-WHEEL-01 in the editor: a wheel notch over a tier's rate steps it
 // by one, and a run of them over one rate is one undoable edit.
 #[test]
@@ -456,21 +506,10 @@ fn a_run_of_wheel_notches_over_a_rate_is_one_undoable_edit() {
         92,
         "premise: Silver's rate is 92"
     );
-    let notch_up = egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Line,
-        delta: egui::vec2(0.0, 1.0),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::default(),
-    };
     let bronze = centre(spin(&frame.nodes, "86"));
     let silver = centre(spin(&frame.nodes, "92"));
     for at in [bronze, silver, silver, silver] {
-        window.frame(
-            vec![egui::Event::PointerMoved(at), notch_up.clone()],
-            |ui| show(ui, &mut view, &ctx),
-        );
-        window.draw(&mut view, &ctx);
+        wheel_notch(&mut window, &mut view, &ctx, at, 1.0);
     }
     let rates = |view: &RulesetView| [ruleset(view).tiers[1].rate, ruleset(view).tiers[2].rate];
     assert_eq!(rates(&view), [95, 87], "a notch up adds one");
@@ -494,7 +533,7 @@ fn a_run_of_wheel_notches_over_a_rate_is_one_undoable_edit() {
 
 /// Ctrl+S leaves the keyboard where it is, so the id field never loses
 /// focus: Save commits the typed id first, the file holds it and the
-/// document is clean.
+/// document is clean. The commit is one undo step, the edit before it another.
 // RE-GUI-15
 #[test]
 fn ctrl_s_while_an_id_is_typed_saves_the_typed_id() {
@@ -512,6 +551,15 @@ fn ctrl_s_while_an_id_is_typed_saves_the_typed_id() {
     let mut window = Headless::sized(1800.0, 900.0);
     open_path(&mut view, &ctx, &path);
     view.section = Section::Tiers;
+    click_role(
+        &mut window,
+        &mut view,
+        &ctx,
+        Role::CheckBox,
+        "This tier's names carry a color code",
+    );
+    let color = |view: &RulesetView| ruleset(view).tiers[0].name_color.clone();
+    assert!(color(&view).is_some(), "premise: an edit before the id");
     click_role(&mut window, &mut view, &ctx, Role::TextInput, "gold");
     type_replacing(&mut window, &mut view, &ctx, "royal");
     assert!(
@@ -538,6 +586,20 @@ fn ctrl_s_while_an_id_is_typed_saves_the_typed_id() {
         !view.document.as_ref().expect("open").is_dirty(),
         "the save leaves the document clean"
     );
+
+    // Enter leaves the field, whose own undo takes Ctrl+Z while it is typed in.
+    window.frame(vec![key(egui::Key::Enter, egui::Modifiers::NONE)], |ui| {
+        show(ui, &mut view, &ctx)
+    });
+    ctrl_key(&mut window, &mut view, &ctx, egui::Key::Z);
+    assert_eq!(
+        ruleset(&view).tiers[0].id,
+        "gold",
+        "Ctrl+Z brings the old id back"
+    );
+    assert!(color(&view).is_some(), "the edit before the id stays");
+    ctrl_key(&mut window, &mut view, &ctx, egui::Key::Z);
+    assert_eq!(color(&view), None, "the second Ctrl+Z undoes that edit");
 }
 
 // ST-WHEEL-04 in the editor: a notch over a rate while a tier's id field
@@ -566,16 +628,7 @@ fn a_wheel_notch_while_an_id_is_typed_commits_the_id_then_steps_apart() {
         "gold",
         "premise: nothing committed"
     );
-    let notch_up = egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Line,
-        delta: egui::vec2(0.0, 1.0),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::default(),
-    };
-    window.frame(vec![egui::Event::PointerMoved(at), notch_up], |ui| {
-        show(ui, &mut view, &ctx)
-    });
+    wheel_notch(&mut window, &mut view, &ctx, at, 1.0);
     // Bounded: the step comes within a few frames.
     for _ in 0..8 {
         if ruleset(&view).tiers[1].rate == 93 {
@@ -1790,6 +1843,133 @@ fn a_medal_system_is_removed_and_added() {
         .map(|system| system.label.as_str())
         .collect();
     assert_eq!(labels, ["GGG", "GSSSS", "SSSSSS", "System 5"]);
+}
+
+/// A medal system's counts stand under their tiers' checkboxes: the header's
+/// first cell, over the systems' labels, is empty.
+#[test]
+fn a_medal_count_stands_under_its_tiers_checkbox() {
+    let (ctx, _events, mut window, mut view) =
+        tiers_view(template("Divegrass Before Christmas 7"), true);
+    let frame = settled(&mut window, &mut view, &ctx);
+    let counts = spins_on_row(&frame.nodes, "GGSS");
+    assert_eq!(counts.len(), 2, "premise: GGSS counts Gold and Silver");
+    for (tier, count) in ["Gold", "Silver"].into_iter().zip(counts) {
+        let header = role_labeled(&frame.nodes, Role::CheckBox, tier)
+            .bounds()
+            .expect("a drawn checkbox");
+        let count = count.bounds().expect("a drawn count");
+        assert!(
+            (header.x0 - count.x0).abs() <= 1.0,
+            "{tier}: its checkbox at {}, its count at {}",
+            header.x0,
+            count.x0
+        );
+    }
+}
+
+/// The frame drawn with the pointer resting on `node`'s centre.
+fn hovered(
+    window: &mut Headless,
+    view: &mut RulesetView,
+    ctx: &ToolContext,
+    node: &accesskit::Node,
+) -> Frame {
+    let at = centre(node);
+    window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
+        show(ui, view, ctx)
+    });
+    settled(window, view, ctx)
+}
+
+/// A tier's ✕ and a medal system's have no frame at rest, and a button's
+/// hover frame under the pointer.
+#[test]
+fn the_remove_buttons_draw_a_frame_only_under_the_pointer() {
+    let (ctx, _events, mut window, mut view) =
+        tiers_view(template("Divegrass Before Christmas 7"), true);
+    // The fills painted behind `button`: the rectangles centred on it and no
+    // wider than its hover frame.
+    let fills = |frame: &Frame, button: &accesskit::Node| -> Vec<egui::Color32> {
+        let bounds = button.bounds().expect("a drawn button");
+        let widest = (bounds.x1 - bounds.x0) as f32 + 4.0;
+        frame
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape)
+                    if shape.fill != egui::Color32::TRANSPARENT
+                        && shape.rect.width() <= widest
+                        && shape.rect.center().distance(centre(button)) <= 1.0 =>
+                {
+                    Some(shape.fill)
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    let hover_fill = window
+        .ctx
+        .global_style()
+        .visuals
+        .widgets
+        .hovered
+        .weak_bg_fill;
+    let crosses = |frame: &Frame| -> Vec<accesskit::Node> {
+        nodes_labeled(&frame.nodes, "✕")
+            .into_iter()
+            .filter(|node| node.role() == Role::Button)
+            .cloned()
+            .collect()
+    };
+    settled(&mut window, &mut view, &ctx);
+    let at_left = window.draw(&mut view, &ctx);
+    // DBC7's three tiers' buttons come first, then its four systems'. The
+    // tiers' stand past the section's edge until it is scrolled.
+    let system = crosses(&at_left)[3].clone();
+    assert!(fills(&at_left, &system).is_empty(), "a system's ✕ at rest");
+    let frame = hovered(&mut window, &mut view, &ctx, &system);
+    assert_eq!(fills(&frame, &system), [hover_fill], "a system's ✕ hovered");
+
+    let at_right = scroll_to_end(&mut window, &mut view, &ctx);
+    let tier = crosses(&at_right)[0].clone();
+    assert!(fills(&at_right, &tier).is_empty(), "a tier's ✕ at rest");
+    let frame = hovered(&mut window, &mut view, &ctx, &tier);
+    assert_eq!(fills(&frame, &tier), [hover_fill], "a tier's ✕ hovered");
+}
+
+/// Under the pointer, the color field says what its code's last two digits
+/// are. A tier's medal checkbox says what ticking it does or, with no medal
+/// system yet, that one comes first.
+#[test]
+fn the_color_field_and_the_medal_checkbox_say_what_they_are() {
+    for (name, label, tip) in [
+        (
+            "/vt/ League 11",
+            "color field #CC9900",
+            "Color (the code's last two digits are the alpha)",
+        ),
+        (
+            "Divegrass Before Christmas 7",
+            "Gold",
+            "The medal systems count this tier",
+        ),
+        ("4cc Autumn 26", "Gold", "Add a medal system first"),
+    ] {
+        let (ctx, _events, mut window, mut view) = tiers_view(template(name), true);
+        let painted = |frame: &Frame| {
+            frame.shapes.iter().any(|clipped| {
+                matches!(&clipped.shape, egui::Shape::Text(text) if text.galley.text() == tip)
+            })
+        };
+        let frame = settled(&mut window, &mut view, &ctx);
+        assert!(!painted(&frame), "{name}: no tooltip at rest");
+        let widget = find(&frame.nodes, "the widget", |node| {
+            node.label() == Some(label)
+        });
+        let frame = hovered(&mut window, &mut view, &ctx, widget);
+        assert!(painted(&frame), "{name}: {tip:?} under the pointer");
+    }
 }
 
 /// The "rest" checkbox (the draft's): unticked, the tier counts one;

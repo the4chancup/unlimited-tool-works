@@ -5,7 +5,7 @@
 //! file (RE-FILE-07), and the event's page and logo are kept outside
 //! the logic (RE-FILE-09).
 
-use super::general::{focus_field, ruleset_name, type_text};
+use super::general::{beside, edited, focus_field, has_at_most, ruleset_name, type_text};
 use super::*;
 
 /// `dir`'s file names, sorted.
@@ -97,6 +97,61 @@ fn a_modified_logic_file_shows_the_banner_and_save_keeps_its_code() {
         "the banner again"
     );
     assert!(contains_label(&frame.nodes, "special rules may not behave"));
+}
+
+/// An older official logic has a banner with Update logic beside its text. A
+/// click gives the document the current logic as one edit: Ctrl+Z brings the
+/// older one back and leaves the edit made before the click. The document is
+/// made by hand: only one logic has shipped, so no file holds an older one.
+#[test]
+fn update_logic_is_one_edit_that_takes_the_banner_away() {
+    const BANNER: &str = "This file's checking code is an older official version.";
+    let (ctx, _events, _window, mut view) = fresh();
+    let mut window = Headless::sized(1224.0, 756.0);
+    view.set_document(crate::document::tests::older_document(
+        "update_logic_banner",
+    ));
+    let older = |view: &RulesetView| {
+        let document = view.document.as_ref().expect("a document");
+        matches!(document.logic, crate::document::Logic::Older { .. })
+    };
+    let update = |window: &mut Headless, view: &mut RulesetView| {
+        let frame = settled(window, view, &ctx);
+        let text = drawn_line(&frame.nodes, BANNER)
+            .and_then(accesskit::Node::bounds)
+            .expect("the banner's text");
+        let button = node(&frame.nodes, "Update logic");
+        assert!(
+            beside(text, button.bounds().expect("drawn")),
+            "the button stands beside the text"
+        );
+        click(window, button, view, &ctx);
+        assert!(!older(view), "the click makes the logic current");
+        let frame = window.draw(view, &ctx);
+        assert!(drawn_line(&frame.nodes, BANNER).is_none(), "no banner");
+        assert!(!drawn(&frame.nodes, "Update logic"), "and no button");
+    };
+
+    assert!(!view.has_unsaved_changes(), "premise: opened clean");
+    update(&mut window, &mut view);
+    assert!(view.has_unsaved_changes(), "the new logic is unsaved");
+    ctrl_key(&mut window, &mut view, &ctx, egui::Key::Z);
+    assert!(older(&view), "Ctrl+Z brings the older logic back");
+    assert!(!view.has_unsaved_changes(), "as it was opened");
+
+    edited(&mut window, &mut view, &ctx);
+    update(&mut window, &mut view);
+    ctrl_key(&mut window, &mut view, &ctx, egui::Key::Z);
+    assert!(older(&view), "the first Ctrl+Z undoes Update logic");
+    assert!(
+        !has_at_most(&view, "attacking_prowess"),
+        "the edit before it stays"
+    );
+    ctrl_key(&mut window, &mut view, &ctx, egui::Key::Z);
+    assert!(
+        has_at_most(&view, "attacking_prowess"),
+        "the second Ctrl+Z undoes the edit"
+    );
 }
 
 // RE-FILE-05

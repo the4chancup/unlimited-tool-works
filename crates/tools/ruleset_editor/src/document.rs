@@ -372,7 +372,7 @@ pub(crate) fn write_text(path: &Path, text: &str) -> io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::test_support::{
         CUSTOM_CHECKS_STUB, modified_logic_file, scratch, valid_file, write_file,
@@ -755,7 +755,7 @@ mod tests {
 
     /// An opened document pretending to carry official logic version 1:
     /// `logic` and `saved` agree.
-    fn older_document(test: &str) -> Document {
+    pub(crate) fn older_document(test: &str) -> Document {
         let (_path, mut document) = open_official(test);
         document.logic = Logic::Older {
             version: 1,

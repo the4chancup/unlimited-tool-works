@@ -2,7 +2,7 @@
 //! and the lines it gained since the last recorded edit are the view's
 //! `changed` set.
 
-use super::general::{choose_picture, focus_field, ruleset_name, small_png, type_text};
+use super::general::{beside, choose_picture, focus_field, ruleset_name, small_png, type_text};
 use super::*;
 
 /// A real event logo the drafts draw, `stem` naming it (`dbc7`); each
@@ -83,7 +83,11 @@ fn the_preview_draws_the_block_and_the_edit_marks_its_changed_lines() {
     click_labeled(&mut window, &frame.nodes, "Show preview", &mut view, &ctx);
     assert!(view.show_preview);
     let frame = window.draw(&mut view, &ctx);
-    assert!(drawn(&frame.nodes, "Rules file: data block"));
+    let title = |text: &str| node(&frame.nodes, text).bounds().expect("drawn");
+    assert!(
+        beside(title("Rules file: data block"), title("(read-only)")),
+        "the title says the block is read-only"
+    );
     let block_line = frame
         .nodes
         .iter()

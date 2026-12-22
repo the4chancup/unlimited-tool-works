@@ -651,7 +651,7 @@ fn toolbar(
     // `Modifiers::CTRL` exactly, so Ctrl+Shift+S is not Save over the
     // open file; Ctrl+Shift+Z keeps its own two-modifier match.
     let document_open = view.document.is_some();
-    let keys_free = !modal_open(view, ui.ctx());
+    let keys_free = !modal_open(ui.ctx());
     let save_key = keys_free && ui.input_mut(|input| consume_ctrl(input, egui::Key::S));
     let typing = ui.ctx().text_edit_focused();
     // Ctrl+Shift+Z's own two-modifier match; `consume_ctrl` covers the
@@ -824,15 +824,13 @@ pub(crate) fn modal(
     close || response.should_close()
 }
 
-/// Whether a modal is up over the document: the unsaved-changes prompt,
-/// a dialog, or the modal start page (the keyboard shortcuts' gate);
-/// egui's top modal layer covers the shell's own: Settings, Report a
-/// problem, the update dialog, About.
-fn modal_open(view: &RulesetView, ctx: &egui::Context) -> bool {
-    view.pending_action.is_some()
-        || view.dialog.is_some()
-        || view.start_open
-        || ctx.memory(|memory| memory.top_modal_layer()).is_some()
+/// Whether the last frame drew a modal over the document (the keyboard
+/// shortcuts' gate): the unsaved-changes prompt, a dialog, the modal start
+/// page, or one of the shell's own (Settings, Report a problem, the update
+/// dialog, About). The view's own need no check of their state: each is
+/// drawn in the frame that opens it, so egui knows it from the next on.
+fn modal_open(ctx: &egui::Context) -> bool {
+    ctx.memory(|memory| memory.top_modal_layer()).is_some()
 }
 
 /// Whether the gesture in flight holds an edit: its snapshot differs

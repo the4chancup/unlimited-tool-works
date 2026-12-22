@@ -186,6 +186,29 @@ fn separator_xs(window: &Headless, frame: &Frame) -> Vec<f32> {
         .collect()
 }
 
+/// The y of each horizontal line `frame` paints in the separators' stroke.
+pub(super) fn separator_ys(window: &Headless, frame: &Frame) -> Vec<f32> {
+    let stroke = window
+        .ctx
+        .global_style()
+        .visuals
+        .widgets
+        .noninteractive
+        .bg_stroke;
+    frame
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, stroke: s }
+                if *s == stroke && points[0].y == points[1].y =>
+            {
+                Some(points[0].y)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 // With no document the toolbar ends at Randomize: the separator that
 // parts it from the document's name is drawn only with a document (the
 // draft's `topBar`), where it stands right of Randomize.
@@ -783,6 +806,18 @@ fn a_template_pick_clears_the_refused_open_lines() {
     );
 }
 
+/// Ten rules files written to `dir`, as the settings list them: only the
+/// files that exist are drawn.
+fn ten_recent_files(dir: &Path) -> Vec<String> {
+    (0..10)
+        .map(|index| {
+            write_file(dir, &format!("recent_{index}.4ccrules"), &valid_file())
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect()
+}
+
 // The start page as a modal with ten recent files is ~615 points tall.
 // The shell keeps a window at 960 × 600 points or more, and under the
 // 1280-point design width the UI zooms down, so the shortest screen a
@@ -793,16 +828,8 @@ fn a_template_pick_clears_the_refused_open_lines() {
 #[test]
 fn the_start_modal_scrolls_when_it_outgrows_the_screen() {
     let dir = crate::test_support::scratch("start_modal_scroll");
-    // Ten existing recent files: only those that exist are listed.
-    let recent: Vec<String> = (0..10)
-        .map(|index| {
-            write_file(&dir, &format!("recent_{index}.4ccrules"), &valid_file())
-                .to_string_lossy()
-                .into_owned()
-        })
-        .collect();
     let (ctx, _events) = crate::test_support::context();
-    seed_settings(&ctx, &dir, recent);
+    seed_settings(&ctx, &dir, ten_recent_files(&dir));
     let mut window = Headless::sized(1037.0, 500.0);
     let mut view = RulesetView::new();
     blank_dirty(&mut view);
@@ -865,15 +892,8 @@ fn the_start_modal_scrolls_when_it_outgrows_the_screen() {
 #[test]
 fn the_start_modal_stays_on_a_shrunk_screen() {
     let dir = crate::test_support::scratch("start_modal_shrink");
-    let recent: Vec<String> = (0..10)
-        .map(|index| {
-            write_file(&dir, &format!("recent_{index}.4ccrules"), &valid_file())
-                .to_string_lossy()
-                .into_owned()
-        })
-        .collect();
     let (ctx, _events) = crate::test_support::context();
-    seed_settings(&ctx, &dir, recent);
+    seed_settings(&ctx, &dir, ten_recent_files(&dir));
     let mut window = Headless::sized(1037.0, 648.0);
     let mut view = RulesetView::new();
     blank_dirty(&mut view);
@@ -919,4 +939,57 @@ fn the_start_modal_stays_on_a_shrunk_screen() {
             "a scroll viewport inside the 300-point screen ({track:?})"
         );
     }
+}
+
+// A pane shrunk under the start page shrinks its card too: the card ends at the
+// pane's bottom margin, and a scroll brings its last line, a refused file's,
+// inside it.
+#[test]
+fn the_start_pages_card_shrinks_with_its_pane() {
+    let dir = crate::test_support::scratch("start_page_shrink");
+    let broken = write_file(
+        &dir,
+        "broken.4ccrules",
+        &crate::test_support::parse_error_file(),
+    );
+    let (ctx, _events, _window, mut view) = fresh();
+    seed_settings(&ctx, &dir, ten_recent_files(&dir));
+    open_path(&mut view, &ctx, &broken);
+    let mut window = Headless::sized(1037.0, 648.0);
+    settled(&mut window, &mut view, &ctx);
+    assert!(
+        start_card(&window.ctx).height() > 300.0,
+        "premise: the card is taller than the shrunk pane"
+    );
+
+    window.screen.y = 300.0;
+    settled(&mut window, &mut view, &ctx);
+    let card = start_card(&window.ctx);
+    let margin = egui::Frame::central_panel(&window.ctx.global_style()).inner_margin;
+    let bottom = 300.0 - margin.bottomf();
+    assert!(
+        (card.bottom() - bottom).abs() <= 1.0,
+        "the card ends at the pane's bottom margin, {bottom}: {card:?}"
+    );
+
+    let last_bottom = |frame: &Frame| {
+        drawn_line(&frame.nodes, "Line 12, column 39")
+            .and_then(accesskit::Node::bounds)
+            .expect("the refused file's line")
+            .y1
+    };
+    let frame = window.draw(&mut view, &ctx);
+    assert!(
+        last_bottom(&frame) > f64::from(card.bottom()),
+        "premise: the last line stands under the card's edge"
+    );
+    scroll_until(
+        &mut window,
+        &mut view,
+        &ctx,
+        card.center(),
+        egui::vec2(0.0, -80.0),
+        |frame| last_bottom(frame) <= f64::from(card.bottom()),
+    )
+    .expect("a scroll brings the last line inside the card");
 }
