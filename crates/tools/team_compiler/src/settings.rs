@@ -45,10 +45,10 @@ pub(crate) struct TeamCompilerSettings {
     /// started ends with exit code 0 and no Cancel clicked. Read when that run ends; a
     /// compile clicked in the window never closes it.
     pub(crate) quick_compile_close_on_success: bool,
-    /// Whether the window starts the selected version's game once a compile in the
-    /// normal or sideload mode ends with exit code 0, no Cancel clicked and that
-    /// version not already running. Read when the run ends; a test compile and the
-    /// command line never start it.
+    /// Whether the window starts the game a compile in the normal or sideload mode was
+    /// for, once it ends with exit code 0, no Cancel clicked and that version not
+    /// already running. Read when the run ends; a test compile and the command line
+    /// never start it.
     pub(crate) run_pes: bool,
 }
 
