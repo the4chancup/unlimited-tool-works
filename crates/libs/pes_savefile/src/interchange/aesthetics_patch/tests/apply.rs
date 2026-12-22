@@ -683,54 +683,80 @@ fn a_skin_the_version_lacks_is_refused() {
 
 /// The kind's range check the field's width does not see: `free_kick`
 /// stored 20 is past the key's `1 to 20` (`OneBased`, stored < 20) but
-/// inside PES 20/21's 5-bit `FreeKickMotion` field (holds 0 to 31).
+/// inside PES 20/21's 5-bit `FreeKickMotion` field (holds 0 to 31), and
+/// `sleeves` stored 3 is past its three labels but inside its 2 bits.
 /// Both halves of that premise are checked against the key table and
 /// the schema, so the test cannot go green on a narrowed field.
 #[test]
-fn a_motion_past_its_keys_range_but_inside_the_field_is_refused() {
-    let stored = 20;
-    assert!(
-        !SettingKey::FreeKick.spec().kind.accepts_stored(stored),
-        "outside the kind's range"
-    );
-    let width = schema_for(PesVersion::Pes21)
-        .player
-        .fields
-        .iter()
-        .find(|spec| spec.field == PlayerField::FreeKickMotion)
-        .expect("the schema has the field")
-        .bit_width;
-    assert!(u32::from(stored) < (1 << width), "inside the field's width");
-    let (mut save, _) = open(PesVersion::Pes21);
-    let before = save.players().to_vec();
-    let teams = save.teams().to_vec();
-    let patch = patch_at(
-        PesVersion::Pes21,
-        vec![team(
-            701,
-            BTreeMap::from([(
-                5,
-                look(AppearanceSettings {
-                    motion: MotionSettings {
-                        free_kick: Some(stored),
-                        ..MotionSettings::default()
-                    },
-                    ..AppearanceSettings::default()
-                }),
-            )]),
-        )],
-    );
-    let err = patch.apply(&mut save).expect_err("refused");
-    match &err {
-        PatchError::Settings(SettingsError::OutOfRange { key, value, range }) => {
-            assert_eq!(key, "teams[0].players.05.appearance.motion.free_kick");
+fn a_value_past_its_keys_range_but_inside_the_field_is_refused() {
+    let free_kick = AppearanceSettings {
+        motion: MotionSettings {
+            free_kick: Some(20),
+            ..MotionSettings::default()
+        },
+        ..AppearanceSettings::default()
+    };
+    let sleeves = AppearanceSettings {
+        strip: StripSettings {
+            sleeves: Some(3),
+            ..StripSettings::default()
+        },
+        ..AppearanceSettings::default()
+    };
+    for (key, field, stored, appearance, path, shown, shown_range) in [
+        (
+            SettingKey::FreeKick,
+            PlayerField::FreeKickMotion,
+            20,
+            free_kick,
+            "motion.free_kick",
             // The file's number beside the file's range: stored 20 is 21.
-            assert_eq!((*value, range.as_str()), (21, "1 to 20"));
+            21,
+            "1 to 20",
+        ),
+        (
+            SettingKey::Sleeves,
+            PlayerField::Sleeves,
+            3,
+            sleeves,
+            "strip.sleeves",
+            3,
+            "\"seasonal\", \"short\", \"long\"",
+        ),
+    ] {
+        assert!(
+            !key.spec().kind.accepts_stored(stored),
+            "{path}: outside the kind's range"
+        );
+        let width = schema_for(PesVersion::Pes21)
+            .player
+            .fields
+            .iter()
+            .find(|spec| spec.field == field)
+            .expect("the schema has the field")
+            .bit_width;
+        assert!(
+            u32::from(stored) < (1 << width),
+            "{path}: inside the field's width"
+        );
+        let (mut save, _) = open(PesVersion::Pes21);
+        let before = save.players().to_vec();
+        let teams = save.teams().to_vec();
+        let patch = patch_at(
+            PesVersion::Pes21,
+            vec![team(701, BTreeMap::from([(5, look(appearance))]))],
+        );
+        let err = patch.apply(&mut save).expect_err("refused");
+        match &err {
+            PatchError::Settings(SettingsError::OutOfRange { key, value, range }) => {
+                assert_eq!(key, &format!("teams[0].players.05.appearance.{path}"));
+                assert_eq!((*value, range.as_str()), (shown, shown_range));
+            }
+            other => panic!("{other:?}"),
         }
-        other => panic!("{other:?}"),
+        assert_eq!(save.players(), &before[..]);
+        assert_eq!(save.teams(), &teams[..]);
     }
-    assert_eq!(save.players(), &before[..]);
-    assert_eq!(save.teams(), &teams[..]);
 }
 
 /// `name` is a UTF-8 field: a real name outside Latin-1 (`"本田"`, 6

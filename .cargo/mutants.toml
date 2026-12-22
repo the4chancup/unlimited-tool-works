@@ -499,6 +499,11 @@ exclude_re = [
     # where `legacy_kit_token_at`'s `bytes.get(at..at + 7)` is `None`: the loop steps past the
     # end and returns the same tokens. The function's only `<`.
     "aesthetics_export/src/conventions/kit_token\\.rs:\\d+:\\d+: replace < with <= in legacy_kit_tokens",
+    # `kit_token_starts` goes on from `at + 1`, just past a token's last character. `-` and `*`
+    # start it one or two characters earlier, still inside that token: the next `kit` is the
+    # same one, the character before it still in view for `find_token`'s delimiter check.
+    # Column 20 is this `+` alone: the two on the line above are measured.
+    "aesthetics_export/src/conventions/kit_token\\.rs:\\d+:20: replace \\+ with [-*] in kit_token_starts",
     # `legacy_token_names` searches each path from `folder.len() + 1`, past the folder and its
     # `/`. Starting at the `/` (`*`) or the folder's last byte (`-`) finds the same first
     # token: a token is 7 bytes with no `/`, so none can start there, and the name is cut at

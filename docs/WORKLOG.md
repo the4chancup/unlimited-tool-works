@@ -60,7 +60,7 @@ each line saying what it waits on.
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round over them ruled, ending its reviews (`N2cancelstop`);
-  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`), Neon's round ruled (`N1strip`), one on a real input, its fixes merged (`n1stripfix`) and Neon's second round sent out (`N2strip`); and its close prompt
+  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`), Neon's round ruled (`N1strip`), one on a real input, its fixes merged (`n1stripfix`) and Neon's second round ruled, ending its reviews (`N2strip`), one on a real input, its fixes owed; and its close prompt
   merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round ruled (`N1close`), one on a real input, its fixes owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes merged (`s1a1sqsparsefixfix`). The `--gui` launch's first round is ruled and its fixes merged
@@ -124,9 +124,9 @@ each line saying what it waits on.
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`) and Neon's round owed. The app
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is being built: its shell part is merged (`relaunchshell`), and the Compiler's is built and
-  reviewed, its last checks running (`relaunchuse`).
-- The whole-crate mutation runs never answered (`UNTRIAGED`): those of the crates with the fewest
-  survivors are read, and the tests that answer them are being checked (`untriaged1`).
+  reviewed, its checks passed and its merge next (`relaunchuse`).
+- The whole-crate mutation runs never answered (`UNTRIAGED`): eleven crates' survivors are answered
+  (`untriaged1`), and six more crates' answers are being checked (`untriaged2`).
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -191,7 +191,7 @@ each line saying what it waits on.
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
   closing fixes made (`s2sqsparsefix`); Astra's round is ruled too (`A1sqsparse`, above); a sort with cells
   apart is parked for the maintainer. The click on empty space that clears the selection (`sqclear`) has its
-  SWE-2 loop ended (`S1sqclear`), its fixes merged (`s1a1sqsparsefixfix`) and Neon's round owed.
+  SWE-2 loop ended (`S1sqclear`), its fixes merged (`s1a1sqsparsefixfix`) and Neon's round sent out (`N1sqclear`).
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -234,7 +234,7 @@ each line saying what it waits on.
 
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
-  draft (`sqclearlook`); their SWE-2 loop has ended (`S1sqclear`), its fixes merged (`s1a1sqsparsefixfix`), and Neon's round is owed. The Pos cell outlined in a medal tier's colour is
+  draft (`sqclearlook`); their SWE-2 loop has ended (`S1sqclear`), its fixes merged (`s1a1sqsparsefixfix`), and Neon's round is sent out. The Pos cell outlined in a medal tier's colour is
   merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`) and its fixes made (`sqmedalfix`); Astra's
   round's brief is ready (`A1sqmedal`), and the round waits its turn in Astra's queue.
 
@@ -950,8 +950,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              - [x] **n1stripfix** 2026-12-22, its fixes, by the lead (`16277f767`, merge `25b706673`): such a run stops
                as a cancelled one does; a sideload compile's stages and counts tested, and the line over an empty
                grid; two texts. Four wrong versions red
-             - [~] **N2strip** Neon's second round, over the fixes, sent out 2026-12-22
-               (`4cc-studio-temp/review_n1cic2fix/.tmp/n2strip.md`)
+             - [x] **N2strip** Neon's second round, over the fixes, 2026-12-22 03:19 to 03:28
+               (`4cc-studio-temp/review_n1cic2fix/.tmp/n2strip.md`), ruled in `.tmp/lead/rulings_n2strip.md`: 4 of 7
+               accepted, one on a real input, so Neon's loop ends. After a Cancel, or a file changed under the
+               run, the tasks already read and waiting in the pool still ran to their end
+             - [ ] **n2stripfix** its fixes, by the lead, after `relaunchuse`'s merge, owing no round: a task that starts
+               after the stop returns at once; a test that holds a worker and reads what the queue does; three texts
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
          waits for its end and asks nothing (DECISIONS 2026-12-13). Drafted 2026-12-13 (`tools/team_compiler.js`
@@ -1531,7 +1535,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            time and reviewed (`547b917ee` on its branch, main merged into it). It found that a quick compile does
            not close its window after a No while the folder still refuses the CPK, since such a run ends with an
            Error. The lead corrected the badge's text off Windows, which was false in the sideload mode, and the
-           spec's sentence on the game's start. Left: its full checks (`.tmp/lead/relaunchuse_verify.log`), the merge
+           spec's sentence on the game's start. Its full checks passed (`.tmp/lead/relaunchuse_verify.log`). Left: the merge
          - [ ] **S1relaunch** [after relaunchuse] the restart's SWE-2 loop, both slices together (Tier 2), then
            Neon's one round
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
@@ -2973,8 +2977,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [x] **S1sqclear** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
             (`.tmp/lead/lowswe_rulings/S1sqclear_duck_rulings.md`): 9 of 13 accepted, tests but for two, none on a real
             input, so the loop ends. Its fixes go with `s1a1sqsparsefixfix`
-          - [ ] **N1sqclear** Neon's one round over it (Tier 2), briefed
-            (`4cc-studio-temp/review_n1n1cic/.tmp/n1sqclear.md`), next after `N2strip`
+          - [~] **N1sqclear** Neon's one round over it (Tier 2), sent out 2026-12-22
+            (`4cc-studio-temp/review_n1n1cic/.tmp/n1sqclear.md`)
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
           already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
@@ -11937,12 +11941,18 @@ points there.
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
-  - [~] **untriaged1** the crates with fewest survivors: aatf, aesthetics_export, cpk, export_grid, extra_mutants,
-    fmdl, fox2, pes_savefile, studio_core, teams_list, vtree. Eleven get a test, two the code no caller
-    reaches removed (cpk, extra_mutants), four an exclusion; the timeouts are loops that never end, and
-    `studio_core`'s two on the Linux probe are the accepted ones `.cargo/mutants.toml` names. Checks and wrong
-    versions: `.tmp/lead/untriaged1_checks.log`. It also reruns here the `export_upgrader` mutant (`+=` to `-=` in
-    `token_markers`) whose catch on the VPS a memory kill may have made
+  - [x] **untriaged1** 2026-12-22, by the lead, the crates with fewest survivors: aatf, aesthetics_export, cpk,
+    export_grid, extra_mutants, fmdl, fox2, pes_savefile, studio_core, teams_list, vtree. Nine tests added or
+    widened, code no caller reaches removed from two crates (cpk, extra_mutants), and four exclusions. The
+    timeouts are loops that never end, and `studio_core`'s two on the Linux probe are the accepted ones
+    `.cargo/mutants.toml` names. A wrong version per test, all red (`.tmp/lead/untriaged1_checks_r2.log`, `_r3.log`). The
+    `export_upgrader` mutant (`+=` to `-=` in `token_markers`) whose catch on the VPS a memory kill may have made
+    is caught here too, by the subtraction's own panic
+  - [~] **untriaged2** elevation, music_export, pes_model, pipeline, studio, team_widgets, by the lead in
+    `4cc-studio-temp/sk_n1n1cicfix` (`sk/untriaged2`): tests, four exclusions, and code that did nothing removed
+    in `studio` (the log's flush, a lock file opened to read). Checks: `.tmp/lead/untriaged2_checks.log`
+  - [ ] **S1untriaged** the SWE-2 loop over these answers, once every crate has its own, then the paid rounds of
+    their tiers (cpk and pes_savefile are Tier 1)
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first

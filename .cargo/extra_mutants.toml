@@ -545,6 +545,14 @@ kind = "bool"
 description = "in show_overlay: interactable: true becomes false | removed: true"
 why = "egui's Area::begin overwrites the seeded state's interactable with the area's own (egui 0.37, area.rs)"
 
+# Also drops the same flag's mutants on the settings, help and report rows, which share this
+# description: the tests catch those, but no run measures them any more (accepted loss).
+[[exclude]]
+path = "crates/studio_core/src/shell/sidebar/mod.rs"
+kind = "bool"
+description = "in contents: entry_row arg 6: false becomes true | removed: false"
+why = "a planned entry is drawn disabled, where active paints nothing: in_use_frame answers None (in_use_frame.rs:22), at_rest is false so no edge is stroked (widgets/mod.rs:101), and the text takes the weak colour either way"
+
 [[exclude]]
 path = "crates/tools/team_compiler/src/lib.rs"
 kind = "bool"
@@ -568,3 +576,15 @@ path = "crates/tools/team_compiler/src/plan/ids.rs"
 kind = "call"
 description = "in shared_folders_taking_ids: the sort_by_cached_key() statement is deleted | removed: taking.sort_by_cached_key(|folder| { ( vtree::fold_name(&folder.folder_name), folder.folder_name.clone(), ) });"
 why = "the folders arrive sorted: the parse lists an export's folders by folded name, one per folded name (CanonicalTree::children), and validation and plainly_linked_folders keep that order"
+
+[[exclude]]
+path = "crates/libs/aesthetics_export/src/test_exports.rs"
+kind = "normalize"
+description = "in missing: eq_ignore_ascii_case becomes == | removed: given.eq_ignore_ascii_case(path)"
+why = "in the retain excluded above, for the same reason: each requirement's own files check already blocks the paths it would remove, whatever their case"
+
+[[exclude]]
+path = "crates/studio_core/src/repro/session.rs"
+kind = "order"
+description = "in earlier_sessions: the sort() statement is deleted | removed: folders.sort();"
+why = "killable only where a folder is listed out of name order (Linux, the test of the three earlier sessions, newest first); Windows lists by name, so a run there cannot kill it"

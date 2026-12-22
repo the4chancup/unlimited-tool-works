@@ -1284,4 +1284,19 @@ mod tests {
             Values::Vector3(vec![[f32::from_bits(0x3F800000), 0.0, 0.0, 0.0]])
         );
     }
+
+    #[test]
+    fn spaces_around_a_number_are_ignored() {
+        let xml = "<fox><entities><entity><staticProperties>\
+                   <property type=\"float\"><value> 1.5 </value></property>\
+                   <property type=\"Vector3\"><value x=\" 1.5 \" /></property>\
+                   </staticProperties></entity></entities></fox>";
+        let file = Fox2File::from_xml(xml).expect("xml");
+        let properties = &file.entities[0].static_properties;
+        assert_eq!(properties[0].values, Values::Float(vec![1.5]));
+        assert_eq!(
+            properties[1].values,
+            Values::Vector3(vec![[1.5, 0.0, 0.0, 0.0]])
+        );
+    }
 }

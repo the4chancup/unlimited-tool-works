@@ -100,7 +100,7 @@ pub(crate) fn scan_source(text: &str) -> Result<Vec<Mutant>, syn::Error> {
 fn strip_prelude(text: &str) -> &str {
     let content = text.strip_prefix('\u{feff}').unwrap_or(text);
     if let Some(rest) = content.strip_prefix("#!")
-        && !rest.trim_start().starts_with('[')
+        && !rest.starts_with('[')
     {
         let end = content.find('\n').map_or(content.len(), |i| i + 1);
         return &content[end..];

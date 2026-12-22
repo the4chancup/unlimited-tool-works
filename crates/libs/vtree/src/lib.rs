@@ -487,6 +487,8 @@ mod tests {
     fn fold_name_folds_one_name_without_validating() {
         assert_eq!(fold_name("Skin "), fold_name("skin "));
         assert_eq!(fold_name("Kit.DDS"), path("kit.dds").fold_key());
+        // Lower case, as the names the callers compare it with are written.
+        assert_eq!(fold_name("Kit.DDS"), "kit.dds");
     }
 
     #[test]

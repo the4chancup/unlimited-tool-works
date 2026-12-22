@@ -564,15 +564,24 @@ fn the_presentation_keys_write_and_skip_and_refuse_as_the_gated_motion() {
         .expect("a key the version lacks is skipped, not an error");
     assert_eq!(player.stats.star, None, "no field, no write");
 
+    assert_eq!(
+        player.stats.playing_attitude, None,
+        "premise: nor a playing attitude"
+    );
+
     let before = player.clone();
-    let mut appearance = AppearanceSettings::default();
-    appearance.presentation.star = Some(7);
-    let err = apply_appearance(&appearance, &mut player).expect_err("refused");
-    match &err {
-        SettingsError::NotInThisVersion { key } => assert_eq!(key, "star_rating"),
-        other => panic!("{other:?}"),
+    let mut star = AppearanceSettings::default();
+    star.presentation.star = Some(7);
+    let mut attitude = AppearanceSettings::default();
+    attitude.presentation.playing_attitude = Some(1);
+    for (appearance, name) in [(star, "star_rating"), (attitude, "playing_attitude")] {
+        let err = apply_appearance(&appearance, &mut player).expect_err("refused");
+        match &err {
+            SettingsError::NotInThisVersion { key } => assert_eq!(key, name),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(player, before, "a refused write changes nothing");
     }
-    assert_eq!(player, before, "a refused write changes nothing");
 }
 
 /// `apply_appearance` (Team TOML's write, which keeps a `Some` as authored)

@@ -175,6 +175,7 @@ mod tests {
             (" p2", ("p2", None)),
             ("p1 Lakers", ("p1", Some("Lakers"))),
             ("15_Snuffy", ("15_Snuffy", None)),
+            ("15_Snuffy ", ("15_Snuffy", None)),
         ] {
             assert_eq!(split_folder_name(name), expected, "{name}");
         }

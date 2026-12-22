@@ -478,6 +478,14 @@ mod tests {
         assert_eq!(Rules::official().logic(), LogicIdentity::Current);
     }
 
+    /// `official_file` is the text of the rules `Rules::official` loads.
+    #[test]
+    fn the_official_file_loads_as_the_official_rules() {
+        let loaded = Rules::load(&official_file()).expect("the official file loads");
+        assert_eq!(loaded.ruleset(), Rules::official().ruleset());
+        assert_eq!(loaded.logic(), LogicIdentity::Current);
+    }
+
     /// Every embedded ruleset carries its event's wiki page and the logo
     /// that page shows, byte for byte, and its logic stays the current one.
     #[test]
