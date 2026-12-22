@@ -10,8 +10,8 @@ use studio_core::{PipelineEvent, Severity, ShellRequest};
 use super::outcome::{colours, label_rects};
 use super::{
     at_export, button, centre, clean_old_export, click, draw, draw_empty, fills_over, game_save,
-    open, painted, press, read_to_end, release, released_run, replace_save, scripted_run,
-    tick_until_done, toggled, written,
+    open, painted, press, read_to_end, release, released_run, replace_save, save_field,
+    scripted_run, tick_until_done, toggled, written,
 };
 use crate::messages::INPUT;
 use crate::test_support::complete_old;
@@ -245,4 +245,28 @@ fn a_press_on_cancel_released_after_the_run_ends_starts_nothing() {
     );
     draw(&mut w, release(at));
     assert!(w.tool.run.is_none(), "the release started a run");
+}
+
+// EU-GUI-16
+#[test]
+fn a_version_selected_during_a_run_waits_for_its_end() {
+    let mut w = open("run_version_change", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    let pes21 = game_save(&w.documents, PesVersion::Pes21, None);
+    let pes20 = game_save(&w.documents, PesVersion::Pes20, None);
+    let shown = |nodes: &[egui::accesskit::Node]| save_field(nodes).value().unwrap().to_owned();
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+
+    let release_run = released_run(&mut w);
+    w.settings.lock().unwrap().common.pes_version = PesVersion::Pes20;
+    let nodes = draw_empty(&mut w);
+    assert!(!w.tool.reads.is_running(), "a read beside the run");
+    assert_eq!(shown(&nodes), pes21.display().to_string(), "the run's save");
+
+    release_run.send(()).unwrap();
+    tick_until_done(&mut w);
+    let nodes = draw_empty(&mut w);
+    assert_eq!(shown(&nodes), pes20.display().to_string());
+    assert!(w.tool.reads.is_running(), "read again with the new save");
 }

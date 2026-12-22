@@ -43,10 +43,15 @@ fn wait_until(never: &str, mut done: impl FnMut() -> bool) {
     }
 }
 
+/// What the tool's watch says at `now` of the folder since the last listing.
+fn change_at(w: &Window, now: Instant) -> FolderChange {
+    let watch = w.tool.watch.as_ref();
+    watch.map_or(FolderChange::None, |watch| watch.change(now))
+}
+
 /// Whether the tool's watch has seen a change since the last listing.
 fn sees_change(w: &Window) -> bool {
-    let watch = w.tool.watch.as_ref();
-    watch.is_some_and(|watch| watch.change(Instant::now()) != FolderChange::None)
+    change_at(w, Instant::now()) != FolderChange::None
 }
 
 /// Waits until the tool's watch has seen a change made before the call.
@@ -55,16 +60,25 @@ fn change_seen(w: &Window) {
     wait_until("the watch saw no change", || sees_change(w));
 }
 
-/// Draws until `change`, made in `old_exports` before the call, starts a read, and leaves
-/// the read unpolled.
+/// Draws until `change`, made in `old_exports` before the call, starts a read once the
+/// folder has settled, and leaves the read unpolled.
 fn changed_read_starts(w: &mut Window, change: &str) {
     assert!(!w.tool.reads.is_running(), "premise: no read in flight");
     change_seen(w);
+    let mut settles = Instant::now();
     wait_until("the change did not settle", || {
+        let now = Instant::now();
+        if let FolderChange::Settling(left) = change_at(w, now) {
+            settles = now + left;
+        }
         draw_empty(w);
         let reading = w.tool.reads.is_running();
         // A new listing's watch has seen no change.
         assert!(reading || sees_change(w), "{change}: listed but not read");
+        assert!(
+            !reading || Instant::now() >= settles,
+            "{change}: read before it settled"
+        );
         reading
     });
 }
@@ -118,7 +132,16 @@ fn a_change_in_old_exports_reads_it_again() {
     minimal_old_export(&w, "a Winter", "/a/");
     changed_read(&mut w, "an export copied in");
     assert_eq!(shown_exports(&w), ["a Winter", "co Spring"]);
-    assert!(lines_about(&w, "/a/") > 0, "its log lines");
+    let lines = lines_about(&w, "/a/");
+    assert!(lines > 0, "its log lines");
+
+    // The listing is the same as before: only a read of the export tells.
+    let stray = w.root.join("old_exports/a Winter/Stray");
+    fs::create_dir(&stray).unwrap();
+    fs::write(stray.join("readme.txt"), b"x").unwrap();
+    changed_read(&mut w, "an export changed in place");
+    assert_eq!(shown_exports(&w), ["a Winter", "co Spring"]);
+    assert!(lines_about(&w, "/a/") > lines, "the new finding's line");
 
     delete_export(&w, "a Winter");
     changed_read(&mut w, "an export deleted");

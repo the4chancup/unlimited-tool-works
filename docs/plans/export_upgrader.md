@@ -206,7 +206,8 @@ members use (`quick_upgrade.bat`) reads the same two.
 - **The arguments**, one row under the title bar:
   - **Save**, prefilled with the newest save `pes_savefile::discovery` finds for the
     selected PES version (empty when it finds none), with a Browse button. It follows the
-    selected version's discovered save until the member edits or picks one. One save serves
+    selected version's discovered save until the member edits or picks one; a version selected
+    during a run is followed once the run has ended. One save serves
     every export, since a cup's teams come from one save. The field turns red while any
     listed team is missing from it, its tooltip naming those teams, and each such export's
     row says so (below).
@@ -591,7 +592,8 @@ EU-GUI-16  GIVEN the view open on old_exports holding one export, read
                 deleted THEN the list reads No old exports found, the strip shows no count and
                 Upgrade is disabled; WHEN the folder changes again while a read runs THEN
                 another read follows it; GIVEN an upgrade in flight WHEN the folder changes
-                THEN the read waits for the upgrade's end
+                THEN the read waits for the upgrade's end; WHEN another PES version is selected
+                THEN the Save field keeps the upgrade's save and no read starts until its end
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's
