@@ -2,11 +2,12 @@
 //! player-folder format the Compiler reads (`spec/export_upgrader.md`).
 //!
 //! `Tool` registers the tool with the shell: its window (`view` draws it
-//! render-only over the state `gui_run` keeps — the `old_exports` listing
-//! read once, the Save field discovery fills until the member edits it, each
-//! listed export read on a thread as the upgrade reads it up to the write and
-//! shown as a grid row, and the `upgrade --all` run Upgrade starts), its
-//! help chapter and its `export-upgrader` command line. The migration itself lives in `upgrade`:
+//! render-only over the state `gui_run` keeps — the `old_exports` listing,
+//! made again when the folder changes, the Save field discovery fills until
+//! the member edits it, each listed export read on a thread as the upgrade
+//! reads it up to the write and shown as a grid row, and the `upgrade --all`
+//! run Upgrade starts), its help chapter and its `export-upgrader` command
+//! line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
 //! referee export's roster and folders by `referees`), the kit folders by
@@ -53,6 +54,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use pes_version::PesVersion;
+use pipeline::FolderWatch;
 use studio_core::widgets::RunClose;
 use studio_core::{
     CatalogRow, CliError, CommandRun, EventLines, HelpSection, HelpTopic, LogLine, LogPanel,
@@ -60,14 +62,14 @@ use studio_core::{
 };
 
 use crate::cancel::RunCancel;
-use crate::gui_run::{Discover, Reads};
+use crate::gui_run::{Discover, MakeWatch, Reads};
 use crate::messages::TOOL_ID;
 
 /// The Export upgrader, as registered with the `studio` binary. Its state is
-/// the window's: the `old_exports` listing read once on the first frame, the
-/// Save field discovery fills until the member edits it, each listed export
-/// read on a thread before the run, and the run's log and count while an
-/// upgrade goes.
+/// the window's: the `old_exports` listing and the watch that says when to
+/// make it again, the Save field discovery fills until the member edits it,
+/// each listed export read on a thread before the run, and the run's log and
+/// count while an upgrade goes.
 pub struct Tool {
     /// The Save field's text: the newest save discovery found for the
     /// selected version until `save_edited`, which discovery then never
@@ -81,9 +83,16 @@ pub struct Tool {
     /// Save discovery for the field: the shell's Documents folder in the
     /// window, a folder of the test's own under `cargo test`.
     discover: Discover,
-    /// `old_exports`'s listing, read once on the window's first frame:
-    /// `exports_in`'s exports in its order, or why the folder cannot be read.
+    /// `old_exports`'s listing, made on the window's first frame and again
+    /// once the folder has changed: `exports_in`'s exports in its order, or why
+    /// the folder cannot be read. `None` before the first.
     exports: Option<io::Result<Vec<PathBuf>>>,
+    /// Makes each listing's watch: `gui_run::watch_old_exports` in the window,
+    /// none under `cargo test`.
+    make_watch: MakeWatch,
+    /// The watch over `old_exports`, made just before `exports` was listed;
+    /// `None` before the first listing and when it could not be made.
+    watch: Option<FolderWatch>,
     /// The read of the listed exports, each as the upgrade reads it up to
     /// the write: its rows the grid's, its readiness Upgrade's enabling.
     reads: Reads,
@@ -156,6 +165,8 @@ impl Tool {
             discovered_for: None,
             discover: gui_run::default_discover(),
             exports: None,
+            make_watch: gui_run::default_watch(),
+            watch: None,
             reads: Reads::default(),
             detail: export_grid::Detail::default(),
             file_manager: Box::new(export_grid::open_in_file_manager),

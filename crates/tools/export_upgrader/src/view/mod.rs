@@ -206,7 +206,7 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
     });
 }
 
-/// The list: once `exports_in`'s listing holds an export, the legend and the
+/// The list: while `exports_in`'s listing holds an export, the legend and the
 /// grid — a row per export as the read left it, painted as being read while
 /// a read runs — in place of the paths. A missing or empty folder instead
 /// centres `No old exports found` and the folder's path in a frame with a

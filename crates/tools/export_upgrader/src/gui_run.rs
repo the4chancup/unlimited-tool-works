@@ -1,19 +1,23 @@
-//! The window's reads and its run: `old_exports` listed once on the first
-//! frame and the Save field filled from save discovery until the member
-//! edits it, each listed export read on a thread of its own as the upgrade
-//! reads it up to the write and shown as a grid row, and the
-//! `upgrade --all` the Upgrade button starts on a thread of its own through
-//! the command line's own parser and `cli::run`, its events drained into the
-//! log each frame.
+//! The window's reads and its run.
+//!
+//! `old_exports` is listed on the first frame, and again a second after the
+//! last change in it. The listed exports are read on a thread, each as the
+//! upgrade reads it up to the write, and shown as grid rows. Save discovery
+//! fills the Save field until the member edits it.
+//!
+//! The Upgrade button starts `upgrade --all` on a thread of its own, through
+//! the command line's own parser and `cli::run`. Its events are drained into
+//! the log each frame.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use pes_savefile::discovery::SavefileCandidate;
 use pes_version::PesVersion;
+use pipeline::{FolderChange, FolderWatch};
 use studio_core::{
     ActionEffect, CliError, CommandRun, EventLines, LogLine, Notice, NoticeAction, NoticeKind,
     PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext,
@@ -44,6 +48,40 @@ pub(crate) fn default_discover() -> Discover {
     Box::new(|_| {
         panic!("a test reached the real Documents folder: build the tool with with_documents")
     })
+}
+
+/// What makes the watch over `old_exports` just before it is listed; `None` when
+/// the folder is not watched.
+pub(crate) type MakeWatch = fn(&Path, &ToolContext) -> Option<FolderWatch>;
+
+/// The system's watch.
+#[cfg(not(test))]
+pub(crate) fn default_watch() -> MakeWatch {
+    watch_old_exports
+}
+
+/// `default_watch` under `cargo test`: no watch, or a test that writes an export
+/// and then takes over a second on a loaded machine would meet a read it never
+/// asked for. A test of the watch gives its tool the real one.
+#[cfg(test)]
+pub(crate) fn default_watch() -> MakeWatch {
+    |_, _| None
+}
+
+/// The watch over `folder` in the window. Each change asks `ctx` for a frame, so
+/// a window at rest looks at the watch again. A folder that cannot be watched is
+/// a line in the diagnostic log, and its changes do not show.
+pub(crate) fn watch_old_exports(folder: &Path, ctx: &ToolContext) -> Option<FolderWatch> {
+    let wake = ctx.clone();
+    match FolderWatch::new(folder, move || {
+        wake.request_repaint_after(Duration::ZERO);
+    }) {
+        Ok(watch) => Some(watch),
+        Err(error) => {
+            log::warn!("the old exports are not read again when their folder changes: {error}");
+            None
+        }
+    }
 }
 
 /// `exe_dir`'s `old_exports` folder, the one the window lists and the run
@@ -82,14 +120,13 @@ pub(crate) enum ReadPoll {
 
 /// The window's read of the listed exports: a thread has every export read as
 /// the upgrade reads it up to the write, a few at once
-/// ([`grid_rows::read_rows`]), its ended rows the grid's.
-/// A read starts when the Save text differs from the text the last start was
-/// made with; a start while one runs marks it to run again once it ends, the
-/// ended read's rows dropped then.
+/// ([`grid_rows::read_rows`]), its ended rows the grid's. `Tool::refresh` says
+/// when a read starts. A start while one runs marks it to run again once it
+/// ends, the ended read's rows dropped then.
 #[derive(Default)]
 pub(crate) struct Reads {
-    /// The rows the grid shows: the listing's until a read ends, then the
-    /// last ended read's.
+    /// The rows the grid shows: the last ended read's. When there are none at a
+    /// start, the listing's take their place until a read ends.
     rows: Vec<Row>,
     /// Each row's readiness, in the same order: `rows` and `ready` are
     /// written together and never apart.
@@ -113,7 +150,8 @@ pub(crate) struct Reads {
 impl Reads {
     /// Starts a read of `paths` with `save_text` and `output`, unless one is
     /// in flight — then it is marked to run again once that one ends, with
-    /// these inputs. Before the first read ends the rows are the listing's.
+    /// these inputs. When the grid has no rows, before the first read or after
+    /// a read of no export, the listing's take their place until a read ends.
     pub(crate) fn start(&mut self, paths: Vec<PathBuf>, save_text: String, output: PathBuf) {
         if self.rows.is_empty() {
             let listing = grid_rows::listing_rows(&paths);
@@ -215,14 +253,23 @@ impl Reads {
 }
 
 impl Tool {
-    /// The window's reads, each once: `old_exports` listed on the first frame,
-    /// save discovery once per selected version. While the member has not edited the Save field it takes the
-    /// newest save found; once edited, discovery never changes it. A read of
-    /// the listed exports starts once the listing holds one and the Save text
-    /// differs from the text the last start was made with.
+    /// What the window looks up before it draws: `old_exports`' listing, on the
+    /// first frame and once the folder has changed (`folder_settled`), and save
+    /// discovery, once per selected version. While the member has not edited
+    /// the Save field it takes the newest save found; once edited, discovery
+    /// never changes it.
+    ///
+    /// A changed folder's listing always starts a read, an empty one or one that
+    /// failed too: a read of no export ends with no rows, which clears the last
+    /// read's. Otherwise a read starts when the listing holds an export and the
+    /// Save text differs from the text the last start was made with.
     pub(crate) fn refresh(&mut self, ctx: &ToolContext) {
-        if self.exports.is_none() {
-            self.exports = Some(upgrade::exports_in(&old_exports(ctx)));
+        let changed = self.folder_settled(ctx);
+        if changed || self.exports.is_none() {
+            let folder = old_exports(ctx);
+            // Before the listing, so that a change made during it is seen.
+            self.watch = (self.make_watch)(&folder, ctx);
+            self.exports = Some(upgrade::exports_in(&folder));
         }
         let version = ctx.common().pes_version;
         if self.discovered_for != Some(version) {
@@ -235,12 +282,33 @@ impl Tool {
                     .unwrap_or_default();
             }
         }
-        if let Some(Ok(paths)) = &self.exports
-            && !paths.is_empty()
-            && self.reads.started_with() != Some(self.save_text.as_str())
-        {
+        let listed: &[PathBuf] = match &self.exports {
+            Some(Ok(paths)) => paths,
+            Some(Err(_)) | None => &[],
+        };
+        let save_changed = self.reads.started_with() != Some(self.save_text.as_str());
+        if changed || (save_changed && !listed.is_empty()) {
             self.reads
-                .start(paths.clone(), self.save_text.clone(), exports_folder(ctx));
+                .start(listed.to_vec(), self.save_text.clone(), exports_folder(ctx));
+        }
+    }
+
+    /// Whether `old_exports` has changed since it was listed and then been
+    /// quiet for a second. Until that second is over, a frame is asked for at
+    /// its end. During a run the answer is no: the change waits for the first
+    /// frame after the run's end.
+    fn folder_settled(&self, ctx: &ToolContext) -> bool {
+        let change = match &self.watch {
+            Some(watch) if self.run.is_none() => watch.change(Instant::now()),
+            _ => FolderChange::None,
+        };
+        match change {
+            FolderChange::None => false,
+            FolderChange::Settling(left) => {
+                ctx.request_repaint_after(left);
+                false
+            }
+            FolderChange::Settled => true,
         }
     }
 
