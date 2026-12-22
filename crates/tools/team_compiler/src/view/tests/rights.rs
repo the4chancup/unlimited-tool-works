@@ -62,8 +62,9 @@ fn both_buttons_sandbox(name: &str) -> ScratchFolder {
     temp
 }
 
-/// A tool over `ctx` whose first check has ended and found that the game folder needs
-/// administrator rights when `needed`, after a click on the button `label` in `mode`.
+/// A tool over `ctx` after a click on the button `label` in `mode`, its first check ended.
+/// `needed` takes the place of the check's answer on whether the game folder needs
+/// administrator rights, since the test's own folder takes writes.
 fn after_click(ctx: &ToolContext, mode: Mode, label: &str, needed: bool) -> Tool {
     let mut tool = Tool::with_running_probe(no_pes);
     let mut window = Headless::new();

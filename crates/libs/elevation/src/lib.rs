@@ -56,9 +56,7 @@ pub fn relaunch_elevated(
     windows::relaunch_elevated(program, args, folder)
 }
 
-/// Starts `program` with `args` elevated and returns once the new process is launched. On
-/// POSIX this is `Unsupported`: the tool prints the sudo hint itself, since it knows its
-/// own command line.
+/// Starts nothing on POSIX, which has no elevation prompt: the answer is `Unsupported`.
 #[cfg(unix)]
 pub fn relaunch_elevated(
     program: &Path,

@@ -765,18 +765,29 @@ fn a_tool_that_would_hold_the_close_keeps_the_app_from_restarting() {
         calls,
         ..
     } = close_shell(dir.path());
-    *calls[1].unsaved.lock().unwrap() = true;
-    app.set_active(1);
-
-    ctx.restart_elevated("a", Vec::new());
-    let out = frame(&egui_ctx, &mut app, Vec::new(), true);
-    assert_eq!(closes(&out), 0, "the window stays");
-    assert_eq!(calls[0].refusals(), [RestartRefusal::Held("B")]);
-    assert_eq!(calls[1].holds(), 0, "B was not asked to hold a close");
-    assert!(
-        !has_label(&out.nodes, "Discard"),
-        "B, the view on screen, draws no prompt"
-    );
+    // The holder is B, behind the tool on screen that asks, then that tool itself.
+    app.set_active(0);
+    for (holder, label) in [(1, "B"), (0, "A")] {
+        *calls[holder].unsaved.lock().unwrap() = true;
+        ctx.restart_elevated("a", Vec::new());
+        let out = frame(&egui_ctx, &mut app, Vec::new(), true);
+        *calls[holder].unsaved.lock().unwrap() = false;
+        assert_eq!(closes(&out), 0, "{label}: the window stays");
+        assert_eq!(
+            calls[0].refusals().last(),
+            Some(&RestartRefusal::Held(label))
+        );
+        assert_eq!(
+            calls[holder].holds(),
+            0,
+            "{label}: not asked to hold a close"
+        );
+        assert_eq!(app.active, 0, "{label}: the asker stays on screen");
+        assert!(
+            !has_label(&out.nodes, "Discard"),
+            "{label}: no prompt is drawn"
+        );
+    }
 
     // The same with B a command-line-only tool: the window's close never asks one, so it
     // holds no restart either.

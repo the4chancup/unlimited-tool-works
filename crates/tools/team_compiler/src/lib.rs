@@ -921,9 +921,15 @@ impl StudioTool for Tool {
     }
 
     /// A quick compile, or what a restart as administrator was asked for ([`cli::gui_asked`]),
-    /// queued: `Autorun::Queued` says until when, and when it is dropped instead.
+    /// queued: `Autorun::Queued` says until when, and when it is dropped instead. The Compile
+    /// button takes a compile's mode at once, since it can be clicked before the queued compile
+    /// starts.
     fn gui_run(&mut self, matches: &clap::ArgMatches, _ctx: &ToolContext) -> anyhow::Result<()> {
-        self.autorun = Autorun::Queued(cli::gui_asked(matches)?);
+        let asked = cli::gui_asked(matches)?;
+        if let Asked::Compile { mode, .. } = asked {
+            self.detail.mode = mode;
+        }
+        self.autorun = Autorun::Queued(asked);
         Ok(())
     }
 
