@@ -18,6 +18,7 @@ use crate::view::{
 };
 
 mod block;
+pub(super) mod clipboard;
 mod columns;
 mod filters;
 mod grid;
@@ -113,7 +114,8 @@ pub(super) struct Cells {
 
 /// Text being typed over the Squad table's selected cells (the draft's
 /// `SQ.typed`), with the cells it goes to: the press that ends the typing
-/// has already selected others when the text is written.
+/// has already selected others when the text is written. A pick from a
+/// cell's list and a pasted text are written as one too.
 pub(super) struct Typing {
     /// The text so far.
     text: String,
@@ -324,27 +326,42 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
 }
 
 /// Has `apply` write each of `cells` into its row's roster place and player
-/// (`None` where the save lacks the player), as one undo step.
+/// (`None` where the save lacks the player), as one undo step. `apply`
+/// answers `None` where a cell does not take the value; the return counts
+/// the cells that took it, those that held it already among them.
 fn write_cells(
     session: &mut Session,
     cells: &Cells,
-    apply: impl Fn(&columns::Column, &mut RosterSlot, Option<&mut PlayerEntry>),
-) {
+    apply: impl Fn(&columns::Column, &mut RosterSlot, Option<&mut PlayerEntry>) -> Option<()>,
+) -> usize {
     let file = session.file();
     let Some(mut team) = file.team(cells.team_id).cloned() else {
-        return;
+        return 0;
     };
+    let mut taken = 0;
     let mut players = Vec::new();
     for run in cells.cells.chunk_by(|a, b| a.0 == b.0) {
         let slot = run[0].0;
         let place = &mut team.roster[usize::from(slot)];
         let mut player = file.player(place.player_id).cloned();
         for (_, column) in run {
-            apply(column, place, player.as_mut());
+            if apply(column, place, player.as_mut()).is_some() {
+                taken += 1;
+            }
         }
         players.extend(player);
     }
     session.edit_entries(players, vec![team]);
+    taken
+}
+
+/// Writes the text typed over cells, or pasted into them, into each cell
+/// that takes it, as one undo step. Returns how many cells took it.
+fn write_typed(session: &mut Session, typing: &Typing) -> usize {
+    let version = session.file().version();
+    write_cells(session, &typing.cells, |column, place, player| {
+        column.write_typed(version, &typing.text, place, player)
+    })
 }
 
 /// Writes `edit` into the save, as one undo step.
@@ -354,14 +371,11 @@ pub(super) fn write(view: &mut SaveView, edit: &Edit) {
     };
     match edit {
         Edit::Typed(typing) => {
-            let version = session.file().version();
-            write_cells(session, &typing.cells, |column, place, player| {
-                column.write_typed(version, &typing.text, place, player);
-            });
+            write_typed(session, typing);
         }
         Edit::Cards { cells, on } => {
             write_cells(session, cells, |column, _, player| {
-                column.write_card(*on, player);
+                column.write_card(*on, player)
             });
         }
         Edit::Captain { team_id, slot } => {

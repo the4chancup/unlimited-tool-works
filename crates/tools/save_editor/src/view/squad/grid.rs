@@ -6,6 +6,7 @@
 
 use std::collections::HashSet;
 
+use pes_savefile::EditFile;
 use pes_savefile::model::TeamEntry;
 use studio_core::theme::palette;
 use studio_core::widgets::{checkbox_without_text, radio};
@@ -357,6 +358,22 @@ fn paint_cell_mark(
         .galley(centre - galley.size() / 2.0, galley, color);
 }
 
+/// `team`'s rows and scrollable columns as the table draws them under
+/// `shown`, the rows in `sort`'s order or, without one, the roster's.
+pub(super) fn rows_and_columns<'a>(
+    file: &'a EditFile,
+    team: &'a TeamEntry,
+    shown: &columns::Shown,
+    sort: Option<&Sort>,
+) -> (Vec<RowRead<'a>>, Vec<columns::Column>) {
+    let mut rows = columns::team_rows(file, team);
+    let cols = columns::columns(file.version(), shown, &rows);
+    if let Some(sort) = sort {
+        sort_rows(&cols, &mut rows, sort);
+    }
+    (rows, cols)
+}
+
 /// The table's draw (the draft's `squadTable`): one `ScrollArea`
 /// scrolling both ways over the whole table's size — the frozen
 /// columns' span and the heading rows' included — drawing only the rows
@@ -388,11 +405,7 @@ pub(super) fn show(
     // The cells' slots are this team's roster slots, so a roster trade
     // can remap them (`following_selection`).
     selection.cell.team = Some(team_id);
-    let mut rows = columns::team_rows(file, team);
-    let cols = columns::columns(file.version(), shown, &rows);
-    if let Some(sort) = selection.sort.as_ref() {
-        sort_rows(&cols, &mut rows, sort);
-    }
+    let (rows, cols) = rows_and_columns(file, team, shown, selection.sort.as_ref());
     // A cell left past a smaller table (another team, a ruleset with
     // fewer columns) comes back inside it before anything reads it, and
     // the block with it: the active cell alone stays selected.

@@ -68,9 +68,12 @@ roster's order.
 
 **Copy and paste**
 
-Ctrl+C copies the selected row, and Ctrl+V pastes it onto another row of the same kind, or
-onto every selected player: a player's row copies his stats (the ones **Copy and Swap stats**
-lists in **The Player menu**), and a team's row copies its Gameplan.
+On the Squad screen, Ctrl+C copies the active cell, and Ctrl+V pastes into every selected cell
+that can take the value.
+
+On the other screens, Ctrl+C copies the selected row, and Ctrl+V pastes it onto another row of
+the same kind, or onto every selected player: a player's row copies his stats (the ones **Copy
+and Swap stats** lists in **The Player menu**), and a team's row copies its Gameplan.
 
 To copy one preset or formation alone, click its button on the **Gameplan** screen before
 pressing Ctrl+C, and the button of the one to paste over before pressing Ctrl+V.
