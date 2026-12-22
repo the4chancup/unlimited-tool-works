@@ -22938,3 +22938,13 @@ strip's total keeps saying `at least` while a balls export is in the folder.
 Why: the draft said `after a compile (a .7z is read shallowly until then)`, but the check itself reads a `.7z` whole.
 A balls export is never measured, and a total that left it out without a word would say less than the folder holds.
 Plan: `team_compiler/gui.md` "Sizes and sorting", the window's and the strip's bullets; the draft follows.
+
+## 2026-12-22 — export_upgrader — Upgrade's tooltip while the old exports are still to be read
+
+Decision: from a change in `old_exports` until the read that follows it has ended, the disabled Upgrade's tooltip is
+"Waiting for the old exports to be read", in place of "The old exports are being read".
+
+Why: the read starts only a second after the last change, so while a large export was being copied in the old words named
+a read that had not begun. The new ones hold during the copy and during the read, so neither needs a tooltip of its own.
+
+Plan: `plans/export_upgrader.md` "GUI" (Upgrade, in the toolbar's list) and EU-GUI-01.

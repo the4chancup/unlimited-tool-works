@@ -329,8 +329,8 @@ members use (`quick_upgrade.bat`) reads the same two.
     and during the run it reads Cancel. A change in `old_exports` disables it until the exports
     have been read again, because the run upgrades whatever the folder holds: half of an export
     still being copied in would land in `exports`, and that folder would then block the upgrade
-    of the whole one. While it is disabled its tooltip says why: the exports are being read, the
-    Save field is empty, or none is ready.
+    of the whole one. While it is disabled its tooltip says why: the exports are still to be read,
+    the Save field is empty, or none is ready.
 - **The run** upgrades every ready export through the command's own code, so the view
   upgrades nothing the command line would refuse. It takes the exports in the grid's order
   and writes them one at a time ("CLI", Several exports at once), so the cells change down
@@ -440,8 +440,8 @@ EU-GUI-01  GIVEN the selector at PES 21, EU-CLI-01's `co - Spring` export in old
                 finding under Portraits/ lands on the Portraits cell, not on the left-out
                 cell; GIVEN no discovered save THEN the field is empty and Upgrade disabled
                 until a save is picked or the loose switch ticked; WHEN the pointer rests on the
-                disabled Upgrade THEN its tooltip gives the reason: the old exports are being
-                read, the Save field is empty, or no old export is ready; GIVEN the Save field
+                disabled Upgrade THEN its tooltip gives the reason: the old exports are still
+                to be read, the Save field is empty, or no old export is ready; GIVEN the Save field
                 holding a flag (`--loose`) where the path goes THEN Upgrade starts no run and
                 the log gives an Error line naming `--savefile`; GIVEN old_exports cannot be
                 listed THEN Old export is named with `cannot be read`; GIVEN old_exports

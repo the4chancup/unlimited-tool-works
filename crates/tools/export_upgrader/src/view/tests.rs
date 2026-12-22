@@ -1930,6 +1930,17 @@ fn with_no_save_a_team_export_is_not_read() {
     );
 }
 
+/// Asserts that the pointer resting on the disabled Upgrade shows `tip`.
+fn assert_upgrade_tip(w: &mut Window, tip: &str) {
+    let nodes = draw_empty(w);
+    let upgrade = button(&nodes, "Upgrade");
+    assert!(upgrade.is_disabled(), "{tip}");
+    assert!(
+        tooltip_shows(w, centre(upgrade), |text| text == tip),
+        "{tip}"
+    );
+}
+
 // EU-GUI-01
 #[test]
 fn upgrade_s_tip_gives_what_holds_it_back() {
@@ -1941,11 +1952,11 @@ fn upgrade_s_tip_gives_what_holds_it_back() {
     crate::test_support::complete_old(&refs);
     draw_empty(&mut w);
     assert!(w.tool.reads.is_running(), "premise");
-    assert_eq!(w.tool.upgrade_off(), Some("The old exports are being read"));
+    assert_upgrade_tip(&mut w, "Waiting for the old exports to be read");
 
     read_to_end(&mut w);
     assert!(w.tool.reads.any_ready(), "premise: the referee export");
-    assert_eq!(w.tool.upgrade_off(), Some("Fill in the Save field first"));
+    assert_upgrade_tip(&mut w, "Fill in the Save field first");
 
     let save = game_save(&w.documents, PesVersion::Pes21, None);
     replace_save(&mut w, &save.display().to_string());
@@ -1954,15 +1965,20 @@ fn upgrade_s_tip_gives_what_holds_it_back() {
     let nodes = draw_empty(&mut w);
     assert!(!button(&nodes, "Upgrade").is_disabled());
 
+    // A team export alone is not ready without a save, and the field is what to fix.
+    let mut w = open("view_upgrade_no_save", PesVersion::Pes21);
+    minimal_old_export(&w, "co Spring", "/co/");
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert!(!w.tool.reads.any_ready(), "premise");
+    assert_upgrade_tip(&mut w, "Fill in the Save field first");
+
     let mut w = open("view_upgrade_none_ready", PesVersion::Pes21);
     minimal_old_export(&w, "trg Spring", "/trg/");
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
-    assert_eq!(
-        w.tool.upgrade_off(),
-        Some("No old export is ready to upgrade")
-    );
+    assert_upgrade_tip(&mut w, "No old export is ready to upgrade");
 }
 
 // EU-GUI-16
