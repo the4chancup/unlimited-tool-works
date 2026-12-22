@@ -3,12 +3,13 @@ use std::time::Duration;
 use color_tools::icon::pattern_shapes;
 
 use super::*;
-use crate::cells::{CellSize, KitIcon, SizeKind, TextSize, Unit, look, size_fill};
+use crate::cells::{KitIcon, TextSize, look};
 use crate::testing::{
     COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, text_shape, wheel,
 };
 
 mod scroll;
+mod sizes;
 
 /// A checked cell showing `text`.
 fn checked(text: &str) -> Position {
@@ -66,16 +67,23 @@ fn icon_row() -> Row {
 
 /// The grid of `rows` in `columns`, with a detail window that has nothing open.
 fn plain(ui: &mut egui::Ui, columns: &Columns, rows: &[Row], checking: bool) -> GridResponse {
-    plain_with(ui, columns, rows, checking, Colouring::Status)
+    plain_with(
+        ui,
+        columns,
+        rows,
+        Painting {
+            checking,
+            ..Painting::default()
+        },
+    )
 }
 
-/// `plain` coloured by `colouring`.
+/// `plain`, its cells painted as `painting` says.
 fn plain_with(
     ui: &mut egui::Ui,
     columns: &Columns,
     rows: &[Row],
-    checking: bool,
-    colouring: Colouring,
+    painting: Painting,
 ) -> GridResponse {
     let mut sources = Sources {
         catalog: &[],
@@ -86,11 +94,7 @@ fn plain_with(
         "grid",
         columns,
         rows,
-        Painting {
-            checking,
-            colouring,
-            unit: Unit::Disk,
-        },
+        painting,
         &mut Detail::default(),
         &mut sources,
     )
@@ -1290,107 +1294,5 @@ fn a_cell_in_flight_asks_for_the_next_frame_and_one_out_of_it_asks_nothing() {
         drawn.repaint_delay,
         Duration::ZERO,
         "a cell in flight asks for the next frame at once"
-    );
-}
-
-/// `team_row` sized for the Sizes colouring: player 01 blocked with a Warning outline and
-/// a 40 MB size, player 03 never measured, the label 400 MB with a Warning outline.
-fn sized_row() -> Row {
-    let mut row = team_row();
-    let RowBody::Lines(lines) = &mut row.body else {
-        unreachable!("team_row has lines")
-    };
-    let Position::Cell(first) = &mut lines[0].groups[0][0] else {
-        unreachable!("player 01 is a cell")
-    };
-    first.state = CellState::Blocked;
-    first.outline = Some(Outline::Warning);
-    first.size = Some(CellSize {
-        kind: SizeKind::Player,
-        disk: 40 * 1_048_576,
-        vram: Some(5 * 1_048_576),
-    });
-    row.label.outline = Some(Outline::Warning);
-    row.label.size = Some(CellSize {
-        kind: SizeKind::Export,
-        disk: 400 * 1_048_576,
-        vram: Some(6 * 1_048_576),
-    });
-    row
-}
-
-#[test]
-fn the_sizes_colour_fills_each_cell_by_its_size_with_no_ring_and_no_blocked_edge() {
-    let visuals = dark();
-    let colours = palette(&visuals);
-    let rows = [sized_row()];
-    let mut window = Headless::new();
-    let drawn = window.frame(Vec::new(), |ui| {
-        plain_with(ui, &COLUMNS, &rows, false, Colouring::Sizes)
-    });
-    let first = drawn.one("01");
-    assert_eq!(
-        drawn.fill_at(first),
-        Some(colours.grid_size_large),
-        "40 MB of player is the large colour"
-    );
-    assert!(
-        !drawn.shapes.iter().any(|shape| matches!(
-            shape,
-            egui::Shape::Rect(rect)
-                if rect.rect == first && rect.stroke != egui::Stroke::NONE
-        )),
-        "no ring on a sized cell"
-    );
-    assert!(
-        lines(&drawn, egui::Stroke::new(1.0, colours.grid_blocked)).is_empty(),
-        "no blocked cell's dashed edge in Sizes"
-    );
-    assert_eq!(
-        drawn.fill_at(drawn.one("03")),
-        Some(look(CellState::Unchecked, None, &visuals).fill),
-        "a cell never measured takes the Unchecked look"
-    );
-    let label = drawn.one("/a/");
-    let blend = size_fill(SizeKind::Export, 400 * 1_048_576, colours);
-    assert_eq!(
-        drawn.fill_at(label),
-        Some(blend),
-        "the label's 400 MB blend"
-    );
-    assert!(
-        !drawn.shapes.iter().any(|shape| matches!(
-            shape,
-            egui::Shape::Rect(rect)
-                if rect.rect == label && rect.stroke != egui::Stroke::NONE
-        )),
-        "no ring on the sized label either"
-    );
-    // The same row in Status keeps its decorations: 01's blocked dashed edge and the
-    // label's Warning ring.
-    let drawn = window.frame(Vec::new(), |ui| {
-        plain_with(ui, &COLUMNS, &rows, false, Colouring::Status)
-    });
-    let edge = lines(&drawn, egui::Stroke::new(1.0, colours.grid_blocked));
-    let first = drawn.one("01");
-    assert!(
-        edge.iter().any(|[a, b]| {
-            [*a, *b].iter().all(|point| {
-                (point.x - first.left()).abs() < 1.0
-                    || (point.x - first.right()).abs() < 1.0
-                    || (point.y - first.top()).abs() < 1.0
-                    || (point.y - first.bottom()).abs() < 1.0
-            })
-        }),
-        "Status keeps the blocked edge: {edge:?} on {first:?}"
-    );
-    let label = drawn.one("/a/");
-    assert!(
-        drawn.shapes.iter().any(|shape| matches!(
-            shape,
-            egui::Shape::Rect(rect)
-                if rect.rect == label && rect.stroke.color == visuals.warn_fg_color
-        )),
-        "Status keeps the label's Warning ring"
     );
 }

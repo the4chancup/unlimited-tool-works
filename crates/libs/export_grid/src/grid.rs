@@ -64,9 +64,10 @@ const NAME_SMALLEST: f32 = 5.0;
 
 /// Draws `rows` under a title row from `columns`, in the room `ui` has left, and the detail
 /// window of the cell `detail` has open, drawn from `sources`, its cells painted as
-/// `painting` says: with `checking`, every cell and label in the Checking colours but those
-/// holding a run's outcome (`cells::shown`), and coloured by their state or by their size on
-/// disk. `id_salt` keeps the scroll position and the window apart from another grid's.
+/// `painting` says: coloured by their state in Status or by their size in `unit` in
+/// Sizes; and with `checking`, in Status alone, every cell and label in the Checking
+/// colours but those holding a run's outcome (`cells::shown`). `id_salt` keeps the
+/// scroll position and the window apart from another grid's.
 /// Returns what the member asked for: a folder opened, the help at a finding's code, an ID
 /// typed into a row's cell, a row message's button.
 pub fn show(

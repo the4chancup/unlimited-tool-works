@@ -1,13 +1,14 @@
 //! The export grid: a row per export, its label and its ID, then lines of cells at fixed
-//! positions, one cell per folder or file, each painted in its state's colour. The Compiler
-//! draws its check this way and the Export upgrader its run's folders. The grid reads no
-//! export and runs no check: a tool maps its own results to [`Row`]s and hands them over,
-//! with the [`Columns`] its lines share and the [`LegendEntry`]s of its states. A cell's
-//! detail window opens on hover and stays open on a click; the tool keeps its [`Detail`] and
-//! carries out what [`show`] returns (a folder to open, the help at a code, an ID typed into
-//! a row's ID cell, a click on a row message's button). A tool whose log
-//! lines stand for cells names each by its [`CellKey`] and tells the [`Detail`] which cell
-//! the line under the pointer stands for and which the clicked line stands for.
+//! positions, one cell per folder or file, each painted in its state's colour, or its
+//! size's in the Sizes colouring. The Compiler draws its check this way and the Export
+//! upgrader its run's folders. The grid reads no export and runs no check: a tool maps its
+//! own results to [`Row`]s and hands them over, with the [`Columns`] its lines share and the
+//! [`LegendEntry`]s of its states. A cell's detail window opens on hover and stays open on a
+//! click; the tool keeps its [`Detail`] and carries out what [`show`] returns (a folder to
+//! open, the help at a code, an ID typed into a row's ID cell, a click on a row message's
+//! button). A tool whose log lines stand for cells names each by its [`CellKey`] and tells
+//! the [`Detail`] which cell the line under the pointer stands for and which the clicked line
+//! stands for.
 
 mod cells;
 mod detail;
