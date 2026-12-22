@@ -68,7 +68,9 @@ would drift apart.
   (`export_tag_missing`) is not compiled and has no player to show, so its row holds two
   buttons, **Full** and **Midcup**, where its player cells would be: no space is reserved for
   them on other rows. A click renames the export's folder or archive, putting the tag right
-  after the team name, and the row revalidates like after any rename.
+  after the team name, and the row revalidates like after any rename. Each button's tooltip
+  shows the name it gives. When something in the exports folder already has that name, nothing
+  is renamed and the log says so, as it does for any rename the system refuses.
 - **Player cells**: one per player, labeled with the player number (`01`–`23`, from the folder name
   or the root `players.txt`). The columns are **fixed positions 01–23**: a player without a folder
   in the export leaves a faint empty square with no number in its column, so columns always align
@@ -273,6 +275,11 @@ changed on its own. The buttons a row holds itself (**Enable**, **Disable**, **M
 sit in the grid's last column, right of the kits, titled **Actions** in the title row like the
 other columns, so on the rows with none the column reads as theirs, not as unused space.
 
+A row's button that changes the exports folder (these three, **Full** and **Midcup**) is greyed
+while a check or a compile runs, its tooltip saying it is available once that ends. The rows
+show what the last check read, so until the next one ends the row still shows the export as it
+was before the click, and a second click would act on a name or a marker already gone.
+
 - **Open folder.** The detail panel and a log line's context menu carry **Open folder**,
   opening the scope's folder in the file manager, a file's folder with the file selected
   (`explorer /select,` on Windows, `xdg-open` on the folder elsewhere); for an archive export,
@@ -337,8 +344,13 @@ other columns, so on the rows with none the column reads as theirs, not as unuse
 
   Where two exports clash (`duplicate_aesthetics_export`, `multiple_ref_exports`, which skip
   every export involved), each clashing folder export's row offers **Disable** (writing its
-  `NO_USE` marker). An archive offers a move into `old exports/` instead, since no marker can
-  be written inside it. Disabling one clears the clash and the other compiles.
+  `NO_USE` marker). An archive offers **Move to unused** instead, a move into the exports
+  folder's `unused/`, since no marker can be written inside it. `unused/` is not `old exports/`,
+  which is for exports in the old format. The discovery skips a folder of that name, or it would
+  be read as an export of a team called `unused`. Disabling one export clears the clash and the
+  other compiles.
+
+  An archive that holds a `NO_USE` marker is greyed with no button, for the same reason.
 
 ---
 

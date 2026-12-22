@@ -27,6 +27,10 @@ member has to clear (remove it, then upgrade the old export again; the upgrader 
 it exists, EU-CLI-05), not a choice they made. The skipped folder takes no part in duplicate
 detection or planning, as a disabled export does.
 
+A folder named `unused` (any letter case) directly in the exports folder is skipped with no
+message: it holds the archives the grid's **Move to unused** set aside
+(`plans/team_compiler/gui.md` "Row actions"), which is the member's own choice.
+
 In **Load** (step 4): the eagerly loaded structure is also what the grid needs.
 
 ### 2. Per-export serial steps (coordinator)

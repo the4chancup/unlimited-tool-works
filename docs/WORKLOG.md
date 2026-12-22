@@ -114,6 +114,8 @@ each line saying what it waits on.
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round is queued.
+- What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first being built,
+  the Full and Midcup buttons of an export whose name has neither (`tag`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1134,7 +1136,26 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            98, clippy and fmt clean; studio_core 673 on the merged main
            - [x] **S1settingslookfix** its SWE-2 round (shipped code): ran within `S1gridsettings`, whose brief
              took the merge's diff
-     - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
+     - [~] **rows** the row actions (`plans/team_compiler/gui.md` "Row actions"), sliced on 2026-12-22. Open
+       folder is built already, in the detail window and a log line's menu. The draft's buttons are greyed
+       while a check or a compile runs (DECISIONS 2026-12-22, card `row-buttons-greyed`)
+       - [~] **tag** the untagged export's Full and Midcup buttons (TC-GUI-08), an Opus sidekick's in
+         `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/rowtag`, brief `.tmp/brief_rowtag.md` there). The grid's
+         buttons gain a tooltip and the greyed state
+       - [ ] **onoff** [after tag] the Actions column: Enable on a disabled export, its row greyed; Disable and
+         Move to unused on clashing ones; `unused/` skipped by the discovery
+       - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices; after the loop,
+         Neon's one round (Tier 2)
+       - [ ] **pick** [after onoff] Compile only this export in a row's menu, and the compile column with its
+         toggle in the Compile button's menu
+       - [ ] **upgrade** [after tag] Upgrade on an old export's row: the shell switches to the Export upgrader with
+         that export as its input
+       - [ ] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
+         the grid copied into the exports folder
+       - [ ] **renames** the detail window's one-click fixes: a hidden `.txt`, an old portrait name, a player folder's
+         missing separator
+       - [ ] **save** the savefile step's findings: Apply in Save editor on `savefile_missing`, and the Edit mode
+         question in place of the skip
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Merged 2026-12-12 (`sk/gridids`, `fe347d5bc`): Opus, landed first time; the lead's review
        found the row's cells skipped on Enter's frame (fixed, its test seen red), the window resolving the
@@ -1456,8 +1477,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        starts a program yet, and the sidebar's running-PES probe stops once it has switched, keeping
        nothing a tool reads; writability is probed only in a run's preflight (`deploy.rs` 244-308), its
        verdict kept nowhere; `export_grid` has no leading column and no greyed row. The compile column and
-       its toggle belong with the row actions (the 8.x item naming "Compile only this export", not built
-       either). In slices:
+       its toggle belong with the row actions (`GRID/rest/rows/pick`, not built either). In slices:
        - [x] **toolbar1** Launch PES beside the split button in the sideload mode, disabled while that
          version runs (the draft gained that state 2026-12-14, its tooltip "PES 2021 is already running").
          Built by a SWE-2 Flash Medium sidekick 2026-12-14 07:44 to 08:03 (`4cc-studio-temp/sk_toolbar1`,
@@ -5339,7 +5359,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       sideways); an untagged row reads "Full or Midcup?" in the warning colour and an
       old one "Old export format" in the error colour; a clashing archive is moved to
       the exports folder's `unused/`, not `old exports/`, which is for exports in the
-      old format (`plans/team_compiler/gui.md` "Row actions" says `old exports/` today). Later the same
+      old format (`plans/team_compiler/gui.md` "Row actions"). Later the same
       day: a check's warning or error is a thick yellow or red outline on the cell's own
       colour (checked, or shallow-checked, so the two archive states become one), solid
       yellow or red once the compile has gone through the cell (`plans/team_compiler/gui.md` "Cell states"

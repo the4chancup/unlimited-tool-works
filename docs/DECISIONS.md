@@ -22804,3 +22804,17 @@ true of every value listed there: a skin replaced, a face type set back to 0, a 
 to the version's last. A heading of its own for the skin would add a group for one key.
 Plan: `save_editor.md`, the team file interchange bullet's warning list and SE-GUI-68, edited;
 worklog item `s1skin0fixfix`.
+
+## 2026-12-22 — team_compiler — a row's buttons that change the exports folder are greyed while a check or a compile runs; `unused/` is not read as an export
+Decision: **Full**, **Midcup**, **Enable**, **Disable** and **Move to unused** are greyed while a check
+or a compile runs, with the tooltip "Available once the check or compile ends". The discovery skips
+a folder named `unused` in the exports folder with no message, and an archive that holds a `NO_USE`
+marker is a greyed row with no button.
+Why: the rows show what the last check read. After a click the row keeps the export's old name until
+the next check ends, and during a compile that check's result waits for the compile's end, so a
+second click would only fail on a name already gone. `unused/` is where a clashing archive is moved
+(the maintainer, 2026-11-13), and a folder in the exports folder is read as an export, so without the
+skip each move would add a row for a team called `unused`. The plan still said `old exports/`, which
+is for exports in the old format. A marker inside an archive cannot be removed without rewriting it.
+Plan: `team_compiler/gui.md` "Untagged export" and "Row actions", `team_compiler/pipeline.md`
+"1. Reader" and TC-GUI-08 edited, the draft with them; worklog item `rows`.

@@ -232,7 +232,9 @@ TC-GUI-08  GIVEN a team export whose name carries neither Full nor Midcup
            WHEN the view draws its row
            THEN the row holds a Full and a Midcup button where its cells would be; clicking one
                 renames the folder or archive with the tag after the team name and the row
-                revalidates under the new name
+                revalidates under the new name; resting the pointer on a button shows the new
+                name; while a check or a compile runs both are greyed; GIVEN that name taken in
+                the exports folder THEN a click renames nothing and the log names it
 TC-GUI-09  GIVEN a cell with findings and no cell pinned
            WHEN the pointer rests on it
            THEN the detail window opens on it, titled by the team and the cell (by the

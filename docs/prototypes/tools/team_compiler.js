@@ -638,6 +638,13 @@ function confirmId(r, reassign) {
   render();
 }
 
+// A row's button that changes the exports folder. It is greyed while a check or
+// a compile is in flight: until that ends the row still shows the export as it
+// was, and a second click would act on a name or a marker already gone.
+const folderButton = (text, onclick, title) => S.run || S.checkTimer
+  ? button(text, onclick, { disabled: true, title: "Available once the check or compile ends" })
+  : button(text, onclick, { title });
+
 // What a row says in place of its cells: a message too long for the room
 // right of the last line, with the buttons that answer it. The team's cells
 // are hidden while it stands (an untagged or old export has none to show; a
@@ -646,8 +653,8 @@ function rowMessage(r) {
   const acts = [];
   if (r.special === "untagged")
     acts.push(h("span", { class: "warn" }, "Full or Midcup?"),
-      button("Full", () => tagExport(r, "Full"), { title: "Renames the export: " + r.display.replace(" ", " Full ") }),
-      button("Midcup", () => tagExport(r, "Midcup"), { title: "Renames the export: " + r.display.replace(" ", " Midcup ") }));
+      folderButton("Full", () => tagExport(r, "Full"), "Renames the export: " + r.display.replace(" ", " Full ")),
+      folderButton("Midcup", () => tagExport(r, "Midcup"), "Renames the export: " + r.display.replace(" ", " Midcup ")));
   if (r.special === "old")
     acts.push(h("span", { class: "err" }, "Old export format"),
       button("Upgrade", () => switchToTool("export-upgrader"),
@@ -664,15 +671,15 @@ function rowMessage(r) {
 function rowActions(r) {
   const acts = [];
   if (r.special === "disabled")
-    acts.push(button("Enable", () => { delete r.special; r.label.codes = []; render(); },
-      { title: "Removes the export's NO_USE marker" }));
+    acts.push(folderButton("Enable", () => { delete r.special; r.label.codes = []; render(); },
+      "Removes the export's NO_USE marker"));
   if (r.special === "clash")
     acts.push(r.archive
       // An archive's Disable: no NO_USE marker can be written inside it, so it
       // is moved out of the compiler's way instead.
-      ? button("Move to unused", () => dropClash(r), { title: "Moves the archive into the exports folder's unused folder: no NO_USE marker can be written inside an archive" })
-      : button("Disable", () => { r.special = "disabled"; dropClash(r, true); },
-        { title: "Writes the export's NO_USE marker, so the other one compiles" }));
+      ? folderButton("Move to unused", () => dropClash(r), "Moves the archive into the exports folder's unused folder: no NO_USE marker can be written inside an archive")
+      : folderButton("Disable", () => { r.special = "disabled"; dropClash(r, true); },
+        "Writes the export's NO_USE marker, so the other one compiles"));
   return acts.length ? h("td", { class: "tc-acts act" }, row(...acts)) : null;
 }
 function tagExport(r, tag) {
@@ -1437,8 +1444,11 @@ function liveCheck(rows, then) {
       const { cell } = order[ended++];
       cell.status = cell.real; delete cell.real;
     }
+    // Cleared before the last redraw, which draws the rows' buttons usable again.
+    const over = ended >= order.length;
+    if (over) { clearInterval(S.checkTimer); S.checkTimer = null; }
     render();
-    if (ended >= order.length) { clearInterval(S.checkTimer); S.checkTimer = null; if (then) then(); }
+    if (over && then) then();
   }, 50);
   render();
 }
