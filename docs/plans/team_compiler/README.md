@@ -12,7 +12,7 @@ of the spec's `check.rs`:
 ```
 ├── check/            # the `check` command, and the live grid's checks (the lib validates;
 │   ├── mod.rs        #   this schedules): which export to check when, shallow or deep
-│   └── live.rs       #   the watcher's and the cache's events mapped to rows and revisions
+│   └── live.rs       #   the folder watch and the kept results mapped to rows
 └── view/
     ├── grid.rs       #   team grid on studio_core's grid widget; ID cell editing
     └── toolbar.rs    #   split Compile button, writability badge, run strip
@@ -21,10 +21,11 @@ of the spec's `check.rs`:
 Placement rules:
 
 - `check/` only schedules the export validations of `libs/aesthetics_export` for the live grid.
-  The folder watcher (`notify` + debouncing) and the check cache (the manifest fingerprint and
-  what it keys) are `libs/pipeline`'s (`spec/libs/pipeline.md`), not this crate's. The Balls
-  compiler's list view watches its folder the same way (`plans/balls_compiler.md` "GUI"), and
-  since tool crates never depend on tool crates, a watcher in this crate would be copied there.
+  The folder watch is `libs/pipeline`'s (`spec/libs/pipeline.md`), not this crate's. The Export
+  upgrader's list and the Balls compiler's watch their folders the same way
+  (`plans/export_upgrader.md` "GUI", `plans/balls_compiler.md` "GUI"), and since tool crates never
+  depend on tool crates, a watch in this crate would be copied there. The kept results are this
+  crate's: what they hold is its rows.
 
   The design of both is `gui.md` "Live validation", since the grid is what they exist for.
 - The view is drafted first (`core/gui.md` "Prototypes before implementation"):
@@ -209,18 +210,19 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
                 and the .zip are checked, then end as their deep check ends, the .7z's buffer
                 released after it
 TC-GUI-05  GIVEN the view open on an exports folder
-           WHEN an export folder is copied in and has been quiet for the debounce period
+           WHEN an export folder is copied in and the exports folder has then been quiet for a
+                second
            THEN a row for it appears and is checked; WHEN an export is deleted or renamed THEN
-                its row goes, or carries the new name, on the next frame; WHEN a file inside a
-                checked export is edited (its players.txt given an unparseable line) and has
-                been quiet for the debounce period THEN its row is checked again and shows the
-                new finding, and a result of the check of its previous revision arriving after
-                that leaves the row's new statuses as they are
-TC-GUI-06  GIVEN an export checked at the last launch and unchanged since
-           WHEN the view opens again
-           THEN its row shows its last statuses without a check running; GIVEN one of its files
-                edited since, or the teams list changed, or a validation-affecting setting
-                changed, THEN it is checked again
+                a second later its row goes, or carries the new name; WHEN a file inside a
+                checked export is edited (its players.txt given an unparseable line) THEN a
+                second later its row is checked again and shows the new finding; WHEN the folder
+                changes again while that check runs THEN another check follows it, and the row
+                ends with what the last one found
+TC-GUI-06  GIVEN the view open on two checked exports
+           WHEN a file of one is edited
+           THEN only that one is checked again, the other's row keeping its statuses with no
+                check of it running; GIVEN a setting the check reads changed, or a compile
+                ended, THEN both are checked again
 TC-GUI-07  GIVEN an export whose team is not on the teams list
            WHEN the view draws its row
            THEN the ID cell is red and editable; typing an ID in 701-920 and Enter writes it to

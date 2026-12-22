@@ -153,8 +153,8 @@ would drift apart.
   logo", and none of its portraits or kit textures. The pictures are the files the compile
   packs, taken from the export's listing when the check dropped the whole export, so a member still sees what it holds. A
   `.zip` export's pictures are read from the archive, each from its own entry, since a zip
-  unpacks one entry without the rest. A `.7z` export's boxes stay empty until the check cache
-  (below) keeps its pictures: reading one out of a solid `.7z` means decompressing it whole,
+  unpacks one entry without the rest. A `.7z` export's boxes stay empty until its deep check
+  keeps its pictures with its row ("Live validation" below, "Kept results"): reading one out of a solid `.7z` means decompressing it whole,
   which only its deep check does, in its turn.
   - **Hover** opens it on the cell under the pointer, and leaving the cell closes it. It opens
     after 0.15 s, and then follows the pointer from cell to cell with no delay. That is
@@ -356,18 +356,28 @@ was before the click, and a second click would act on a name or a marker already
 
 ## Live validation (no Check or Refresh buttons)
 
-The exports folder is monitored continuously; checking requires no user input. The watcher and
-the cache below are `libs/pipeline`'s, shared with the Balls compiler's list view; this crate's
-`check/` decides what to check when and maps the results to rows (`README.md` "Crate layout").
-A change of a setting the check reads checks the grid again, as a run's end does: the PES
+The exports folder is monitored continuously; checking requires no user input. The folder watch
+is `libs/pipeline`'s, shared with the Export upgrader's list and the Balls compiler's; this
+crate's `check/` decides what to check when, keeps the results and maps them to rows
+(`README.md` "Crate layout"). A change of a setting the check reads checks the grid again, as a run's end does: the PES
 version or folder (picked in the sidebar, or switched to the running game), or the
 Compiler's own settings. Without it, the grid, the log and the toolbar's buttons would keep
 describing the install the window opened on.
 
-- **Folder watching** via the `notify` crate (`ReadDirectoryChangesW` on Windows, inotify on Linux),
-  with `notify-debouncer-full` for event debouncing. New exports trigger checks after a ~1–2s quiet
-  period plus a file-size stability check (so half-copied archives aren't parsed). Deletions and
-  renames update the grid immediately.
+- **Folder watching** via the `notify` crate (`ReadDirectoryChangesW` on Windows, inotify on Linux).
+  Any change under the exports folder, a deletion or a rename as much as a new file, starts a
+  check once the folder has been quiet for one second. The changes are not told apart, since the
+  check reads the folder again anyway, so the watch keeps only the time of the last one, and
+  `notify-debouncer-full`, which pairs and merges events, is not used.
+
+  An archive still being copied in gets no file-size test: Windows gives the copy its final size
+  at the start, so its size never shows that it is unfinished. The archive cannot be opened until
+  the copy ends, so a check that falls in the middle shows it as one that cannot be read, and the
+  copy's end is one more change, which checks it again.
+
+  The watch starts again with each check, before the check lists the folder. A change made
+  during a check is therefore seen, while the member's own click on a row, which changes the
+  folder and starts a check itself, does not start a second one.
 - **Parallel checking**: each triggered check is an independent task on the rayon pool (never on
   the UI thread), and multiple exports check concurrently (e.g. on first launch over a full
   exports folder, or when several exports are dropped in at once). Within an export, per-scope
@@ -408,8 +418,9 @@ describing the install the window opened on.
   Its deep check comes once every folder and `.zip` export has been checked, one `.7z` at a
   time, each when its unpacked size fits the memory budget the compile uses (the compile's own
   check orders them the same way). The buffer is freed when the check ends, and the compile
-  decompresses the archive again: at a real `.7z` export's size (about 2 MB) that costs well
-  under a second, against holding every archive's contents for as long as the view is open.
+  decompresses the archive again: a real `.7z` export (15 to 60 MB, 90 to 590 MB unpacked) is
+  checked in one to two seconds, against holding every archive's contents for as long as the
+  view is open.
 
   **Shallow-passed cells are blue instead of purple** until the deep check replaces their
   result, indicating the export may still contain issues that only a deep check would find.
@@ -419,19 +430,27 @@ describing the install the window opened on.
   Errors missed by the shallow check surface here with complete messages, so one compile round
   reports everything wrong with an archive instead of leaking them across successive
   attempts.
-- **Check cache**: unchanged exports are not re-checked, so the grid can be warm on launch. A root
-  `(path, size, mtime)` tuple is insufficient (it misses child-file edits). The cache identity
-  is a **recursive manifest fingerprint**, a hash over the export's sorted relative paths,
-  sizes, and mtimes (an archive hashes its file's identity). It is combined with the
-  validation-context revisions: the teams-list revision and the validation-affecting-settings
-  revision, since both change results without changing export files.
+- **Kept results**: while the view is open, a change in the exports folder checks again only the
+  exports it touched, and the others keep their rows. An export is unchanged while it lists the
+  same files and folders and each file keeps its size and modified time, or, for an archive, the
+  archive file does (`reader::SourceRevision`, which `compile` already checks its reads
+  against). Without this, each archive dropped in would have every other `.7z` decompressed
+  again, one after another.
 
-  A watcher-driven revision counter was rejected as the identity because it cannot validate
-  cold state across restarts, and warm-on-launch is the point of the cache. The watcher only
-  triggers re-fingerprinting.
-- **Discard-and-re-read**: checked exports are not kept in memory; the compile re-reads from disk
-  (predictable memory use, consistent with the memory budget). The check cache makes re-validation
-  free. Deep checks acquire from the same memory budget as compilation, so a first launch over a
+  Two kinds of check keep the other exports' results: one started by a change in the folder, and
+  one started by an ID typed into the grid, which checks again only the exports of the team that
+  gained the ID and of the team that lost it. The first check, a changed setting and a compile's
+  end check every export, since they change what the check reads beside the exports (the
+  settings, the installed CPKs). So does a referee export that appears or goes, since the check
+  passes over the installed refs CPK while there is one.
+
+  Nothing is written to disk, so each launch checks every export. Plain folders and `.zip`
+  exports are checked in a moment (23 real exports, 5.8 GB as folders, in under two seconds with
+  their files in the system's cache), and a `.7z` shows its shallow check meanwhile. A file of
+  kept results would have to hold every row whole, and be thrown away at each new version, for
+  little gain.
+- **Discard-and-re-read**: a checked export's row is kept, never its contents; the compile
+  re-reads them from disk (predictable memory use, consistent with the memory budget). Deep checks acquire from the same memory budget as compilation, so a first launch over a
   large exports folder cannot OOM any more than a compile can.
 
 ---

@@ -456,9 +456,9 @@ miss. The row actions and the finish follow in later builds. Its draft
     editor, card pickers and violations list are built as `libs/team_widgets`, which the Team
     creator later reuses
   - export upgrader
-- Implement the exports folder watcher (`notify` + debouncing) and the check cache in
-  `libs/pipeline` (`spec/libs/pipeline.md`; the design is `plans/team_compiler/gui.md` "Live
-  validation"), and the Compiler's `check/` scheduling its two-tier check over them
+- Implement the exports folder watch in `libs/pipeline` (`spec/libs/pipeline.md`; the design is
+  `plans/team_compiler/gui.md` "Live validation"), and the Compiler's `check/` keeping the
+  unchanged exports' results and scheduling its two-tier check
 - Each view over the receivers its tool's `tick` drains (`gui.md` "Event wiring"): the grid,
   the log panel and the run strip read the tool's state, never a shell-owned channel
 - Implement cancellation (`spec/core/gui.md` "Cancellation"): the Compile button's Cancel, the pipeline

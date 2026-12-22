@@ -22818,3 +22818,21 @@ skip each move would add a row for a team called `unused`. The plan still said `
 is for exports in the old format. A marker inside an archive cannot be removed without rewriting it.
 Plan: `team_compiler/gui.md` "Untagged export" and "Row actions", `team_compiler/pipeline.md`
 "1. Reader" and TC-GUI-08 edited, the draft with them; worklog item `rows`.
+
+## 2026-12-22 — team_compiler — the exports folder's watch: one quiet second for every change, results kept for the session and never on disk
+Decision: any change under the exports folder starts a check once the folder has been quiet for a
+second, deletions and renames included. That check reads only the exports whose files changed, and
+the others keep their rows for as long as the view is open. Results are not kept across launches. An
+archive being copied in gets no file-size test, and `notify` is used without its debouncer. The watch
+is `libs/pipeline`'s, as the 2026-10-18 entry says, but the kept results are the Compiler's.
+Why: the plan kept each export's result on disk so the grid would be full at once on launch. Measured
+on 23 of the VGL27 Friendlies' exports, upgraded (5.8 GB as folders), the whole check takes 1.5 to 1.7
+seconds with the files in the system's cache, so there is little to save, while a stored row would have
+to be written, read back and thrown away at each new version. Only a `.7z` is slow, at one to two
+seconds each and one after another, and it shows its shallow check first. The size test would never
+catch an unfinished copy: halfway through one, Windows already shows the final size and lets nobody
+open the file, and the copy's end is a change of its own. The debouncer pairs renames and merges
+events, and the check needs neither, since it reads the folder again.
+Plan: `team_compiler/gui.md` "Live validation", `team_compiler/README.md` "Crate layout", TC-GUI-05 and
+TC-GUI-06, `team_compiler/pipeline.md`, `core/README.md` (the dependency) and `core/development_plan.md`
+edited; worklog item `watcher`.

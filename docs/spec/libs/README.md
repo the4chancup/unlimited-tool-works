@@ -14,7 +14,7 @@ walk and the Save editor's portraits; the layout is in the Compiler's
 - The two big libs have their own specs: [Model conversion](../model_conversion/README.md)
   (`model_convert` + the mesh algorithms in `fmdl`/`pes_model`) and
   [Savefile](../pes_savefile/README.md) (`pes_savefile`).
-- The `pipeline` crate (reader/writer scaffolding, memory budget, folder watcher, check cache,
+- The `pipeline` crate (reader/writer scaffolding, memory budget, folder watch,
   shared `CpkStem` validation) has its contract in [pipeline](pipeline.md); the reasons are in
   the [core spec](../core/README.md) (Parallelism) and the [Compiler
   spec](../team_compiler/README.md) (walkthrough, live validation).

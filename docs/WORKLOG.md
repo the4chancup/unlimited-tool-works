@@ -116,6 +116,8 @@ each line saying what it waits on.
   with a real input, their fixes are merged (`s1sizesfix`), and the second round is queued.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first being built,
   the Full and Midcup buttons of an export whose name has neither (`tag`).
+- The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
+  slices, the first being built, the folder watch itself (`folderwatch`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -664,7 +666,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        enlarged (kept by the maintainer: every real logo is 512 or 256). Release build beside
        the draft (scene `.tmp/look_1b2/app`): kit, player and portraits boxes match; three
        decisions went to `maintainer/ui_decisions.html`, all kept, the empty archive boxes
-       for `.7z` only. A `.7z`'s pictures wait for the watcher-and-cache slice
+       for `.7z` only. A `.7z`'s pictures wait for its shallow check's slice (`GRID/rest/watcher/shallow`)
      - [x] **1b-iii** [after 1b-ii] (2026-11-23, merge `2eeccf60`, SWE-2): a `.zip` export's pictures read from
        the zip, each from its own entry; a `.7z`'s boxes stay empty (TC-GUI-31's zip clause).
        Its review rounds go with 1c-ii's
@@ -1265,10 +1267,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          tests; the help hit line's nine (`help_window.rs` `draw_topic`'s guards and clip, `hit_line_rect`,
          the search's trim and lowercase, `table_paragraph`'s width) to `S1hitline`'s; the settings rows'
          two and `has_settings_view` to `S1gridsettings`'s (ruled there, in `s1gridsettingsfix`); `grid.rs` `typed_id`'s three to `S2gridids`'s (tested in `s2grididsfix`)
-     - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
-       a `.7z` whole at once, where the scenario wants its entry table first and its deep
-       check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
-       built, is right)
+     - [~] **watcher** the exports folder watched, unchanged exports keeping their rows, and a `.7z`
+       checked shallowly first (`plans/team_compiler/gui.md` "Live validation"; DECISIONS 2026-12-22),
+       sliced on 2026-12-22 after timing the check on 23 real exports
+       - [~] **folderwatch** `FolderWatch` in `libs/pipeline`, on `notify` 9.0.0: whether anything under a
+         folder changed, and whether it has been quiet for a second since. Made by the lead
+       - [ ] **recheck** [after folderwatch, GRID/rest/rows/onoff] the Compiler's window checks again when its exports folder
+         has changed (TC-GUI-05), and creates a missing one named by a relative path at its launch
+       - [ ] **keptrows** [after recheck] a check hands each export's row over as it ends, and leaves the
+         unchanged exports theirs (TC-GUI-06), so an archive dropped in no longer has every `.7z` read again
+       - [ ] **shallow** [after keptrows] a `.7z`'s entry table first, its cells blue, then its deep check in
+         its turn, its pictures kept with its row (TC-GUI-04)
+       - [ ] **euwatch** [after folderwatch] the Export upgrader's list watches `old_exports` the same way
      - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
        `4cc-studio-temp/search_tcrun` at `80b58f71f` (brief `.tmp/tcrun_search.md` there, findings
@@ -5321,7 +5331,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/release_0_0_1/se21b/shots/12_dialog.png`, `11_after_load_squad.png`)
   - [ ] 8.10 after 0.0.2: the progress grid (with the log panel's cross-link: a warning or
     error line's click highlights its grid cell, `plans/core/gui.md` "Log panel", which 8.6d3 leaves for
-    the grid), the run strip, the exports folder watcher and check cache, cancellation, the launcher (`quick_compile.bat` to its `--gui` form, `quick_upgrade.bat` dropped once the upgrader's view lands), the
+    the grid), the run strip, the exports folder watch, cancellation, the launcher (`quick_compile.bat` to its `--gui` form, `quick_upgrade.bat` dropped once the upgrader's view lands), the
     Compiler's and the Export upgrader's views (their drafts first), each with the larger
     window's rule and its `view/tests/stretch.rs` as 0.0.2-nostretch's slices; the notice action
     `OpenFolder` opens the system file browser for the compile's "Open output" (8.6b leaves it
@@ -10489,7 +10499,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     The first pair is `euview/run` beside `GRID/rest/ids`. The run strip is the Compiler's own code
     today (`team_compiler/src/view/toolbar.rs`), and the upgrader's draft takes the same strip, so
     `euview/strip` makes it a shared widget that both toolbars draw, never a copy, and
-    `GRID/rest/cancel`, which changes the strip, comes after it. The watcher and check cache are one
+    `GRID/rest/cancel`, which changes the strip, comes after it. The folder watch is one
     piece for both (`GRID/rest/watcher`; the upgrader's `old_exports` folder uses it)
   - [~] **VTL12F** the /vt/ League 12 Friendlies ruleset in the Save editor (the maintainer, 2026-12-18;
     plan `aatf_rules.md` "VTL12 Friendlies"), ready by 2027-01-03. The pages are read

@@ -303,17 +303,16 @@ Resolved decisions:
   (`teams_list_read_only`). Studio is a portable app, and elevating for a one-line edit is
   handling a corner case nobody should be in. Detection is by attempting the write, not by
   inspecting the path: there is no list of protected directories to keep right.
-- **Check-cache identity**: recursive manifest fingerprint combined with teams-list and
-  validation-settings revisions; the watcher only triggers re-fingerprinting (see "Live
-  validation").
+- **Which exports a change checks again**: those whose files changed, for as long as the view
+  is open; no result is kept on disk (`gui.md` "Live validation", "Kept results").
 - **Only a `.7z` is checked shallowly first**: a `.zip` is read one entry at a time, as a folder
   is, and gets the deep check at once; a solid `.7z`'s shallow check reads its entry table
   alone, with the roster recorded as unread, and its deep check runs once the other exports
   are checked, within the memory budget (`gui.md` "Shallow check, then a deep one in its
   turn").
 - **Model source selection**: in-representation duplicates are rejected (`model_source_ambiguous`).
-- **Source snapshot**: The GUI watcher (Phase 8) keys its stale-result envelopes on
-  the same value.
+- **Source snapshot**: the grid's kept results compare the same value (`gui.md` "Live
+  validation", "Kept results").
 
 Open questions, **implementation/spec work** (no user preference involved; resolved during the
 phase that owns them):
