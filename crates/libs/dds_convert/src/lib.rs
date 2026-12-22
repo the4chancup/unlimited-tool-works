@@ -335,18 +335,18 @@ fn raster_probe((width, height, _): (u32, u32, bool)) -> Probe {
     }
 }
 
-/// The size in the game's video memory of a source no WESYS wrapper holds,
-/// read from its header alone: a DDS's payload (its length less its header,
-/// 148 bytes when its FourCC is `DX10`, else 128); an FTEX's levels'
-/// unpacked length; a texture in a picture format the DDS the compile makes
-/// of it — the full mip chain, each level `ceil(w/4) * ceil(h/4)` blocks of 8
-/// bytes (DXT1) when its header shows no alpha and `role` is
-/// [`TextureRole::Color`], else 16 (DXT5).
+/// The size in the game's video memory of a source no WESYS wrapper holds:
+/// a DDS's payload — its length less its header, 148 bytes when its FourCC
+/// is `DX10`, else 128, the rest of the header never checked; an FTEX's
+/// levels' unpacked length; a texture in a picture format the DDS the
+/// compile makes of it — the full mip chain, each level `ceil(w/4) *
+/// ceil(h/4)` blocks of 8 bytes (DXT1) when its header shows no alpha and
+/// `role` is [`TextureRole::Color`], else 16 (DXT5).
 ///
 /// # Errors
 ///
-/// What [`probe`] returns for a header it cannot read, and `ftex`'s errors
-/// for an FTEX whose records cannot be read.
+/// A picture format's header read fails as [`probe`]'s does, and an FTEX's
+/// records as `ftex::unpacked_len`'s do; a DDS is never refused.
 pub fn vram_size(
     bytes: &[u8],
     format: SourceFormat,
@@ -2843,6 +2843,13 @@ mod tests {
                 SourceFormat::Jxl,
                 TextureRole::Color,
                 45 * 16,
+            ),
+            // Its RGB sibling stores no alpha: DXT1.
+            (
+                JXL_RGB.to_vec(),
+                SourceFormat::Jxl,
+                TextureRole::Color,
+                45 * 8,
             ),
         ] {
             assert_eq!(

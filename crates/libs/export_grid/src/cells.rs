@@ -1,5 +1,5 @@
-//! A grid cell: what it shows, and the colours its state paints it in (the draft's
-//! `COLOURS`, `OUTLINES` and `labelColour`).
+//! A grid cell: what it shows, and the colours that paint it — its state's, or its
+//! size's in the Sizes colouring (the draft's `COLOURS`, `OUTLINES` and `labelColour`).
 
 use std::path::PathBuf;
 
@@ -51,7 +51,7 @@ pub enum SizeKind {
     Export,
 }
 
-/// A cell's size on disk, measured by the tool's check.
+/// A cell's size on disk and in video memory, measured by the tool's check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CellSize {
     /// Which kind of cell it is, picking the thresholds it is coloured by.
@@ -89,15 +89,15 @@ pub enum Colouring {
     /// Each cell's check and compile state (the default).
     #[default]
     Status,
-    /// Each cell's size on disk against its kind's thresholds, green to red.
+    /// Each cell's size in the painting's unit against its kind's thresholds, green to red.
     Sizes,
 }
 
 /// How the grid paints its cells.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Painting {
-    /// A check is running: the cells holding no run's outcome take the Checking colours
-    /// (`shown`).
+    /// A check is running: in Status, the cells holding no run's outcome take the
+    /// Checking colours (`shown`); the Sizes colouring keeps the size colours.
     pub checking: bool,
     /// What the cells are coloured by.
     pub colouring: Colouring,
@@ -177,8 +177,8 @@ pub struct Cell {
     /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
     /// the cell in flight; `None` for a cell not in flight, which draws no sweep bar.
     pub processing_since: Option<f64>,
-    /// The cell's size on disk, which the Sizes colouring paints; `None` for a cell
-    /// never measured.
+    /// The cell's size on disk and in video memory, which the Sizes colouring paints
+    /// in the painting's unit; `None` for a cell never measured.
     pub size: Option<CellSize>,
     /// Its ring is a run's, not the check's: a task of its folder failed, or the run found
     /// something in it. A check after the run draws that ring as it is.
@@ -428,7 +428,7 @@ pub(crate) fn size_thresholds(kind: SizeKind) -> [u64; 3] {
 /// The Sizes fill of `bytes` of `kind`: the small colour at or under the first
 /// threshold, the large one at or over the third, and between them a blend on a
 /// log scale, amber at the second threshold.
-pub(crate) fn size_fill(kind: SizeKind, bytes: u64, palette: &Palette) -> Color32 {
+fn size_fill(kind: SizeKind, bytes: u64, palette: &Palette) -> Color32 {
     let [small, middle, large] = size_thresholds(kind);
     let mb = bytes as f64 / MB as f64;
     if mb <= small as f64 {
