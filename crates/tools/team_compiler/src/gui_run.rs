@@ -1,9 +1,10 @@
-//! The window's log: the grid's check's findings, then the `compile` the Compile button starts,
-//! on a thread of its own and through the command line's own parser, preflight and verdict
-//! (`cli`), its events drained into the log each frame. The Upgrade DpFileList button's
-//! upgrade runs the same way, its lines appended after the run's it answers.
+//! The window's log: the grid's check's findings, then the `compile` the window starts, of every
+//! export or of a picked one, on a thread of its own and through the command line's own parser,
+//! preflight and verdict (`cli`), its events drained into the log each frame. The Upgrade
+//! DpFileList button's upgrade runs the same way, its lines appended after the run's it answers.
 
 use std::collections::{BTreeSet, HashMap};
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -252,19 +253,21 @@ fn check_lines(rows: &[Row]) -> (Vec<LogLine>, Vec<CellKey>) {
 }
 
 impl RunLog {
-    /// Starts `compile --mode <mode>` on a thread of its own, through the command line's own
-    /// parser, preflight and verdict, so the button cannot compile anything the command line
-    /// would refuse: a mode the command refuses (sideload where no runtime serves it) is
-    /// refused the same way, its `Error - ` line in the log. `running` is the tool's
-    /// running-PES probe and `made_sizes` the sizes its checks read
+    /// Starts `compile --mode <mode>` on a thread of its own, with an `--export <path>` for each
+    /// of `exports`: with none, it takes every export of the exports folder. It goes through the
+    /// command line's own parser, preflight and verdict, so the window cannot compile anything
+    /// the command line would refuse. A mode the command refuses (sideload where no runtime
+    /// serves it), or an export that is gone, is an `Error - ` line in the log. `running` is
+    /// the tool's running-PES probe and `made_sizes` the sizes its checks read
     /// ([`LiveCheck::made_sizes`]), both handed to `cli::run`. The previous run's lines go, and
     /// so does what the previous compile reported for the run strip; the check's lines stay.
-    /// Called only while no run is in flight (while one runs, the button cancels it or
-    /// is disabled).
+    /// Called only while no run is in flight: while one runs, the Compile button cancels it or
+    /// is disabled, and a row's Compile only this export is greyed.
     pub(crate) fn start_compile(
         &mut self,
         ctx: &ToolContext,
         mode: cli::Mode,
+        exports: &[PathBuf],
         running: fn() -> Vec<RunningPes>,
         made_sizes: &Arc<MadeSizes>,
     ) {
@@ -276,9 +279,10 @@ impl RunLog {
         self.compile = Some(CompileStrip::new(mode, Game::of(ctx), Instant::now()));
         self.run_cells.reset();
         let mode = cli::mode_name(mode);
+        let args = [TOOL_ID, "compile", "--mode", mode.as_str()].map(OsString::from);
         let matches = cli::command()
-            .try_get_matches_from([TOOL_ID, "compile", "--mode", mode.as_str()])
-            .expect("every `Mode` is a `--mode` value, a valid compiler command line");
+            .try_get_matches_from(args.into_iter().chain(cli::export_args(exports)))
+            .expect("every `Mode` is a `--mode` value and any path an `--export` one");
         let cancel = Arc::new(RunCancel::default());
         self.cancel = Some(Arc::clone(&cancel));
         let made_sizes = Arc::clone(made_sizes);
@@ -825,13 +829,13 @@ mod tests {
         let mut log = RunLog::default();
         assert!(!log.is_running());
 
-        log.start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
+        log.start_compile(&ctx, cli::Mode::Normal, &[], Vec::new, &Arc::default());
         assert!(log.is_running());
         finish(&mut log);
         assert_eq!(log.texts(), tracer_lines(root));
         assert!(root.join("PES/download/4cc_99_test.cpk").is_file());
 
-        log.start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
+        log.start_compile(&ctx, cli::Mode::Normal, &[], Vec::new, &Arc::default());
         finish(&mut log);
         assert_eq!(log.texts(), tracer_lines(root));
     }
@@ -950,7 +954,7 @@ mod tests {
         let ctx = tool_context(root, "");
         let mut tool = Tool::new();
         tool.run_log
-            .start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
+            .start_compile(&ctx, cli::Mode::Normal, &[], Vec::new, &Arc::default());
         poll_until_done(|| {
             tool.tick(&ctx);
             tool.run_log.is_running()
@@ -1138,7 +1142,7 @@ mod tests {
         // A compile the command line refuses before it compiles: it sends nothing.
         let temp = sandbox("gui_run_strip_second");
         let ctx = tool_context(temp.path(), "[compiler]\ncpk_name = 'a/b'\n");
-        log.start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
+        log.start_compile(&ctx, cli::Mode::Normal, &[], Vec::new, &Arc::default());
         let now = Instant::now();
         assert_eq!(log.run_line(), None, "no line while it runs");
         let live = log.live_line(now).unwrap();
@@ -1627,7 +1631,7 @@ mod tests {
         let ctx = tool_context(root, "[compiler]\ncpk_name = 'a/b'\n");
         let mut log = RunLog::default();
         log.set_check(&[identified_row("co Midcup Map", "/co/", "714")], &[]);
-        log.start_compile(&ctx, cli::Mode::Normal, Vec::new, &Arc::default());
+        log.start_compile(&ctx, cli::Mode::Normal, &[], Vec::new, &Arc::default());
         finish(&mut log);
         let lines = log.lines();
         assert_eq!(lines.len(), 3, "{lines:?}");

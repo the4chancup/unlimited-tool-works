@@ -239,6 +239,7 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
             let mut sources = export_grid::Sources {
                 catalog: &tool.catalog,
                 pictures: &mut |_| None,
+                label_menu: &mut |_, _| false,
             };
             let rows = tool
                 .outcome_rows

@@ -6,7 +6,7 @@ use color_tools::icon::pattern_shapes;
 use super::*;
 use crate::cells::{Checking, KitIcon, TextSize, look};
 use crate::testing::{
-    COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, text_shape, wheel,
+    COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, repeated, text_shape, wheel,
 };
 
 mod actions;
@@ -102,6 +102,7 @@ fn plain_with(
     let mut sources = Sources {
         catalog: &[],
         pictures: &mut |_| None,
+        label_menu: &mut |_, _| false,
     };
     show(
         ui,
@@ -399,6 +400,7 @@ fn a_rows_id_is_painted_inside_its_id_cell() {
 #[test]
 fn a_message_stands_where_the_cells_would_in_its_tone_s_colour() {
     let message = |text: &str, tone| Row {
+        key: text.to_owned(),
         body: RowBody::Messages(vec![crate::rows::RowMessage {
             text: text.to_owned(),
             tone,

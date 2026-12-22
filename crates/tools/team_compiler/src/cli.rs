@@ -61,10 +61,10 @@ enum TeamCompilerCommand {
 /// What `resume` carries on with, each an [`Asked`] that [`gui_args`] spells.
 #[derive(Debug, Subcommand)]
 enum Resumed {
-    /// The Compile button's compile.
-    Compile,
-    /// The compile for sideloading.
-    Sideload,
+    /// A compile that installs its CPKs.
+    Compile(ResumedExports),
+    /// A compile for sideloading.
+    Sideload(ResumedExports),
     /// The DpFileList upgrade's dialog.
     UpgradeDpfl,
     /// The start of a game.
@@ -73,6 +73,15 @@ enum Resumed {
         #[arg(long)]
         pes_version: PesVersion,
     },
+}
+
+/// Which exports a resumed compile takes.
+#[derive(Debug, Args)]
+struct ResumedExports {
+    /// Only this export, repeated to name several. Without it, every export of the exports
+    /// folder.
+    #[arg(long = "export", value_name = "PATH")]
+    exports: Vec<PathBuf>,
 }
 
 /// Which exports a run reads, and whether it times its findings.
@@ -149,14 +158,26 @@ pub(crate) fn command() -> Command {
     TeamCompilerCommand::augment_subcommands(Command::new(TOOL_ID).subcommand_required(true))
 }
 
+/// `--export <path>` for each of `exports`, each path as it is, valid Unicode or not.
+pub(crate) fn export_args(exports: &[PathBuf]) -> impl Iterator<Item = OsString> {
+    exports
+        .iter()
+        .flat_map(|path| [OsString::from("--export"), path.into()])
+}
+
 /// The arguments after `UTW --gui compiler` that start a window with `asked`: [`gui_asked`]
-/// reads them back.
-pub(crate) fn gui_args(asked: Asked) -> Vec<OsString> {
+/// reads them back. A quick compile is of every export today. One given `exports` keeps them in
+/// its arguments, which the new window refuses: better than compiling every export unasked.
+pub(crate) fn gui_args(asked: &Asked) -> Vec<OsString> {
     let args = match asked {
-        Asked::Compile { mode, quick: true } => {
-            vec!["compile".to_owned(), "--mode".to_owned(), mode_name(mode)]
+        Asked::Compile {
+            mode, quick: true, ..
+        } => {
+            vec!["compile".to_owned(), "--mode".to_owned(), mode_name(*mode)]
         }
-        Asked::Compile { mode, quick: false } => {
+        Asked::Compile {
+            mode, quick: false, ..
+        } => {
             let resumed = match mode {
                 Mode::Normal => "compile",
                 Mode::Sideload => "sideload",
@@ -174,13 +195,21 @@ pub(crate) fn gui_args(asked: Asked) -> Vec<OsString> {
             version.number().to_string(),
         ],
     };
-    args.into_iter().map(OsString::from).collect()
+    let exports = match asked {
+        Asked::Compile { exports, .. } => exports.as_slice(),
+        Asked::Upgrade | Asked::Game(_) => &[],
+    };
+    args.into_iter()
+        .map(OsString::from)
+        .chain(export_args(exports))
+        .collect()
 }
 
 /// What a `UTW --gui compiler` launch asks of its window: `compile` a quick compile, `resume`
-/// what the window before it was restarted for. The window compiles the exports its grid
-/// shows, as a click on Compile does, so `compile` takes `--mode` alone: with an exports
-/// folder or any other option it is refused, as `check` and `upgrade-dpfl` are.
+/// what the window before it was restarted for, a compile's `--export` paths included. A quick
+/// compile takes every export of the exports folder, as a click on Compile does, so `compile`
+/// takes `--mode` alone: with an exports folder or any other option, `--export` among them, it
+/// is refused, as `check` and `upgrade-dpfl` are.
 pub(crate) fn gui_asked(matches: &clap::ArgMatches) -> anyhow::Result<Asked> {
     let refused = || {
         anyhow!(
@@ -192,13 +221,15 @@ pub(crate) fn gui_asked(matches: &clap::ArgMatches) -> anyhow::Result<Asked> {
         TeamCompilerCommand::Compile(args) => args,
         TeamCompilerCommand::Resume { resumed } => {
             return Ok(match resumed {
-                Resumed::Compile => Asked::Compile {
+                Resumed::Compile(ResumedExports { exports }) => Asked::Compile {
                     mode: Mode::Normal,
                     quick: false,
+                    exports,
                 },
-                Resumed::Sideload => Asked::Compile {
+                Resumed::Sideload(ResumedExports { exports }) => Asked::Compile {
                     mode: Mode::Sideload,
                     quick: false,
+                    exports,
                 },
                 Resumed::UpgradeDpfl => Asked::Upgrade,
                 Resumed::LaunchPes { pes_version } => Asked::Game(pes_version),
@@ -226,7 +257,11 @@ pub(crate) fn gui_asked(matches: &clap::ArgMatches) -> anyhow::Result<Asked> {
     {
         return Err(refused());
     }
-    Ok(Asked::Compile { mode, quick: true })
+    Ok(Asked::Compile {
+        mode,
+        quick: true,
+        exports: Vec::new(),
+    })
 }
 
 /// Runs a parsed `compiler` command: the preflight, then the command. `running` is the

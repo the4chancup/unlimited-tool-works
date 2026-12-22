@@ -511,7 +511,11 @@ fn gui_run_takes_compile_with_mode_alone() {
         tool.gui_run(&gui_matches(args), &ctx).unwrap();
         assert_eq!(
             tool.autorun,
-            Autorun::Queued(Asked::Compile { mode, quick: true }),
+            Autorun::Queued(Asked::Compile {
+                mode,
+                quick: true,
+                exports: Vec::new(),
+            }),
             "{args:?}"
         );
     }

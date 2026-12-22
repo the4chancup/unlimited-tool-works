@@ -284,6 +284,16 @@ TC-GUI-41  GIVEN two exports of one team, a folder and a .zip; and two folder ex
                 export gone since the check, a file where unused/ goes) THEN the log gives the
                 path and the system's reason, and no check starts; while a row is being checked,
                 or a compile runs, its button is greyed
+TC-GUI-44  GIVEN the view open on two checked exports, Test output picked
+           WHEN the label of one is right-clicked and Compile only this export clicked
+           THEN the output holds that export's files and none of the other's, whose cells keep
+                their check's colours; the menu's Open folder opens the export's folder, or the
+                folder holding its archive; no detail window opens on the label while its menu is
+                open; Compile only this export is greyed on an untagged, old, disabled or clashing
+                export's row, while a run is in flight, and while the Compile button is disabled,
+                its tooltip then the button's; GIVEN a game folder that needs administrator
+                rights and the Compile mode picked THEN the window the restart opens compiles that
+                export alone, and so does this one when the prompt is declined
 TC-GUI-09  GIVEN a cell with findings and no cell pinned
            WHEN the pointer rests on it
            THEN the detail window opens on it, titled by the team and the cell (by the

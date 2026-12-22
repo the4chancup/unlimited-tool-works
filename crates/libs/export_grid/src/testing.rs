@@ -7,7 +7,7 @@ use egui::accesskit;
 use egui::epaint::Shape;
 
 use crate::cells::{StateWords, Width};
-use crate::rows::{ColumnGroup, Columns, OpenButton, WindowLook};
+use crate::rows::{ColumnGroup, Columns, OpenButton, Row, WindowLook};
 
 /// The Compiler's columns: 23 players, the portraits, 10 kits.
 pub(crate) const GROUPS: [ColumnGroup; 3] = [
@@ -39,6 +39,16 @@ pub(crate) const COLUMNS: Columns = Columns {
         open_button: OpenButton::CellFolder,
     },
 };
+
+/// `count` rows drawn as `row`, each with a key of its own, as a grid's rows must have.
+pub(crate) fn repeated(row: &Row, count: usize) -> Vec<Row> {
+    (1..=count)
+        .map(|number| Row {
+            key: format!("{} {number}", row.key),
+            ..row.clone()
+        })
+        .collect()
+}
 
 /// A frame's length at 60 frames a second.
 const FRAME: f64 = 1.0 / 60.0;

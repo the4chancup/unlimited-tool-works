@@ -95,7 +95,7 @@ fn a_mode_pick_relabels_the_main_part_and_its_click_runs_that_mode() {
         assert!(labeled(&nodes, pick), "the main part reads {pick}");
         let (clicked, _) = main_part_click(&mut window, &ctx, &log, &mut panel, &mut detail, pick);
         assert!(
-            matches!(clicked, Some(Intent::Compile(ran)) if ran == mode),
+            matches!(clicked, Some(Intent::Compile(ran, _)) if ran == mode),
             "the main part runs the picked mode"
         );
         // Reopened for the next pick.

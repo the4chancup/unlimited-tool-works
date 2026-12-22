@@ -569,7 +569,7 @@ exclude_re = [
     "export_grid/src/cells\\.rs:\\d+:\\d+: replace < with <= in size_fill",
     # export_grid: `tile`'s `2.0 * TILE_GAP` -> `2.0 + TILE_GAP` is the same while the gap is 2.
     # Re-check if `TILE_GAP` changes.
-    "export_grid/src/detail\\.rs:979:47: replace \\* with \\+",
+    "export_grid/src/detail\\.rs:986:47: replace \\* with \\+",
     # export_grid: `buttons_height`'s `max` returns the theme's interact height (18) for the
     # text's height plus 2, plus 3 (`* -> +`), minus 2 (`+ -> -`) or plus 2 (`* -> /`): the
     # theme's button padding is 1 (`studio_core::theme`). Re-check if the theme's spacing changes.
@@ -578,20 +578,20 @@ exclude_re = [
     # export_grid: the detail window's inner width, `WIDTH - 2.0 * stroke` -> `2.0 / stroke`, is
     # the same while the window's stroke is 1 wide, as both egui themes make it and the app
     # leaves it. Re-check if the theme sets `window_stroke`.
-    "export_grid/src/detail\\.rs:601:50: replace \\* with /",
+    "export_grid/src/detail\\.rs:610:50: replace \\* with /",
     # export_grid: the detail window's time tests (the hover delay's repaint, the grace after a
     # hover window closed, "Copied" and its repaint, the pinning click's hold) as `<=` or `>=`
     # differ only when a frame's clock reads exactly the boundary, which a real clock never
     # lands on.
-    "export_grid/src/detail\\.rs:406:25: replace > with >=",
-    "export_grid/src/detail\\.rs:423:60: replace < with <=",
-    "export_grid/src/detail\\.rs:568:70: replace < with <=",
-    "export_grid/src/detail\\.rs:582:38: replace < with <=",
-    "export_grid/src/detail\\.rs:646:23: replace > with >=",
+    "export_grid/src/detail\\.rs:415:25: replace > with >=",
+    "export_grid/src/detail\\.rs:432:60: replace < with <=",
+    "export_grid/src/detail\\.rs:577:70: replace < with <=",
+    "export_grid/src/detail\\.rs:591:38: replace < with <=",
+    "export_grid/src/detail\\.rs:656:23: replace > with >=",
     # export_grid: the pinning click's hold, `pos.distance(spot) < dist` -> `<=`, differs only
     # for a pointer exactly at egui's click distance within its double-click delay; egui's own
     # double-click test is strict there too.
-    "export_grid/src/detail\\.rs:582:90: replace < with <=",
+    "export_grid/src/detail\\.rs:591:90: replace < with <=",
     # studio_core: `open_folder` and `show_in_folder` only start the OS file manager on the
     # command `folder_command` or `select_command` builds, which `files.rs`'s own tests check;
     # no test drives the OS, and under nextest both refuse to (`refuse_under_nextest`).

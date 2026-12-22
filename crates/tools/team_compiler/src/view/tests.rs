@@ -620,6 +620,80 @@ fn first_check(tool: &mut Tool, ctx: &ToolContext, window: &mut Headless) -> Vec
     window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1
 }
 
+/// The Compiler's whole view over a sandbox, drawn a frame at a time, its file manager
+/// replaced by a recorder.
+struct ToolScene {
+    temp: ScratchFolder,
+    ctx: ToolContext,
+    tool: Tool,
+    window: Headless,
+    /// What the view handed the file manager, in order.
+    opened: Arc<Mutex<Vec<Open>>>,
+}
+
+impl ToolScene {
+    /// The view over the sandbox `name`, once `exports` has added its exports to the
+    /// sandbox's folder and the first check has ended: the scene and that frame's nodes.
+    fn new(name: &str, exports: impl FnOnce(&Path)) -> (ToolScene, Vec<accesskit::Node>) {
+        let temp = sandbox(name);
+        list_teams(temp.path());
+        exports(temp.path());
+        let ctx = tool_context(temp.path(), "");
+        let mut tool = Tool::new();
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let record = opened.clone();
+        tool.detail.file_manager =
+            Box::new(move |open: &Open| record.lock().unwrap().push(open.clone()));
+        let mut window = Headless::new();
+        let nodes = first_check(&mut tool, &ctx, &mut window);
+        let scene = ToolScene {
+            temp,
+            ctx,
+            tool,
+            window,
+            opened,
+        };
+        (scene, nodes)
+    }
+
+    /// One frame with `events`; its nodes.
+    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<accesskit::Node> {
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        window.frame(events, |ui| tool.view(ui, ctx)).1
+    }
+
+    /// A right-click at `at`: the secondary button pressed and released there, then the
+    /// frame after, whose nodes it returns.
+    fn right_click(&mut self, at: egui::Pos2) -> Vec<accesskit::Node> {
+        let secondary = egui::PointerButton::Secondary;
+        self.frame(vec![
+            egui::Event::PointerMoved(at),
+            pointer_button(at, secondary, true),
+        ]);
+        self.frame(vec![pointer_button(at, secondary, false)]);
+        self.frame(Vec::new())
+    }
+
+    /// A click on the widget `nodes` holds labelled `label`; the frame after's nodes.
+    fn click_labeled(&mut self, nodes: &[accesskit::Node], label: &str) -> Vec<accesskit::Node> {
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        click_labeled(window, nodes, label, tool, ctx)
+    }
+
+    /// What the file manager was handed, each as `opened` gives it.
+    fn opened(&self) -> Vec<Option<(&'static str, PathBuf)>> {
+        let opened_all = self.opened.lock().unwrap();
+        opened_all
+            .iter()
+            .map(|open| grid::opened(Some(open)))
+            .collect()
+    }
+}
+
 /// The log after a normal compile of `root`'s sandbox, deployed into `install_pes`'s
 /// install, and the check that follows the run: the check's lines, then the run's, each of
 /// the export's run lines headed by `run_head` (the row's label `/egg/` when the check had
@@ -740,6 +814,7 @@ mod id_cell;
 mod launch_pes;
 mod live_check;
 mod log_panel;
+mod pick;
 mod pictures;
 mod rights;
 mod row_actions;

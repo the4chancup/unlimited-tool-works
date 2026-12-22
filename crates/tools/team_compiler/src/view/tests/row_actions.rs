@@ -53,7 +53,7 @@ fn exports(root: &Path) -> Vec<String> {
 }
 
 /// The names in `folder`, sorted.
-fn names_in(folder: &Path) -> Vec<String> {
+pub(super) fn names_in(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(folder)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
