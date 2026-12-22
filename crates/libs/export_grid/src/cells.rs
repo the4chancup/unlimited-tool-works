@@ -229,8 +229,8 @@ pub struct Cell {
     pub kit_icon: Option<KitIcon>,
     /// The size its text is drawn at.
     pub text_size: TextSize,
-    /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
-    /// the cell in flight; `None` for a cell not in flight, which draws no sweep bar.
+    /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found the
+    /// cell being worked on; `None` for a cell nothing works on, which draws no sweep bar.
     pub processing_since: Option<f64>,
     /// The cell's size on disk and in video memory, which the Sizes colouring paints
     /// in the painting's unit; `None` for a cell never measured.

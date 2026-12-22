@@ -766,7 +766,10 @@ fn a_failed_package_of_a_written_folder_reports_done_with_errors_not_error() {
         .filter_map(|envelope| match &envelope.event {
             PipelineEvent::FolderStatus { path, status, .. }
                 if path.as_str().starts_with("Players/05 - A")
-                    && *status != FolderStatus::Processing =>
+                    && !matches!(
+                        status,
+                        FolderStatus::Processing | FolderStatus::AwaitingWrite
+                    ) =>
             {
                 Some(*status)
             }

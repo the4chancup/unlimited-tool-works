@@ -544,7 +544,7 @@ describing the install the window opened on.
 unchecked (background) → checking (inverse background) → partial-ok (blue)/full-ok (purple), outlined in amber for a warning, in red for an error
 blocked (dashed, no fill): the export will not compile
         (Compile pressed)
-processing (color kept, a light bar sweeping the cell's bottom edge) → done (green)/done with warning (amber)/done with errors (red), or its check color outlined in red when nothing of it was written
+processing (color kept, a light bar sweeping the cell's bottom edge) → waiting for its files to be written (color kept, no bar) → done (green)/done with warning (amber)/done with errors (red), or its check color outlined in red when nothing of it was written
 ```
 
 Processing eligibility follows the effective disposition, not severity alone:
@@ -571,8 +571,8 @@ compile: it writes no artifacts and never replaces installed CPKs.
 A run's task lands in a cell as a finding about its folder or file does: a player folder's
 models, textures and portrait in that player's cell, a `Portraits/` file in the portraits'
 cell, a kit's task in that kit's cell, every other task (the logo, the collar, `Common/`, a
-shared folder) in the label. A cell keeps its check state while any of its tasks is in
-flight. Once none is, it shows the worst outcome of its tasks so far, and a task of it that
+shared folder) in the label. A task is in flight from when a worker starts it until its files are
+written, and a cell keeps its check state while any of its tasks is. Once none is, it shows the worst outcome of its tasks so far, and a task of it that
 starts later makes it processing again. A Warning ring on the cell, from the check or from a finding of
 the run, raises that outcome to at least done with warning, and an Error ring to done with errors. A task
 that fails and drops its folder leaves the cell in its check colour with an Error ring, as a scope the run skipped.
@@ -625,6 +625,11 @@ Processing), so a short task still shows the bar setting off and the cells do no
 step. It is clipped to the cell and painted after the Warning or Error ring, so it shows over
 them. While any cell processes the view requests a repaint each frame; it stops when none
 does.
+
+The bar shows only while a worker is on one of the cell's tasks, so about as many cells move as the compile has
+threads. The files are written in a fixed order, so a cell whose work ends early waits behind a slower one: it stands
+still in its check colour until its own files are written. If another of its tasks starts meanwhile, the bar goes on
+from where it would have been.
 
 ---
 

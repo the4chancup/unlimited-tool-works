@@ -1314,8 +1314,10 @@ function modeMenu(btn, sideloadOff) {
 // The app's coordinator hands the tasks to the worker pool in manifest
 // order, export after export, and the pool starts them first come, first
 // served: the cells change down the grid, BUSY at once as on a 16-thread
-// machine. Not in lockstep: each ends when its own task does, so a longer one
-// ends after some started later.
+// machine. Not in lockstep: each stops moving when its own task ends, so a
+// longer one stops after some started later. The files are written in manifest
+// order, so a task done early keeps its check's colour, still, until those
+// before it are written.
 const BUSY = 16;
 // A task lasts as long as its folder is large: two ticks a MB on disk (an
 // average player's 7.8 MB is about 16, BUSY's worth), at least two. A cell
@@ -1358,10 +1360,14 @@ function startRun(only) {
     run.inFlight = run.inFlight.filter(task => {
       if (task.endsAt > run.tick) return true;
       delete task.cell.busy;
-      task.cell.out = task.cell.dropFile ? "doneErr" : OUTCOME[task.cell.status];
-      run.files += 4; run.mb += task.cell.size ? task.cell.size.disk : 2.1; run.done++;
+      task.worked = true;
       return false;
     });
+    while (run.tasks[run.done]?.worked) {
+      const { cell } = run.tasks[run.done++];
+      cell.out = cell.dropFile ? "doneErr" : OUTCOME[cell.status];
+      run.files += 4; run.mb += cell.size ? cell.size.disk : 2.1;
+    }
     while (run.inFlight.length < BUSY && run.at < run.tasks.length) {
       const next = run.tasks[run.at++];
       next.endsAt = run.tick + next.ticks;

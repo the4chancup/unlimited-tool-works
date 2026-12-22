@@ -33,7 +33,7 @@ use crate::bins::WorkingBins;
 use crate::bins::installed::{self, InstalledPaths};
 use crate::cancel::RunCancel;
 use crate::cli::{self, RunInputs};
-use crate::events::{RunEvents, Stage, TaskStarts, task_outcome};
+use crate::events::{RunEvents, Stage, TaskReports, task_outcome};
 use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::{self, DeployFailure, Download, Installed, Staging};
@@ -652,7 +652,7 @@ fn build(
             compress_dds,
         )
     };
-    let task_starts = events.task_starts();
+    let task_reports = events.task_reports();
     let (coordinated, (mut events, written)) = std::thread::scope(|scope| {
         let (batches_tx, batches_rx) = unbounded();
         let last_tasks = &last_tasks;
@@ -707,7 +707,7 @@ fn build(
                 sources,
                 tasks,
                 &context,
-                &task_starts,
+                &task_reports,
                 &batches_tx,
                 pool_scope,
             );
@@ -1193,8 +1193,9 @@ struct SourceChange {
 /// The coordinator: every task's files read from its export's source, in manifest order, and
 /// the task handed to `pool` with its permit, acquired from the run's budget (`context`'s),
 /// each finished batch sent to `batches` with its entries' bytes charged to that budget. A
-/// task's worker reports its `Processing` through `task_starts` as it starts, so a task
-/// still queued in the pool is not reported as processing. Each export's source is opened
+/// task's worker reports through `task_reports` when it starts, so a task still queued in the
+/// pool is not reported as processing, and when its work ends, before the batch waits its
+/// turn at the writer. Each export's source is opened
 /// once for all its tasks, which the manifest keeps together, or read through the `.7z`
 /// validation kept open for them. After each read the files read are checked against the
 /// source's revision; on a change no further task is read or spawned, and the change is
@@ -1207,7 +1208,7 @@ fn coordinate<'scope>(
     sources: Vec<CompileSource>,
     tasks: Vec<BuildTask>,
     context: &'scope CompileContext,
-    task_starts: &'scope TaskStarts,
+    task_reports: &'scope TaskReports,
     batches: &'scope Sender<TaskBatch>,
     pool: &rayon::Scope<'scope>,
 ) -> Option<SourceChange> {
@@ -1222,8 +1223,10 @@ fn coordinate<'scope>(
             if context.budget.is_cancelled() {
                 return;
             }
-            task_starts.started(task.export_id, task.kind.folder_path());
+            let (export_id, path) = (task.export_id, task.kind.folder_path());
+            task_reports.started(export_id, path.clone());
             let mut batch = task_batch(index, task, files, context);
+            task_reports.worked(export_id, path);
             // The findings' `made` time is the task's own finish, before the batch waits
             // on the writer behind a slower task.
             batch.finished = Instant::now();
@@ -1609,9 +1612,9 @@ mod tests {
         )
     }
 
-    /// A `TaskStarts` for `coordinate` tests: its events go to a receiver no test reads.
-    fn task_starts() -> TaskStarts {
-        run_events(false).0.task_starts()
+    /// A `TaskReports` for `coordinate` tests: its events go to a receiver no test reads.
+    fn task_reports() -> TaskReports {
+        run_events(false).0.task_reports()
     }
 
     /// `coordinate` over the tracer's source and `tasks` on a spawned thread with a budget of
@@ -1627,7 +1630,7 @@ mod tests {
             let budget = MemoryBudget::new(cap);
             let sources = vec![listed(tracer_source())];
             let context = context_with(&budget);
-            let starts = task_starts();
+            let reports = task_reports();
             let pool = rayon::ThreadPoolBuilder::new()
                 .num_threads(2)
                 .build()
@@ -1643,7 +1646,7 @@ mod tests {
                 sent_tx.send(sent).unwrap();
             });
             let change = pool.in_place_scope(|scope| {
-                coordinate(sources, tasks, &context, &starts, &batches_tx, scope)
+                coordinate(sources, tasks, &context, &reports, &batches_tx, scope)
             });
             drop(batches_tx);
             let sent = sent_rx.recv().unwrap();
@@ -1660,7 +1663,7 @@ mod tests {
         tasks: Vec<BuildTask>,
     ) -> (Option<SourceChange>, Vec<TaskBatch>) {
         let context = context_with(budget);
-        let starts = task_starts();
+        let reports = task_reports();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(2)
             .build()
@@ -1668,7 +1671,7 @@ mod tests {
         let (batches_tx, batches_rx) = unbounded();
 
         let change = pool.in_place_scope(|scope| {
-            coordinate(sources, tasks, &context, &starts, &batches_tx, scope)
+            coordinate(sources, tasks, &context, &reports, &batches_tx, scope)
         });
         drop(batches_tx);
 
@@ -1880,7 +1883,7 @@ mod tests {
         let budget = MemoryBudget::new(1 << 30);
         budget.cancel();
         let context = context_with(&budget);
-        let starts = task_starts();
+        let reports = task_reports();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(2)
             .build()
@@ -1893,7 +1896,7 @@ mod tests {
                 sources,
                 grouped_tasks(&[], &[10, 20, 30]),
                 &context,
-                &starts,
+                &reports,
                 &batches_tx,
                 scope,
             )
@@ -1915,7 +1918,7 @@ mod tests {
         let budget = MemoryBudget::new(1 << 30);
         budget.cancel();
         let context = context_with(&budget);
-        let starts = task_starts();
+        let reports = task_reports();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(2)
             .build()
@@ -1928,7 +1931,7 @@ mod tests {
                 sources,
                 grouped_tasks(&[], &[10, 20, 30]),
                 &context,
-                &starts,
+                &reports,
                 &batches_tx,
                 scope,
             )
@@ -2113,12 +2116,12 @@ mod tests {
     }
 
     #[test]
-    fn a_task_is_reported_processing_only_once_a_worker_takes_it() {
+    fn a_task_is_reported_as_its_worker_takes_it_and_as_the_worker_ends_it() {
         let budget = MemoryBudget::new(1 << 30);
         let context = context_with(&budget);
         let (events, rx) = run_events(false);
-        let starts = events.task_starts();
-        let marker = events.task_starts();
+        let reports = events.task_reports();
+        let marker = events.task_reports();
         let tasks = tracer_tasks();
         let task_count = tasks.len();
         // One worker, and a blocker spawned ahead of the tasks that holds it until the
@@ -2142,7 +2145,7 @@ mod tests {
                 vec![listed(tracer_source())],
                 tasks,
                 &context,
-                &starts,
+                &reports,
                 &batches_tx,
                 scope,
             );
@@ -2152,37 +2155,28 @@ mod tests {
         drop(batches_tx);
         drop(batches_rx);
 
-        let sent: Vec<PipelineEvent> = rx.try_iter().map(|envelope| envelope.event).collect();
-        let marker_at = sent
-            .iter()
-            .position(|event| {
-                matches!(
-                    event,
-                    PipelineEvent::FolderStatus { export_id, .. } if *export_id == ExportId(99)
-                )
-            })
-            .expect("the blocker's marker was sent");
-        let processing: Vec<usize> = sent
-            .iter()
-            .enumerate()
-            .filter_map(|(index, event)| match event {
+        let sent: Vec<(ExportId, ScopePath, FolderStatus)> = rx
+            .try_iter()
+            .map(|envelope| match envelope.event {
                 PipelineEvent::FolderStatus {
                     export_id,
-                    status: FolderStatus::Processing,
-                    ..
-                } if *export_id == ExportId(4) => Some(index),
-                _ => None,
+                    path,
+                    status,
+                } => (export_id, path, status),
+                other => panic!("a worker reports its tasks alone: {other:?}"),
             })
             .collect();
-        assert_eq!(
-            processing.len(),
-            task_count,
-            "each task sent one Processing"
-        );
-        assert!(
-            processing.iter().all(|index| *index > marker_at),
-            "every task's Processing came after the marker: {sent:?}"
-        );
+        let (first, tasks) = sent.split_first().expect("the blocker's marker was sent");
+        assert_eq!(first.0, ExportId(99), "a task before the marker: {sent:?}");
+        assert_eq!(tasks.len(), 2 * task_count, "two of each task: {sent:?}");
+        // No writer ran: a task's work is reported ended all the same.
+        for reports in tasks.chunks(2) {
+            let (export_id, path, _) = &reports[0];
+            let worked = [FolderStatus::Processing, FolderStatus::AwaitingWrite]
+                .map(|status| (*export_id, path.clone(), status));
+            assert_eq!(*export_id, ExportId(4));
+            assert_eq!(reports, worked, "one worker's reports, in its order");
+        }
     }
 
     /// A batch of player 05's folder group at `group`, `entries` its paths or empty for a
