@@ -181,12 +181,13 @@ pub(crate) enum Code {
     ModelHandSplit,
     /// Two merged parts define a material of one name differently; the package is left out.
     MergeMaterialConflict,
-    /// Merged parts disagree on their skeleton (a bone, or their paired `.skl` files); the
-    /// package is left out.
+    /// Merged parts disagree on their skeleton (a bone, or their paired `.skl` files), or the
+    /// `.skl` beside a `.model` converted for Fox is not the skeleton the conversion writes;
+    /// the package is left out.
     SklMergeConflict,
     /// A `.skl` paired with a `face_high`, `hair_high` or `oral` model, which have no skeleton
-    /// slot on Fox; the file is ignored. Also the skeleton a `.model`'s conversion writes for a
-    /// model of such a role, or of a glove, which is left out the same way.
+    /// slot on Fox; the file is ignored. The skeleton a conversion writes for a model of such a
+    /// role, or of a glove, is dropped with no finding: the member authored no file.
     SklNoSlot,
     /// A `face_diff.bin`, `face_diff.xml` or `fcl_hair_sim.fclo` in a player folder with no
     /// face model (with or without `ingame_face`): there is no face for it to shape, so the

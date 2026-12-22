@@ -664,8 +664,9 @@ independent parallel task (Red: `export_move.py`):
    `model_hand_split` (I) on it. The model is imported without its skeleton: the round trip
    keeps the FMDL's own bone table, which is what the split keeps, and the body still pairs the
    source's `.skl`, if any. What the IR round trip reports (`model_convert`'s loss findings) is
-   not shown until cross-format conversion maps those codes for every converted model: on the
-   measured model it reported only the dropped bone-matrix block.
+   not shown: the round trip stays in one engine's format, so the step that words those losses
+   for a converted model never runs on it, and on the measured model the only one was the
+   dropped bone-matrix block, which no community FMDL carries.
 4. **Pre-Fox fixups**:
    - `face.xml` created, with every model of the player folder listed under its category's type
      attribute (boots and gloves models included: the typed XML is why pre-Fox needs no
@@ -1166,9 +1167,9 @@ not a serial scheduling requirement.
   which is the export's one logo task (`processing/team_assets.rs`) and is scoped on the main
   file: a failure drops the logo alone. The PNGs are 8-bit RGBA, written by
   `dds_convert::encode_png`. A DDS or FTEX source gives its top mip level.
-- **Collars**: an FMDL collar compiled for PES 15-17 is converted like any other model
-  (`collar_12.fmdl` becomes `collar_012.model`, its skeleton the version's body table, as a
-  player's FMDL with no `.skl` beside it; its `.mtl` is not written). A collar in the target's
+- **Collars**: an FMDL collar compiled for PES 15-17 is converted as a player's
+  FMDL with no `.skl` beside it is (`collar_12.fmdl` becomes `collar_012.model`), but its
+  `.mtl` is not written. A collar in the target's
   own format is packed as it is:
   - an FMDL on PES 18-21 without the same-engine pre-check (step 3 "Format conversion" says
     why);
@@ -1818,8 +1819,9 @@ not a serial scheduling requirement.
    A test-mode entry sits at `test_output/<source>/<folder>/<name>`:
    - `<source>` is the export's source as discovered (its folder name, or its archive's file
      name with the extension);
-   - `<folder>` is the export folder the task works on (a portrait's or the logo's: the folder of
-     its file);
+   - `<folder>` is the export folder the task works on. A portrait, the logo, a collar and the
+     referees' marker are each a task of one file, whose `<folder>` is the one that file is in;
+     for a file at the export's root there is none, and its entries sit directly in `<source>/`;
    - `<name>` is the entry's file name at its game path (`shirt.ftex`, `u0714p1.ftex`,
      `71405.dds`), behind the subfolders of `<folder>` its texture sits in (`jessie/hair.ftex`;
      a `Common/` kit set's `kit1/armor_bsm.ftex` and `kitN/armor_bsm.ftex`): the file name alone
