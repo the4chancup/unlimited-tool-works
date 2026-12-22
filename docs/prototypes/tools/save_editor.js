@@ -10127,7 +10127,7 @@ function ixWriteAesthetics(src, dst, d) {
   dst.base_copy_id = src.base_copy_id;
   const ap = src.appearance, da = dst.appearance;
   if (ap.skin_color !== undefined)
-    da.skin_color = lacksSkin(v, ap.skin_color) ? 1 : ap.skin_color;
+    da.skin_color = d.version !== v && lacksSkin(v, ap.skin_color) ? 1 : ap.skin_color;
   if (ap.iris_color !== undefined) da.iris_color = ap.iris_color;
   Object.assign(da.physique, ap.physique || {});
   Object.assign(da.strip, ap.strip || {});
