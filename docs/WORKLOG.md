@@ -105,7 +105,8 @@ each line saying what it waits on.
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
   the loop; its fixes are merged (`a1tcsurvfix`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
-  `CK1222B`).
+  `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
+  (`BA56SURV`); one over the merges since is running (`CK29C1`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -118,9 +119,10 @@ each line saying what it waits on.
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`); their look in the built window and their SWE-2 round are owed.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
-  slices, the first two merged, the folder watch itself (`folderwatch`) and the window's check started by
-  it (`recheck`), their SWE-2 round queued. Being built: the unchanged exports keeping their rows (`keptrows`), and
-  the Export upgrader's window watching its own folder (`euwatch`).
+  slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
+  it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
+  watches its own folder too (`euwatch`). Their SWE-2 rounds are queued. Next, each export's row handed over
+  as its check ends.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -227,7 +229,8 @@ each line saying what it waits on.
   (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
   it as Light under a black swatch (`skin0`), so on PES 2021 it is now written as Light
   (`skin0fix`), its SWE-2 loop ended with its second round (`S2skin0fix`), whose fixes are merged
-  (`s2skin0fixfix`), and Neon's round is started. The tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
+  (`s2skin0fixfix`), and Neon's loop with its first (`N1skin0fix`), its fixes merged (`n1skin0fixfix`);
+  Astra's round is owed. The tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
   none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
@@ -244,7 +247,7 @@ each line saying what it waits on.
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
   draft (`sqclearlook`), and their reviews are over (`N2sqclear`). The Pos cell outlined in a medal tier's
   colour is merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`) and its fixes made (`sqmedalfix`);
-  Neon's round is ruled, ending its reviews (`N1sqmedal`), its small fixes next.
+  Neon's round is ruled, ending its reviews (`N1sqmedal`), its small fixes merged (`n1sqmedalfix`).
 
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
   their tests are merged (`tests`). Astra's round over them is ruled, ending its loop (`A1fmdlsurv`):
@@ -1294,24 +1297,25 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [ ] **recheckwin** its look in the built window, on the build of `onofflook`
        - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`; after
          the loop, Neon's one round (Tier 2). In the `LOWSWE` queue
-       - [~] **keptrows** [after recheck] a check leaves the unchanged exports their rows (TC-GUI-06), so an
-         archive dropped in no longer has every `.7z` read again. An Opus sidekick's in
-         `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/keptrows`, brief `.tmp/brief_keptrows.md` there). Built
-         and its whole diff read by the lead on 2026-12-22, its first version staged there. A short rework runs
-         (`.tmp/brief_keptrows_r1.md`): an ID typed during another row's check could take that row's new ID with
-         no question. Then the lead's own checks, and TC-GUI-08 and TC-GUI-41, which say a check greys every row's
-         buttons, say its own row's
+       - [x] **keptrows** 2026-12-22, a check leaves the unchanged exports their rows (TC-GUI-06), so an
+         archive dropped in no longer has every `.7z` read again: an Opus sidekick's (`405e0f1ab`, merge `29c15b053`),
+         with one short rework, since the slice's design let an ID typed during another row's check take that
+         row's new ID with no question. The lead's three wrong versions red, the full checks passed, and
+         the check's and the ID cell's tests on Linux too
+         - [ ] **S1keptrows** its SWE-2 loop's first round (Tier 2), in two parts, the check itself and what the
+           grid draws; after the loop, one Neon round with `S1watch`'s surface. In the `LOWSWE` queue, in
+           `4cc-studio-temp/review_s2skin0fix`
        - [ ] **rowbyrow** [after keptrows] a check hands each export's row over as it ends, instead of all at
-         its own end
+         its own end. Designed by the lead on 2026-12-22 (`.tmp/lead/design_rowbyrow.md`), its brief still to write
        - [ ] **shallow** [after rowbyrow] a `.7z`'s entry table first, its cells blue, then its deep check in
          its turn, its pictures kept with its row (TC-GUI-04). It also settles the cells of a `.7z` whose
          `players.txt` is not read: a disabled one shows no player cell today, and `0/0` portraits
-       - [~] **euwatch** [after GRID/rest/rows/onoff] the Export upgrader's list watches `old_exports` the same way
-         (EU-GUI-16). An Opus sidekick's in `4cc-studio-temp/sk_n1n1cicfix` (branch `sk/euwatch`, brief
-         `.tmp/brief_euwatch.md` there). Built, landed first time, its whole diff read by the lead on 2026-12-22;
-         left before its merge: the full checks, its watch tests on Linux, and the lead's five wrong versions
-         (`.tmp/perturb_euwatch.py` there), planted only once the Linux run has copied the tree
-       - [ ] **S1euwatch** [after euwatch] its SWE-2 loop's first round (Tier 2), before `N1euview`
+       - [x] **euwatch** 2026-12-22, the Export upgrader's list watches `old_exports` the same way (EU-GUI-16): an
+         Opus sidekick's, landed first time (`5a669511a`, merge `deae449ea`). The lead's five wrong versions red, one of
+         them only once its test checked that a deleted folder is not read again and again; the full checks
+         passed, and the watch's tests on Linux
+       - [ ] **S1euwatch** [after euwatch] its SWE-2 loop's first round (Tier 2), before `N1euview`. In the `LOWSWE`
+         queue, in `4cc-studio-temp/sk_n1n1cicfix`
      - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
        `4cc-studio-temp/search_tcrun` at `80b58f71f` (brief `.tmp/tcrun_search.md` there, findings
@@ -3011,7 +3015,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               view is Tier 2 (`NEON/reroute`), so it left Astra's queue, where it was `A1sqmedal`. Ruled 2026-12-22
               (`.tmp/lead/rulings_n1sqmedal.md`): 2 of 6 accepted, neither on a real input, which ends the surface's
               reviews. Docs that name the pitch's badges alone, and a test that never had Squad ask for the medals
-              - [ ] **n1sqmedalfix** [after N1sqmedal] its fixes, by the lead, owing no round
+              - [x] **n1sqmedalfix** 2026-12-22, its fixes, by the lead (`94ce7055c`, merge `8190b53d2`), owing no
+                round. Two wrong versions red
           - [x] **radiusgate** 2026-12-19, with this line's commit: `scripts/gates/corner_radius.py` also
             reads the radius the painter's and `RectShape`'s calls take as their second argument, across
             the lines a call breaks over, 0 passing for square fills: the control for `S1sqmedal-5`. It
@@ -10141,6 +10146,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK29C1** the checkpoint pipeline over main past `ba5675659`, started 2026-12-22 07:44 at
+                      `29c15b053` (`.tmp/pipeline_29c1.log`): its gates passed on the VPS
+                    - [x] **CKBA56** the checkpoint pipeline over main past `735efff01`, 2026-12-22 06:10 to 07:37 at
+                      `ba5675659` (`.tmp/pipeline_ba56.log`): its gates passed here and on the VPS, and seven mutants
+                      were left alive
+                      - [~] **BA56SURV** those seven, by the lead (branch `sk/ba56surv`): six get a test, and each planted
+                        again fails its test; the seventh, the grid's title row marked as an off row's, changes nothing
+                        drawn and is excluded (`.cargo/extra_mutants.toml`). The one a member would have met: Enable
+                        deleting every file at an export's root, and not its `NO_USE` marker alone. The code was right;
+                        no test held it
+                        - [ ] **S1ba56surv** its SWE-2 round, in one brief with `S1ck29surv` and `untriaged4`'s
                     - [x] **CK1222B** the checkpoint pipeline over main past `de47da08b`, 2026-12-22 02:31 to 02:58 at
                       `735efff01` (`.tmp/pipeline_735efff0.log`), the first run of the tests over the merges of that
                       night together: its gates passed here and on the VPS, and no mutant was left alive
@@ -10685,9 +10701,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               skin, and a test that read the held swatch at the row's first entry alone
               - [x] **s2skin0fixfix** 2026-12-22, its fixes, by the lead (`989548879`, merge `a7c3ca55b`): the held
                 swatch read at each end of the row and past it, the catalog's row. Four wrong versions red
-              - [/] **N1skin0fix** Neon's loop, then Astra's (Tier 1: it changes what a save and a patch hold), over
-                the slice and both fix slices together: running in `4cc-studio-temp/review_s2skin0fix` at `a7c3ca55b`
-                (`.tmp/n1skin0fix.md` there)
+              - [x] **N1skin0fix** 2026-12-22, Neon's round over the slice and both fix slices, ruled
+                (`.tmp/lead/rulings_n1skin0fix.md`): 1 of 3 accepted, not on a real input, which ends its loop. The
+                help's row for a changed value left out that only another version's file gets it
+                - [x] **n1skin0fixfix** 2026-12-22, its fixes, by the lead (`ca26d4eb5`, merge `a0f679062`), owing no
+                  round: that row, the spec's, and the draft's import
+              - [ ] **A1skin0fix** Astra's loop over the same surface (Tier 1: it changes what a save and a patch
+                hold), in Astra's queue
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is

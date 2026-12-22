@@ -227,7 +227,9 @@ TC-GUI-06  GIVEN the view open on two checked exports
                 being typed into it, with no check of it running; WHEN an export of the same team
                 as one of them is copied in or deleted THEN that one is checked again too; WHEN a
                 referee export that is not disabled appears or goes, a setting the check reads
-                changes, or a compile ends THEN every export is checked again
+                changes, or a compile ends THEN every export is checked again; WHEN that check is
+                refused, or another is asked for before it ends, THEN the next one checks every
+                export too; WHEN a check finds no export changed THEN every row stays as it is
 TC-GUI-07  GIVEN an export whose team is not on the teams list
            WHEN the view draws its row
            THEN the ID cell is red and editable; typing an ID in 701-920 and Enter writes it to

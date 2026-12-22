@@ -170,7 +170,7 @@ cleaned up, is the development cycle's.
 every 4.17 slice's briefs, reports, diffs, logs and probes; a release's steps under
 `release_0_0_1/`, `release_0_0_2/`; a named folder of no one step in its phase's folder when it
 has one, else in `topics/`). The top level keeps only what a path names from outside: `lead/`
-(the lead's live notes and handover), `sidelead/` (the sidekick launcher's), `reference/` (cup
+(the lead's live notes and handover), `sidekick/` (the sidekick launcher's), `reference/` (cup
 material), the folders scripts default to (`ingame/`, `library_parity/`, `draft_shots/`,
 `draft_compare/`, `0_0_1s4t_v2/app`, the built-window copy), the two files the lead's tools
 append to (`report.md`, an autonomous run's step summaries, and `duck_rulings.md`, the review
