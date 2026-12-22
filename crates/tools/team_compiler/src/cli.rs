@@ -719,7 +719,11 @@ fn embedded_teams_list() -> TeamsList {
 
 /// The exports root: the command line's (relative to the current directory), else the
 /// `exports_folder_path` setting (relative: beside the executable).
-fn exports_root(argument: Option<&Path>, common: &CommonSettings, exe_dir: &Path) -> PathBuf {
+pub(crate) fn exports_root(
+    argument: Option<&Path>,
+    common: &CommonSettings,
+    exe_dir: &Path,
+) -> PathBuf {
     match argument {
         Some(root) => root.to_path_buf(),
         None => exe_dir.join(&common.exports_folder_path),

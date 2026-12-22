@@ -38,6 +38,10 @@ struct Headless {
     /// The clipboard: the text the latest `CopyText` command put on it, kept until
     /// another copy replaces it, as a real clipboard's contents are.
     copied: Option<String>,
+    /// What the next frame's input drops on the window.
+    dropped: Vec<egui::DroppedFileHandle>,
+    /// What each frame's input holds dragged over the window.
+    hovered: Vec<egui::HoveredFile>,
 }
 
 impl Headless {
@@ -53,6 +57,8 @@ impl Headless {
             repaint_delay: Duration::MAX,
             shapes: Vec::new(),
             copied: None,
+            dropped: Vec::new(),
+            hovered: Vec::new(),
         }
     }
 
@@ -70,6 +76,8 @@ impl Headless {
                 egui::vec2(1280.0, 780.0),
             )),
             events,
+            dropped_files: std::mem::take(&mut self.dropped),
+            hovered_files: self.hovered.clone(),
             ..Default::default()
         };
         let mut result = None;
@@ -815,6 +823,7 @@ mod close;
 mod compile;
 mod compile_menu;
 mod detail;
+mod exports_drop;
 mod grid;
 mod id_cell;
 mod launch_pes;

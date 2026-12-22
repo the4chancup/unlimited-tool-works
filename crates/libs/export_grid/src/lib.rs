@@ -8,10 +8,12 @@
 //! open, the help at a code, an ID typed into a row's ID cell, a click on a row's
 //! button). A tool whose log lines stand for cells names each by its [`CellKey`] and tells
 //! the [`Detail`] which cell the line under the pointer stands for and which the clicked line
-//! stands for.
+//! stands for. A tool whose folder holds nothing to list draws an [`empty_state`] in the grid's
+//! place.
 
 mod cells;
 mod detail;
+mod empty;
 mod grid;
 mod legend;
 mod rows;
@@ -27,6 +29,7 @@ pub use detail::{
     CellKey, Detail, EnteredId, GridResponse, Place, RowButton, Sources, cell_places,
     lines_to_send, open_folder_button, open_of, row_log_lines,
 };
+pub use empty::{empty_state, path_label};
 pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendContent, LegendEntry, legend};
 pub use rows::{

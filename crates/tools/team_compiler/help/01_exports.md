@@ -14,7 +14,7 @@ co Full Spring 2026/
 ```
 
 The window checks the exports by itself, and again a moment after anything in the exports folder
-changes.
+changes. To add an export, drop it on the Compiler's window, which copies it into that folder.
 
 **The export's name**
 

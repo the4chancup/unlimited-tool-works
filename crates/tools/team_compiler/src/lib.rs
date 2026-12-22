@@ -14,6 +14,7 @@ mod cli;
 mod compile;
 mod deep;
 mod events;
+mod exports_drop;
 mod face_diff;
 mod face_xml;
 mod gui_run;
@@ -55,15 +56,15 @@ use export_grid::{EnteredId, Row, RowButton, Unit};
 use pes_version::PesVersion;
 use pipeline::FolderChange;
 use studio_core::{
-    CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RestartRefusal, RunningPes,
-    StudioTool, Theme, ToolActivity, ToolContext, until_next_second,
+    CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, Message, RestartRefusal,
+    RunningPes, StudioTool, Theme, ToolActivity, ToolContext, until_next_second,
 };
 use teams_list::TeamId;
 
 use crate::check::live::{LiveCheck, MakeWatch, Polled, Reach};
 use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
-use crate::messages::TOOL_ID;
+use crate::messages::{Code, TOOL_ID};
 use crate::row_actions::RowAction;
 use crate::view::picks::picked_exports;
 use crate::view::sort::Sort;
@@ -539,6 +540,16 @@ fn check_settings(ctx: &ToolContext) -> (CommonSettings, toml::Table) {
     (common, ctx.tool_settings(TOOL_ID))
 }
 
+/// The exports folder in which a check found no export, from its `findings` about the run; `None`
+/// when it found some.
+fn empty_folder(findings: &[Message]) -> Option<PathBuf> {
+    let finding = findings
+        .iter()
+        .find(|finding| finding.code.code == Code::NoExportsFound.as_str())?;
+    let (_, folder) = finding.context.iter().find(|(key, _)| key == "folder")?;
+    Some(PathBuf::from(folder))
+}
+
 /// Something the window does that may need administrator rights: what a click or a compile's
 /// end asks for, and what a `UTW --gui compiler` launch starts its window with. A restart as
 /// administrator carries it to the new window as that launch's arguments ([`cli::gui_args`]).
@@ -677,7 +688,8 @@ impl StudioTool for Tool {
 
     /// The window; the first time it is shown, it starts the grid's check. A click on Compile,
     /// a row's Compile only this export or Upgrade DpFileList goes through `ask_or_start`, which
-    /// may ask for a restart as administrator in place of starting anything.
+    /// may ask for a restart as administrator in place of starting anything. What is dropped on
+    /// the app's window while the view is shown is copied into the exports folder.
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         if !self.run_log.is_running() {
             self.recheck_settings(ctx);
@@ -688,6 +700,8 @@ impl StudioTool for Tool {
         self.run_log
             .stamp_processing(ui.ctx().input(|input| input.time));
         self.refresh_rows();
+        let dropped = ui.input(|input| input.raw.dropped_files.clone());
+        self.detail.exports_drop.take(ctx, &dropped);
         let rows = &self.shown_rows.rows;
         let checking = self.live_check.checking();
         let panel = &mut self.log_panel;
@@ -813,6 +827,8 @@ impl StudioTool for Tool {
     /// A close waiting for the run's end goes to the shell however the run ended, its last
     /// line already in the log (`RunClose::run_ended`).
     ///
+    /// The copy of an export dropped on the window is reported once it ends, during a run too.
+    ///
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
     /// which the run strip, the status bar and the window title show. While the Compile or
     /// the sideload mode is picked, the running-PES probe is read at most once every
@@ -837,6 +853,7 @@ impl StudioTool for Tool {
                 self.start(ctx, Asked::Game(version));
             }
         }
+        self.detail.exports_drop.poll(ctx);
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll(now);
         self.run_log.place_cells(&self.live_check);
@@ -878,6 +895,7 @@ impl StudioTool for Tool {
             Polled::Step(read) => {
                 self.detail.rows_replaced(&read);
                 self.detail.elevation_needed = self.live_check.download_refused() && !self.elevated;
+                self.detail.empty_folder = empty_folder(self.live_check.list_findings());
                 self.id_notes.rows_replaced(self.live_check.rows());
                 self.run_log
                     .set_check(self.live_check.rows(), self.live_check.list_findings());

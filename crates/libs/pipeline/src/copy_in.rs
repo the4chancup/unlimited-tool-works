@@ -1,0 +1,284 @@
+//! Copying an export into the exports folder. Until it is whole, the copy stands there under a name
+//! of its own, so that nothing takes half an export for one.
+
+use std::fs;
+use std::io;
+use std::path::Path;
+
+/// What follows an export's name while it is being copied in. What lists the exports folder
+/// passes over a name ending so: it is a copy not done yet, or one cut short.
+pub const COPYING: &str = ".copying";
+
+/// Why [`copy_in`] copied nothing.
+#[derive(Debug, thiserror::Error)]
+pub enum CopyInError {
+    /// The folder already holds something of that name.
+    #[error("the folder already holds something of that name")]
+    NameTaken,
+    /// The source is the folder itself, or the folder is somewhere inside it: the copy would
+    /// copy itself without end.
+    #[error("the folder is inside it")]
+    HoldsFolder,
+    /// The system refused a read or a write.
+    #[error(transparent)]
+    Failed(#[from] io::Error),
+}
+
+/// Copies `source`, a folder or a file, into `folder` under its own name. The name is taken when
+/// `folder` holds it in any letter case its file system reads as the same.
+///
+/// The copy is written under the name with [`COPYING`] after it, where a copy cut short may have
+/// left something, which goes first. It takes its own name once whole. A copy that fails removes
+/// what it wrote.
+pub fn copy_in(source: &Path, folder: &Path) -> Result<(), CopyInError> {
+    // Resolved, or a path through `..` or a link would hide that one holds the other.
+    if fs::canonicalize(folder)?.starts_with(fs::canonicalize(source)?) {
+        return Err(CopyInError::HoldsFolder);
+    }
+    let Some(name) = source.file_name() else {
+        let refused = "a whole drive cannot be copied";
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, refused).into());
+    };
+    let target = folder.join(name);
+    if target.try_exists()? {
+        return Err(CopyInError::NameTaken);
+    }
+    let mut copying = name.to_owned();
+    copying.push(COPYING);
+    let copying = folder.join(copying);
+    remove(&copying)?;
+    let copied = copy(source, &copying)
+        .map_err(CopyInError::from)
+        .and_then(|()| put_in_place(&copying, &target));
+    if copied.is_err() {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the copy's own error is the one to report, and the next copy of that name \
+                      clears what stays"
+        )]
+        let _ = remove(&copying);
+    }
+    copied
+}
+
+/// Gives the whole copy at `copying` its own name, `target`. The name is looked for again: it may
+/// have been taken during a long copy, and a rename replaces a file without a word.
+fn put_in_place(copying: &Path, target: &Path) -> Result<(), CopyInError> {
+    if target.try_exists()? {
+        return Err(CopyInError::NameTaken);
+    }
+    Ok(fs::rename(copying, target)?)
+}
+
+/// Copies the folder or the file `source` to `target`.
+fn copy(source: &Path, target: &Path) -> io::Result<()> {
+    if source.is_dir() {
+        copy_tree(source, target)
+    } else {
+        fs::copy(source, target).map(|_| ())
+    }
+}
+
+/// Copies every file under `source` to the same path under `target`, folders created as
+/// needed.
+pub fn copy_tree(source: &Path, target: &Path) -> io::Result<()> {
+    fs::create_dir_all(target)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let into = target.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_tree(&entry.path(), &into)?;
+        } else {
+            fs::copy(entry.path(), into)?;
+        }
+    }
+    Ok(())
+}
+
+/// Removes the folder or the file `path`, if there is one.
+fn remove(path: &Path) -> io::Result<()> {
+    let removed = if path.is_dir() {
+        fs::remove_dir_all(path)
+    } else {
+        fs::remove_file(path)
+    };
+    match removed {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        removed => removed,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::path::PathBuf;
+
+    use super::*;
+
+    /// A folder of the test's own, holding an empty `exports` and, beside it, what a member
+    /// drops: the export `co Full`, a file and a subfolder's, and the archive `co Midcup.7z`.
+    fn scene(name: &str) -> PathBuf {
+        let root = test_scratch::fresh(&test_scratch::build_folder(), name);
+        fs::create_dir(root.join("exports")).unwrap();
+        fs::create_dir_all(root.join("co Full/Players/05 - Hibiki")).unwrap();
+        fs::write(root.join("co Full/colors.txt"), "#c11200").unwrap();
+        fs::write(root.join(FACE), "a face").unwrap();
+        fs::write(root.join("co Midcup.7z"), "an archive").unwrap();
+        root
+    }
+
+    const FACE: &str = "co Full/Players/05 - Hibiki/face.dds";
+
+    /// Every file and folder under `folder`: its path from there, and a file's bytes.
+    fn tree(folder: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
+        let mut found = BTreeMap::new();
+        for entry in fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            let name = PathBuf::from(path.file_name().unwrap());
+            if path.is_dir() {
+                let below = tree(&path).into_iter();
+                found.extend(below.map(|(path, bytes)| (name.join(path), bytes)));
+                found.insert(name, None);
+            } else {
+                found.insert(name, Some(fs::read(&path).unwrap()));
+            }
+        }
+        found
+    }
+
+    /// Asserts that copying `source` into `folder` is refused as `wanted` says, and writes
+    /// nothing there.
+    fn refused(source: &Path, folder: &Path, wanted: fn(&CopyInError) -> bool) {
+        let before = tree(folder);
+        let error = copy_in(source, folder).unwrap_err();
+        assert!(wanted(&error), "{}: {error:?}", source.display());
+        assert_eq!(tree(folder), before, "{}", source.display());
+    }
+
+    #[test]
+    fn a_folder_and_a_file_are_copied_whole_and_stay_where_they_were() {
+        let root = scene("copy_in_whole");
+        let exports = root.join("exports");
+        let folder = tree(&root.join("co Full"));
+        assert_eq!(folder.len(), 4, "premise: {folder:?}");
+
+        copy_in(&root.join("co Full"), &exports).unwrap();
+        copy_in(&root.join("co Midcup.7z"), &exports).unwrap();
+
+        assert_eq!(tree(&exports.join("co Full")), folder);
+        assert_eq!(
+            fs::read(exports.join("co Midcup.7z")).unwrap(),
+            b"an archive"
+        );
+        assert_eq!(fs::read_dir(&exports).unwrap().count(), 2, "nothing else");
+        assert_eq!(tree(&root.join("co Full")), folder, "the original");
+        assert!(root.join("co Midcup.7z").exists(), "the original");
+    }
+
+    #[test]
+    fn a_name_the_folder_holds_is_refused() {
+        let root = scene("copy_in_taken");
+        let exports = root.join("exports");
+        fs::create_dir(exports.join("co Full")).unwrap();
+        fs::write(exports.join("co Full/notes.txt"), "the one there").unwrap();
+        fs::write(exports.join("co Midcup.7z"), "the one there").unwrap();
+        // A copy begun before the refusal would clear what an earlier one left.
+        fs::write(exports.join("co Full.copying"), "left").unwrap();
+        fs::write(exports.join("co Midcup.7z.copying"), "left").unwrap();
+        for name in ["co Full", "co Midcup.7z"] {
+            refused(&root.join(name), &exports, |error| {
+                matches!(error, CopyInError::NameTaken)
+            });
+        }
+    }
+
+    /// Whether two cases of a name are one is the file system's to say, so the test asks it.
+    #[test]
+    fn a_name_in_another_case_is_taken_where_the_file_system_folds_it() {
+        let root = scene("copy_in_taken_case");
+        let exports = root.join("exports");
+        fs::write(exports.join("CO MIDCUP.7Z"), "the one there").unwrap();
+        let folds = exports.join("co Midcup.7z").exists();
+        let copied = copy_in(&root.join("co Midcup.7z"), &exports);
+        assert_eq!(matches!(copied, Err(CopyInError::NameTaken)), folds);
+        assert_eq!(
+            fs::read(exports.join("CO MIDCUP.7Z")).unwrap(),
+            b"the one there"
+        );
+    }
+
+    /// The name was free when the copy began, and is taken when it is whole.
+    #[test]
+    fn a_name_taken_during_the_copy_is_not_replaced() {
+        let root = scene("copy_in_taken_since");
+        fs::write(root.join("there.7z"), "the one there").unwrap();
+        fs::create_dir(root.join("there")).unwrap();
+        for (copying, target) in [("co Midcup.7z", "there.7z"), ("co Full", "there")] {
+            let before = tree(&root);
+            let error = put_in_place(&root.join(copying), &root.join(target)).unwrap_err();
+            assert!(matches!(error, CopyInError::NameTaken), "{error:?}");
+            assert_eq!(tree(&root), before, "{target}");
+        }
+    }
+
+    #[test]
+    fn a_folder_that_holds_the_target_is_refused_however_it_is_spelled() {
+        let root = scene("copy_in_holds");
+        let exports = root.join("exports");
+        for source in [
+            exports.clone(),
+            root.clone(),
+            root.join("co Full/.."),
+            root.join("co Full/../exports"),
+            exports.join("../.."),
+        ] {
+            refused(&source, &exports, |error| {
+                matches!(error, CopyInError::HoldsFolder)
+            });
+        }
+        // The target's name begins with this one's, and is not inside it.
+        fs::create_dir(root.join("exp")).unwrap();
+        copy_in(&root.join("exp"), &exports).unwrap();
+        assert!(exports.join("exp").is_dir());
+    }
+
+    /// Makes the file `path` one that cannot be copied, until what this returns is dropped: held
+    /// open for itself alone on Windows, a link to nothing elsewhere.
+    fn uncopyable(path: &Path) -> Option<fs::File> {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            let alone = fs::File::options().read(true).share_mode(0).open(path);
+            Some(alone.unwrap())
+        }
+        #[cfg(not(windows))]
+        {
+            fs::remove_file(path).unwrap();
+            std::os::unix::fs::symlink("nothing", path).unwrap();
+            None
+        }
+    }
+
+    #[test]
+    fn a_copy_that_fails_midway_leaves_nothing() {
+        let root = scene("copy_in_fails");
+        let _held = uncopyable(&root.join(FACE));
+        refused(&root.join("co Full"), &root.join("exports"), |error| {
+            matches!(error, CopyInError::Failed(_))
+        });
+    }
+
+    #[test]
+    fn what_a_copy_cut_short_left_is_cleared_first() {
+        let root = scene("copy_in_leftover");
+        let exports = root.join("exports");
+        fs::create_dir_all(exports.join("co Full.copying/Kits/p1")).unwrap();
+        fs::write(exports.join("co Full.copying/Kits/p1/kit.dds"), "old").unwrap();
+        fs::write(exports.join("co Midcup.7z.copying"), "an arch").unwrap();
+        for name in ["co Full", "co Midcup.7z"] {
+            copy_in(&root.join(name), &exports).unwrap();
+        }
+        assert_eq!(tree(&exports.join("co Full")), tree(&root.join("co Full")));
+        assert_eq!(fs::read_dir(&exports).unwrap().count(), 2, "no leftover");
+    }
+}
