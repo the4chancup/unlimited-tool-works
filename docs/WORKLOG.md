@@ -232,7 +232,7 @@ each line saying what it waits on.
   fixed (`euviewlookfix`) and seen again, the empty state's spacing after that look fixed too
   (`euviewrelookfix`); the window's SWE-2 loop ended with its second round (`S2euviewview`). The Compiler's
   settings form (`GRID/rest/settings`), its `--gui` launch (`autorun`), Cancel and the run strip (`cancel`)
-  are merged too, and where their reviews stand is in the Compiler's window's line above. `sk/cttarget` is merged; `sk/mips`, the last branch held back, no longer waits for `sk/findings` (`REL010/merges`),
+  are merged too, and where their reviews stand is in the Compiler's window's line above. `sk/cttarget` is merged; `sk/mips`, the last branch held back, is merged with main on a branch of its own and has one review round left (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
@@ -329,9 +329,8 @@ each line saying what it waits on.
 - Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges now that no 0.0.3 is cut (`REL010`).
-- Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's own review is done). The branch is built on `sk/findings`'
-  slices, so it merges after them, once their Astra rounds are done (`A1findings`).
+- Hand-made mip levels (8.47's `mips`): built and reviewed on `sk/mips`, and now merged with main on `sk/mips_main` (`mainmeet`), with the
+  code the merge asked for. One free review round over that is left, and then the branch merges.
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's round `N1hair` is ruled (6 accepted) and its fixes merged (`hairfix`);
   Astra's loop runs on Codex, sized to its rounds, after 0.0.3's last converge rounds.
@@ -6135,12 +6134,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   and below, and `_mips_alpha255-255-127-0` on the texture's name fades it. Plan written
   (`plans/team_compiler/pipeline.md` "3. Per-model-folder parallel steps", DECISIONS
   "hand-made mip levels"), with its scenarios (TC-TEX-26 to 28).
-  - [/] **mips** the code, on `sk/mips` (from `sk/findings`, merged after it):
+  - [/] **mips** the code, on `sk/mips` (from `sk/findings`), then on `sk/mips_main`, merged once its last round is ruled:
     - [x] a: `dds_convert::with_levels` builds a texture's levels from other images or an alpha
       list (`92c3135d4`); its SWE-2.1 round comes with b's, then Astra's
-    - [/] b: the Compiler reads the override files and the alpha list (TC-TEX-26 to 28); main
+    - [x] b: the Compiler reads the override files and the alpha list (TC-TEX-26 to 28); main
       merged in for the scenarios (`980348635`); a code map is in `sk_mips/.tmp/map_mips2.findings.md`
-      - [/] **b1** the `_mip` files as a texture's levels, with their three findings (TC-TEX-26, TC-TEX-27): built on
+      - [x] **b1** the `_mip` files as a texture's levels, with their three findings (TC-TEX-26, TC-TEX-27): built on
         SWE-2 Flash (brief `sk_mips/.tmp/brief_mips_b1.md`, its cargo on the VPS while PES runs). The lead's review found an
         invalid level file lost under `pass_through` and two duplicated functions (rulings `sk_mips/.tmp/rulings_mips.md`),
         fixed in its rework `b1r1`; checks rerun on the VPS, committed `23629946c`
@@ -6170,7 +6169,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`92c3135d4`, `dds_convert`'s `with_levels`). Their briefs come from the first draft over all three
         (`sk_mips/.tmp/a1mips.{md,diff}`). From the worktree, `launchcheck.py astra && run_detached.py --in <wt>
         <wt>/.tmp/<round>.run.log python duck.py --reviewer astra <wt>/.tmp/<round>.md`, its end watched by a probe `grep -c
-        ^exit` on the run log; then a SWE-2.1 loop after them, then the merge after `sk/findings`
+        ^exit` on the run log
+    - [x] **mainmeet** the branch merged with main, 2026-12-22, on a new branch from main, `sk/mips_main` (`ce98ff953`;
+      the old one is from before the commit wrapper's settings file). What main gained since read a level file as one
+      more texture: `check` would have warned of a missing kit variant for each `_mip` file of a kit's texture, and have
+      passed two shared folders whose hand-made levels differ, which the compile refuses; the VRAM sizes would have counted
+      level files. Fixed in `f5b27464a`: ten wrong versions fail its tests, and the full checks of the three crates passed
+      (`.tmp/lead/verify_mips.log`). The citation audit's ten flags on the branch's tests widened TC-TEX-26 to 28 (`d80c087ec`)
+    - [ ] **S4mips** the free round over what no review has read: Astra's fix slices `a1r` and `a2r`, the merge and
+      `mainmeet`'s code (brief `sk_mips/.tmp/S4mips.md`, in the review queue, so don't move `sk_mips`). Then the merge
 - [ ] 8.48 for 0.1.0 (the maintainer, 2026-11-13): the compiler writes star 0 on a player with
   FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
   shows; `star = -7` keeps the value, "only for special occasions"
@@ -11472,8 +11479,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
     `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/findings`
-    merged 2026-12-22 (`39b0dd632`, `findsync`). Left: `sk/mips`, 8 commits of its own over `sk/findings`' older ones,
-    which meets nearly the same files
+    merged 2026-12-22 (`39b0dd632`, `findsync`). Left: `sk/mips`, brought together with main on `sk/mips_main`, which merges once
+    its last review round is ruled (`S4mips`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** the version bump, the tag `v0.1.0` and the release workflow
