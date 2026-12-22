@@ -1478,17 +1478,18 @@ every tool again, so a second tool with unsaved work gets its own prompt in turn
 nothing, which keeps the window and ends the close. A close the shell decided alone would drop
 the edits of a tool whose view was not drawn.
 
-A tool with a run in flight (a compile, an upgrade) reports it through the same hook, and its
-prompt offers two choices:
+A tool with a run in flight reports it through the same hook. For a run with a Cancel (the
+Compiler's compile, the Export upgrader's run), its prompt offers two choices:
 
-- to close once the run has ended, cancelling it first where the tool has a Cancel (the
-  Compiler's compile, above, and the Export upgrader's run), the close request going back
-  when the run ends;
+- to cancel the run and close once it has ended, the close request going back then;
 - or to keep the window.
 
-The prompt offers these two because an exit cannot discard the run's staging as a cancel
-does, and a run killed while writing leaves a torn output (an upgrade's half-written folder
-then blocks the next run, EU-CLI-05) (ST-RUN-05, ST-RUN-06, TC-GUI-23, EU-GUI-08).
+The Compiler's DpFileList upgrade takes moments and has no Cancel, so it holds the close with
+no prompt, and the window closes once the upgrade has ended.
+
+The close is held because an exit cannot discard the run's staging as a cancel does: a run
+killed while writing leaves its staging folder behind, and one killed while it puts its files
+in place can leave only a part of them there (ST-RUN-05, ST-RUN-06, TC-GUI-23, EU-GUI-08).
 
 A close no tool holds hides the window on the frame it goes through. eframe drops the window's
 drawing surface before the window itself, and in between Windows shows what lies under that

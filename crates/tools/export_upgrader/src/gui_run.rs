@@ -322,9 +322,9 @@ impl Tool {
     /// `tick`'s poll of the run: each event the log shows becomes a line
     /// (`LogLine::from_event` returns `None` for some), a `migration_clean`
     /// finding counting one written export; once the run has ended its
-    /// closing lines are appended and the notice published. A close the
-    /// member chose while the run was in flight is asked on the run's end,
-    /// its last line already in the log.
+    /// closing lines are appended and its end told ([`Self::finish_run`]).
+    /// A close the member chose while the run was in flight is asked on
+    /// the run's end, its last line already in the log.
     pub(crate) fn tick_run(&mut self, ctx: &ToolContext) {
         let Some(run) = self.run.take() else {
             return;
@@ -428,12 +428,15 @@ impl Tool {
         }
     }
 
-    /// The run's end: every export it has not passed gets its outcome, then
-    /// the notice it publishes — the exports it wrote counted from its
-    /// `migration_clean` findings, `Upgraded N export(s)` with Open exports
-    /// folder when at least one was written (Switch to the Compiler takes the
-    /// accent until the next run starts), `No export upgraded: check the log`
-    /// in the error colour with no action when none was.
+    /// The run's end. A run that stopped for its Cancel gives the exports it
+    /// ended their outcomes and logs that it was cancelled, with no notice.
+    /// Any other gives every export it has not passed its outcome, then
+    /// publishes a notice, the exports it wrote counted from its
+    /// `migration_clean` findings: `Upgraded N export(s)` with Open exports
+    /// folder when at least one was written, `No export upgraded: check the
+    /// log` in the error colour with no action when none was. After either,
+    /// Switch to the Compiler takes the accent until the next run starts when
+    /// at least one export was written.
     fn finish_run(&mut self, ctx: &ToolContext) {
         if self.cancel.stopped_run() {
             self.lines

@@ -43,7 +43,7 @@ fn no_run_in_flight_holds_no_close_and_draws_no_prompt() {
     let mut tool = Tool::new();
     assert!(!tool.hold_close(), "no run in flight holds nothing");
     let mut window = Headless::new();
-    let nodes = view_nodes(&mut tool, &ctx, &mut window, 1);
+    let nodes = view_nodes(&mut tool, &ctx, &mut window, 3);
     assert!(!prompt_drawn(&nodes), "no prompt with no run in flight");
     finish_check(&mut tool, &ctx);
 }
@@ -56,13 +56,15 @@ fn a_compile_in_flight_holds_the_close_with_its_prompt() {
     let mut tool = Tool::new();
     let (release_run, until) = unbounded();
     tool.run_log = RunLog::in_flight(until);
+    let mut window = Headless::new();
+    let nodes = view_nodes(&mut tool, &ctx, &mut window, 3);
+    assert!(!prompt_drawn(&nodes), "no prompt until a close is asked");
     assert!(
         tool.hold_close(),
         "premise: a compile in flight holds the close"
     );
     // A second ask while the prompt is open keeps the one prompt.
     assert!(tool.hold_close(), "and still holds");
-    let mut window = Headless::new();
     let nodes = view_nodes(&mut tool, &ctx, &mut window, 3);
     let titles = nodes
         .iter()
@@ -131,6 +133,9 @@ fn cancel_and_close_cancels_the_compile_and_asks_the_close_once_the_run_ends() {
     assert!(tool.run_log.cancelled(), "the click cancelled the compile");
     assert!(!prompt_drawn(&nodes), "the prompt closed on the answer");
     assert!(!asked_to_close(&requests), "no close request at the click");
+    assert!(tool.hold_close(), "a second close is held too");
+    let nodes = view_nodes(&mut tool, &ctx, &mut window, 3);
+    assert!(!prompt_drawn(&nodes), "and not asked again");
     tool.tick(&ctx);
     tool.tick(&ctx);
     assert!(!asked_to_close(&requests), "nor while the run ends");
