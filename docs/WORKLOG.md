@@ -43,8 +43,11 @@ each line saying what it waits on.
 
 **Being worked on now**
 
+- The whole-crate mutation runs never answered (`UNTRIAGED`): twenty-one crates' survivors are answered. Those of
+  `dds_convert` and `apk` are with a sidekick (`untriaged5`); `ruleset_editor` and `save_editor` follow.
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
-  mode, which has ended, are being ruled; the rest run as full rounds, two at a time.
+  mode, which has ended, are being ruled; the rest run as full rounds, two at a time, stopped for now by a
+  limit on the free models (`FREELIMIT`).
 - The development cycle's move out of this repository (`ATTACH`) is done: everything has left but
   the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
   pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
@@ -130,9 +133,9 @@ each line saying what it waits on.
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
   last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
   few (`pick`) came in two slices, a menu on a row's label (`pickrow`) and a column of checkboxes
-  (`pickcolumn`), both merged; the free review of the first is over, that of the second nearly, and a cold run of
-  their windows is left. The button that hands an old export to the Export upgrader (`upgrade`) is merged too and
-  its free review is ruled: the referees' old exports need it as well. Left are the reviews and the look of the empty
+  (`pickcolumn`), both merged and their free reviews over; a cold run of their windows is left. The button that
+  hands an old export to the Export upgrader (`upgrade`), a referees' export too, is merged and its free review
+  over. Left are the reviews and the look of the empty
   grid and an export dropped on the window (`drop`), merged as well. The button that makes a finding's one obvious
   rename (`renames`) is merged too, its reviews and its look left.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
@@ -163,8 +166,6 @@ each line saying what it waits on.
   `S2relaunch`, with no concern).
 - The star rating written as 0 for a player with FPC on whose models show nothing of the kit (`starzero`) is merged, its
   SWE-2 round ruled, ending its loop (`S1star`), and Astra's round is owed.
-- The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
-  (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' are next, at the maintainer's word.
 - A fifth build for the maintainer to try the Compiler's and the upgrader's windows and the Squad table's scroll
   is packed and opened (`testbuild5`), its cards on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1223,11 +1224,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            disabled while no box is ticked. By an Opus sidekick, 18:59 to 19:31, reviewed by the lead, its full checks passed
            (`.tmp/lead/verify_pickcolumn.log`). With the boxes shown, a clashing archive's Move to unused ends 13 points past
            the default window, in the draft too: the grid scrolls sideways to it
-           - [/] **S1pickcolumn** its SWE-2 round (Tier 2), in two parts, both ruled 2026-12-22
-             (`.tmp/lead/lowswe_rulings/S1pickcolumn_duck_rulings.md`): 7 of 19 accepted so far, none on a real input: four
-             wrong wordings and three tests that let a wrong version through (`76f25538d`, `2bc938aeb`, `b412256d8`, all
-             merged). It closes once the resumed SWE-2.1 run has ended (`PICKRESUME`); until then
-             `4cc-studio-temp/held_music` is not moved
+           - [x] **S1pickcolumn** 2026-12-22, its SWE-2 round (Tier 2), in two parts
+             (`.tmp/lead/lowswe_rulings/S1pickcolumn_duck_rulings.md`): 7 of 19 accepted, none on a real input, which ends
+             the loop: four wrong wordings and three tests that let a wrong version through (`76f25538d`, `2bc938aeb`,
+             `b412256d8`, all merged)
            - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2), with `S1findsyncsurv`'s tests
            - [/] **pickcolumnlook** the column in the built window beside the draft: seen on 2026-12-22 (`0.1.0-test.6`), as
              the draft draws it, one export unticked and none ticked. Its cold run is left, in one run with
@@ -1273,7 +1273,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          (`.tmp/lead/verify_renames.log`). Not run on Linux, nor seen in a built window: `droplook`'s run looks at it. No real
          export on this PC holds such a name: all of them came out of the upgrader
          - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s, in two
-           parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_mips` (don't move it)
+           parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_mips` (don't move it). Both parts are over the 650
+           lines a part may have, so they are cut in four before the queue starts again
          - [ ] **A1renames** [after S1renames] Astra's one round (Tier 2), with the same two
        - [x] **waitbar** 2026-12-22 (`383eac50b`, merge `02bbac282`), a cell's moving bar stops when its work ends, and its colour
          still comes with the write (TC-GUI-12). The maintainer had seen about 40 cells moving on 15 threads. The lead's own: six
@@ -10423,7 +10424,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         each planted again fails its test; one was code nothing reaches (a `\` looked for in a listing
                         that never holds one), now gone; the other seven change nothing anyone can see and are excluded,
                         each with its reason
-                        - [ ] **S1findsyncsurv** its SWE-2 round, in part b of `S1pickcolumn`'s
+                        - [x] **S1findsyncsurv** 2026-12-22, its SWE-2 round, in part b of `S1pickcolumn`'s
                     - [x] **CK29C1** the checkpoint pipeline over main past `ba5675659`, 2026-12-22 07:44 to 09:15 at
                       `29c15b053` (`.tmp/pipeline_29c1.log`): its gates passed here and on the VPS, and three mutants
                       were left alive
@@ -11494,11 +11495,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           upgraded. `export_grid` has no processing state yet (the Compiler's comes with its `run`, TC-GUI-12):
           whichever lands first builds the bar there, for both tools
         - [x] **parallelrun** 2026-12-22, with this line's commit: a run of several exports reads three ahead while
-          it writes one, and the window's first read of the list reads four at once (`ahead.rs`). Made by the
+          it writes one, and each read of the window's list reads four at once (`ahead.rs`). Made by the
           lead, ten wrong versions red. Timed on 26 real exports, the same files and the same printed lines
           as before (`.tmp/lead/upgrade_timing_run.log`; DECISIONS 2026-12-22)
-          - [ ] **S1parallelrun** the SWE-2 loop's first round, over this change (Tier 1: the upgrader's output),
-            briefed (`4cc-studio-temp/sk_s3cicfix/.tmp/S1parallelrun.md`) for the review queue (`LOWSWE`)
+          - [x] **S1parallelrun** 2026-12-22, the SWE-2 loop's first round (Tier 1: the upgrader's output): 2 of 14
+            accepted, none on a real input, which ends the loop
+            (`.tmp/lead/lowswe_rulings/S1parallelrun_duck_rulings.md`): a comment on when a Cancel stops a run, and a
+            test of a late Cancel that never cancelled. Both fixed (`4017aeeaa`, merge `f0c80bf58`)
+          - [ ] **A1parallelrun** [after S1parallelrun] the first round of Astra's loop (Tier 1)
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
@@ -12488,16 +12492,16 @@ points there.
   and the accounts file follow (branches in `claude-config-share` and its private part, for the maintainer to merge,
   `SHAREBRANCH`); a sidekick may write a fixture's code (DECISIONS 2026-12-22, the runbook, a request to the cycle's lead for its own
   rule); whether review loops go before the PES 2021 read-back is a question no longer open
-- [/] **PICKRESUME** the SWE-2.1 run of `S1pickcolumn`'s first part ended without its pass over the tests and texts: it was resumed by
-  hand on 2026-12-22 (`4cc-studio-temp/held_music/.tmp/S1pickcolumn_a_swe21.resumed.log`, its concerns in
-  `S1pickcolumn_a_swe21.resumed.findings.md` beside it), and what it adds is ruled before the round closes. Its first five
-  concerns are ruled, four accepted and fixed (`b412256d8`). If the rest cannot be, the gap goes into `A1pickcolumn`'s entry in
-  `.tmp/lead/astra_queue.md`
-- [/] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
+- [x] **PICKRESUME** 2026-12-22, the SWE-2.1 run of `S1pickcolumn`'s first part, which had ended without its pass over the tests and
+  texts: resumed by hand, it raised five concerns, four accepted and fixed (`b412256d8`)
+- [/] **FREELIMIT** 2026-12-22 23:14, a limit on the free models stopped both review rounds in flight. The overseer drew on it
+  too, so it runs on Opus alone while the queue goes. Once the limit lets runs start again, `S1rowbuttons_a`'s SWE-2.1 run
+  is resumed (`.tmp/lead/resume_rowbuttons_a.py`) and the queue started again, `S1rowbuttons_b` from its start
+- [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
   whose runs left no survivor were recorded. Left, to be done now (`ANSWERS1222`): apk, dds_convert,
-  export_upgrader, ruleset_editor, and save_editor, whose run ended 2026-11-28 and which the status no
+  ruleset_editor, and save_editor, whose run ended 2026-11-28 and which the status no
   longer lists, being excluded from the runs (`bonsai.toml`, `[mutation]`). Many survivors repeat ones
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
@@ -12522,9 +12526,17 @@ points there.
     Every wrong version red, the lead's two included (`.tmp/lead/perturb_untriaged3.log`); verified
     (`.tmp/lead/untriaged3_verify.log`). All three crates are recorded, `epaint_raster` at the present copy of a
     commit rewritten since
-  - [ ] **untriaged4** export_upgrader, by the lead: next, the maintainer having said to do them now
-  - [ ] **untriaged5** [after untriaged4] dds_convert and apk, then ruleset_editor, then save_editor, each a sidekick's; the first's brief is
-    drafted (`.tmp/lead/brief_untriaged5.md`)
+  - [x] **untriaged4** 2026-12-22, by the lead (`aed8f0111`, merge `f0c80bf58`): export_upgrader. Of 14 survivors, eight
+    get an assertion, one is code now gone, four are endless loops, and one was caught already (`FALSEMISS`). Eight
+    wrong versions red (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_untriaged4.log`), its full checks passed
+    (`.tmp/lead/verify_untriaged4.log`), and the crate is recorded
+    - [x] **FALSEMISS** 2026-12-22, cause not found: the run filed the upgrader's help link as untested (`open_help` deleted in
+      the view's `list`), although a test that commit already had fails without it, tried today on this PC and on the VPS
+      (`4cc-studio-temp/review_rowupgrade/.tmp/replay_help_linux.log`). The run's own choice of tests, which would tell why, is
+      deleted with the job. The cycle's lead is asked to keep it, and to log which tests a missed change ran
+  - [~] **untriaged5** dds_convert and apk, by an Opus sidekick since 2026-12-22 23:13, in `4cc-studio-temp/sk_vtl12ffix2`
+    (`sk/untriaged5`, its brief `.tmp/brief_untriaged5.md` there); then ruleset_editor, then save_editor, each a
+    sidekick's
   - [ ] **S1untriaged** the SWE-2 loop over these answers, once every crate has its own, then the paid rounds of
     their tiers (cpk and pes_savefile are Tier 1)
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
