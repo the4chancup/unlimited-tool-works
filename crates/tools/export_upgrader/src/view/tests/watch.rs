@@ -10,7 +10,7 @@ use pes_version::PesVersion;
 use pipeline::FolderChange;
 
 use super::{
-    Window, button, draw_empty, game_save, minimal_old_export, old_export, open, painted,
+    Window, button, click, draw_empty, game_save, minimal_old_export, old_export, open, painted,
     read_to_end, released_run, tick, tick_until_done,
 };
 use crate::gui_run::watch_old_exports;
@@ -191,13 +191,40 @@ fn a_change_made_while_a_read_runs_is_read_after_it() {
     changed_read_starts(&mut w, "the first change");
     minimal_old_export(&w, "b Autumn", "/b/");
     change_seen(&w);
+    // The first read stays unpolled, so it still runs for the window once the
+    // second change has settled and is listed, by a watch that has seen none.
+    wait_until("the second change was not listed", || {
+        draw_empty(&mut w);
+        !sees_change(&w)
+    });
+    assert!(w.tool.reads.is_running(), "premise");
 
-    let all = ["a Winter", "b Autumn", "co Spring"];
-    wait_until("the second change was not read", || {
+    read_to_end(&mut w);
+    assert_eq!(shown_exports(&w), ["a Winter", "b Autumn", "co Spring"]);
+}
+
+// EU-GUI-16
+#[test]
+fn a_changed_folder_holds_upgrade_back_until_it_is_read() {
+    let mut w = watching_window("view_watch_upgrade");
+    let nodes = draw_empty(&mut w);
+    assert!(!button(&nodes, "Upgrade").is_disabled(), "premise");
+
+    minimal_old_export(&w, "a Winter", "/a/");
+    change_seen(&w);
+    let nodes = draw_empty(&mut w);
+    let upgrade = button(&nodes, "Upgrade");
+    assert!(upgrade.is_disabled(), "an export is being copied in");
+    click(&mut w, upgrade);
+    assert!(w.tool.run.is_none(), "the click started a run");
+
+    wait_until("the export copied in was not read", || {
         draw_empty(&mut w);
         tick(&mut w);
-        !w.tool.reads.is_running() && shown_exports(&w) == all
+        !w.tool.reads.is_running() && shown_exports(&w) == ["a Winter", "co Spring"]
     });
+    let nodes = draw_empty(&mut w);
+    assert!(!button(&nodes, "Upgrade").is_disabled(), "read");
 }
 
 // The watch's maker adds an export here, and the listing holds it: a watch begun any later

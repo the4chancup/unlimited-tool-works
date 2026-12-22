@@ -20,7 +20,7 @@ use pes_version::PesVersion;
 use pipeline::{FolderChange, FolderWatch};
 use studio_core::{
     ActionEffect, CliError, CommandRun, EventLines, LogLine, Notice, NoticeAction, NoticeKind,
-    PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext,
+    PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext, until_next_second,
 };
 
 use export_grid::{CellKey, Row};
@@ -113,7 +113,13 @@ pub(crate) enum ReadPoll {
     /// No read ended.
     Nothing,
     /// A read ended: its rows are the grid's.
-    Rows,
+    Rows {
+        /// The rows' log lines, those `grid_rows::row_lines` gives each row, in
+        /// the rows' order.
+        lines: Vec<LogLine>,
+        /// The grid cell each of `lines` acts for, in the same order.
+        cells: Vec<CellKey>,
+    },
     /// A read's thread panicked: the rows stay, the log gets one Error line.
     Stopped,
 }
@@ -121,7 +127,7 @@ pub(crate) enum ReadPoll {
 /// The window's read of the listed exports: a thread has every export read as
 /// the upgrade reads it up to the write, a few at once
 /// ([`grid_rows::read_rows`]), its ended rows the grid's. `Tool::refresh` says
-/// when a read starts. A start while one runs marks it to run again once it
+/// when a read starts. One asked for while another runs starts once that one
 /// ends, the ended read's rows dropped then.
 #[derive(Default)]
 pub(crate) struct Reads {
@@ -131,74 +137,64 @@ pub(crate) struct Reads {
     /// Each row's readiness, in the same order: `rows` and `ready` are
     /// written together and never apart.
     ready: Vec<bool>,
-    /// The last ended read's log lines, those `grid_rows::row_lines` gives
-    /// each row, in the rows' order — written with `rows` and `ready`, never
-    /// apart.
-    lines: Vec<LogLine>,
-    /// The grid cell each of `lines` acts for, in the same order.
-    cells: Vec<CellKey>,
     /// The read in flight.
     running: Option<JoinHandle<Vec<ReadRow>>>,
-    /// A read was asked for while one ran.
-    again: bool,
-    /// The Save text the last start was made with; `None` before the first.
-    started_with: Option<String>,
-    /// What the read in flight — or the one `again` starts — runs with.
-    request: Option<ReadRequest>,
+    /// The read to start once the one in flight ends: the last one asked for
+    /// meanwhile.
+    queued: Option<ReadRequest>,
+    /// The Save text and the exports folder of the last start; `None` before
+    /// the first.
+    started_with: Option<(String, PathBuf)>,
 }
 
 impl Reads {
-    /// Starts a read of `paths` with `save_text` and `output`, unless one is
-    /// in flight — then it is marked to run again once that one ends, with
-    /// these inputs. When the grid has no rows, before the first read or after
-    /// a read of no export, the listing's take their place until a read ends.
+    /// Starts a read of `paths` with `save_text` and `output`, or queues it
+    /// when one is in flight. When the grid has no rows, before the first read
+    /// or after a read of no export, the listing's take their place until a
+    /// read ends.
     pub(crate) fn start(&mut self, paths: Vec<PathBuf>, save_text: String, output: PathBuf) {
         if self.rows.is_empty() {
             let listing = grid_rows::listing_rows(&paths);
             self.ready = vec![false; listing.len()];
             self.rows = listing.into_iter().map(|read| read.row).collect();
-            self.lines = Vec::new();
-            self.cells = Vec::new();
         }
-        self.started_with = Some(save_text.clone());
-        self.request = Some(ReadRequest {
+        self.started_with = Some((save_text.clone(), output.clone()));
+        let request = ReadRequest {
             paths,
             save_text,
             output,
-        });
+        };
         if self.running.is_some() {
-            self.again = true;
-            return;
+            self.queued = Some(request);
+        } else {
+            self.launch(request);
         }
-        self.launch();
     }
 
-    /// The Save text the last start was made with; `None` before the first.
-    pub(crate) fn started_with(&self) -> Option<&str> {
-        self.started_with.as_deref()
+    /// Whether the last start was made with `save_text` and `output`.
+    fn started_with(&self, save_text: &str, output: &Path) -> bool {
+        self.started_with
+            .as_ref()
+            .is_some_and(|(save, folder)| save == save_text && folder == output)
     }
 
     /// Spawns the read `request` asks for.
-    fn launch(&mut self) {
-        let Some(request) = self.request.take() else {
-            return;
-        };
+    fn launch(&mut self, request: ReadRequest) {
         self.running = Some(std::thread::spawn(move || {
             grid_rows::read_rows(request.paths, request.save_text, request.output)
         }));
     }
 
     /// The read in flight's end, polled once a frame: an ended read's rows
-    /// become the grid's; one asked for again starts at once and the ended
-    /// one's rows are dropped; a panicked thread reports `Stopped`, the rows
-    /// kept.
+    /// become the grid's; a queued one starts at once and the ended one's rows
+    /// are dropped; a panicked thread reports `Stopped`, the rows kept.
     pub(crate) fn poll(&mut self) -> ReadPoll {
         let Some(running) = self.running.take_if(|running| running.is_finished()) else {
             return ReadPoll::Nothing;
         };
         let outcome = running.join();
-        if std::mem::take(&mut self.again) {
-            self.launch();
+        if let Some(request) = self.queued.take() {
+            self.launch(request);
             return ReadPoll::Nothing;
         }
         match outcome {
@@ -216,9 +212,7 @@ impl Reads {
                     .unzip();
                 self.rows = rows;
                 self.ready = ready;
-                self.lines = lines;
-                self.cells = cells;
-                ReadPoll::Rows
+                ReadPoll::Rows { lines, cells }
             }
             Err(_) => ReadPoll::Stopped,
         }
@@ -240,12 +234,6 @@ impl Reads {
         &self.ready
     }
 
-    /// The last ended read's log lines and the cell each acts for, in the
-    /// same order: the tool's log holds them ahead of the run's lines.
-    pub(crate) fn log(&self) -> (&[LogLine], &[CellKey]) {
-        (&self.lines, &self.cells)
-    }
-
     /// Whether the last ended read left an export ready to upgrade.
     pub(crate) fn any_ready(&self) -> bool {
         self.ready.iter().any(|ready| *ready)
@@ -262,7 +250,7 @@ impl Tool {
     /// A changed folder's listing always starts a read, an empty one or one that
     /// failed too: a read of no export ends with no rows, which clears the last
     /// read's. Otherwise a read starts when the listing holds an export and the
-    /// Save text differs from the text the last start was made with.
+    /// Save text or the exports folder differs from the last start's.
     ///
     /// During a run nothing is looked up, because a read's end takes the run's
     /// outcomes off the grid. What changes meanwhile, the folder or the selected
@@ -293,10 +281,11 @@ impl Tool {
             Some(Ok(paths)) => paths,
             Some(Err(_)) | None => &[],
         };
-        let save_changed = self.reads.started_with() != Some(self.save_text.as_str());
-        if changed || (save_changed && !listed.is_empty()) {
+        let output = exports_folder(ctx);
+        let outdated = !self.reads.started_with(&self.save_text, &output);
+        if changed || (outdated && !listed.is_empty()) {
             self.reads
-                .start(listed.to_vec(), self.save_text.clone(), exports_folder(ctx));
+                .start(listed.to_vec(), self.save_text.clone(), output);
         }
     }
 
@@ -314,6 +303,26 @@ impl Tool {
                 false
             }
             FolderChange::Settled => true,
+        }
+    }
+
+    /// Why Upgrade cannot start, as its tip says it; `None` when it can. A
+    /// changed `old_exports` holds it back until the read that follows has
+    /// ended: the run upgrades what the folder holds, and an export still being
+    /// copied in would be upgraded by half.
+    pub(crate) fn upgrade_off(&self) -> Option<&'static str> {
+        let changing = self
+            .watch
+            .as_ref()
+            .is_some_and(|watch| watch.change(Instant::now()) != FolderChange::None);
+        if changing || self.reads.is_running() {
+            Some("The old exports are being read")
+        } else if self.save_text.is_empty() && !self.reads.rows().is_empty() {
+            Some("Fill in the Save field first")
+        } else if !self.reads.any_ready() {
+            Some("No old export is ready to upgrade")
+        } else {
+            None
         }
     }
 
@@ -398,13 +407,18 @@ impl Tool {
     /// finding counting one written export; once the run has ended its
     /// closing lines are appended and its end told ([`Self::finish_run`]).
     /// A close waiting for the run's end then goes to the shell, the run's
-    /// last line already in the log (`RunClose::run_ended`).
+    /// last line already in the log (`RunClose::run_ended`). While the run
+    /// goes a frame is asked for at each whole second of its elapsed time,
+    /// which the strip, the status bar and the window title show.
     pub(crate) fn tick_run(&mut self, ctx: &ToolContext) {
         let Some(run) = self.run.take() else {
             return;
         };
         match run.poll(|envelope| self.append_event(envelope)) {
-            Polled::Running(run) => self.run = Some(run),
+            Polled::Running(run) => {
+                self.run = Some(run);
+                ctx.request_repaint_after(until_next_second(self.run_started.elapsed()));
+            }
             Polled::Ended { lines, .. } => {
                 self.lines.extend(lines);
                 self.finish_run(ctx);
@@ -421,17 +435,17 @@ impl Tool {
     /// rows and logs one line after the read's.
     pub(crate) fn tick_reads(&mut self) {
         match self.reads.poll() {
-            ReadPoll::Rows => {
+            ReadPoll::Rows { lines, cells } => {
                 self.run_keys.clear();
                 self.run_written.clear();
                 self.passed = 0;
                 self.ended = 0;
                 self.outcome_rows = None;
                 self.run_line = None;
-                let (lines, cells) = self.reads.log();
-                self.lines.splice(..self.read_len, lines.iter().cloned());
-                self.read_len = lines.len();
-                self.read_cells = cells.to_vec();
+                let read_len = lines.len();
+                self.lines.splice(..self.read_len, lines);
+                self.read_len = read_len;
+                self.read_cells = cells;
             }
             ReadPoll::Stopped => {
                 self.lines.insert(

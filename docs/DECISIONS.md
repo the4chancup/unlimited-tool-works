@@ -22918,3 +22918,16 @@ Why: the draft left the first open, and showed `0.0 MB` and `at least 0.0 MB` in
 shrink, and such a folder is shrunk once. A file that exists never weighs nothing, and a total of nothing tells a
 member nothing.
 Plan: `team_compiler/gui.md` "Sizes and sorting", TC-GUI-42 and TC-GUI-43; the draft follows.
+
+## 2026-12-22 — export_upgrader — Upgrade waits for a changed `old_exports`, and says why it is disabled
+
+Decision: a change in `old_exports` disables Upgrade until the exports have been read again. While Upgrade is
+disabled its tooltip gives the reason: "The old exports are being read", "Fill in the Save field first" or "No old
+export is ready to upgrade".
+
+Why: the run upgrades whatever the folder holds. An export still being copied in was upgraded by half, and its folder in
+`exports` then blocked the upgrade of the whole one. The one tooltip, about no export being ready, was false while the
+exports were read again and with a referee export ready beside an empty Save field. Handing the run the exports the window lists was
+passed over: one of those being copied again over itself would still be read halfway.
+
+Plan: `plans/export_upgrader.md` "GUI" (Upgrade, in the toolbar's list), EU-GUI-01 and EU-GUI-16.
