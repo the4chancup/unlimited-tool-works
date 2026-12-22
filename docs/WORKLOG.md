@@ -199,7 +199,7 @@ each line saying what it waits on.
   closing fixes made (`s2sqsparsefix`); Astra's round is ruled too (`A1sqsparse`, above); a sort with cells
   apart is parked for the maintainer. The click on empty space that clears the selection (`sqclear`) has its
   SWE-2 loop ended (`S1sqclear`), its fixes merged (`s1a1sqsparsefixfix`) and Neon's round ruled (`N1sqclear`), its fixes
-  made (`n1sqclearfix`); a second round over them is owed.
+  made (`n1sqclearfix`), and Neon's second round ruled, ending its reviews (`N2sqclear`), its fixes next.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -3052,8 +3052,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [x] **n1sqclearfix** 2026-12-22, its fixes, by the lead: that undo shows the active cell again; the
             scenario types values Finishing takes; a clear tested on a block of several columns and on a card's
             box. Six wrong versions red
-          - [ ] **N2sqclear** [after n1sqclearfix] Neon's second round, over the fixes (`f17132875`); its brief is
-            written (`.tmp/lead/n2sqclear.md`), its worktree to name in it
+          - [x] **N2sqclear** Neon's second round, over the fixes, ruled 2026-12-22 (`.tmp/lead/rulings_n2sqclear.md`):
+            all 3 accepted, none on a real input, which ends the surface's reviews
+          - [ ] **n2sqclearfix** [after N2sqclear] its fixes, by the lead, owing no round: the table's cells reset when a save is
+            closed, a plan sentence on which undo brings the active cell back, and a test that counts the selected cells
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
           already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
