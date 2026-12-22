@@ -436,6 +436,11 @@ pub struct PlayerSettings {
     pub gloves_id: Option<u8>,
     /// The `[appearance]` tables.
     pub appearance: AppearanceSettings,
+    /// Whether the file writes `star_rating` with a minus (`-7`): the Compiler
+    /// then keeps the rating of a player whose kit does not show. The number
+    /// alone is in `appearance`. A save holds no minus, so `from_player`
+    /// never sets this.
+    pub star_rating_kept: bool,
 }
 
 /// A player's `ingame_face.toml`: the in-game face's keys, each `None` when

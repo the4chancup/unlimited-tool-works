@@ -473,6 +473,7 @@ fn plan(
                 shared_ids,
                 hand_weighted: checked.hand_weighted,
                 metal_models: checked.metal_models,
+                shows_kit: checked.shows_kit,
                 settings: checked.settings,
                 settings_refused: checked.settings_refused,
                 collar: checked.collar,

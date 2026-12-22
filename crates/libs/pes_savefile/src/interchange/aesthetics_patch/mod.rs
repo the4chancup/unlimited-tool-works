@@ -320,6 +320,7 @@ impl AestheticsPatch {
                         &format!("teams.players.{key}.appearance"),
                         appearance,
                         AppearanceDocument::Patch(self.pes_version),
+                        false,
                     )
                     .map_err(|err| at_player(&path, err))?;
                 }

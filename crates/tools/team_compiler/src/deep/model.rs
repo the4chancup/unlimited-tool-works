@@ -124,8 +124,9 @@ pub(super) struct ModelRead {
     pub(super) legacy_kit_paths: Vec<LegacyKitPath>,
     /// The texture paths an FMDL's meshes use (`fmdl::ops::paths::used_texture_paths`),
     /// directory and file name as written: the texture-must-exist check
-    /// (`model_textures::model_texture_messages`) looks each up. Always empty for a
-    /// pre-Fox model or a material set.
+    /// (`model_textures::model_texture_messages`) looks each up, and `shown_kit::shows_kit`
+    /// asks of each whether it follows the kit. Always empty for a pre-Fox model or a material
+    /// set.
     pub(super) used_textures: Vec<fmdl::ops::paths::TexturePath>,
 }
 

@@ -39,7 +39,7 @@ table named as the Save editor's group is:
 
 ```toml
 [appearance.presentation]
-star_rating = 0                 # 0 to 7 (PES 19 and later): how likely the player is to show up as the team's featured player in the pre-match screen
+star_rating = 0                 # 0 to 7 (PES 19 and later): how likely the player is to show up as the team's featured player in the pre-match screen. If he has fpc_on and none of his models shows the kit, the Compiler writes 0 instead; a minus sign (-7) keeps the number, only for special occasions
 playing_attitude = 0            # 0 to 3 (PES 20 and later): only affects cutscenes
 ```
 
@@ -62,8 +62,9 @@ kit there unless a model he wears, his own or a linked folder's, uses a texture 
 kit: a path holding a `kitN` token, or a `team_kit` stand-in (`spec/model_format.md` "Kit-dependent
 assets"). When none does, the compiler writes his star rating as 0 whatever his `star_rating` key
 says, so a teammate whose kit shows is more likely to stand there. A minus sign keeps the value for such a player:
-`star_rating = -7` writes 7. The key's comment says so, and says the minus is only for special occasions; until 0.1.0 the key takes
-0 to 7 and the comment does not mention it.
+`star_rating = -7` writes 7. The key's comment says so, and says the minus is only for special
+occasions. The minus is read in a `settings.toml` alone, and Generate settings.toml keeps it when
+the save holds the same number.
 
 **Edits made in PES come back to the export.** PES is the previewer for what only the game
 shows well (the motions, played in context; the in-game face, built with its sliders), so

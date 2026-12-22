@@ -3,17 +3,18 @@
 //! look and boots and gloves IDs, a `write_names` export's names, the `.bak` an earlier
 //! patch is moved to when the run holds none, and `patch_write_failed` aborting the run.
 
+use std::collections::BTreeMap;
 use std::fs;
 
 use pes_savefile::interchange::aesthetics_patch::AestheticsPatch;
 use pes_savefile::settings_toml::PlayerSettings;
 use pes_version::PesVersion;
 
-use crate::clean_model;
 use crate::common::Sandbox;
 use crate::compile::{pes_settings, pes21_settings, tracer_kit};
 use crate::models::conflicting_boots;
-use crate::prefox_faces::{card_model, materials_naming, small_dds};
+use crate::prefox_faces::{card_model, materials_naming, materials_with_texture, small_dds};
+use crate::{clean_model, clean_model_naming_in};
 
 /// The patch in `sandbox`'s output folder, parsed back.
 pub(crate) fn read_patch(sandbox: &Sandbox) -> AestheticsPatch {
@@ -380,6 +381,130 @@ fn a_plain_export_s_patch_holds_his_look_and_no_name() {
         Some(&expected),
         "every key of the version's schema, the settings.toml's or the template's"
     );
+}
+
+/// Writes the player folder `player`'s `settings.toml` with the star rating `rating`, and his
+/// `fpc_on` marker when `fpc_on`.
+fn write_rated_player(sandbox: &Sandbox, player: &str, rating: &str, fpc_on: bool) {
+    sandbox.write(
+        &format!("{player}/settings.toml"),
+        format!("[appearance.presentation]\nstar_rating = {rating}\n").as_bytes(),
+    );
+    if fpc_on {
+        sandbox.write(&format!("{player}/fpc_on"), b"");
+    }
+}
+
+/// Writes into `folder` the textures the star rating tests' models name: `skin.dds`, and
+/// `shirt.dds` for one kit.
+fn write_star_textures(sandbox: &Sandbox, folder: &str) {
+    for texture in ["skin.dds", "kit1/shirt.dds"] {
+        sandbox.write(&format!("{folder}/{texture}"), &small_dds());
+    }
+}
+
+/// Completes `export`, compiles it for PES 21 with no Error, and gives the star rating the
+/// patch holds for each slot.
+fn patched_stars(sandbox: &Sandbox, export: &str) -> BTreeMap<u8, Option<u8>> {
+    sandbox.complete(export);
+    let run = sandbox.run(&pes21_settings(sandbox), &["compile", "--no-deploy"]);
+    let lines = run.messages();
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+    assert!(
+        lines.iter().all(|line| !line.contains("Error ")),
+        "{lines:#?}"
+    );
+    let patch = read_patch(sandbox);
+    let [team] = patch.teams.as_slice() else {
+        panic!("one [[teams]] entry: {:?}", patch.teams)
+    };
+    assert_eq!(team.id, 714);
+    team.players
+        .iter()
+        .map(|(slot, player)| {
+            let look = player.appearance.as_ref().expect("his look");
+            (*slot, look.presentation.star)
+        })
+        .collect()
+}
+
+// TC-SAV-23
+#[test]
+fn an_fpc_player_whose_models_show_no_kit_gets_star_0() {
+    let sandbox = Sandbox::new("patch_star");
+    let export = "exports/co Midcup Star";
+    let mut expected = BTreeMap::new();
+    for (slot, name, directory, fpc_on, rating, star) in [
+        (5, "skin.dds", "./", true, "7", 0),
+        (6, "shirt.dds", "./kitN/", true, "7", 7),
+        (7, "team_kit.dds", "./", true, "7", 7),
+        (8, "skin.dds", "./", true, "7", 7),
+        (9, "skin.dds", "./", true, "-7", 7),
+        (10, "skin.dds", "./", false, "7", 7),
+    ] {
+        let player = format!("{export}/Players/{slot:02} - A");
+        write_rated_player(&sandbox, &player, rating, fpc_on);
+        write_star_textures(&sandbox, &player);
+        sandbox.write(
+            &format!("{player}/face_high.fmdl"),
+            &clean_model_naming_in("team_kit.dds", name, directory),
+        );
+        expected.insert(slot, Some(star));
+    }
+    // What slot 08's own model lacks, his linked boots have.
+    sandbox.write(&format!("{export}/Players/08 - A/Socks.boots"), b"");
+    let socks = format!("{export}/Boots/Socks");
+    sandbox.write(
+        &format!("{socks}/boots.fmdl"),
+        &clean_model_naming_in("team_kit.dds", "sock.dds", "./kitN/"),
+    );
+    sandbox.write(&format!("{socks}/kit1/sock.dds"), &small_dds());
+
+    assert_eq!(patched_stars(&sandbox, export), expected);
+}
+
+// Beside slot 05, whose model uses `kitN/shirt.dds`, slot 06's twin of it uses `skin.dds`.
+// TC-SAV-23
+#[test]
+fn a_model_with_an_mtl_and_a_linked_common_model_show_the_kit_too() {
+    for (name, common, extension) in [
+        ("patch_star_mtl", false, "model"),
+        ("patch_star_common_fmdl", true, "fmdl"),
+        ("patch_star_common_mtl", true, "model"),
+    ] {
+        let sandbox = Sandbox::new(name);
+        let export = "exports/co Midcup Star";
+        for (slot, stem, texture, directory) in [
+            (5, "cap", "shirt.dds", "./kitN/"),
+            (6, "mask", "skin.dds", "./"),
+        ] {
+            let player = format!("{export}/Players/{slot:02} - A");
+            write_rated_player(&sandbox, &player, "7", true);
+            let home = if common {
+                sandbox.write(&format!("{player}/{stem}.{extension}.common"), b"");
+                format!("{export}/Common")
+            } else {
+                player
+            };
+            write_star_textures(&sandbox, &home);
+            let model = if extension == "model" {
+                sandbox.write(
+                    &format!("{home}/{stem}.mtl"),
+                    &materials_with_texture(&format!("{directory}{texture}")),
+                );
+                card_model()
+            } else {
+                clean_model_naming_in("team_kit.dds", texture, directory)
+            };
+            sandbox.write(&format!("{home}/{stem}.{extension}"), &model);
+        }
+
+        assert_eq!(
+            patched_stars(&sandbox, export),
+            BTreeMap::from([(5, Some(7)), (6, Some(0))]),
+            "{name}"
+        );
+    }
 }
 
 // A referee export compiled beside a team export adds no `[[teams]]` entry to the patch.

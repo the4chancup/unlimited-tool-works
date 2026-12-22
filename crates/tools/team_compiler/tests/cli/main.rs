@@ -38,13 +38,15 @@ mod test_mode;
 mod textures;
 mod upgrade;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use aesthetics_export::test_exports::Requirement;
 use common::{Run, Sandbox};
 use dds_convert::{Decoded, Target, TextureRole};
+use fmdl::FmdlFile;
+use fmdl::ops::paths::rewrite_texture_paths;
 use pes_version::PesVersion;
 use studio_core::{ExportId, PipelineEvent, Scope};
 use team_compiler::test_files::{self, clean_model};
@@ -208,6 +210,33 @@ impl Run {
         }
         lines
     }
+}
+
+/// `clean_model()` with the texture `from` renamed `name` and pointed at `directory`.
+fn clean_model_naming_in(from: &str, name: &str, directory: &str) -> Vec<u8> {
+    clean_model_naming_each(&[(from, name, directory)])
+}
+
+/// `clean_model()` with each `(from, name, directory)` of `entries` renamed and pointed
+/// as given; a `from` the model does not name panics, so a stale argument fails the
+/// test instead of passing it vacuously.
+fn clean_model_naming_each(entries: &[(&str, &str, &str)]) -> Vec<u8> {
+    let mut file = FmdlFile::read(&clean_model()).unwrap();
+    let mut named = BTreeSet::new();
+    rewrite_texture_paths(&mut file, |path| {
+        if let Some((_, name, directory)) =
+            entries.iter().find(|(from, _, _)| path.file_name == *from)
+        {
+            named.insert(path.file_name.clone());
+            path.file_name = (*name).to_owned();
+            path.directory = (*directory).to_owned();
+        }
+    })
+    .unwrap();
+    for (from, _, _) in entries {
+        assert!(named.contains(*from), "{from} is no texture of the model");
+    }
+    file.write()
 }
 
 /// The first arguments of a run of `command`, `check` or `compile`: `compile` with
