@@ -1178,7 +1178,12 @@ fn the_dialog_s_picture_carries_the_ruleset_s_medal_outline() {
             flat: view.formation_pictures_flat,
             settings: view.formation_pictures_settings,
         };
-        let image = formations_picture(&picture, &visuals, options, &mut None);
+        let image = formations_picture(
+            &picture,
+            &visuals,
+            options,
+            &mut crate::view::portraits::GameReads::default(),
+        );
         assert!(
             !image.pixels().any(|pixel| pixel.0 == gold),
             "premise: no gold pixel without a ruleset"

@@ -16,7 +16,7 @@ use export_grid::{
     RowBody, RowMessage, SizeKind, Tone, TopBox, Width,
 };
 use kit_config::KitSlot;
-use studio_core::{LogLine, Message, Scope, Severity};
+use studio_core::{Message, Scope, Severity};
 use teams_list::{TeamName, TeamsList};
 use vtree::{ScopePath, fold_name};
 
@@ -139,10 +139,6 @@ pub(super) fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row
         export: source.path.clone(),
         logo: logo_file(&checked, referee).map(|file| picture(&source.path, &file)),
     });
-    let to_send = checked
-        .messages
-        .iter()
-        .any(|message| message.severity >= Severity::Warning);
     let name = label_text(source);
     let id = id_cell(source, teams_list);
     let message = checked
@@ -220,13 +216,7 @@ pub(super) fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row
         off,
         log_lines: Vec::new(),
     };
-    if to_send {
-        row.log_lines = export_grid::row_log_lines(&row)
-            .0
-            .iter()
-            .map(LogLine::text)
-            .collect();
-    }
+    row.log_lines = export_grid::lines_to_send(&export_grid::row_log_lines(&row).0);
     (row, layout)
 }
 

@@ -94,7 +94,11 @@ impl Headless {
             ..Default::default()
         };
         let mut result = None;
-        let mut output = self.ctx.run_ui(input, |ui| result = Some(contents(ui)));
+        // The shell draws a tool's view in a `CentralPanel`, whose margins the view
+        // takes back.
+        let mut output = self.ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| result = Some(contents(ui)));
+        });
         self.time += FRAME;
         let update = output
             .platform_output

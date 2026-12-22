@@ -184,8 +184,9 @@ fn the_held_unit_draws_disabled_outside_sizes() {
     );
 }
 
-// The legend's controls stand in three groups, a separator between each two: Status and Sizes,
-// Disk and VRAM, Sort.
+// The legend's controls stand in three groups, a short line between each two: Status and
+// Sizes, Disk and VRAM, Sort. Each line stands as far from the group before it as from the one
+// after, and the Sort label is parted from its list.
 #[test]
 fn a_separator_parts_the_legends_control_groups() {
     let temp = sandbox("view_grid_legend_separators");
@@ -201,41 +202,40 @@ fn a_separator_parts_the_legends_control_groups() {
         .find(|node| node.value() == Some("Sort"))
         .and_then(node_rect)
         .expect("the Sort label is drawn");
-    let stroke = window
-        .ctx
-        .global_style()
-        .visuals
-        .widgets
-        .noninteractive
-        .bg_stroke;
-    let lines: Vec<f32> = window
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::LineSegment { points, stroke: s }
-                if *s == stroke
-                    && points[0].x == points[1].x
-                    && status.y_range().contains(points[0].lerp(points[1], 0.5).y) =>
-            {
-                Some(points[0].x)
-            }
-            _ => None,
+    let lines: Vec<[egui::Pos2; 2]> = panel_lines(&window)
+        .into_iter()
+        .filter(|[top, bottom]| {
+            top.x == bottom.x && status.y_range().contains(top.lerp(*bottom, 0.5).y)
         })
         .collect();
-    let between = |left: egui::Rect, right: egui::Rect| {
+    // Each line between two controls: its height, and the room at its left and its right.
+    let between = |left: egui::Rect, right: egui::Rect| -> Vec<[f32; 3]> {
         lines
             .iter()
-            .filter(|x| left.right() < **x && **x < right.left())
-            .count()
+            .filter(|[top, _]| left.right() < top.x && top.x < right.left())
+            .map(|[top, bottom]| {
+                [
+                    (bottom.y - top.y).abs(),
+                    top.x - left.right(),
+                    right.left() - top.x,
+                ]
+            })
+            .collect()
     };
-    assert_eq!(
-        [
-            between(status, sizes),
-            between(sizes, disk),
-            between(disk, vram),
-            between(vram, sort),
-        ],
-        [0, 1, 0, 1],
-        "the separators at {lines:?}"
-    );
+    assert_eq!(between(status, sizes), Vec::<[f32; 3]>::new());
+    assert_eq!(between(disk, vram), Vec::<[f32; 3]>::new());
+    for (left, right) in [(sizes, disk), (vram, sort)] {
+        let drawn = between(left, right);
+        assert_eq!(drawn.len(), 1, "the lines at {lines:?}");
+        for (measured, expected) in drawn[0].into_iter().zip([14.0, 8.5, 8.5]) {
+            assert!((measured - expected).abs() <= 1.0, "{drawn:?}");
+        }
+    }
+    let list = nodes
+        .iter()
+        .find(|node| node.role() == accesskit::Role::ComboBox)
+        .and_then(node_rect)
+        .expect("the Sort list is drawn");
+    let gap = list.left() - sort.right();
+    assert!((gap - 6.0).abs() <= 0.5, "the Sort label's gap: {gap}");
 }

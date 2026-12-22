@@ -172,6 +172,8 @@
   edit flag (`Edited abilities`, say) as on or off, no longer as 1 or 0.
 - **Save editor**: the Comparator's refusal of a save of another version now says which
   version to pick.
+- **Save editor**: with your PES folder set, the Gameplan pitch and the formation pictures of a
+  PES 2017 to 2021 save now show the game's own pitch.
 - **Save editor**: in `Team file interchange`, Apply now ends the `Sections` row, and the
   sentence saying the changes stay unsaved until you click Save now shows only after Apply.
 

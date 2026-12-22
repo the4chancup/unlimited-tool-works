@@ -64,6 +64,9 @@ pub struct TacticsView {
     /// standing on the badge. A view setting like `scroll_names`
     /// (`portraits` in the host's settings); it never edits the record.
     pub portraits: bool,
+    /// The game's own pitch texture, which the host sets each frame;
+    /// `None` draws the painted pitch.
+    pub turf: Option<egui::TextureId>,
 }
 
 impl TacticsView {
@@ -94,6 +97,7 @@ impl Default for TacticsView {
             popover: None,
             scroll_names: true,
             portraits: true,
+            turf: None,
         }
     }
 }

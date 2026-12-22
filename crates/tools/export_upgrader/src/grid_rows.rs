@@ -41,8 +41,7 @@ pub(crate) struct ReadRow {
 /// gets (its message line's text, acting for the label; a stopped read's
 /// finding already sits on the label, so it gets that finding's line alone)
 /// — each line with the cell it acts for, and `row`'s `log_lines` filled
-/// with the lines' texts when any is a Warning or worse, as the Compiler's
-/// check fills them.
+/// from them ([`export_grid::lines_to_send`]).
 pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
     let (mut lines, mut cells) = export_grid::row_log_lines(row);
     if lines.is_empty()
@@ -60,9 +59,7 @@ pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
             place: export_grid::Place::Label,
         });
     }
-    if lines.iter().any(|line| line.severity >= Severity::Warning) {
-        row.log_lines = lines.iter().map(LogLine::text).collect();
-    }
+    row.log_lines = export_grid::lines_to_send(&lines);
     (lines, cells)
 }
 

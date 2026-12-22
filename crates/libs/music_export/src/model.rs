@@ -483,7 +483,7 @@ mod tests {
     }
 
     #[test]
-    fn start_offsets_write_the_shortest_form_that_reads_back() {
+    fn start_offsets_write_a_clock_time_that_reads_back() {
         let cases = [
             (2_000, "0:02"),
             (45_000, "0:45"),

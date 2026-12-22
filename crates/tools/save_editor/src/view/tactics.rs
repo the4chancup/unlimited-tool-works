@@ -228,6 +228,8 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let rows = roster_slots(session.file(), &team);
     // The roster's player ids (`None` an empty slot): the portrait source's ask.
     let player_ids = roster_player_ids(session.file(), &team);
+    // Asked before the portraits, so that the pitch is the worker's first answer.
+    tactics.turf = portraits.pitch(ui.ctx());
     let textures = portraits.textures(ui.ctx(), &player_ids);
     let held_medals = held_medals(
         ui,
