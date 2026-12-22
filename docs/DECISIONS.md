@@ -22870,3 +22870,12 @@ Why: neither showed a tooltip while greyed. The draft showed the usable control'
 and "Swaps him into goal; the keeper takes his slot", which is not true then.
 Plan: `save_editor.md`, the Edit menu's paragraph, "The goalkeeper's slot is fixed" and SE-GUI-92 edited, the
 draft with them; worklog item `TIPSOFF`.
+
+## 2026-12-22 — team_compiler — the exports of one team are checked together
+Decision: when an export changes, appears or goes, the check that follows reads the other exports of its team
+again too, though their files did not change. Every other unchanged export keeps its row, and stays out of the
+Checking colours while that check runs.
+Why: two exports of a team refuse each other, so deleting one must clear the clash from the other's row. Working
+the clash out from kept results instead would mean keeping everything a check found about each export.
+Plan: `team_compiler/gui.md` "Live validation" (Kept results), TC-GUI-06 and TC-GUI-07 edited; worklog item
+`keptrows`.

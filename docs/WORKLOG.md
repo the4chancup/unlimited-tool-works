@@ -118,14 +118,15 @@ each line saying what it waits on.
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`); their look in the built window and their SWE-2 round are owed.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
-  slices, the first merged, the folder watch itself (`folderwatch`), and the second being built, the
-  window's check started by it (`recheck`).
+  slices, the first two merged, the folder watch itself (`folderwatch`) and the window's check started by
+  it (`recheck`), their SWE-2 round queued. Being built: the unchanged exports keeping their rows (`keptrows`), and
+  the Export upgrader's window watching its own folder (`euwatch`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
   (`S1toolbar2`), its fixes next. The `run_pes` setting is merged (`runpes`) and seen in the built window,
   its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes merged (`s1runpesfix`), the
-  loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`), and Neon's round ruled, ending its reviews (`N1runpes`), its fixes next. The app
+  loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`), and Neon's round ruled, ending its reviews (`N1runpes`), its fixes merged (`n1runpesfix`). The app
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`). Its real permission
   prompt waits for the maintainer, who has a card for it, and its SWE-2 round is queued.
@@ -1286,17 +1287,23 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          Made by the lead (`e8ac3d106`, merge `18e314b2e`), nine wrong versions red, one of them on Linux. Its first
          run found that Windows reports a folder written moments before as changed when it is listed, which would
          have had each check start another
-       - [~] **recheck** the Compiler's window checks again when its exports folder has changed (TC-GUI-05). An Opus
-         sidekick's in `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/recheck`, brief `.tmp/brief_recheck.md`
-         there), since 2026-12-22
+       - [x] **recheck** 2026-12-22, the Compiler's window checks again when its exports folder has changed
+         (TC-GUI-05): an Opus sidekick's, landed first time (`3cb8f8001`, merge `7cfa0ac1f`). The lead's six wrong
+         versions over it and `n1runpesfix` red, the full checks passed, and the window's tests on Linux too
+       - [ ] **recheckwin** its look in the built window, on the build of `onofflook`
        - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`; after
-         the loop, Neon's one round (Tier 2)
-       - [ ] **keptrows** [after recheck] a check hands each export's row over as it ends, and leaves the
-         unchanged exports theirs (TC-GUI-06), so an archive dropped in no longer has every `.7z` read again
-       - [ ] **shallow** [after keptrows] a `.7z`'s entry table first, its cells blue, then its deep check in
+         the loop, Neon's one round (Tier 2). In the `LOWSWE` queue
+       - [~] **keptrows** [after recheck] a check leaves the unchanged exports their rows (TC-GUI-06), so an
+         archive dropped in no longer has every `.7z` read again. An Opus sidekick's in
+         `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/keptrows`, brief `.tmp/brief_keptrows.md` there)
+       - [ ] **rowbyrow** [after keptrows] a check hands each export's row over as it ends, instead of all at
+         its own end
+       - [ ] **shallow** [after rowbyrow] a `.7z`'s entry table first, its cells blue, then its deep check in
          its turn, its pictures kept with its row (TC-GUI-04). It also settles the cells of a `.7z` whose
          `players.txt` is not read: a disabled one shows no player cell today, and `0/0` portraits
-       - [ ] **euwatch** [after GRID/rest/rows/onoff] the Export upgrader's list watches `old_exports` the same way
+       - [~] **euwatch** [after GRID/rest/rows/onoff] the Export upgrader's list watches `old_exports` the same way
+         (EU-GUI-16). An Opus sidekick's in `4cc-studio-temp/sk_n1n1cicfix` (branch `sk/euwatch`, brief
+         `.tmp/brief_euwatch.md` there)
      - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
        `4cc-studio-temp/search_tcrun` at `80b58f71f` (brief `.tmp/tcrun_search.md` there, findings
@@ -1573,7 +1580,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **N1runpes** Neon's one round over the setting (Tier 2), ruled 2026-12-22
            (`.tmp/lead/rulings_n1runpes.md`): 6 of 8 accepted, texts and tests, none on a real input, which ends
            the setting's reviews
-         - [ ] **n1runpesfix** [after GRID/rest/watcher/recheck] its fixes, by the lead, owing no round: the settings file's
+         - [x] **n1runpesfix** 2026-12-22, its fixes, by the lead, owing no round (`09b4129b5`, merge `7cfa0ac1f`): the settings file's
            comment, the plan and TC-GUI-39 on what holds the close, five doc comments, and the tests of the game kept from
            the click, of an upgrade after a compile and of a resumed start made once
        - [/] **relaunchadmin** the app relaunched as administrator

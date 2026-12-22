@@ -223,13 +223,16 @@ TC-GUI-05  GIVEN the view open on an exports folder
                 GIVEN the check after a change is refused THEN it is not started again by itself
 TC-GUI-06  GIVEN the view open on two checked exports
            WHEN a file of one is edited
-           THEN only that one is checked again, the other's row keeping its statuses with no
-                check of it running; GIVEN a setting the check reads changed, or a compile
-                ended, THEN both are checked again
+           THEN only that one is checked again, the other's row keeping its statuses, and an ID
+                being typed into it, with no check of it running; WHEN an export of the same team
+                as one of them is copied in or deleted THEN that one is checked again too; WHEN a
+                referee export that is not disabled appears or goes, a setting the check reads
+                changes, or a compile ends THEN every export is checked again
 TC-GUI-07  GIVEN an export whose team is not on the teams list
            WHEN the view draws its row
            THEN the ID cell is red and editable; typing an ID in 701-920 and Enter writes it to
-                the data directory's teams_list.txt and every row revalidates; while the
+                the data directory's teams_list.txt, and the exports of the team that gained the
+                ID and of the team that lost it are checked again; while the
                 re-check that write starts runs the cell offers no field; an entry out of
                 range keeps the cell red with the reason in its tooltip; an ID another team
                 holds asks "in use by {team}; reassign?" and writes only on yes; GIVEN the

@@ -628,7 +628,7 @@ function confirmId(r, reassign) {
   } else if (COMPILE_TEAMS[n - 701] && !reassign) {
     entry.note = { text: `${n} is in use by ${COMPILE_TEAMS[n - 701]}`, ask: true };
   } else {
-    // The write revalidates every row: the team that lost the ID turns red.
+    // The write has both teams' exports checked again: the one that lost the ID turns red.
     const loser = S.rows.find(o => o.id === n);
     if (loser) { loser.id = null; loser.label = { status: "error", codes: ["team_name_unknown"] };
       loser.blocked = "team_name_unknown"; }

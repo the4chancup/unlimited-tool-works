@@ -196,7 +196,9 @@ members use (`quick_upgrade.bat`) reads the same two.
 - **The folder.** On opening, the view reads `old_exports` and lists every export in it (a
   folder, `.zip` or `.7z`), each read as the upgrade reads it up to the write, four at a
   time: its cells show what the run would do and what stops it, before anything is written. The folder is
-  watched as the Compiler watches `exports`, so an export copied in appears and is read.
+  watched as the Compiler watches `exports`: a second after the last change in it, every export
+  is read again, so one copied in appears. A change made during a run is read once the run has
+  ended, and that read takes the place of the run's outcomes, as any read does.
   A folder, `.zip` or `.7z` dropped on the view is copied into `old_exports`, as the
   Compiler's drop copies into `exports`, and refused with a notice when `old_exports`
   already holds that name. An empty folder shows `No old exports found`, the folder's path
@@ -582,6 +584,14 @@ EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
            WHEN the run has written the first and moves on to the second
            THEN the first one's label shows Upgraded while the run still goes, and the
                 second's keeps Ready
+EU-GUI-16  GIVEN the view open on old_exports holding one export, read
+           WHEN an export is copied in and the folder has then been quiet for a second
+           THEN every export is read again and the new one has its row; WHEN an export is
+                deleted THEN a second later its row and its log lines go; WHEN the last one is
+                deleted THEN the list reads No old exports found, the strip shows no count and
+                Upgrade is disabled; WHEN the folder changes again while a read runs THEN
+                another read follows it; GIVEN an upgrade in flight WHEN the folder changes
+                THEN the read waits for the upgrade's end
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's

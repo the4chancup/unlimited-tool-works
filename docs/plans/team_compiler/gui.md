@@ -437,6 +437,11 @@ describing the install the window opened on.
   against). Without this, each archive dropped in would have every other `.7z` decompressed
   again, one after another.
 
+  The exports of one team are checked together: when one of them changes, appears or goes, the
+  others are checked again as well. Two exports of a team refuse each other, so what one shows
+  depends on the other. While such a check runs, only the rows it checks take the Checking
+  colours, and the others stay as they are, their buttons and ID field included.
+
   Two kinds of check keep the other exports' results: one started by a change in the folder, and
   one started by an ID typed into the grid, which checks again only the exports of the team that
   gained the ID and of the team that lost it. The first check, a changed setting and a compile's
