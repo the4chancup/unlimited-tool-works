@@ -118,7 +118,7 @@ each line saying what it waits on.
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
   Its fixes are merged (`s2sizesfix`), and so are those of Neon's first round (`n1sizesfix`); it owes a
-  second one (`N2sizes`), which waits for its turn after `sk/findsync`'s first.
+  second one (`N2sizes`), which waits for a free Devin session.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -126,12 +126,14 @@ each line saying what it waits on.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
-  watches its own folder too (`euwatch`). Each export's row is handed over as its team is checked
-  (`rowbyrow`), merged. Their SWE-2 rounds are queued.
+  watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`). Each
+  export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
-  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first two briefed.
+  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first ended and to be
+  ruled, the second briefed. The compile's early look at the savefile (`heldsave`) is merged with main on its branch, and
+  its Neon round briefed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1343,8 +1345,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          Opus sidekick's, landed first time (`5a669511a`, merge `deae449ea`). The lead's five wrong versions red, one of
          them only once its test checked that a deleted folder is not read again and again; the full checks
          passed, and the watch's tests on Linux
-       - [ ] **S1euwatch** [after euwatch] its SWE-2 loop's first round (Tier 2), before `N1euview`. In the `LOWSWE`
-         queue, in `4cc-studio-temp/sk_n1n1cicfix`
+         - [x] **S1euwatch** 2026-12-22, its SWE-2 loop's one round (Tier 2): 3 of 9 groups of concerns accepted
+           (`.tmp/lead/rulings_s1euwatch.md`), one on a real input, which ends the loop. Next on this surface: `N1euview`
+         - [x] **s1euwatchfix** 2026-12-22, those fixes, the lead's (`378f5cb63`, merge `f995efd74`): a PES version switched during
+           an upgrade no longer has the exports read beside it, which took the finished ones' Upgraded marks away. Two
+           tests: a changed folder is read only after its quiet second, and an export changed in place is read again. Five
+           wrong versions red, the full checks passed, 0 new audit flags; not run on Linux
      - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
        `4cc-studio-temp/search_tcrun` at `80b58f71f` (brief `.tmp/tcrun_search.md` there, findings
@@ -1569,7 +1575,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          the bottom of the grid; a portrait in a picture format counts as DXT5 in VRAM, as the compile makes it; three
          outcomes no test saw
        - [/] **N2sizes** [after n1sizesfix] Neon's second round, over those fixes and the surface again, briefed in
-         `4cc-studio-temp/review_s2sizes` (`.tmp/n2sizes.md`); it starts after `N1ftextures`
+         `4cc-studio-temp/review_s2sizes` (`.tmp/n2sizes.md`); it waits for a free Devin session since 2026-12-22 11:38
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -5599,8 +5605,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [/] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
       Post-processing") → verify: another version's save reported before any export is read
       - [/] **saveearly** a compile refuses a bad savefile before it reads any export, built on the
-        branch `sk/saveearly`, which merges after release 0.0.3 is
-        cut. The live check in the window is the plan's, for later
+        branch `sk/saveearly`, now merged with main on `sk/heldsave` (`heldsave`), which merges
+        after its Neon rounds. The live check in the window is the plan's, for later
         - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `8362828e1`
         - [x] **S2saveearly** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in
           `43fb0a617`. Then one Astra round, batched with the branches' others
@@ -10540,7 +10546,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **heldmusic** 2026-12-22, the same for `sk/music`, merged (`050cda46b`). Its round (`N1music`) accepted 4 of 7
     concerns (`.tmp/lead/rulings_n1music.md`), each a wrong comment or a test another repeats, fixed with it
     (`a02c3dafe`). None of the 56 different music exports on this PC holds a warcry
-  - [ ] **heldsave** the same for `sk/saveearly`, Tier 1: Neon's loop (`N1saveearly`), then Astra's
+  - [/] **heldsave** the same for `sk/saveearly`, Tier 1: Neon's loop, then Astra's. Main is in it since 2026-12-22, on
+    `sk/heldsave` in `4cc-studio-temp/sk_squad_s3b` (`932b6ee2c`). Main's narrower rule on a running game had left the branch's test
+    of one checking nothing, and main's test of a failed promotion (TC-SAV-24) needed a failure the early look does not stop:
+    both are mended. Five wrong versions red, the full checks passed, 0 new audit flags
+    - [/] **N1saveearly** Neon's first round, briefed there (`.tmp/n1saveearly.md`); it starts after `N2sizes`
+    - [ ] **A1saveearly** [after N1saveearly] Astra's loop
   - [~] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
     processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it. The
     merge is committed on `sk/findsync` in `4cc-studio-temp/sk_mips` (`1ddaed90d`, an Opus sidekick's, its report
@@ -10562,10 +10573,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, for what the merge changed in the files of
         `marker`, `collars` and `conflict`, which had their round before it
       - [ ] **A1fshirt** [after N1fheld] the shirt number imported into the save, which no Astra round has read
-    - [/] **N1ftextures** (Tier 1, briefed in `4cc-studio-temp/review_n2runcells`, `.tmp/n1ftextures.md`; it waits
-      for a free Devin session since 2026-12-22 11:04) the textures a Fox model names, found missing by `check` before a compile:
+    - [/] **N1ftextures** (Tier 1, in `4cc-studio-temp/review_n2runcells`; run 2026-12-22 11:24 to 11:37, 16 concerns in
+      `.tmp/n1ftextures.findings.md` there, to be ruled) the textures a Fox model names, found missing by `check` before a compile:
       `model_textures.rs`, `processing/model.rs`, `processing/texture.rs`, `deep/materials.rs` and their tests
-    - [/] **N1fcompile** (Tier 1, briefed in the same worktree, `.tmp/n1fcompile.md`; it starts after the one above) what a compile
+    - [/] **N1fcompile** (Tier 1, briefed in the same worktree, `.tmp/n1fcompile.md`; it starts after `N1saveearly`) what a compile
       plans and writes: the two parts a merge conflict names, the stage of a
       failed conversion, the referees' marker (`plan/`, `output/writer.rs`, `paths.rs`, the rest of `processing/`, and
       the merges of `fmdl` and `pes_model`)
@@ -10950,7 +10961,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 on its wrong version. Seen in a built window (`.tmp/lead/euviewrelook/b_empty2.png`, the
                 `look_grid` build with the fix applied): the first line's centre 44 under the frame's top and the
                 lines 27 apart, as the draft's 44 and 26 to 28. Its review rides with `S1euviewlookfix`
-      - [ ] **N1euview** [after euwatch] the surface's one paid round (Tier 2), on Neon (`NEON/reroute`), over `share`
+      - [ ] **N1euview** [after S1euwatch] the surface's one paid round (Tier 2), on Neon (`NEON/reroute`), over `share`
         with `view` and both loops' closing fixes, and over `euwatch`, which changes the same view. It was
         `A1euview` in Astra's queue; its brief is still to write
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is

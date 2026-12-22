@@ -22900,3 +22900,12 @@ Why: the button added its word and kept the later one (`b Full Spring Full`), wh
 proposed the shorter name, each through a function of its own from a different branch. The shorter name is the one a
 member would type.
 Plan: `team_compiler/gui.md` "Untagged export" edited on `sk/findsync`, with the code; worklog item `findsync`.
+
+## 2026-12-22 — export_upgrader — a PES version switched during an upgrade is followed once the upgrade has ended
+Decision: while an upgrade runs, the window neither looks for another version's save nor reads the exports again.
+It did both at once when the version changed.
+Why: the read's end took the finished exports' Upgraded marks and the progress line away while the upgrade was still
+going. The sidebar also follows a PES that starts, so a member can meet this without touching the selector. A changed
+`old_exports` already waited in the same way. Turning the selector off during an upgrade would stop it too, but it
+would lock the other tools' version for this one's sake.
+Plan: `export_upgrader.md` "Save" and EU-GUI-16 edited.
