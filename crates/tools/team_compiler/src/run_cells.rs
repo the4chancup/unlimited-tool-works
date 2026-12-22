@@ -10,7 +10,7 @@ use kit_config::KitSlot;
 use studio_core::{ExportId, FolderStatus, Message, PipelineEvent, Scope};
 use vtree::ScopePath;
 
-use crate::check::live::{
+use crate::check::live::rows::{
     KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, outline, scope_target, target,
 };
 use crate::row_actions::sets_aside;
