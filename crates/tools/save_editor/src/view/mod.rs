@@ -734,6 +734,11 @@ impl SaveView {
             .is_some_and(|session| session.is_dirty())
     }
 
+    /// Whether text is being typed into the Squad table, not written yet.
+    pub(crate) fn is_typing(&self) -> bool {
+        self.squad_typing.is_some()
+    }
+
     /// Writes the text being typed into the Squad table, if there is any.
     pub(crate) fn write_typing(&mut self) {
         if let Some(typing) = self.squad_typing.take() {

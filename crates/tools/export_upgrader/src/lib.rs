@@ -293,13 +293,18 @@ impl StudioTool for Tool {
     /// has ended, Keep upgrading leaves both. A close already chosen is not
     /// asked again.
     fn hold_close(&mut self) -> bool {
-        if self.run.is_none() {
+        if !self.holds_close() {
             return false;
         }
         if !self.close_when_run_ends {
             self.close_prompt = true;
         }
         true
+    }
+
+    /// Whether a run is in flight.
+    fn holds_close(&self) -> bool {
+        self.run.is_some()
     }
 }
 

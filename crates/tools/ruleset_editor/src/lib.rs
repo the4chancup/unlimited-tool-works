@@ -65,7 +65,7 @@ impl StudioTool for Tool {
     /// The unsaved-changes prompt guards the window's close too (RE-GUI-15):
     /// a document with unsaved changes holds the close and opens the prompt.
     fn hold_close(&mut self) -> bool {
-        if self.view.has_unsaved_changes() {
+        if self.holds_close() {
             if self.view.pending_action.is_none() {
                 self.view.pending_action = Some(view::Pending::Close);
             }
@@ -73,6 +73,11 @@ impl StudioTool for Tool {
         } else {
             false
         }
+    }
+
+    /// Whether the document has unsaved changes.
+    fn holds_close(&self) -> bool {
+        self.view.has_unsaved_changes()
     }
 
     fn default_settings(&self) -> toml::Table {

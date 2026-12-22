@@ -4825,6 +4825,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_commonmark",
+ "elevation",
  "flate2",
  "fpc",
  "jiff",

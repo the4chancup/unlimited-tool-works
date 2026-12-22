@@ -653,6 +653,171 @@ fn a_close_no_tool_holds_goes_through() {
     );
 }
 
+/// How many commands closing the window the frame sent.
+fn closes(output: &FrameOutput) -> usize {
+    output
+        .commands
+        .iter()
+        .filter(|command| **command == egui::ViewportCommand::Close)
+        .count()
+}
+
+// ST-RUN-16
+#[test]
+fn a_restart_starts_the_program_on_the_tools_command_then_closes_the_window() {
+    let dir = TestDir::new("restart_goes_through");
+    let egui_ctx = test_context();
+    let Shell {
+        mut app,
+        ctx,
+        calls,
+        ..
+    } = close_shell(dir.path());
+    app.set_active(1);
+    // Each start's arguments, with the window's place the settings file held at that moment.
+    let starts = Arc::new(Mutex::new(Vec::new()));
+    app.start_elevated = Box::new({
+        let starts = Arc::clone(&starts);
+        let settings_file = dir.path().join(crate::settings::SETTINGS_FILE_NAME);
+        move |args| {
+            let saved = Settings::load(&settings_file).unwrap();
+            starts
+                .lock()
+                .unwrap()
+                .push((args.to_vec(), saved.common.window_main));
+            Ok(())
+        }
+    });
+
+    ctx.restart_elevated("a", vec!["go".into(), "a folder/file".into()]);
+    let outer = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), egui::vec2(1296.0, 819.0));
+    let mut input = window_input(&egui_ctx, egui::vec2(1280.0, 780.0), 1.0);
+    input
+        .viewports
+        .get_mut(&egui::ViewportId::ROOT)
+        .expect("`window_input` fills the root viewport")
+        .outer_rect = Some(outer);
+    let out = run_frame(&egui_ctx, &mut app, input);
+
+    let place = WindowPlace {
+        x: 100.0,
+        y: 50.0,
+        width: 1280.0,
+        height: 780.0,
+        scale: 1.0,
+        maximized: false,
+    };
+    let command = ["--gui", "a", "go", "a folder/file"].map(OsString::from);
+    assert_eq!(
+        *starts.lock().unwrap(),
+        [(command.to_vec(), Some(place))],
+        "one start, on the tool's command, the window's place already saved"
+    );
+    assert_eq!(closes(&out), 1, "the window is asked to close, once");
+    assert_eq!(calls[0].refusals(), [], "nothing was refused");
+}
+
+// ST-RUN-16
+#[test]
+fn a_refused_restart_leaves_the_window_and_tells_the_asker_why() {
+    for (error, refusal) in [
+        (ElevationError::Declined, RestartRefusal::Declined),
+        (
+            ElevationError::Unsupported,
+            RestartRefusal::Failed("this platform has no elevation prompt".to_owned()),
+        ),
+        (
+            ElevationError::Failed("no such file".to_owned()),
+            RestartRefusal::Failed("elevation failed: no such file".to_owned()),
+        ),
+    ] {
+        let dir = TestDir::new("restart_refused");
+        let egui_ctx = test_context();
+        let Shell {
+            mut app,
+            ctx,
+            calls,
+            ..
+        } = close_shell(dir.path());
+        app.set_active(1);
+        let mut answer = Some(error);
+        app.start_elevated = Box::new(move |_| Err(answer.take().expect("one start")));
+
+        ctx.restart_elevated("a", Vec::new());
+        let out = frame(&egui_ctx, &mut app, Vec::new(), true);
+
+        assert_eq!(closes(&out), 0, "{refusal:?}: the window stays");
+        assert_eq!(calls[0].refusals(), [refusal], "the asker is told why");
+        assert_eq!(calls[1].refusals(), [], "the active tool is told nothing");
+        assert_eq!(calls[2].refusals(), [], "nor is the third");
+    }
+}
+
+// ST-RUN-16
+#[test]
+fn a_tool_that_would_hold_the_close_keeps_the_app_from_restarting() {
+    let dir = TestDir::new("restart_held");
+    let egui_ctx = test_context();
+    // The harness's own `start_elevated` stays: it panics if the program is started.
+    let Shell {
+        mut app,
+        ctx,
+        calls,
+        ..
+    } = close_shell(dir.path());
+    *calls[1].unsaved.lock().unwrap() = true;
+    app.set_active(1);
+
+    ctx.restart_elevated("a", Vec::new());
+    let out = frame(&egui_ctx, &mut app, Vec::new(), true);
+    assert_eq!(closes(&out), 0, "the window stays");
+    assert_eq!(calls[0].refusals(), [RestartRefusal::Held("B")]);
+    assert_eq!(calls[1].holds(), 0, "B was not asked to hold a close");
+    assert!(
+        !has_label(&out.nodes, "Discard"),
+        "B, the view on screen, draws no prompt"
+    );
+
+    // The same with B a command-line-only tool: the window's close never asks one, so it
+    // holds no restart either.
+    let dir = TestDir::new("restart_held_cli_only");
+    let (a, calls_a) = stub("a", "A", None);
+    let (b, calls_b) = stub("b", "B", None);
+    *calls_b.unsaved.lock().unwrap() = true;
+    let Shell {
+        mut app,
+        ctx,
+        calls,
+        ..
+    } = shell_in(
+        test_settings(dir.path()),
+        vec![a, b],
+        &[],
+        &["b"],
+        crate::tool::AppPaths {
+            exe_dir: "exe".into(),
+            data_dir: Some(dir.path().to_path_buf()),
+        },
+        None,
+        vec![calls_a, calls_b],
+    );
+    app.start_elevated = Box::new(|_| Ok(()));
+    ctx.restart_elevated("a", Vec::new());
+    let egui_ctx = test_context();
+    let out = frame(&egui_ctx, &mut app, Vec::new(), true);
+    assert_eq!(
+        calls[0].refusals(),
+        [],
+        "a command-line-only tool holds nothing"
+    );
+    assert_eq!(closes(&out), 1, "the restart goes through");
+    let out = frame_closing(&egui_ctx, &mut app);
+    assert!(
+        !out.commands.contains(&egui::ViewportCommand::CancelClose),
+        "and so does the close it asks for"
+    );
+}
+
 /// Frames until a started check's reply is drained: the poll was seen
 /// `Running` (already so at the call, or made so by a frame) and is
 /// `Idle` again, returning that frame. The bound fails a reply that never

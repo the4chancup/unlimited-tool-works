@@ -355,6 +355,14 @@ fn closing_the_window_counts_the_text_being_typed() {
     assert!(!view.is_dirty(), "premise: nothing written yet");
     let mut tool = crate::Tool::new();
     tool.view = view;
+    assert!(
+        studio_core::StudioTool::holds_close(&tool),
+        "the text would hold a close"
+    );
+    assert!(
+        !tool.view.is_dirty() && tool.view.is_typing(),
+        "asking that writes nothing"
+    );
     assert!(studio_core::StudioTool::hold_close(&mut tool));
     assert_eq!(player(&tool.view, 72206).basic.age, 44);
 }

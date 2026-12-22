@@ -127,6 +127,11 @@ fn a_window_close_prompts_and_each_answer_does_what_it_says() {
     // Cancel keeps everything: the document as it was, no close asked.
     let mut tool = crate::Tool::new();
     blank_dirty(&mut tool.view);
+    assert!(StudioTool::holds_close(&tool), "a close would be held");
+    assert!(
+        tool.view.pending_action.is_none(),
+        "asking that opens no prompt"
+    );
     assert!(StudioTool::hold_close(&mut tool), "the close is held");
     let frame = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
     click_labeled_tool(&mut window, &frame.nodes, "Cancel", &mut tool, &ctx);
@@ -152,6 +157,7 @@ fn a_window_close_prompts_and_each_answer_does_what_it_says() {
         requests.try_recv().expect("the close request"),
         ShellRequest::Close
     );
+    assert!(!StudioTool::holds_close(&tool), "nothing left to hold");
     assert!(
         !StudioTool::hold_close(&mut tool),
         "the re-asked close is not held"
