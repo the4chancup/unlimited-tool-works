@@ -54,10 +54,9 @@ would drift apart.
 
   The teams-list write is picked up like any file change: every export re-resolves and
   revalidates, so a reassignment's effect on other rows (the team that lost the ID turning red)
-  is immediately visible. While any check runs, every ID cell takes the Checking colours, as
-  the other cells do unless they hold a compile's outcome, and none offers a field: each shows
-  what the last check read, so a team
-  that was just given its ID still reads `???` until the check ends. We do not keep the field
+  is immediately visible. While a row is being checked, its ID cell takes the Checking
+  colours, in Sizes as in Status, and offers no field: it shows what the last check read, so
+  a team that was just given its ID still reads `???` until the check ends. We do not keep the field
   open, because an ID typed during the check after a write would be judged against the list
   from before it: an ID just given to one team would look free, and a second team would take it
   without the reassign question.

@@ -803,6 +803,7 @@ fn errors_first_lifts_an_export_whose_error_only_the_run_found() {
         ringless_export(root, "a Midcup Grid", &["01 - A"]);
     });
     tool.detail.sort = crate::view::sort::Sort::ErrorsFirst;
+    // /egg/ is the sandbox's own export, whose findings are not this test's.
     let order = |tool: &mut Tool| -> Vec<String> {
         tool.rows()
             .iter()

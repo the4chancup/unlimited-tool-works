@@ -47,7 +47,8 @@ impl Sort {
 
 /// Sorts `rows` into `sort`'s order, a stable sort on one key a row: rows equal
 /// under it keep the order they came in, the folder's. `FolderOrder` leaves them.
-/// The two size orders compare each cell's size in `unit`.
+/// `LargestExport` compares each row's export size in `unit`, `LargestPlayer` its
+/// largest player's.
 pub(crate) fn order(rows: &mut [Row], sort: Sort, unit: Unit) {
     match sort {
         Sort::FolderOrder => {}

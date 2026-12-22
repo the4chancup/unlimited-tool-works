@@ -160,8 +160,8 @@ fn cells_row(key: &str, players: Vec<Cell>, kits: Vec<Cell>) -> Row {
     }
 }
 
-// Largest player compares each row's heaviest player: R's is its second, over T's one, and
-// S's kit, the heaviest cell of the three rows, lifts nothing.
+// Largest player compares each row's heaviest player: R's is its second, over T's two, whose
+// sum is more, and S's kit, the heaviest cell of the three rows, lifts nothing.
 #[test]
 fn largest_player_compares_each_row_s_heaviest_player_and_no_kit() {
     let mb = 1_048_576_u64;
@@ -172,7 +172,7 @@ fn largest_player_compares_each_row_s_heaviest_player_and_no_kit() {
             vec![player("01", 10)],
             vec![measured("K1", SizeKind::Kit, 50 * mb)],
         ),
-        cells_row("T", vec![player("01", 20)], vec![]),
+        cells_row("T", vec![player("01", 20), player("02", 20)], vec![]),
         cells_row("R", vec![player("01", 1), player("02", 30)], vec![]),
     ];
     order(&mut rows, Sort::LargestPlayer, Unit::Disk);
@@ -203,7 +203,7 @@ fn errors_first_reads_an_error_on_a_blocked_cell() {
 
 // The VRAM unit: the size sorts compare `bytes(Unit::Vram)`, whose order here
 // differs from disk's under both keys; E has disk sizes and no VRAM ones, so
-// it is last under VRAM and keeps its folder-order place among the unmeasured.
+// under VRAM it comes after every measured row, in folder order with D.
 #[test]
 fn order_compares_vram_sizes_in_the_vram_unit() {
     let mb = 1_048_576_u64;
@@ -310,8 +310,8 @@ fn sort_combo(nodes: &[accesskit::Node]) -> &accesskit::Node {
         .expect("the Sort combo")
 }
 
-/// Picks `choice` in the legend's Sort combo: opens it, clicks the item; the
-/// nodes of the frame after.
+/// Picks `choice` in the legend's Sort combo: opens it, which lists the four
+/// sorts in their order, and clicks the item; the nodes of the frame after.
 fn pick_sort(
     window: &mut Headless,
     nodes: &[accesskit::Node],
@@ -322,10 +322,21 @@ fn pick_sort(
     let opened = click_on(window, sort_combo(nodes), |window, events| {
         frame(window, tool, ctx, events)
     });
-    let item = opened
-        .iter()
-        .find(|node| node.role() != accesskit::Role::ComboBox && node.label() == Some(choice))
-        .unwrap_or_else(|| panic!("no {choice:?} in the open list"));
+    let names = [
+        "Folder order",
+        "Errors first",
+        "Largest export",
+        "Largest player",
+    ];
+    let items = names.map(|name| {
+        opened
+            .iter()
+            .find(|node| node.role() != accesskit::Role::ComboBox && node.label() == Some(name))
+            .unwrap_or_else(|| panic!("no {name:?} in the open list"))
+    });
+    let tops = items.map(|item| node_rect(item).unwrap().top());
+    assert!(tops.is_sorted(), "{names:?}, top to bottom: {tops:?}");
+    let item = items[names.iter().position(|name| *name == choice).unwrap()];
     click_on(window, item, |window, events| {
         frame(window, tool, ctx, events)
     })

@@ -1,9 +1,9 @@
 use super::*;
 use crate::cells::{CellSize, Colouring, SizeKind, Unit};
 
-/// `team_row` sized for the Sizes colouring: player 01 blocked with an Error
-/// outline and a 40 MB size, player 03 never measured, the portraits cell 3 MB
-/// with no VRAM size, the goalkeeper kit 8 MB, and the label 400 MB, Done with
+/// `team_row` sized for the Sizes colouring: player 01 blocked with a 40 MB size,
+/// player 03 never measured, the portraits cell 3 MB with no VRAM size, the
+/// goalkeeper kit 8 MB with an Error outline, and the label 400 MB, Done with
 /// errors, with a Warning outline.
 fn sized_row() -> Row {
     let mut row = team_row();
@@ -14,7 +14,6 @@ fn sized_row() -> Row {
         unreachable!("player 01 is a cell")
     };
     first.state = CellState::Blocked;
-    first.outline = Some(Outline::Error);
     first.size = Some(CellSize {
         kind: SizeKind::Player,
         disk: 40 * 1_048_576,
@@ -31,6 +30,7 @@ fn sized_row() -> Row {
     let Position::Cell(kit) = &mut lines[0].groups[2][0] else {
         unreachable!("the goalkeeper kit")
     };
+    kit.outline = Some(Outline::Error);
     kit.size = Some(CellSize {
         kind: SizeKind::Kit,
         disk: 8 * 1_048_576,
@@ -77,14 +77,6 @@ fn the_sizes_colour_fills_each_cell_by_its_size_with_no_ring_and_no_blocked_edge
         "the blocked cell's text in the size's colour"
     );
     assert!(
-        !drawn.shapes.iter().any(|shape| matches!(
-            shape,
-            egui::Shape::Rect(rect)
-                if rect.rect == first && rect.stroke != egui::Stroke::NONE
-        )),
-        "no ring on a sized cell"
-    );
-    assert!(
         lines(&drawn, egui::Stroke::new(1.0, colours.grid_blocked)).is_empty(),
         "no blocked cell's dashed edge in Sizes"
     );
@@ -108,21 +100,24 @@ fn the_sizes_colour_fills_each_cell_by_its_size_with_no_ring_and_no_blocked_edge
         Some(Color32::from_rgb(232, 111, 57)),
         "the portraits cell's 3 MB blend"
     );
+    let kit = drawn.one("GK");
     assert_eq!(
-        drawn.fill_at(drawn.one("GK")),
+        drawn.fill_at(kit),
         Some(Color32::from_rgb(146, 167, 54)),
         "the kit cell's 8 MB blend"
     );
-    assert!(
-        !drawn.shapes.iter().any(|shape| matches!(
-            shape,
-            egui::Shape::Rect(rect)
-                if rect.rect == label && rect.stroke != egui::Stroke::NONE
-        )),
-        "no ring on the sized label either"
-    );
-    // The same row in Status keeps its decorations: 01's blocked dashed edge and the
-    // label's Warning ring.
+    for (cell, what) in [(kit, "kit cell"), (label, "label")] {
+        assert!(
+            !drawn.shapes.iter().any(|shape| matches!(
+                shape,
+                egui::Shape::Rect(rect)
+                    if rect.rect == cell && rect.stroke != egui::Stroke::NONE
+            )),
+            "no ring on the sized {what}"
+        );
+    }
+    // The same row in Status keeps its decorations: 01's blocked dashed edge, the kit's
+    // Error ring and the label's Warning ring.
     let drawn = window.frame(Vec::new(), |ui| {
         plain_with(ui, &COLUMNS, &rows, Painting::default())
     });
@@ -139,19 +134,24 @@ fn the_sizes_colour_fills_each_cell_by_its_size_with_no_ring_and_no_blocked_edge
         }),
         "Status keeps the blocked edge: {edge:?} on {first:?}"
     );
-    let label = drawn.one("/a/");
-    assert!(
-        drawn.shapes.iter().any(|shape| matches!(
-            shape,
-            egui::Shape::Rect(rect)
-                if rect.rect == label && rect.stroke.color == visuals.warn_fg_color
-        )),
-        "Status keeps the label's Warning ring"
-    );
+    for (text, ring) in [
+        ("GK", visuals.error_fg_color),
+        ("/a/", visuals.warn_fg_color),
+    ] {
+        let cell = drawn.one(text);
+        assert!(
+            drawn.shapes.iter().any(|shape| matches!(
+                shape,
+                egui::Shape::Rect(rect)
+                    if rect.rect == cell && rect.stroke.color == ring
+            )),
+            "Status keeps {text}'s ring"
+        );
+    }
 }
 
-// A check does not touch the Sizes colouring: the cells keep their size fills
-// while `shown` gives the Checking look in Status.
+// A check leaves the sized cells and the label their size fills, where Status gives them
+// the Checking look. The ID cell, which has no size, takes that look in Sizes too.
 #[test]
 fn the_sizes_colouring_keeps_the_size_colours_while_a_check_runs() {
     let visuals = dark();
@@ -183,6 +183,11 @@ fn the_sizes_colouring_keeps_the_size_colours_while_a_check_runs() {
         drawn.fill_at(drawn.one("03")),
         Some(look(CellState::Unchecked, None, &visuals).fill),
         "03 stays the Unchecked look"
+    );
+    assert_eq!(
+        drawn.fill_at(drawn.one("702")),
+        Some(look(CellState::Checking, None, &visuals).fill),
+        "the ID cell takes the Checking look"
     );
 }
 
