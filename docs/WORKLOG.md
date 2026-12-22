@@ -125,8 +125,8 @@ each line saying what it waits on.
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`); its cold run on
   the built window is next.
-- The whole-crate mutation runs never answered (`UNTRIAGED`): eleven crates' survivors are answered
-  (`untriaged1`), and six more crates' answers are being checked (`untriaged2`).
+- The whole-crate mutation runs never answered (`UNTRIAGED`): seventeen crates' survivors are answered
+  (`untriaged1`, `untriaged2`), and three more crates' are with a sidekick (`untriaged3`).
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -11935,9 +11935,8 @@ points there.
 - [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
-  whose runs left no survivor were recorded. Left: apk, color_tools, dds_convert, elevation,
-  epaint_raster, export_upgrader, model_convert, music_export, pes_model, pipeline, ruleset_editor,
-  studio, team_widgets, and save_editor, whose run ended 2026-11-28 and which the status no
+  whose runs left no survivor were recorded. Left: apk, color_tools, dds_convert, epaint_raster,
+  export_upgrader, model_convert, ruleset_editor, and save_editor, whose run ended 2026-11-28 and which the status no
   longer lists, being excluded from the runs (`bonsai.toml`, `[mutation]`). Many survivors repeat ones
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
@@ -11950,9 +11949,15 @@ points there.
     `export_upgrader` mutant (`+=` to `-=` in `token_markers`) whose catch on the VPS a memory kill may have made
     is caught here too, by the subtraction's own panic (`10a478368`). All eleven crates are recorded;
     extra_mutants' run started from a commit rewritten since, so it is recorded at that commit's present copy
-  - [~] **untriaged2** elevation, music_export, pes_model, pipeline, studio, team_widgets, by the lead in
-    `4cc-studio-temp/sk_n1n1cicfix` (`sk/untriaged2`): tests, four exclusions, and code that did nothing removed
-    in `studio` (the log's flush, a lock file opened to read). Checks: `.tmp/lead/untriaged2_checks.log`
+  - [x] **untriaged2** 2026-12-22, by the lead (`3fbf9d9a8`, merge `29f07e958`): elevation, music_export, pes_model,
+    pipeline, studio, team_widgets. Tests, five exclusions, and code that did nothing removed
+    in `studio` (the log's flush, a lock file opened to read, a search past blank lines nothing writes). A wrong
+    version per case, all red (`.tmp/lead/untriaged2_checks.log`, `_r3.log`). All six crates are recorded, `studio`
+    at the present copy of a commit rewritten since
+  - [~] **untriaged3** color_tools, model_convert, epaint_raster, with an Opus sidekick since 2026-12-22 03:53
+    (`4cc-studio-temp/sk_n1n1cicfix/.tmp/brief_untriaged3.md`). The exclusions it proposes are the lead's to write
+  - [ ] **untriaged4** export_upgrader, by the lead, after `n1closefix`, which edits the same files
+  - [ ] **untriaged5** dds_convert and apk, then ruleset_editor, then save_editor, each a sidekick's
   - [ ] **S1untriaged** the SWE-2 loop over these answers, once every crate has its own, then the paid rounds of
     their tiers (cpk and pes_savefile are Tier 1)
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed

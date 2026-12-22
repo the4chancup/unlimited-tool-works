@@ -450,10 +450,14 @@ TC-GUI-39  GIVEN a PES exe that Windows starts only as administrator, and the ap
            WHEN Launch PES is clicked, or a compile ends with `run_pes` on
            THEN the permission prompt opens for the app; WHEN it is accepted THEN the window
                 closes and a new one, running as administrator, starts the game, and a later
-                start from it prompts for nothing; GIVEN a tool holding unsaved work, or a
+                start from it prompts for nothing; WHEN another PES version was selected
+                meanwhile THEN the game started is still the one asked for, and none when that
+                version already runs; GIVEN a tool holding unsaved work, or a
                 quick compile about to close its window THEN the prompt is for the game alone
                 and the app is not restarted; WHEN any of these prompts is declined THEN
-                nothing starts, the window stays open and the log's last line is an Error
+                nothing starts, the window stays open and the log's last line is an Error; WHEN
+                the start fails for any reason but the missing rights THEN no prompt opens and
+                the log's last line is that Error
 TC-GUI-17  manual  GIVEN the sideload mode selected and PES 21 installed in pes_folder_path
                    WHEN Launch PES is clicked
                    THEN PES2021.exe starts from that folder, not through Steam, and the button

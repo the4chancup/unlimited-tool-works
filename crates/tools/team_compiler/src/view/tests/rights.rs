@@ -180,7 +180,6 @@ fn a_refused_restart_starts_the_normal_compile_alone_and_nothing_while_a_tool_ho
     }
 }
 
-// TC-GUI-38, TC-GUI-39
 #[test]
 fn what_was_asked_comes_back_from_its_own_arguments() {
     let compile = |mode, quick| Asked::Compile { mode, quick };
