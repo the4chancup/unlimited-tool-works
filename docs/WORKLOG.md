@@ -117,7 +117,7 @@ each line saying what it waits on.
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
-  Its fixes are merged (`s2sizesfix`); Neon's one round is briefed and starts after `N1portraits`.
+  Its fixes are merged (`s2sizesfix`); Neon's one round is going (`N1sizes`).
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -128,9 +128,9 @@ each line saying what it waits on.
   watches its own folder too (`euwatch`). Each export's row is handed over as its team is checked
   (`rowbyrow`), merged. Their SWE-2 rounds are queued.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
-  (`heldpitch`) and the warcry fix (`heldmusic`) are merged, their Neon rounds ruled. The portraits read
-  again when the window comes back (`heldportraits`) have passed their full checks and wait for their
-  round, and `check`'s findings (`findsync`) are merged with main on their branch, in their full checks.
+  (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
+  (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
+  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first two briefed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1561,8 +1561,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          2026-12-22 (`.tmp/lead/rulings_s2sizes.md`): 8 of 23 accepted, none on a real input, which ends the loop
        - [x] **s2sizesfix** [after S2sizes] 2026-12-22, its fixes, tests and texts alone, by the lead
          (`c04f38447`, merge `f80733a4e`), eight wrong versions red
-       - [/] **N1sizes** [after s2sizesfix] Neon's one round over the three slices and their fixes (Tier 2),
-         briefed in `4cc-studio-temp/review_s2sizes` (`.tmp/n1sizes.md`); it starts after `N1portraits`
+       - [~] **N1sizes** [after s2sizesfix] Neon's one round over the three slices and their fixes (Tier 2),
+         briefed in `4cc-studio-temp/review_s2sizes` (`.tmp/n1sizes.md`), going since 2026-12-22 10:53
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -6121,12 +6121,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `SQUAD` since 2026-12-01. The grid is our own, with no trial of `egui_extras`'
   `TableBuilder`, which can freeze neither the left columns nor a group heading row
   (DECISIONS 2026-12-01 "the Squad table is a grid of our own")
-- [/] **portraits** (8.50, the maintainer, 2026-11-23) the Save editor's portraits are read again when UTW's window comes back
-  into focus, or the editor is shown after another tool, so one compiled meanwhile shows without a restart (SE-GUI-111). Built by
-  the lead on the branch `sk/portraits` (`229430841`), which merges after 0.0.3's cut. Seen in the built window on 2026-12-04:
+- [x] **portraits** (8.50, the maintainer, 2026-11-23) 2026-12-22, the Save editor's portraits are read again when UTW's window comes back
+  into focus, or the editor is shown after another tool, so one compiled meanwhile shows without a restart (SE-GUI-111). Built
+  on `sk/portraits`, merged by `heldportraits` (`b817e46cc`). Seen in the built window on 2026-12-04:
   a compile installed its CPK while the pitch showed the old portraits, and the new ones were there on coming back from another tool
-  - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `db2186ecf`. Then the batched
-    Astra round
+  - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `db2186ecf`
 - [x] **RULINGS** 2026-12-04 whether other rulings of the maintainer were lost the way the referees' marker's was. Of 507 worklog items cut since the start, with their text in no other
   document, the suite went against one, the Ruleset editor's Blank button (`8bdd71766`), and the documents needed three more corrections. `music_export`'s audit, stopped halfway, is 10.0j
 - [/] **collarids** (8.51, the maintainer, 2026-12-04) the suite's own collars, the referees' marker (77) and FPC's empty one (105),
@@ -10527,11 +10526,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     (`N1pitch`) accepted 5 of 8 concerns (`4cc-studio-temp/sk_squad_s3b/.tmp/rulings_pitch.md`), none on a real input, which
     ends its reviews. Their fixes (`7a059444e`): a run of pictures closes the game's CPKs when it ends, and
     four tests; six wrong versions red
-  - [~] **heldportraits** [after heldpitch] the same for `sk/portraits`, on `sk/heldportraits` in
-    `4cc-studio-temp/sk_squad_s3b`. Its round (`N1portraits`, `.tmp/n1portraits.md` there) also asks whether the two
-    branches' changes to `portraits.rs` work together. Five wrong versions are red and its full checks passed
-    (`.tmp/lead/verify_portraits.log`); the round runs since 2026-12-22 10:43. Its line in `CHANGELOG.md` is to be
-    written with the round's fixes
+  - [x] **heldportraits** 2026-12-22, the same for `sk/portraits`, merged (`b817e46cc`). Its Neon round (`N1portraits`) accepted 5 of 8
+    concerns (`.tmp/lead/rulings_n1portraits.md`), none that changes what is shown, which ends its reviews. Their fixes
+    (`857a04697`): the source starts again before it is asked for the pitch, not between the pitch and the portraits (which
+    put the pitch 27 to 42 ms later), and three tests; seven wrong versions red. The changelog has its line
   - [x] **heldmusic** 2026-12-22, the same for `sk/music`, merged (`050cda46b`). Its round (`N1music`) accepted 4 of 7
     concerns (`.tmp/lead/rulings_n1music.md`), each a wrong comment or a test another repeats, fixed with it
     (`a02c3dafe`). None of the 56 different music exports on this PC holds a warcry
@@ -10553,7 +10551,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [/] **N1ftextures** (Tier 1, briefed in `4cc-studio-temp/review_n2runcells`, `.tmp/n1ftextures.md`; it starts after
       `N1sizes`) the textures a Fox model names, found missing by `check` before a compile:
       `model_textures.rs`, `processing/model.rs`, `processing/texture.rs`, `deep/materials.rs` and their tests
-    - [ ] **N1fcompile** (Tier 1) what a compile plans and writes: the two parts a merge conflict names, the stage of a
+    - [/] **N1fcompile** (Tier 1, briefed in the same worktree, `.tmp/n1fcompile.md`; it starts after the one above) what a compile
+      plans and writes: the two parts a merge conflict names, the stage of a
       failed conversion, the referees' marker (`plan/`, `output/writer.rs`, `paths.rs`, the rest of `processing/`, and
       the merges of `fmdl` and `pes_model`)
     - [ ] **N1fvariants** (Tier 2) a texture set with no file for one of the kits (`kit_variants.rs` and its callers)
