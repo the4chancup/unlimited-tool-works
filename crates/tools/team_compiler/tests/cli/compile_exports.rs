@@ -2530,16 +2530,16 @@ fn an_export_is_processed_after_its_last_task_or_after_planning_when_it_has_none
 
 // TC-CLI-11
 #[test]
-fn each_task_reports_processing_when_its_worker_starts_and_its_outcome_when_committed() {
+fn each_task_reports_its_worker_s_start_and_end_and_its_outcome_when_committed() {
     let sandbox = Sandbox::new("task_statuses");
     kits_and_disabled_exports(&sandbox);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
-    // One `FolderStatus` per task, `Processing` from its worker then its outcome from the
-    // writer. Which worker starts first is the pool's, so the statuses are compared per
+    // Each task's `Processing` and `AwaitingWrite` come from its worker, then its outcome from
+    // the writer. Which worker starts first is the pool's, so the statuses are compared per
     // folder, in the order each folder's arrive.
-    let mut statuses: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut statuses: BTreeMap<String, Vec<FolderStatus>> = BTreeMap::new();
     for envelope in &run.events {
         let PipelineEvent::FolderStatus {
             export_id,
@@ -2554,23 +2554,19 @@ fn each_task_reports_processing_when_its_worker_starts_and_its_outcome_when_comm
         statuses
             .entry(path.as_str().to_owned())
             .or_default()
-            .push(format!("{status:?}"));
+            .push(*status);
     }
-    let expected: BTreeMap<String, Vec<String>> = [
-        (
-            "Kits/g1".to_owned(),
-            vec!["Processing".to_owned(), "Error".to_owned()],
-        ),
-        (
-            "Kits/p1".to_owned(),
-            vec!["Processing".to_owned(), "Done".to_owned()],
-        ),
+    let expected = [
+        ("Kits/g1", FolderStatus::Error),
+        ("Kits/p1", FolderStatus::Done),
     ]
-    .into_iter()
-    .collect();
-    assert_eq!(statuses, expected);
+    .map(|(kit, outcome)| {
+        let worked = [FolderStatus::Processing, FolderStatus::AwaitingWrite];
+        (kit.to_owned(), [&worked[..], &[outcome]].concat())
+    });
+    assert_eq!(statuses, BTreeMap::from(expected));
 
-    // The same stream with the `Processing` events left out (their place among the writer's
+    // The same stream with the workers' events left out (their place among the writer's
     // events depends on the pool) and `MetricsUpdated` left out: each outcome lands after its
     // task's messages and before its export's `ExportProcessed`.
     let events: Vec<String> = run
@@ -2579,7 +2575,7 @@ fn each_task_reports_processing_when_its_worker_starts_and_its_outcome_when_comm
         .filter_map(|envelope| match &envelope.event {
             PipelineEvent::MetricsUpdated { .. } => None,
             PipelineEvent::FolderStatus {
-                status: FolderStatus::Processing,
+                status: FolderStatus::Processing | FolderStatus::AwaitingWrite,
                 ..
             } => None,
             PipelineEvent::FolderStatus { path, status, .. } => {

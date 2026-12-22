@@ -402,8 +402,9 @@ TC-GUI-11  GIVEN the toolbar at rest
 TC-GUI-12  GIVEN a run in flight
            WHEN frames are drawn
            THEN each cell being processed keeps its check color and label, a light bar
-                sweeping its bottom edge above any Warning or Error ring, then turns
-                done, done-with-warning or done-with-errors as its task ends; the run strip
+                sweeping its bottom edge above any Warning or Error ring; the bar stops when the
+                work on the cell ends, and the cell turns done, done-with-warning or
+                done-with-errors once its files are written; the run strip
                 shows the stage, the elapsed time, the files written with their total size
                 so far and the memory in use; the Compile button reads Cancel; once the run
                 ends the strip reads `Compile finished in mm:ss · N files written (S MB)`, S
