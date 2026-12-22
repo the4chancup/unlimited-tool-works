@@ -1,5 +1,6 @@
 //! The rings and messages a run's findings and failed tasks give the cells and the label.
 
+use super::super::grid::codes;
 use super::*;
 
 // A member would see a cell keep a ring while its folder still has a task going, or lose the ring a failed task earned.
@@ -106,6 +107,89 @@ fn a_cell_ringed_by_the_check_alone_has_no_run_ring() {
 
 // TC-GUI-12
 #[test]
+fn a_finding_of_an_export_copied_in_after_the_last_check_lands_on_its_cell() {
+    let (temp, ctx, mut tool, release) = compiling("run_cells_late_finding", |_| {});
+    // The export joins the folder after the check `compiling` ended: the run's events
+    // find no row for it until the check the run's end starts.
+    ringless_export(temp.path(), "a Midcup Late", &["01 - A"]);
+    tool.run_log.append_test_events([
+        started(2, "a Midcup Late"),
+        status(2, "Players/01 - A", FolderStatus::Processing),
+        finding(
+            "folder_pack_failed",
+            Severity::Error,
+            Scope::Folder {
+                export_id: ExportId(2),
+                path: ScopePath::new("Players/01 - A").unwrap(),
+            },
+        ),
+        status(2, "Players/01 - A", FolderStatus::Error),
+        processed(2),
+        written(1),
+    ]);
+    tool.tick(&ctx);
+    end_run(&mut tool, &ctx, release);
+
+    let rows = tool.rows();
+    let cell = player(row(rows, "/a/"), 1).unwrap();
+    assert_eq!(
+        codes(cell).last(),
+        Some(&"folder_pack_failed"),
+        "the late export's finding is the cell's last message"
+    );
+    assert_eq!(
+        look(cell).1,
+        Some(Outline::Error),
+        "the finding's Error rings the cell"
+    );
+    assert!(cell.run_ring, "the ring is the run's");
+    assert_eq!(
+        label_look(row(rows, "/a/")),
+        (CellState::DoneWithErrors, None),
+        "the export's failed task makes its label done with errors"
+    );
+}
+
+// TC-GUI-12
+#[test]
+fn a_finding_of_a_player_added_after_the_last_check_moves_from_the_label_to_his_cell() {
+    let (temp, ctx, mut tool, release) = compiling("run_cells_new_slot_finding", |_| {});
+    add_player(temp.path(), "co Midcup Map", "09 - D");
+    tool.run_log.append_test_events([
+        started(1, "co Midcup Map"),
+        finding(
+            "folder_pack_failed",
+            Severity::Error,
+            Scope::Folder {
+                export_id: ExportId(1),
+                path: ScopePath::new("Players/09 - D").unwrap(),
+            },
+        ),
+        processed(1),
+        written(1),
+    ]);
+    tool.tick(&ctx);
+    assert!(
+        codes(&row(tool.rows(), "/co/").label).contains(&"folder_pack_failed"),
+        "premise: the last check has no cell for 09, so the label takes the finding"
+    );
+    end_run(&mut tool, &ctx, release);
+
+    let rows = tool.rows();
+    let team = row(rows, "/co/");
+    assert_eq!(
+        codes(player(team, 9).unwrap()).last(),
+        Some(&"folder_pack_failed"),
+        "the finding is his cell's once a check gives him one"
+    );
+    assert!(
+        !codes(&team.label).contains(&"folder_pack_failed"),
+        "and the label's no longer"
+    );
+}
+
+// TC-GUI-12
+#[test]
 fn a_run_s_finding_lands_last_in_its_cell_s_messages() {
     let (_temp, ctx, mut tool, release) = compiling("run_cells_finding", |root| {
         add_file(root, "co Midcup Map/Players/03 - B/notes.exe", b"");
@@ -199,6 +283,10 @@ fn a_run_s_finding_raises_a_ring_and_never_lowers_one() {
             (CellState::FullOk, Some(Outline::Error)),
             "a run's Error finding raises its cell's ring as a check finding does"
         );
+        assert!(
+            !row(rows, "/co/").label.run_ring,
+            "the folder finding never reached the label"
+        );
     }
     // An export-scoped Error finding rings the label too, its state kept.
     tool.run_log.append_test_events([finding(
@@ -215,6 +303,10 @@ fn a_run_s_finding_raises_a_ring_and_never_lowers_one() {
             label_look(row(rows, "/co/")),
             (label_before.0, Some(Outline::Error)),
             "a run's Error finding rings the label without touching its state"
+        );
+        assert!(
+            row(rows, "/co/").label.run_ring,
+            "the label's ring is the run's"
         );
     }
     // A Warning finding on 07's folder never lowers his check's Error ring.

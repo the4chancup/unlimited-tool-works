@@ -310,7 +310,10 @@ fn the_label_shows_its_export_s_outcome_once_the_export_is_processed() {
 // TC-GUI-12
 #[test]
 fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compile() {
-    let (_temp, ctx, mut tool, release) = compiling("run_cells_outcomes_stay", install_pes);
+    let (_temp, ctx, mut tool, release) = compiling("run_cells_outcomes_stay", |root| {
+        install_pes(root);
+        ringless_export(root, "a Midcup Grid", &["09 - A"]);
+    });
     let (place, check_look, dropped) = {
         let rows = tool.rows();
         let cell = player(row(rows, "/co/"), 1).unwrap();
@@ -319,13 +322,21 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
         (cell.place.clone(), look(cell), dropped.place.clone())
     };
     // 03's task fails and drops its folder: the run leaves it in its check colour with an
-    // Error ring.
+    // Error ring. /a/'s only event is an export-scoped Error finding, which rings its label.
     tool.run_log.append_test_events([
         started(1, "co Midcup Map"),
+        started(2, "a Midcup Grid"),
         status(1, &place, FolderStatus::Processing),
         status(1, &place, FolderStatus::Done),
         status(1, &dropped, FolderStatus::Processing),
         status(1, &dropped, FolderStatus::Error),
+        finding(
+            "pack_failed",
+            Severity::Error,
+            Scope::Export {
+                export_id: ExportId(2),
+            },
+        ),
         written(3),
     ]);
     tool.tick(&ctx);
@@ -355,6 +366,15 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
         )),
         "the dropped folder's Error ring is painted while that check runs"
     );
+    let label_rect = cell_rect(&nodes, "/a/");
+    assert!(
+        window.shapes.iter().any(|clipped| matches!(
+            &clipped.shape,
+            egui::Shape::Rect(rect)
+                if rect.rect == label_rect && rect.stroke.color == visuals.error_fg_color
+        )),
+        "the export-scoped finding's Error ring is painted on its label while that check runs"
+    );
     finish_check(&mut tool, &ctx);
     {
         let rows = tool.rows();
@@ -362,6 +382,17 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
             look(player(row(rows, "/co/"), 1).unwrap()),
             (CellState::Done, None),
             "the outcomes outlive the check the run's end starts"
+        );
+    }
+    // A later check, as a changed setting starts, finds none of the run's events left.
+    tool.live_check.start(&ctx);
+    finish_check(&mut tool, &ctx);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            look(player(row(rows, "/co/"), 1).unwrap()),
+            (CellState::Done, None),
+            "the outcomes outlive a later check too"
         );
     }
     tool.run_log
@@ -605,6 +636,45 @@ fn a_referee_on_the_second_line_shows_his_task_s_outcome() {
             look(player(referees, 35).unwrap()),
             (CellState::Done, None),
             "the second line's cell takes its task's outcome"
+        );
+    }
+    end_run(&mut tool, &ctx, release);
+}
+
+// TC-GUI-12
+#[test]
+fn a_cell_ringed_with_no_task_outcome_raises_its_label() {
+    let (_temp, ctx, mut tool, release) = compiling("run_cells_ring_no_outcome", |_| {});
+    let place = {
+        let rows = tool.rows();
+        let team = row(rows, "/co/");
+        assert_eq!(
+            label_look(team).1,
+            None,
+            "premise: /co/'s label carries no ring"
+        );
+        assert_eq!(
+            look(player(team, 7).unwrap()).1,
+            Some(Outline::Error),
+            "premise: player 07's cell carries the check's Error ring"
+        );
+        player(team, 1).unwrap().place.clone()
+    };
+    // The run reaches 01 alone: his task ends done, the export is processed, and 07's
+    // ringed cell saw no task of the run's.
+    tool.run_log.append_test_events([
+        started(1, "co Midcup Map"),
+        status(1, &place, FolderStatus::Processing),
+        status(1, &place, FolderStatus::Done),
+        processed(1),
+    ]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            label_look(row(rows, "/co/")),
+            (CellState::DoneWithErrors, None),
+            "a cell ringed with no task outcome raises its label"
         );
     }
     end_run(&mut tool, &ctx, release);

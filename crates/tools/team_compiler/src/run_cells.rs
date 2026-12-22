@@ -20,17 +20,15 @@ pub(crate) struct RunCells {
     /// Every export the run started, by its id: the row's key, which its
     /// `ExportStarted`'s `display_name` gave. An export not here is one the run
     /// never started, and its events are dropped; a started export's are placed
-    /// once a check's layouts name its row (`place`, `place_unplaced`).
+    /// once a check's layouts name its row (`place`, `place_again`).
     exports: BTreeMap<ExportId, String>,
     /// The run's state per row key.
     rows: BTreeMap<String, RowRun>,
-    /// Events drained but not yet placed: placement needs the check's layouts, which
-    /// the tool's tick has and the log does not.
-    pending: Vec<PipelineEvent>,
-    /// Events `place` kept aside because their export's row has no layout yet, in
-    /// the order they came: `place_unplaced` offers them the next check's layouts,
-    /// ahead of `pending`, so no frame walks them again.
-    unplaced: Vec<PipelineEvent>,
+    /// Every event the run sent that a cell can show, in the order they came, kept
+    /// until `place_again` has applied them all a second time.
+    events: Vec<PipelineEvent>,
+    /// How many of `events` `place` has applied.
+    placed: usize,
     /// `Complete`'s files written; `None` until it comes.
     files_written: Option<usize>,
     /// Bumped on each change to `rows`, for the outcome rows' rebuild.
@@ -117,9 +115,9 @@ impl RunCells {
         self.exports.insert(export_id, row_key.to_owned());
     }
 
-    /// `event`, one of the run's a cell can show, queued for `place`.
+    /// `event`, one of the run's a cell can show, kept in `events` for `place`.
     pub(crate) fn queue(&mut self, event: PipelineEvent) {
-        self.pending.push(event);
+        self.events.push(event);
     }
 
     /// Drops every outcome, keeping `version` rising: a counter set back to 0 could meet
@@ -167,56 +165,60 @@ impl RunCells {
         }
     }
 
-    /// Places the queued events through `layouts`, the check's row layouts by row
-    /// key: each task's and finding's path to its cell. An event of an export the
-    /// run started whose row `layouts` does not name is kept aside in `unplaced`
-    /// for `place_unplaced`; one of an export the run never started is dropped.
+    /// Applies the events that came since the last call through `layouts`, the last
+    /// check's row layouts by row key, for the cells to change while the run goes.
+    /// An event of an export with no row there changes nothing until `place_again`.
     pub(crate) fn place(&mut self, layouts: &BTreeMap<String, Layout>) {
-        if self.pending.is_empty() {
-            return;
+        let events = std::mem::take(&mut self.events);
+        for event in &events[self.placed..] {
+            self.apply(event, layouts);
         }
-        let pending = std::mem::take(&mut self.pending);
-        for event in pending {
-            let held = match &event {
-                PipelineEvent::FolderStatus {
-                    export_id,
-                    path,
-                    status,
-                } => self.folder_status(layouts, *export_id, path, *status),
-                PipelineEvent::Message(message) => self.finding(layouts, message),
-                PipelineEvent::ExportProcessed { export_id } => {
-                    self.processed(*export_id);
-                    false
-                }
-                _ => false,
-            };
-            if held {
-                self.unplaced.push(event);
-            }
-        }
+        self.placed = events.len();
+        self.events = events;
     }
 
-    /// Offers the events `place` kept aside to `layouts`, a newer check's row
-    /// layouts: they came before anything still queued, so they go ahead of
-    /// `pending` and `place` runs over the lot.
-    pub(crate) fn place_unplaced(&mut self, layouts: &BTreeMap<String, Layout>) {
-        if self.unplaced.is_empty() {
+    /// Rebuilds `rows` from every kept event through `layouts`, the row layouts of
+    /// the check after the run, then drops the events. An export copied in, or a
+    /// player folder added or given another slot, between the last check and the
+    /// compile has its cell only in these. With no event kept, as when a later
+    /// check ends, `rows` stays as it is.
+    pub(crate) fn place_again(&mut self, layouts: &BTreeMap<String, Layout>) {
+        if self.events.is_empty() {
             return;
         }
-        self.pending.splice(0..0, self.unplaced.drain(..));
-        self.place(layouts);
+        self.rows.clear();
+        let events = std::mem::take(&mut self.events);
+        for event in &events {
+            self.apply(event, layouts);
+        }
+        self.placed = 0;
+        self.version += 1;
+    }
+
+    /// `event`, one of the run's a cell can show, applied through `layouts`: a
+    /// task's state or a finding to its cell, an export's processed mark to its row.
+    fn apply(&mut self, event: &PipelineEvent, layouts: &BTreeMap<String, Layout>) {
+        match event {
+            PipelineEvent::FolderStatus {
+                export_id,
+                path,
+                status,
+            } => self.folder_status(layouts, *export_id, path, *status),
+            PipelineEvent::Message(message) => self.finding(layouts, message),
+            PipelineEvent::ExportProcessed { export_id } => self.processed(*export_id),
+            _ => {}
+        }
     }
 
     /// `status`, a task's new state on `path` of the export `export_id`, placed
-    /// through `layouts`; returns whether the event was kept aside for want of
-    /// a layout.
+    /// through `layouts`; nothing changes when they have no row for its export.
     fn folder_status(
         &mut self,
         layouts: &BTreeMap<String, Layout>,
         export_id: ExportId,
         path: &ScopePath,
         status: FolderStatus,
-    ) -> bool {
+    ) {
         let step = match status {
             FolderStatus::Processing => Step::Start,
             FolderStatus::Done => Step::End(TaskOutcome::Done),
@@ -229,13 +231,13 @@ impl RunCells {
             | FolderStatus::PartialOk
             | FolderStatus::FullOk
             | FolderStatus::Warning
-            | FolderStatus::PartialError => return false,
+            | FolderStatus::PartialError => return,
         };
         let Some(key) = self.exports.get(&export_id).cloned() else {
-            return false;
+            return;
         };
         let Some(layout) = layouts.get(&key) else {
-            return true;
+            return;
         };
         let row = self.rows.entry(key).or_default();
         for place in places(target(path, layout)) {
@@ -255,21 +257,20 @@ impl RunCells {
             }
         }
         self.version += 1;
-        false
     }
 
     /// `message`, a run's finding, added to the messages of the cells its scope
-    /// places in, after the check's; returns whether the event was kept aside
-    /// for want of a layout.
-    fn finding(&mut self, layouts: &BTreeMap<String, Layout>, message: &Message) -> bool {
+    /// places in, after the check's; nothing changes when `layouts` has no row for
+    /// its export.
+    fn finding(&mut self, layouts: &BTreeMap<String, Layout>, message: &Message) {
         let Some(export_id) = message.scope.export_id() else {
-            return false;
+            return;
         };
         let Some(key) = self.exports.get(&export_id).cloned() else {
-            return false;
+            return;
         };
         let Some(layout) = layouts.get(&key) else {
-            return true;
+            return;
         };
         let aimed = places(scope_target(&message.scope, layout));
         let row = self.rows.entry(key).or_default();
@@ -285,7 +286,6 @@ impl RunCells {
             }
         }
         self.version += 1;
-        false
     }
 
     /// The export `export_id` left the run: its label may show its outcome.
@@ -585,12 +585,40 @@ mod tests {
         let mut cells = RunCells::default();
         cells.export_started(ExportId(1), "co Midcup Map");
         cells.processed(ExportId(1));
+        cells.queue(PipelineEvent::FolderStatus {
+            export_id: ExportId(1),
+            path: path("Players/01 - A"),
+            status: FolderStatus::Done,
+        });
         let before = cells.version();
         cells.reset();
         assert!(cells.rows.is_empty() && cells.exports.is_empty());
         assert!(
+            cells.events.is_empty() && cells.placed == 0,
+            "a reset keeping events would place the last run's on the next check"
+        );
+        assert!(
             cells.version() > before,
             "a version set back could equal the one the shown rows were built from"
+        );
+    }
+
+    #[test]
+    fn placing_again_moves_the_version_on_when_no_event_finds_a_row() {
+        let mut cells = RunCells::default();
+        cells.export_started(ExportId(1), "co Midcup Map");
+        cells.processed(ExportId(1));
+        cells.queue(PipelineEvent::FolderStatus {
+            export_id: ExportId(1),
+            path: path("Players/01 - A"),
+            status: FolderStatus::Done,
+        });
+        let before = cells.version();
+        cells.place_again(&BTreeMap::new());
+        assert!(cells.rows.is_empty());
+        assert!(
+            cells.version() > before,
+            "the rows emptied, so the shown ones must be built again"
         );
     }
 
