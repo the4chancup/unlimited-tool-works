@@ -95,10 +95,11 @@ use crate::mip_levels;
 use crate::plan::EffectiveTeamKitFpc;
 use crate::plan::common_texture_directories;
 use crate::plan::roles::{
-    FolderModels, PlayerFile, below_common, combined_folders, common_file, directory_stem,
-    emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file, is_read_common_file,
-    is_selected_common_model, is_user_face_xml, linked_common_files, part_source_models,
-    player_file, role_position, texture_claims, texture_conflict, texture_format,
+    FolderModels, PlayerFile, TextureClaim, below_common, combined_folders, common_file,
+    directory_stem, emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file,
+    is_read_common_file, is_selected_common_model, is_user_face_xml, linked_common_files,
+    part_source_models, player_file, role_position, texture_claims, texture_conflict,
+    texture_format,
 };
 use crate::processing::{MAIN_LARGEST, SMALL_SIDE, texture_role};
 use crate::reader::ContentSource;
@@ -162,8 +163,9 @@ pub(crate) struct ContentPass {
     pub(crate) settings_refused: BTreeSet<ScopePath>,
     /// Each file the pass read, by its export path, with its size in the game's video
     /// memory (`file_outcome`): a WESYS-wrapped file's declared unpacked length, which rests
-    /// on no assumption, and a texture's size by [`dds_convert::vram_size`]. A file whose
-    /// bytes give no size is not among them.
+    /// on no assumption, and a texture's size by [`dds_convert::vram_size`]. A file giving
+    /// another texture its hand-made mip levels takes nothing. A file whose bytes give no size
+    /// is not among them, and counts at its size on disk.
     pub(crate) vram: BTreeMap<ScopePath, VramSize>,
 }
 
@@ -1114,7 +1116,7 @@ fn shared_texture_conflict(
         let mut copies = Vec::with_capacity(claims.len());
         for claim in claims {
             let bytes = match claim.file {
-                Some(file) => Some(read(content, file, &scope, Disposition::DropFolder).ok()?),
+                Some(file) => Some(claimed_bytes(content, file, claim, &scope).ok()?),
                 None => None,
             };
             copies.push((claim.combined?, claim.below.as_str(), bytes));
@@ -1134,6 +1136,27 @@ fn shared_texture_conflict(
         }
     }
     None
+}
+
+/// What `texture_conflict` compares of `claim`, whose texture is `file`: every byte the compile
+/// makes the texture of, so its own, then for each level file the levels it gives and its bytes,
+/// then the values of its alpha list.
+fn claimed_bytes(
+    content: &ContentSource,
+    file: &FileDescriptor,
+    claim: &TextureClaim,
+    scope: &IssueScope,
+) -> Result<Vec<u8>, ContentFinding> {
+    let mut bytes = read(content, file, scope, Disposition::DropFolder)?;
+    for (levels, level_file) in &claim.level_files {
+        bytes.extend(levels.first.to_le_bytes());
+        bytes.extend(levels.last.unwrap_or(u32::MAX).to_le_bytes());
+        bytes.extend(read(content, level_file, scope, Disposition::DropFolder)?);
+    }
+    if let Some((_, values)) = mip_levels::alpha_name(file_stem(file.path.name())) {
+        bytes.extend(values);
+    }
+    Ok(bytes)
 }
 
 /// A model folder as `folder_findings` reads it: a player folder, or a shared face, boots or
@@ -2059,9 +2082,16 @@ pub(crate) fn named_on_folder(path: &ScopePath, folder: &ScopePath) -> String {
 }
 
 /// The size in the game's video memory of the file named `name`, read as `checked`, from its
-/// `bytes` (`ContentPass::vram`). `None` for a model or a logo that is not wrapped, and for a
-/// texture whose header gives no size.
+/// `bytes` (`ContentPass::vram`): nothing for a file giving another texture its hand-made mip
+/// levels, since the game loads that texture alone. `None` for a model or a logo that is not
+/// wrapped, and for a texture whose header gives no size.
 fn vram_size(checked: Checked, name: &str, bytes: &[u8]) -> Option<VramSize> {
+    if let Checked::Texture(_, SizeRule::MipLevel) = checked {
+        return Some(VramSize {
+            bytes: 0,
+            assumed_dxt5: false,
+        });
+    }
     if let Some(unpacked) = wezlib::unpacked_len(bytes) {
         return Some(VramSize {
             bytes: u64::from(unpacked),
@@ -2071,8 +2101,10 @@ fn vram_size(checked: Checked, name: &str, bytes: &[u8]) -> Option<VramSize> {
     let Checked::Texture(format, rule) = checked else {
         return None;
     };
+    let stem = file_stem(name);
     let always_dxt5 = rule == SizeRule::Portrait
-        || crate::processing::texture_role(file_stem(name)) == TextureRole::Normal;
+        || texture_role(stem) == TextureRole::Normal
+        || mip_levels::alpha_name(stem).is_some();
     dds_convert::vram_size(bytes, format, always_dxt5).ok()
 }
 
@@ -4275,6 +4307,9 @@ mod tests {
                 ("Common/skin.png", png.clone()),
                 ("Common/colour.tga", tga.clone()),
                 ("Common/normal_nrm.tga", tga.clone()),
+                ("Common/faded_mips_alpha255-0.tga", tga.clone()),
+                ("Common/colour_mip1.png", png.clone()),
+                ("Players/05 - B/skin_mip1.png", png.clone()),
                 ("Players/06 - C/portrait.tga", tga.clone()),
                 ("Portraits/07.tga", tga),
                 ("Common/wrapped.dds", wezlib::compress(&wrapped_dds)),
@@ -4315,6 +4350,18 @@ mod tests {
             Some((112, false)),
             "a normal map without alpha is still DXT5: 7 blocks of 16 bytes"
         );
+        assert_eq!(
+            vram("Common/faded_mips_alpha255-0.tga"),
+            Some((112, false)),
+            "a colour texture its alpha list fades is DXT5: 7 blocks of 16 bytes"
+        );
+        for file in ["Common/colour_mip1.png", "Players/05 - B/skin_mip1.png"] {
+            assert_eq!(
+                vram(file),
+                Some((0, false)),
+                "{file} is part of its texture, no texture the game loads"
+            );
+        }
         for file in ["Players/06 - C/portrait.tga", "Portraits/07.tga"] {
             assert_eq!(
                 vram(file),
@@ -4345,6 +4392,49 @@ mod tests {
             Some((40, false)),
             "a model that does not parse is measured all the same"
         );
+    }
+
+    /// The files of player 05, whose folder has boots and gloves models beside links to the
+    /// shared folders `Round` (a face), `Crocs` (boots) and `Mitts` (gloves), so that all
+    /// three are combined into his packages, with `textures`.
+    fn combining_player<'a>(textures: &[(&'a str, &Vec<u8>)]) -> Vec<(&'a str, Vec<u8>)> {
+        let model = clean_model();
+        let mut files = vec![
+            ("Players/05 - A/Round.face", Vec::new()),
+            ("Players/05 - A/Crocs.boots", Vec::new()),
+            ("Players/05 - A/Mitts.gloves", Vec::new()),
+            ("Players/05 - A/boots.fmdl", model.clone()),
+            ("Players/05 - A/glove_l.fmdl", model.clone()),
+            ("Faces/Round/hair_high.fmdl", model.clone()),
+            ("Boots/Crocs/boots.fmdl", model.clone()),
+            ("Gloves/Mitts/glove_r.fmdl", model),
+            ("Common/skin.dds", bc1_dds(4, 4)),
+        ];
+        files.extend(textures.iter().map(|(path, bytes)| (*path, bytes.to_vec())));
+        files
+    }
+
+    /// Asserts that the one finding on `combining_player`'s files with `textures` is
+    /// `conflict`, a `shared_texture_conflict`'s texture and packages, or that there is none.
+    fn assert_texture_conflict(
+        name: &str,
+        textures: &[(&str, &Vec<u8>)],
+        conflict: Option<(&str, &str)>,
+    ) {
+        let temp = scratch(name);
+        let expected: Vec<ContentFinding> = conflict
+            .into_iter()
+            .map(|(texture, packages)| {
+                dropping(
+                    "shared_texture_conflict",
+                    "Players/05 - A",
+                    &[("texture", texture), ("packages", packages)],
+                )
+            })
+            .collect();
+        let files = combining_player(textures);
+        let findings = findings_for(PesVersion::Pes21, temp.path(), &files, &[], &[]);
+        assert_eq!(findings, expected, "{textures:?}");
     }
 
     #[test]
@@ -4462,48 +4552,19 @@ mod tests {
             ),
             (identical_first.clone(), face_boots),
         ];
-        let model = clean_model();
-        let common = [
-            ("Players/05 - A/Round.face", &link),
-            ("Players/05 - A/Crocs.boots", &link),
-            ("Players/05 - A/Mitts.gloves", &link),
-            ("Players/05 - A/boots.fmdl", &model),
-            ("Players/05 - A/glove_l.fmdl", &model),
-            ("Faces/Round/hair_high.fmdl", &model),
-            ("Boots/Crocs/boots.fmdl", &model),
-            ("Gloves/Mitts/glove_r.fmdl", &model),
-            ("Common/skin.dds", &small),
-        ];
         for (index, (textures, conflict)) in cases.into_iter().enumerate() {
-            let temp = scratch(&format!("deep_texture_conflict_{index}"));
-            let files: Vec<(&str, Vec<u8>)> = common
-                .iter()
-                .chain(&textures)
-                .map(|(path, bytes)| (*path, bytes.to_vec()))
-                .collect();
-            let expected: Vec<ContentFinding> = conflict
-                .into_iter()
-                .map(|(texture, packages)| {
-                    dropping(
-                        "shared_texture_conflict",
-                        "Players/05 - A",
-                        &[("texture", texture), ("packages", packages)],
-                    )
-                })
-                .collect();
-            let findings = findings_for(PesVersion::Pes21, temp.path(), &files, &[], &[]);
-            assert_eq!(findings, expected, "{textures:?}");
+            assert_texture_conflict(
+                &format!("deep_texture_conflict_{index}"),
+                &textures,
+                conflict,
+            );
         }
 
         // The identical path is met first for real: `texture_claims`' map is keyed by the
         // folded path, so `aaa` is visited before `skin`, and a `?` on the first path's
         // `texture_conflict` would return before the conflict is reached.
         let temp = scratch("deep_texture_conflict_order");
-        let files: Vec<(&str, Vec<u8>)> = common
-            .iter()
-            .chain(&identical_first)
-            .map(|(path, bytes)| (*path, bytes.to_vec()))
-            .collect();
+        let files = combining_player(&identical_first);
         let export = written("co Midcup Deep", None, temp.path(), &files, &[]);
         let (resolved, codes) = resolved_export(&export, true);
         assert_eq!(codes, Vec::<&str>::new(), "the structure pass's findings");
@@ -4522,5 +4583,65 @@ mod tests {
             paths.keys().map(String::as_str).collect::<Vec<_>>(),
             ["aaa", "skin"]
         );
+    }
+
+    #[test]
+    fn combined_folders_conflict_on_a_texture_whose_hand_made_levels_differ() {
+        let (small, picture, other_picture) = (bc1_dds(4, 4), png(8, 8), png(4, 4));
+        let conflict = Some(("skin", "face,boots"));
+        let cases = [
+            // One folder's texture alone has a hand-made level, both have the same, the images
+            // differ, the levels they give differ.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                ],
+                conflict,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Boots/Crocs/skin_mip1.png", &picture),
+                ],
+                None,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Boots/Crocs/skin_mip1.png", &other_picture),
+                ],
+                conflict,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Boots/Crocs/skin_mip2.png", &picture),
+                ],
+                conflict,
+            ),
+            // An alpha list is no part of the path.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin_mips_alpha255-0.dds", &small),
+                ],
+                conflict,
+            ),
+        ];
+        for (index, (textures, conflict)) in cases.into_iter().enumerate() {
+            assert_texture_conflict(
+                &format!("deep_texture_conflict_levels_{index}"),
+                &textures,
+                conflict,
+            );
+        }
     }
 }

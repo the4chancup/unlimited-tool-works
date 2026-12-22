@@ -1162,6 +1162,9 @@ pub(crate) struct TextureClaim<'a> {
     pub(crate) below: String,
     /// The texture; `None` for a `.common` link to one.
     pub(crate) file: Option<&'a FileDescriptor>,
+    /// The files beside it that give it hand-made mip levels, each with the levels it gives
+    /// (`mip_levels::level_files`). They claim no path of their own.
+    pub(crate) level_files: Vec<(mip_levels::Levels, &'a FileDescriptor)>,
 }
 
 /// The claims on each texture path, by the folded path, that the textures task of the model folder
@@ -1183,15 +1186,38 @@ pub(crate) fn texture_claims<'a>(
     }
     let mut claims: BTreeMap<String, Vec<TextureClaim>> = BTreeMap::new();
     for (combined, source, files, models) in sources {
+        let mut found: Vec<(String, Option<&FileDescriptor>)> = Vec::new();
         for file in files {
             let role = player_file(source, file, models);
-            let (below, file) = if let Some(PlayerFile::Texture { below, .. }) = role {
-                (below, Some(file))
+            if let Some(PlayerFile::Texture { below, .. }) = role {
+                found.push((below, Some(file)));
             } else if let Some(PlayerFile::CommonTexture(below)) = role {
-                (below, None)
-            } else {
-                continue;
-            };
+                found.push((below, None));
+            }
+        }
+        // Level files pair with textures alone, each source folder's by itself.
+        let (belows, textures): (Vec<&str>, Vec<&FileDescriptor>) = found
+            .iter()
+            .filter_map(|(below, file)| Some((below.as_str(), (*file)?)))
+            .unzip();
+        let paired = mip_levels::level_files(&belows);
+        let valid = mip_levels::valid_level_files(&paired);
+        let mut texture_indexes = 0..;
+        for (below, file) in found {
+            let mut level_files = Vec::new();
+            if file.is_some() {
+                let index = texture_indexes.next().expect("an open range never ends");
+                if valid.contains(&index) {
+                    continue;
+                }
+                level_files.extend(
+                    paired
+                        .get(&index)
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|&(level, levels)| Some((levels.ok()?, textures[level]))),
+                );
+            }
             claims
                 .entry(vtree::fold_name(&below))
                 .or_default()
@@ -1199,6 +1225,7 @@ pub(crate) fn texture_claims<'a>(
                     combined,
                     below,
                     file,
+                    level_files,
                 });
         }
     }
@@ -3455,6 +3482,7 @@ mod tests {
             file("Common/Jessie/kit1/Armor_Bsm.dds"),
             file("Common/Jessie/kit2/Armor_Bsm.dds"),
             file("Common/Pants_kit1.dds"),
+            file("Common/Shirt_kit1_mips_alpha255-0.dds"),
             file("Common/jessie/Hair.dds"),
         ];
         // A `kitN` directory's set: the member's own casing, its token written `kitN`.
@@ -3464,6 +3492,8 @@ mod tests {
         );
         // A `kitN` stem's set too.
         assert_eq!(common_texture_below(&common, "pants_kitN"), "Pants_kitN");
+        // A member's alpha list is no part of the texture's name.
+        assert_eq!(common_texture_below(&common, "shirt_kitN"), "Shirt_kitN");
         // A plain link keeps its current answer.
         assert_eq!(common_texture_below(&common, "jessie/hair"), "jessie/Hair");
         assert_eq!(common_texture_below(&common, "jessie/skin"), "jessie/skin");

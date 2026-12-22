@@ -3,7 +3,7 @@
 //! texture of their stem in the same folder. Pure functions: the deep pass's findings and
 //! the textures task's conversion both call them, so `check` and `compile` agree.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use aesthetics_export::mips_alpha;
 use dds_convert::TextureRole;
@@ -119,6 +119,18 @@ pub(crate) fn level_files(belows: &[&str]) -> LevelFiles {
         }
     }
     paired
+}
+
+/// The files of `paired`, by their index into the belows, that give a texture some of its
+/// levels, so are no textures of their own. One with an invalid suffix gives none: it stays an
+/// ordinary texture of its whole stem.
+pub(crate) fn valid_level_files(paired: &LevelFiles) -> BTreeSet<usize> {
+    paired
+        .values()
+        .flatten()
+        .filter(|(_, levels)| levels.is_ok())
+        .map(|&(index, _)| index)
+        .collect()
 }
 
 #[cfg(test)]

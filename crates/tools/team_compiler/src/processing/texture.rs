@@ -167,11 +167,9 @@ pub(super) fn folder_textures(
         // Every paired level file with a valid suffix is left out of `copies`; an invalid
         // one is no level file anywhere but its finding, and converts as an ordinary
         // texture of its own stem.
-        let level_positions: BTreeSet<usize> = paired
-            .values()
-            .flatten()
-            .filter(|(_, result)| result.is_ok())
-            .map(|&(index, _)| positions[index])
+        let level_positions: BTreeSet<usize> = mip_levels::valid_level_files(&paired)
+            .into_iter()
+            .map(|index| positions[index])
             .collect();
         let index_of: BTreeMap<usize, usize> = positions
             .iter()
@@ -453,12 +451,7 @@ pub(super) fn common_textures(
         .collect();
     let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
     let paired = mip_levels::level_files(&below_refs);
-    let level_positions: BTreeSet<usize> = paired
-        .values()
-        .flatten()
-        .filter(|(_, result)| result.is_ok())
-        .map(|&(index, _)| index)
-        .collect();
+    let level_positions = mip_levels::valid_level_files(&paired);
     let mut converted = Vec::with_capacity(textures.len());
     for (index, file) in textures.iter().enumerate() {
         if ctx.budget.is_cancelled() {
