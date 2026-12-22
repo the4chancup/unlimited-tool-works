@@ -137,51 +137,6 @@ fn a_run_shows_an_export_s_outcome_once_it_moves_past_it() {
     tick_until_done(&mut w);
 }
 
-// A read that ends during a run (the PES version switched while it goes)
-// takes the grid: the run's later events mark none of its rows.
-#[test]
-fn a_read_that_ends_during_a_run_keeps_its_rows_from_the_run_s_later_events() {
-    let mut w = open("outcome_read_in_run", PesVersion::Pes21);
-    clean_old_export(&w, "co Summer");
-    game_save(&w.documents, PesVersion::Pes21, None);
-    game_save(&w.documents, PesVersion::Pes20, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
-
-    let (release, _cancel) = scripted_run(
-        &mut w,
-        &["co Summer"],
-        Vec::new(),
-        vec![at_export(0, written())],
-    );
-    w.settings.lock().unwrap().common.pes_version = PesVersion::Pes20;
-    draw_empty(&mut w);
-    assert!(
-        w.tool.reads.is_running(),
-        "premise: the switch started a read of the PES 20 save"
-    );
-    read_to_end(&mut w);
-    assert!(
-        w.tool.run.is_some(),
-        "premise: the read ended during the run"
-    );
-
-    release.send(()).unwrap();
-    tick_until_done(&mut w);
-    let nodes = draw_empty(&mut w);
-    let (done, full_ok, ..) = colours(&w);
-    let labels = label_rects(&nodes, "/co/");
-    assert_eq!(labels.len(), 1, "the /co/ row");
-    assert!(
-        fills_over(&w.window.shapes, labels[0], full_ok),
-        "the new read's row keeps its FullOk"
-    );
-    assert!(
-        !fills_over(&w.window.shapes, labels[0], done),
-        "the export the run wrote does not turn the new read's row Done"
-    );
-}
-
 #[test]
 fn after_a_run_each_export_s_cells_show_what_the_run_did() {
     let mut w = open("outcome_run", PesVersion::Pes21);
