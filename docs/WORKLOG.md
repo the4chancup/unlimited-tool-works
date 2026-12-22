@@ -149,12 +149,14 @@ each line saying what it waits on.
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`), and Neon's round ruled, ending its reviews (`N1runpes`), its fixes merged (`n1runpesfix`). The app
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`). Its real permission
-  prompt waits for the maintainer, who has a card for it, and its SWE-2 round runs (`S1relaunch`), two of its three
-  parts ruled.
+  prompt waits for the maintainer, who has a card for it, and its first SWE-2 round is ruled (`S1relaunch`), one on
+  a real input, its fixes next.
+- The star rating written as 0 for a player with FPC on whose models show nothing of the kit (`starzero`): a sidekick
+  builds it.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
   (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' wait for the maintainer to say when.
-- A fourth build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
-  merges, is packed and opened (`testbuild4`), its cards on the tasks page.
+- A fifth build for the maintainer to try the Compiler's and the upgrader's windows and the Squad table's scroll
+  is packed and opened (`testbuild5`), its cards on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Neon's round over both fixes (`N1n1cic`) is ruled, ending the reviews, and its fixes are merged (`n1n1cicfix`). A look at a merged face in game is left.
 - What one task of a compile does with a member's files: Neon's second round over that code (`N2ciC`) is ruled, none of
@@ -1698,11 +1700,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            Error. The lead corrected the badge's text off Windows, which was false in the sideload mode, and the
            spec's sentence on the game's start. Its full checks passed (`.tmp/lead/relaunchuse_verify.log`)
          - [~] **S1relaunch** the restart's SWE-2 loop, both slices together (Tier 2), then Astra's one round. Its
-           first round runs in three parts (`4cc-studio-temp/review_n1n1cic/.tmp/S1relaunch_*.md`: the shell, the
-           Compiler's code, its tests). Two are ruled (`.tmp/lead/lowswe_rulings/S1relaunch_duck_rulings.md`), their fixes
-           to be made with the third's. The shell's: 2 of 10 accepted, none on a real input, a test's scene and the
+           first round, in three parts (`4cc-studio-temp/review_n1n1cic/.tmp/S1relaunch_*.md`: the shell, the
+           Compiler's code, its tests), is ruled (`.tmp/lead/lowswe_rulings/S1relaunch_duck_rulings.md`): 5 of 31 accepted, one
+           on a real input, so a second round follows the fixes. The shell's: 2 of 10, a test's scene and the
            words on a sudo hint. The Compiler's code: 1 of 11, on a real input: after a restart for a sideload compile
-           the button reads Compile until the first check ends, and a click on it then starts a normal compile
+           the button reads Compile until the first check ends, and a click on it then starts a normal compile. Its
+           tests: 2 of 10, three helpers held twice and a helper's doc. Next: one fix slice from main (S1rla-3, S1rla-4,
+           S1rlb-6, S1rlc-4, S1rlc-5), by the lead in a worktree
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -2980,8 +2984,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           from 2.4 to 2.9 ms at full screen (`.tmp_squad_timing2.log` and `.tmp_squad_timing3.log` there, both on a quiet PC).
           Second, the headings and the group lines followed the scroll by fractions of a pixel and the cells by whole ones, so
           they shifted against each other at most steps; they now move together
-          - [ ] **smoothlook** the maintainer's own scroll, on their 4K monitor: a card on the tasks page with the next test
-            build, due now that `findsync` is merged
+          - [/] **smoothlook** the maintainer's own scroll, on their 4K monitor: waits on their card
+            `squad-scroll-sideways` (tasks page, on `testbuild5`)
           - [ ] **S1smooth** its SWE-2 round (Tier 2, a view), at `d122d895d` in `4cc-studio-temp/review_n2runcells` (don't
             move it; brief `.tmp/S1smooth.md` there), waiting in `LOWSWE`
           - [x] **scrollids** 2026-12-22 the same renaming looked for in the other tables that scroll, by reading their code:
@@ -6178,12 +6182,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/verify_mips.log`). The citation audit's ten flags on the branch's tests widened TC-TEX-26 to 28 (`d80c087ec`)
     - [ ] **S4mips** the free round over what no review has read: Astra's fix slices `a1r` and `a2r`, the merge and
       `mainmeet`'s code (brief `sk_mips/.tmp/S4mips.md`, in the review queue, so don't move `sk_mips`). Then the merge
-- [ ] 8.48 for 0.1.0 (the maintainer, 2026-11-13): the compiler writes star 0 on a player with
-  FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
-  shows; `star = -7` keeps the value, "only for special occasions"
+- [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
+  FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
+  teammate whose kit shows; `star_rating = -7` keeps the 7, "only for special occasions"
   (`plans/aesthetics_export/settings_toml.md` "From 0.1.0, a pre-match screen that shows the
-  kit"), with its scenario (TC-SAV-23). Left: the code. `check` on main now reads the textures
-  each Fox model uses (only PES 19 and later have a star rating)
+  kit", scenario TC-SAV-23). An Opus 5.6 sidekick builds it since 2026-12-22 in
+  `4cc-studio-temp/held_music`, on `sk/star` (brief `.tmp/brief_star.md` there). Then the lead's
+  review, the merge, its line in the draft's `settings.toml` sample, and a SWE-2 round (Tier 1)
 - [ ] 8.49 the Save editor's Squad screen (the maintainer, 2026-11-14): one player per row,
   one stat or card per column, edited in place; it takes a larger window's extra width and
   height (`plans/save_editor.md` "The Squad screen"). Drafted with the maintainer
@@ -11454,6 +11459,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     every card, and its new card `restart-as-administrator` has the maintainer try the real permission prompt on a
     prepared copy (`tasks_build/restart_test/`, made by `.tmp/lead/make_restart_test.py`: a stand-in game only
     administrators may write to, and a copied save)
+  - [x] **testbuild5** 2026-12-22, a fifth build, for the Squad table's sideways scroll (`smoothlook`), with the
+    findings branch in it too: main at `2caed4f09` merged into `sk/testbuild` (`733ff76f0`), version `0.1.0-test.5`
+    (`95a376d50`), packed and copied to `4cc-studio-temp/tasks_build/` (its checksum checked). Seen in a fresh unpack
+    (`.tmp/lead/testbuild5_check/`): exports copied in while the window was open getting their rows, Full renaming an
+    untagged one, Disable on the two exports of one team, and Squad scrolled sideways. The tasks page names it for every
+    card but `restart-as-administrator`, which has a copy of its own
   - [x] **CK29SURV** 2026-12-22 (`d06cec156`, merge `150f48e67`), the two mutants the checkpoint at `29f07e958`
     missed, both excluded. `studio_core`'s `start_elevated` only calls the permission prompt, as `elevation`'s
     `relaunch_elevated` does (`.cargo/mutants.toml`). In the Compiler's `start`, `launch_pes`'s `closing` flag
@@ -11474,7 +11485,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     Compiler, its compile after the first check, the window closing on success with the setting on
     and staying open on an Error, each beside the draft's `Start as quick_compile.bat`; the launch
     made with the Save editor recorded as the last tool (`A1autorun-14`), and the launcher's console
-    gone once the window opens (`A1autorun-4`)
+    gone once the window opens (`A1autorun-4`). And the bundle's `data/settings.toml` left out, as
+    `plans/core/distribution.md` "Data location: asked on first run" plans for this moment: the CHANGELOG says
+    the first start asks for the PES version, and in a bundle that ships the file it asks nothing (seen in
+    `testbuild5`, which opened on PES 17). If the file stays, that CHANGELOG line goes
   - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
