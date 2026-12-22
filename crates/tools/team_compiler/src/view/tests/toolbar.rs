@@ -250,25 +250,6 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
     assert_eq!(strip_parts_beside(&nodes, "Test output")[0], line);
 }
 
-/// The colour the last frame painted the text run `text` in.
-pub(super) fn colour_of(window: &Headless, text: &str) -> egui::Color32 {
-    window
-        .shapes
-        .iter()
-        .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Text(shape) if shape.galley.text() == text => {
-                let colour = shape.galley.job.sections[0].format.color;
-                Some(if colour == egui::Color32::PLACEHOLDER {
-                    shape.fallback_color
-                } else {
-                    colour
-                })
-            }
-            _ => None,
-        })
-        .unwrap_or_else(|| panic!("no text run of {text:?}"))
-}
-
 /// The label reading `text`.
 fn reading<'a>(nodes: &'a [accesskit::Node], text: &str) -> &'a accesskit::Node {
     nodes

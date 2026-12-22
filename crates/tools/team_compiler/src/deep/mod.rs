@@ -3731,13 +3731,20 @@ mod tests {
 
     // Every place the pass reads a texture records the file's VRAM size, an
     // 8x8 RGBA PNG as the DXT5 the compile makes of it (its chain's 7 blocks of
-    // 16 bytes, 112); a WESYS-wrapped model records its declared unpacked length.
+    // 16 bytes, 112); a picture without alpha as the DXT1 (7 blocks of 8 bytes,
+    // 56), a `*_nrm` one as a normal map's DXT5 (112); a WESYS-wrapped model or
+    // DDS records its declared unpacked length.
     #[test]
     fn the_pass_records_each_read_files_vram_size() {
         let temp = scratch("deep_vram");
         let png = dds_convert::encode_png(&[200, 30, 40, 128].repeat(64), 8, 8).unwrap();
+        // An 8x8 TGA of 24 bits a pixel, so with no alpha: its header, then the pixels.
+        let mut tga = vec![0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 8, 0, 24, 0];
+        tga.extend([40, 30, 200].repeat(64));
         let model = pre_fox_fixture("community_empty_geometry_boots.wesys.model");
         let model_vram = u64::from(wezlib::unpacked_len(&model).unwrap());
+        let wrapped_dds = bc1_dds(4, 4);
+        let wrapped_dds_vram = wrapped_dds.len() as u64;
         let pass = pass_for(
             PesVersion::Pes21,
             temp.path(),
@@ -3750,6 +3757,9 @@ mod tests {
                 ("Kits/p1/kit.png", png.clone()),
                 ("Kits/all/kit_back.png", png.clone()),
                 ("Common/skin.png", png.clone()),
+                ("Common/colour.tga", tga.clone()),
+                ("Common/normal_nrm.tga", tga),
+                ("Common/wrapped.dds", wezlib::compress(&wrapped_dds)),
                 ("Portraits/05.png", png.clone()),
                 ("Collars/collar_12.model", model.clone()),
                 ("Players/05 - B/legs.model", wezlib::compress(&[0; 40])),
@@ -3768,6 +3778,21 @@ mod tests {
         ] {
             assert_eq!(pass.vram.get(&path(file)), Some(&112), "{file}'s VRAM size");
         }
+        assert_eq!(
+            pass.vram.get(&path("Common/colour.tga")),
+            Some(&56),
+            "a colour texture without alpha is DXT1: 7 blocks of 8 bytes"
+        );
+        assert_eq!(
+            pass.vram.get(&path("Common/normal_nrm.tga")),
+            Some(&112),
+            "a normal map without alpha is still DXT5: 7 blocks of 16 bytes"
+        );
+        assert_eq!(
+            pass.vram.get(&path("Common/wrapped.dds")),
+            Some(&wrapped_dds_vram),
+            "a WESYS-wrapped DDS is measured at its unpacked length"
+        );
         for file in ["Players/05 - B/boots.model", "Collars/collar_12.model"] {
             assert_eq!(
                 pass.vram.get(&path(file)),

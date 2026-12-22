@@ -63,7 +63,7 @@ fn error_tier(severity: Option<Severity>) -> u8 {
     match severity {
         Some(Severity::Error | Severity::Fatal) => 0,
         Some(Severity::Warning) => 1,
-        _ => 2,
+        Some(Severity::Info) | None => 2,
     }
 }
 

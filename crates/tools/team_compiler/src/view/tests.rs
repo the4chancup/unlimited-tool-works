@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use aesthetics_export::test_exports::Requirement;
@@ -245,6 +245,13 @@ fn add_file(root: &Path, path: &str, bytes: &[u8]) {
     let path = root.join("exports").join(path);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, bytes).unwrap();
+}
+
+/// The file `path` in `root`'s exports, `megabytes` long and sparse. Under a name of no
+/// format the check reads, such as `big.bin`, it is listed and never opened.
+fn add_sparse_file(root: &Path, path: &str, megabytes: u64) {
+    let file = fs::File::create(root.join("exports").join(path)).unwrap();
+    file.set_len(megabytes * 1_048_576).unwrap();
 }
 
 /// The rows the tool's grid check makes of `root`'s exports.
@@ -562,6 +569,50 @@ fn label_only_row() -> Row {
         body: RowBody::Lines(Vec::new()),
         log_lines: Vec::new(),
     }
+}
+
+/// The flat-colour 2048x2048 RGBA PNG the sizes and sort tests share, encoded once
+/// for the whole run: a few KB on disk, 5,592,432 bytes in VRAM as the DXT5 the
+/// compile makes of it.
+fn flat_png() -> &'static [u8] {
+    static PNG: OnceLock<Vec<u8>> = OnceLock::new();
+    PNG.get_or_init(|| {
+        let pixel = [200u8, 30, 40, 128];
+        let mut pixels = Vec::with_capacity(2048 * 2048 * 4);
+        pixels.extend(std::iter::repeat_n(pixel, 2048 * 2048).flatten());
+        dds_convert::encode_png(&pixels, 2048, 2048).unwrap()
+    })
+}
+
+/// `root`'s export `export`'s player `folder` holding `copies` of [`flat_png`], named
+/// `prefix01.png` on.
+fn add_png_copies(root: &Path, export: &str, folder: &str, prefix: &str, copies: usize) {
+    for index in 1..=copies {
+        add_file(
+            root,
+            &format!("{export}/Players/{folder}/{prefix}{index:02}.png"),
+            flat_png(),
+        );
+    }
+}
+
+/// The colour the last frame painted the text run `text` in.
+fn colour_of(window: &Headless, text: &str) -> egui::Color32 {
+    window
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.text() == text => {
+                let colour = shape.galley.job.sections[0].format.color;
+                Some(if colour == egui::Color32::PLACEHOLDER {
+                    shape.fallback_color
+                } else {
+                    colour
+                })
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no text run of {text:?}"))
 }
 
 mod autorun;
