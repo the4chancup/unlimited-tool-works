@@ -679,3 +679,42 @@ fn a_cell_ringed_with_no_task_outcome_raises_its_label() {
     }
     end_run(&mut tool, &ctx, release);
 }
+
+// Errors first sorts the rows with the run's outcomes on them: `/a/`, which the check found
+// clean, goes over `/3/`, clean too and before it in the folder, once the run gives it an
+// Error. `/co/`'s own Error is the check's.
+#[test]
+fn errors_first_lifts_an_export_whose_error_only_the_run_found() {
+    let (_temp, ctx, mut tool, release) = compiling("run_cells_sorted", |root| {
+        write_teams_list(root, "792\t/egg/\n701\t/3/\n");
+        ringless_export(root, "3 Midcup Grid", &["01 - A"]);
+        ringless_export(root, "a Midcup Grid", &["01 - A"]);
+    });
+    tool.detail.sort = crate::view::sort::Sort::ErrorsFirst;
+    let order = |tool: &mut Tool| -> Vec<String> {
+        tool.rows()
+            .iter()
+            .map(|row| row.label.text.clone())
+            .filter(|label| label != "/egg/")
+            .collect()
+    };
+    assert_eq!(
+        order(&mut tool),
+        ["/co/", "/3/", "/a/"],
+        "premise: the check found an Error in /co/ alone"
+    );
+    tool.run_log.append_test_events([
+        started(2, "a Midcup Grid"),
+        finding(
+            "pack_failed",
+            Severity::Error,
+            Scope::Export {
+                export_id: ExportId(2),
+            },
+        ),
+    ]);
+    tool.tick(&ctx);
+    // `/a/` and `/co/` both hold an Error, so they keep the folder's order.
+    assert_eq!(order(&mut tool), ["/a/", "/co/", "/3/"]);
+    end_run(&mut tool, &ctx, release);
+}
