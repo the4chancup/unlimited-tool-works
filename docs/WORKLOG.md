@@ -106,8 +106,9 @@ each line saying what it waits on.
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
-  the loop; its fixes are merged (`a1tcsurvfix`). The latest checkpoint passed at `06e6ec550` on 2026-12-22, with no mutant
-  left alive (`.tmp/lead/pipeline_06e6ec550.log`); the next one runs, over the findings branch's merge (`CKFINDSYNC`).
+  the loop; its fixes are merged (`a1tcsurvfix`). The latest checkpoint passed at `db8dfa534` on 2026-12-22, over the
+  findings branch's merge (`CKFINDSYNC`), and left 21 mutants alive, now answered (`FINDSYNCSURV`); the next one runs, over
+  the slices merged since (`CKB35E`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -122,14 +123,14 @@ each line saying what it waits on.
   Its fixes are merged (`s2sizesfix`), and so are those of Neon's two rounds (`n1sizesfix`,
   `n2sizesfix`), the second of which ended the reviews (`N2sizes`). The sizes in the detail
   window and the strip (`sizes4`) are merged and seen in the built window (`sizes4look`), and the one difference found is
-  fixed (`detailgaps`). The last slice, a picture's real size after a compile (`sizes2`, `sizes2b`), is merged too. Both
-  slices' first SWE-2 rounds are queued (`S1sizes4`, `S1sizes2b`).
+  fixed (`detailgaps`). The last slice, a picture's real size after a compile (`sizes2`, `sizes2b`), is merged too, its SWE-2
+  round ruled and fixed (`S1sizes2b`); the detail window's round is queued.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
   last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
-  few (`pick`) comes in two slices. The first, a menu on a row's label (`pickrow`), is merged, and the second,
-  a column of checkboxes (`pickcolumn`), is being built.
+  few (`pick`) came in two slices, a menu on a row's label (`pickrow`) and a column of checkboxes
+  (`pickcolumn`), both merged; their reviews and their look in the built window are left.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
@@ -1199,7 +1200,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in three parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b.md`, `_c.md`) for the review queue (`LOWSWE`);
          after the loop, Astra's one round (Tier 2)
-       - [~] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
+       - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
          - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
            menu on a row's label, the choice kept through the restart as administrator. A row's widgets now take
@@ -1209,10 +1210,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [ ] **A1pickrow** [after S1pickrow] Astra's one round (Tier 2), once the SWE-2 loop has ended
            - [ ] **pickrowlook** the menu in the built window beside the draft's, both themes, a greyed entry with its
              tooltip among the states; with `sizes2blook`
-         - [~] **pickcolumn** [after pickrow] the compile column and its toggle in the Compile button's menu. The
-           plan, the draft, TC-GUI-45 and the decision are on `sk/pick` (`68373ea74`): a row has a checkbox unless a
-           compile skips its export whole, and Compile is disabled while no box is ticked. Briefed
-           (`4cc-studio-temp/sk_pick/.tmp/brief_pickcolumn.md`) for an Opus sidekick, which runs since 2026-12-22 18:59
+         - [x] **pickcolumn** [after pickrow] 2026-12-22, the compile column and its toggle in the Compile button's menu
+           (`a206112dc`, merge `c787600f6`): a row has a checkbox unless a compile skips its export whole, and Compile is
+           disabled while no box is ticked. By an Opus sidekick, 18:59 to 19:31, reviewed by the lead, its full checks passed
+           (`.tmp/lead/verify_pickcolumn.log`). With the boxes shown, a clashing archive's Move to unused ends 13 points past
+           the default window, in the draft too: the grid scrolls sideways to it
+           - [ ] **S1pickcolumn** its SWE-2 round (Tier 2)
+           - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2)
+           - [ ] **pickcolumnlook** the column in the built window beside the draft, and a cold run; in one build with
+             `pickrowlook` and `sizes2blook`
        - [ ] **upgrade** [after pick/pickcolumn] Upgrade on an old export's row moves the export to `old_exports` and
          switches to the Export upgrader (TC-GUI-46). Designed 2026-12-22, a small slice for the lead: a sixth
          `RowAction` in `row_actions.rs` beside Move to unused, the old layout's button in `row_message`, and
@@ -1576,8 +1582,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            content, with the draft's words in the VRAM tooltip and the detail window's note. By the lead (`c4666c59b`, merge
            `0081247e6`): the design came down to a small change, so it needed no sidekick. Ten wrong versions red, the full
            checks passed (`.tmp/lead/verify_sizes2b.log`)
-           - [~] **S1sizes2b** its SWE-2 loop's first round (Tier 2), queued (`LOWSWE`), its brief `.tmp/S1sizes2b.md` in
-             `4cc-studio-temp/fix_postruncheck`
+           - [x] **S1sizes2b** 2026-12-22, its SWE-2 loop's only round (Tier 2), ruled
+             (`.tmp/lead/lowswe_rulings/S1sizes2b_duck_rulings.md`): 4 of 8 accepted, none on a real input, so the loop ends
+             - [x] **sizes2bfix** its two fixes, by the lead (`821266322`): the VRAM tooltip, true of a picture the
+               compile left out too, and a test that renames an export and a player's folder after a compile
            - [ ] **sizes2blook** the detail window's note in the built window, now longer, beside the draft's
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
          player, stable. "Errors first" ranks rows by the strip's own count of rows with errors, through
@@ -10311,9 +10319,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CKFINDSYNC** the checkpoint pipeline over main past `06e6ec550`, on the commit that adds this
-                      line (`.tmp/lead/pipeline_findsync.log`): 57 commits touching code, most of them the findings
-                      branch's (`findsync`)
+                    - [~] **CKB35E** the checkpoint pipeline over main past `db8dfa534`, started 2026-12-22 19:12 at
+                      `b35e1c05f` (`.tmp/lead/pipeline_b35e1c05f.log`): the star rating of 0, a texture's real size in VRAM
+                      after a compile, compiling one export from its row, and the restart as administrator's fixes
+                    - [x] **CKFINDSYNC** the checkpoint pipeline over main past `06e6ec550`, 2026-12-22 16:29 to 19:11 at
+                      `db8dfa534` (`.tmp/lead/pipeline_findsync.log`): 57 commits touching code, most of them the findings
+                      branch's (`findsync`). Its gates passed here and on the VPS, and 21 mutants were left alive
+                      - [x] **FINDSYNCSURV** 2026-12-22, those 21, by the lead (`findsyncsurv`'s merge). 13 get a test, and
+                        each planted again fails its test; one was code nothing reaches (a `\` looked for in a listing
+                        that never holds one), now gone; the other seven change nothing anyone can see and are excluded,
+                        each with its reason
+                        - [ ] **S1findsyncsurv** its SWE-2 round
                     - [x] **CK29C1** the checkpoint pipeline over main past `ba5675659`, 2026-12-22 07:44 to 09:15 at
                       `29c15b053` (`.tmp/pipeline_29c1.log`): its gates passed here and on the VPS, and three mutants
                       were left alive
