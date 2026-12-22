@@ -54,10 +54,9 @@ would drift apart.
 
   The teams-list write is picked up like any file change: every export re-resolves and
   revalidates, so a reassignment's effect on other rows (the team that lost the ID turning red)
-  is immediately visible. While any check runs, every ID cell takes the Checking colours, as
-  the other cells do unless they hold a compile's outcome, and none offers a field: each shows
-  what the last check read, so a team
-  that was just given its ID still reads `???` until the check ends. We do not keep the field
+  is immediately visible. While a row is being checked, its ID cell takes the Checking
+  colours, in Sizes as in Status, and offers no field: it shows what the last check read, so
+  a team that was just given its ID still reads `???` until the check ends. We do not keep the field
   open, because an ID typed during the check after a write would be judged against the list
   from before it: an ID just given to one team would look free, and a second team would take it
   without the reassign question.
@@ -500,13 +499,14 @@ models, textures and portrait in that player's cell, a `Portraits/` file in the 
 cell, a kit's task in that kit's cell, every other task (the logo, the collar, `Common/`, a
 shared folder) in the label. A cell keeps its check state while any of its tasks is in
 flight. Once none is, it shows the worst outcome of its tasks so far, and a task of it that
-starts later makes it processing again. The check's Warning ring on the cell raises that
-outcome to at least done with warning, its Error ring to done with errors. A task that fails and drops its folder
-leaves the cell in its check colour with an Error ring, as a scope the run skipped.
+starts later makes it processing again. A Warning ring on the cell, from the check or from a finding of
+the run, raises that outcome to at least done with warning, and an Error ring to done with errors. A task
+that fails and drops its folder leaves the cell in its check colour with an Error ring, as a scope the run skipped.
 
 The label turns done, done with warning or done with errors once its export has left the run.
-Its outcome is the worst of its cells' outcomes and its own tasks', a cell the run skipped
-for its error counting as an error. A row no task of the run belongs to keeps its label.
+Its outcome is the worst of its cells' outcomes, its own tasks' and the rings still drawn: the label's own, and
+that of a cell no task reached. A Warning ring counts as done with warning, an Error ring as done with errors,
+so a cell the run skipped for its error counts as an error. A row no task of the run belongs to keeps its label.
 
 The outcomes stay until the next compile starts. A check, the one the compile's end starts
 among them, draws them as they are rather than in the Checking colours. While the compile

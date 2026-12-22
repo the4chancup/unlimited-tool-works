@@ -6,7 +6,7 @@ use egui::Color32;
 
 use super::*;
 
-// TC-GUI-28, the Sizes colouring end to end: a player folder grown by a sparse
+// The Sizes colouring end to end: a player folder grown by a sparse
 // 40 MB file the check lists but never opens (`big.bin` is no format the check
 // reads, so `set_len` alone makes it; a texture or model would be parsed) turns
 // its cell `grid_size_large` under Sizes, a small player's `grid_size_small`,

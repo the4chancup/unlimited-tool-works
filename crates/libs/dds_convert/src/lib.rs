@@ -2860,6 +2860,16 @@ mod tests {
         }
     }
 
+    /// An FTEX's VRAM size is its levels' unpacked length, not the packed
+    /// length its file holds: 128, 32 and 8 bytes for this one's three.
+    #[test]
+    fn vram_size_of_an_ftex_is_its_levels_unpacked() {
+        assert_eq!(
+            vram_size(FTEX_BC1, SourceFormat::Ftex, TextureRole::Color).unwrap(),
+            168
+        );
+    }
+
     /// A DDS's VRAM size is its payload: the length less its header, 148
     /// bytes when the FourCC is `DX10`, else 128.
     #[test]

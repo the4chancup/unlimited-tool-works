@@ -1,5 +1,6 @@
 //! A grid cell: what it shows, and the colours that paint it — its state's, or its
-//! size's in the Sizes colouring (the draft's `COLOURS`, `OUTLINES` and `labelColour`).
+//! size's in the Sizes colouring (the draft's `COLOURS`, `OUTLINES`, `labelColour` and
+//! `sizeFill`).
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -80,7 +81,8 @@ pub enum Unit {
     /// The files' size on disk.
     #[default]
     Disk,
-    /// The textures' and models' size in the game's video memory.
+    /// The textures' and models' size in the game's video memory, and any other file's size
+    /// on disk.
     Vram,
 }
 
@@ -122,9 +124,10 @@ impl Checking<'_> {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Painting<'a> {
     /// The rows being checked. In Status, their cells holding no run's outcome take the
-    /// Checking colours (`shown`). The Sizes colouring keeps the size colours, and a row
-    /// that is off keeps its grey ([`crate::Row::off`]). In both, their buttons that wait
-    /// ([`crate::GridButton::waits`]) are greyed, and their ID cells offer no field.
+    /// Checking colours (`shown`); in Sizes, those cells keep their sizes' colours. In both,
+    /// their ID cells take the Checking colours and offer no field, and their buttons that
+    /// wait ([`crate::GridButton::waits`]) are greyed. A row that is off keeps its grey
+    /// through all of it ([`crate::Row::off`]).
     pub checking: Checking<'a>,
     /// A run of the tool's is in flight: every row's buttons that wait are greyed.
     pub running: bool,

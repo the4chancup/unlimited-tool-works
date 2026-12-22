@@ -230,7 +230,7 @@ impl RunCells {
     }
 
     /// `status`, a task's new state on `path` of the export `export_id`, placed
-    /// through `layouts`; nothing changes when they have no row for its export.
+    /// through `layouts`; nothing changes when they have no layout for its export.
     fn folder_status(
         &mut self,
         layouts: &BTreeMap<String, Layout>,
@@ -279,8 +279,8 @@ impl RunCells {
     }
 
     /// `message`, a run's finding, added to the messages of the cells its scope
-    /// places in, after the check's; nothing changes when `layouts` has no row for
-    /// its export.
+    /// places in, after the check's; one that drops the export whole marks its row so
+    /// ([`RowRun::dropped`]). Nothing changes when `layouts` has no layout for its export.
     fn finding(&mut self, layouts: &BTreeMap<String, Layout>, message: &Message) {
         let Some(export_id) = message.scope.export_id() else {
             return;
@@ -321,9 +321,9 @@ impl RunCells {
 /// `rows` with the run's outcomes over them: each cell the run reached shows its
 /// tasks' worst ended outcome once none is in flight, the label its export's once
 /// `ExportProcessed` came, and a run's finding joins its cell's messages after the
-/// check's, raising its cell's or the label's ring and never lowering one, and the lines
-/// Copy messages copies. An export the run dropped whole keeps the check's row
-/// ([`RowRun::dropped`]).
+/// check's, raising its cell's or the label's ring and never lowering one. The lines Copy
+/// messages copies are made again with the run's findings among them. An export the run
+/// dropped whole keeps the check's row ([`RowRun::dropped`]).
 pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
     rows.iter()
         .map(|row| {

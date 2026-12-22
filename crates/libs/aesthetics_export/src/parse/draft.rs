@@ -58,11 +58,11 @@ impl AestheticsExportDraft {
     }
 }
 
-/// One child folder of a content folder, structure only: its files are every
-/// file below it, its subfolders' included.
+/// One folder of the export, structure only: its files are every file below
+/// it, its subfolders' included.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FolderDraft {
-    /// The folder's canonical path (`Players/03 - A`, `Kits/p1 - Lakers`).
+    /// The folder's canonical path (`Players/03 - A`, `Kits/p1 - Lakers`, `wrapper`).
     pub path: ScopePath,
     /// Every file below it.
     pub files: Vec<FileDescriptor>,
