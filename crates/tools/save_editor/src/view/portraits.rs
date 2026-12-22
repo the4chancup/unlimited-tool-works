@@ -1522,7 +1522,6 @@ mod tests {
 
     // `restart` forgets the pitch as it forgets the placeholder: the next
     // `pitch` asks the worker again.
-    // SE-GUI-110
     #[test]
     fn restart_asks_the_pitch_again() {
         let ctx = egui::Context::default();
