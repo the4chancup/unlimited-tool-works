@@ -153,8 +153,8 @@ pub struct FieldedMark {
     pub line: String,
 }
 
-/// A starter's medal tier: the colour his pitch badge's outline
-/// carries — gold `#cc9900` (the game's gold name colour), silver
+/// A player's medal tier: the colour of the outline his pitch badge
+/// and his Pos cell in the Squad table carry — gold `#cc9900` (the game's gold name colour), silver
 /// `#c0c0c0` or bronze `#8c4a20`, far darker than the metal's
 /// `#cd7f32`, which a thin outline let pass for gold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -179,7 +179,7 @@ impl Medal {
         }
     }
 
-    /// The badge outline's colour in `palette`: gold in the game's gold
+    /// The outline's colour in `palette`: gold in the game's gold
     /// name colour, silver its metal's, bronze darkened so a thin outline
     /// does not read as gold.
     pub fn colour(self, palette: &Palette) -> egui::Color32 {

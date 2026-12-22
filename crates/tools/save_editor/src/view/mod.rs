@@ -521,8 +521,8 @@ pub(crate) struct BadgeKey {
 /// computed for: the Cards
 /// left badge's `BadgeKey` minus the selection — a change of the open
 /// save (`Session::revision`), of the team or of the ruleset recomputes
-/// them. Until the new ones land, the badges draw the kept ones if only
-/// the revision moved, and none for another team or ruleset.
+/// them. Until the new ones land, both are outlined with the kept ones if
+/// only the revision moved, and not at all for another team or ruleset.
 #[derive(Clone, PartialEq)]
 pub(crate) struct MedalKey {
     /// `Session::revision` when computed.
@@ -798,7 +798,8 @@ impl SaveView {
 
     /// The open save's half of the view back to a start's — called by an
     /// open over it and by `close_save`: the selector, filter, selection
-    /// and screen (Stats, the Squad screen left), the save's dialogs and popups, a refusal, the
+    /// (the Squad table's cells included) and screen (Stats, the Squad
+    /// screen left), the save's dialogs and popups, a refusal, the
     /// checks' and badges' worker results and runs in flight (a Live AATF
     /// reply landing after the drop changes nothing: its channel is
     /// dropped with them), and the welcome panel's scan, which the panel
@@ -809,6 +810,7 @@ impl SaveView {
         self.filter.clear();
         self.page = PlayerScreen::Stats;
         self.squad = false;
+        self.squad_cell = squad::Cell::default();
         self.squad_typing = None;
         self.last_shown.clear();
         self.click_kind = None;

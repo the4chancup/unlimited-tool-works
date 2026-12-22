@@ -110,7 +110,7 @@ pub(super) fn dialog_nodes<'a>(
 
 /// A click on the X of the prompt's row `item` (the X on its Item
 /// cell's line, as the toolbar's list's `x_of` finds it).
-fn click_prompt_x(window: &mut Headless, view: &mut SaveView, item: &str) {
+pub(super) fn click_prompt_x(window: &mut Headless, view: &mut SaveView, item: &str) {
     window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
     let x = x_of(&dialog_nodes(&pairs, "Unsaved changes"), item).clone();

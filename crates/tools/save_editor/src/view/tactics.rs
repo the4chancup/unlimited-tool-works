@@ -703,7 +703,7 @@ pub(super) fn slot_medals(
                 .and_then(|player| match rules.player_tier(&reading, player) {
                     Ok(tier) => tier,
                     Err(error) => {
-                        log::debug!("roster slot {slot}'s badge gets no medal: {error}");
+                        log::debug!("roster slot {slot}'s player gets no medal: {error}");
                         None
                     }
                 })
