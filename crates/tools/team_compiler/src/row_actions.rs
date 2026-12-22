@@ -1,7 +1,8 @@
 //! What the buttons on a grid's row do to its export in the exports folder. Full and Midcup,
 //! on the row of an export whose name says neither, rename it with that word after the team's.
 //! Enable and Disable remove and write a folder's `NO_USE` marker, and Move to unused sets an
-//! archive aside, since no marker can be written inside one.
+//! archive aside, since no marker can be written inside one. Upgrade hands an export in an old
+//! layout to the Export upgrader.
 
 use std::fs;
 use std::path::Path;
@@ -17,6 +18,9 @@ use crate::reader::{NO_USE, UNUSED_FOLDER, is_marker};
 /// The tooltip of a button that changes the exports folder, while it is greyed.
 const WAITS: &str = "Available once the check or compile ends";
 
+/// The folder beside the app whose exports the Export upgrader's window lists.
+const OLD_EXPORTS_FOLDER: &str = "old_exports";
+
 /// What a row's button that changes the exports folder does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RowAction {
@@ -28,15 +32,19 @@ pub(crate) enum RowAction {
     Disable,
     /// Moves an archive into the exports folder's `unused` folder.
     MoveToUnused,
+    /// Moves an export into the `old_exports` folder beside the app, which the Export upgrader
+    /// reads.
+    Upgrade,
 }
 
 impl RowAction {
-    const ALL: [RowAction; 5] = [
+    const ALL: [RowAction; 6] = [
         RowAction::Tag(ExportCoverage::Full),
         RowAction::Tag(ExportCoverage::Midcup),
         RowAction::Enable,
         RowAction::Disable,
         RowAction::MoveToUnused,
+        RowAction::Upgrade,
     ];
 
     /// The action of the button labelled `label`; `None` for a button that is none of them
@@ -54,11 +62,12 @@ impl RowAction {
             RowAction::Enable => "Enable",
             RowAction::Disable => "Disable",
             RowAction::MoveToUnused => "Move to unused",
+            RowAction::Upgrade => "Upgrade",
         }
     }
 
     /// Its button on the row of the export whose folder's or archive's name is `file_name`.
-    fn button(self, file_name: &str) -> GridButton {
+    pub(crate) fn button(self, file_name: &str) -> GridButton {
         let tooltip = match self {
             RowAction::Tag(tag) => {
                 format!("Renames the export: {}", tagged_name(file_name, tag))
@@ -70,6 +79,10 @@ impl RowAction {
             RowAction::MoveToUnused => "Moves the archive into the exports folder's unused \
                                         folder: no NO_USE marker can be written inside an archive"
                 .to_owned(),
+            RowAction::Upgrade => {
+                "Moves the export to the old_exports folder and opens the Export upgrader"
+                    .to_owned()
+            }
         };
         GridButton {
             label: self.label(),
@@ -78,17 +91,20 @@ impl RowAction {
         }
     }
 
-    /// Does it to the export at `path`, whose folder's or archive's name is `file_name`. A tag
-    /// gives the name its button's tooltip shows. A name already taken is refused, for a move
-    /// as for a tag.
-    pub(crate) fn run(self, path: &Path, file_name: &str) -> anyhow::Result<()> {
+    /// Does it to the export at `path`, whose folder's or archive's name is `file_name`;
+    /// `exe_dir` is the app's folder. A tag gives the name its button's tooltip shows. A name
+    /// already taken is refused, for a move as for a tag.
+    pub(crate) fn run(self, path: &Path, file_name: &str, exe_dir: &Path) -> anyhow::Result<()> {
         match self {
             RowAction::Tag(tag) => {
                 rename_entry(path, &path.with_file_name(tagged_name(file_name, tag)))
             }
             RowAction::Enable => enable(path),
             RowAction::Disable => disable(path),
-            RowAction::MoveToUnused => move_to_unused(path, file_name),
+            RowAction::MoveToUnused => {
+                move_into(&path.with_file_name(UNUSED_FOLDER), path, file_name)
+            }
+            RowAction::Upgrade => move_into(&exe_dir.join(OLD_EXPORTS_FOLDER), path, file_name),
         }
     }
 }
@@ -104,7 +120,8 @@ pub(crate) fn tag_buttons(file_name: &str) -> Vec<GridButton> {
 /// The buttons in the last column of the row of the export with the findings `messages`,
 /// whose folder's or archive's name is `file_name`. A disabled folder has Enable, and a
 /// disabled archive nothing. An export refused beside another one, of its team or of the
-/// referees, has Disable when it is a folder and Move to unused when it is an `archive`.
+/// referees, has Disable when it is a folder and Move to unused when it is an `archive`. A
+/// referee export whose player folders are in an old layout has Upgrade.
 pub(crate) fn action_buttons(
     messages: &[Message],
     archive: bool,
@@ -120,6 +137,7 @@ pub(crate) fn action_buttons(
             ("duplicate_aesthetics_export" | "multiple_ref_exports", true) => {
                 Some(RowAction::MoveToUnused)
             }
+            ("player_layout_proto", _) => Some(RowAction::Upgrade),
             _ => None,
         });
     action
@@ -162,12 +180,10 @@ fn disable(folder: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Moves `archive`, named `file_name`, into the `unused` folder beside it, created when
-/// missing.
-fn move_to_unused(archive: &Path, file_name: &str) -> anyhow::Result<()> {
-    let unused = archive.with_file_name(UNUSED_FOLDER);
-    if !unused.is_dir() {
-        fs::create_dir(&unused).with_context(|| format!("cannot create {}", unused.display()))?;
+/// Moves the export at `path`, named `file_name`, into `folder`, created when missing.
+fn move_into(folder: &Path, path: &Path, file_name: &str) -> anyhow::Result<()> {
+    if !folder.is_dir() {
+        fs::create_dir(folder).with_context(|| format!("cannot create {}", folder.display()))?;
     }
-    rename_entry(archive, &unused.join(file_name))
+    rename_entry(path, &folder.join(file_name))
 }

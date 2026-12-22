@@ -5,8 +5,8 @@
 //! The portrait path is `pes_savefile::portrait::portrait_path`'s, shared with the
 //! Save editor.
 
-use std::fs;
 use std::path::{Path, PathBuf};
+use std::{fs, io};
 
 use aesthetics_export::RefSlot;
 use anyhow::{Context, bail};
@@ -540,13 +540,23 @@ pub(crate) fn rename_entry(source: &Path, target: &Path) -> anyhow::Result<()> {
             target.display()
         );
     }
-    fs::rename(source, target).with_context(|| {
-        format!(
-            "cannot rename {} to {}, perhaps because another program has it open",
+    fs::rename(source, target).map_err(|error| {
+        let refusal = format!(
+            "cannot rename {} to {}, {}",
             source.display(),
-            target.display()
-        )
+            target.display(),
+            rename_refused_because(error.kind())
+        );
+        anyhow::Error::new(error).context(refusal)
     })
+}
+
+/// Why the system refused a rename, as far as the `kind` of its error says.
+fn rename_refused_because(kind: io::ErrorKind) -> &'static str {
+    match kind {
+        io::ErrorKind::CrossesDevices => "because the two are on different drives",
+        _ => "perhaps because another program has it open",
+    }
 }
 
 #[cfg(test)]
@@ -632,6 +642,22 @@ mod tests {
         rename_entry(&faces, &teams).unwrap();
         assert_eq!(fs::read(&teams).unwrap(), b"faces");
         assert_eq!(names(root), ["4cc_41_teams.cpk"]);
+    }
+
+    #[test]
+    fn a_rename_across_drives_blames_the_drives_and_no_other_program() {
+        for (kind, because) in [
+            (
+                io::ErrorKind::CrossesDevices,
+                "because the two are on different drives",
+            ),
+            (
+                io::ErrorKind::PermissionDenied,
+                "perhaps because another program has it open",
+            ),
+        ] {
+            assert_eq!(rename_refused_because(kind), because);
+        }
     }
 
     #[test]

@@ -308,12 +308,15 @@ TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exp
                 button is greyed
 TC-GUI-45  GIVEN three checked exports, one of them disabled
            WHEN Show the compile column is picked in the Compile button's menu
-           THEN the two others' rows start with a ticked box and the disabled one's with none;
+           THEN the two others' rows start with a ticked box and the disabled one's with none, as
+                any row whose export a compile would skip whole;
                 WHEN one is unticked THEN its row is greyed as the disabled one's is, the strip
-                counts it among the skipped, and the next compile leaves it out, one started by
-                quick_compile.bat included; WHEN both are unticked THEN Compile is disabled, its
-                tooltip "No export is ticked"; WHEN the column is hidden THEN the next compile
-                takes both, and shown again its boxes are all ticked; GIVEN one unticked WHEN a
+                counts it among the skipped, and the next compile leaves it out and takes the
+                others, an archive not checked yet among them; so does the compile
+                quick_compile.bat starts, while one carried through a restart as administrator
+                takes the exports it was asked for; WHEN both are unticked THEN Compile is
+                disabled, its tooltip "No export is ticked"; WHEN the column is hidden THEN the
+                next compile takes both, and shown again its boxes are all ticked; GIVEN one unticked WHEN a
                 second export of its team is copied in THEN neither has a box, and neither is
                 greyed; WHEN that one is taken away THEN the first is unticked again
 TC-GUI-09  GIVEN a cell with findings and no cell pinned

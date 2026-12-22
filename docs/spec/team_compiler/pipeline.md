@@ -2210,8 +2210,9 @@ not a serial scheduling requirement.
 
 ### Run driver shapes
 
-The walkthrough above in the crate's own types (`pub(crate)`), as the code has them. Field
-types not spelled out are the `aesthetics_export` types the validated export already carries.
+The walkthrough above in the crate's own types (`pub(crate)`), each with the fields the
+walkthrough speaks of; the code has others. Field types not spelled out are the
+`aesthetics_export` types the validated export already carries.
 
 ```rust
 // plan/: serial, over the identity-resolved exports in ExportId order.

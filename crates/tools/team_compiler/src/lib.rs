@@ -343,14 +343,19 @@ impl Tool {
     /// A click on a button of the row keyed `row` that changes the exports folder: `action` is
     /// done to the row's export, at the path the row was read from, whatever folder the
     /// settings name by now. The exports it changed are then checked again, which brings the row
-    /// back as the export now is. An action that is refused is a line in the log and starts no
-    /// check.
+    /// back as the export now is, or takes it away; an upgrade then goes on in the Export
+    /// upgrader. An action that is refused is a line in the log and does neither.
     fn act_on_export(&mut self, ctx: &ToolContext, row: &str, action: RowAction) {
         let Some(path) = row_actions::export_path(self.live_check.rows(), row) else {
             return;
         };
-        match action.run(path, row) {
-            Ok(()) => self.check_from_row(ctx, row),
+        match action.run(path, row, &ctx.paths().exe_dir) {
+            Ok(()) => {
+                self.check_from_row(ctx, row);
+                if action == RowAction::Upgrade {
+                    ctx.switch_to_tool("export-upgrader");
+                }
+            }
             Err(error) => self.run_log.append_refusal(&format!("{error:#}")),
         }
     }
