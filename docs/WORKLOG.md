@@ -133,11 +133,10 @@ each line saying what it waits on.
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
   last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
   few (`pick`) came in two slices, a menu on a row's label (`pickrow`) and a column of checkboxes
-  (`pickcolumn`), both merged and their free reviews over; a cold run of their windows is left. The button that
+  (`pickcolumn`), both merged, their free reviews over and their looks taken. The button that
   hands an old export to the Export upgrader (`upgrade`), a referees' export too, is merged and its free review
-  over. Left are the reviews and the look of the empty
-  grid and an export dropped on the window (`drop`), merged as well. The button that makes a finding's one obvious
-  rename (`renames`) is merged too, its reviews and its look left.
+  over. The empty grid and an export dropped on the window (`drop`), and the button that makes a finding's one obvious
+  rename (`renames`), are merged and seen in the built window; their reviews are left.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
@@ -1204,8 +1203,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          arguments. Ten wrong versions red. Seen in the built window at that commit (`.tmp/lead/viewedge/`), both tools
          - [ ] **S1viewedge** its SWE-2 round (shipped code), with the strip's count that `n1runcellsfix` corrected, briefed
            (`4cc-studio-temp/review_viewedge/.tmp/S1viewedge.md`) for the review queue (`LOWSWE`)
-       - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in three parts
-         (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b.md`, `_c.md`) for the review queue (`LOWSWE`);
+       - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in six parts
+         (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b1.md` to `_b3.md`, `_c1.md`, `_c2.md`) for the review queue (`LOWSWE`);
          after the loop, Astra's one round (Tier 2)
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
@@ -1229,9 +1228,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              the loop: four wrong wordings and three tests that let a wrong version through (`76f25538d`, `2bc938aeb`,
              `b412256d8`, all merged)
            - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2), with `S1findsyncsurv`'s tests
-           - [/] **pickcolumnlook** the column in the built window beside the draft: seen on 2026-12-22 (`0.1.0-test.6`), as
-             the draft draws it, one export unticked and none ticked. Its cold run is left, in one run with
-             `rowupgradelook`'s
+           - [x] **pickcolumnlook** 2026-12-22, the column in the built window beside the draft (`0.1.0-test.6`), as
+             the draft draws it, one export unticked and none ticked. Its cold run, in one with `droplook`'s: the boxes read
+             right, but the menu's entry does not say what the column is for (proposal P87)
        - [x] **upgrade** 2026-12-22 (`7b447c423`, merge `9c5964660`), Upgrade on an old export's row moves the export to
          `old_exports` and switches to the Export upgrader (TC-GUI-46). The lead's own: seven wrong versions red
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_upgrade.log`), its full checks passed
@@ -1246,10 +1245,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`.tmp/perturb_refslayout.log` and `perturb_refszip.log` there), its full checks passed
            (`.tmp/lead/verify_refslayout.log`)
          - [ ] **A1rowupgrade** [after refslayout] Astra's one round (Tier 2), `refslayout` with it
-         - [/] **rowupgradelook** the button in the built window beside the draft: seen on 2026-12-22 (`0.1.0-test.6`). On
+         - [x] **rowupgradelook** 2026-12-22, the button in the built window beside the draft (`0.1.0-test.6`). On
            one drive the export moved and the upgrader opened, listing it; from another drive the move was refused, the
-           export left in place and the reason written in the log. Its cold run is left, in one run with
-           `pickcolumnlook`'s
+           export left in place and the reason written in the log. Its cold run, in one with `droplook`'s: the right button
+           pressed, and a doubt about the member's files that its tooltip answers
          - [x] **upgradedrive** 2026-12-22 (`76f25538d`, merge `3977ebcde`), the log line of a move refused across two drives
            also tells the member to move the export. With it, from the first part of `S1pickcolumn`: the tooltip of the
            Compile button's arrow covers its whole menu, a doc comment and a help sentence corrected
@@ -1259,27 +1258,35 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          before it. The sidekick's wrong versions all red, and the lead's three
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_lead.log`); the full checks passed (`.tmp/lead/verify_drop.log`). Not
          run on Linux. Its card is `export-drop-copying` on the UI decisions page
-         - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests, briefed, in the `LOWSWE` queue, in
+         - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_n1n1cicfix` (don't move it)
          - [ ] **A1drop** [after S1drop] Astra's one round (Tier 2), with `A1b35esurv`'s
-         - [ ] **droplook** the empty grid, an export dropped on it, the outline and the strip in the built window beside
-           the draft, with a cold run; one run with `sevenpicslook`'s. The look's copy of the app
-           (`.tmp/onoff_look/app`) had `thread_count = 1` in its settings: 0 before the next look
+         - [x] **droplook** 2026-12-22, the empty grid, the outline over it and over a filled grid, and exports dropped on both,
+           in the built window beside the draft (`0.1.0-test.7`, captures in `.tmp/lead/look7`): as the draft draws them, and
+           the copies the same as their originals. The strip's Copying line was not caught, as four exports of 224 MB each
+           were copied before the first capture; its tests cover it. The look found `dropnotice`. In the cold run, an agent shown
+           pictures alone took a refused drop for its worst stumble (proposal P86); its answers are on the UI decisions cards
+         - [x] **dropnotice** 2026-12-22 (`d9803b42c`, merge `c1b4e20dc`), a dropped export that is refused, or whose copy fails, is
+           a line in the log as well as a notice (TC-GUI-47): of several dropped at once, the refused one's notice was gone
+           within a second. The lead's own: four wrong versions red
+           (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_dropnotice.log`), the full checks passed
+           (`.tmp/lead/verify_dropnotice.log`). Not run on Linux. Its review is `S1drop`'s
        - [x] **renames** 2026-12-22 (`374a5e72f`, merge `1e2083c88`), the detail window's one-click fixes (TC-GUI-48): a hidden
          `.txt`, an old portrait name, a player folder's missing separator, the button under its finding (card
          `fix-button-place` on the UI decisions page). An Opus sidekick's, landed first time. It found that the check leaves an
          extra folder layer out of the names it gives, so the rename as briefed would have failed there. All its wrong versions red, and the
          lead's two (`4cc-studio-temp/sk_mips/.tmp/perturb_renames_lead.log`); the full checks passed with main merged in
-         (`.tmp/lead/verify_renames.log`). Not run on Linux, nor seen in a built window: `droplook`'s run looks at it. No real
-         export on this PC holds such a name: all of them came out of the upgrader
-         - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s, in two
-           parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_mips` (don't move it). Both parts are over the 650
-           lines a part may have, so they are cut in four before the queue starts again
+         (`.tmp/lead/verify_renames.log`). Not run on Linux. No real
+         export on this PC holds such a name: all of them came out of the upgrader. Seen in the built window with `droplook`, on a
+         real export given the three names: each button renamed its entry on disk, and the row came back checked without the finding
+         - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s, in
+           four parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_mips` (don't move it)
          - [ ] **A1renames** [after S1renames] Astra's one round (Tier 2), with the same two
        - [x] **waitbar** 2026-12-22 (`383eac50b`, merge `02bbac282`), a cell's moving bar stops when its work ends, and its colour
          still comes with the write (TC-GUI-12). The maintainer had seen about 40 cells moving on 15 threads. The lead's own: six
          wrong versions red (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_waitbar.log`), its full checks passed
-         (`.tmp/lead/verify_waitbar.log`), the draft following. Not seen in a built window: `droplook`'s run looks at it
+         (`.tmp/lead/verify_waitbar.log`), the draft following. Seen in the built window with `droplook`: compiling four exports, 14
+         cells moved at most
        - [ ] **save** the savefile step's findings: Apply in Save editor on `savefile_missing`, and the Edit mode
          question in place of the skip
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
@@ -1428,7 +1435,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          first time. An archive with a roster file still gets its cells from its deep check alone; none of the real
          exports at hand holds one. The sidekick's twenty wrong versions red, and the lead's three
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_shallow.log`); the full checks passed (`.tmp/lead/verify_shallow.log`)
-         - [ ] **S1shallow** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
+         - [ ] **S1shallow** its SWE-2 loop's first round (Tier 2), in three parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/review_shallow` (don't move it)
          - [ ] **A1shallow** [after S1shallow] Astra's one round (Tier 2)
          - [x] **shallowlook** 2026-12-22, the blue cells in the built window (`0.1.0-test.6`), on two real exports packed as
@@ -1442,10 +1449,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          sidekick's, landed first time. On a real export of 24 pictures the check takes no longer than its runs vary by.
          The sidekick's wrong versions all red, and the lead's four (`4cc-studio-temp/sk_pick/.tmp/perturb_lead.log`), two of
          them on tests the lead added; the full checks passed (`.tmp/lead/verify_sevenpics.log`). Not run on Linux
-         - [ ] **S1sevenpics** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
+         - [ ] **S1sevenpics** its SWE-2 loop's first round (Tier 2), in three parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_pick` (don't move it)
          - [ ] **A1sevenpics** [after S1sevenpics] Astra's one round (Tier 2)
-         - [ ] **sevenpicslook** a `.7z`'s pictures in the built window beside the draft, in one run with `droplook`'s
+         - [x] **sevenpicslook** 2026-12-22, a real `.7z`'s pictures in the built window (`0.1.0-test.7`): the logo, the 23 portraits,
+           a kit and a player's portrait, each in its window
        - [x] **euwatch** 2026-12-22, the Export upgrader's list watches `old_exports` the same way (EU-GUI-16): an
          Opus sidekick's, landed first time (`5a669511a`, merge `deae449ea`). The lead's five wrong versions red, one of
          them only once its test checked that a deleted folder is not read again and again; the full checks
@@ -12496,7 +12504,9 @@ points there.
   texts: resumed by hand, it raised five concerns, four accepted and fixed (`b412256d8`)
 - [/] **FREELIMIT** 2026-12-22 23:14, a limit on the free models stopped both review rounds in flight. The overseer drew on it
   too, so it runs on Opus alone while the queue goes. Once the limit lets runs start again, `S1rowbuttons_a`'s SWE-2.1 run
-  is resumed (`.tmp/lead/resume_rowbuttons_a.py`) and the queue started again, `S1rowbuttons_b` from its start
+  is resumed (`.tmp/lead/resume_rowbuttons_a.py`) and the queue started again, `S1rowbuttons_b` from its start. The briefs of
+  `S1renames`, `S1rowbuttons`, `S1shallow`, `S1sevenpics` and `S1drop`, over the 650 lines a part may have, were cut meanwhile;
+  the queue's check (`.tmp/lead/queue_settled.py`) now names any that is
 - [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
@@ -12527,13 +12537,15 @@ points there.
     (`.tmp/lead/untriaged3_verify.log`). All three crates are recorded, `epaint_raster` at the present copy of a
     commit rewritten since
   - [x] **untriaged4** 2026-12-22, by the lead (`aed8f0111`, merge `f0c80bf58`): export_upgrader. Of 14 survivors, eight
-    get an assertion, one is code now gone, four are endless loops, and one was caught already (`FALSEMISS`). Eight
+    get an assertion, one is code now gone, four are endless loops, and one needed its test corrected (`FALSEMISS`). Eight
     wrong versions red (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_untriaged4.log`), its full checks passed
     (`.tmp/lead/verify_untriaged4.log`), and the crate is recorded
-    - [x] **FALSEMISS** 2026-12-22, cause not found: the run filed the upgrader's help link as untested (`open_help` deleted in
-      the view's `list`), although a test that commit already had fails without it, tried today on this PC and on the VPS
-      (`4cc-studio-temp/review_rowupgrade/.tmp/replay_help_linux.log`). The run's own choice of tests, which would tell why, is
-      deleted with the job. The cycle's lead is asked to keep it, and to log which tests a missed change ran
+    - [x] **FALSEMISS** 2026-12-22 (`f27c6f301`, merge `dacde743f`), the help link of a finding in the upgrader's detail window,
+      which the run filed as untested. The run was right, as the cycle's lead showed at the run's own commit: the test clicked
+      the first link of that code, the log's, so it passed with the window's link dead. On later code it happened to take the
+      window's, which is why it looked like a false alarm. The test now takes the link inside the window: red with the window's link
+      dead, green with the log's (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_windowlink.log`), the full checks passed
+      (`.tmp/lead/verify_windowlink.log`). A survivor that looks caught is planted at the run's own commit first
   - [~] **untriaged5** dds_convert and apk, by an Opus sidekick since 2026-12-22 23:13, in `4cc-studio-temp/sk_vtl12ffix2`
     (`sk/untriaged5`, its brief `.tmp/brief_untriaged5.md` there); then ruleset_editor, then save_editor, each a
     sidekick's
