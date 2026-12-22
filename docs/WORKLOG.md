@@ -140,7 +140,8 @@ each line saying what it waits on.
   branch; a SWE-2 round over its last part comes before it merges (`S1fheld`), Neon being stopped. The compile's early look at the
   savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
 - Copying and pasting a cell on the Save editor's Squad screen (`cellcopy`): merged, with a sorted table's block of cells
-  ending when its rows move (`blocksort`); its look (`cellcopylook`) and its SWE-2 round (`S1cellcopy`) are next.
+  ending when its rows move (`blocksort`), and seen in the built window (`cellcopylook`); its SWE-2 round is queued
+  (`S1cellcopy`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -3172,8 +3173,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [x] **blocksort** a block of cells in a sorted table, met by `cellcopy`'s sidekick: a paste moved the rows,
             and a second one could reach players nobody had selected. The block now ends at the active cell when it would
             cover other players, SE-GUI-116 and DECISIONS 2026-12-22, merged with `cellcopy`
-          - [~] **cellcopylook** the copy, the paste, the Edit menu's entries and a sorted block in the built window,
-            beside the draft (its release app builds in `look_grid`, `.tmp_build_cellcopy.log`)
+          - [x] **cellcopylook** 2026-12-22, in the built window (`.tmp/lead/cellcopylook/`): the copy, the paste's notice, both
+            entries of the Edit menu greyed with no cell selected, and a sorted block that ends when its rows move, as in the
+            draft. The entries' tooltips were not hovered there; the tests read them
           - [~] **S1cellcopy** its SWE-2 round (Tier 2, a view), in two parts, queued in `LOWSWE` after `S1relaunch`
             (`review_s2euviewview` at `b9ee50ecc`: don't move it); then one Astra round
         - [x] **allteams** every player of the save shown by default, not one team (the maintainer: "let's try", and
