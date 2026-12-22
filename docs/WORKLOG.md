@@ -114,8 +114,9 @@ each line saying what it waits on.
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round is queued.
-- What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first being built,
-  the Full and Midcup buttons of an export whose name has neither (`tag`).
+- What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
+  merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and the second being
+  built, Enable, Disable and Move to unused (`onoff`).
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first being built, the folder watch itself (`folderwatch`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
@@ -1141,13 +1142,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      - [~] **rows** the row actions (`plans/team_compiler/gui.md` "Row actions"), sliced on 2026-12-22. Open
        folder is built already, in the detail window and a log line's menu. The draft's buttons are greyed
        while a check or a compile runs (DECISIONS 2026-12-22, card `row-buttons-greyed`)
-       - [~] **tag** the untagged export's Full and Midcup buttons (TC-GUI-08), an Opus sidekick's in
-         `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/rowtag`, brief `.tmp/brief_rowtag.md` there). The grid's
-         buttons gain a tooltip and the greyed state
-       - [ ] **onoff** [after tag] the Actions column: Enable on a disabled export, its row greyed; Disable and
+       - [x] **tag** 2026-12-22, the untagged export's Full and Midcup buttons (TC-GUI-08): an Opus sidekick, 04:54 to
+         05:09 (`fe5aa8545`, merge `16828b6d7`; brief and report in `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed
+         first time. The grid's buttons gained a tooltip and the greyed state. It found that the brief's words for
+         a rename the system refuses said the new name was the open one; the lead reworded them, and added the test that
+         the system's reason reaches the log. Not yet seen in the built window
+       - [~] **onoff** the Actions column: Enable on a disabled export, its row greyed; Disable and
          Move to unused on clashing ones (TC-GUI-40, TC-GUI-41); `unused/` skipped by the discovery
-         (TC-SRC-12). Its brief is drafted (`4cc-studio-temp/sk_s1sizesfix_b/.tmp/brief_onoff.md`), to read
-         against `tag`'s merged code before it goes out
+         (TC-SRC-12). An Opus sidekick's in `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/onoff`, brief
+         `.tmp/brief_onoff.md` there), since 2026-12-22
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices; after the loop,
          Neon's one round (Tier 2)
        - [ ] **pick** [after onoff] Compile only this export in a row's menu, and the compile column with its
@@ -1273,7 +1276,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [~] **folderwatch** `FolderWatch` in `libs/pipeline`, on `notify` 9.0.0: whether anything under a
          folder changed, and whether it has been quiet for a second since. Made by the lead
        - [ ] **recheck** [after folderwatch, GRID/rest/rows/onoff] the Compiler's window checks again when its exports folder
-         has changed (TC-GUI-05), and creates a missing one named by a relative path at its launch
+         has changed (TC-GUI-05). Its brief is drafted (`.tmp/lead/brief_recheck.md`), to read against
+         `onoff`'s merged code before it goes out
+       - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`; after
+         the loop, Neon's one round (Tier 2)
        - [ ] **keptrows** [after recheck] a check hands each export's row over as it ends, and leaves the
          unchanged exports theirs (TC-GUI-06), so an archive dropped in no longer has every `.7z` read again
        - [ ] **shallow** [after keptrows] a `.7z`'s entry table first, its cells blue, then its deep check in
@@ -11145,6 +11151,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     11:51 to 11:56 and copied to `4cc-studio-temp/tasks_build/` (its checksum checked). A fresh unpack
     opened on the Compiler with the upgrader on the sidebar (`.tmp/lead/testbuild3_check/start.png`);
     not walked further. The tasks page names it for every card
+  - [ ] **testbuild4** a fourth build, with the restart as administrator, the close prompt and the row
+    buttons: main merged into `sk/testbuild` (`4cc-studio-temp/testbuild`), version `0.1.0-test.4`, packed, copied to
+    `4cc-studio-temp/tasks_build/`, a fresh unpack opened. Then the tasks page: its intro names this build,
+    the first card's steps and "Not built yet" list brought up to date, and a card for the restart's real
+    permission prompt (`relaunchadmin`). It waits for no pipeline
+  - [ ] **CK29SURV** the two mutants the checkpoint at `29f07e958` missed (passed 2026-12-22 05:07, its log
+    `.tmp/pipeline_29f07e958.log`): both exclusions, read at `ff2284e66`. `studio_core`'s `start_elevated` only
+    calls the permission prompt, as `elevation`'s `relaunch_elevated` does (`.cargo/mutants.toml`). In the Compiler's
+    `start`, `launch_pes`'s `closing` flag matters only when the game's start needs rights the window lacks, and
+    `resume launch-pes` only ever starts in a window restarted with them (`.cargo/extra_mutants.toml`)
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
