@@ -57,6 +57,7 @@ fn a_missing_common_target_names_the_nearest_common_file_of_its_extension() {
             ("Players/06 - F/pans_kit1.dds.common", 0),
             ("Players/07 - G/pans_kitF.dds.common", 0),
             ("Players/08 - H/pans_kit2.dds.common", 0),
+            ("Players/09 - I/pants_kitn.dds.common", 0),
         ],
         &[],
         &[],
@@ -66,7 +67,7 @@ fn a_missing_common_target_names_the_nearest_common_file_of_its_extension() {
         .iter()
         .filter(|issue| issue.code == "common_link_missing")
         .collect();
-    assert_eq!(missing.len(), 8, "{:?}", report.issues);
+    assert_eq!(missing.len(), 9, "{:?}", report.issues);
     assert_eq!(
         missing[0].context,
         vec![
@@ -92,6 +93,8 @@ fn a_missing_common_target_names_the_nearest_common_file_of_its_extension() {
         (missing[6], "Common/pants_kitN.dds"),
         // There is no `pants_kit2.dds`.
         (missing[7], "Common/pants_kitN.dds"),
+        // A set is named with a capital `N` alone.
+        (missing[8], "Common/pants_kitN.dds"),
     ] {
         assert_eq!(issue.context.last(), Some(&("closest", closest.to_owned())));
     }
@@ -199,6 +202,27 @@ fn a_common_file_off_the_allowlist_drops_or_keeps() {
         vec![("common_file_disallowed", Disposition::Keep)]
     );
     assert_eq!(lenient.validated.unwrap().common.len(), 1);
+}
+
+#[test]
+fn a_disallowed_common_file_says_why_it_is_out_of_place() {
+    for (path, case) in [
+        ("Common/readme.doc", "unknown"),
+        ("Common/skin.dds.txt", "hidden_txt"),
+        ("Common/settings.toml", "place"),
+    ] {
+        let report = report("egg Midcup", &[(path, 4)], &[], &[]);
+        assert_eq!(
+            issue_codes(&report),
+            vec![("common_file_disallowed", Disposition::DropFile)],
+            "{path}"
+        );
+        assert_eq!(
+            report.issues[0].context,
+            vec![("case", case.to_owned())],
+            "{path}"
+        );
+    }
 }
 
 #[test]

@@ -113,7 +113,7 @@ fn an_invalid_kit_folder_names_the_nearest_head() {
     let report = report(
         "egg Midcup",
         &[],
-        &["Kits/al", "Kits/p10", "Kits/qwerty"],
+        &["Kits/al", "Kits/p10 - Tenth", "Kits/qwerty"],
         &[],
     );
     let invalid: Vec<&ValidationIssue> = report
@@ -139,6 +139,8 @@ fn a_disallowed_file_directly_in_a_kit_folder_names_the_nearest_marker() {
             ("Kits/p2/fpc-on", 0),
             ("Kits/p3/kit.dds", 9),
             ("Kits/p3/sub/prefox", 0),
+            ("Kits/p4/kit.dds", 9),
+            ("Kits/p4/pre fox.txt", 0),
         ],
         &[],
         &[],
@@ -148,7 +150,7 @@ fn a_disallowed_file_directly_in_a_kit_folder_names_the_nearest_marker() {
         .iter()
         .filter(|issue| issue.code == "file_type_disallowed")
         .collect();
-    assert_eq!(disallowed.len(), 3, "{:?}", report.issues);
+    assert_eq!(disallowed.len(), 4, "{:?}", report.issues);
     assert_eq!(
         disallowed[0].context,
         vec![
@@ -169,6 +171,14 @@ fn a_disallowed_file_directly_in_a_kit_folder_names_the_nearest_marker() {
         vec![
             ("file", "sub/prefox".to_owned()),
             ("case", "unknown".to_owned())
+        ]
+    );
+    assert_eq!(
+        disallowed[3].context,
+        vec![
+            ("file", "pre fox.txt".to_owned()),
+            ("case", "unknown".to_owned()),
+            ("closest", "pre-fox".to_owned())
         ]
     );
 }

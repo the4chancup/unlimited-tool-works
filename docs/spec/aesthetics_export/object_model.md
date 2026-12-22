@@ -49,8 +49,8 @@ parsed draft, every issue, and an optional **sanitized** `ValidatedAestheticsExp
 optional file or folder is omitted while valid siblings remain, with every original issue
 preserved for reporting.
 
-Foundational failures (unsafe virtual paths, roster-wide ambiguity, unparsable required
-metadata) never produce a valid affected scope and cannot be restored by `pass_through`.
+Foundational failures (unsafe virtual paths, a referee export's roster with no valid line, unparsable
+required metadata) never produce a valid affected scope and cannot be restored by `pass_through`.
 Isolated malformed roster lines remain `RosterEntry`/`DropSlot` findings. Invalid drafts remain
 renderable and repairable in the GUI; unreadable sources and unsafe virtual paths are hard
 parser errors.

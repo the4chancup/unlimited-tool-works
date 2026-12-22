@@ -201,7 +201,7 @@ mod tests {
             ("medical_staff_boots_reweighted", Some("boots")),
             ("glove_l (1)", Some("glove_l")),
             ("gloveR_witch", Some("gloveR")),
-            ("CG_hand_l_win32", Some("hand_l")),
+            ("CG_hand_l_copy", Some("hand_l")),
             ("torso", None),
             ("myboots2", None),
             // Face content already.

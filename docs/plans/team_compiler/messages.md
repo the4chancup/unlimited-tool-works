@@ -18,7 +18,7 @@ What exists of this is in `spec/team_compiler/messages.md` "Message structure".
 - **A finding carries the context its text needs.** The texts Phase 8 writes must say the fix,
   so each finding's context holds what its text names. What exists of this is in
   `spec/team_compiler/messages.md` "Catalog": the context of `players_txt_invalid`, `player_number_duplicate`,
-  `file_type_disallowed`, `texture_type_mismatch` and `export_tag_missing`. These need no more than they have:
+  `file_type_disallowed`, `common_file_disallowed`, `texture_type_mismatch` and `export_tag_missing`. These need no more than they have:
   - `notes_encoding_invalid` gains no field, its one cause being the file's encoding. Its text and
     `players_txt_invalid`'s say how to save again as UTF-8 in Notepad.
   - `player_folder_number_invalid` gains no field, its text naming the rule, which never
@@ -26,8 +26,8 @@ What exists of this is in `spec/team_compiler/messages.md` "Message structure".
     optionally a space or a `-` and a name (`05 Bob`, `05 - Bob`, `05-Bob`), or the team uses
     a `players.txt`. A
     form alone such as `NN - Name` would not do: `24 - Alice` has it and is refused.
-  - `kit_folder_invalid` gains no field, its text naming the allowed names (`p1`-`p9`, `g1`,
-    `all`), which never vary.
+  - `kit_folder_invalid` gains no field beside its `closest`, its text naming the allowed names
+    (`p1`-`p9`, `g1`, `all`), which never vary.
 
   The same holds for the other tools' catalogs. The Export upgrader's `custom_model_missing` and
   `settings_not_generated` gain no field, their text alone naming the ways to a clean upgrade.

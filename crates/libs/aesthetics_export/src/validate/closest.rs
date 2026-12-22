@@ -97,6 +97,16 @@ mod tests {
     }
 
     #[test]
+    fn the_nearest_wins_over_an_earlier_name_within_the_limit() {
+        // Two characters away, then one.
+        assert_eq!(
+            closest("Croc 2", ["Crocs", "Crocs 2"]).as_deref(),
+            Some("Crocs 2")
+        );
+        assert_eq!(closest("Croc 2", ["Crocs"]).as_deref(), Some("Crocs"));
+    }
+
+    #[test]
     fn of_two_at_one_distance_the_first_given_wins() {
         assert_eq!(
             closest("abc", ["xbc", "abd", "aac"]).as_deref(),
@@ -108,8 +118,12 @@ mod tests {
     fn a_marker_is_compared_by_its_stem_and_named_as_written() {
         let markers = ["fpc_on", "fpc_off", "ingame_face.toml"];
         assert_eq!(
-            marker_closest("fpc-on.txt", &markers).as_deref(),
+            marker_closest("fpc-on", &markers).as_deref(),
             Some("fpc_on")
+        );
+        assert_eq!(
+            marker_closest("pre fox.txt", &["pre-fox", "fox"]).as_deref(),
+            Some("pre-fox")
         );
         assert_eq!(
             marker_closest("ingameface", &markers).as_deref(),

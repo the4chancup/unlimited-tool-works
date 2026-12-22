@@ -658,7 +658,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "players_txt_invalid",
         Severity::Error,
-        r#"`players.txt` cannot be read as a roster (an encoding failure or a roster-wide ambiguity), or a referee roster is left with no valid assignment."#,
+        r#"`players.txt` is not valid UTF-8, or it has no valid line in a referee export."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (

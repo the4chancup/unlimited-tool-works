@@ -319,9 +319,9 @@ const BUILD_HELP = {
         },
         {
           "code": "model_name_type_misplaced",
-          "effect": "The model is shown as hair. Rename it, and any `.common` link to it, to end with that word (`new_boots.fmdl`).",
+          "effect": "The model is shown as hair. Rename it, and any `.common` link to it, to end with `boots`, `glove_l`, `glove_r`, `handL` or `handR` (`new_boots.fmdl`).",
           "severity": "Warning",
-          "when": "In PES 2018 to 2021, a model's name says boots, glove or hand, but not at its end (`boots2.fmdl`), so the model is taken for face content and merged into the face's `fcl_hair.fmdl`."
+          "when": "In PES 2018 to 2021, a model's name says that it is boots, or a left or right glove or hand, but not at its end (`boots2.fmdl`, `glove_l (1).fmdl`), so the model is taken for face content and merged into the face's `fcl_hair.fmdl`."
         },
         {
           "code": "fmdl_merged",
@@ -1227,7 +1227,7 @@ const BUILD_HELP = {
           "code": "players_txt_invalid",
           "effect": "The export is not compiled. An empty team roster stays valid for a kit-only export.",
           "severity": "Error",
-          "when": "`players.txt` cannot be read as a roster (an encoding failure or a roster-wide ambiguity), or a referee roster is left with no valid assignment."
+          "when": "`players.txt` is not valid UTF-8, or it has no valid line in a referee export."
         },
         {
           "code": "refs_txt_ignored",
@@ -2013,7 +2013,7 @@ const BUILD_HELP = {
           "code": "players_txt_invalid",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "`players.txt` cannot be read as a roster (an encoding failure or a roster-wide ambiguity), or a referee roster is left with no valid assignment."
+          "when": "`players.txt` is not valid UTF-8, or it has no valid line in a referee export."
         },
         {
           "code": "refs_txt_ignored",
