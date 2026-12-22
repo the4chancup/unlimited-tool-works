@@ -74,7 +74,7 @@ each line saying what it waits on.
   (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own
   cell. The loop's fourth round ends it (`S4runcells`), and Neon's round, over the light bar and the first
   real compile's tests too, is ruled (`N1runcells`), three on a real input; its fixes are
-  merged (`n1runcellsfix`) and its second round is started (`N2runcells`).
+  merged (`n1runcellsfix`), and its second round is ruled, ending the reviews (`N2runcells`), its fixes merged (`n2runcellsfix`).
   The Export upgrader window's SWE-2 loop has ended, and its Astra round is queued. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
@@ -117,7 +117,7 @@ each line saying what it waits on.
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
-  Its fixes are committed and in their full checks (`s2sizesfix`); Neon's one round comes after them.
+  Its fixes are merged (`s2sizesfix`); Neon's one round is briefed and starts after `N1portraits`.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -1430,9 +1430,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                  (`8d1a76531`, merge `15463a7ab`): an export the compile dropped whole takes none of the run's findings, Copy
                  messages copies what the compile alone found, two docs. With it, a flaw `viewedge`'s look found: while a check
                  runs, the strip counted the exports not read yet as skipped ("23 exports · 22 skipped"). Seven wrong versions red
-               - [~] **N2runcells** [after n1runcellsfix] Neon's second round, over the fixes and what `rowbyrow`
-                 changes of the same code. Started 2026-12-22 (`4cc-studio-temp/review_n2runcells/.tmp/n2runcells.md`, log
-                 `n2runcells.run.log` beside it), waiting for a free Devin session if none is
+               - [x] **N2runcells** [after n1runcellsfix] 2026-12-22, Neon's second round, over the fixes and what `rowbyrow`
+                 changes of the same code (`.tmp/lead/rulings_n2runcells.md`): 4 of 7 accepted, none on a real input, which
+                 ends the reviews of the compile's outcomes
+               - [x] **n2runcellsfix** [after N2runcells] 2026-12-22, its fixes, by the lead (`910aae498`, merge `88d482000`): two
+                 tests of what Copy messages copies, and two sentences of the plan's "Cell states" on what the rings count for.
+                 Four wrong versions red
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `3b66d16ec`): SWE-2 Flash, 22
@@ -1556,10 +1559,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          (`S1sz3-9`, which the brief's files did not reach), and three copies of test code gone
        - [x] **S2sizes** [after s1sizesfix] the second round, one for the three slices, in three parts, ruled
          2026-12-22 (`.tmp/lead/rulings_s2sizes.md`): 8 of 23 accepted, none on a real input, which ends the loop
-       - [~] **s2sizesfix** [after S2sizes] its fixes, tests and texts alone, by the lead on `sk/s2sizesfix` in
-         `4cc-studio-temp/sk_s1sizesfix_b`, eight wrong versions red; its full checks run
-         (`.tmp/lead/verify_s2sizesfix.log`), then the merge
-       - [ ] **N1sizes** [after s2sizesfix] Neon's one round over the three slices and their fixes (Tier 2)
+       - [x] **s2sizesfix** [after S2sizes] 2026-12-22, its fixes, tests and texts alone, by the lead
+         (`c04f38447`, merge `f80733a4e`), eight wrong versions red
+       - [/] **N1sizes** [after s2sizesfix] Neon's one round over the three slices and their fixes (Tier 2),
+         briefed in `4cc-studio-temp/review_s2sizes` (`.tmp/n1sizes.md`); it starts after `N1portraits`
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -10527,7 +10530,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **heldportraits** [after heldpitch] the same for `sk/portraits`, on `sk/heldportraits` in
     `4cc-studio-temp/sk_squad_s3b`. Its round (`N1portraits`, `.tmp/n1portraits.md` there) also asks whether the two
     branches' changes to `portraits.rs` work together. Five wrong versions are red and its full checks passed
-    (`.tmp/lead/verify_portraits.log`); the round starts once `N2runcells` ends. Its line in `CHANGELOG.md` is to be
+    (`.tmp/lead/verify_portraits.log`); the round runs since 2026-12-22 10:43. Its line in `CHANGELOG.md` is to be
     written with the round's fixes
   - [x] **heldmusic** 2026-12-22, the same for `sk/music`, merged (`050cda46b`). Its round (`N1music`) accepted 4 of 7
     concerns (`.tmp/lead/rulings_n1music.md`), each a wrong comment or a test another repeats, fixed with it
@@ -10540,9 +10543,28 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     missing. In the window's check, the exports holding a collar go together, as a team's do, and the installed kits are
     opened once a check. The Full and Midcup buttons take the name the finding proposes (`f3db3cfe1`). Ruled out: a check
     for a `.mtl` that names the game's kit texture folder in the Fox spelling, which none of the 2,245 different `.mtl`
-    files on this PC does (`.tmp/lead/mtl_kit_path_census.py`). Main is in it (`cbb41ccd0`) and its full checks run
-    (`.tmp/lead/verify_findsync.log`). Then the Neon rounds, before it merges into main
-  - [ ] **A1findings** [after findsync] `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
+    files on this PC does (`.tmp/lead/mtl_kit_path_census.py`). Main is in it (`cbb41ccd0`) and its full checks passed
+    (`.tmp/lead/verify_findsync.log`). The citation audit's seven flags on it are ruled, five scenarios widened
+    (`ac7a224fb`). Then the Neon rounds, before it merges into main:
+    - They read the merged code against main, cut by the files that change together: the merge rewrote much of what
+      the slices' own commits show, and each changed file belongs to one round. They take the place of the rounds the
+      slices of `A1findings` still owed, and of `A1held`'s for the four squad branches merged in. `marker`, `collars`
+      and `conflict` had Astra's round before the merge, so their files are read here for what the merge did to them
+    - [/] **N1ftextures** (Tier 1, briefed in `4cc-studio-temp/review_n2runcells`, `.tmp/n1ftextures.md`; it starts after
+      `N1sizes`) the textures a Fox model names, found missing by `check` before a compile:
+      `model_textures.rs`, `processing/model.rs`, `processing/texture.rs`, `deep/materials.rs` and their tests
+    - [ ] **N1fcompile** (Tier 1) what a compile plans and writes: the two parts a merge conflict names, the stage of a
+      failed conversion, the referees' marker (`plan/`, `output/writer.rs`, `paths.rs`, the rest of `processing/`, and
+      the merges of `fmdl` and `pes_model`)
+    - [ ] **N1fvariants** (Tier 2) a texture set with no file for one of the kits (`kit_variants.rs` and its callers)
+    - [ ] **N1fcheck** (Tier 2) the Compiler's check: collars across exports, the installed kits, a kit's missing
+      colours, an enlarged logo, shared folders that conflict (`deep/`, `validation.rs`, `check.rs`, `check/live/`)
+    - [ ] **N1fexports** (Tier 2) `aesthetics_export`'s findings: the nearest name, and what is needed to fix each
+    - [ ] **N1fphrase** (Tier 2) what a finding's line says was left out, in the two windows, the logs and the parity
+      scripts
+    - [ ] **N1fheld** (Tier 1 for the imported shirt number, Tier 2 for the rest) the four squad branches: the shirt
+      number, the first run's PES version, the Ruleset editor's undo, the player `check-aatf` names
+  - [/] **A1findings** [after findsync] its open rounds are `findsync`'s Neon rounds since 2026-12-22. `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
     `7715f74e2` but `4dc549ffc`), `collars` (`ed0109941`, `0ed696aec`, `88fa85aab`), `kitconfigs` (`e5d8a9035`,
     `c6d705b58`), `conflict` (`f09c5e7f8`, `5613446a8`), `fmdl` (`82872d440`, `87226755e`), `variants` (`e37fa2a42`), `kits`
     (`f248627b0`, `6100efe19`), `parts` (`b70114d38`, `d998afb20`), `closest` (`4891ac973`, `c194db56a`, `cfd4b8a93`),
@@ -10598,7 +10620,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         whole findings list, TC-TEX-18's second export checked), two orientations made rows of one test, three
         texts (the spec's exception and memory bound, the catalog row with the help's copy and the doc), and
         the nit's early return. Brief `sk_squad_s3b/.tmp/brief_a1conflictfix.md`
-  - [ ] **A1held** the held branches with no item of their own above, one round each: `sk/shirtnum`, `sk/firstrun`,
+  - [/] **A1held** (all but `sk/aatflist` read in `N1fheld` since 2026-12-22) the held branches with no item of their own above, one round each: `sk/shirtnum`, `sk/firstrun`,
     `sk/rulesundo`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines)
   - [x] **HELDA1/one** 2026-12-11, ruled by the maintainer (`ANSWERS1211`): the four stay merged in
     `sk/findings` and the six keep their own branches. The squad slices' five worktrees made one (the maintainer, 2026-12-06): `sk/firstrun`,
