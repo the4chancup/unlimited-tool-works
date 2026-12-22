@@ -130,13 +130,13 @@ each line saying what it waits on.
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
   watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`). Neon's
-  round over that whole window is ruled and its fixes merged (`N1euview`); a second one is running (`N2euview`). Each
+  two rounds over that whole window are ruled and their fixes merged (`N1euview`, `N2euview`). Each
   export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
   main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first four ruled and their
-  fixes on the branch, the other three briefed. The compile's early look at the
+  fixes on the branch, the fifth running (`N1fexports`), the other two briefed. The compile's early look at the
   savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
@@ -10615,9 +10615,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       changing what a real export gives, so this was the surface's one paid round. Fixed on the branch (`8efd4cc47`): an export that
       changes no installed kit no longer has the installed CPKs opened a second time, six texts, and four gaps in the tests. Six wrong
       versions red, the full checks passed (`.tmp/lead/verify_n1fcheck.log`, but for the formatter, run after it)
-    - [/] **N1fexports** (Tier 2; briefed as the two after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`, each file named
-      after its round; they run one at a time, after `N2euview`) `aesthetics_export`'s findings: the nearest name, and what is
-      needed to fix each
+    - [~] **N1fexports** (Tier 2; briefed as the two after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`, each file named
+      after its round; they run one at a time) `aesthetics_export`'s findings: the nearest name, and what is
+      needed to fix each. Running since 2026-12-22 13:48
     - [/] **N1fphrase** (Tier 2) what a finding's line says was left out, in the two windows, the logs and the parity
       scripts
     - [/] **N1fheld** (Tier 1 for the imported shirt number, Tier 2 for the rest) the four squad branches: the shirt
@@ -11003,8 +11003,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`db5b0a8f6`): Upgrade stays disabled while `old_exports` changes and gives the reason in its tooltip, another exports folder
         starts a read, and a run's time moves with another tool in view. Eight wrong versions red, the full checks passed
         (`.tmp/lead/verify_n1euviewfix.log`)
-        - [~] **N2euview** the second round, over those fixes and what they meet, running since 2026-12-22 13:33 in the same
-          worktree (`.tmp/n2euview.md`)
+        - [x] **N2euview** 2026-12-22, the second round, over those fixes and what they meet. Four of six concerns accepted
+          (`.tmp/lead/rulings_n2euview.md`), so the loop ends. Merged (`3d6f2810a`): Upgrade's tooltip no longer says the old
+          exports are being read while one is still being copied in, and three gaps in two of the window's tests are closed.
+          Rejected as an edge case: an `old_exports` folder made while the window is open, after it was missing or deleted, is
+          seen only after a restart. Five wrong versions red, the full checks passed (`.tmp/lead/verify_n2euviewfix.log`)
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
