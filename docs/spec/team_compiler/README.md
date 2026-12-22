@@ -1399,7 +1399,7 @@ TC-MOD-88  GIVEN slot 05 holding boots.model with a boots.mtl naming
            THEN the converted boots name shirt in
                 /Assets/pes16/model/character/common/714/sourceimages/, found there when
                 Common/ holds shirt.dds; else, with no PES install, mtl_texture_not_found
-                and fmdl_texture_not_found are Warnings and the folder is kept
+                is a Warning, the only finding on that texture, and the folder is kept
 TC-MOD-89  GIVEN slot 05 holding boots.model with its .mtl, one of whose bones no game
            skeleton holds
            WHEN the export is compiled for PES 21

@@ -607,8 +607,8 @@ independent parallel task (Red: `export_move.py`):
    first of the part's texture places holding its stem, nearest first, as any reference is.
    With none, it is pointed at the Fox Common texture directory, at its subdirectory below
    `Common/`, whether or not `Common/` holds the stem, since an installed CPK may hold it there.
-   Whether it is supplied is decided apart, by the deep check (`fmdl_texture_not_found` for a
-   path nothing supplies). A path naming the game's own file directly below the uniform Common
+   Whether it is supplied is decided apart, by the deep check (`mtl_texture_not_found` for a
+   path nothing supplies, `mtl_texture_unused_missing` where no mesh uses it). A path naming the game's own file directly below the uniform Common
    folder that no texture place holds is written in the long form
    `model/character/uniform/common/<name>`, a short `common_folder/<name>` respelled to it.
    The same places written in the Fox long form (`team_folder/<sub>sourceimages/` and

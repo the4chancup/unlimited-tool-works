@@ -3,6 +3,7 @@
 //! (`processing::prefox_face`). On Fox, which reads only a `.mtl` a selected `.model` pairs
 //! with, the Models task points them (`processing::model`). So a path this calls supplied is
 //! one the task points, and a path it calls missing is one the task leaves as written.
+//! `model_textures` looks an FMDL's own paths up through the same `supply`.
 //!
 //! A missing texture of a material a paired model's mesh binds is `mtl_texture_not_found`, a
 //! Warning that keeps what holds the `.mtl`: which samplers a pre-Fox shader reads is not
@@ -26,15 +27,15 @@ use crate::plan::roles::{
 use crate::texture_lookup::{self, TextureFolders, TexturePlace};
 use crate::user_face_xml::{Reference, reference};
 
-/// Where the textures a `.mtl`'s paths name may come from, each by its folded stem.
+/// Where the textures the paths of one file, a `.mtl` or an FMDL, name may come from, each by
+/// its folded stem.
 pub(crate) struct TextureSources<'a> {
-    /// The places a texture name of the `.mtl` resolves in, nearest first
-    /// (`HeldTextures::of`): its model folder's textures from the `.mtl`'s own folder up,
-    /// those of the shared folders its packages are built from at each folder's own path,
-    /// and the stems its texture links stand for; for a
-    /// `Common/` `.mtl`, `Common/`'s.
+    /// The places a texture name of the file resolves in, nearest first
+    /// (`TextureFolders::nearest_first`): its model folder's textures from the file's own
+    /// folder up, those of the shared folders its packages are built from at each folder's own
+    /// path, and the stems its texture links stand for; for a file in `Common/`, `Common/`'s.
     pub(crate) held: &'a [&'a TexturePlace],
-    /// For a path below the `.mtl`'s folder (`texture_lookup::path_below`), which resolves at
+    /// For a path below the file's folder (`texture_lookup::path_below`), which resolves at
     /// that path alone: the texture folders, the folder the file sits in (`folder` of
     /// `nearest_first`: the model folder, a combined folder's own, `Common/`) and the file's
     /// path (`TextureFolders::at`).
@@ -53,7 +54,7 @@ pub(crate) struct TextureSources<'a> {
     pub(crate) installed: Option<&'a BTreeSet<String>>,
 }
 
-/// Whether the texture a `.mtl` path names is supplied (`supply`).
+/// Whether the texture a `.mtl`'s or an FMDL's path names is supplied (`supply`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Supply {
     /// Supplied, or not looked for: the game's own texture, or a `dummy_` one it substitutes.
@@ -63,9 +64,10 @@ pub(crate) enum Supply {
     Missing,
 }
 
-/// Whether the texture `path`, a `.mtl` sampler's path as written, is supplied from `sources`.
+/// Whether the texture `path`, a `.mtl` sampler's path as written or an FMDL's in the same
+/// spelling (`model_textures::mtl_spelling`), is supplied from `sources`.
 /// A `dummy_` stem or a kit stand-in (`team_kit*`, `team_gk_kit*`), which the exes
-/// substitute, is never looked for. A path below the `.mtl`'s folder
+/// substitute, is never looked for. A path below the file's folder
 /// (`./shorts/y.dds`, `texture_lookup::path_below`) is supplied when the place that path names
 /// holds its stem (folded; the places file each kit set's member under its set's `kitN`
 /// key, so a `kitN` reference finds a member and a `kitF` path none), and missing
@@ -281,9 +283,9 @@ pub(super) fn texture_findings(
         .collect()
 }
 
-/// The textures a model folder's `.mtl` paths may name, as the face task collects them
-/// (`processing::prefox_face::face`), built once per folder (`held_textures`) and sliced per
-/// `.mtl` (`of`).
+/// The textures the paths of a model folder's `.mtl`s and FMDLs may name, as the face task
+/// collects them (`processing::prefox_face::face`), built once per folder (`held_textures`) and
+/// sliced per file (`of` for a `.mtl`, `folders` for an FMDL).
 pub(crate) struct HeldTextures {
     /// The model folder.
     folder: ScopePath,
@@ -321,7 +323,8 @@ impl HeldTextures {
     }
 }
 
-/// The textures the model folder at `folder` holds for its `.mtl` paths: each of its `files`
+/// The textures the model folder at `folder` holds for the paths of its `.mtl`s and FMDLs: each
+/// of its `files`
 /// and of the files of the `shared` folders its packages are built from that is a texture
 /// (`PlayerFile::Texture`), and the `Common/` path each texture link among them stands for
 /// (`PlayerFile::CommonTexture`; the link's own spelling, `Common/`'s being read only at task

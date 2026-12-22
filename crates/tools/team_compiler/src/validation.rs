@@ -426,11 +426,14 @@ fn check_source(
     };
     let strict = inputs.settings.strict_file_type_check;
     let team_id = team_id(inputs, &parsed);
+    // Computed once: the structure pass's texture links, the deep pass's `.mtl` paths and the
+    // FMDL texture check all look in them.
+    let installed_stems = installed_common_stems(inputs, installed, team_id);
     let context = ValidationContext {
         version: inputs.common.pes_version,
         strict_file_type_check: strict,
         pass_through: inputs.settings.pass_through,
-        installed_common_textures: installed_common_textures(inputs, installed, team_id),
+        installed_common_textures: installed_link_textures(inputs, installed_stems.as_ref()),
         installed_portrait_slots: installed_portrait_slots(inputs, installed, team_id),
     };
     let mut report = parsed.validate(&context);
@@ -442,9 +445,6 @@ fn check_source(
     let mut settings_refused = BTreeSet::new();
     let mut vram = None;
     let mut used_textures = BTreeMap::new();
-    // The installed CPKs' Common texture stems, computed once for the deep pass's `.mtl`
-    // lookups and the FMDL texture check alike.
-    let installed_stems = installed_common_stems(inputs, installed, team_id);
     if let Some(validated) = &report.validated {
         let pass = deep::content_findings(
             validated,
@@ -655,30 +655,25 @@ fn team_id(inputs: &RunInputs, parsed: &ParsedAestheticsExport) -> Option<TeamId
         .and_then(|name| inputs.teams_list.id_of(name))
 }
 
-/// The stems of the textures the `installed` CPKs hold in the Fox Common output of team
-/// `team_id`, which the export's texture `.common` links may name: a midcup export ships a
-/// changed player whose links point at Common textures compiled on an earlier day. An export
-/// with no team ID has an empty set, as has a pre-Fox target, where an installed Common texture
-/// does not satisfy a link yet.
-fn installed_common_textures(
+/// The textures of `installed_stems` (`installed_common_stems`) the export's texture `.common`
+/// links may name: a midcup export ships a changed player whose links point at Common textures
+/// compiled on an earlier day. Empty when there are no such stems, and for a pre-Fox target,
+/// where an installed Common texture does not satisfy a link yet.
+fn installed_link_textures(
     inputs: &RunInputs,
-    installed: &InstalledPaths,
-    team_id: Option<TeamId>,
+    installed_stems: Option<&BTreeSet<String>>,
 ) -> BTreeSet<String> {
     match inputs.common.pes_version.engine() {
-        Engine::Fox => {}
-        Engine::PreFox => return BTreeSet::new(),
-    }
-    match team_id {
-        Some(team_id) => installed.common_texture_stems(Engine::Fox, team_id.get()),
-        None => BTreeSet::new(),
+        Engine::Fox => installed_stems.cloned().unwrap_or_default(),
+        Engine::PreFox => BTreeSet::new(),
     }
 }
 
 /// The stems, folded, of the textures the `installed` CPKs hold in the Common output of team
-/// `team_id` for the run's target, which the deep pass looks a pre-Fox `.mtl`'s Common path up
-/// in (`deep::content_findings`); `None` when the lookup cannot be made or the export has no
-/// team ID, so a texture not in the export may still be installed.
+/// `team_id` for the run's target, which the deep pass looks a `.mtl`'s Common path up in
+/// (`deep::content_findings`) and the FMDL texture check an FMDL's (`model_texture_messages`);
+/// `None` when the lookup cannot be made or the export has no team ID, so a texture not in the
+/// export may still be installed.
 fn installed_common_stems(
     inputs: &RunInputs,
     installed: &InstalledPaths,

@@ -92,10 +92,9 @@ enum PartTextures {
 /// no finding for a role with no skeleton slot. A hand-split face part, converted or moved
 /// first, gives the face its body and the gloves its hands (`parts_of`), the gloves reading
 /// the part's `.skl` for that, before any texture path is rewritten. A merge of several parts
-/// into one model is noted in `findings` as `fmdl_merged`. Whether a texture a part's mesh
-/// uses is supplied is `check`'s finding, not this task's (`model_textures`): a path into
-/// the game's kit texture folder is left as written there, `fmdl_texture_kit_path`, and any
-/// other nobody supplies is `fmdl_texture_not_found`, the package kept either way.
+/// into one model is noted in `findings` as `fmdl_merged`. A path into the game's kit texture
+/// folder keeps its spelling. Neither it nor a texture nobody supplies is a finding here:
+/// validation reports both before any task runs (`model_textures`), and the package is kept.
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn package(
     folder: &ModelFolder,

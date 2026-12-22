@@ -230,8 +230,7 @@ pub(crate) struct ModelFolder {
     pub(crate) common_models: Vec<CommonModel>,
     /// The stems, as spelled, of the textures directly in the export's `Common/` folder, which
     /// the export's Common textures task emits into the team's Common output. A Common part's
-    /// texture paths of these stems name that output, not the folder's texture home. A texture
-    /// any part names in that output counts as supplied when its stem is among them.
+    /// texture paths of these stems name that output, not the folder's texture home.
     pub(crate) common_texture_stems: BTreeSet<String>,
     /// The files of the export's `Common/` folder this folder's tasks may read.
     ///

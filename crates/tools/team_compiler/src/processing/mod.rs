@@ -60,9 +60,9 @@ pub(crate) struct CompileContext {
     /// The run's resources: the placeholder kit texture, and the files a model package gets
     /// when its sources hold none.
     pub(crate) templates: Templates,
-    /// The entry paths of the installed CPKs loaded before the run's, where a model task
-    /// looks for a texture its model names in the team's Common output that the export does
-    /// not supply.
+    /// The entry paths of the installed CPKs loaded before the run's. A `Midcup` export's kit
+    /// config names a back, chest, leg or name texture they hold, whether the kit's folder
+    /// resends it or not.
     pub(crate) installed: InstalledPaths,
     /// Where every task's entries go: the run's output mode, consumed by `materialize` alone.
     pub(crate) target: EntryTarget,
@@ -4054,6 +4054,14 @@ mod tests {
         // `./missing.dds` names a texture of the part's own folder; with
         // none there, the pointing leaves it as written. Whether it is supplied is
         // `check`'s finding (`model_textures`), not the task's.
+        let directories = |batch: &TaskBatch| -> BTreeSet<(String, String)> {
+            let package = FpkFile::read(&batch.entries[0].1).unwrap();
+            texture_directories(&package, "hair_high.fmdl")
+                .into_iter()
+                .collect()
+        };
+        let missing_in =
+            |directory: &str| BTreeSet::from([("missing.dds".to_owned(), directory.to_owned())]);
         let round = |extra: Vec<FileDescriptor>| {
             player_with(
                 Vec::new(),
@@ -4076,14 +4084,15 @@ mod tests {
             &[("Faces/Round/hair_high.fmdl", &naming_missing())],
         );
         assert!(batch.messages.is_empty(), "{:?}", batch.messages);
-        assert!(!batch.entries.is_empty(), "the package is kept");
+        assert_eq!(directories(&batch), missing_in("./"));
 
-        // `missing.dds` beside the model resolves the stem: no finding either.
+        // `missing.dds` beside the model resolves the stem, in the player's texture home.
         let batch = run_with(
             face(round(vec![named("Faces/Round/missing.dds", "shirt.dds")])),
             &[("Faces/Round/hair_high.fmdl", &naming_missing())],
         );
         assert!(batch.messages.is_empty(), "{:?}", batch.messages);
+        assert_eq!(directories(&batch), missing_in(COMMON_DIRECTORY));
     }
 
     /// The tracer's player folder's `face_diff.bin` bytes.

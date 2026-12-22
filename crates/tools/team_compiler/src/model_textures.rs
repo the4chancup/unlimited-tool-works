@@ -39,7 +39,7 @@ type Source<'a> = (&'a ScopePath, &'a [FileDescriptor], &'a FolderModels);
 /// on the model folder, which is kept. `used_textures` holds the
 /// texture paths each FMDL's meshes use, by export path, and `installed` the stems the installed
 /// CPKs hold in the team's Common output (`None` when they cannot be looked in: a `Common/` path
-/// the export does not hold is then missing). Empty for a pre-Fox target, whose models are
+/// the export does not hold is then missing). Empty for a pre-Fox target, whose packages hold
 /// `.model`s.
 pub(crate) fn model_texture_messages(
     resolved: &ResolvedAestheticsExport,
@@ -179,7 +179,7 @@ impl Lookup<'_> {
                         continue;
                     }
                     warned.push(named);
-                    let message = tool_message(
+                    messages.push(tool_message(
                         code,
                         Scope::Folder {
                             export_id: self.export_id,
@@ -190,11 +190,7 @@ impl Lookup<'_> {
                             ("model", named_on_folder(&model.path, folder)),
                             ("texture", texture),
                         ],
-                    );
-                    // Two packages may each link one `Common/` model.
-                    if !messages.contains(&message) {
-                        messages.push(message);
-                    }
+                    ));
                 }
             }
         }
@@ -255,11 +251,20 @@ mod tests {
     use super::*;
     use crate::testing::resolved;
 
-    /// The findings, as (code, folder, model, texture), on an export of `/co/`'s player 05 for
-    /// PES 2021 that holds `files`, the meshes of the models `used` names using the texture each
-    /// is beside, as (directory, file name).
+    /// `found_with`, no model carrying hand weights.
     fn found_in(
         files: &[&str],
+        used: &[(&str, (&str, &str))],
+    ) -> Vec<(String, String, String, String)> {
+        found_with(files, &[], used)
+    }
+
+    /// The findings, as (code, folder, model, texture), on an export of `/co/`'s player 05 for
+    /// PES 2021 that holds `files`, those at `hand_weighted` carrying hand weights, the meshes of
+    /// the models `used` names using the texture each is beside, as (directory, file name).
+    fn found_with(
+        files: &[&str],
+        hand_weighted: &[&str],
         used: &[(&str, (&str, &str))],
     ) -> Vec<(String, String, String, String)> {
         let files: Vec<(&str, u64)> = files.iter().map(|path| (*path, 1)).collect();
@@ -275,11 +280,15 @@ mod tests {
                 (ScopePath::new(model).unwrap(), vec![path.clone(), path])
             })
             .collect();
+        let hand_weighted = hand_weighted
+            .iter()
+            .map(|path| ScopePath::new(path).unwrap())
+            .collect();
         let messages = model_texture_messages(
             &resolved,
             PesVersion::Pes21,
             ExportId(0),
-            &BTreeSet::new(),
+            &hand_weighted,
             &used_textures,
             Some(&BTreeSet::new()),
         );
@@ -395,20 +404,73 @@ mod tests {
         );
     }
 
-    /// The model folder a test's model sits in, and the model's path.
-    fn folder() -> ScopePath {
-        ScopePath::new("Players/05 - A").unwrap()
+    #[test]
+    fn a_combined_folder_s_model_finds_the_player_s_textures_and_is_named_by_its_own_path() {
+        let missing = ("./", "sole.dds");
+        // His own part makes the link combine: a boots model, nothing for a face, and for the
+        // gloves the hands split off his face model.
+        for (own, link, shared, hand_weighted) in [
+            (
+                "boots.fmdl",
+                "Crocs.boots",
+                "Boots/Crocs/boots.fmdl",
+                &[][..],
+            ),
+            (
+                "face_diff.bin",
+                "Round.face",
+                "Faces/Round/hair_high.fmdl",
+                &[],
+            ),
+            (
+                "face_high.fmdl",
+                "Crocs.gloves",
+                "Gloves/Crocs/glove_l.fmdl",
+                &["Players/05 - A/face_high.fmdl"],
+            ),
+        ] {
+            let [own, link, sole] =
+                [own, link, "sole.dds"].map(|name| format!("Players/05 - A/{name}"));
+            let used = [(shared, missing)];
+            assert_eq!(
+                found_with(&[&own, &link, shared], hand_weighted, &used),
+                [on_05("fmdl_texture_not_found", shared, "./sole.dds")]
+            );
+            assert_eq!(
+                found_with(&[&own, &link, shared, &sole], hand_weighted, &used),
+                []
+            );
+        }
     }
 
-    fn model() -> ScopePath {
-        ScopePath::new("Players/05 - A/x.fmdl").unwrap()
+    #[test]
+    fn a_common_model_finds_common_s_textures_and_not_the_player_s() {
+        let model = "Common/legs_boots.fmdl";
+        let link = "Players/05 - A/legs_boots.fmdl.common";
+        let own = "Players/05 - A/skin.dds";
+        let used = [(model, ("./", "skin.dds"))];
+        assert_eq!(
+            found_in(&[model, link, own], &used),
+            [on_05("fmdl_texture_not_found", model, "./skin.dds")]
+        );
+        assert_eq!(found_in(&[model, link, "Common/skin.dds"], &used), []);
     }
 
-    /// What the check makes of the FMDL texture path `directory` + `file_name` for the
-    /// model at `model()`: the folder's textures `held` at their paths below it and its
-    /// links `linked`, `Common/`'s kept textures `common` at their paths below `Common/`
-    /// without their extensions, and the installed CPKs' `installed` the same way (`None`:
-    /// they cannot be looked in). Keys as `CommonTextures` files them (`kit_lookup_keys`).
+    /// The export file at `path`, as the structure pass describes it.
+    fn file(path: &str) -> FileDescriptor {
+        let path = ScopePath::new(path).unwrap();
+        FileDescriptor {
+            size: 1,
+            kind: aesthetics_export::classify(path.name()),
+            source: path.clone(),
+            path,
+        }
+    }
+
+    /// What the check makes of the FMDL texture path `directory` + `file_name` for player 05's
+    /// `x.fmdl`: his folder's textures `held` at their paths below it and its links `linked`,
+    /// `Common/`'s textures `common` at their paths below `Common/`, each without its extension,
+    /// and the installed CPKs' `installed` the same way (`None`: they cannot be looked in).
     fn fmdl_supply(
         directory: &str,
         file_name: &str,
@@ -417,31 +479,34 @@ mod tests {
         common: &[&str],
         installed: Option<&[&str]>,
     ) -> Supply {
-        let mut folders = TextureFolders::default();
-        for below in held {
-            folders.insert(true, below);
-        }
-        for below in linked {
-            folders.insert_link(true, below);
-        }
-        let folder = folder();
-        let model = model();
+        let folder = ScopePath::new("Players/05 - A").unwrap();
+        let model = file("Players/05 - A/x.fmdl");
+        let mut files = vec![model.clone()];
+        files.extend(
+            held.iter()
+                .map(|below| file(&format!("{folder}/{below}.dds"))),
+        );
+        files.extend(
+            linked
+                .iter()
+                .map(|below| file(&format!("{folder}/{below}.dds.common"))),
+        );
+        let common: Vec<FileDescriptor> = common
+            .iter()
+            .map(|below| file(&format!("Common/{below}.dds")))
+            .collect();
+        let (models, _) = part_source_models(&folder, &files, None, false, &[], Engine::Fox);
+        let held = held_textures(&folder, &files, &models, &[], Engine::Fox);
+        let folders = held.folders().0;
         let places: Vec<&TexturePlace> = folders
-            .nearest_first(&folder, &model)
+            .nearest_first(&folder, &model.path)
             .into_iter()
             .map(|(place, _)| place)
             .collect();
-        let mut stems = BTreeSet::new();
-        let mut belows = BTreeSet::new();
-        for below in common {
-            belows.extend(kit_lookup_keys(below));
-            if !below.contains('/') {
-                stems.extend(kit_lookup_keys(below));
-            }
-        }
-        for below in linked {
-            belows.extend(kit_lookup_keys(below));
-        }
+        let common = CommonTextures::of(
+            &common.iter().collect::<Vec<_>>(),
+            &[(&folder, files.as_slice(), &models)],
+        );
         let installed = installed.map(|stems| {
             stems
                 .iter()
@@ -456,9 +521,9 @@ mod tests {
             &spelled,
             &TextureSources {
                 held: &places,
-                below: (&folders, &folder, &model),
-                common: &stems,
-                common_below: &belows,
+                below: (folders, &folder, &model.path),
+                common: &common.stems,
+                common_below: &common.belows,
                 installed: installed.as_ref(),
             },
         )

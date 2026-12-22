@@ -1474,22 +1474,34 @@ fn check_reports_the_compile_s_texture_findings_on_pes_21() {
     assert_eq!(run.exit_code(), 0);
 }
 
+/// A full-body model with both hands on (`tests/fixtures/hand_split/README.md`).
+fn full_body_model() -> Vec<u8> {
+    fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hand_split/body.fmdl"))
+        .unwrap()
+}
+
 // TC-TEX-24
 #[test]
-fn a_linked_shared_boots_model_naming_a_texture_only_the_linker_holds_finds_nothing() {
-    let sandbox = Sandbox::new("tex_shared_boots_link");
+fn a_linked_shared_model_naming_a_texture_only_the_linker_holds_finds_nothing() {
+    let sandbox = Sandbox::new("tex_shared_link");
     let export = "exports/co Midcup Crocs";
-    let player = format!("{export}/Players/05 - A");
-    sandbox.write(&format!("{player}/boots.fmdl"), &clean_model());
-    sandbox.write(&format!("{player}/Crocs.boots"), b"");
-    sandbox.write(
-        &format!("{export}/Boots/Crocs/boots.fmdl"),
-        &model_naming_in("armor_bsm.dds", "./"),
-    );
-    sandbox.write(
-        &format!("{player}/armor_bsm.dds"),
-        &tracer_player_file("shirt.dds"),
-    );
+    let naming_armor = model_naming_in("armor_bsm.dds", "./");
+    let booted = format!("{export}/Players/05 - A");
+    sandbox.write(&format!("{booted}/boots.fmdl"), &clean_model());
+    sandbox.write(&format!("{booted}/Crocs.boots"), b"");
+    sandbox.write(&format!("{export}/Boots/Crocs/boots.fmdl"), &naming_armor);
+    let full_body = format!("{export}/Players/06 - B");
+    sandbox.write(&format!("{full_body}/body.fmdl"), &full_body_model());
+    sandbox.write(&format!("{full_body}/Crocs.gloves"), b"");
+    for glove in ["glove_l.fmdl", "glove_r.fmdl"] {
+        sandbox.write(&format!("{export}/Gloves/Crocs/{glove}"), &naming_armor);
+    }
+    for player in [booted, full_body] {
+        sandbox.write(
+            &format!("{player}/armor_bsm.dds"),
+            &tracer_player_file("shirt.dds"),
+        );
+    }
     sandbox.complete(export);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
@@ -2613,10 +2625,10 @@ fn a_gloves_link_combining_only_with_split_hands_conflicts_at_the_compile_alone(
     // the gloves' differing copy at `compile`.
     let sandbox = Sandbox::new("tex_gloves_link_conflict");
     let export = "exports/co Midcup Skin";
-    let body =
-        fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hand_split/body.fmdl"))
-            .unwrap();
-    sandbox.write(&format!("{export}/Players/05 - A/body.fmdl"), &body);
+    sandbox.write(
+        &format!("{export}/Players/05 - A/body.fmdl"),
+        &full_body_model(),
+    );
     sandbox.write(&format!("{export}/Players/05 - A/Round.face"), b"");
     sandbox.write(&format!("{export}/Players/05 - A/Crocs.gloves"), b"");
     let round = format!("{export}/Faces/Round");

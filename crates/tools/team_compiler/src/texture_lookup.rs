@@ -8,8 +8,9 @@
 //! goes down into a subfolder. One named with a path below the file's folder
 //! (`./textures/skin`, `path_below`) resolves at that path alone (`at`).
 //!
-//! The face task and the Models task point texture paths with it, and the deep pass looks a
-//! `.mtl`'s paths up with it, so a path the deep pass calls supplied is one the tasks point.
+//! The face task and the Models task point texture paths with it. The deep pass looks a
+//! `.mtl`'s paths up with it, and `model_textures` an FMDL's, so a path either calls supplied is
+//! one the tasks point.
 
 use std::collections::BTreeMap;
 
