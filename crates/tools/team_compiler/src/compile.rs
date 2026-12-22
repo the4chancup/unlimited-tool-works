@@ -638,7 +638,8 @@ fn build(
                 budget,
             )
             .and_then(|()| {
-                // A cancelled run throws its staged output away, so it finishes none.
+                // A cancelled run, or one a changed source aborts, throws its staged output
+                // away, so it finishes none.
                 if budget.is_cancelled() {
                     return Err(Cancelled.into());
                 }
@@ -662,14 +663,20 @@ fn build(
             (events, written)
         });
         let coordinated = pool.in_place_scope(|pool_scope| {
-            coordinate(
+            let change = coordinate(
                 sources,
                 tasks,
                 &context,
                 &task_starts,
                 &batches_tx,
                 pool_scope,
-            )
+            );
+            // The run is aborted, its output thrown away: the textures still converting stop,
+            // and the writer finishes no CPK.
+            if change.is_some() {
+                budget.cancel();
+            }
+            change
         });
         drop(batches_tx);
         let written = writer.join().expect("the writer thread does not panic");
@@ -1150,8 +1157,8 @@ struct SourceChange {
 /// still queued in the pool is not reported as processing. Each export's source is opened
 /// once for all its tasks, which the manifest keeps together, or read through the `.7z`
 /// validation kept open for them. After each read the files read are checked against the
-/// source's revision; on a change no further task is read or spawned, the spawned ones
-/// finish, and the change is returned. A cancelled budget stops the coordinator before the
+/// source's revision; on a change no further task is read or spawned, and the change is
+/// returned. A cancelled budget stops the coordinator before the
 /// next task's read and at a waiting acquire, with no change to report; a `.7z` that was
 /// waiting for memory is still read before the stop ([`ContentSource`]). The window's Cancel
 /// cancels the budget, and so does the writer's `cpk_write_failed`, which the writer reports
@@ -2756,15 +2763,22 @@ mod tests {
 
             // Fatal is exit code 3: `cli.rs`'s `the_worst_severity_decides_the_exit_code`.
             assert_eq!(worst, Some(Severity::Fatal), "{replaced}");
-            let fatal: Vec<Message> = events
-                .try_iter()
-                .filter_map(|envelope| {
-                    let PipelineEvent::Message(message) = envelope.event else {
-                        return None;
-                    };
-                    (message.severity == Severity::Fatal).then_some(message)
-                })
-                .collect();
+            let mut fatal = Vec::new();
+            let mut stages = Vec::new();
+            for envelope in events.try_iter() {
+                match envelope.event {
+                    PipelineEvent::Message(message) if message.severity == Severity::Fatal => {
+                        fatal.push(message);
+                    }
+                    PipelineEvent::StageChanged { stage } => stages.push(stage),
+                    _ => {}
+                }
+            }
+            assert_eq!(
+                stages,
+                Vec::<String>::new(),
+                "{replaced}: no CPK is packed to be thrown away"
+            );
             let [message] = fatal.as_slice() else {
                 panic!("{replaced}: {fatal:?}");
             };

@@ -11,7 +11,7 @@ use fpk::FpkFile;
 use crate::bins::install_names;
 use crate::common::{Run, Sandbox};
 use crate::common_links::model_naming_in;
-use crate::compile::{cpk_entries, pes21_settings, strip_events, tracer_kit, tracer_player_file};
+use crate::compile::{cpk_entries, pes21_settings, stages, tracer_kit, tracer_player_file};
 use crate::compile_exports::{
     TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER, bundled_uni_color, uni_record,
 };
@@ -144,11 +144,7 @@ fn test_mode_writes_each_export_s_files_unpacked_and_the_bins_under_bins() {
             written.values().map(|bytes| bytes.len() as u64).sum()
         )
     );
-    let stages: Vec<String> = strip_events(&run)
-        .into_iter()
-        .filter(|event| event.starts_with("stage "))
-        .collect();
-    assert_eq!(stages, ["stage Processing"]);
+    assert_eq!(stages(&run), ["stage Processing"]);
 }
 
 // TC-OUT-11

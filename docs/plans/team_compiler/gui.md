@@ -680,9 +680,9 @@ A single primary action:
   The memory in use is what the run's memory budget holds, which is what the memory cap
   limits: the process's or the machine's total would be a figure the member cannot act on.
   The files and the memory show once the first task is written. The run sends the stage and
-  the figures as events: `StageChanged` at each stage, and `MetricsUpdated` after each task
-  written, with the files and bytes written so far and the memory held. The elapsed time is
-  the window's own clock, which ticks each second even while another tool is in view, since
+  the figures as events: `StageChanged` at each stage, and `MetricsUpdated` each time tasks
+  are written (a player folder's are written together), with the files and bytes written so far
+  and the memory held. The elapsed time is the window's own clock, which ticks each second even while another tool is in view, since
   the status bar then shows the run (`The Compiler · 12/48 · 01:12`).
 
   Once a run ends the strip gives the run's line, `Compile finished in 00:42 · 1184 files
