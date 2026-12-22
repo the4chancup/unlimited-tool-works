@@ -22972,6 +22972,7 @@ apart would have kept all three selected, but cells selected apart also select t
 another screen would have reached all three without being asked to. A click on a heading already ends a block this way.
 
 Plan: `plans/save_editor.md`, the Squad screen's "Sorting" and SE-GUI-116; the draft follows.
+
 ## 2026-12-22 — reviews — no paid review runs through Devin, so Neon's rounds stop until further notice (maintainer)
 Decision: no Neon round starts until the maintainer says so. A surface's paid round goes to Astra
 through the Codex CLI, under an `A<round><surface>` ID, as between 2026-12-10 and 2026-12-21: a
