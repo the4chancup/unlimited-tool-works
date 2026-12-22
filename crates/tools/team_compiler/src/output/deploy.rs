@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use std::fs::{self, File, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::Context;
@@ -217,9 +218,13 @@ pub(crate) fn prepare_output_folder(output: &Path) -> anyhow::Result<()> {
         .with_context(|| format!("cannot write in the output folder {}", output.display()))
 }
 
-/// Probes `folder` for writing: a file created in it and removed.
+/// Probes `folder` for writing: a file created in it and removed. Each probe's file has a name of
+/// its own, since the window's check and a compile can probe one folder at the same time: of two
+/// probes sharing a file, the one that removes it second would find it gone.
 fn probe_folder(folder: &Path) -> io::Result<()> {
-    let probe = folder.join(format!(".write-probe-{}", std::process::id()));
+    static PROBES: AtomicU32 = AtomicU32::new(0);
+    let number = PROBES.fetch_add(1, Ordering::Relaxed);
+    let probe = folder.join(format!(".write-probe-{}-{number}", std::process::id()));
     fs::write(&probe, b"")?;
     fs::remove_file(&probe)
 }
@@ -1653,6 +1658,25 @@ mod tests {
         );
         // The new tree was not copied over what is left of the old one.
         assert!(!pes_folder.join("livecpk/top.bin").exists());
+    }
+
+    #[test]
+    fn probes_of_one_folder_at_the_same_time_all_find_it_writable() {
+        let temp = scratch("probes_at_once");
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..50 {
+                        probe_folder(temp.path()).unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(
+            fs::read_dir(temp.path()).unwrap().count(),
+            0,
+            "no probe left"
+        );
     }
 
     #[test]

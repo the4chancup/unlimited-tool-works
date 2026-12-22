@@ -571,29 +571,39 @@ fn read_size(detail: &mut GridDetail, ctx: &egui::Context, file: &PictureFile) -
     }
 }
 
+// Read again at every step of a check, the open window's picture would blink at each `.7z`.
 #[test]
-fn a_new_check_s_rows_have_the_pictures_read_again() {
+fn a_picture_is_read_again_once_a_check_reads_its_export_and_kept_until_then() {
     let temp = sandbox("view_pictures_new_rows");
-    let ctx = tool_context(temp.path(), "");
+    let root = temp.path();
+    list_teams(root);
+    let archive = "co Midcup Map.7z";
+    add_archive(root, "egg Midcup Tracer.7z", archive);
+    let ctx = tool_context(root, "");
     let egui_ctx = egui::Context::default();
     let mut tool = Tool::new();
     let png = |width, height| {
         let pixels = vec![255; 4 * width as usize * height as usize];
         dds_convert::encode_png(&pixels, width, height).unwrap()
     };
-    let export = temp.path().join("exports/egg Midcup Tracer");
+    let export = root.join("exports/egg Midcup Tracer");
     fs::write(export.join("logo.png"), png(4, 2)).unwrap();
     let file = picture(&export, "logo.png");
+    tool.start_check(&ctx, Reach::Every);
+    finish_check(&mut tool, &ctx);
     assert_eq!(read_size(&mut tool.detail, &egui_ctx, &file), [4, 2]);
+
+    add_archive(root, "co Midcup Spring.7z", archive);
+    tool.start_check(&ctx, Reach::Changed);
+    for step in ["first", "the archive's"] {
+        next_step(&mut tool, &ctx);
+        let held = tool.detail.pictures.texture(&egui_ctx, &file);
+        assert!(held.is_some(), "kept, step: {step}");
+    }
+    finish_check(&mut tool, &ctx);
+
     fs::write(export.join("logo.png"), png(2, 4)).unwrap();
-    assert_eq!(
-        read_size(&mut tool.detail, &egui_ctx, &file),
-        [4, 2],
-        "premise: kept while the rows stay"
-    );
-    let (release_check, check_until) = unbounded();
-    tool.live_check = LiveCheck::in_flight(check_until, vec![label_only_row()]);
-    release_check.send(()).unwrap();
+    tool.start_check(&ctx, Reach::Changed);
     finish_check(&mut tool, &ctx);
     assert_eq!(read_size(&mut tool.detail, &egui_ctx, &file), [2, 4]);
 }

@@ -7,7 +7,10 @@ use teams_list::{TeamName, TeamsList};
 
 use crate::reader::{Routed, SourceRevision};
 
-/// What a check saw of the exports, which the next one compares with what it sees itself.
+/// What a check saw of the exports, which the next one compares with what it sees itself. A
+/// check still going has one per step, in which the exports it has yet to read count as changed
+/// ([`Seen::with_unread`]).
+#[derive(Clone)]
 pub(super) struct Seen {
     pub(super) exports: Vec<SeenExport>,
     pub(super) teams_list: TeamsList,
@@ -16,12 +19,14 @@ pub(super) struct Seen {
 }
 
 /// An export as a check saw it.
+#[derive(Clone)]
 pub(super) struct SeenExport {
     path: PathBuf,
     /// Its folder's or archive's name, which is its row's key.
     pub(super) file_name: String,
     team: Option<TeamName>,
-    /// `None` when it could not be listed.
+    /// What it looked like when the check listed it. `None` when it could not be listed, or
+    /// while the check has yet to read it: the next check reads it either way.
     revision: Option<SourceRevision>,
 }
 
@@ -42,6 +47,18 @@ impl Seen {
             referees,
         }
     }
+
+    /// The same, with no revision for the exports whose file name is `unread`: their rows do not
+    /// show what they hold now.
+    pub(super) fn with_unread(&self, unread: impl Fn(&str) -> bool) -> Seen {
+        let mut seen = self.clone();
+        for export in &mut seen.exports {
+            if unread(&export.file_name) {
+                export.revision = None;
+            }
+        }
+        seen
+    }
 }
 
 /// The keys of the rows of the exports a check that sees `now` reads, when the last check saw
@@ -49,7 +66,7 @@ impl Seen {
 /// went since: a check passes over the installed refs CPK while there is one. Otherwise an
 /// export is read when
 ///
-/// - the last check did not see it as it is now, or it could not be listed;
+/// - the last check did not see it as it is now, did not get to read it, or could not list it;
 /// - its team has another ID in the teams list, or lost or gained its ID there;
 /// - it is of the same team as one of those, or as an export that is gone: two exports of a
 ///   team refuse each other, so each one's row depends on the other.

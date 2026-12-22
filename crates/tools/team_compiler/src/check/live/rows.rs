@@ -22,7 +22,7 @@ use vtree::{ScopePath, fold_name};
 
 use crate::id_cell::unknown_team_tooltip;
 use crate::plan::roles::linked_folder;
-use crate::reader::SourceKind;
+use crate::reader::{ExportSource, SourceKind};
 use crate::row_actions::{action_buttons, tag_buttons};
 use crate::validation::{CheckedSource, KitMenu};
 
@@ -60,11 +60,56 @@ pub(crate) const KIT_COLUMNS: [(KitSlot, &str); 10] = [
     (KitSlot::P9, "K9"),
 ];
 
-/// `checked`'s row, its team's ID read from `teams_list`; a team the list lacks gets an ID cell the
-/// member types its ID into. Its label is the export's `/xx/` team name, or its display name (the
-/// folder's name, or the archive's without its extension) when that starts with no team name. An
-/// export whose listing was not parsed (a balls export, an archive that cannot be read) shows its
-/// label alone. A disabled export's row is off, its cells those of its listing. The row is keyed by
+/// The text of `source`'s label: the export's `/xx/` team name, or its display name (the folder's
+/// name, or the archive's without its extension) when that starts with no team name.
+fn label_text(source: &ExportSource) -> String {
+    source
+        .team_name
+        .as_ref()
+        .map_or_else(|| source.display_name.clone(), ToString::to_string)
+}
+
+/// `source`'s ID cell, its team's ID read from `teams_list`; a team the list lacks gets a cell the
+/// member types its ID into.
+fn id_cell(source: &ExportSource, teams_list: &TeamsList) -> IdCell {
+    match source
+        .team_name
+        .as_ref()
+        .and_then(|team| teams_list.id_of(team))
+    {
+        _ if source.is_referees() => IdCell::Blank {
+            tooltip: Some("The referee export has no team ID"),
+        },
+        _ if source.team_name.as_ref().is_some_and(TeamName::is_balls) => {
+            IdCell::Blank { tooltip: None }
+        }
+        Some(id) => IdCell::Known(id.get().to_string()),
+        None => IdCell::Missing {
+            tooltip: source.team_name.as_ref().map(unknown_team_tooltip),
+        },
+    }
+}
+
+/// The row of an export new to the grid until a check has read it: its label (`label_text`) and
+/// its ID (`id_cell`), with no cells and no buttons. It has the key `export_row`'s will have.
+pub(super) fn unread_row(source: &ExportSource, teams_list: &TeamsList) -> Row {
+    Row {
+        key: source.file_name.clone(),
+        label: Cell {
+            place: source.file_name.clone(),
+            ..Cell::new(label_text(source), CellState::Unchecked)
+        },
+        id: Some(id_cell(source, teams_list)),
+        body: RowBody::Lines(Vec::new()),
+        actions: Vec::new(),
+        off: false,
+        log_lines: Vec::new(),
+    }
+}
+
+/// `checked`'s row: its label (`label_text`), its ID (`id_cell`, from `teams_list`) and its cells.
+/// An export whose listing was not parsed (a balls export, an archive that cannot be read) has no
+/// cells. A disabled export's row is off, its cells those of its listing. The row is keyed by
 /// the export's folder or archive name. Its log lines, which the label's Copy messages copies, are
 /// its findings as the log shows them, headed by the label, when one is a Warning or worse, and
 /// none otherwise: every export the check identifies carries an Info, and a clean export has
@@ -98,26 +143,8 @@ pub(super) fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row
         .messages
         .iter()
         .any(|message| message.severity >= Severity::Warning);
-    let name = source
-        .team_name
-        .as_ref()
-        .map_or_else(|| source.display_name.clone(), ToString::to_string);
-    let id = match source
-        .team_name
-        .as_ref()
-        .and_then(|team| teams_list.id_of(team))
-    {
-        _ if referee => IdCell::Blank {
-            tooltip: Some("The referee export has no team ID"),
-        },
-        _ if source.team_name.as_ref().is_some_and(TeamName::is_balls) => {
-            IdCell::Blank { tooltip: None }
-        }
-        Some(id) => IdCell::Known(id.get().to_string()),
-        None => IdCell::Missing {
-            tooltip: source.team_name.as_ref().map(unknown_team_tooltip),
-        },
-    };
+    let name = label_text(source);
+    let id = id_cell(source, teams_list);
     let message = checked
         .messages
         .iter()

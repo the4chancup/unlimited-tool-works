@@ -15,6 +15,7 @@ use crate::messages::TOOL_ID;
 mod bar;
 mod outcomes;
 mod rings;
+mod steps;
 
 /// `root`'s `co Midcup Map` export: players 01, 03 and 07 — 07's `fpc_on`/`fpc_off`
 /// pair gives his cell an Error ring — and the goalkeeper kit, completed for PES 21.

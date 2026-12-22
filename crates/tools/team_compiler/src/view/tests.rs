@@ -253,6 +253,12 @@ fn add_rostered(root: &Path, name: &str) {
     add_player(root, name, "Hibiki");
 }
 
+/// The archive `fixture` in `root`'s exports, named `name`.
+fn add_archive(root: &Path, fixture: &str, name: &str) {
+    let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources");
+    fs::copy(sources.join(fixture), root.join("exports").join(name)).unwrap();
+}
+
 /// The finding a line of `players.txt` that cannot be read leaves on its export's label.
 const UNREADABLE_LINE: &str = "players_txt_line_invalid";
 
@@ -272,14 +278,29 @@ fn line_unreadable(tool: &mut Tool, team: &str) -> bool {
     grid::codes(&row(tool.rows(), team).label).contains(&UNREADABLE_LINE)
 }
 
-/// The next frame once the check in flight has ended, its outcome not taken: the frame knows
-/// which rows the check read, and none has changed yet.
+/// Ticks `tool` until its grid's rows have been replaced `version` times since it was made, and
+/// no further: a tick takes one step of a check at most.
+fn steps_up_to(tool: &mut Tool, ctx: &ToolContext, version: u64) {
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.live_check.rows_version() < version
+    });
+}
+
+/// Ticks `tool` until its grid's check has handed over one more step.
+fn next_step(tool: &mut Tool, ctx: &ToolContext) {
+    let version = tool.live_check.rows_version() + 1;
+    steps_up_to(tool, ctx, version);
+}
+
+/// The next frame once the first step of the check just started is taken: the frame knows which
+/// rows the check reads, and shows none of its results yet.
 fn compared_frame(
     window: &mut Headless,
     tool: &mut Tool,
     ctx: &ToolContext,
 ) -> Vec<accesskit::Node> {
-    poll_until_done(|| !tool.live_check.has_ended());
+    next_step(tool, ctx);
     window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1
 }
 
@@ -311,6 +332,18 @@ fn row<'a>(rows: &'a [Row], name: &str) -> &'a Row {
     rows.iter()
         .find(|row| row.label.text == name)
         .unwrap_or_else(|| panic!("no row {name:?}"))
+}
+
+/// The row of the export whose folder or archive is named `name`.
+fn keyed<'a>(rows: &'a [Row], name: &str) -> &'a Row {
+    rows.iter()
+        .find(|row| row.key == name)
+        .unwrap_or_else(|| panic!("no row {name:?}"))
+}
+
+/// Whether `row` has cells: an export no check has read yet has its label and its ID alone.
+fn has_cells(row: &Row) -> bool {
+    matches!(&row.body, RowBody::Lines(lines) if !lines.is_empty())
 }
 
 /// The cell at `position` of `row`'s line `line`, column group `group`.

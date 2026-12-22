@@ -438,10 +438,10 @@ impl RunLog {
         self.cells = Vec::new();
     }
 
-    /// Replaces the check's lines with `rows`' and its `list` of run-scoped findings, a
-    /// new check's, ahead of the run's: the rows' lines each act for their
-    /// cell, then one line per list finding, headed by its severity alone and acting for
-    /// no cell. `dpfl` is set from `list`, and the labels that head a run's lines from
+    /// Replaces the check's lines with those of `rows` and of `list`, its run-scoped
+    /// findings, as a step of a check leaves them, ahead of the run's: the rows' lines each
+    /// act for their cell, then one line per list finding, headed by its severity alone and
+    /// acting for no cell. `dpfl` is set from `list`, and the labels that head a run's lines from
     /// `rows`.
     pub(crate) fn set_check(&mut self, rows: &[Row], list: &[Message]) {
         let (mut lines, cells) = check_lines(rows);
@@ -548,9 +548,15 @@ impl RunLog {
     }
 
     /// Places all of the compile's cell events again through the row layouts of
-    /// `check`, the check after the run ([`RunCells::place_again`]).
+    /// `check`, at each step of the check after the run ([`RunCells::place_again`]).
     pub(crate) fn place_cells_again(&mut self, check: &LiveCheck) {
         self.run_cells.place_again(check.layouts());
+    }
+
+    /// Drops the compile's cell events, their outcomes kept, once the check after the
+    /// run has ended ([`RunCells::drop_events`]).
+    pub(crate) fn drop_cell_events(&mut self) {
+        self.run_cells.drop_events();
     }
 
     /// Whether the run that ended keeps its cells' outcomes: it wrote files.

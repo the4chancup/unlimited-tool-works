@@ -71,8 +71,8 @@ pub(crate) enum Verdict {
 }
 
 /// The verdict on `text`, typed into an ID cell, against the teams list as the file at `path`
-/// holds it now. `checked`, the list the last check that ended read, may be older: another row
-/// can have been given the ID since.
+/// holds it now. `checked`, the list the grid's last check read, may be older: another row can
+/// have been given the ID since.
 ///
 /// `checked` stands in when the file gives no list. That hides nothing: an entry that is no
 /// team ID is refused whatever the list, and for any other, [`test_write`] or [`write`] then
@@ -193,8 +193,8 @@ impl IdNotes {
         self.show(checked);
     }
 
-    /// A check replaced the rows with `checked`: a note stays on a row whose cell is still
-    /// typed into, and goes with the others.
+    /// A step of a check replaced the rows with `checked`: a note stays on a row whose cell is
+    /// still typed into, and goes with the others.
     pub(crate) fn rows_replaced(&mut self, checked: &[Row]) {
         self.notes
             .retain(|key, _| checked.iter().any(|row| row.key == *key && typed_into(row)));

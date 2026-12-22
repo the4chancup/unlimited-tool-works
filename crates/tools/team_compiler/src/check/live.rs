@@ -1,8 +1,8 @@
-//! The window's grid check: `check`'s own validation, run on a thread of its own, its outcome
-//! turned there into the rows the grid paints, one per export. Each finding goes to the cell
-//! of what it is about: a player's, the portraits', a kit's, or the team label's. The check
-//! also watches the exports folder, so that the window checks again once it has changed: then
-//! only the exports that changed are read, and the others keep their rows.
+//! The window's grid check: `check`'s own validation, run on a thread of its own, each export's
+//! result turned there into the row the grid paints (`rows`). The thread hands the rows over in
+//! steps: first every export of the folder, then each team's results as soon as its exports are
+//! checked. The check also watches the exports folder, so that the window checks again once it
+//! has changed: then only the exports that changed are read, and the others keep their rows.
 
 pub(crate) mod rows;
 mod seen;
@@ -13,54 +13,61 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use crossbeam_channel::{Receiver, Sender, bounded};
+use crossbeam_channel::{Receiver, Sender, TryRecvError, unbounded};
 use export_grid::{Checking, Row};
 use pipeline::{FolderChange, FolderWatch};
 use studio_core::{Disposition, Message, Scope, ToolContext};
 use teams_list::TeamsList;
 
-use self::rows::{Layout, export_row};
+use self::rows::{Layout, export_row, unread_row};
 use self::seen::{Seen, exports_to_read};
+use crate::bins::installed::InstalledPaths;
 use crate::check::installed_paths;
-use crate::cli;
+use crate::cli::{self, RunInputs};
 use crate::compile;
 use crate::messages::{Code, tool_message};
-use crate::reader;
-use crate::validation::{check_routed, run_budget, run_findings, run_pool};
+use crate::reader::{self, Routed, SourceKind};
+use crate::validation::{CheckedSource, check_routed, run_budget, run_findings, run_pool};
 
-/// What a check's thread hands back: what the check found, or the text of the refusal's
-/// `Error - ` line. A refusal has no watch: no change in the exports folder lifts one.
-type Outcome = Result<Ended, String>;
+/// What a check's thread gives at its end: the watch over the exports folder, made just before
+/// the check listed it, or the text of the refusal's `Error - ` line. A refusal has no watch: no
+/// change in the exports folder lifts one.
+type Outcome = Result<Option<FolderWatch>, String>;
 
-/// What a check that was not refused found.
-struct Ended {
+/// What a check has found so far. Each step holds the whole of it, so the window replaces all it
+/// has with the step's.
+struct Step {
     /// Every export of the folder, in discovery order.
-    exports: Vec<CheckedExport>,
+    exports: Vec<StepExport>,
+    /// The paths of the exports read in this step.
+    read: Vec<PathBuf>,
     /// [`LiveCheck::list_findings`].
     list: Vec<Message>,
     /// [`LiveCheck::download_refused`].
     download_refused: bool,
-    /// What the check saw of the exports.
+    /// What the check saw of the exports, those still to read marked so.
     seen: Seen,
     /// [`LiveCheck::teams_list_file`].
     teams_list_file: Option<PathBuf>,
-    /// The watch over the exports folder, made just before the check listed it.
-    watch: Option<FolderWatch>,
 }
 
-/// An export of an ended check.
-enum CheckedExport {
-    /// The check read it: its row, and the row's layout when it has cells.
+/// An export in a step.
+enum StepExport {
+    /// Read in this step: its row, and the row's layout when it has cells.
     Read(Box<Row>, Option<Layout>),
-    /// The check did not read it: the row with this key stays, with its layout.
+    /// Its row in the grid stays, with its layout: the check has nothing new to read in it, or
+    /// an earlier step brought the row. The string is the row's key.
     Kept(String),
+    /// Still to read. Its row in the grid stays too, with its layout; an export with none gets
+    /// this one, which shows its label and its ID alone.
+    ToRead(Box<Row>),
 }
 
 /// How many of the exports a check reads, the fewer first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Reach {
-    /// Those that changed since the last check, with the others of their teams
-    /// ([`exports_to_read`]).
+    /// Those that changed since a check last read them, or that none has read yet, with the
+    /// others of their teams ([`exports_to_read`]).
     Changed,
     /// Every export: something the check reads beside them (the settings, the installed
     /// CPKs) may have changed.
@@ -74,36 +81,40 @@ pub(crate) type MakeWatch = fn(&Path, &ToolContext) -> Option<FolderWatch>;
 /// What `LiveCheck::poll` found.
 #[derive(Debug, PartialEq)]
 pub(crate) enum Polled {
-    /// No check ended since the last poll.
+    /// No step was waiting, and no check has ended.
     Nothing,
-    /// A check ended: the rows of the exports it read replaced theirs in the grid, and its
-    /// run-scoped findings ([`LiveCheck::list_findings`]) and download refusal
-    /// ([`LiveCheck::download_refused`]) the last check's.
-    Rows,
-    /// A check ended refused: the text of its `Error - ` line, for the log.
+    /// A step was taken: the grid's rows, the run-scoped findings
+    /// ([`LiveCheck::list_findings`]) and the download refusal
+    /// ([`LiveCheck::download_refused`]) are the step's. It holds the paths of the exports read
+    /// in the step.
+    Step(Vec<PathBuf>),
+    /// The check ended, its last step taken before.
+    Ended,
+    /// The check was refused, or it crashed: the text of its `Error - ` line, for the log.
     Refused(String),
 }
 
-/// The grid's check: the rows of the last check that ended, its run-scoped findings and
-/// its download refusal, the watch over the exports folder, and the check in flight.
+/// The grid's check: the rows as the last step left them, with its run-scoped findings and its
+/// download refusal, the watch over the exports folder, and the check in flight.
 pub(crate) struct LiveCheck {
     rows: Vec<Row>,
     /// Each row's `Layout` by row key, from the check that made the row: where a run's
     /// tasks and findings land in the row's cells.
     layouts: BTreeMap<String, Layout>,
-    /// How many times `rows` has been replaced: the count the outcome rows rebuild on.
+    /// How many times `rows` has been replaced, once a step: the count the outcome rows
+    /// rebuild on.
     rows_version: u64,
-    /// The findings `rows`' check made about the run rather than one export: a skipped
+    /// The findings the last step's check made about the run rather than one export: a skipped
     /// `.upgrading` staging folder's, `no_exports_found`, and the game's `DpFileList.bin`'s.
     list: Vec<Message>,
-    /// Whether `rows`' check found a CPK the run installs cannot be written in the game's
-    /// `download/` for want of rights.
+    /// Whether the last step's check found a CPK the run installs cannot be written in the
+    /// game's `download/` for want of rights.
     download_refused: bool,
-    /// What the last check that ended saw, replaced with `rows` and never apart from them:
-    /// a row is kept because its export still looks as it does here. `None` before a check
-    /// has ended.
+    /// What the exports looked like when `rows` were read from them, replaced with `rows` and
+    /// never apart from them: a row is kept because its export still looks as it does here.
+    /// `None` before a check's first step.
     seen: Option<Arc<Seen>>,
-    /// The file `seen`'s teams list was read from; `None` before a check has ended, or for a
+    /// The file `seen`'s teams list was read from; `None` before a check's first step, or for a
     /// relative `teams_list_path` with no data folder to resolve it in.
     teams_list_file: Option<PathBuf>,
     /// Makes each check's watch: `watch_exports` in production, none under `cargo test`
@@ -113,26 +124,24 @@ pub(crate) struct LiveCheck {
     /// `None` before a check has ended, after a refused one, and when it could not be made.
     watch: Option<FolderWatch>,
     running: Option<Running>,
-    /// The widest reach asked for since a check's rows were last taken. A check whose outcome
-    /// is dropped or refused leaves it, so the next one makes up for it. It starts at every
-    /// export.
+    /// The widest reach asked for since a check's first step was last taken. From that step on
+    /// `seen` says which exports are left to read, so the reach goes back to `Changed`. A check
+    /// refused or replaced before it leaves the reach, so the next one makes up for it. It
+    /// starts at every export.
     reach: Reach,
-    /// The keys of the rows being checked, for a check of the changed exports: the row whose
-    /// button or ID field asked for it, then the ones the check reads. Emptied when a check's
-    /// outcome is taken.
+    /// The keys of the rows drawn as being checked while `reach` is `Changed`: those the last
+    /// step still had to read, and the row whose button or ID field asked for a check since.
     reading: BTreeSet<String>,
-    /// A check was asked for while one ran: it starts once that one ends, and the ended
-    /// one's outcome is dropped, since it may predate what made the caller ask.
-    again: bool,
     started: bool,
 }
 
 /// A check on its thread.
 struct Running {
     thread: JoinHandle<Outcome>,
-    /// Gets the keys of the rows the check reads, once it has compared the exports with the
-    /// last check's.
-    compared: Receiver<BTreeSet<String>>,
+    /// The check's steps, closed at its end. `None` once another check was asked for: the
+    /// thread, no longer heard, stops before its next `.7z`, and the asked-for check then
+    /// starts.
+    steps: Option<Receiver<Step>>,
 }
 
 impl LiveCheck {
@@ -151,18 +160,20 @@ impl LiveCheck {
             running: None,
             reach: Reach::Every,
             reading: BTreeSet::new(),
-            again: false,
             started: false,
         }
     }
 
-    /// Starts a check of `reach` on a thread of its own, or, while one runs, asks for another
-    /// once it ends. The check watches the exports folder from before it lists it.
+    /// Starts a check of `reach` on a thread of its own. While another runs, that one's steps
+    /// are no longer taken, since it may have read the exports before what made the caller ask,
+    /// and the asked-for check starts once its thread has ended: never two at once, since each
+    /// may hold a decompressed archive. The rows the replaced check handed over stay. A check
+    /// watches the exports folder from before it lists it.
     pub(crate) fn start(&mut self, ctx: &ToolContext, reach: Reach) {
         self.started = true;
         self.reach = self.reach.max(reach);
-        if self.running.is_some() {
-            self.again = true;
+        if let Some(running) = &mut self.running {
+            running.steps = None;
             return;
         }
         let last = match self.reach {
@@ -171,85 +182,114 @@ impl LiveCheck {
         };
         let ctx = ctx.clone();
         let make_watch = self.make_watch;
-        let (compared_tx, compared) = bounded(1);
+        let (sender, steps) = unbounded();
         let thread =
-            std::thread::spawn(move || check_rows(&ctx, make_watch, last.as_deref(), &compared_tx));
-        self.running = Some(Running { thread, compared });
+            std::thread::spawn(move || check_rows(&ctx, make_watch, last.as_deref(), &sender));
+        self.running = Some(Running {
+            thread,
+            steps: Some(steps),
+        });
     }
 
-    /// The row keyed `row` is being checked, from now until a check's outcome is taken: the
-    /// member just changed its export or its team's ID, which the check started for it reads.
+    /// The row keyed `row` is being checked, from now until the first step of the check started
+    /// for it says so itself: the member just changed its export or its team's ID.
     pub(crate) fn mark_row(&mut self, row: &str) {
         self.reading.insert(row.to_owned());
     }
 
-    /// The rows being checked, as far as the check in flight has said.
-    pub(crate) fn checking(&mut self) -> Checking<'_> {
-        let Some(running) = &self.running else {
+    /// The rows being checked, as far as the steps taken have said.
+    pub(crate) fn checking(&self) -> Checking<'_> {
+        if self.running.is_none() {
             return Checking::NoRow;
-        };
-        self.reading.extend(running.compared.try_iter().flatten());
+        }
         match self.reach {
             Reach::Changed => Checking::Rows(&self.reading),
             Reach::Every => Checking::EveryRow,
         }
     }
 
-    /// Takes the check's outcome once its thread has ended: the rows of the exports it read
-    /// replace theirs, the others staying, and its watch the last check's. A refused check
-    /// leaves the rows and no watch, and its refusal is returned for the log. The outcome is
-    /// dropped instead, its watch with it, when another check was asked for while it ran — it
-    /// may predate what made the caller ask — and the asked-for check starts, with the wider
-    /// of the two reaches. Returns at once while the check runs.
+    /// Takes the next step of the check in flight, or its end once it has no more. At most one
+    /// step a call, so that each is drawn; a frame is asked for at once when more are waiting.
+    /// At the end the check's watch takes the last one's place. A check that is refused or
+    /// crashes leaves the rows and no watch. A replaced check gives nothing: the call that finds
+    /// its thread ended starts the check that was asked for. Never waits for the check.
     pub(crate) fn poll(&mut self, ctx: &ToolContext) -> Polled {
-        let ended = self.running.take_if(|running| running.thread.is_finished());
-        let Some(running) = ended else {
+        let Some(running) = &self.running else {
             return Polled::Nothing;
         };
-        let outcome = running.thread.join();
-        if std::mem::take(&mut self.again) {
-            self.start(ctx, self.reach);
+        let Some(steps) = &running.steps else {
+            if running.thread.is_finished() {
+                self.running = None;
+                self.start(ctx, self.reach);
+            }
             return Polled::Nothing;
+        };
+        match steps.try_recv() {
+            Ok(step) => {
+                if !steps.is_empty() {
+                    ctx.request_repaint_after(Duration::ZERO);
+                }
+                Polled::Step(self.take_step(step))
+            }
+            Err(TryRecvError::Empty) => Polled::Nothing,
+            Err(TryRecvError::Disconnected) => self.take_end(),
         }
-        self.reading.clear();
+    }
+
+    /// Makes `step` what the grid shows, and gives the paths of the exports read in it.
+    fn take_step(&mut self, step: Step) -> Vec<PathBuf> {
+        // Replaced together: a list older than the rows would gate Compile on a
+        // `DpFileList.bin` that may have changed since, and a file older than
+        // the list would take an ID write to a list the check never read.
+        self.take_exports(step.exports);
+        self.list = step.list;
+        self.download_refused = step.download_refused;
+        self.seen = Some(Arc::new(step.seen));
+        self.teams_list_file = step.teams_list_file;
+        self.reach = Reach::Changed;
+        self.rows_version += 1;
+        step.read
+    }
+
+    /// Takes the end of the check in flight, whose steps are closed: its thread is over but for
+    /// its last instructions.
+    fn take_end(&mut self) -> Polled {
+        let running = self.running.take().expect("the check whose steps closed");
         // Dropped whatever the outcome: the change this check was started for would stay
         // settled in it, and start another check at every tick.
         self.watch = None;
-        match outcome {
-            Ok(Ok(ended)) => {
-                // Replaced together: a list older than the rows would gate Compile on a
-                // `DpFileList.bin` that may have changed since, and a file older than
-                // the list would take an ID write to a list the check never read.
-                self.take_exports(ended.exports);
-                self.list = ended.list;
-                self.download_refused = ended.download_refused;
-                self.seen = Some(Arc::new(ended.seen));
-                self.teams_list_file = ended.teams_list_file;
-                self.watch = ended.watch;
-                self.reach = Reach::Changed;
-                self.rows_version += 1;
-                Polled::Rows
+        match running.thread.join() {
+            Ok(Ok(watch)) => {
+                self.watch = watch;
+                Polled::Ended
             }
             Ok(Err(error)) => Polled::Refused(error),
             Err(_) => Polled::Refused("the grid's check stopped because it crashed".to_owned()),
         }
     }
 
-    /// Makes `rows` and `layouts` those of `exports`, in their order.
-    fn take_exports(&mut self, exports: Vec<CheckedExport>) {
+    /// Makes `rows` and `layouts` those of `exports`, in their order, and `reading` the ones
+    /// still to read.
+    fn take_exports(&mut self, exports: Vec<StepExport>) {
         let mut last_rows: BTreeMap<String, Row> = std::mem::take(&mut self.rows)
             .into_iter()
             .map(|row| (row.key.clone(), row))
             .collect();
         let mut last_layouts = std::mem::take(&mut self.layouts);
+        self.reading.clear();
         for export in exports {
             let (row, layout) = match export {
-                CheckedExport::Read(row, layout) => (*row, layout),
-                CheckedExport::Kept(key) => {
+                StepExport::Read(row, layout) => (*row, layout),
+                StepExport::Kept(key) => {
                     let row = last_rows
                         .remove(&key)
                         .expect("an export kept is one `seen` holds, whose row is in `rows`");
                     (row, last_layouts.remove(&key))
+                }
+                StepExport::ToRead(unread) => {
+                    self.reading.insert(unread.key.clone());
+                    let layout = last_layouts.remove(&unread.key);
+                    (last_rows.remove(&unread.key).unwrap_or(*unread), layout)
                 }
             };
             if let Some(layout) = layout {
@@ -260,7 +300,7 @@ impl LiveCheck {
     }
 
     /// What has happened in the exports folder, as of `now`, since the last check listed it.
-    /// `None` while a check is in flight, whose own watch comes with its outcome, and while
+    /// `None` while a check is in flight, whose own watch comes at its end, and while
     /// the folder is not watched.
     pub(crate) fn folder_change(&self, now: Instant) -> FolderChange {
         match &self.watch {
@@ -279,7 +319,7 @@ impl LiveCheck {
         self.started
     }
 
-    /// The rows of the last check that ended, in discovery order.
+    /// The rows as the last step left them, in discovery order.
     pub(crate) fn rows(&self) -> &[Row] {
         &self.rows
     }
@@ -294,7 +334,7 @@ impl LiveCheck {
         self.rows_version
     }
 
-    /// The last check's findings about the run rather than one export: a skipped
+    /// The last step's findings about the run rather than one export: a skipped
     /// `.upgrading` staging folder's `export_upgrade_unfinished` and `no_exports_found`, as
     /// `check` reports them, then the findings about the game's `DpFileList.bin`
     /// (`compile::list_findings` as a normal compile's preflight makes them); a refused
@@ -303,19 +343,19 @@ impl LiveCheck {
         &self.list
     }
 
-    /// Whether the last check found a CPK the run installs cannot be written in the game's
-    /// `download/` for want of rights; a refused check keeps the last verdict.
+    /// Whether the last step's check found a CPK the run installs cannot be written in the
+    /// game's `download/` for want of rights; a refused check keeps the last verdict.
     pub(crate) fn download_refused(&self) -> bool {
         self.download_refused
     }
 
-    /// The teams list the last check that ended read; `None` before one has.
+    /// The teams list the last step's check read; `None` before a check's first step.
     pub(crate) fn teams_list(&self) -> Option<&TeamsList> {
         self.seen.as_ref().map(|seen| &seen.teams_list)
     }
 
-    /// The file the last check that ended read its teams list from; `None` before one
-    /// has, or for a relative `teams_list_path` with no data folder to resolve it in.
+    /// The file the last step's check read its teams list from; `None` before a check's first
+    /// step, or for a relative `teams_list_path` with no data folder to resolve it in.
     pub(crate) fn teams_list_file(&self) -> Option<&Path> {
         self.teams_list_file.as_deref()
     }
@@ -338,9 +378,9 @@ pub(crate) fn watch_exports(exports_root: &Path, ctx: &ToolContext) -> Option<Fo
 }
 
 /// The check a thread runs: `check` with no arguments, its preflight included, but over the
-/// exports [`exports_to_read`] picks alone, each one's outcome made a row. The keys of those
-/// rows go to `compared` as soon as they are known. `last` is what the last check saw, `None`
-/// to read every export.
+/// exports [`exports_to_read`] picks alone, their results sent to `steps`. The first step goes
+/// out before any of them is read; `read_teams` sends the others. `last` is what the last check
+/// saw, `None` to read every export.
 ///
 /// The findings about the run rather than one export are made at each check: the
 /// `.upgrading` staging folders' and `run_findings`', as `check` reports them, then the
@@ -351,7 +391,7 @@ fn check_rows(
     ctx: &ToolContext,
     make_watch: MakeWatch,
     last: Option<&Seen>,
-    compared: &Sender<BTreeSet<String>>,
+    steps: &Sender<Step>,
 ) -> Outcome {
     let inputs = cli::check_inputs(ctx).map_err(|error| error.to_string())?;
     let watch = make_watch(&inputs.exports_root, ctx);
@@ -371,89 +411,201 @@ fn check_rows(
         })
         .collect();
     list.extend(run_findings(&inputs, &discovery.sources));
+    let (compile_list, download_refused) =
+        compile::list_findings(&inputs, referees, ctx.paths().data_dir.as_deref());
+    list.extend(compile_list);
     let pool = run_pool(&inputs).map_err(|error| format!("{error:#}"))?;
     let mut routed = pool.install(|| reader::route(discovery.sources));
     let seen = Seen::new(&routed, &inputs.teams_list, referees);
     let to_read = exports_to_read(last, &seen);
     routed.retain(|routed| to_read.contains(&routed.source.file_name));
-    // A closed window no longer listens, and needs no frame.
-    if compared.send(to_read).is_ok() {
-        ctx.request_repaint_after(Duration::ZERO);
-    }
-    let installed = installed_paths(&inputs, referees);
-    // No tasks follow a check, so no archive is kept past its check.
-    let checked = check_routed(
-        &inputs,
-        &installed,
-        routed,
-        &run_budget(&inputs),
-        &pool,
-        false,
-    );
-    let mut read: BTreeMap<String, (Row, Option<Layout>)> = checked
-        .into_iter()
-        .map(|checked| export_row(checked, &inputs.teams_list))
-        .map(|(row, layout)| (row.key.clone(), (row, layout)))
-        .collect();
-    let exports = seen
-        .exports
-        .iter()
-        .map(|export| match read.remove(&export.file_name) {
-            Some((row, layout)) => CheckedExport::Read(Box::new(row), layout),
-            None => CheckedExport::Kept(export.file_name.clone()),
-        })
-        .collect();
-    let (compile_list, download_refused) =
-        compile::list_findings(&inputs, referees, ctx.paths().data_dir.as_deref());
-    list.extend(compile_list);
-    // The file the list was read from, as `load_teams_list` resolves it: an ID the
-    // grid writes goes back to this file, whatever the setting says by then.
-    let teams_list_file = cli::teams_list_path(
-        &inputs.settings.teams_list_path,
-        ctx.paths().data_dir.as_deref(),
-    );
-    Ok(Ended {
-        exports,
+    let mut found = Found {
+        ctx,
+        steps,
+        unread: routed
+            .iter()
+            .map(|routed| unread_row(&routed.source, &inputs.teams_list))
+            .map(|row| (row.key.clone(), row))
+            .collect(),
+        seen,
         list,
         download_refused,
-        seen,
-        teams_list_file,
-        watch,
-    })
+        // The file the list was read from, as `load_teams_list` resolves it: an ID the
+        // grid writes goes back to this file, whatever the setting says by then.
+        teams_list_file: cli::teams_list_path(
+            &inputs.settings.teams_list_path,
+            ctx.paths().data_dir.as_deref(),
+        ),
+    };
+    if found.send(Vec::new()) {
+        let installed = installed_paths(&inputs, referees);
+        read_teams(&inputs, &installed, routed, &pool, &mut found);
+    }
+    Ok(watch)
+}
+
+/// Checks `routed` team by team, each team's results a step of `found`: first the teams with no
+/// `.7z`, all at once on `pool`, then the others one after another. Stops once `found` is no
+/// longer listened to; the teams checked at once are finished all the same.
+fn read_teams(
+    inputs: &RunInputs,
+    installed: &InstalledPaths,
+    routed: Vec<Routed>,
+    pool: &rayon::ThreadPool,
+    found: &mut Found,
+) {
+    let budget = run_budget(inputs);
+    // No tasks follow a check, so no archive is kept past its check.
+    let check = |team| check_routed(inputs, installed, team, &budget, pool, false);
+    // A `.7z`'s check waits for memory, and one waiting on a worker of the pool could wait for
+    // a `.7z` suspended below it on the same worker, which never resumes.
+    let (in_turn, at_once): (Vec<_>, Vec<_>) = by_team(routed).into_iter().partition(|team| {
+        team.iter()
+            .any(|routed| routed.source.kind == SourceKind::SevenZ)
+    });
+    let (done, checked) = unbounded();
+    let heard = pool.in_place_scope(|scope| {
+        for team in at_once {
+            let (check, done) = (&check, done.clone());
+            scope.spawn(move |_| {
+                done.send(check(team))
+                    .expect("the receiver outlives the scope");
+            });
+        }
+        // The spawned teams hold the other senders: the loop below ends with the last of them.
+        drop(done);
+        checked.iter().all(|team| found.send(team))
+    });
+    if !heard {
+        return;
+    }
+    for team in in_turn {
+        if !found.send(check(team)) {
+            return;
+        }
+    }
+}
+
+/// `routed` in one group per team, in the order of each team's first export, those with no team
+/// name in a group together. Two exports of a team refuse each other, so what each shows is known
+/// only once both are checked.
+fn by_team(routed: Vec<Routed>) -> Vec<Vec<Routed>> {
+    let mut groups: Vec<Vec<Routed>> = Vec::new();
+    for routed in routed {
+        let team = &routed.source.team_name;
+        let group = groups
+            .iter_mut()
+            .find(|group| group[0].source.team_name == *team);
+        match group {
+            Some(group) => group.push(routed),
+            None => groups.push(vec![routed]),
+        }
+    }
+    groups
+}
+
+/// What a check's thread has found so far, which it makes each step from.
+struct Found<'a> {
+    ctx: &'a ToolContext,
+    steps: &'a Sender<Step>,
+    /// The exports still to read, by row key, each with the row an export new to the grid shows
+    /// until then.
+    unread: BTreeMap<String, Row>,
+    /// What the check saw of every export.
+    seen: Seen,
+    list: Vec<Message>,
+    download_refused: bool,
+    teams_list_file: Option<PathBuf>,
+}
+
+impl Found<'_> {
+    /// Sends the step that `read`, the exports just checked, makes, and asks for a frame to take
+    /// it in. Gives whether the step was heard: it is not once the window is closed or has asked
+    /// for another check.
+    fn send(&mut self, read: Vec<CheckedSource>) -> bool {
+        let paths = read
+            .iter()
+            .map(|checked| checked.source.path.clone())
+            .collect();
+        let mut rows: BTreeMap<String, (Row, Option<Layout>)> = read
+            .into_iter()
+            .map(|checked| export_row(checked, &self.seen.teams_list))
+            .map(|(row, layout)| (row.key.clone(), (row, layout)))
+            .collect();
+        self.unread.retain(|key, _| !rows.contains_key(key));
+        let exports = self
+            .seen
+            .exports
+            .iter()
+            .map(|export| {
+                let key = &export.file_name;
+                if let Some((row, layout)) = rows.remove(key) {
+                    StepExport::Read(Box::new(row), layout)
+                } else if let Some(row) = self.unread.get(key) {
+                    StepExport::ToRead(Box::new(row.clone()))
+                } else {
+                    StepExport::Kept(key.clone())
+                }
+            })
+            .collect();
+        let step = Step {
+            exports,
+            read: paths,
+            list: self.list.clone(),
+            download_refused: self.download_refused,
+            seen: self
+                .seen
+                .with_unread(|file_name| self.unread.contains_key(file_name)),
+            teams_list_file: self.teams_list_file.clone(),
+        };
+        let heard = self.steps.send(step).is_ok();
+        if heard {
+            self.ctx.request_repaint_after(Duration::ZERO);
+        }
+        heard
+    }
 }
 
 #[cfg(test)]
 impl LiveCheck {
-    /// A check in flight until `until` delivers, which then ends with `rows`: a check that
-    /// stays running for as long as a test needs.
+    /// A check in flight until `until` delivers, which then hands over `rows` in one step and
+    /// ends: a check that stays running for as long as a test needs.
     pub(crate) fn in_flight(until: Receiver<()>, rows: Vec<Row>) -> LiveCheck {
+        let (sender, steps) = unbounded();
         let thread = std::thread::spawn(move || {
             until
                 .recv()
                 .map_err(|_| "the test dropped its check".to_owned())?;
             let teams_list =
                 TeamsList::parse("ID\tName\n").expect("a header alone is a teams list");
-            Ok(Ended {
+            let step = Step {
                 exports: rows
                     .into_iter()
-                    .map(|row| CheckedExport::Read(Box::new(row), None))
+                    .map(|row| StepExport::Read(Box::new(row), None))
                     .collect(),
+                read: Vec::new(),
                 list: Vec::new(),
                 download_refused: false,
                 seen: Seen::new(&[], &teams_list, false),
                 teams_list_file: None,
-                watch: None,
-            })
+            };
+            if sender.send(step).is_err() {
+                log::debug!("the test's check was replaced");
+            }
+            Ok(None)
         });
-        let (_, compared) = bounded(1);
         LiveCheck {
-            running: Some(Running { thread, compared }),
+            running: Some(Running {
+                thread,
+                steps: Some(steps),
+            }),
             started: true,
             ..LiveCheck::new(crate::exports_watch())
         }
     }
 
-    /// Whether the check in flight has ended, its outcome not taken yet.
+    /// Whether the thread of the check in flight has ended: every step it sent is waiting, but
+    /// for those already taken.
     pub(crate) fn has_ended(&self) -> bool {
         self.running
             .as_ref()
