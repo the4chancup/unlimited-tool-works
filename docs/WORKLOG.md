@@ -208,7 +208,7 @@ each line saying what it waits on.
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
   (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
   it as Light under a black swatch (`skin0`), so on PES 2021 it is now written as Light
-  (`skin0fix`), its first SWE-2 round ruled (`S1skin0fix`), one on a real input, its fixes under way
+  (`skin0fix`), its first SWE-2 round ruled (`S1skin0fix`), one on a real input, its fixes merged
   (`s1skin0fixfix`). The tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
   none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
@@ -10503,12 +10503,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             ruled 2026-12-21
             (`.tmp/lead/lowswe_rulings/S1skin0fix_duck_rulings.md`): 6 accepted, one on a real input. A White skin a team
             file brings to a PES 2021 save is listed under `Lowered to fit PES 2021`, though it becomes Light
-            - [~] **s1skin0fixfix** its fixes, one slice, small enough that the lead makes it itself: the heading
-              `Changed to fit …`, with its draft, plan and scenario; a test of the skins each version keeps; the
-              swatches' colours; the docs. Written in `4cc-studio-temp/sk_s1skin0fixfix` since 2026-12-22 00:27, its
-              wrong versions running (`.tmp/lead/perturb_skin0fixfix.py`)
-            - [ ] **S2skin0fix** [after s1skin0fixfix] the loop's second round. After the loop, Neon's loop, then
-              Astra's (Tier 1: it changes what a save and a patch hold)
+            - [x] **s1skin0fixfix** 2026-12-22, its fixes, `ce8275ea8` merged `9db162cbe`, made by the lead: the
+              heading `Changed to fit …`, with its draft, plan and scenario; a test of the skins each version
+              keeps; the swatches' colours; the docs. Its six wrong versions red
+              (`.tmp/lead/perturb_skin0fixfix.log`)
+            - [ ] **S2skin0fix** [after s1skin0fixfix] the loop's second round, briefed 2026-12-22
+              (`4cc-studio-temp/review_s2skin0fix/.tmp/S2skin0fix.md`) and in the review queue (`LOWSWE`) after
+              `S2runpes`. After the loop, Neon's loop, then Astra's (Tier 1: it changes what a save and a patch
+              hold)
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is

@@ -22793,3 +22793,14 @@ Sideloading writes to the same game folder, and with nowhere else to write it wo
 end of the run.
 Plan: `team_compiler/pipeline.md` "6. Post-processing", `team_compiler/gui.md` "Toolbar", TC-GUI-16,
 TC-GUI-38 and TC-GUI-39 edited, the draft with them; worklog item `relaunchadmin`.
+
+## 2026-12-22 — save_editor — the import notes' last heading says Changed, not Lowered
+Decision: in the team file dialog's import notes, the values the save's version cannot hold are
+listed under `Changed to fit PES 2021`, which read `Lowered to fit PES 2021`. A White skin becomes
+Light, as the 2026-12-19 entry on it says, only when the team file comes from another version: a
+file saved from PES 2021 itself, or one naming no version, writes it as it is.
+Why: White is stored as 0 and Light as 1, so the heading called a higher value lowered. Changed is
+true of every value listed there: a skin replaced, a face type set back to 0, a motion brought down
+to the version's last. A heading of its own for the skin would add a group for one key.
+Plan: `save_editor.md`, the team file interchange bullet's warning list and SE-GUI-68, edited;
+worklog item `s1skin0fixfix`.
