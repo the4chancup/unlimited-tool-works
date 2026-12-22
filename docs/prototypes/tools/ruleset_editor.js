@@ -564,7 +564,7 @@ const VTL12F = {
       ["LWF", ["RWF", "SS", "CF"]], ["RWF", ["LWF", "SS", "CF"]],
       ["SS", ["LWF", "RWF", "CF"]], ["CF", ["LWF", "RWF", "SS"]]].map(([at, from]) =>
       special(`A medal's A at ${at} is free within his colour`,
-        { tiers: ["gold", "silver"], positions: from, rated_a_at: [at] }, { a_positions: 1 })),
+        { tiers: ["gold", "silver"], positions: from, rated_a_at: [at] }, { cards: 1 })),
   ],
   team_settings: [],
   suggestions: [],

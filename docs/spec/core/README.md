@@ -177,6 +177,7 @@ a stated versioning policy.
 | `pyo3-log` | Forwards `log` lines to Python's `logging` in `python_bindings` | Production-ready |
 | `eframe` (egui) | GUI framework (pure Rust, immediate-mode, native + WASM) | Production-ready |
 | `md-5` | FPK checksums, PES15 save integrity hashes | Production-ready |
+| `notify` | `pipeline`'s watch over a folder of exports ([pipeline](../libs/pipeline.md) "Folder watch") | 9.0.0 in use (2026-11-21, CC0-1.0), native targets only; on Windows it adds `notify-types` and `xxhash-rust` beside crates the build already holds. Its companion `notify-debouncer-full` is not used: it pairs renames and merges events, and the watch only needs the time of the last one |
 | `unicode-normalization` | NFC normalization for `vtree`'s collision detection (two spellings of `é` are one file name on disk) | Production-ready (0.1.25 in use) |
 | `indexmap` | `music_export`'s slot map, the `.4ccm` slots in file order (the plan's `Model` names it); already in the build through `toml_edit` | Production-ready (2.14.2 in use) |
 | `roxmltree` | Read-only XML tree for `.mtl` material sets, `face.xml`, `face_diff.xml` (`pes_model`, the Compiler) and `fox2`'s XML form; writing those small fixed shapes is done by hand so Konami's formatting is reproducible | Production-ready (0.21.1 in use) |

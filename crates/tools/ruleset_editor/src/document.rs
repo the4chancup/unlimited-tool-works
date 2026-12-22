@@ -13,6 +13,7 @@ use aatf::{
     Condition, Heights, LogicIdentity, Rules, Ruleset, Tier, Universal, WeakFoot, assemble_file,
     file_sections,
 };
+use studio_core::widgets::RUN_PAUSE;
 
 /// One rules file being edited: its ruleset, its logic and its custom checks
 /// as read.
@@ -52,6 +53,9 @@ pub(crate) struct History {
     undo: Vec<Snapshot>,
     /// The snapshots undone away, newest on top; cleared by every record.
     redo: Vec<Snapshot>,
+    /// The control whose wheel notches made the newest undo entry, and when
+    /// the last one came; `None` when anything else made it.
+    run: Option<(u64, f64)>,
 }
 
 impl History {
@@ -195,11 +199,32 @@ impl Document {
     pub(crate) fn record(&mut self, before: Snapshot) {
         self.history.undo.push(before);
         self.history.redo.clear();
+        self.history.run = None;
+    }
+
+    /// `record` for a wheel notch over `control`, at `now` on egui's clock.
+    /// A notch within `RUN_PAUSE` of the last one over the same control joins
+    /// its entry, and a run back where it started leaves none.
+    pub(crate) fn record_notch(&mut self, before: Snapshot, control: u64, now: f64) {
+        let joins = self
+            .history
+            .run
+            .is_some_and(|(last, at)| last == control && now - at <= RUN_PAUSE);
+        if !joins {
+            self.record(before);
+        }
+        if self.history.undo.last() == Some(&self.snapshot()) {
+            self.history.undo.pop();
+            self.history.run = None;
+        } else {
+            self.history.run = Some((control, now));
+        }
     }
 
     /// The document back to the top undo snapshot; `false` when the
     /// stack is empty.
     pub(crate) fn undo(&mut self) -> bool {
+        self.history.run = None;
         let mut current = self.snapshot();
         if !History::step(&mut self.history.undo, &mut self.history.redo, &mut current) {
             return false;
@@ -211,6 +236,7 @@ impl Document {
     /// The document back to the top redo snapshot; `false` when the
     /// stack is empty.
     pub(crate) fn redo(&mut self) -> bool {
+        self.history.run = None;
         let mut current = self.snapshot();
         if !History::step(&mut self.history.redo, &mut self.history.undo, &mut current) {
             return false;
@@ -243,7 +269,8 @@ impl Document {
 
     /// Assembles the file (`aatf::assemble_file`), validates it as `open`
     /// does, and writes it to a temporary sibling renamed over `path`;
-    /// nothing is written when validation fails.
+    /// nothing is written when validation fails. A save ends the run of wheel
+    /// notches before it, so one undo never goes past it.
     pub(crate) fn save(&mut self, path: &Path) -> Result<(), SaveError> {
         let section = match &self.logic {
             Logic::Current => None,
@@ -257,6 +284,7 @@ impl Document {
         })?;
         self.path = Some(path.to_path_buf());
         self.saved = Some(self.snapshot());
+        self.history.run = None;
         Ok(())
     }
 }
@@ -655,6 +683,58 @@ mod tests {
         doc.ruleset.name = "Three".to_string();
         doc.record(doc.snapshot());
         assert!(!doc.can_redo(), "a new record clears the redo stack");
+    }
+
+    /// The rate of the first tier stepped to `rate` by a notch at `now`.
+    fn notch(doc: &mut Document, control: u64, rate: u8, now: f64) {
+        let before = doc.snapshot();
+        doc.ruleset.tiers[0].rate = rate;
+        doc.record_notch(before, control, now);
+    }
+
+    /// Notches over one control join one undo entry until a second passes
+    /// with none, a notch comes over another control, an undo, or a save.
+    #[test]
+    fn a_run_of_notches_is_one_undo_entry() {
+        let (path, mut doc) = open_official("notch_run");
+        let opened = doc.ruleset.tiers[0].rate;
+        notch(&mut doc, 1, 10, 0.0);
+        notch(&mut doc, 1, 11, 1.0);
+        notch(&mut doc, 1, 12, 2.0);
+        // Over a second later, then over another control at once.
+        notch(&mut doc, 1, 13, 3.1);
+        notch(&mut doc, 2, 14, 3.2);
+        let mut undone = Vec::new();
+        while doc.undo() {
+            undone.push(doc.ruleset.tiers[0].rate);
+        }
+        assert_eq!(undone, [13, 12, opened]);
+
+        notch(&mut doc, 1, 20, 4.0);
+        assert!(doc.undo());
+        notch(&mut doc, 1, 21, 4.1);
+        assert!(doc.undo(), "a notch after an undo is an entry of its own");
+        assert_eq!(doc.ruleset.tiers[0].rate, opened);
+
+        notch(&mut doc, 1, opened - 1, 5.0);
+        doc.save(&path).expect("saves");
+        notch(&mut doc, 1, opened - 2, 5.1);
+        assert!(doc.undo());
+        assert!(!doc.is_dirty(), "the undo stops at what was saved");
+    }
+
+    /// A run that ends where it started leaves no entry, and the next notch
+    /// starts a new one.
+    #[test]
+    fn a_run_back_where_it_started_leaves_no_undo_entry() {
+        let (_path, mut doc) = open_official("notch_back");
+        let opened = doc.ruleset.tiers[0].rate;
+        notch(&mut doc, 1, opened + 1, 0.0);
+        notch(&mut doc, 1, opened, 0.1);
+        assert!(!doc.can_undo());
+        notch(&mut doc, 1, opened + 1, 0.2);
+        assert!(doc.undo());
+        assert_eq!(doc.ruleset.tiers[0].rate, opened);
     }
 
     /// An undo past the saved state dirties the document again; a redo

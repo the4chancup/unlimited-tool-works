@@ -1,7 +1,10 @@
 //! The detail window (the draft's `.tc-detail`): what one cell stands for, opened by resting
 //! the pointer on the cell, kept open by a click that pins it. It shows the cell's folder,
-//! its state and its findings with the catalog's texts, and offers the grid's open button
-//! ([`OpenButton`]) and, on a team label, Copy messages.
+//! its state, in the Sizes colouring its sizes, and its findings with the catalog's texts,
+//! each with the button that fixes it when the tool gives one ([`FixButton`]). It offers the
+//! grid's open button ([`OpenButton`]) and, on the label of a row with log lines, Copy messages.
+
+mod sizes;
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Align, Align2, Color32, FontId, Key, Layout, Modifiers, Pos2, Rect, RichText, Sense};
@@ -11,9 +14,11 @@ use studio_core::widgets::add_enabled;
 use studio_core::{CatalogRow, Disposition, LogLine, Message, MessageCode, Scope, Severity};
 
 use crate::cells::{
-    Cell, CellState, Open, Outline, PictureFile, Position, RADIUS, TopBox, state_name,
+    Cell, CellState, Colouring, Open, Outline, Painting, PictureFile, Position, RADIUS, TopBox,
+    state_name,
 };
-use crate::rows::{Columns, OpenButton, Row, RowBody, WindowLook};
+use crate::grid::{button_or_why, in_flight};
+use crate::rows::{Columns, FixButton, OpenButton, Row, RowBody, WindowLook};
 
 /// How long the pointer rests on a cell before its window opens. It is longer than the
 /// sidebar's 0.1 s, so a pointer crossing the grid does not flash a window this big over
@@ -33,10 +38,15 @@ const BOX_HEIGHT: f32 = 180.0;
 const BAR_HEIGHT: f32 = 22.0;
 /// The room around the window's body.
 const BODY_MARGIN: i8 = 8;
+/// The room under the top box.
+const BOX_GAP: f32 = 8.0;
+/// The room above and below each path of a cell's `From` and `To`, and above each paragraph of a
+/// finding's text.
+const LINE_GAP: f32 = 2.0;
 /// The room above each finding.
 const FINDING_GAP: f32 = 6.0;
-/// The window's distance from the grid's right and top edges until it is moved.
-const INSET: f32 = 8.0;
+/// The room above the button that fixes a finding (the draft's `.fix`).
+const FIX_GAP: f32 = 4.0;
 /// The pin, on a pinned cell and in the window's title bar.
 const PIN: &str = "📌";
 /// The pin badge's radius, and its glyph's size on the badge and in the title bar.
@@ -136,6 +146,17 @@ pub fn row_log_lines(row: &Row) -> (Vec<LogLine>, Vec<CellKey>) {
     (lines, cells)
 }
 
+/// What the label's Copy messages copies of an export whose log lines are `lines`
+/// ([`Row::log_lines`]): each one's text when one of them is a Warning or worse, else none,
+/// since a clean export's lines hold nothing for its member to fix.
+pub fn lines_to_send(lines: &[LogLine]) -> Vec<String> {
+    if lines.iter().any(|line| line.severity >= Severity::Warning) {
+        lines.iter().map(LogLine::text).collect()
+    } else {
+        Vec::new()
+    }
+}
+
 /// What the detail window keeps from one frame to the next: which cell is pinned, which one
 /// the pointer is on, which one a log line outlined, where the window stands. A tool keeps
 /// one per grid, for the session.
@@ -204,8 +225,22 @@ pub struct GridResponse {
     pub overflows: bool,
     /// An ID typed into a row's ID cell and confirmed with Enter.
     pub entered_id: Option<EnteredId>,
-    /// A click on a button of a row's message.
+    /// A click on a row's button: one of its message's, or of its last column's.
     pub row_button: Option<RowButton>,
+    /// The key of the row whose checkbox was clicked. The box changes once the tool gives the
+    /// row its new [`Row::tick`].
+    pub ticked: Option<String>,
+    /// A click on the button under a finding ([`Sources::fixes`]).
+    pub fix: Option<FixClick>,
+}
+
+/// A click on the button that fixes a finding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FixClick {
+    /// The key of the row whose window holds the finding.
+    pub row: String,
+    /// The finding.
+    pub finding: Message,
 }
 
 /// What the member typed into a row's ID cell and confirmed with Enter.
@@ -217,7 +252,7 @@ pub struct EnteredId {
     pub text: String,
 }
 
-/// A click on a button of a row's message.
+/// A click on a row's button.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RowButton {
     /// The row's key.
@@ -226,23 +261,33 @@ pub struct RowButton {
     pub label: &'static str,
 }
 
-/// What the detail window draws from beside the rows: the catalog that explains a finding,
-/// and the tool's pictures, `None` while one loads or when it cannot be read.
+/// What the tool gives the grid beside the rows: what the detail window draws from, and the
+/// menu of a row's label.
 pub struct Sources<'a> {
     /// The tool's message catalog.
     pub catalog: &'a [CatalogRow],
-    /// The texture of a picture the window shows. It is asked only for the pictures of the
-    /// cell whose window is drawn, each frame the window is open under a look with a top box.
+    /// The texture of a picture the window shows, `None` while it loads or when it cannot be
+    /// read. It is asked only for the pictures of the cell whose window is drawn, each frame the
+    /// window is open under a look with a top box.
     pub pictures: &'a mut dyn FnMut(&PictureFile) -> Option<TextureHandle>,
+    /// Shows the menu a right-click on a row's label opens, and answers whether it is open. It
+    /// is called each frame for every label drawn, with the row and the label's response. While
+    /// it answers true the label does not count as hovered: no window opens on it, and one a
+    /// hover opened closes. A pinned window stays, and a click on the label still counts.
+    pub label_menu: &'a mut dyn FnMut(&Row, &egui::Response) -> bool,
+    /// The button that fixes a finding of the row; `None` for a finding with no fix. It is asked
+    /// each frame for every finding of the cell whose window is drawn.
+    pub fixes: &'a dyn Fn(&Row, &Message) -> Option<FixButton>,
 }
 
-/// What the window shows a cell from: the grid's columns and rows as `show` was handed them,
-/// whether the grid is drawn as being checked, and the catalog that explains a finding.
+/// What the window shows a cell from: the grid's columns, rows and painting as `show` was handed
+/// them, the catalog that explains a finding, and the buttons that fix one ([`Sources::fixes`]).
 pub(crate) struct Contents<'a> {
     pub(crate) columns: &'a Columns,
     pub(crate) rows: &'a [Row],
-    pub(crate) checking: bool,
+    pub(crate) painting: Painting<'a>,
     pub(crate) catalog: &'a [CatalogRow],
+    pub(crate) fixes: &'a dyn Fn(&Row, &Message) -> Option<FixButton>,
 }
 
 /// What the pointer did on the grid's cells this frame.
@@ -259,19 +304,22 @@ pub(crate) struct Found {
 }
 
 impl Found {
-    /// Takes in what `response`, the cell at `place` in the row keyed `row`, reports.
+    /// Takes in what `response`, the cell at `place` in the row keyed `row`, reports. While the
+    /// cell's menu is open (`menu_open`) the cell is not hovered, whatever egui says: its window
+    /// would open under the menu.
     pub(crate) fn record(
         &mut self,
         detail: &Detail,
         row: &str,
         place: Place,
         response: &egui::Response,
+        menu_open: bool,
     ) {
         let key = || CellKey {
             row: row.to_owned(),
             place,
         };
-        if response.hovered() {
+        if response.hovered() && !menu_open {
             self.hovered = Some(key());
         }
         if response.clicked() {
@@ -504,20 +552,24 @@ impl Detail {
     }
 
     /// The window over the grid drawn in `grid`, on the pinned cell or the one a hover
-    /// opened, if any, from the grid's `contents`, its top box from `pictures`.
+    /// opened, if any, from the grid's `contents`, its top box from `pictures`. `title` is
+    /// the height of the grid's title row: the window opens under it, its right edge on the
+    /// grid's right.
     pub(crate) fn window(
         &mut self,
         ui: &egui::Ui,
         id: egui::Id,
         grid: Rect,
+        title: f32,
         contents: &Contents,
         pictures: &mut dyn FnMut(&PictureFile) -> Option<TextureHandle>,
     ) -> GridResponse {
         let Contents {
             columns,
             rows,
-            checking,
+            painting,
             catalog,
+            fixes,
         } = *contents;
         let now = ui.input(|input| input.time);
         let mut response = GridResponse::default();
@@ -536,7 +588,7 @@ impl Detail {
             return response;
         };
         let pinned = self.pinned.is_some();
-        let default = pos2(grid.right() - INSET - WIDTH, grid.top() + INSET);
+        let default = pos2(grid.right() - WIDTH, grid.top() + title);
         let at = self.position.unwrap_or(default);
         let copied = self
             .copied
@@ -575,7 +627,7 @@ impl Detail {
                     .inner_margin(0)
                     .show(ui, |ui| {
                         ui.set_width(WIDTH - 2.0 * visuals.window_stroke().width);
-                        let title = title(columns, row, cell, key.place);
+                        let title = cell_title(columns, row, cell, key.place);
                         let bar = title_bar(ui, &title, pinned);
                         unpin = bar.unpin;
                         // The frame a drag starts on carries the pointer's way onto the bar.
@@ -583,6 +635,7 @@ impl Detail {
                             dragged = Some(bar.drag.drag_delta());
                         }
                         egui::Frame::NONE.inner_margin(BODY_MARGIN).show(ui, |ui| {
+                            let checking = painting.checking.reads(&row.key);
                             let shown_state = crate::cells::shown(cell, checking);
                             body(
                                 ui,
@@ -593,8 +646,12 @@ impl Detail {
                                     state: shown_state.0,
                                     outline: shown_state.1,
                                     window: columns.window,
+                                    colouring: painting.colouring,
+                                    catalog,
+                                    fixes,
+                                    in_flight: in_flight(painting, &row.key),
                                 },
-                                &mut Sources { catalog, pictures },
+                                pictures,
                                 &mut response,
                             );
                             let copies = key.place == Place::Label && !row.log_lines.is_empty();
@@ -653,7 +710,7 @@ fn find<'a>(rows: &'a [Row], key: &CellKey) -> Option<(&'a Row, &'a Cell)> {
 /// The window's title: the cell's own when it has one; else the team for its label, and for
 /// another cell the team and the cell's text, or, alone in its column group, the group's
 /// title (`/a/ portraits`).
-fn title(columns: &Columns, row: &Row, cell: &Cell, place: Place) -> String {
+fn cell_title(columns: &Columns, row: &Row, cell: &Cell, place: Place) -> String {
     if let Some(title) = &cell.title {
         return title.clone();
     }
@@ -710,8 +767,9 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
             pos2(bar.right() - pin_width - 4.0, bar.top()),
             vec2(pin_width, BAR_HEIGHT),
         );
-        let button =
-            egui::Button::new(RichText::new(PIN).size(BAR_GLYPH)).frame_when_inactive(false);
+        let button = egui::Button::new(RichText::new(PIN).size(BAR_GLYPH))
+            .frame_when_inactive(false)
+            .stroke(Stroke::NONE);
         unpin = ui.put(pin, button).on_hover_text("Unpin").clicked();
     }
     let stroke = ui.visuals().widgets.noninteractive.bg_stroke;
@@ -719,75 +777,89 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
     Bar { drag, unpin }
 }
 
-/// What the body draws for the cell: its state and ring as shown (`cells::shown`)
-/// and the grid's window look.
-struct Shown {
+/// What the body draws for the cell: its state and ring as shown (`cells::shown`),
+/// the grid's window look, what its cells are coloured by, the catalog that explains a finding,
+/// the buttons that fix one ([`Sources::fixes`]), and whether those are greyed ([`in_flight`]).
+struct Shown<'a> {
     state: CellState,
     outline: Option<Outline>,
     window: WindowLook,
+    colouring: Colouring,
+    catalog: &'a [CatalogRow],
+    fixes: &'a dyn Fn(&Row, &Message) -> Option<FixButton>,
+    in_flight: bool,
 }
 
-/// The window's body above its buttons: the top box with the cell's pictures when the
-/// look has one, the place when the cell has one, the state's name with the export's cause
-/// under it when the state shown is Blocked, so never while a check runs (the draft's
-/// `cellNotes`), then the cell's `From` and `To` paths and notes,
-/// then the findings worst first, or "No findings.". The findings scroll when they would
-/// push the buttons off the screen, each cell's window keeping its own scroll offset. A
-/// finding's code clicked lands in `response`.
+/// The window's body above its buttons: the top box with the cell's pictures when the look has one,
+/// the place when the cell has one, the state's name, with the codes that skip the export under it
+/// when the state shown is Blocked and the row holds any, so never in a row being checked (the
+/// draft's `cellNotes`). A row that is off has its own word there, and no codes. Then come the
+/// cell's `From` and `To` paths and notes, in the Sizes colouring its sizes (`sizes::block`),
+/// then the findings worst first, or "No findings.". The findings scroll when they would push the
+/// buttons off the screen, each cell's window keeping its own scroll offset. A finding's code
+/// clicked lands in `response`, and so does the button under it.
 fn body(
     ui: &mut egui::Ui,
     key: &CellKey,
     row: &Row,
     cell: &Cell,
     shown: Shown,
-    sources: &mut Sources,
+    pictures: &mut dyn FnMut(&PictureFile) -> Option<TextureHandle>,
     response: &mut GridResponse,
 ) {
     let visuals = ui.visuals().clone();
+    // The lines stand right under each other; every gap between them is added where it is wanted.
+    ui.spacing_mut().item_spacing.y = 0.0;
     if shown.window.top_box {
         let (top_box, _) =
             ui.allocate_exact_size(vec2(ui.available_width(), BOX_HEIGHT), Sense::hover());
         ui.painter()
             .rect_filled(top_box, RADIUS, visuals.extreme_bg_color);
         let painter = ui.painter_at(top_box);
-        paint_top_box(
-            &painter,
-            &cell.top,
-            sources.pictures,
-            visuals.weak_text_color(),
-        );
+        paint_top_box(&painter, &cell.top, pictures, visuals.weak_text_color());
+        ui.add_space(BOX_GAP);
     }
     if !cell.place.is_empty() {
         ui.label(RichText::new(&cell.place).monospace());
     }
-    ui.label(
-        RichText::new(state_name(shown.state, shown.outline, shown.window.words))
-            .color(visuals.weak_text_color()),
-    );
-    if shown.state == CellState::Blocked {
+    let words = shown.window.words;
+    let state = if row.off {
+        words.off
+    } else {
+        state_name(shown.state, shown.outline, words)
+    };
+    ui.label(RichText::new(state).color(visuals.weak_text_color()));
+    if shown.state == CellState::Blocked
+        && !row.off
+        && let Some(blocked_by) = words.blocked_by
+    {
         let causes = drop_export_codes(row);
         if !causes.is_empty() {
             ui.label(
-                RichText::new(format!(
-                    "Blocked: this export is skipped ({})",
-                    causes.join(", ")
-                ))
-                .color(visuals.weak_text_color()),
+                RichText::new(format!("{blocked_by} ({})", causes.join(", ")))
+                    .color(visuals.weak_text_color()),
             );
         }
     }
     if !cell.from.is_empty() {
         ui.label(RichText::new("From").color(visuals.weak_text_color()));
         for path in &cell.from {
+            ui.add_space(LINE_GAP);
             ui.label(RichText::new(path).monospace());
         }
+        ui.add_space(LINE_GAP);
     }
     if let Some(to) = &cell.to {
         ui.label(RichText::new("To").color(visuals.weak_text_color()));
+        ui.add_space(LINE_GAP);
         ui.label(RichText::new(to).monospace());
+        ui.add_space(LINE_GAP);
     }
     for note in &cell.notes {
         ui.label(RichText::new(note));
+    }
+    if shown.colouring == Colouring::Sizes {
+        sizes::block(ui, cell);
     }
     let mut messages: Vec<&Message> = cell.messages.iter().collect();
     messages.sort_by(|a, b| {
@@ -798,8 +870,7 @@ fn body(
     // The room the findings may take: what is left below down to the screen's bottom,
     // less the gap, the buttons and the body's lower margin and the frame's stroke.
     let room = ui.ctx().content_rect().bottom() - ui.cursor().min.y;
-    let below = ui.spacing().item_spacing.y
-        + FINDING_GAP
+    let below = FINDING_GAP
         + buttons_height(ui)
         + f32::from(BODY_MARGIN)
         + ui.visuals().window_stroke().width;
@@ -839,13 +910,38 @@ fn body(
                         .collect();
                     ui.label(RichText::new(fields.join(", ")).monospace().color(colour));
                 }
-                if let Some(row) = sources
+                if let Some(row) = shown
                     .catalog
                     .iter()
                     .find(|row| row.code == message.code.code)
                 {
-                    ui.label(code_spans(ui, row.when, visuals.text_color()));
-                    ui.label(code_spans(ui, row.effect, visuals.text_color()));
+                    let effect = if message.disposition == Disposition::PassedThrough {
+                        "Kept anyway."
+                    } else {
+                        row.effect
+                    };
+                    for text in [row.when, effect] {
+                        ui.add_space(LINE_GAP);
+                        ui.label(code_spans(ui, text, visuals.text_color()));
+                    }
+                }
+                if let Some(fix) = (shown.fixes)(row, message) {
+                    ui.add_space(FIX_GAP);
+                    let greyed = shown.in_flight.then_some(fix.waits);
+                    let button = egui::Button::new(fix.label).wrap();
+                    // The id is the finding's, not its place's alone: a check that ends between a
+                    // press and its release can put another finding there.
+                    let clicked = ui
+                        .push_id(format!("{message:?}"), |ui| {
+                            button_or_why(ui, button, Some(fix.tooltip), greyed).clicked()
+                        })
+                        .inner;
+                    if clicked {
+                        response.fix = Some(FixClick {
+                            row: row.key.clone(),
+                            finding: message.clone(),
+                        });
+                    }
                 }
             }
         });
@@ -854,7 +950,7 @@ fn body(
 
 /// The codes of `row`'s findings that drop the whole export: the label's and every
 /// cell's, each once, in the order `cell_places` walks them. They are what a blocked
-/// cell's window names, since the dropping finding sits on the label alone.
+/// cell's window names, since the dropping finding sits on another cell.
 fn drop_export_codes(row: &Row) -> Vec<String> {
     let mut codes: Vec<String> = Vec::new();
     for (_, cell) in cell_places(row) {

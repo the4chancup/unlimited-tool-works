@@ -9,6 +9,9 @@ use std::process::{Command, Output};
 
 use pes_version::PesVersion;
 
+mod common;
+use common::await_exit;
+
 /// The releases list's address every run reads: no connection can be made to port 0, so
 /// the update check a tool command starts fails at once and never reaches GitHub.
 const NO_RELEASES_URL: &str = "http://127.0.0.1:0/";
@@ -172,7 +175,7 @@ fn check_prints_one_line_per_finding_and_exits_with_the_worst() {
     assert_eq!(output.status.code(), Some(1), "stderr: {}", stderr(&output));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "- co Midcup Error: Error file_type_disallowed at Players/03 - A (file=readme.doc)\n\
+        "- co Midcup Error: Error file_type_disallowed at Players/03 - A (file=readme.doc, case=unknown): folder left out\n\
          - co Midcup Error: Info export_identified (team=/co/, id=714)\n"
     );
     assert!(stderr(&output).is_empty(), "{}", stderr(&output));
@@ -388,7 +391,7 @@ fn a_log_file_takes_every_line_of_the_run_and_stdout_leaves_the_info_findings_ou
     ]);
 
     assert_eq!(output.status.code(), Some(0), "stderr: {}", stderr(&output));
-    let warning = "- co Midcup Kit: Warning root_file_unexpected at stray.txt";
+    let warning = "- co Midcup Kit: Warning root_file_unexpected at stray.txt: file left out";
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         format!("{warning}\n")
@@ -511,17 +514,10 @@ fn a_warning_logged_during_a_command_does_not_hang_it() {
         .stderr(fs::File::create(sandbox.root.join("stderr.txt")).unwrap())
         .spawn()
         .unwrap();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
-    let status = loop {
-        if let Some(status) = child.try_wait().unwrap() {
-            break status;
-        }
-        if std::time::Instant::now() > deadline {
-            child.kill().unwrap();
-            panic!("the command was still running after 120 s: a stderr write is blocked");
-        }
-        std::thread::sleep(std::time::Duration::from_millis(100));
-    };
+    let status = await_exit(
+        &mut child,
+        "the command was still running, a stderr write blocked,",
+    );
     let text = fs::read_to_string(sandbox.root.join("stderr.txt")).unwrap();
     assert!(
         text.contains("the teams list cannot be written"),

@@ -39,14 +39,16 @@ fn pane_line_below(
 /// click), not of the frame after it.
 fn press_frame(window: &mut Headless, view: &mut SaveView, label: &str) -> Vec<accesskit::Node> {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let (id, _) = pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::Button && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("the {label} segment"));
+    let (id, _) = only_pair(
+        &pairs,
+        |node| node.role() == Role::Button && node.label() == Some(label),
+        &format!("the {label} segment"),
+    )
+    .unwrap_or_else(|| panic!("the {label} segment"));
     let event = egui::Event::AccessKitActionRequest(accesskit::ActionRequest {
         action: accesskit::Action::Click,
         target_tree: accesskit::TreeId::ROOT,
-        target_node: *id,
+        target_node: id,
         data: None,
     });
     let (_, nodes, _) = window.frame(vec![event], |ui| show(ui, view, &|| Vec::new()));

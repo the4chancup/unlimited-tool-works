@@ -1,30 +1,36 @@
 //! A `UTW --gui compiler compile` launch's autorun: the command `gui_run` accepts, the compile
 //! that starts by itself once the grid's first check ends, and the window's close after it.
 
+use super::launch_pes::{RUN_PES_AND_CLOSE, recorder};
+use super::pick::{CO, add_co, click_box_during_the_first_check, patch_teams};
+use super::rights::run_to_end;
+use super::row_actions::names_in;
 use super::*;
 use crate::testing::tool_context_with_requests;
-use crate::{Autorun, cli};
+use crate::{Asked, Autorun, cli};
 
 /// The `compiler` command line's matches for `args`, as a `UTW --gui compiler <args>` launch
 /// hands them to `gui_run`.
-fn gui_matches(args: &[&str]) -> clap::ArgMatches {
+pub(super) fn gui_matches(args: &[&str]) -> clap::ArgMatches {
     cli::command()
         .try_get_matches_from(std::iter::once(TOOL_ID).chain(args.iter().copied()))
         .unwrap()
 }
 
 /// The settings line that turns `quick_compile_close_on_success` on.
-const CLOSE_ON_SUCCESS: &str = "[compiler]\nquick_compile_close_on_success = true\n";
+pub(super) const CLOSE_ON_SUCCESS: &str = "[compiler]\nquick_compile_close_on_success = true\n";
 
 /// A launch's autorun from the window's first frame on: no run while the grid's first check
 /// goes, a run started by itself at the check's end, then ticks until that run and the check
 /// after it have ended. Returns the nodes of the frame after.
-fn autorun_through(
+pub(super) fn autorun_through(
     tool: &mut Tool,
     ctx: &ToolContext,
     window: &mut Headless,
 ) -> Vec<accesskit::Node> {
-    // The first frame starts the grid's check; no tick has polled it yet.
+    // The shell ticks before it draws. The first frame starts the grid's check; no tick has
+    // polled it yet.
+    tool.tick(ctx);
     window.frame(Vec::new(), |ui| tool.view(ui, ctx));
     assert!(
         !tool.run_log.is_running(),
@@ -66,6 +72,34 @@ fn an_autorun_compiles_once_the_first_check_ends_as_a_click_does() {
         !asked_to_close(&requests),
         "quick_compile_close_on_success is off by default"
     );
+}
+
+// TC-GUI-05
+#[test]
+fn an_autorun_waits_for_the_whole_check_not_for_a_step_of_it() {
+    let temp = sandbox("view_autorun_steps");
+    let root = temp.path();
+    list_teams(root);
+    let archive = "co Midcup Map.7z";
+    add_archive(root, "egg Midcup Tracer.7z", archive);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+    Headless::new().frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    for step in ["first", "the shallow check's", "the folder's"] {
+        next_step(&mut tool, &ctx);
+        assert!(!tool.run_log.is_running(), "step: {step}");
+    }
+    let read = |tool: &Tool| deep_checked(keyed(tool.live_check.rows(), archive));
+    assert!(!read(&tool), "premise: not read");
+    finish_check(&mut tool, &ctx);
+    assert!(read(&tool));
+    assert!(tool.run_log.is_running(), "the check's end starts it");
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
 }
 
 // TC-GUI-18
@@ -149,9 +183,99 @@ fn an_autorun_runs_the_launch_s_mode_and_the_button_reads_it() {
     );
 }
 
-// TC-GUI-18
+// TC-GUI-45
 #[test]
-fn with_the_setting_on_only_an_autorun_ending_with_code_0_closes_the_window() {
+fn an_autorun_takes_the_ticked_exports_and_a_restart_keeps_its_own() {
+    let a = "a Midcup Map";
+    for (name, args, own) in [
+        (
+            "view_autorun_picks",
+            &["compile", "--mode", "test"][..],
+            None,
+        ),
+        (
+            "view_autorun_picks_resumed",
+            &["resume", "compile", "--export"],
+            Some(CO),
+        ),
+    ] {
+        let temp = sandbox(name);
+        let root = temp.path();
+        list_teams(root);
+        add_co(root);
+        add_player(root, a, "03 - B");
+        install_pes(root);
+        let ctx = tool_context(root, "");
+        let own = own.map(|own| root.join("exports").join(own).display().to_string());
+        let args: Vec<&str> = args.iter().copied().chain(own.as_deref()).collect();
+        let mut tool = Tool::new();
+        tool.gui_run(&gui_matches(&args), &ctx).unwrap();
+        click_box_during_the_first_check(&mut tool, &ctx, "/egg/");
+        finish_check(&mut tool, &ctx);
+        assert!(
+            tool.run_log.is_running(),
+            "{name}: the check's end starts it"
+        );
+        run_to_end(&mut tool, &ctx);
+        if own.is_none() {
+            let output = root.join("output/test_output");
+            assert_eq!(names_in(&output), ["_bins", a, CO], "{name}");
+        } else {
+            assert_eq!(patch_teams(&tool), ["714"], "{name}: /co/ alone");
+        }
+    }
+}
+
+// TC-GUI-45
+#[test]
+fn an_autorun_with_no_box_ticked_is_dropped() {
+    let temp = sandbox("view_autorun_none_ticked");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["compile", "--mode", "test"]), &ctx)
+        .unwrap();
+    click_box_during_the_first_check(&mut tool, &ctx, "/egg/");
+    finish_check(&mut tool, &ctx);
+    assert!(!tool.run_log.is_running(), "every export would be compiled");
+    assert_eq!(tool.autorun, Autorun::Idle);
+}
+
+// TC-GUI-38
+#[test]
+fn the_button_reads_the_resumed_compile_s_mode_while_the_first_check_runs() {
+    let temp = sandbox("view_autorun_resumed_mode");
+    install_pes(temp.path());
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["resume", "sideload"]), &ctx)
+        .unwrap();
+    let mut window = Headless::new();
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    assert!(
+        tool.live_check.is_running(),
+        "premise: the first frame started the check"
+    );
+    assert!(
+        !button(&nodes, "Compile for sideloading").is_disabled(),
+        "a click now compiles in the mode the restart was for"
+    );
+
+    // Another mode picked meanwhile does not change what the restart was for.
+    tool.detail.mode = Mode::Test;
+    finish_check(&mut tool, &ctx);
+    assert_eq!(tool.detail.mode, Mode::Sideload);
+    assert!(tool.run_log.is_running(), "the check's end starts it");
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+}
+
+// The game started is the one the compile kept as it began, a real compile's from its start.
+// TC-GUI-18, TC-GUI-37
+#[test]
+fn only_an_autorun_ending_with_code_0_starts_pes_and_closes_the_window() {
     for (name, disallowed, exit_code, closes) in [
         ("view_autorun_close_clean", false, 0, true),
         ("view_autorun_close_errors", true, 1, false),
@@ -168,8 +292,10 @@ fn with_the_setting_on_only_an_autorun_ending_with_code_0_closes_the_window() {
                 b"notes",
             );
         }
-        let (ctx, requests) = tool_context_with_requests(root, CLOSE_ON_SUCCESS);
+        let (ctx, requests) = tool_context_with_requests(root, RUN_PES_AND_CLOSE);
+        let (launched, launch) = recorder();
         let mut tool = Tool::new();
+        tool.launcher = launch;
         tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
         autorun_through(&mut tool, &ctx, &mut Headless::new());
         assert_eq!(
@@ -178,6 +304,12 @@ fn with_the_setting_on_only_an_autorun_ending_with_code_0_closes_the_window() {
             "{name}"
         );
         assert_eq!(asked_to_close(&requests), closes, "{name}");
+        let started = if closes {
+            vec![root.join("PES/PES2021.exe")]
+        } else {
+            Vec::new()
+        };
+        assert_eq!(*launched.lock().unwrap(), started, "{name}");
     }
 }
 
@@ -438,6 +570,14 @@ fn gui_run_takes_compile_with_mode_alone() {
     ] {
         let mut tool = Tool::new();
         tool.gui_run(&gui_matches(args), &ctx).unwrap();
-        assert_eq!(tool.autorun, Autorun::Queued(mode), "{args:?}");
+        assert_eq!(
+            tool.autorun,
+            Autorun::Queued(Asked::Compile {
+                mode,
+                quick: true,
+                exports: Vec::new(),
+            }),
+            "{args:?}"
+        );
     }
 }

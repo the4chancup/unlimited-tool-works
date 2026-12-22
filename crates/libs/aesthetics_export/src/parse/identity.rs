@@ -14,6 +14,16 @@ pub enum ExportCoverage {
     Midcup,
 }
 
+impl ExportCoverage {
+    /// The tag's word in an export's name: `Full` or `Midcup`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ExportCoverage::Full => "Full",
+            ExportCoverage::Midcup => "Midcup",
+        }
+    }
+}
+
 /// The export's canonical team name, from its display stem (the folder name,
 /// or the archive name without extension): the first non-empty token of
 /// `display_name`, split on `.`, whitespace, `-`, `+` and `_`, folded through
@@ -32,20 +42,56 @@ pub fn team_name(display_name: &str) -> Option<TeamName> {
 /// 2026`, `co midcup day 5`). `None` for any other second token, a missing
 /// one included; a later `Full` (`b Spring Full`) does not count.
 pub fn coverage(display_name: &str) -> Option<ExportCoverage> {
-    let tag = tokens(display_name).nth(1)?;
-    if tag.eq_ignore_ascii_case("full") {
+    tag_of(tokens(display_name).nth(1)?)
+}
+
+/// The coverage tag `word` is, in any letter case.
+fn tag_of(word: &str) -> Option<ExportCoverage> {
+    if word.eq_ignore_ascii_case("full") {
         Some(ExportCoverage::Full)
-    } else if tag.eq_ignore_ascii_case("midcup") {
+    } else if word.eq_ignore_ascii_case("midcup") {
         Some(ExportCoverage::Midcup)
     } else {
         None
     }
 }
 
+/// `name` cut right after its first word: the word with any separators before
+/// it, then the rest from the next separator on (`_co - Spring` → `_co` and
+/// ` - Spring`). The rest is empty when nothing follows the word, or when
+/// `name` has no word.
+pub fn split_after_first_word(name: &str) -> (&str, &str) {
+    let start = name
+        .find(|c: char| !is_name_separator(c))
+        .unwrap_or(name.len());
+    let end = name[start..]
+        .find(is_name_separator)
+        .map_or(name.len(), |length| start + length);
+    name.split_at(end)
+}
+
+/// `name`, an untagged export's folder or archive name, with `tag` right after
+/// its first word, where [`coverage`] reads it: `co Spring 2026` gives `co Full
+/// Spring 2026`. A later word that is a tag goes, since the new one takes its
+/// place (`b Spring Full` gives `b Full Spring`). Every other character is kept,
+/// an archive's extension included (`asp-Spring.zip` gives `asp Full-Spring.zip`).
+pub fn tagged_name(name: &str, tag: ExportCoverage) -> String {
+    let (team, mut rest) = split_after_first_word(name);
+    let mut renamed = format!("{team} {}", tag.as_str());
+    while !rest.is_empty() {
+        let (word, after) = split_after_first_word(rest);
+        if tag_of(word.trim_start_matches(is_name_separator)).is_none() {
+            renamed.push_str(word);
+        }
+        rest = after;
+    }
+    renamed
+}
+
 /// Whether `c` separates the words of an export's display name: `.`, `-`,
 /// `+`, `_` or whitespace (the first word is the team's key, the second the
 /// coverage tag).
-pub fn is_name_separator(c: char) -> bool {
+fn is_name_separator(c: char) -> bool {
     c == '.' || c == '-' || c == '+' || c == '_' || c.is_whitespace()
 }
 
@@ -85,10 +131,74 @@ mod tests {
     }
 
     #[test]
+    fn the_tagged_name_moves_a_later_tag_word_and_coverage_reads_it_back() {
+        for (name, full, midcup) in [
+            (
+                "co Spring 2026",
+                "co Full Spring 2026",
+                "co Midcup Spring 2026",
+            ),
+            ("co-Spring", "co Full-Spring", "co Midcup-Spring"),
+            ("co", "co Full", "co Midcup"),
+            ("b Spring Full", "b Full Spring", "b Midcup Spring"),
+            ("b Spring Full Midcup", "b Full Spring", "b Midcup Spring"),
+            ("b spring full", "b Full spring", "b Midcup spring"),
+            (
+                "b Spring Full.zip",
+                "b Full Spring.zip",
+                "b Midcup Spring.zip",
+            ),
+        ] {
+            for (tag, expected) in [
+                (ExportCoverage::Full, full),
+                (ExportCoverage::Midcup, midcup),
+            ] {
+                let renamed = tagged_name(name, tag);
+                assert_eq!(renamed, expected, "{name} as {tag:?}");
+                assert_eq!(coverage(&renamed), Some(tag), "{name} as {tag:?}");
+            }
+        }
+    }
+
+    #[test]
     fn only_a_whole_second_token_is_a_coverage_tag() {
         assert_eq!(coverage("b Spring Full"), None);
         assert_eq!(coverage("co Spring"), None);
         assert_eq!(coverage("co"), None);
         assert_eq!(coverage("co Fullback"), None);
+    }
+
+    #[test]
+    fn the_tag_goes_after_the_first_word_whatever_parts_the_words() {
+        for (name, full, midcup) in [
+            (
+                "asp Aesthetics",
+                "asp Full Aesthetics",
+                "asp Midcup Aesthetics",
+            ),
+            (
+                "asp-Spring 2026",
+                "asp Full-Spring 2026",
+                "asp Midcup-Spring 2026",
+            ),
+            ("asp", "asp Full", "asp Midcup"),
+            ("asp.zip", "asp Full.zip", "asp Midcup.zip"),
+            (
+                "_asp - Spring",
+                "_asp Full - Spring",
+                "_asp Midcup - Spring",
+            ),
+        ] {
+            assert_eq!(coverage(name), None, "premise: {name} is untagged");
+            for (tag, expected) in [
+                (ExportCoverage::Full, full),
+                (ExportCoverage::Midcup, midcup),
+            ] {
+                let tagged = tagged_name(name, tag);
+                assert_eq!(tagged, expected);
+                assert_eq!(coverage(&tagged), Some(tag), "{tagged}");
+                assert_eq!(team_name(&tagged), team_name(name), "{tagged}");
+            }
+        }
     }
 }

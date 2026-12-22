@@ -38,10 +38,10 @@ fn installed_portraits(version: PesVersion, installed: Option<&[u8]>) -> Validat
     }
 }
 
-/// Folder 01 with its own portrait, 02 with `Portraits/02.dds`, 03 with neither, and 04 with
-/// only a `Portraits/` file whose name maps to no slot.
+/// Folder 01 with its own portrait, its name capitalized, 02 with `Portraits/02.dds`, 03 with
+/// neither, and 04 with only a `Portraits/` file whose name maps to no slot.
 const FOUR_PLAYERS: [(&str, u64); 6] = [
-    ("Players/01 - A/portrait.dds", 9),
+    ("Players/01 - A/Portrait.dds", 9),
     ("Players/02 - B/hair.dds", 9),
     ("Players/03 - C/hair.dds", 9),
     ("Players/04 - D/hair.dds", 9),

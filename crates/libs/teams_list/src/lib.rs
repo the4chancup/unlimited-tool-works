@@ -61,6 +61,13 @@ mod tests {
         assert_eq!(list.write(), "ID\tName\r\n701\t/co/\r\n702\t/a/\r\n");
     }
 
+    // A spreadsheet writes an empty row as its tabs alone.
+    #[test]
+    fn a_line_of_tabs_alone_is_blank() {
+        let list = list("\t\nID\tName\n701\t/co/\n\t\n");
+        assert_eq!(list.write(), "ID\tName\r\n701\t/co/\r\n");
+    }
+
     #[test]
     fn header_errors_carry_the_right_variant_and_line() {
         assert_eq!(

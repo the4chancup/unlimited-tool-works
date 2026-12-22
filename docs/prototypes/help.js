@@ -181,21 +181,15 @@ const BUILD_HELP = {
         },
         {
           "code": "kit_colors_missing",
-          "effect": "Magenta and black are written, so the gap shows in the game's menus. Give the kit a `colors.txt` or a `kit` texture.",
+          "effect": "Magenta and black are written, so the gap shows in the game's menus. Give the kit a `colors.txt`, or a `kit` texture if it has none.",
           "severity": "Warning",
-          "when": "A `Full` export's kit has no usable `colors.txt` and no main texture to take the menu colors from, as is always the case for a placeholder kit without a `colors.txt`."
+          "when": "A `Full` export's kit has no usable `colors.txt`, and its main texture is missing or shows a transparent shirt. A placeholder kit without a `colors.txt` is always such a kit."
         },
         {
           "code": "kit_layout_converted",
           "effect": "The sock parts of `kit`, and of its `kit_mask` or `kit_srm`, are moved to the layout of the version compiled for, and the other textures are untouched.",
           "severity": "Info",
           "when": "The kit's layout marker says its main texture was drawn for PES 2015 to 2017 (`pre-fox`) or PES 2018 to 2021 (`fox`), and the compile is for the other group."
-        },
-        {
-          "code": "kit_collar_reserved",
-          "effect": "The kit is left out, because its players would wear the referees' marker. Give it another collar.",
-          "severity": "Error",
-          "when": "A kit's collar or winter collar is 77, the referees' reserved collar, once the FPC and custom-collar rules have run."
         },
         {
           "code": "collar_id_invalid",
@@ -205,9 +199,9 @@ const BUILD_HELP = {
         },
         {
           "code": "collar_id_conflict",
-          "effect": "The file is left out and the team's kits keep their own collars.",
+          "effect": "The file is left out, and no kit wears it.",
           "severity": "Error",
-          "when": "The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 77 and 105."
+          "when": "The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 105."
         },
         {
           "code": "logo_fit_applied",
@@ -271,7 +265,7 @@ const BUILD_HELP = {
         },
         {
           "code": "settings_value_out_of_range",
-          "effect": "The key's default is written in its place (a face type of 0, the template's motion, a custom skin written as `light`).",
+          "effect": "The key's default is written in its place (a face type of 0, the template's motion, `light` for a skin colour the version lacks).",
           "severity": "Warning",
           "when": "A `settings.toml` or `ingame_face.toml` value is inside its key's widest range but outside the range of the version compiled for."
         },
@@ -324,6 +318,12 @@ const BUILD_HELP = {
           "when": "In PES 2018 to 2021, a model whose name says nothing about what it is (`torso.fmdl`) is taken for face content and merged into the face's `fcl_hair.fmdl`."
         },
         {
+          "code": "model_name_type_misplaced",
+          "effect": "The model is shown as hair. Rename it, and any `.common` link to it, to end with `boots`, `glove_l`, `glove_r`, `handL` or `handR` (`new_boots.fmdl`).",
+          "severity": "Warning",
+          "when": "In PES 2018 to 2021, a model's name says that it is boots, or a left or right glove or hand, but not at its end (`boots2.fmdl`, `glove_l (1).fmdl`), so the model is taken for face content and merged into the face's `fcl_hair.fmdl`."
+        },
+        {
           "code": "fmdl_merged",
           "effect": "Nothing to do.",
           "severity": "Info",
@@ -337,7 +337,7 @@ const BUILD_HELP = {
         },
         {
           "code": "model_merge_flags_conflict",
-          "effect": "That part of the folder (face, boots or gloves) is left out, as for `merge_material_conflict`. Drop all but one of the files being merged.",
+          "effect": "That part of a player's folder, or the whole shared folder, is left out, as for `merge_material_conflict`. Drop all but one of the files being merged.",
           "severity": "Error",
           "when": "In PES 2015 to 2017, `.model` files being merged carry different header `flags`, whose meaning is unknown, so there is no rule to combine them."
         },
@@ -349,15 +349,15 @@ const BUILD_HELP = {
         },
         {
           "code": "merge_material_conflict",
-          "effect": "That part of the folder (face, boots or gloves) is left out, but the rest still builds, so the player is built incomplete. Treat the folder as broken until the materials agree.",
+          "effect": "In a player's folder, that part (face, boots or gloves) is left out, but the rest still builds, so the player is built incomplete. A shared folder is left out whole. Treat the folder as broken until the materials agree.",
           "severity": "Error",
           "when": "Models merged into one define a material of the same name differently."
         },
         {
           "code": "skl_merge_conflict",
-          "effect": "That part of the folder is left out, as for `merge_material_conflict`.",
+          "effect": "That part of a player's folder, or the whole shared folder, is left out, as for `merge_material_conflict`. If the cause is the `.skl` of such a `.model`, remove it, and the compiler uses its own.",
           "severity": "Error",
-          "when": "Models merged into one disagree on their skeleton (a bone differs, or their `.skl` files do)."
+          "when": "Models merged into one disagree on their skeleton (a bone differs, or their `.skl` files do). Also a `.model` compiled for PES 2018 to 2021 whose `.skl` is not the one the compiler makes from the model's own bones."
         },
         {
           "code": "skl_no_slot",
@@ -553,9 +553,9 @@ const BUILD_HELP = {
         },
         {
           "code": "shared_texture_conflict",
-          "effect": "The player folder is left out. Make the copies identical, which packs them once, or put the texture in the player's own folder, whose copy wins.",
+          "effect": "The player folder is left out. Make the copies identical, which packs them once, or put the texture at the same path in the player's own folder, whose copy wins.",
           "severity": "Error",
-          "when": "Two shared folders a player combines hold different textures of one name. A `.common` link always counts as different from a file."
+          "when": "Two shared folders a player combines hold different textures at the same path inside them, whatever the case or extension of the file (`jessie/Skin.dds` and `jessie/skin.png` are one path). A `.common` link always counts as different from a file."
         },
         {
           "code": "shared_texture_overridden",
@@ -565,7 +565,7 @@ const BUILD_HELP = {
         },
         {
           "code": "texture_too_small",
-          "effect": "It is left out, and where it sits decides what goes with it: a texture in a model folder or a kit folder takes the folder with it, while a `Common/` or portrait file is left out alone.",
+          "effect": "It is left out, and where it sits decides what goes with it: a texture in a model folder or a kit folder takes the folder with it, while a `Common/` file, a portrait or the referee marker is left out alone.",
           "severity": "Error",
           "when": "A texture has a side under 4 pixels, smaller than one compression block."
         },
@@ -604,6 +604,24 @@ const BUILD_HELP = {
           "effect": "It is left out, as for `texture_too_small`, even with `pass_through` on. Resave it in a format the compiler reads.",
           "severity": "Error",
           "when": "A texture is in a codec the compiler does not read, or is a kind of `.dds` it does not read (a signed block format, a volume, an array, a paletted `.dds`, a bad header)."
+        },
+        {
+          "code": "texture_mip_invalid",
+          "effect": "It is left out, as for `texture_too_small`.",
+          "severity": "Error",
+          "when": "A file that gives a texture's smaller mip levels names level 0, which is the texture itself (`body_mip0.png`), or a range that ends before it starts (`body_mip5-2.png`). A texture's name can also end in a `_mips_alpha` list that is empty or holds something other than a number from 0 to 255 (`body_mips_alpha255-300.png`), or in a list on a normal map, which cannot be faded (`body_nrm_mips_alpha255-0.png`)."
+        },
+        {
+          "code": "texture_mip_overlap",
+          "effect": "The texture is left out, as for `texture_too_small`.",
+          "severity": "Error",
+          "when": "Two files give the same mip level of one texture (`body_mip2.png` and `body_mip1-3.png` both give level 2)."
+        },
+        {
+          "code": "texture_mip_level_missing",
+          "effect": "The levels or values past the texture's smallest level are ignored, and the rest are used.",
+          "severity": "Warning",
+          "when": "A file gives mip levels past a texture's smallest one, which for a 256x256 texture is level 8 (`body_mip7-9.png` names a level 9 it does not have), or a `_mips_alpha` list holds more values than the texture has levels."
         },
         {
           "code": "portrait_header_rewritten",
@@ -721,19 +739,19 @@ const BUILD_HELP = {
         },
         {
           "code": "model_gltf_unsupported",
-          "effect": "The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format.",
+          "effect": "The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format; a `Collars/` glTF is reported even beside the converted model, so move the glTF out of `Collars/`.",
           "severity": "Error",
-          "when": "A model is a `.glb` or `.gltf`, which the compiler does not read yet, with none of its name in the game's own format beside it. `compile` reports it, `check` does not."
+          "when": "A model is a `.glb` or `.gltf`, which the compiler does not read yet. `compile` reports one with no model of its name in the game's own format beside it, and ignores one with such a model beside it. A `Collars/` glTF is reported even beside a model of its name, and it is the only one `check` reports."
         },
         {
           "code": "model_conversion_failed",
-          "effect": "That part (face, boots or gloves) is left out, even with `pass_through` on, but the folder's other parts and textures still build. A collar file is left out alone, so the kits wear the game's own collar.",
+          "effect": "In a player's folder, that part (face, boots or gloves) is left out, but the other parts and the textures still build. A shared folder is left out whole. Both happen even with `pass_through` on. A collar file is left out alone, so the kits wear the game's own collar.",
           "severity": "Error",
           "when": "A model the compiler must convert cannot be converted or written, or its converted form triggers an Error in its format's checks."
         },
         {
           "code": "vertex_too_far_from_origin",
-          "effect": "If the export's own file has it, the folder is left out (a `Common/` file is left out alone). If a converted model has it, that part is left out. Either happens even with `pass_through` on.",
+          "effect": "If the export's own file has it, the folder is left out (a `Common/` file is left out alone). If a converted model has it, that part of a player's folder (face, boots or gloves) is left out, or the whole shared folder, or the collar file alone. All of this happens even with `pass_through` on.",
           "severity": "Error",
           "when": "A model has a vertex more than 5000 units from the origin, which lags the game for the whole matchday (an export's file is checked as it is, a converted one in its target form)."
         },
@@ -787,9 +805,9 @@ const BUILD_HELP = {
         },
         {
           "code": "folder_pack_failed",
-          "effect": "An Error leaves the folder out, while a Fatal stops the compile and nothing is written.",
+          "effect": "An Error leaves that out: a file, a folder, or one part of a player (face, boots or gloves). A Fatal stops the compile and nothing is written.",
           "severity": "Error or Fatal",
-          "when": "A folder's or `Common/`'s files could not be packed for the output, or the run's output could not be written."
+          "when": "A folder's files, `Common/`'s, or a single file such as a portrait or the logo could not be packed for the output, or the run's output could not be written."
         },
         {
           "code": "dpfilelist_missing",
@@ -841,7 +859,7 @@ const BUILD_HELP = {
         },
         {
           "code": "output_commit_failed",
-          "effect": "The compile stops, and the previous output stays as it was.",
+          "effect": "The compile stops. The previous CPKs stay as they were, but `livecpk` or `test_output` can be left with files missing. Close any program that uses the files there and compile again.",
           "severity": "Fatal",
           "when": "A finished CPK or output folder could not be moved into its final place."
         },
@@ -853,7 +871,7 @@ const BUILD_HELP = {
         },
         {
           "code": "patch_write_failed",
-          "effect": "The compile stops. A deployment is rolled back, putting the old CPKs back in `download/`, and nothing more is put in place. The files already written to `livecpk` stay in place.",
+          "effect": "The compile stops. If the new CPKs were already installed in `download/`, the old ones are put back. New files already in the output folder or in `livecpk` stay there.",
           "severity": "Fatal",
           "when": "The `aesthetics_patch.toml` could not be written."
         },
@@ -877,13 +895,13 @@ const BUILD_HELP = {
         },
         {
           "code": "savefile_write_failed",
-          "effect": "It is Fatal after a deployment, which is rolled back and its CPKs are left in the output folder. In `--mode sideload` it is an Error, with the new `livecpk` files in place.",
+          "effect": "After a deployment this is Fatal: the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place.",
           "severity": "Error or Fatal",
           "when": "The savefile could not be updated, because the patch could not be applied or the file could not be written back."
         },
         {
           "code": "savefile_invalid",
-          "effect": "It is Fatal after a deployment, which is rolled back and its CPKs are left in the output folder. In `--mode sideload` it is an Error, with the new `livecpk` files in place. The save is not modified.",
+          "effect": "The save is not modified. This is Fatal, and it stops the compile before any export is read. If the save changed during the compile, the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place.",
           "severity": "Error or Fatal",
           "when": "The configured or found savefile cannot be read, or it is for a PES version other than the one compiled for."
         },
@@ -909,7 +927,7 @@ const BUILD_HELP = {
           "code": "deploy_skipped_by_flag",
           "effect": "The save step is skipped.",
           "severity": "Info",
-          "when": "`--no-deploy` was given, so the CPK was left in the output folder instead of being installed (one line per CPK with `multicpk_mode` on)."
+          "when": "`--no-deploy` was given, so the CPK was left in the output folder instead of being installed. A compile that writes several CPKs shows one line for each."
         },
         {
           "code": "pes_folder_not_found",
@@ -1227,7 +1245,7 @@ const BUILD_HELP = {
           "code": "players_txt_invalid",
           "effect": "The export is not compiled. An empty team roster stays valid for a kit-only export.",
           "severity": "Error",
-          "when": "`players.txt` cannot be read as a roster (an encoding failure or a roster-wide ambiguity), or a referee roster is left with no valid assignment."
+          "when": "`players.txt` is not valid UTF-8, or it has no valid line in a referee export."
         },
         {
           "code": "refs_txt_ignored",
@@ -1237,7 +1255,7 @@ const BUILD_HELP = {
         },
         {
           "code": "source_read_failed",
-          "effect": "An optional root file that cannot be read is left out. When a folder's file cannot be read, the folder is left out, and when required metadata cannot be read or the source is unusable, the export is left out. A failure of the run's own output stops the compile.",
+          "effect": "An optional root file that cannot be read is left out. A portrait, logo, collar or referee marker that cannot be read is left out alone, while a file its folder cannot do without takes the folder with it. If a player's model passes the check and cannot be read by the compile, only its part (face, boots or gloves) is left out. When required metadata cannot be read or the source is unusable, the export is left out. A failure of the run's own output stops the compile.",
           "severity": "Error or Fatal",
           "when": "A file of the export could not be read when it was needed."
         },
@@ -1410,6 +1428,12 @@ const BUILD_HELP = {
           "when": "In PES 2015 to 2017, a `face_edithair.xml` or `hair.xml` sits anywhere in a player or shared folder."
         },
         {
+          "code": "kits_folder_missing",
+          "effect": "Placeholder kits replace the team's in the game. Add the kits, or write `Midcup` for `Full` in the export's name to keep the ones in the game.",
+          "severity": "Warning",
+          "when": "A team's `Full` export has no kits."
+        },
+        {
           "code": "kit_folder_invalid",
           "effect": "The kit is left out.",
           "severity": "Error",
@@ -1515,12 +1539,12 @@ const BUILD_HELP = {
       "title": "The Compiler",
       "topics": [
         {
-          "body": "An export is a folder, a `.zip` or a `.7z` that holds one team's models, kits and images:\n\n```text\nco Full Spring 2026/\n    Players/05 - Bob/        a folder per player: his models, textures and settings\n    Faces/  Boots/  Gloves/  models several players wear\n    Common/                  models and textures any player can use\n    Kits/p1/                 a folder per kit: p1 to p9, and g1 for the goalkeeper\n    Portraits/05.png\n    Collars/collar_12.fmdl\n    logo.png\n    colors.txt               the team's colors\n    notes.txt                a note for whoever compiles the cup\n```\n\n**The export's name**\n\nThe first word is the team (`co` for /co/) and the second says what the export covers:\n\n- `Full` is everything the team has for the cup. It replaces the team's kits: one the\n  export does not hold is no longer offered in the game.\n- `Midcup` adds to what is installed. A kit folder in it can leave out `config.toml`, the `kit`\n  texture or `colors.txt`, and the kit keeps the installed one.\n\nA referee export's name starts with `refs` and needs no second word.\n\n**Players**\n\nA player folder's name starts with his number, from 1 to 23 (`05`, `05 Bob` or `05 - Bob`). A\n`players.txt` beside `Players` can give the numbers instead, one line per player: `05 Bob` gives\nnumber 5 to the folder `Bob`. It must then list every folder, and can list one folder under\nseveral numbers.\n\nA model's name says which part of the player it is:\n\n- boots: `boots`, or a name ending in `_boots` (`kit_boots.fmdl`);\n- gloves: `glove_l`, `glove_r`, `handL` or `handR`, or a name ending in `_` and one of them;\n- the face: any other name.\n\nOn PES 2018 to 2021 several models for one part are merged into one, so the materials they have in\ncommon must be the same in all of them, and so must their bones.\n\nA player folder can sort its files into subfolders of any name. `settings.toml`,\n`ingame_face.toml`, `fpc_on`, `fpc_off`, `face.xml`, `face_diff.bin`, `face_diff.xml` and\n`fcl_hair_sim.fclo` are the exception: they go directly in the player's folder.\n\n**A player with no face model**\n\nHe shows no head in the game, because his body model is expected to bring one. For the head the\ngame builds itself, add an `ingame_face.toml` to his folder. It sets his face, hair and iris, and an\nempty one gives the game's default face.\n\n**Models several players wear**\n\nPut the model in a folder of its own under `Faces`, `Boots` or `Gloves`, then add an empty file with\nthat folder's name to each player who wears it: `Crocs.boots` stands for `Boots/Crocs`,\n`Longhair.face` for `Faces/Longhair`, and `Keeper.gloves` for `Gloves/Keeper`. A player can link one\nfolder of each kind, and wears it together with any models of his own for that part.\n\nA team has room for 17 shared `Boots` folders and 17 shared `Gloves` folders. One that a single\nplayer links does not count.\n\n**The `Common` folder**\n\nA player uses a file of `Common` through an empty file named after it plus `.common`, at the same\nplace in his folder: `hair.dds.common` stands for `Common/hair.dds`, and `face/torso.fmdl.common`\nfor `Common/face/torso.fmdl`. The game then loads one copy of the texture for the whole team.\n\nA model or `.mtl` can also name a texture there by its path, starting with `team_common_folder/`.\nThe game's own common textures start with `common_folder/`.\n\n**Textures**\n\nAny of `.dds`, `.ftex`, `.png`, `.jpg`, `.bmp`, `.webp`, `.tga`, `.tif` and `.jxl` works, on every PES\nversion. The sizes the game can load are:\n\n- PES 2015 to 2017: width and height a multiple of 4. A kit's main texture needs powers of two (512,\n  1024, 2048), up to 2048.\n- PES 2018 to 2021: width or height a power of two.\n- Portraits: width and height a power of two.\n\nA normal map saved as an uncompressed `.dds` or `.ftex` needs a name ending in `_nrm`\n(`skin_nrm.dds`), because the game only reads compressed ones.\n\n**Textures that change with the kit**\n\nA model that names the texture `team_kit` shows the kit being worn (`team_gk_kit` for a\ngoalkeeper's).\n\nFor a texture of your own per kit, name the files `pants_kit1.dds`, `pants_kit2.dds` and so on, and\nhave the model name `pants_kitN`. A kit with no file of its own gets `pants_kitF.dds`. On PES 2015 to\n2017 the models of a player's face can change with the kit in the same way (`pants_kit1.model`).\n\n**Materials (`.mtl`)**\n\nA `.model` uses the `.mtl` whose name is the start or the end of its own (`body.mtl` for\n`body_high.model`), else `materials.mtl`, else any other. One in the model's own subfolder comes\nbefore one in the player's folder.\n\n**Models made for the other games**\n\nPES 2015 to 2017 load `.model` files and PES 2018 to 2021 load `.fmdl` files. Each is converted for\nthe other games, unless one of the same name is already there in the right format. `.glb` and\n`.gltf` models are not read yet.\n\nA `.skl` named after an `.fmdl` gives its skeleton. Without one, the model is taken to be on PES\n2021's.\n\nMetal materials converted for PES 2015 to 2017 reflect a built-in image. To replace it, add a texture\nnamed `env` (`env.png`) to the folder.\n\n**Your own `face.xml`**\n\nOn PES 2015 to 2017 a face is listed in a `face.xml`, which `compile` writes from the models' names. A\nplayer folder can hold its own instead, and only the models and `.mtl` files it names are then\nused. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are\npacked whether or not the xml lists them, because the game loads them by name. The xml names a\nfile of the folder as `./body.model`.\n\n**Kits**\n\nA kit folder can carry a label after its number (`p1 - Lakers`). It holds:\n\n- the textures: `kit`, `kit_back`, `kit_chest`, `kit_leg`, `kit_name`, and `kit_mask` for PES 2015 to\n  2017 or `kit_srm` for PES 2018 to 2021;\n- `config.toml`, the kit config;\n- `colors.txt`, the kit's two colors in the game's menus. Without it they come from the `kit` texture;\n- an empty file `icon_<N>` (`icon_7`) for the kit's icon in the menus, up to 23.\n\nA texture in `Kits/all` is used by every kit that lacks it.\n\nThe socks are laid out differently on the kits of PES 2015 to 2017 and of PES 2018 to 2021. If a kit\nwas drawn for the other games, add an empty file named `pre-fox` (drawn for PES 2015 to 2017) or\n`fox` (for PES 2018 to 2021) to its folder, and the socks are moved to where they belong.\n\n**Colors**\n\nA `colors.txt` holds one color per line, as `#c11200` or `193 18 0`, after a label if you like\n(`Shirt: #c11200`). The one at the export's root gives the team's colors, up to four. A color it does\nnot give stays as installed.\n\n**Logo**\n\nThe logo can have any size: `compile` makes the three the game needs from it. A `logo_small`\nimage beside it is used for the smallest.\n\nAn image that is not square is fitted inside a transparent square. Name it `logo_crop` to cut its\nsides off instead, or `logo_stretch` to stretch it.\n\n**Portraits**\n\nA portrait is an image named by the player's number in `Portraits` (`05.png`, `05 - Bob.png`), or one\nnamed `portrait` in his folder.\n\n**Custom collars**\n\n`Collars/collar_12.fmdl` replaces the game's collar 12, and every kit of the team wears it. An export\ncan bring one collar, and two teams cannot replace the same one. Collars 77 and 105 are taken.\n\n**Hidden bodies (FPC)**\n\nAn empty file `fpc_on` in a player's folder hides his body, so that his own model takes its place.\nEvery kit config of the team then gets the values this needs. `compile` never takes them out\nagain: when the team stops using FPC, change them in the kit configs yourself.\n\n**Referees**\n\nA `refs` export holds its referees in `Players`, with the same shared folders as a team's. Its\n`players.txt` is required and gives each folder its slots, from 1 to 35: a referee with more\nslots shows up more often. A `ref_marker.dds` beside it (the cup's logo, say) is drawn on the\nground under every referee.\n\nThe referees go into a CPK of their own, named by the `refs_cpk_name` setting, which also holds\ntheir kits.\n\n**For whoever compiles the cup**\n\n`compile` gathers the `notes.txt` of every export into `teamnotes.txt` in the output folder.\n\nTwo folders beside the settings file change what goes into the CPK:\n\n- `overrides` holds files that go in as they are, each at its path below that folder\n  (`overrides/common/etc/TeamColor.bin`). They win over the exports' own.\n- `templates` holds files that replace the compiler's built-in ones:\n\n| File | Replaces |\n|---|---|\n| `TeamColor.bin`, `UniColor.bin` | The team and kit color files, when no installed CPK has them |\n| `UniformParameter18.bin`, `UniformParameter19.bin` | The kit config file, when no installed CPK has it (PES 2018, and PES 2019 to 2021) |\n| `placeholder_kit.dds` | The texture of a kit that has none |\n| `kit_mask.dds` | The mask of a kit that has none, on PES 2015 to 2017 |\n| `body.skl` | The skeleton of boots and hair that have none |\n| `face_diff.bin`, `fcl_hair_sim.fclo` | The same files of a face that has none |\n| `dummy.model`, `dummy.mtl` | The invisible neck of a PES 2015 to 2017 face that has none |\n| `env.dds` | The image converted metal materials reflect |\n| `uniform.mtl` | The materials a `.model` collar is read with |\n| `DpFileList.bin` | The cup's official list of CPKs |\n| `placeholder.cpk` | The empty CPK written for an entry of that list that has none |\n| `referees_fox/`, `referees_prefox/` | The files of the referees CPK, each at its path in it (PES 2018 to 2021, and PES 2015 to 2017) |\n\nThe team colors, kit colors and kit configs build on those of the CPKs that `DpFileList.bin`\nlists before the one being compiled, and in multi-CPK mode on those of the bins CPK\ninstalled in the game, so the teams this compile does not touch keep theirs.\n",
+          "body": "An export is a folder, a `.zip` or a `.7z` that holds one team's models, kits and images:\n\n```text\nco Full Spring 2026/\n    Players/05 - Bob/        a folder per player: his models, textures and settings\n    Faces/  Boots/  Gloves/  models several players wear\n    Common/                  models and textures any player can use\n    Kits/p1/                 a folder per kit: p1 to p9, and g1 for the goalkeeper\n    Portraits/05.png\n    Collars/collar_12.fmdl\n    logo.png\n    colors.txt               the team's colors\n    notes.txt                a note for whoever compiles the cup\n```\n\nThe window checks the exports by itself, and again a moment after anything in the exports folder\nchanges. To add an export, drop it on the Compiler's window, which copies it into that folder.\n\n**The export's name**\n\nThe first word is the team (`co` for /co/) and the second says what the export covers:\n\n- `Full` is everything the team has for the cup. It replaces the team's kits: one the\n  export does not hold is no longer offered in the game.\n- `Midcup` adds to what is installed. A kit folder in it can leave out `config.toml`, the `kit`\n  texture or `colors.txt`, and the kit keeps the installed one.\n\nAn export whose name has neither is not compiled. Its row in the window then has a button for\neach, which renames the export.\n\nSome wrong names inside the export have a button too: a file with an extra `.txt`, which Windows may\nhide (`settings.toml.txt`), a portrait named `player_05.dds` and a player folder named `15_Snuffy`.\nClick the cell or the team's name that shows the problem, then **Rename** under the problem's text.\nA `.zip` or `.7z` export has no such button.\n\nA referee export's name starts with `refs` and needs no second word.\n\n**Players**\n\nA player folder's name starts with his number, from 1 to 23 (`05`, `05 Bob` or `05 - Bob`). A\n`players.txt` beside `Players` can give the numbers instead, one line per player: `05 Bob` gives\nnumber 5 to the folder `Bob`. It must then list every folder, and can list one folder under\nseveral numbers.\n\nA model's name says which part of the player it is:\n\n- boots: `boots`, or a name ending in `_boots` (`kit_boots.fmdl`);\n- gloves: `glove_l`, `glove_r`, `handL` or `handR`, or a name ending in `_` and one of them;\n- the face: any other name.\n\nOn PES 2018 to 2021 several models for one part are merged into one, so the materials they have in\ncommon must be the same in all of them, and so must their bones.\n\nA player folder can sort its files into subfolders of any name. `settings.toml`,\n`ingame_face.toml`, `fpc_on`, `fpc_off`, `face.xml`, `face_diff.bin`, `face_diff.xml` and\n`fcl_hair_sim.fclo` are the exception: they go directly in the player's folder.\n\n**A player with no face model**\n\nHe shows no head in the game, because his body model is expected to bring one. For the head the\ngame builds itself, add an `ingame_face.toml` to his folder. It sets his face, hair and iris, and an\nempty one gives the game's default face.\n\n**Models several players wear**\n\nPut the model in a folder of its own under `Faces`, `Boots` or `Gloves`, then add an empty file with\nthat folder's name to each player who wears it: `Crocs.boots` stands for `Boots/Crocs`,\n`Longhair.face` for `Faces/Longhair`, and `Keeper.gloves` for `Gloves/Keeper`. A player can link one\nfolder of each kind, and wears it together with any models of his own for that part.\n\nA team has room for 17 shared `Boots` folders and 17 shared `Gloves` folders. One that a single\nplayer links does not count.\n\n**The `Common` folder**\n\nA player uses a file of `Common` through an empty file named after it plus `.common`, at the same\nplace in his folder: `hair.dds.common` stands for `Common/hair.dds`, and `face/torso.fmdl.common`\nfor `Common/face/torso.fmdl`. The game then loads one copy of the texture for the whole team.\n\nA model or `.mtl` can also name a texture there by its path, starting with `team_common_folder/`.\nThe game's own common textures start with `common_folder/`.\n\n**Textures**\n\nAny of `.dds`, `.ftex`, `.png`, `.jpg`, `.bmp`, `.webp`, `.tga`, `.tif` and `.jxl` works, on every PES\nversion. The sizes the game can load are:\n\n- PES 2015 to 2017: width and height a multiple of 4. A kit's main texture needs powers of two (512,\n  1024, 2048), up to 2048.\n- PES 2018 to 2021: width or height a power of two.\n- Portraits: width and height a power of two.\n\nA normal map saved as an uncompressed `.dds` or `.ftex` needs a name ending in `_nrm`\n(`skin_nrm.dds`), because the game only reads compressed ones.\n\n**Mip levels of your own**\n\nThe farther the camera is from a texture, the smaller the copy of it the game draws, called a mip level: level 0 is the texture\nitself, level 1 half its size, level 2 a quarter, and so on. The compiler makes these levels from the texture, unless it is a\n`.dds` or `.ftex` that carries its own. You can give your own, to make a part fade or change with the distance, and then every\nlevel you do not give is made from the texture, even when the `.dds` or `.ftex` carried its own:\n\n- An image named after the texture plus `_mip2` gives level 2 (`body_mip2.png`, beside `body.png`). `_mip2-4` gives levels 2 to\n  4, and `_mip3+` level 3 and every smaller one. The image can be any size: it is resized to each level.\n- `_mips_alpha` and a list of values at the end of the texture's own name fade its levels one by one, 255 keeping a level as it is\n  and 0 making it invisible: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, makes level 2 half transparent and every\n  smaller level invisible. A level given by a `_mip` image is used as drawn, not faded. Models still name it `body`. A normal\n  map cannot be faded this way.\n\n**Textures that change with the kit**\n\nA model that names the texture `team_kit` shows the kit being worn (`team_gk_kit` for a\ngoalkeeper's).\n\nFor a texture of your own per kit, name the files `pants_kit1.dds`, `pants_kit2.dds` and so on, and\nhave the model name `pants_kitN`. A kit with no file of its own gets `pants_kitF.dds`. On PES 2015 to\n2017 the models of a player's face can change with the kit in the same way (`pants_kit1.model`).\n\n**Materials (`.mtl`)**\n\nA `.model` uses the `.mtl` whose name is the start or the end of its own (`body.mtl` for\n`body_high.model`), else `materials.mtl`, else any other. One in the model's own subfolder comes\nbefore one in the player's folder.\n\n**Models made for the other games**\n\nPES 2015 to 2017 load `.model` files and PES 2018 to 2021 load `.fmdl` files. Each is converted for\nthe other games, unless one of the same name is already there in the right format. `.glb` and\n`.gltf` models are not read yet.\n\nA `.skl` named after an `.fmdl` gives its skeleton. Without one, the model is taken to be on PES\n2021's.\n\nMetal materials converted for PES 2015 to 2017 reflect a built-in image. To replace it, add a texture\nnamed `env` (`env.png`) to the folder.\n\n**Your own `face.xml`**\n\nOn PES 2015 to 2017 a face is listed in a `face.xml`, which `compile` writes from the models' names. A\nplayer folder can hold its own instead, and only the models and `.mtl` files it names are then\nused. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are\npacked whether or not the xml lists them, because the game loads them by name. The xml names a\nfile of the folder as `./body.model`.\n\n**Kits**\n\nA kit folder can carry a label after its number (`p1 - Lakers`). It holds:\n\n- the textures: `kit`, `kit_back`, `kit_chest`, `kit_leg`, `kit_name`, and `kit_mask` for PES 2015 to\n  2017 or `kit_srm` for PES 2018 to 2021;\n- `config.toml`, the kit config;\n- `colors.txt`, the kit's two colors in the game's menus. Without it they come from the `kit` texture;\n- an empty file `icon_<N>` (`icon_7`) for the kit's icon in the menus, up to 23.\n\nA texture in `Kits/all` is used by every kit that lacks it.\n\nThe socks are laid out differently on the kits of PES 2015 to 2017 and of PES 2018 to 2021. If a kit\nwas drawn for the other games, add an empty file named `pre-fox` (drawn for PES 2015 to 2017) or\n`fox` (for PES 2018 to 2021) to its folder, and the socks are moved to where they belong.\n\n**Colors**\n\nA `colors.txt` holds one color per line, as `#c11200` or `193 18 0`, after a label if you like\n(`Shirt: #c11200`). The one at the export's root gives the team's colors, up to four. A color it does\nnot give stays as installed.\n\n**Logo**\n\nThe logo can have any size: `compile` makes the three the game needs from it. A `logo_small`\nimage beside it is used for the smallest.\n\nAn image that is not square is fitted inside a transparent square. Name it `logo_crop` to cut its\nsides off instead, or `logo_stretch` to stretch it.\n\n**Portraits**\n\nA portrait is an image named by the player's number in `Portraits` (`05.png`, `05 - Bob.png`), or one\nnamed `portrait` in his folder.\n\n**Custom collars**\n\n`Collars/collar_12.fmdl` replaces the game's collar 12, and every kit of the team wears it. An export\ncan bring one collar, and two teams cannot replace the same one. Collar 105 is taken.\n\n**Hidden bodies (FPC)**\n\nAn empty file `fpc_on` in a player's folder hides his body, so that his own model takes its place.\nEvery kit config of the team then gets the values this needs. `compile` never takes them out\nagain: when the team stops using FPC, change them in the kit configs yourself.\n\nSuch a player shows the team's kit only if one of his models uses a texture that changes with it\n(`kitN` or `team_kit`). When none does, `compile` writes his star rating as 0, so that the\npre-match screen, where members look at a kit while picking one, is more likely to show a\nteammate who wears it. To keep his rating, put a minus before it in his `settings.toml`\n(`star_rating = -7`), but only on special occasions. The star rating exists from PES 2019 on.\n\n**Referees**\n\nA `refs` export holds its referees in `Players`, with the same shared folders as a team's. Its\n`players.txt` is required and gives each folder its slots, from 1 to 35: a referee with more\nslots shows up more often. A `ref_marker.dds` beside it (the cup's logo, say) is drawn on the\nground under every referee.\n\nThe referees go into a CPK of their own, named by the `refs_cpk_name` setting, which also holds\ntheir kits.\n\n**For whoever compiles the cup**\n\n`compile` gathers the `notes.txt` of every export into `teamnotes.txt` in the output folder.\n\nTwo folders beside the settings file change what goes into the CPK:\n\n- `overrides` holds files that go in as they are, each at its path below that folder\n  (`overrides/common/etc/TeamColor.bin`). They win over the exports' own.\n- `templates` holds files that replace the compiler's built-in ones:\n\n| File | Replaces |\n|---|---|\n| `TeamColor.bin`, `UniColor.bin` | The team and kit color files, when no installed CPK has them |\n| `UniformParameter18.bin`, `UniformParameter19.bin` | The kit config file, when no installed CPK has it (PES 2018, and PES 2019 to 2021) |\n| `placeholder_kit.dds` | The texture of a kit that has none |\n| `kit_mask.dds` | The mask of a kit that has none, on PES 2015 to 2017 |\n| `body.skl` | The skeleton of boots and hair that have none |\n| `face_diff.bin`, `fcl_hair_sim.fclo` | The same files of a face that has none |\n| `dummy.model`, `dummy.mtl` | The invisible neck of a PES 2015 to 2017 face that has none |\n| `env.dds` | The image converted metal materials reflect |\n| `uniform.mtl` | The materials a `.model` collar is read with |\n| `DpFileList.bin` | The cup's official list of CPKs |\n| `placeholder.cpk` | The empty CPK written for an entry of that list that has none |\n| `referees_fox/`, `referees_prefox/` | The files of the referees CPK, each at its path in it (PES 2018 to 2021, and PES 2015 to 2017) |\n\nThe team colors, kit colors and kit configs build on those of the CPKs that `DpFileList.bin`\nlists before the one being compiled, and in multi-CPK mode on those of the bins CPK\ninstalled in the game, so the teams this compile does not touch keep theirs.\n\n**An export in the old format**\n\nAn export in the old format is not compiled. In the window, click **Upgrade** on its row: the\nexport moves to the `old_exports` folder beside the app, and the Export upgrader opens. The upgraded\ncopy it writes goes into the exports folder, so it then has a row of its own here.\n\n**Two exports of one team**\n\nWhen two exports are for the same team, neither is compiled. In the window, click **Disable** or\n**Move to unused** on the row of the one you don't want. **Enable** brings a disabled one back.\n",
           "slug": "exports",
           "title": "What goes in an export"
         },
         {
-          "body": "The Compiler runs from a terminal opened in the folder that holds `UTW.exe`:\n\n```text\nUTW compiler check [exports-root] [--export <path>]...\nUTW compiler compile [exports-root] [--mode normal|test|sideload] [--export <path>]... [--no-deploy] [--edit-mode-closed]\nUTW compiler upgrade-dpfl [--yes]\n```\n\n`check` reports what is wrong in your exports and writes nothing. `compile` also builds them into\na CPK and installs it into the game's `download` folder. The CPK you had is kept until the new one\nis complete.\n\n**Which exports a run reads**\n\nBoth commands read every export in the exports folder of the settings, or in `exports-root` when you\ngive one. `--export` limits the run to one export, which can be anywhere, and can be repeated.\n\nTo leave an export out, add an empty file named `NO_USE` at its root.\n\n**`--mode` and `--no-deploy`**\n\n- `--no-deploy` leaves the CPK in the output folder.\n- `--mode sideload` is for trying a change while the game runs. It writes loose files into the game's\n  `livecpk` folder, replacing what was there, for FoxDen (PES 2018 to 2021) or Sider (PES 2017) to\n  load.\n- `--mode test` shows what the compiler made of each export, as loose files in the output folder's\n  `test_output`.\n\n**`upgrade-dpfl`**\n\nIt installs the cup's official `DpFileList.bin`, the list of the CPKs the game loads. Without `--yes`\nit only prints what it would do:\n\n- rename the CPKs of an older DLC to their official names;\n- write an empty CPK for each one the list has and the folder does not, because the game loads none\n  of them when one is missing;\n- replace the list, keeping yours as `DpFileList.bin.bak`.\n\nA CPK the official list has no place for is named, and the game no longer loads it.\n\n**The aesthetics patch and your save**\n\n`compile` also writes `aesthetics_patch.toml` in the output folder. It holds what the game keeps in\nthe save and not in the CPKs: each player's appearance and motions, from his `settings.toml` and\n`ingame_face.toml`, and the IDs of his boots and gloves. An empty file named `write_names` at an\nexport's root adds the players' names.\n\nAfter an install, or with `--mode sideload`, the patch is applied to your save, and the save you\nhad is kept beside it with `.bak` added to its name (`EDIT00000000.bak`, or `EDIT.bin.bak` on PES\n2015). To apply it to another save, use `UTW save-editor apply-patch`.\n\nWhile that PES version is running and the savefile is its own save (`EDIT00000000`, `EDIT.bin` on\nPES 2015, in its folder under `Documents\\KONAMI`), close its Edit mode and add\n`--edit-mode-closed`: leaving Edit mode after a change there writes the game's own copy over the\nsave. The next time you open Edit mode it reads the new save, with no need to restart the game. A\nsavefile at any other path is written without the flag.\n\n**Settings**\n\nThese are in the settings file (`settings.toml` in the data folder):\n\n| Setting | What it does |\n|---|---|\n| `cpk_name` | The name of the CPK `compile` builds |\n| `output_folder_path` | Where it is built |\n| `savefile_path` | The save the patch is applied to. `auto` takes the newest one of the PES version you compile for, under `Documents\\KONAMI` |\n| `pass_through` | `true` keeps most folders and files with errors instead of leaving them out |\n| `strict_file_type_check` | `false` allows files of any type in an export |\n| `teams_list_path` | The list of the teams and their IDs |\n| `refs_cpk_name` | The name of the referees' CPK |\n| `multicpk_mode` | `true` builds the whole cup's DLC, as several CPKs |\n| `bins_cpk_name` | With `multicpk_mode`, the CPK of the files every team shares and of `overrides` |\n| `teams_cpk_name` | With `multicpk_mode`, the CPKs the teams go into: `teams` fills `4cc_41_teams.cpk`, then `4cc_42_teams.cpk` and so on |\n| `cpk_part_max_size` | The size in bytes at which the next of those CPKs is started |\n| `dds_compression` | Whether `.dds` files are compressed, for a smaller CPK on PES 2015 to 2017. `auto` does it with `multicpk_mode` |\n\n**Exit codes**\n\n| Code | Meaning |\n|---|---|\n| 0 | No errors. |\n| 1 | Finished, with an error reported. |\n| 2 | The command line or a setting is wrong, and nothing ran. |\n| 3 | The run stopped early. |\n",
+          "body": "The Compiler runs from a terminal opened in the folder that holds `UTW.exe`:\n\n```text\nUTW compiler check [exports-root] [--export <path>]...\nUTW compiler compile [exports-root] [--mode normal|test|sideload] [--export <path>]... [--no-deploy] [--edit-mode-closed]\nUTW compiler upgrade-dpfl [--yes]\n```\n\n`check` reports what is wrong in your exports and writes nothing. `compile` also builds them into\na CPK and installs it into the game's `download` folder. The CPK you had is kept until the new one\nis complete.\n\n**Which exports a run reads**\n\nBoth commands read every export in the exports folder of the settings, or in `exports-root` when you\ngive one. `--export` limits the run to one export, which can be anywhere, and can be repeated. In the\nwindow, right-click a team's name and click **Compile only this export**: the CPK then holds that\nexport alone. To leave some out of a compile, open the menu beside Compile, click **Show the compile\ncolumn** and untick them.\n\nTo leave an export out, add an empty file named `NO_USE` at its root. A folder named `unused` in\nthe exports folder is skipped too.\n\n**`--mode` and `--no-deploy`**\n\n- `--no-deploy` leaves the CPK in the output folder.\n- `--mode sideload` is for trying a change while the game runs. It writes loose files into the game's\n  `livecpk` folder, replacing what was there, for FoxDen (PES 2018 to 2021) or Sider (PES 2017) to\n  load.\n- `--mode test` shows what the compiler made of each export, as loose files in the output folder's\n  `test_output`.\n\n**`upgrade-dpfl`**\n\nIt installs the cup's official `DpFileList.bin`, the list of the CPKs the game loads. Without `--yes`\nit only prints what it would do:\n\n- rename the CPKs of an older DLC to their official names;\n- write an empty CPK for each one the list has and the folder does not, because the game loads none\n  of them when one is missing;\n- replace the list, keeping yours as `DpFileList.bin.bak`.\n\nA CPK the official list has no place for is named, and the game no longer loads it.\n\n**The aesthetics patch and your save**\n\n`compile` also writes `aesthetics_patch.toml` in the output folder. It holds what the game keeps in\nthe save and not in the CPKs: each player's appearance and motions, from his `settings.toml` and\n`ingame_face.toml`, and the IDs of his boots and gloves. An empty file named `write_names` at an\nexport's root adds the players' names.\n\nAfter an install, or with `--mode sideload`, the patch is applied to your save, and the save you\nhad is kept beside it with `.bak` added to its name (`EDIT00000000.bak`, or `EDIT.bin.bak` on PES\n2015). To apply it to another save, use `UTW save-editor apply-patch`.\n\nWhile that PES version is running and the savefile is its own save (`EDIT00000000`, `EDIT.bin` on\nPES 2015, in its folder under `Documents\\KONAMI`), close its Edit mode and add\n`--edit-mode-closed`: leaving Edit mode after a change there writes the game's own copy over the\nsave. The next time you open Edit mode it reads the new save, with no need to restart the game. A\nsavefile at any other path is written without the flag.\n\n**Settings**\n\nThese are in the settings file (`settings.toml` in the data folder):\n\n| Setting | What it does |\n|---|---|\n| `cpk_name` | The name of the CPK `compile` builds |\n| `output_folder_path` | Where it is built |\n| `savefile_path` | The save the patch is applied to. `auto` takes the newest one of the PES version you compile for, under `Documents\\KONAMI` |\n| `pass_through` | `true` keeps most folders and files with errors instead of leaving them out |\n| `strict_file_type_check` | `false` allows files of any type in an export |\n| `teams_list_path` | The list of the teams and their IDs |\n| `refs_cpk_name` | The name of the referees' CPK |\n| `multicpk_mode` | `true` builds the whole cup's DLC, as several CPKs |\n| `bins_cpk_name` | With `multicpk_mode`, the CPK of the files every team shares and of `overrides` |\n| `teams_cpk_name` | With `multicpk_mode`, the CPKs the teams go into: `teams` fills `4cc_41_teams.cpk`, then `4cc_42_teams.cpk` and so on |\n| `cpk_part_max_size` | The size in bytes at which the next of those CPKs is started |\n| `dds_compression` | Whether `.dds` files are compressed, for a smaller CPK on PES 2015 to 2017. `auto` does it with `multicpk_mode` |\n\n**Exit codes**\n\n| Code | Meaning |\n|---|---|\n| 0 | No errors. |\n| 1 | Finished, with an error reported. |\n| 2 | The command line or a setting is wrong, and nothing ran. |\n| 3 | The run stopped early. |\n",
           "slug": "command-line",
           "title": "Running from a terminal"
         }
@@ -1549,9 +1573,9 @@ const BUILD_HELP = {
         },
         {
           "code": "import_value_capped",
-          "effect": "The value is lowered (the face type to 0, the motion to its last, the skin to light), and the rest of the import is written.",
+          "effect": "The value is replaced (the shirt number by the highest, the motion by the last, the face type by 0, the skin by light), and the rest of the import is written.",
           "severity": "Warning",
-          "when": "The team file holds a value above what the save's version stores: a face type above its cap, a motion above its last, or a custom skin it has no slot for."
+          "when": "The team file holds a value outside what the save's version offers: a shirt number above its highest, or, in a file from another PES version, a face type above its cap, a motion above its last, or a skin colour it lacks."
         },
         {
           "code": "import_slot_empty",
@@ -1694,7 +1718,7 @@ const BUILD_HELP = {
           "title": "Running from a terminal"
         },
         {
-          "body": "**What the list shows**\n\nOnly the cup's teams are listed (ids 701 to 920), with the players on their rosters. A save\nmade from the game's own data also holds its clubs and national teams: they stay in the save\nexactly as they are.\n\nPage Up and Page Down move to the previous or next team's row, or seven rows at a time when\nonly one team is listed.\n\n**The save's PES version**\n\nThe editor reads a save's PES version from the file itself, so the sidebar's version box\nstays empty here.\n\n**Reordering a team**\n\nWith the filter box empty, drag a player row onto another row of his team to move him to\nthat slot. The shirt number and the in-game face and hairstyle belong to the slot, so they\nstay where they were, but his skin and iris colors move with him.\n\n**Saving while the game runs**\n\nWhile the game is running, Save and Save as ask first when they write its own save,\n`EDIT00000000` (`EDIT.bin` on PES 2015) in its folder under `Documents\\KONAMI`. Leave the game's\nEdit mode if you changed anything there: leaving it makes the game write its own save. **Reload and\nSave** then reads that save again, with what the game wrote, and saves it with your changes added.\nUnder Save as from another file it is still the game's save that is read: only the changes you\nhave not saved yet are added, not the rest of that file. Where you changed the same thing in both,\nyour change here wins.\n\n**Editing several players**\n\nCtrl+click on a player row adds it to the selection or takes it out. An edit then reaches\nevery selected player:\n\n- A number they do not share is greyed out, because it has no one value to show.\n- A choice they do not share is blank. Picking one writes it to all of them.\n- A skill or COM playing style that only some of them hold shows a mixed mark in its\n  checkbox. The first click takes the card from all of them, and the next click gives it to\n  all of them.\n\n**The Squad screen**\n\nCards, in the Show row, picks how the cards show: All gives each card a column with a box to\ntick, Owned lists each player's own cards by name, and Short does the same with short names,\nthe full name showing when the pointer rests on one.\n\nA gold, silver or bronze outline round a player's registered position names his medal tier under the\nactive ruleset.\n\nThe table works like a spreadsheet:\n\n- Shift with an arrow key, Shift+click or a drag selects a block of cells. A typed value goes\n  into each of them that can take it.\n- Space ticks or clears the selected cards while Cards shows All.\n- Enter or a double-click on a registered position or a playing style opens its list.\n- Ctrl+click adds a cell to the selection or takes it out, and Ctrl with a drag adds a\n  block, so cells in different rows and columns can be selected together. A typed value,\n  Space and a pick from a list reach each of them. Enter keeps them selected; a plain\n  click, an arrow or Tab ends them.\n- A click on the empty space below or beside the rows clears the selection.\n- Players selected together on another screen come here as their cells in one column.\n\nA click on a heading sorts the rows here, not in the save. A third click brings back the\nroster's order.\n\n**Copy and paste**\n\nCtrl+C copies the selected row, and Ctrl+V pastes it onto another row of the same kind, or\nonto every selected player: a player's row copies his stats (the ones **Copy and Swap stats**\nlists in **The Player menu**), and a team's row copies its Gameplan.\n\nTo copy one preset or formation alone, click its button on the **Gameplan** screen before\npressing Ctrl+C, and the button of the one to paste over before pressing Ctrl+V.\n\nA copy also pastes into another save, even one of another PES version.\n\n**Live AATF**\n\nOn the tactics pitch, a player fielded at a position he is not rated A at has his portrait\ncrossed out while **Live AATF** is on.\n",
+          "body": "**What the list shows**\n\nOnly the cup's teams are listed (ids 701 to 920), with the players on their rosters. A save\nmade from the game's own data also holds its clubs and national teams: they stay in the save\nexactly as they are.\n\nPage Up and Page Down move to the previous or next team's row, or seven rows at a time when\nonly one team is listed.\n\n**The save's PES version**\n\nThe editor reads a save's PES version from the file itself, so the sidebar's version box\nstays empty here.\n\n**Reordering a team**\n\nWith the filter box empty, drag a player row onto another row of his team to move him to\nthat slot. The shirt number and the in-game face and hairstyle belong to the slot, so they\nstay where they were, but his skin and iris colors move with him.\n\n**Saving while the game runs**\n\nWhile the game is running, Save and Save as ask first when they write its own save,\n`EDIT00000000` (`EDIT.bin` on PES 2015) in its folder under `Documents\\KONAMI`. Leave the game's\nEdit mode if you changed anything there: leaving it makes the game write its own save. **Reload and\nSave** then reads that save again, with what the game wrote, and saves it with your changes added.\nUnder Save as from another file it is still the game's save that is read: only the changes you\nhave not saved yet are added, not the rest of that file. Where you changed the same thing in both,\nyour change here wins.\n\n**Editing several players**\n\nCtrl+click on a player row adds it to the selection or takes it out. An edit then reaches\nevery selected player:\n\n- A number they do not share is greyed out, because it has no one value to show.\n- A choice they do not share is blank. Picking one writes it to all of them.\n- A skill or COM playing style that only some of them hold shows a mixed mark in its\n  checkbox. The first click takes the card from all of them, and the next click gives it to\n  all of them.\n\n**The Squad screen**\n\nCards, in the Show row, picks how the cards show: All gives each card a column with a box to\ntick, Owned lists each player's own cards by name, and Short does the same with short names,\nthe full name showing when the pointer rests on one.\n\nA gold, silver or bronze outline round a player's registered position names his medal tier under the\nactive ruleset.\n\nThe table works like a spreadsheet:\n\n- Shift with an arrow key, Shift+click or a drag selects a block of cells. A typed value goes\n  into each of them that can take it.\n- Space ticks or clears the selected cards while Cards shows All.\n- Enter or a double-click on a registered position or a playing style opens its list.\n- Ctrl+click adds a cell to the selection or takes it out, and Ctrl with a drag adds a\n  block, so cells in different rows and columns can be selected together. A typed value,\n  Space, a pick from a list and a click on a selected card's box reach each of them that\n  can take it. Enter keeps them selected; any other plain click on a cell, an arrow or Tab\n  ends them.\n- A click on the empty space below or beside the rows clears the selection.\n- Players of the team shown here that were selected together on another screen come as\n  their cells in one column.\n\nA click on a heading sorts the rows here, not in the save. A third click brings back the\nroster's order.\n\n**Copy and paste**\n\nOn the Squad screen, Ctrl+C copies the active cell, and Ctrl+V pastes into every selected cell\nthat can take the value.\n\nOn the other screens, Ctrl+C copies the selected row, and Ctrl+V pastes it onto another row of\nthe same kind, or onto every selected player: a player's row copies his stats (the ones **Copy\nand Swap stats** lists in **The Player menu**), and a team's row copies its Gameplan.\n\nTo copy one preset or formation alone, click its button on the **Gameplan** screen before\npressing Ctrl+C, and the button of the one to paste over before pressing Ctrl+V.\n\nA copy also pastes into another save, even one of another PES version.\n\n**Live AATF**\n\nOn the tactics pitch, a player fielded at a position he is not rated A at has his portrait\ncrossed out while **Live AATF** is on.\n",
           "slug": "window",
           "title": "The window"
         },
@@ -1809,7 +1833,7 @@ const BUILD_HELP = {
           "code": "migration_clean",
           "effect": "The upgraded export is written.",
           "severity": "Info",
-          "when": "The report's last line, when there was no Error finding and no finding dropped anything but a leftover."
+          "when": "The report's last line, when there was no Error finding and nothing was left out that shows in game. A leftover, a `.ftex` whose `.dds` is kept and a model hidden far away do not count."
         },
         {
           "code": "migration_not_clean",
@@ -2007,7 +2031,7 @@ const BUILD_HELP = {
           "code": "players_txt_invalid",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "`players.txt` cannot be read as a roster (an encoding failure or a roster-wide ambiguity), or a referee roster is left with no valid assignment."
+          "when": "`players.txt` is not valid UTF-8, or it has no valid line in a referee export."
         },
         {
           "code": "refs_txt_ignored",
@@ -2182,6 +2206,12 @@ const BUILD_HELP = {
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
           "when": "In PES 2015 to 2017, a `face_edithair.xml` or `hair.xml` sits anywhere in a player or shared folder."
+        },
+        {
+          "code": "kits_folder_missing",
+          "effect": "Found in the upgraded export, which is still written. The compiler would replace the team's kits with placeholders.",
+          "severity": "Warning",
+          "when": "A team's `Full` export has no kits."
         },
         {
           "code": "kit_folder_invalid",

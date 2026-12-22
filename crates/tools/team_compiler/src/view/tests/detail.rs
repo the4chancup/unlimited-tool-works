@@ -5,7 +5,7 @@ use super::*;
 
 /// A click on the grid cell reading `text`, pinning its window: the nodes of the frame
 /// after, the window laid out (a fresh window's first frame is a sizing pass).
-fn pin_cell(
+pub(super) fn pin_cell(
     window: &mut Headless,
     nodes: &[accesskit::Node],
     text: &str,
@@ -22,10 +22,7 @@ fn pin_cell(
 /// The detail window's rect on screen, looked up in egui's memory by the `Area` id the
 /// grid's `("compiler", "grid")` salt builds.
 fn window_rect(ctx: &egui::Context) -> egui::Rect {
-    let id = egui::ViewportId::ROOT
-        .root_ui_id()
-        .with((TOOL_ID, "grid"))
-        .with("detail");
+    let id = view_id().with((TOOL_ID, "grid")).with("detail");
     ctx.memory(|memory| memory.area_rect(id))
         .expect("the detail window's area has a rect")
 }
@@ -259,10 +256,10 @@ fn the_label_s_copy_messages_puts_the_export_s_log_lines_on_the_clipboard() {
     assert_eq!(
         window.copied.as_deref(),
         Some(
-            "Warning - /co/ - shared_folder_orphaned at Boots/Solo\n\
+            "Warning - /co/ - shared_folder_orphaned at Boots/Solo: folder left out\n\
              Info - /co/ - export_identified (team=/co/, id=714)\n\
-             Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)\n\
-             Error - /co/ - fpc_conflict at Players/07 - C"
+             Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe, case=unknown): folder left out\n\
+             Error - /co/ - fpc_conflict at Players/07 - C: folder left out"
         )
     );
     assert_eq!(

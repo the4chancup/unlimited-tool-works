@@ -283,7 +283,10 @@ fn a_shared_folder_s_shared_link_stays_file_type_disallowed() {
     assert_eq!(report.issues[0].scope, folder("Boots/Crocs"));
     assert_eq!(
         report.issues[0].context,
-        vec![("file", "Round.face".to_owned())]
+        vec![
+            ("file", "Round.face".to_owned()),
+            ("case", "place".to_owned())
+        ]
     );
 }
 
@@ -379,6 +382,45 @@ fn a_shared_folder_s_texture_link_claims_its_stem_on_fox_not_on_pre_fox() {
             ("files", "skin.dds,skin.dds.common".to_owned()),
         ]
     );
+}
+
+#[test]
+fn a_shared_folder_s_alpha_named_texture_claims_its_base_on_pre_fox() {
+    // `skin_mips_alpha255-0.dds` is the texture `skin`: on PES 15-17 a shared folder's
+    // textures claim `alpha_claim` of their names as a player's do, the links still
+    // unread; a malformed list claims its own whole stem.
+    let files = [
+        ("Boots/Crocs/boots.model", 10),
+        ("Boots/Crocs/skin.dds", 9),
+        ("Boots/Crocs/skin_mips_alpha255-0.dds", 9),
+        ("Players/03 - A/Crocs.boots", 0),
+        ("Players/03 - A/hair.dds", 9),
+    ];
+    let prefox = report_for(pes_version::PesVersion::Pes17, &files);
+    assert_eq!(
+        issue_codes(&prefox),
+        vec![
+            ("texture_stem_conflict", Disposition::DropFolder),
+            ("link_target_dropped", Disposition::DropFolder),
+        ],
+        "{:?}",
+        prefox.issues
+    );
+    assert_eq!(prefox.issues[0].context[0], ("stem", "skin".to_owned()));
+
+    let malformed: Vec<(&str, u64)> = files
+        .iter()
+        .copied()
+        .map(|(path, size)| {
+            if path.ends_with("skin_mips_alpha255-0.dds") {
+                ("Boots/Crocs/skin_mips_alpha255-300.dds", size)
+            } else {
+                (path, size)
+            }
+        })
+        .collect();
+    let prefox = report_for(pes_version::PesVersion::Pes17, &malformed);
+    assert_eq!(issue_codes(&prefox), vec![], "{:?}", prefox.issues);
 }
 
 #[test]

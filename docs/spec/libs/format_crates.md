@@ -539,10 +539,12 @@ native op is what the Blender bindings can call.) A part is the pair the game lo
 pub fn merge(parts: &[(&Model, &MaterialSet)]) -> Result<(Model, MaterialSet), MergeError>;
 
 pub enum MergeError {
-    MaterialConflict { name: String },  // two parts define one material name differently
-    SkeletonConflict { name: String },  // two parts carry one bone name with different matrices
-    FlagsConflict,                      // header flags differ (meaning unknown, so no merging rule)
-    Other(ModelError),                  // a part's index out of range (never expected)
+    // `parts` and `part` are positions in the slice: the part that came first, then the one that differs.
+    MaterialConflict { name: String, parts: [usize; 2] },  // one material name defined differently
+    SkeletonConflict { name: String, parts: [usize; 2] },  // one bone name with different matrices
+    DuplicateBoneName { name: String, part: usize },       // one part lists a bone name twice
+    FlagsConflict { parts: [usize; 2] },  // header flags differ (meaning unknown, so no merging rule)
+    Other(ModelError),                    // a part's index out of range (never expected)
 }
 ```
 

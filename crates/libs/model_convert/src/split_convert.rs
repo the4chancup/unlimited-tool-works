@@ -769,23 +769,30 @@ mod tests {
     /// the body moves 2 bones (`sk_forearm_l`, `sk_hand_l`) and `glove_l` 1
     /// (`dsk_elbow_l`), so the run reports one `skeleton_retargeted` whose detail is
     /// their sum, 3 — a bone two parts hold counts once per part that moved it.
+    /// Without `dsk_elbow_l` only the body moves a bone, and the detail is 1.
     #[test]
     fn one_skeleton_retargeted_per_model_summing_the_parts() {
         premise();
-        let ir = moved_parts_model(PesVersion::Pes21);
-        let exported = ir_to_fmdl(&ir).unwrap();
-        let bundle = NativeModelBundle::Fox {
-            model: exported.model,
-            skl: exported.skl,
-        };
-        let split = convert_hand_split(bundle, PesVersion::Pes15).unwrap();
-        let retargeted: Vec<&str> = split
-            .findings
-            .iter()
-            .filter(|finding| finding.code == "skeleton_retargeted")
-            .map(|finding| finding.detail.as_str())
-            .collect();
-        assert_eq!(retargeted, ["3"]);
+        let mut body_moves = authored(SourceFormat::Fox);
+        body_moves.bones = test_bones(PesVersion::Pes21, Arm::Left);
+        for (ir, moved) in [
+            (moved_parts_model(PesVersion::Pes21), "3"),
+            (body_moves, "1"),
+        ] {
+            let exported = ir_to_fmdl(&ir).unwrap();
+            let bundle = NativeModelBundle::Fox {
+                model: exported.model,
+                skl: exported.skl,
+            };
+            let split = convert_hand_split(bundle, PesVersion::Pes15).unwrap();
+            let retargeted: Vec<&str> = split
+                .findings
+                .iter()
+                .filter(|finding| finding.code == "skeleton_retargeted")
+                .map(|finding| finding.detail.as_str())
+                .collect();
+            assert_eq!(retargeted, [moved]);
+        }
     }
 
     /// The split model on the right arm: `split_mesh`'s weights land on the `_r`

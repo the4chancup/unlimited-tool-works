@@ -474,24 +474,25 @@ pub fn pitch(
             egui::WidgetInfo::labeled(egui::Role::Unknown, ui.is_enabled(), "pitch")
         });
         // Rounded as every framed panel is (the draft's `border-radius:
-        // 2px`); the turf takes the border's whole round, so no corner
-        // of turf shows past the curve.
+        // 2px`). The border goes over the turf: under it, a pixel of turf
+        // shows past its curve in each corner.
         let radius = ui.visuals().widgets.noninteractive.corner_radius;
-        ui.painter().rect_stroke(
-            area,
-            radius,
-            ui.visuals().widgets.noninteractive.bg_stroke,
-            egui::StrokeKind::Inside,
-        );
         let painter = ui.painter_at(canvas);
         let palette = theme::palette(ui.visuals());
         paint_pitch(
             &painter,
             canvas,
-            radius,
+            radius - 1,
             palette,
             pitch_look(version),
             false,
+            view.turf,
+        );
+        ui.painter().rect_stroke(
+            area,
+            radius,
+            ui.visuals().widgets.noninteractive.bg_stroke,
+            egui::StrokeKind::Inside,
         );
         let players = tactics.presets[view.preset.min(2)].formations[view.formation.min(2)].players;
         let centres = players.map(|slot| clamp_centre(badge_centre(canvas.min, slot), canvas));
@@ -823,8 +824,9 @@ pub fn pitch(
 ///
 /// `view.preset` and `view.formation` pick the formation painted, which
 /// may be one the preset does not field; `view.portraits` says whether
-/// the portraits are drawn, and its other fields are not read. `flat`
-/// paints the turf's bands without their grain.
+/// the portraits are drawn, `view.turf` is the game's pitch texture, and
+/// its other fields are not read. `flat` paints the turf's bands without
+/// their grain, whatever `view.turf` holds.
 pub fn still_pitch(
     painter: &egui::Painter,
     canvas: egui::Rect,
@@ -851,6 +853,7 @@ pub fn still_pitch(
         palette,
         pitch_look(version),
         flat,
+        view.turf,
     );
     let formation = &tactics.presets[view.preset.min(2)].formations[view.formation.min(2)];
     let centres = formation
@@ -1303,7 +1306,9 @@ fn turf(ctx: &egui::Context, look: &PitchLook, flat: bool) -> egui::TextureHandl
 /// halfway line, the centre circle, and per end the penalty box, the goal
 /// area and the penalty arc — no touchlines and no goal lines (the
 /// texture has none). The turf's corners are rounded by `turf_radius`;
-/// `flat` paints it without its grain.
+/// `flat` paints it without its grain. `game_turf`, the game's own pitch
+/// texture, replaces the turf and the lines, which it holds, unless
+/// `flat` asks for the painted bands.
 fn paint_pitch(
     painter: &egui::Painter,
     canvas: egui::Rect,
@@ -1311,14 +1316,19 @@ fn paint_pitch(
     palette: &Palette,
     look: &PitchLook,
     flat: bool,
+    game_turf: Option<egui::TextureId>,
 ) {
-    let stroke = egui::Stroke::new(2.0, palette.pitch_lines);
+    let game_turf = game_turf.filter(|_| !flat);
     painter.add(
         egui::epaint::RectShape::filled(canvas, turf_radius, theme::NO_TINT).with_texture(
-            turf(painter.ctx(), look, flat).id(),
+            game_turf.unwrap_or_else(|| turf(painter.ctx(), look, flat).id()),
             egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
         ),
     );
+    if game_turf.is_some() {
+        return;
+    }
+    let stroke = egui::Stroke::new(2.0, palette.pitch_lines);
     let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y);
     painter.line_segment([at(0.0, look.halfway), at(320.0, look.halfway)], stroke);
     painter.circle_stroke(at(160.0, look.halfway), look.circle, stroke);

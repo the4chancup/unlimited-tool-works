@@ -82,11 +82,13 @@ pub(super) fn dialog_nodes<'a>(
         .collect();
     let by_id: HashMap<accesskit::NodeId, &accesskit::Node> =
         pairs.iter().map(|(id, node)| (*id, node)).collect();
-    let mut at = pairs
-        .iter()
-        .find(|(_, node)| node.value() == Some(heading))
-        .map(|(id, _)| *id)
-        .unwrap_or_else(|| panic!("no heading {heading:?}"));
+    let mut at = only_pair(
+        pairs,
+        |node| node.role() == Role::Label && node.value() == Some(heading),
+        &format!("heading {heading:?}"),
+    )
+    .map(|(id, _)| id)
+    .unwrap_or_else(|| panic!("no heading {heading:?}"));
     let root = loop {
         let node = by_id[&at];
         if node.role() == Role::Dialog {
@@ -108,7 +110,7 @@ pub(super) fn dialog_nodes<'a>(
 
 /// A click on the X of the prompt's row `item` (the X on its Item
 /// cell's line, as the toolbar's list's `x_of` finds it).
-fn click_prompt_x(window: &mut Headless, view: &mut SaveView, item: &str) {
+pub(super) fn click_prompt_x(window: &mut Headless, view: &mut SaveView, item: &str) {
     window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
     let x = x_of(&dialog_nodes(&pairs, "Unsaved changes"), item).clone();
@@ -176,10 +178,14 @@ pub(super) fn assert_item_cell_takes_no_click(
     nodes: &[&accesskit::Node],
     value: &str,
 ) {
-    let item = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(value))
-        .unwrap_or_else(|| panic!("no Item cell {value:?}"));
+    let item = only(
+        nodes
+            .iter()
+            .copied()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(value))
+            .collect(),
+        &format!("Item cell {value:?}"),
+    );
     assert_eq!(
         tooltip_containing(window, view, centre(item), "switch to this player"),
         None,
@@ -557,10 +563,13 @@ pub(super) fn modal_button<'a>(
     heading: &str,
     label: &str,
 ) -> &'a accesskit::Node {
-    dialog_nodes(pairs, heading)
-        .into_iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no {label:?} in the {heading:?} modal"))
+    only(
+        dialog_nodes(pairs, heading)
+            .into_iter()
+            .filter(|node| node.role() == Role::Button && node.label() == Some(label))
+            .collect(),
+        &format!("{label:?} in the {heading:?} modal"),
+    )
 }
 
 // The prompt's Item cells read the rows; they are no click

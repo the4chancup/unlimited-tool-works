@@ -3,7 +3,7 @@ use super::*;
 use crate::file::EditFile;
 use crate::model::player::{PlayerEntry, PlayerMotion};
 use crate::schema::fields::PlayerField;
-use crate::settings_toml::{MotionSettings, PlayerSettings};
+use crate::settings_toml::{MotionSettings, PlayerSettings, StripSettings};
 use crate::test_support::{FIXTURES, count, open, record, test_salt};
 
 /// A patch at `version` over `teams`.

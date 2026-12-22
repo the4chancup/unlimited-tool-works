@@ -3,6 +3,7 @@
 //! read or refuses, a side under one block, and the size rules a texture is held to by where
 //! it is and the target's engine.
 
+use aesthetics_export::texture_extensions;
 use dds_convert::{ConvertError, SourceFormat, TextureRole};
 use ftex::FtexError;
 use pes_version::{Engine, PesVersion};
@@ -19,6 +20,10 @@ pub(super) enum SizeRule {
     /// Any other texture on a Fox target, a kit's main texture included: `texture_not_pow2`
     /// when it carries a mip chain and neither side is a power of two.
     FoxMipmapped,
+    /// `FoxMipmapped` for a texture whose level files give it a chain its source does not
+    /// carry: the compile writes the full chain, so the source's own level count is not
+    /// asked.
+    FoxChain,
     /// Any other texture on a pre-Fox target: `texture_not_div4` on a side that is not a
     /// multiple of 4, the size a block-compressed texture cannot have there; a
     /// stored-uncompressed source in the color role is written as it is and skips the
@@ -27,6 +32,10 @@ pub(super) enum SizeRule {
     /// A portrait, a `Portraits/` file or a player folder's `portrait.*`, on any target:
     /// `texture_not_pow2` on a side that is not a power of two, whatever its level count.
     Portrait,
+    /// A hand-made mip level file (a `_mip` suffix beside a texture of its stem): it is
+    /// resized to every level it gives, so no size rule applies; its signature and header
+    /// are still checked.
+    MipLevel,
 }
 
 impl SizeRule {
@@ -93,6 +102,11 @@ pub(super) fn texture_finding(
         Ok(probe) => probe,
         Err(error) => return Some(probe_failure(&error)),
     };
+    // A level file is resized to every level it gives: `texture_too_small` and the size
+    // rules never fire on it.
+    if rule == SizeRule::MipLevel {
+        return None;
+    }
     if probe.width < 4 || probe.height < 4 {
         return Some(Code::TextureTooSmall);
     }
@@ -100,8 +114,9 @@ pub(super) fn texture_finding(
     match rule {
         SizeRule::MainKit => (probe.width > 2048 || probe.height > 2048 || !power_of_two)
             .then_some(Code::KitTextureTooBig),
-        SizeRule::FoxMipmapped => {
-            (probe.mipmaps > 1 && !probe.width.is_power_of_two() && !probe.height.is_power_of_two())
+        SizeRule::FoxMipmapped | SizeRule::FoxChain => {
+            let chained = rule == SizeRule::FoxChain || probe.mipmaps > 1;
+            (chained && !probe.width.is_power_of_two() && !probe.height.is_power_of_two())
                 .then_some(Code::TextureNotPow2)
         }
         SizeRule::PreFox => {
@@ -112,7 +127,15 @@ pub(super) fn texture_finding(
                 .then_some(Code::TextureNotDiv4)
         }
         SizeRule::Portrait => (!power_of_two).then_some(Code::TextureNotPow2),
+        SizeRule::MipLevel => None,
     }
+}
+
+/// The extension of the format whose signature `bytes` open with, as the export's conventions
+/// spell it first (`jpg` for JPEG).
+pub(super) fn signature_extension(bytes: &[u8]) -> Option<&'static str> {
+    let format = signature_format(bytes)?;
+    texture_extensions().find(|extension| SourceFormat::from_extension(extension) == Some(format))
 }
 
 /// The finding on a texture whose header `dds_convert::probe` refuses with `error`: a codec
@@ -131,6 +154,7 @@ fn probe_failure(error: &ConvertError) -> Code {
         | ConvertError::Image(_)
         | ConvertError::InvalidDecoded(_)
         | ConvertError::Truncated => Code::TextureUnreadable,
+        ConvertError::LevelFile { source, .. } => probe_failure(source),
     }
 }
 
@@ -141,9 +165,19 @@ mod tests {
     use super::*;
     use crate::deep::tests::{
         bc1_dds, bc1_dds_levels, findings_for, findings_of, fixture, folder, texture,
-        texture_finding_on,
+        texture_finding_on, texture_mismatch_on,
     };
     use crate::testing::scratch;
+
+    #[test]
+    fn every_signature_has_an_extension() {
+        for (signature, format) in SIGNATURES {
+            let extension = signature_extension(signature).unwrap();
+            assert_eq!(SourceFormat::from_extension(extension), Some(format));
+        }
+        assert_eq!(signature_extension(&[0xff, 0xd8, 0xff]), Some("jpg"));
+        assert_eq!(signature_extension(b"junk"), None);
+    }
 
     #[test]
     fn each_accepted_format_s_signature_is_recognized_and_tga_has_none() {
@@ -229,19 +263,17 @@ mod tests {
                     Disposition::DropFolder,
                     true
                 ),
-                texture_finding_on(
-                    "texture_type_mismatch",
+                texture_mismatch_on(
                     &folder("Players/05 - C"),
                     "skin.dds",
+                    "png",
                     Disposition::DropFolder,
-                    false
                 ),
-                texture_finding_on(
-                    "texture_type_mismatch",
+                texture_mismatch_on(
                     &folder("Players/06 - D"),
                     "skin.tga",
+                    "png",
                     Disposition::DropFolder,
-                    false
                 ),
             ]
         );

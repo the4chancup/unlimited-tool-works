@@ -28,8 +28,9 @@ pub(crate) struct RunEvents {
     /// The exports a finding refused whole (`DropExport`), by their id, for `Complete`'s
     /// summary: one export counts once however many findings refused it.
     skipped_exports: BTreeSet<ExportId>,
-    /// The folders a finding's verdict dropped (`DropFolder`), mapped as
-    /// `folders_with_errors`' are: one folder counts once however many findings it has.
+    /// The folders nothing of which is compiled: a finding's verdict dropped them (`DropFolder`,
+    /// mapped as `folders_with_errors`' are), or every part of theirs failed. One folder counts
+    /// once however many findings it has.
     skipped_folders: BTreeSet<(ExportId, ScopePath)>,
     /// The entries an `overrides/` file replaced (`duplicate_path`), for `Complete`'s summary.
     duplicates: usize,
@@ -116,8 +117,16 @@ impl RunEvents {
     /// A task's folder or file ended with `status`, its batch decided (written or
     /// not): the outcome is `task_outcome`'s of the task's findings, except a
     /// player folder's failed task whose folder was written, which the writer
-    /// reports done with errors.
-    pub(crate) fn folder_status(&self, export_id: ExportId, path: ScopePath, status: FolderStatus) {
+    /// reports done with errors. An `Error` is thus a folder nothing of which was written.
+    pub(crate) fn folder_status(
+        &mut self,
+        export_id: ExportId,
+        path: ScopePath,
+        status: FolderStatus,
+    ) {
+        if status == FolderStatus::Error {
+            self.skipped_folders.insert((export_id, path.clone()));
+        }
         self.emit(
             Some(export_id),
             PipelineEvent::FolderStatus {
@@ -128,11 +137,11 @@ impl RunEvents {
         );
     }
 
-    /// The handle a pool worker reports its task's start through: `RunEvents` stays on the
+    /// The handle a pool worker reports its task's work through: `RunEvents` stays on the
     /// writer thread, which owns the run's counters, so a worker gets a clone of the context
     /// alone.
-    pub(crate) fn task_starts(&self) -> TaskStarts {
-        TaskStarts {
+    pub(crate) fn task_reports(&self) -> TaskReports {
+        TaskReports {
             ctx: self.ctx.clone(),
         }
     }
@@ -166,8 +175,8 @@ impl RunEvents {
         );
     }
 
-    /// The run ended after compiling (`Complete`): `written`, the entries put in place (the
-    /// output folder, or the game's `download/` when the run deploys) and their bytes, the
+    /// The run ended after compiling (`Complete`): `written`, what it put in place (the
+    /// entries of its CPKs or, in the loose-file modes, its files) and their bytes, the
     /// counts the findings kept, and `success` when nothing error-level was reported.
     pub(crate) fn complete(&self, written: OutputCounts) {
         self.emit(
@@ -209,18 +218,29 @@ impl RunEvents {
     }
 }
 
-/// What a pool worker holds to report its task's start: a clone of the run's context, so the
-/// `FolderStatus` reaches the same receivers `RunEvents`' do. It carries no counters — the
-/// worker only says the task began.
-pub(crate) struct TaskStarts {
+/// What a pool worker holds to report its work on a task: a clone of the run's context, so the
+/// `FolderStatus` reaches the same receivers `RunEvents`' do. It carries no counters: the
+/// worker only says the task's work began and ended.
+pub(crate) struct TaskReports {
     ctx: ToolContext,
 }
 
-impl TaskStarts {
-    /// The task compiling `path` of `export_id` started on a worker: `Processing` until the
-    /// writer commits its batch and reports the outcome. Sent from the worker, not the
-    /// coordinator, because a task queued in the pool is not being processed yet.
+impl TaskReports {
+    /// The task compiling `path` of `export_id` started on a worker (`Processing`). Sent from
+    /// the worker, not the coordinator, because a task queued in the pool is not being
+    /// processed yet.
     pub(crate) fn started(&self, export_id: ExportId, path: ScopePath) {
+        self.emit(export_id, path, FolderStatus::Processing);
+    }
+
+    /// The worker is done with the task compiling `path` of `export_id` (`AwaitingWrite`),
+    /// whose outcome the writer reports once it commits the task's batch. The writer takes the
+    /// batches in manifest order, so that may be long after.
+    pub(crate) fn worked(&self, export_id: ExportId, path: ScopePath) {
+        self.emit(export_id, path, FolderStatus::AwaitingWrite);
+    }
+
+    fn emit(&self, export_id: ExportId, path: ScopePath, status: FolderStatus) {
         self.ctx.emit(PipelineEventEnvelope {
             run_id: RUN_ID,
             export_id: Some(export_id),
@@ -229,7 +249,7 @@ impl TaskStarts {
             event: PipelineEvent::FolderStatus {
                 export_id,
                 path,
-                status: FolderStatus::Processing,
+                status,
             },
         });
     }
@@ -267,6 +287,7 @@ pub(crate) fn task_outcome(messages: &[Message]) -> FolderStatus {
         matches!(
             message.disposition,
             Disposition::DropFolder
+                | Disposition::DropPart
                 | Disposition::DropSlot
                 | Disposition::DropExport
                 | Disposition::AbortRun
@@ -337,6 +358,11 @@ mod tests {
             task_outcome(&[finding(Code::FolderPackFailed, Disposition::DropFolder)]),
             FolderStatus::Error,
             "a dropped folder means the task's unit was not written"
+        );
+        assert_eq!(
+            task_outcome(&[finding(Code::FolderPackFailed, Disposition::DropPart)]),
+            FolderStatus::Error,
+            "a dropped part is the whole of its task's unit"
         );
         assert_eq!(
             task_outcome(&[

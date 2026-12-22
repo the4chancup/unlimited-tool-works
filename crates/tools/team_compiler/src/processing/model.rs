@@ -1,16 +1,16 @@
 //! One package of a model folder's Fox models. Its `.model` sources are converted to FMDL, its
 //! models renamed to their allowed names, and each part's texture paths pointed at where its
-//! textures go, the textures its meshes use being looked for. The parts resolving to one name
+//! textures go. The parts resolving to one name
 //! are merged into one model. The result, with the files that go beside the models, is the
 //! package's files, which `materialize` packs or places.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::iter;
 
-use aesthetics_export::{FileKind, ModelFormat, classify};
+use aesthetics_export::{FileKind, ModelFormat};
 use fmdl::format::SklBone;
 use fmdl::ops::merge::{MergeError, POSITION_TOLERANCE, merge};
-use fmdl::ops::paths::{TexturePath, rewrite_texture_paths, used_texture_paths};
+use fmdl::ops::paths::{TexturePath, rewrite_texture_paths};
 use fmdl::{FmdlFile, Model, SklFile};
 use model_convert::formats::fmdl::{fmdl_to_ir, ir_to_fmdl};
 use model_convert::ir::CanonicalModel;
@@ -19,13 +19,13 @@ use model_convert::skeletons::skeletons;
 use pes_version::Engine;
 use vtree::ScopePath;
 
-use super::conversion::{ConvertedMaterials, fmdl_for_fox, model_for_fox};
+use super::conversion::{ConvertedMaterials, failed, fmdl_for_fox, model_for_fox};
 use super::materialize::PackageFiles;
-use super::{CompileContext, Finding, TaskFailure, TaskFiles, take};
-use crate::bins::installed::InstalledPaths;
+use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, take};
 use crate::deep::named_on_folder;
 use crate::face_diff;
 use crate::messages::Code;
+use crate::mip_levels;
 use crate::mtl_search::mtl_for;
 use crate::paths::{self, TextureDirectory};
 use crate::plan::ModelFolder;
@@ -93,13 +93,9 @@ enum PartTextures {
 /// no finding for a role with no skeleton slot. A hand-split face part, converted or moved
 /// first, gives the face its body and the gloves its hands (`parts_of`), the gloves reading
 /// the part's `.skl` for that, before any texture path is rewritten. A merge of several parts
-/// into one model is noted in `findings` as `fmdl_merged`. A texture a
-/// part's mesh uses that nothing supplies, or whose supply cannot be decided
-/// (`texture_supply`), is noted in `findings` as `fmdl_texture_not_found`,
-/// once per texture, the package kept. A texture path into
-/// the game's kit texture folder is left as written and noted once per path as
-/// `fmdl_texture_kit_path` instead: the modded exe swaps the kit textures per match, so a
-/// fixed file there is not the kit the player wears.
+/// into one model is noted in `findings` as `fmdl_merged`. A path into the game's kit texture
+/// folder keeps its spelling. Neither it nor a texture nobody supplies is a finding here:
+/// validation reports both before any task runs (`model_textures`), and the package is kept.
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn package(
     folder: &ModelFolder,
@@ -113,9 +109,9 @@ pub(super) fn package(
     // The folder's textures by the folder of its tree holding each, and its combined folders',
     // its texture links the same way (`texture_lookup`): a link counts as the `Common/`
     // texture it stands for being present in the folder holding it; and the `below` of each,
-    // which a Common part's lookup counts as a `Common/` texture and `texture_supply` held at
-    // the team's Common output, validation having checked the link. Kept as spelled, not
-    // folded: a `kitF` file's token is read from its spelling (`kit_lookup_keys`).
+    // which a Common part's lookup counts as a `Common/` texture, validation having checked the
+    // link. Kept as spelled, not folded: a `kitF` file's token is read from its spelling
+    // (`kit_lookup_keys`).
     let mut textures = TextureFolders::default();
     let mut linked_stems = BTreeSet::new();
     let mut contents = PackageFiles::new();
@@ -197,19 +193,14 @@ pub(super) fn package(
                             part.textures = PartTextures::Common;
                         }
                         part.references_from = mtl.path.clone();
-                        Some(mtl.path.clone())
+                        let mtl = files.get(&mtl.path).expect(
+                            "a package converting a `.model` reads its source's `.mtl` files \
+                             (`TaskKind::files`)",
+                        );
+                        Some(mtl.as_slice())
                     } else {
                         None
                     };
-                    let mtl = mtl.map(|mtl_path| {
-                        files
-                            .get(&mtl_path)
-                            .expect(
-                                "a package converting a `.model` reads its source's `.mtl` \
-                                 files (`TaskKind::files`)",
-                            )
-                            .as_slice()
-                    });
                     convert_part(&mut part, &model, mtl, owner, package, ctx, findings)?;
                     parts.extend(parts_of(part, &model, hand_split, package, ctx, findings)?);
                 }
@@ -234,19 +225,14 @@ pub(super) fn package(
                             part.textures = PartTextures::CommonSet;
                         }
                         part.references_from = mtl.path.clone();
-                        Some(mtl.path.clone())
+                        let mtl = files.get(&mtl.path).expect(
+                            "a package converting a Common `.model` reads the `.mtl` planning \
+                             resolved for it (`TaskKind::files`)",
+                        );
+                        Some(mtl.as_slice())
                     } else {
                         None
                     };
-                    let mtl = mtl.map(|mtl_path| {
-                        files
-                            .get(&mtl_path)
-                            .expect(
-                                "a package converting a Common `.model` reads the `.mtl` \
-                                 planning resolved for it (`TaskKind::files`)",
-                            )
-                            .as_slice()
-                    });
                     convert_part(&mut part, &model, mtl, owner, package, ctx, findings)?;
                     parts.extend(parts_of(part, &model, hand_split, package, ctx, findings)?);
                 }
@@ -385,7 +371,10 @@ pub(super) fn package(
     }
     for file in &folder.common_files {
         if file.kind == FileKind::Texture {
-            common_folders.insert(true, file_stem(below_common(&file.path)));
+            common_folders.insert(
+                true,
+                mip_levels::texture_stem(file_stem(below_common(&file.path))),
+            );
         }
     }
     // And each texture a link of the folder's stands for, an installed CPK's included, as its
@@ -413,7 +402,6 @@ pub(super) fn package(
             &common_home,
         )
     };
-    let installed_holds = installed_lookup(&ctx.installed, team_id);
     // A texture the part's source does not hold is one of the game's own; its directory names
     // the team as `000`, which becomes the team's id.
     let team_segment = format!("/{team_id}/");
@@ -421,7 +409,8 @@ pub(super) fn package(
     // one (`player_file`), so at most one name's parts have any.
     let mut skeleton = None;
     for (name, mut parts) in by_name {
-        if let Some(found) = merged_skeleton(&mut parts, skeletons(ctx.version).body_skl_bytes)? {
+        let body_skeleton = skeletons(ctx.version).body_skl_bytes;
+        if let Some(found) = merged_skeleton(&mut parts, body_skeleton, &folder.path)? {
             skeleton = Some(found);
         }
         // Each part's paths are rewritten before the merge: which textures are a part's own
@@ -440,15 +429,11 @@ pub(super) fn package(
                 }
             };
             let mut model = FmdlFile::read(&part.bytes)?;
-            // The verdicts the path pointing decides for the part's textures, by the path
-            // it writes them to (`texture_supply`): a pointed texture is supplied, and a
-            // Common path's is what `point_texture` answered.
-            let mut common_supplies = BTreeMap::new();
             rewrite_texture_paths(&mut model, |path| {
-                if is_kit_texture_directory(&path.directory) {
-                    // The game's kit texture folder: a path into it is kept as written and
-                    // reported below (`fmdl_texture_kit_path`), never pointed at a same-stem
-                    // file of the folder.
+                if paths::is_kit_texture_directory(&path.directory) {
+                    // The game's kit texture folder: a path into it is kept as written
+                    // (`fmdl_texture_kit_path` is `check`'s finding), never pointed at a
+                    // same-stem file of the folder.
                     return;
                 }
                 let below = texture_lookup::path_below(&path.directory).map(|subdirectory| {
@@ -469,66 +454,21 @@ pub(super) fn package(
                             .collect::<Vec<_>>(),
                     }
                 });
-                let supply = match below {
-                    Some(places) => {
-                        point_texture_below(path, &places).then_some(TextureSupply::Supplied)
-                    }
-                    None => point_texture(
-                        path,
-                        &places,
-                        &common_folders,
-                        &common_home,
-                        &team_segment,
-                        &installed_holds,
-                    ),
-                };
-                if let Some(supply) = supply {
-                    common_supplies.insert(format!("{}{}", path.directory, path.file_name), supply);
+                match below {
+                    Some(places) => point_texture_below(path, &places),
+                    None => point_texture(path, &places, &common_home, &team_segment),
                 }
             })?;
-            // A converted `.model`'s texture paths are its `.mtl`'s, whose stems nothing
-            // supplies are `mtl_texture_not_found`, a warning that keeps the folder.
-            let converted = classify(part.path.name()) == FileKind::Model(ModelFormat::PesModel);
-            for path in used_texture_paths(&model)? {
-                let texture = format!("{}{}", path.directory, path.file_name);
-                let context = || {
-                    vec![
-                        ("model", named_on_folder(&part.path, &folder.path)),
-                        ("texture", texture.clone()),
-                    ]
-                };
-                if is_kit_texture_directory(&path.directory) {
-                    // Once per path: one part's table, or two parts, may name it twice.
-                    if !texture_warned(findings, Code::FmdlTextureKitPath, &texture) {
-                        findings.push((Code::FmdlTextureKitPath, context()));
-                    }
-                    continue;
-                }
-                match texture_supply(
-                    &path,
-                    &common_supplies,
-                    &common_folders,
-                    &common_home,
-                    &installed_holds,
-                ) {
-                    TextureSupply::Supplied => {}
-                    // A converted `.model`'s missing texture is the `.mtl` check's to
-                    // report, bare stem or path below its folder.
-                    TextureSupply::Missing if converted => {}
-                    // Once per texture: one part's table, or two parts, may name it twice.
-                    TextureSupply::Missing | TextureSupply::Unknown => {
-                        if !texture_warned(findings, Code::FmdlTextureNotFound, &texture) {
-                            findings.push((Code::FmdlTextureNotFound, context()));
-                        }
-                    }
-                }
-            }
             models.push(model);
         }
         let bytes = match models.as_slice() {
             [model] => model.write(),
             _ => {
-                let merged = merge_parts(&models)?;
+                let names: Vec<String> = parts
+                    .iter()
+                    .map(|part| named_on_folder(&part.path, &folder.path))
+                    .collect();
+                let merged = merge_parts(&models, &names)?;
                 findings.push((Code::FmdlMerged, vec![("model", format!("{name}.fmdl"))]));
                 merged.write()
             }
@@ -582,10 +522,12 @@ pub(super) fn package(
 /// `SklFile`s and merged by bone name (`merge_skeletons`), a bone two of them list differing
 /// by less than `fmdl::ops::merge::POSITION_TOLERANCE` on every translation and rotation
 /// component and agreeing on its parent by the FMDL merge's shared-bone rule. Any other
-/// disagreement is `skl_merge_conflict`.
+/// disagreement is `skl_merge_conflict`, naming its two parts as the findings on the model
+/// folder `folder` name them.
 fn merged_skeleton(
     parts: &mut [Part],
     body_skeleton: &[u8],
+    folder: &ScopePath,
 ) -> Result<Option<Vec<u8>>, TaskFailure> {
     let skeletons: Vec<Option<Vec<u8>>> =
         parts.iter_mut().map(|part| part.skeleton.take()).collect();
@@ -599,7 +541,11 @@ fn merged_skeleton(
     if resolved.windows(2).all(|pair| pair[0] == pair[1]) {
         return Ok(Some(resolved[0].to_vec()));
     }
-    Ok(Some(merge_skeletons(&resolved)?))
+    let names: Vec<String> = parts
+        .iter()
+        .map(|part| named_on_folder(&part.path, folder))
+        .collect();
+    Ok(Some(merge_skeletons(&resolved, &names)?))
 }
 
 /// The skeletons `skeletons` merged by bone name (`merged_skeleton`): the bones of each in
@@ -609,9 +555,10 @@ fn merged_skeleton(
 /// and their parents must be named alike or one a root. A root against a parent keeps the
 /// parented listing, its parent and its transform, as the FMDL merge's shared-bone rule
 /// takes the parented part's parent and positions; two different parent names are
-/// `skl_merge_conflict`. A skeleton that does not read fails the task as a model that does
-/// not. The result is written by `SklFile::new` and its writer.
-fn merge_skeletons(skeletons: &[&[u8]]) -> Result<Vec<u8>, TaskFailure> {
+/// `skl_merge_conflict`. A conflict names the part whose listing was kept and the one that
+/// differs from it, `names` holding each skeleton's. A skeleton that does not read fails the
+/// task as a model that does not. The result is written by `SklFile::new` and its writer.
+fn merge_skeletons(skeletons: &[&[u8]], names: &[String]) -> Result<Vec<u8>, TaskFailure> {
     let mut files = Vec::with_capacity(skeletons.len());
     for bytes in skeletons {
         files.push(SklFile::read(bytes)?);
@@ -628,6 +575,7 @@ fn merge_skeletons(skeletons: &[&[u8]]) -> Result<Vec<u8>, TaskFailure> {
                 Some(&merged) => {
                     let (first_file, first_bone) = order[merged];
                     let first = &files[first_file].bones[first_bone];
+                    let conflict = || skeleton_conflict(&[&names[first_file], &names[file_index]]);
                     let transforms_agree = first
                         .translation
                         .iter()
@@ -641,7 +589,7 @@ fn merge_skeletons(skeletons: &[&[u8]]) -> Result<Vec<u8>, TaskFailure> {
                         )
                         .all(|(a, b)| (a - b).abs() < POSITION_TOLERANCE);
                     if !transforms_agree {
-                        return Err(skeleton_conflict());
+                        return Err(conflict());
                     }
                     match (parents[merged].as_deref(), parent_name()) {
                         (a, b) if a == b => {}
@@ -650,7 +598,7 @@ fn merge_skeletons(skeletons: &[&[u8]]) -> Result<Vec<u8>, TaskFailure> {
                             order[merged] = (file_index, bone_index);
                         }
                         (Some(_), None) => {}
-                        _ => return Err(skeleton_conflict()),
+                        _ => return Err(conflict()),
                     }
                 }
                 None => {
@@ -677,11 +625,15 @@ fn merge_skeletons(skeletons: &[&[u8]]) -> Result<Vec<u8>, TaskFailure> {
     Ok(SklFile::new(bones).write())
 }
 
-/// `skl_merge_conflict` for one output model whose parts bring different skeletons.
-fn skeleton_conflict() -> TaskFailure {
+/// `skl_merge_conflict` for skeletons that disagree, `parts` naming the models they belong to:
+/// two parts of one output model, or one model with two skeletons.
+fn skeleton_conflict(parts: &[&str]) -> TaskFailure {
     TaskFailure {
         code: Code::SklMergeConflict,
-        context: vec![("skeleton", "differs".to_owned())],
+        context: vec![
+            ("skeleton", "differs".to_owned()),
+            ("parts", parts.join(", ")),
+        ],
     }
 }
 
@@ -720,7 +672,7 @@ fn convert_part(
             part.bytes = converted.model;
             part.skeleton = match (converted.skeleton, part.skeleton.take()) {
                 (Some(converted), Some(member)) if converted != member => {
-                    return Err(skeleton_conflict());
+                    return Err(skeleton_conflict(&[model]));
                 }
                 (converted, member) => member.or(converted),
             };
@@ -787,10 +739,7 @@ fn parts_of(
         // The split's model, its IR and its written parts, charged at the source's size, an
         // estimate of each form, while they are built.
         let _split_charge = ctx.budget.charge(part.bytes.len());
-        split_fmdl(&part.bytes).map_err(|error| TaskFailure {
-            code: Code::ModelConversionFailed,
-            context: vec![("model", model.to_owned()), ("error", format!("{error:#}"))],
-        })?
+        split_fmdl(&part.bytes).map_err(|error| failed(model, error))?
     };
     let gloves = [("glove_l", split.glove_l), ("glove_r", split.glove_r)];
     match package {
@@ -873,71 +822,56 @@ fn split_fmdl(bytes: &[u8]) -> anyhow::Result<SplitFmdl> {
 /// (`texture_lookup::TexturePlace`), that holds its stem — the places filing each kit set's
 /// member under its set's `kitN` key too, so a `kitN` reference finds a member and a `kitF`
 /// name none — gives the directory, with that texture's own subdirectory
-/// below it (`jessie/`), and the texture is supplied. Else a path into the team's pre-Fox
+/// below it (`jessie/`). Else a path into the team's pre-Fox
 /// Common folder
 /// (`team_common_folder/` or `model/character/uniform/common/team_folder/`, how a member's
 /// pre-Fox `.mtl` names a texture of
 /// `Common/`), read as the deep pass reads it (`user_face_xml::reference`), is pointed at the
 /// team's Fox Common output at its subdirectory below `Common/` (`common_home` for a direct
 /// one, its `jessie/` subdirectory for `jessie/skin`), whether or not the export holds it
-/// there, and its supply is returned, decided here where the reference is resolved
-/// (`common_below_supply`). A file directly below `common_folder/`, the game's own, keeps
-/// the long
+/// there. A file directly below `common_folder/`, the game's own, keeps the long
 /// form `model/character/uniform/common/`, a short `common_folder/` respelled to it. Any
 /// other texture is one
 /// of the game's own, whose directory names the team as `000` or `team_folder`, replaced by
 /// `team_segment`.
 /// The file name is never changed: the game itself respells a reference for the kit picked.
+/// Whether the texture is supplied is `check`'s finding (`model_textures`), not decided here.
 fn point_texture(
     path: &mut TexturePath,
     places: &[(&TexturePlace, &TextureDirectory)],
-    common_folders: &TextureFolders,
     common_home: &TextureDirectory,
     team_segment: &str,
-    installed_holds: impl Fn(&str) -> Option<bool>,
-) -> Option<TextureSupply> {
+) {
     let stem = file_stem(&path.file_name);
     let key = vtree::fold_name(stem);
     let place = places.iter().find_map(|(textures, directory)| {
         let below = textures.get(&key).map(String::as_str)?;
         Some(directory.of(texture_lookup::split(below).0))
     });
-    let (place, supply) = match place {
-        Some(directory) => (Some(directory), Some(TextureSupply::Supplied)),
+    let directory = match place {
+        Some(directory) => Some(directory),
         None => {
             let written = format!("{}{}", path.directory, path.file_name);
             match reference(&written) {
                 Reference::Common { file_name } => {
                     let (subdirectory, _) = texture_lookup::split(&file_name);
-                    let supply = common_below_supply(
-                        file_stem(&file_name),
-                        common_folders,
-                        &installed_holds,
-                    );
-                    (Some(common_home.of(subdirectory)), Some(supply))
+                    Some(common_home.of(subdirectory))
                 }
                 // The game's own file, its short `common_folder/` spelling written as the
                 // long one.
-                Reference::GameCommon(_) => (Some(UNIFORM_COMMON.to_owned()), None),
-                Reference::Local(_) | Reference::CommonInvalid | Reference::Unchecked(_) => {
-                    (None, None)
-                }
+                Reference::GameCommon(_) => Some(UNIFORM_COMMON.to_owned()),
+                Reference::Local(_) | Reference::CommonInvalid | Reference::Unchecked(_) => None,
             }
         }
     };
-    path.directory = match place {
-        Some(directory) => directory,
-        None => team_directory(&path.directory, team_segment),
-    };
-    supply
+    path.directory = directory.unwrap_or_else(|| team_directory(&path.directory, team_segment));
 }
 
 /// `directory` with its team's folder segment replaced by `team_segment` (`/714/`): `000`,
 /// the spelling the game's own models name the team by, which a member's FMDL can carry
 /// (the deep pass refuses a `000` below the game's Fox common directory alone,
 /// `fmdl_common_path_invalid`), or `team_folder` in any letter case, the
-/// Studio spelling. Any other segment stays as it is: a member never writes a directory
-/// the path table holds, so none is refused.
+/// Studio spelling. Any other segment stays as it is.
 fn team_directory(directory: &str, team_segment: &str) -> String {
     let id = team_segment.trim_matches('/');
     directory
@@ -957,430 +891,62 @@ fn team_directory(directory: &str, team_segment: &str) -> String {
 /// Points `path`, a texture reference naming a path below its file's folder
 /// (`texture_lookup::path_below`), at the texture of the first of `places` holding its stem
 /// (`TextureFolders::at`: the folder that path names, its textures then its links, each with
-/// the directory its home names it by), returning whether one did. With none it is left as
-/// written, which `texture_supply` calls missing: such a path resolves there alone
-/// (`spec/model_format.md` "Stem-based texture references").
-fn point_texture_below(
-    path: &mut TexturePath,
-    places: &[(&TexturePlace, &TextureDirectory)],
-) -> bool {
+/// the directory its home names it by). With none it is left as
+/// written: such a path resolves there alone (`spec/model_format.md` "Stem-based texture
+/// references"), and whether one sits there is `check`'s finding (`model_textures`).
+fn point_texture_below(path: &mut TexturePath, places: &[(&TexturePlace, &TextureDirectory)]) {
     let stem = file_stem(&path.file_name);
     let found = places.iter().find_map(|(place, directory)| {
         let below = place.get(&vtree::fold_name(stem)).map(String::as_str)?;
         Some((directory, below))
     });
     let Some((directory, below)) = found else {
-        return false;
+        return;
     };
     path.directory = directory.of(texture_lookup::split(below).0);
-    true
-}
-
-/// Whether the texture `below`, its path below `Common/` without its extension
-/// (`jessie/hair`), is supplied: the Common textures Fox packs at the subdirectory `below`
-/// names (`common_folders`' places there, `""` for `Common/` itself, holding the stem —
-/// the places file each kit set's member under its set's `kitN` key too, so a `kitN`
-/// subdirectory or reference finds a member and a `kitF` path none), else what
-/// `installed_holds` answers for `below` (`None` when the installed CPKs cannot be looked
-/// in).
-fn common_below_supply(
-    below: &str,
-    common_folders: &TextureFolders,
-    installed_holds: &impl Fn(&str) -> Option<bool>,
-) -> TextureSupply {
-    let (subdirectory, name) = texture_lookup::split(below);
-    let key = vtree::fold_name(name);
-    let held = common_folders
-        .folder(subdirectory)
-        .iter()
-        .any(|(place, _)| place.contains_key(&key));
-    if held {
-        return TextureSupply::Supplied;
-    }
-    match installed_holds(below) {
-        Some(true) => TextureSupply::Supplied,
-        Some(false) => TextureSupply::Missing,
-        None => TextureSupply::Unknown,
-    }
-}
-
-/// Whether `findings` already holds `code`'s finding on `texture`, the context's `texture`
-/// value, whatever model it names: a texture two parts of the package name is warned once,
-/// the first part's the one named.
-fn texture_warned(findings: &[Finding], code: Code, texture: &str) -> bool {
-    findings.iter().any(|(found, context)| {
-        *found == code
-            && context
-                .iter()
-                .any(|(key, value)| *key == "texture" && value.as_str() == texture)
-    })
-}
-
-/// Whether `directory`, a texture path's directory, is the game's kit texture folder
-/// (`paths::KIT_TEXTURE_DIRECTORY`) or below it, folded as texture directories compare
-/// (`TextureDirectory::subdirectory`).
-fn is_kit_texture_directory(directory: &str) -> bool {
-    vtree::fold_name(directory).starts_with(&vtree::fold_name(paths::KIT_TEXTURE_DIRECTORY))
-}
-
-/// Whether a texture one of a part's meshes uses is supplied: a player whose texture nobody
-/// supplies does not look as its author meant.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum TextureSupply {
-    /// Supplied, or not looked for: a `dummy_` stem, which the game substitutes, or a path
-    /// outside the team's Common output (the folder's own textures, the game's own).
-    Supplied,
-    /// Neither the export nor an installed CPK loaded before the run's holds it.
-    Missing,
-    /// The export does not hold it, and the installed CPKs cannot be looked in.
-    Unknown,
-}
-
-/// Whether an FMDL texture directory is bare, `./` or empty: the stem is a name, looked up
-/// nearest first from the file's folder (`spec/model_format.md` "Stem-based texture
-/// references").
-fn is_bare(directory: &str) -> bool {
-    directory.is_empty() || directory == "./"
-}
-
-/// Whether the texture at `path`, already pointed where it goes, is supplied: not looked for
-/// when its stem starts with `dummy_`; what `supplies` says for it, the verdicts the path
-/// pointing returned for it (`point_texture`, `point_texture_below`), keyed by the path it
-/// wrote; missing when its directory still names a path below its file's folder
-/// (`texture_lookup::path_below`: no texture sat there), a bare directory (`is_bare`: the
-/// file's own folder, where the pointing found nothing) counting as such a path. A path whose
-/// directory is a
-/// `common_home` spelling, `""` for the Common texture directory itself or a subdirectory
-/// below `Common/` (`jessie/`; a player's own texture home has the same shape), resolves
-/// among the Common textures packed at that subdirectory (`common_below_supply`): the
-/// export's `Common/` textures and the paths the folder's texture links stand for, then the
-/// installed CPKs' answer (`None`: they cannot be looked in); not looked for when its
-/// directory is no `of` spelling of `common_home` (the game's own). Directories and stems
-/// compare folded.
-fn texture_supply(
-    path: &TexturePath,
-    supplies: &BTreeMap<String, TextureSupply>,
-    common_folders: &TextureFolders,
-    common_home: &TextureDirectory,
-    installed_holds: impl Fn(&str) -> Option<bool>,
-) -> TextureSupply {
-    let stem = file_stem(&path.file_name);
-    if vtree::fold_name(stem).starts_with("dummy_") {
-        return TextureSupply::Supplied;
-    }
-    if let Some(supply) = supplies.get(&format!("{}{}", path.directory, path.file_name)) {
-        return *supply;
-    }
-    if texture_lookup::path_below(&path.directory).is_some() {
-        return TextureSupply::Missing;
-    }
-    // A bare `./` or empty directory names the file's own folder, where the
-    // pointing found nothing: the stem resolves nowhere.
-    if is_bare(&path.directory) {
-        return TextureSupply::Missing;
-    }
-    match common_home.subdirectory(&path.directory) {
-        Some(subdirectory) => common_below_supply(
-            &format!("{subdirectory}{stem}"),
-            common_folders,
-            &installed_holds,
-        ),
-        // A home of another shape: the game's own files, not looked for.
-        None => TextureSupply::Supplied,
-    }
-}
-
-/// `texture_supply`'s question to the `installed` CPKs for team `team_id`: whether the
-/// Common texture stems they hold include the folded stem a path below `Common/` names
-/// (`common_texture_stems` files each installed texture under its own folded path and its
-/// `kitN` key, so an installed `kit1/` copy supplies `kitN/`); `None` when they cannot be
-/// looked in. Their Common stems are gathered once, for every texture it is asked.
-fn installed_lookup(
-    installed: &InstalledPaths,
-    team_id: u16,
-) -> impl Fn(&str) -> Option<bool> + '_ {
-    let stems = installed.common_texture_stems(Engine::Fox, team_id);
-    move |stem| match installed {
-        InstalledPaths::Unknown => None,
-        InstalledPaths::Known(_) => Some(stems.contains(&vtree::fold_name(stem))),
-    }
 }
 
 /// `parts`, several models resolving to one allowed name with their texture paths rewritten,
-/// merged into one FMDL in the given order.
-fn merge_parts(parts: &[FmdlFile]) -> Result<FmdlFile, TaskFailure> {
+/// merged into one FMDL in the given order, `names` naming each as the task's other findings
+/// name it (`named_on_folder`).
+fn merge_parts(parts: &[FmdlFile], names: &[String]) -> Result<FmdlFile, TaskFailure> {
     let models = parts
         .iter()
         .map(Model::from_file)
         .collect::<Result<Vec<Model>, fmdl::FmdlError>>()?;
-    Ok(merge(&models)?.to_file()?)
+    let merged = merge(&models).map_err(|error| merge_failure(error, names))?;
+    Ok(merged.to_file()?)
 }
 
-impl From<MergeError> for TaskFailure {
-    fn from(error: MergeError) -> TaskFailure {
-        match error {
-            MergeError::MaterialConflict { name } => TaskFailure {
-                code: Code::MergeMaterialConflict,
-                context: vec![("material", name)],
-            },
-            MergeError::SkeletonConflict { name } | MergeError::DuplicateBoneName { name } => {
-                TaskFailure {
-                    code: Code::SklMergeConflict,
-                    context: vec![("bone", name)],
-                }
-            }
-            // Not a disagreement between the parts a member resolves by name: a part that
-            // fails validation.
-            MergeError::Other(_) => TaskFailure::from(anyhow::Error::from(error)),
-        }
+/// The task failure `error` is, its `parts` context naming the models `merge` was given at
+/// the positions the error carries, joined with `, ` in its order.
+fn merge_failure(error: MergeError, parts: &[String]) -> TaskFailure {
+    let pair = |positions| disagreeing_parts(parts, positions);
+    match error {
+        MergeError::MaterialConflict { name, parts } => TaskFailure {
+            code: Code::MergeMaterialConflict,
+            context: vec![("material", name), ("parts", pair(parts))],
+        },
+        MergeError::SkeletonConflict { name, parts } => TaskFailure {
+            code: Code::SklMergeConflict,
+            context: vec![("bone", name), ("parts", pair(parts))],
+        },
+        MergeError::DuplicateBoneName { name, part } => TaskFailure {
+            code: Code::SklMergeConflict,
+            context: vec![("bone", name), ("parts", parts[part].clone())],
+        },
+        // Not a disagreement between the parts a member resolves by name: a part that
+        // fails validation.
+        MergeError::Other(_) => TaskFailure::from(anyhow::Error::from(error)),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-
-    use crate::bins::installed::WalkedCpks;
-
     use super::*;
 
     /// Team 714's Common texture directory.
     const COMMON_714: &str = "/Assets/pes16/model/character/common/714/sourceimages/";
-
-    /// What `texture_supply` makes of `file_name` in `directory` for team 714, the export's
-    /// Common textures being `common` at their paths below `Common/` and the folder's links
-    /// `linked`, an installed CPK answering `installed` for every stem.
-    fn supply(
-        directory: &str,
-        file_name: &str,
-        common: &[&str],
-        linked: &[&str],
-        installed: Option<bool>,
-    ) -> TextureSupply {
-        let path = TexturePath {
-            file_name: file_name.to_owned(),
-            directory: directory.to_owned(),
-        };
-        let mut folders = TextureFolders::default();
-        for stem in common {
-            folders.insert(true, stem);
-        }
-        for below in linked {
-            folders.insert_link(true, below);
-        }
-        let home = paths::common_home(Engine::Fox, 714);
-        texture_supply(&path, &BTreeMap::new(), &folders, &home, |_| installed)
-    }
-
-    #[test]
-    fn a_dummy_stem_and_a_path_outside_the_team_s_common_output_are_not_looked_for() {
-        for file_name in ["dummy_kit.dds", "dummy_kit_srm.dds", "Dummy_Kit.dds"] {
-            assert_eq!(
-                supply(COMMON_714, file_name, &[], &[], Some(false)),
-                TextureSupply::Supplied,
-                "{file_name}"
-            );
-        }
-        // A path naming the player's own texture home is a subdirectory of the team's
-        // Common output as a `Common/` subfolder's is: looked up the same way.
-        let home = "/Assets/pes16/model/character/common/714/05 - A/sourceimages/";
-        assert_eq!(
-            supply(home, "skin.dds", &[], &[], Some(false)),
-            TextureSupply::Missing
-        );
-        assert_eq!(
-            supply(home, "skin.dds", &[], &[], Some(true)),
-            TextureSupply::Supplied
-        );
-        let game = "/Assets/pes16/model/character/common/sourceimages/";
-        assert_eq!(
-            supply(game, "skin.dds", &[], &[], None),
-            TextureSupply::Supplied
-        );
-        // Not `dummy_`: looked for like any other stem.
-        assert_eq!(
-            supply(COMMON_714, "dummy.dds", &[], &[], Some(false)),
-            TextureSupply::Missing
-        );
-    }
-
-    #[test]
-    fn a_common_path_is_supplied_by_common_a_link_or_an_installed_cpk() {
-        let missing = Some(false);
-        assert_eq!(
-            supply(COMMON_714, "hair.dds", &["hair"], &[], missing),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(COMMON_714, "hair.dds", &[], &["hair"], missing),
-            TextureSupply::Supplied
-        );
-        // Stems and directories compare folded.
-        let shouted = "/ASSETS/pes16/model/character/common/714/sourceimages/";
-        assert_eq!(
-            supply(shouted, "Hair.dds", &["hair"], &[], missing),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(shouted, "Hair.dds", &[], &[], missing),
-            TextureSupply::Missing
-        );
-        assert_eq!(
-            supply(COMMON_714, "pants_kitN.dds", &["pants_kit1"], &[], missing),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(COMMON_714, "pants_kitN.dds", &["socks_kit1"], &[], missing),
-            TextureSupply::Missing
-        );
-        assert_eq!(
-            supply(COMMON_714, "hair.dds", &["skin"], &["face"], Some(true)),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(COMMON_714, "hair.dds", &["skin"], &["face"], Some(false)),
-            TextureSupply::Missing
-        );
-        assert_eq!(
-            supply(COMMON_714, "hair.dds", &["skin"], &["face"], None),
-            TextureSupply::Unknown
-        );
-    }
-
-    #[test]
-    fn an_installed_cpk_holding_a_variant_of_a_kit_reference_s_set_supplies_it() {
-        let path = |file_name: &str| TexturePath {
-            file_name: file_name.to_owned(),
-            directory: COMMON_714.to_owned(),
-        };
-        let installed = InstalledPaths::Known(WalkedCpks::from(HashSet::from([
-            vtree::fold_name(&paths::common_texture(Engine::Fox, 714, "pants_kit1")),
-            vtree::fold_name(&paths::common_texture(Engine::Fox, 714, "hair")),
-        ])));
-        let lookup = installed_lookup(&installed, 714);
-        let none = TextureFolders::default();
-        let no_verdict = BTreeMap::new();
-        let home = paths::common_home(Engine::Fox, 714);
-        let supplied =
-            |file_name: &str| texture_supply(&path(file_name), &no_verdict, &none, &home, &lookup);
-        assert_eq!(supplied("pants_kitN.dds"), TextureSupply::Supplied);
-        assert_eq!(supplied("pants_kit1.dds"), TextureSupply::Supplied);
-        assert_eq!(supplied("socks_kitN.dds"), TextureSupply::Missing);
-        assert_eq!(supplied("pants_kit2.dds"), TextureSupply::Missing);
-        // The installed stem is lowercase; the model's `Hair.dds` still finds it.
-        assert_eq!(supplied("Hair.dds"), TextureSupply::Supplied);
-        // Another team's Common output holds nothing of team 714's.
-        let other_team = installed_lookup(&installed, 702);
-        assert_eq!(
-            texture_supply(
-                &path("pants_kitN.dds"),
-                &no_verdict,
-                &none,
-                &home,
-                &other_team
-            ),
-            TextureSupply::Missing
-        );
-        let unknown = installed_lookup(&InstalledPaths::Unknown, 714);
-        assert_eq!(
-            texture_supply(&path("pants_kitN.dds"), &no_verdict, &none, &home, &unknown),
-            TextureSupply::Unknown
-        );
-    }
-
-    #[test]
-    fn an_installed_cpk_holding_a_kit_folder_member_supplies_the_set_s_reference() {
-        // The installed CPK's `kit1/armor_bsm` alone supplies the `kitN/` subdirectory the
-        // model names, `common_texture_stems` filing it under the set's `kitN` key too.
-        let kitn = "/Assets/pes16/model/character/common/714/kitN/sourceimages/";
-        let path = |file_name: &str| TexturePath {
-            file_name: file_name.to_owned(),
-            directory: kitn.to_owned(),
-        };
-        let installed = InstalledPaths::Known(WalkedCpks::from(HashSet::from([vtree::fold_name(
-            &paths::common_texture(Engine::Fox, 714, "kit1/armor_bsm"),
-        )])));
-        let lookup = installed_lookup(&installed, 714);
-        let none = TextureFolders::default();
-        let no_verdict = BTreeMap::new();
-        let home = paths::common_home(Engine::Fox, 714);
-        let supplied =
-            |file_name: &str| texture_supply(&path(file_name), &no_verdict, &none, &home, &lookup);
-        assert_eq!(supplied("armor_bsm.dds"), TextureSupply::Supplied);
-        assert_eq!(supplied("other.dds"), TextureSupply::Missing);
-    }
-
-    #[test]
-    fn a_fox_path_into_a_common_subfolder_is_looked_up_at_that_path() {
-        let jessie = "/Assets/pes16/model/character/common/714/jessie/sourceimages/";
-        // What nobody there holds is the installed CPKs' answer, `Unknown` when they cannot
-        // be looked in.
-        assert_eq!(
-            supply(jessie, "hair.dds", &[], &[], Some(false)),
-            TextureSupply::Missing
-        );
-        assert_eq!(
-            supply(jessie, "hair.dds", &[], &[], None),
-            TextureSupply::Unknown
-        );
-        // `Common/`'s own `hair.dds` is not at that path, which resolves there alone.
-        assert_eq!(
-            supply(jessie, "hair.dds", &["hair"], &[], Some(false)),
-            TextureSupply::Missing
-        );
-        // `Common/jessie/hair.dds`, a link standing for it, and an installed CPK each
-        // supply it.
-        assert_eq!(
-            supply(jessie, "hair.dds", &["jessie/hair"], &[], Some(false)),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(jessie, "hair.dds", &[], &["jessie/hair"], Some(false)),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(jessie, "hair.dds", &[], &[], Some(true)),
-            TextureSupply::Supplied
-        );
-    }
-
-    #[test]
-    fn a_common_path_into_a_kitn_folder_is_supplied_by_a_member_of_its_set() {
-        // The `kitN/` subdirectory stands for the set of its `kit1`-`kit9` siblings:
-        // `Common/kit1/armor.dds`, `Common/kitF/armor.dds`, a link standing for one, and
-        // an installed CPK's copy each supply it; missing with none of them.
-        let kitn = "/Assets/pes16/model/character/common/714/kitN/sourceimages/";
-        assert_eq!(
-            supply(kitn, "armor.dds", &["kit1/armor"], &[], Some(false)),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(kitn, "armor.dds", &["kitF/armor"], &[], Some(false)),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(kitn, "armor.dds", &[], &["kit1/armor"], Some(false)),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(kitn, "armor.dds", &[], &[], Some(true)),
-            TextureSupply::Supplied
-        );
-        assert_eq!(
-            supply(kitn, "armor.dds", &[], &[], Some(false)),
-            TextureSupply::Missing
-        );
-        assert_eq!(
-            supply(kitn, "armor.dds", &[], &[], None),
-            TextureSupply::Unknown
-        );
-        // A `kitF/` path names no file: missing even when `Common/kitF/armor.dds` is held.
-        let kitf = "/Assets/pes16/model/character/common/714/kitF/sourceimages/";
-        assert_eq!(
-            supply(kitf, "armor.dds", &["kitF/armor"], &[], Some(false)),
-            TextureSupply::Missing
-        );
-    }
 
     /// The place `TextureFolders::insert` files the textures `below` under `directory`
     /// (`""` for textures directly in the folder, `jessie` for `jessie/skin`).
@@ -1407,39 +973,29 @@ mod tests {
         };
         let (own, linked) = (place("", own), place("", linked));
         let (home, common) = (plain("/home/"), plain("/common/"));
-        let folders = TextureFolders::default();
         point_texture(
             &mut path,
             &[(&own, &home), (&linked, &common)],
-            &folders,
             &common,
             "/792/",
-            |_| None,
         );
         assert_eq!(path.file_name, file_name);
         path.directory
     }
 
     /// The directory `point_texture` gives `file_name` in `directory` for team 714, the part's
-    /// own stems being `own`, going to `/home/`, and `Common/`'s textures `common` at their
-    /// paths below `Common/`, going to `/common/` for a pre-Fox Common path.
-    fn pointed_from(directory: &str, file_name: &str, own: &[&str], common: &[&str]) -> String {
+    /// own stems being `own`, going to `/home/`; a pre-Fox Common path goes to `/common/`.
+    fn pointed_from(directory: &str, file_name: &str, own: &[&str]) -> String {
         let mut path = TexturePath {
             file_name: file_name.to_owned(),
             directory: directory.to_owned(),
         };
         let own = place("", own);
-        let mut folders = TextureFolders::default();
-        for stem in common {
-            folders.insert(true, stem);
-        }
         point_texture(
             &mut path,
             &[(&own, &plain("/home/"))],
-            &folders,
             &plain("/common/"),
             "/714/",
-            |_| None,
         );
         assert_eq!(path.file_name, file_name);
         path.directory
@@ -1453,45 +1009,33 @@ mod tests {
     #[test]
     fn a_pre_fox_common_path_goes_to_the_common_directory_when_common_holds_its_stem() {
         let pre_fox = "model/character/uniform/common/team_folder/";
-        assert_eq!(
-            pointed_from(pre_fox, "shirt.dds", &[], &["shirt"]),
-            "/common/"
-        );
+        assert_eq!(pointed_from(pre_fox, "shirt.dds", &[]), "/common/");
         // `team_folder` in any letter case, and its short form, as a member's pre-Fox
         // `.mtl` spells the team's Common, and a kit reference.
         for segment in ["team_folder", "Team_Folder"] {
             let directory = format!("model/character/uniform/common/{segment}/");
             assert_eq!(
-                pointed_from(&directory, "shirt.dds", &[], &["shirt"]),
+                pointed_from(&directory, "shirt.dds", &[]),
                 "/common/",
                 "{segment}"
             );
         }
         assert_eq!(
-            pointed_from("team_common_folder/", "shirt.dds", &[], &["shirt"]),
+            pointed_from("team_common_folder/", "shirt.dds", &[]),
             "/common/"
         );
-        assert_eq!(
-            pointed_from(pre_fox, "pants_kitN.dds", &[], &["pants_kit2"]),
-            "/common/"
-        );
+        assert_eq!(pointed_from(pre_fox, "pants_kitN.dds", &[]), "/common/");
         // The folder's own texture of the stem comes first, as for any path.
-        assert_eq!(
-            pointed_from(pre_fox, "shirt.dds", &["shirt"], &["shirt"]),
-            "/home/"
-        );
-        // Pointed at the team's Common output too when `Common/` does not hold the stem:
-        // the installed CPKs decide its supply.
-        assert_eq!(
-            pointed_from(pre_fox, "shirt.dds", &[], &["skin"]),
-            "/common/"
-        );
+        assert_eq!(pointed_from(pre_fox, "shirt.dds", &["shirt"]), "/home/");
+        // Pointed at the team's Common output whether `Common/` holds the stem or not:
+        // the check decides its supply (`model_textures`).
+        assert_eq!(pointed_from(pre_fox, "shirt.dds", &[]), "/common/");
         // Only a pre-Fox Common path reaches `Common/`: a `./` path or a Fox path of the
         // game's own does not. One below a directory of the team's folder is a `Common/`
         // subfolder path, at its subdirectory of the Fox output.
         for directory in ["./", "/Assets/pes16/model/character/common/sourceimages/"] {
             assert_eq!(
-                pointed_from(directory, "shirt.dds", &[], &["shirt"]),
+                pointed_from(directory, "shirt.dds", &[]),
                 directory,
                 "{directory}"
             );
@@ -1500,8 +1044,7 @@ mod tests {
             pointed_from(
                 "model/character/uniform/common/team_folder/05 - A/",
                 "shirt.dds",
-                &[],
-                &["shirt"]
+                &[]
             ),
             "/common/05 - A/"
         );
@@ -1513,12 +1056,7 @@ mod tests {
         // short form is written as the long one, which the long form already is.
         for directory in ["common_folder/", "model/character/uniform/common/"] {
             assert_eq!(
-                pointed_from(
-                    directory,
-                    "uni_pattern_nrm00.dds",
-                    &[],
-                    &["uni_pattern_nrm00"]
-                ),
+                pointed_from(directory, "uni_pattern_nrm00.dds", &[]),
                 "model/character/uniform/common/",
                 "{directory}"
             );
@@ -1526,130 +1064,71 @@ mod tests {
     }
 
     /// The directory `point_texture` gives the pre-Fox Common path `directory` + `file_name`
-    /// and the supply `texture_supply` reports for it: `below` the Common textures the export
-    /// packs at their paths below `Common/`, `holds` the installed CPKs' answer.
-    fn common_supply(
-        directory: &str,
-        file_name: &str,
-        below: &[&str],
-        holds: impl Fn(&str) -> Option<bool>,
-    ) -> (String, TextureSupply) {
+    /// for team 714, the part holding no texture of its own: whether the texture is supplied
+    /// is `check`'s finding (`model_textures`), not the pointing's.
+    fn pointed_common(directory: &str, file_name: &str) -> String {
         let mut path = TexturePath {
             file_name: file_name.to_owned(),
             directory: directory.to_owned(),
         };
-        let mut folders = TextureFolders::default();
-        for &below in below {
-            folders.insert(true, below);
-        }
-        let home = paths::common_home(Engine::Fox, 714);
-        let mut supplies = BTreeMap::new();
-        if let Some(supply) = point_texture(&mut path, &[], &folders, &home, "/714/", &holds) {
-            supplies.insert(format!("{}{}", path.directory, path.file_name), supply);
-        }
-        (
-            path.directory.clone(),
-            texture_supply(&path, &supplies, &folders, &home, &holds),
-        )
+        point_texture(
+            &mut path,
+            &[],
+            &paths::common_home(Engine::Fox, 714),
+            "/714/",
+        );
+        path.directory
     }
 
     #[test]
     fn a_common_path_is_pointed_at_the_fox_common_output_whether_held_or_not() {
-        // The installed CPKs hold `skin` and `jessie/skin` below `Common/` and nothing else.
-        let installed = InstalledPaths::Known(WalkedCpks::from(
-            ["skin", "jessie/skin"]
-                .iter()
-                .map(|below| vtree::fold_name(&paths::common_texture(Engine::Fox, 714, below)))
-                .collect::<HashSet<String>>(),
-        ));
-        let known = installed_lookup(&installed, 714);
-        let uninstalled = InstalledPaths::Unknown;
-        let unknown = installed_lookup(&uninstalled, 714);
         let direct = "model/character/uniform/common/team_folder/";
         let jessie_dir = "model/character/uniform/common/team_folder/jessie/";
         let jessie = "/Assets/pes16/model/character/common/714/jessie/sourceimages/";
-        assert_eq!(
-            common_supply(direct, "skin.dds", &[], &known),
-            (COMMON_714.to_owned(), TextureSupply::Supplied)
-        );
-        assert_eq!(
-            common_supply(jessie_dir, "skin.dds", &[], &known),
-            (jessie.to_owned(), TextureSupply::Supplied)
-        );
-        // What nothing holds is still pointed there: `other`'s supply is the installed
-        // answer, `Unknown` when they cannot be looked in.
-        assert_eq!(
-            common_supply(direct, "other.dds", &[], &known),
-            (COMMON_714.to_owned(), TextureSupply::Missing)
-        );
-        assert_eq!(
-            common_supply(jessie_dir, "other.dds", &[], &known),
-            (jessie.to_owned(), TextureSupply::Missing)
-        );
-        assert_eq!(
-            common_supply(direct, "other.dds", &[], &unknown),
-            (COMMON_714.to_owned(), TextureSupply::Unknown)
-        );
-        assert_eq!(
-            common_supply(jessie_dir, "other.dds", &[], &unknown),
-            (jessie.to_owned(), TextureSupply::Unknown)
-        );
-        // One the export does hold stays supplied without asking the installed CPKs.
-        assert_eq!(
-            common_supply(jessie_dir, "skin.dds", &["jessie/skin"], &unknown),
-            (jessie.to_owned(), TextureSupply::Supplied)
-        );
+        // Held or not, a Common path points at the team's Common output, a subfolder's at
+        // its subdirectory of it.
+        for (directory, file_name, expected) in [
+            (direct, "skin.dds", COMMON_714),
+            (jessie_dir, "skin.dds", jessie),
+            (direct, "other.dds", COMMON_714),
+            (jessie_dir, "other.dds", jessie),
+        ] {
+            assert_eq!(
+                pointed_common(directory, file_name),
+                expected,
+                "{directory}{file_name}"
+            );
+        }
         // An FMDL's own texture table names the team `team_folder` too (in any letter
         // case) beside the game's own `000`: each becomes the team's segment, so the
-        // path is the team's Common output's and its supply is decided there.
+        // path is the team's Common output's.
         for segment in ["team_folder", "Team_Folder", "000"] {
             let directory = format!("/Assets/pes16/model/character/common/{segment}/sourceimages/");
             assert_eq!(
-                common_supply(&directory, "skin.dds", &[], &known),
-                (COMMON_714.to_owned(), TextureSupply::Supplied),
+                pointed_common(&directory, "skin.dds"),
+                COMMON_714,
                 "{segment}"
             );
         }
     }
 
-    /// `pointed_from` with the `Common/` textures `below`, each at its path below `Common/`:
-    /// a Common path into a subfolder resolves at that path alone.
-    fn pointed_at_below(directory: &str, file_name: &str, below: &[&str]) -> String {
+    /// `pointed_from` with the pre-Fox Common path `directory` + `file_name`: a Common path
+    /// into a subfolder resolves at that path alone.
+    fn pointed_at_below(directory: &str, file_name: &str) -> String {
         let mut path = TexturePath {
             file_name: file_name.to_owned(),
             directory: directory.to_owned(),
         };
-        let mut folders = TextureFolders::default();
-        for &below in below {
-            folders.insert(true, below);
-        }
-        point_texture(
-            &mut path,
-            &[],
-            &folders,
-            &plain("/common/"),
-            "/714/",
-            |_| None,
-        );
+        point_texture(&mut path, &[], &plain("/common/"), "/714/");
         path.directory
     }
 
     #[test]
     fn a_common_path_into_a_subfolder_resolves_at_that_path_alone() {
         let pre_fox = "team_common_folder/jessie/";
-        assert_eq!(
-            pointed_at_below(pre_fox, "skin.dds", &["jessie/skin"]),
-            "/common/jessie/"
-        );
-        // With nothing there it is still pointed at the subdirectory of the team's
-        // Common output: the installed CPKs decide its supply.
-        for below in [&["other/skin"][..], &[][..]] {
-            assert_eq!(
-                pointed_at_below(pre_fox, "skin.dds", below),
-                "/common/jessie/",
-                "{below:?}"
-            );
-        }
+        // Whether `Common/` holds the texture there or not, the path points at the
+        // subdirectory of the team's Common output.
+        assert_eq!(pointed_at_below(pre_fox, "skin.dds"), "/common/jessie/");
     }
 
     /// `pointed_between` with the part's own stems `stems` and no linked stem.
@@ -1692,17 +1171,14 @@ mod tests {
                 directory: "/Assets/pes16/model/character/common/team_folder/sourceimages/"
                     .to_owned(),
             };
-            let folders = TextureFolders::default();
             let directory = below
                 .first()
                 .map_or("", |below| texture_lookup::split(below).0);
             point_texture(
                 &mut path,
                 &[(&place(directory, below), &home)],
-                &folders,
                 &plain("/common/"),
                 "/714/",
-                |_| None,
             );
             path.directory
         };
@@ -1745,46 +1221,6 @@ mod tests {
     }
 
     #[test]
-    fn a_path_still_below_the_file_s_folder_after_pointing_is_missing() {
-        // Whatever a lookup in the installed CPKs would answer: nothing sat there.
-        for installed in [Some(true), None] {
-            assert_eq!(
-                supply("./textures/", "skin.dds", &["skin"], &[], installed),
-                TextureSupply::Missing
-            );
-        }
-        assert_eq!(
-            supply("./textures/", "dummy_kit.dds", &[], &[], Some(false)),
-            TextureSupply::Supplied
-        );
-        // A bare `./` names a texture by name, and pointing found none: nothing supplies it.
-        assert_eq!(
-            supply("./", "skin.dds", &[], &[], Some(false)),
-            TextureSupply::Missing
-        );
-    }
-
-    #[test]
-    fn a_bare_local_directory_the_pointing_left_is_missing() {
-        // `./` or an empty directory names the file's own folder: nothing sat
-        // there, whatever a lookup in the installed CPKs would answer.
-        for directory in ["./", ""] {
-            for installed in [Some(true), Some(false), None] {
-                assert_eq!(
-                    supply(directory, "missing.dds", &[], &[], installed),
-                    TextureSupply::Missing,
-                    "{directory:?} {installed:?}"
-                );
-            }
-        }
-        // A `dummy_` stem is still never looked for.
-        assert_eq!(
-            supply("./", "dummy_kit.dds", &[], &[], Some(false)),
-            TextureSupply::Supplied
-        );
-    }
-
-    #[test]
     fn a_path_naming_the_set_s_fallback_file_finds_nothing() {
         // `pants_kitF.dds` supplies the set's `kitN` reference, never a path naming the
         // `kitF` file itself, which is never a file under its own name.
@@ -1810,6 +1246,11 @@ mod tests {
     }
 
     use crate::templates::Templates;
+
+    /// The model folder of `skeleton_part`'s parts.
+    fn player_05() -> ScopePath {
+        ScopePath::new("Players/05 - A").unwrap()
+    }
 
     /// A part carrying only `skeleton`, for `merged_skeleton`'s tests.
     fn skeleton_part(skeleton: Option<Vec<u8>>) -> Part {
@@ -1846,7 +1287,7 @@ mod tests {
         let templates = Templates::embedded();
         let mut parts = [skeleton_part(None), skeleton_part(None)];
         assert_eq!(
-            merged_skeleton(&mut parts, templates.body_skeleton())
+            merged_skeleton(&mut parts, templates.body_skeleton(), &player_05())
                 .ok()
                 .flatten(),
             None
@@ -1856,13 +1297,16 @@ mod tests {
     #[test]
     fn byte_identical_skeletons_give_those_bytes() {
         let templates = Templates::embedded();
-        let skeleton = test_skeleton(&[("static", None, 0.0)]);
+        let mut skeleton = test_skeleton(&[("static", None, 0.0)]);
+        // A tail our writer does not give, as some of Konami's files have: reading the
+        // skeletons and writing them back would drop it.
+        skeleton.extend([0; 4]);
         let mut parts = [
             skeleton_part(Some(skeleton.clone())),
             skeleton_part(Some(skeleton.clone())),
         ];
         assert_eq!(
-            merged_skeleton(&mut parts, templates.body_skeleton())
+            merged_skeleton(&mut parts, templates.body_skeleton(), &player_05())
                 .ok()
                 .flatten(),
             Some(skeleton)
@@ -1875,7 +1319,7 @@ mod tests {
         let body = templates.body_skeleton();
         let static_skl = test_skeleton(&[("static", None, 0.0)]);
         let mut parts = [skeleton_part(Some(static_skl)), skeleton_part(None)];
-        let merged = merged_skeleton(&mut parts, body)
+        let merged = merged_skeleton(&mut parts, body, &player_05())
             .ok()
             .flatten()
             .expect("a skeleton is merged");
@@ -1919,16 +1363,16 @@ mod tests {
         // `2.9e-3` apart is inside the tolerance the conversion's retargeting works at:
         // they merge.
         let mut parts = pair(2.9e-3);
-        assert!(merged_skeleton(&mut parts, body).is_ok());
+        assert!(merged_skeleton(&mut parts, body, &player_05()).is_ok());
         // Exactly the tolerance apart is not less than it: a conflict too.
         let mut parts = pair(POSITION_TOLERANCE);
-        let Err(failure) = merged_skeleton(&mut parts, body) else {
+        let Err(failure) = merged_skeleton(&mut parts, body, &player_05()) else {
             panic!("skeletons exactly the tolerance apart must conflict")
         };
         assert_eq!(failure.code, Code::SklMergeConflict);
         // `3.1e-3` apart is a real difference: `skl_merge_conflict`.
         let mut parts = pair(3.1e-3);
-        let Err(failure) = merged_skeleton(&mut parts, body) else {
+        let Err(failure) = merged_skeleton(&mut parts, body, &player_05()) else {
             panic!("skeletons disagreeing past the tolerance must conflict")
         };
         assert_eq!(failure.code, Code::SklMergeConflict);
@@ -1937,6 +1381,32 @@ mod tests {
                 .context
                 .iter()
                 .any(|(key, value)| *key == "skeleton" && value == "differs")
+        );
+    }
+
+    #[test]
+    fn a_skeleton_conflict_names_the_two_parts_that_disagree() {
+        let templates = Templates::embedded();
+        // The first part's skeleton lists no `shared` bone, on which the others disagree.
+        let mut parts = [
+            ("a_boots", [("root", None, 0.0)]),
+            ("b_boots", [("shared", None, 0.0)]),
+            ("c_boots", [("shared", None, 1.0)]),
+        ]
+        .map(|(stem, bones)| Part {
+            path: ScopePath::new(&format!("Players/05 - A/{stem}.fmdl")).unwrap(),
+            ..skeleton_part(Some(test_skeleton(&bones)))
+        });
+        let body = templates.body_skeleton();
+        let Err(failure) = merged_skeleton(&mut parts, body, &player_05()) else {
+            panic!("two of the skeletons disagree")
+        };
+        assert_eq!(
+            failure.context,
+            [
+                ("skeleton", "differs".to_owned()),
+                ("parts", "b_boots.fmdl, c_boots.fmdl".to_owned())
+            ]
         );
     }
 
@@ -1967,7 +1437,7 @@ mod tests {
         let parented = test_skeleton(&[("root", None, 0.0), ("shared", Some(0), 1e-3)]);
         for (first, second) in [(root_only.clone(), parented.clone()), (parented, root_only)] {
             let mut parts = [skeleton_part(Some(first)), skeleton_part(Some(second))];
-            let merged = merged_skeleton(&mut parts, body)
+            let merged = merged_skeleton(&mut parts, body, &player_05())
                 .ok()
                 .flatten()
                 .expect("a skeleton is merged");
@@ -1993,43 +1463,59 @@ mod tests {
         let first = test_skeleton(&[("root_a", None, 0.0), ("shared", Some(0), 0.0)]);
         let second = test_skeleton(&[("root_b", None, 0.0), ("shared", Some(0), 0.0)]);
         let mut parts = [skeleton_part(Some(first)), skeleton_part(Some(second))];
-        let Err(failure) = merged_skeleton(&mut parts, body) else {
+        let Err(failure) = merged_skeleton(&mut parts, body, &player_05()) else {
             panic!("skeletons naming different parents must conflict")
         };
         assert_eq!(failure.code, Code::SklMergeConflict);
     }
 
-    /// A one-bone `.skl` whose `shared` root's rotation `[0][0]` is `1.0 + tilt`, the rest
-    /// of the rotation the identity and the translation zero.
-    fn tilted_skeleton(tilt: f32) -> Vec<u8> {
+    /// A one-bone `.skl` of the root `shared`, its transform the identity but for `offset`
+    /// added to `component`: 0 to 8 its rotation's, row by row, 9 to 11 its translation's.
+    fn moved_skeleton(component: usize, offset: f32) -> Vec<u8> {
+        let mut rotation = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        let mut translation = [0.0; 3];
+        if component < 9 {
+            rotation[component / 3][component % 3] += offset;
+        } else {
+            translation[component - 9] = offset;
+        }
         SklFile::new(vec![SklBone {
             name: "shared".to_owned(),
             parent: None,
-            rotation: [[1.0 + tilt, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
-            translation: [0.0; 3],
+            rotation,
+            translation,
         }])
         .write()
     }
 
-    // The tolerance covers every rotation component too, not only the translation: `2.9e-3`
-    // apart merges, `3.1e-3` is `skl_merge_conflict`.
+    // The tolerance covers each rotation and translation component alone: `2.9e-3` apart on
+    // one merges, `3.1e-3` is `skl_merge_conflict`.
     #[test]
-    fn skeletons_disagreeing_past_the_tolerance_in_rotation_conflict() {
+    fn skeletons_disagreeing_past_the_tolerance_on_any_component_conflict() {
         let templates = Templates::embedded();
         let body = templates.body_skeleton();
-        let pair = |tilt: f32| {
-            [
-                skeleton_part(Some(tilted_skeleton(0.0))),
-                skeleton_part(Some(tilted_skeleton(tilt))),
-            ]
-        };
-        let mut parts = pair(2.9e-3);
-        assert!(merged_skeleton(&mut parts, body).is_ok());
-        let mut parts = pair(3.1e-3);
-        let Err(failure) = merged_skeleton(&mut parts, body) else {
-            panic!("skeletons disagreeing past the tolerance must conflict")
-        };
-        assert_eq!(failure.code, Code::SklMergeConflict);
+        for component in 0..12 {
+            let pair = |offset: f32| {
+                [
+                    skeleton_part(Some(moved_skeleton(component, 0.0))),
+                    skeleton_part(Some(moved_skeleton(component, offset))),
+                ]
+            };
+            let mut parts = pair(2.9e-3);
+            assert!(
+                merged_skeleton(&mut parts, body, &player_05()).is_ok(),
+                "component {component}"
+            );
+            let mut parts = pair(3.1e-3);
+            let Err(failure) = merged_skeleton(&mut parts, body, &player_05()) else {
+                panic!("component {component} past the tolerance must conflict")
+            };
+            assert_eq!(
+                failure.code,
+                Code::SklMergeConflict,
+                "component {component}"
+            );
+        }
     }
 
     // A part whose skeleton is the body skeleton but for `sk_thigh_r`'s translation y
@@ -2046,6 +1532,6 @@ mod tests {
             .expect("the body skeleton holds sk_thigh_r")
             .translation[1] += 1.855e-4;
         let mut parts = [skeleton_part(Some(skl.write())), skeleton_part(None)];
-        assert!(merged_skeleton(&mut parts, body).is_ok());
+        assert!(merged_skeleton(&mut parts, body, &player_05()).is_ok());
     }
 }

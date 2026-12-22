@@ -1296,8 +1296,8 @@ and, for a finding about a file or folder, its path (the input's, or the output'
 run on the output), and exits with the Compiler's mapping (`spec/team_compiler/settings.md`
 "CLI"):
 
-- **0** clean (Warning and Info findings allowed when they drop nothing but a leftover, step
-  10);
+- **0** clean (Warning and Info findings allowed when they drop only what a clean upgrade may,
+  "Verification");
 - **1** not clean (unmigrated content, an Error finding, a finding that drops something else,
   the unknown team, or an archive that does not extract, reported `export_extract_failed` as
   the compiler does; nothing is written, "Verification");
@@ -1351,8 +1351,8 @@ validation's findings on what was written.
 | `team_name_unknown` | E | the Note's `Team:` value, or the export name's first word, is no team name (empty, or holding a space or an inner `/`; the compiler's code, step 6), the `Team:` line's file or the export named; nothing is written | `name` |
 | `save_team_name_repeated` | W | step 6: a later team of the save folds to the export's team name; the first in record order is the export's, the later left out | `team` (the later team's ID), `kept` (the first's) |
 | `unmigrated_content` | E | an entry inside the old format's folders that reached the game and that no step migrates, or that step 10's boundary keeps an Error (two candidates for one place, a misnamed whole folder), entry by entry; a Note entry whose colors do not read is one, its line in the context, and so is a kit config that does not decode (step 5), its error in the context | `reason` (the cause), `other` (the other candidate's input path, where two claim one place), then `line` (a Note entry) or `error` (a kit config, a texture, an `.mtl`) |
-| `migration_clean` | I | last line: no Error finding, and no finding drops anything but a leftover ("Verification"'s clean migrated export); exit 0 | - |
-| `migration_not_clean` | I | last line otherwise: nothing is written ("Verification"); exit 1 after any finding that drops anything but a leftover | - |
+| `migration_clean` | I | last line: no Error finding, and nothing dropped but what a clean upgrade may ("Verification"); exit 0 | - |
+| `migration_not_clean` | I | last line otherwise: nothing is written ("Verification"); exit 1 after any finding that drops anything else | - |
 | `leftover_dropped` | W | step 10: content that never reached a player in game, outside the old format's layout or inside it (a refused portrait, a stray file, a second goalkeeper kit, ...), not written; a Note entry's dropped part names its line; the run stays clean | `line` (a Note entry) |
 | `mtl_stray_text_dropped` | I | step 7: an old `.mtl` held text between its elements, dropped as the file is written back | - |
 | `coverage_tag_chosen` | I | `upgrade` of a team export: the coverage tag the output's name took ("CLI") | `tag`, `source` |
@@ -1425,7 +1425,8 @@ Shared validation may produce a sanitized `ValidatedAestheticsExport` with ineli
 files/folders omitted, but the upgrader applies a stricter publication rule: **it writes its
 output only when the migration is clean**, no Error finding and no finding that drops anything
 but a leftover (step 10's `leftover_dropped` Warnings, content that never reached a player in
-game). Otherwise nothing is written and the report is the run's whole result: either the input
+game), the `.ftex` of a texture whose `.dds` is kept (`texture_duplicate_dropped`) or a model
+hidden by distance (`model_far_dropped`). Otherwise nothing is written and the report is the run's whole result: either the input
 is not a clean old export and is fixed first, or the upgrader failed to migrate a clean one and
 is fixed. We do not write a draft for manual repair, because every Studio export is upgraded
 once, from a clean Red export, and a half-migrated one handed on would be compiled as if it were
@@ -2273,6 +2274,10 @@ EU-REP-05  GIVEN EU-PLY-10's export: face folders "XXX23 - Bahsaka" and "XXX23 -
                 slot_taken with `other` naming "Faces/XXX23 - Bahsaka", the second boots folder
                 id_taken with `other` "Boots/k0430 - A", the two misnamed slot_invalid and
                 id_invalid with no `other`
+EU-REP-06  GIVEN a referee export whose refs.txt lists one of its two referee folders
+           WHEN it is upgraded
+           THEN the Warning player_unlisted names the other folder, its line ending "export
+                skipped"; nothing is written, and the exit code is 1
 EU-REP-03  GIVEN an old export whose migration needs no manual attention
            WHEN it is upgraded
            THEN the report holds no finding above Info and says the migration is clean, and the

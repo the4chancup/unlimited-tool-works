@@ -45,11 +45,15 @@ pub(super) fn open_window(window: &mut Headless, view: &mut SaveView) -> Vec<acc
 
 /// The window's bounds (`Role::Window` labeled by its title).
 fn window_bounds(nodes: &[accesskit::Node]) -> accesskit::Rect {
-    nodes
-        .iter()
-        .find(|node| node.role() == Role::Window && node.label() == Some("Copy/swap stats"))
-        .and_then(accesskit::Node::bounds)
-        .expect("the Copy/swap stats window")
+    only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Window && node.label() == Some("Copy/swap stats"))
+            .collect(),
+        "the Copy/swap stats window",
+    )
+    .bounds()
+    .expect("the Copy/swap stats window")
 }
 
 /// Picks `label` in `combo`'s open list. A list row can carry the same
@@ -65,10 +69,14 @@ pub(super) fn pick_option(
 ) {
     click(window, combo, view);
     let (_, nodes, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let (_, option) = popup_rows(&nodes)
-        .into_iter()
-        .find(|(_, node)| node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no {label:?} in the combo"));
+    let option = only(
+        popup_rows(&nodes)
+            .iter()
+            .map(|(_, node)| *node)
+            .filter(|node| node.label() == Some(label))
+            .collect(),
+        &format!("{label:?} in the combo"),
+    );
     click(window, option, view);
 }
 

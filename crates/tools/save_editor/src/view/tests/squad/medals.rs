@@ -4,37 +4,46 @@ use super::super::tactics::{medal_colour, medal_outlines, medals_landed};
 use team_widgets::tactics::Medal;
 
 /// `slot`'s row top on the drawn table: the centre of his name label
-/// less half a row (rows are 20 high). `place` is his roster place and
-/// `name` his display name; the place's own row pins the name when two
-/// players share one.
+/// less half a row (rows are 20 high). `slot` is his roster slot and
+/// `name` his display name; the row of the slot's place pins the name
+/// when two players share one.
 fn row_top(nodes: &[accesskit::Node], slot: usize, name: &str) -> f64 {
     let place = format!("{:02}", slot + 1);
-    let place_y = nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Label
-                && node.value() == Some(place.as_str())
-                && node.bounds().is_some_and(|bounds| bounds.x0 < 40.0)
-        })
-        .and_then(accesskit::Node::bounds)
-        .map(|bounds| (bounds.y0 + bounds.y1) / 2.0)
-        .unwrap_or_else(|| panic!("no place {place}"));
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Label
-                && node.value() == Some(name)
-                && node
-                    .bounds()
-                    .is_some_and(|bounds| ((bounds.y0 + bounds.y1) / 2.0 - place_y).abs() < 1.0)
-        })
-        .and_then(accesskit::Node::bounds)
-        .map(|bounds| (bounds.y0 + bounds.y1) / 2.0 - 10.0)
-        .unwrap_or_else(|| panic!("no name label {name:?} on place {place}'s row"))
+    let place_y = only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value() == Some(place.as_str())
+                    && node.bounds().is_some_and(|bounds| bounds.x0 < 40.0)
+            })
+            .collect(),
+        &format!("place {place}"),
+    )
+    .bounds()
+    .map(|bounds| (bounds.y0 + bounds.y1) / 2.0)
+    .unwrap_or_else(|| panic!("no place {place}"));
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value() == Some(name)
+                    && node
+                        .bounds()
+                        .is_some_and(|bounds| ((bounds.y0 + bounds.y1) / 2.0 - place_y).abs() < 1.0)
+            })
+            .collect(),
+        &format!("name label {name:?} on place {place}'s row"),
+    )
+    .bounds()
+    .map(|bounds| (bounds.y0 + bounds.y1) / 2.0 - 10.0)
+    .unwrap_or_else(|| panic!("no name label {name:?} on place {place}'s row"))
 }
 
 /// Each drawn row's Pos cell carries its roster slot's medal outline —
-/// the cell shrunk 1, 1, 1 and 2, stroked 1.5 inside in the tier's
+/// the cell inset 1 at the left, top and right and 2 at the bottom,
+/// stroked 1.5 inside in the tier's
 /// colour — or none for `None`; `rows` is `(slot, display name, medal)`
 /// per drawn row and `when` names the step in the messages.
 fn assert_pos_outlines(
@@ -93,21 +102,18 @@ fn the_pos_cells_name_the_players_medal_tiers() {
     let path = fixture(PesVersion::Pes17, "squad_medals");
     let mut view = SaveView::new();
     view.open(&path);
-    view.selected = Some(Selection::Team(734));
+    // From a player's Stats, which reads no medals: the Gameplan would
+    // have asked for them already, and the Squad screen draws the same
+    // answer.
+    view.selected = Some(Selection::Player(734, 0));
     let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    draw(&mut window, &mut view);
+    assert!(
+        view.medals.result.is_none() && view.medals.pending.is_none(),
+        "premise: no medals asked for before the Squad screen"
+    );
     press_squad(&mut window, &mut view);
-    let nodes = draw(&mut window, &mut view);
-    let drawn = nodes
-        .iter()
-        .filter(|node| {
-            node.role() == Role::Label
-                && node.bounds().is_some_and(|bounds| bounds.x0 < 40.0)
-                && node
-                    .value()
-                    .is_some_and(|value| value.len() == 2 && value.parse::<u32>().is_ok())
-        })
-        .count();
-    assert_eq!(drawn, 23, "premise: all 23 rows drawn");
+    draw(&mut window, &mut view);
 
     // Each roster slot's expected tier, read through the lib as the
     // badges test reads VTL11's: the active ruleset's team reading and
@@ -125,7 +131,12 @@ fn the_pos_cells_name_the_players_medal_tiers() {
                 u8::try_from(slot)
                     .ok()
                     .and_then(|slot| reading.team().player(slot))
-                    .and_then(|player| active.rules.player_tier(&reading, player).ok().flatten())
+                    .and_then(|player| {
+                        active
+                            .rules
+                            .player_tier(&reading, player)
+                            .expect("the official ruleset reads the player's tier")
+                    })
                     .and_then(|tier| Medal::from_tier_id(&tier.id))
             })
             .collect()

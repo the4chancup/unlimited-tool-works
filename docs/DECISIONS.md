@@ -21226,6 +21226,10 @@ neither, now does both.
 Why: the maintainer's choice, from pictures of the two looks of each.
 Plan: plans/save_editor.md "The Squad screen" and its Appearance screen's layout edited.
 
+## 2026-12-05 — team_compiler, dds_convert — hand-made mip levels are resized with the suite's one resampler
+Decision: an image drawn for a texture's smaller levels is resized with `dds_convert::resize` (Lanczos3). This replaces the Triangle filter that the plan of 2026-11-13 named.
+Why: `resize` is the suite's one resampler, and a second filter would be one more thing to keep. Neither choice was measured in the game.
+Plan: plans/team_compiler/pipeline.md "3. Per-model-folder parallel steps (rayon)" edited.
 ## 2026-12-04 — team_compiler — an Info that says what the compile did stays out of the deep check
 Decision: of the findings only `compile` reports, the Errors and Warnings whose inputs exist
 before a compile move to the deep check. The Infos that say what the compile did with a file stay
@@ -22700,3 +22704,351 @@ ones within his colour included (`cardsSwappedForAPositions`), and its checks st
 silent (the entry of 2026-12-18). With `a_positions: 1`, the free A counted for nothing, so a medal
 VTLEditor passes failed ours. The schema says it without a new field or a custom check.
 Plan: `aatf_rules.md` "Coverage of the VTL12 Friendlies rules" edited; worklog `REL010/VTL12F/fix`.
+
+## 2026-12-19 — studio_core — the shell installs the window's wake from its frames, and ST-TTL-04 is a test
+Decision: the shell offers the repaint wake to its `ToolContext` on every frame, and only the first
+call installs it; `run_gui`'s app creator no longer installs it. ST-TTL-04 is no longer manual: a
+test drives a frame, emits from a run's thread with no frame after, and reads egui's repaint requests.
+Why: installed in the creator, the wake ran only with a real window, so its one check was manual, and
+a manual run hardly shows it. A compile repaints the window once a second by itself, the sidebar
+looks for a running PES every five seconds, and a due update check wakes the window too, so a run's
+end showed with or without the wake. The one run that repaints nothing by itself, the Compiler's
+DpFileList upgrade, needs an install holding an outdated `DpFileList.bin`. From the frame, every
+shell test reaches the wake, and the test reads what the window would be asked.
+Plan: `core/gui.md` "Event wiring" and ST-TTL-04 edited; worklog `MUTCORE/a2mutcorefix/ttl04tool`.
+
+## 2026-12-19 — export_grid — the detail window opens at the grid's right edge, just under its title row
+Decision: in the Compiler and the Export upgrader alike, a detail window the member has not moved
+opens with its right edge on the grid's right edge and its top just under the grid's title row.
+The Export upgrader's draft moves there from its own place, 8 points inside the grid's right and
+5 above its top.
+Why: the two tools share one window, which the build places by one rule, while their drafts
+had drifted apart. The Compiler's place keeps the column names in view; the Export upgrader's
+covered them.
+Plan: `team_compiler/gui.md` "Where it opens" edited; worklog `EGSURV/egsurvfix2`.
+
+## 2026-12-19 — settings.toml, save_editor — PES 21 has no White skin: `"white"` is written as Light
+Decision: on PES 21, `skin_color = "white"` (stored 0) is a skin the version lacks. The compiler
+narrows it with `settings_value_out_of_range` and writes `"light"`, the Save editor's skin list for
+a PES 21 save leaves it out, and an import onto a PES 21 save writes `"light"` with
+`import_value_capped`. PES 18 and 20 keep it until their Edit mode is looked at.
+Why: in game, a player with skin 0 draws the same body and face as one with skin 1, Light, while
+Edit mode's Skin Colour row shows him a black swatch (`PES21GAME/readback/skin0`, shots in
+`.tmp/lead/pes21game/rb/skinrun/`). The game's skin colours are 1 to 6, and no player in its own
+data holds 0. Writing 0 offers the member a skin the game does not draw.
+Plan: `aesthetics_export/settings_toml.md` "Player settings in exports (settings.toml)" edited;
+worklog `PES21GAME/readback/skin0/skin0fix`.
+
+## 2026-12-19 — aatf — VTL12 Friendlies keeps all four of VTLEditor's stricter checks
+Decision (the cup's organizer, through the maintainer): injury resistance 1, weak foot exactly 4/4,
+a minimum of three cards that counts no trick card, and a medal's name carrying his colour code. The
+ruleset already checks these four, as the entry of 2026-12-18 kept them, so nothing in it changes.
+Why: the organizer chose them, and they match the editor members are checked with. The wiki does not
+state them yet; the maintainer suggested the organizer add them there.
+Plan: `aatf_rules.md` "VTL12 Friendlies" edited; worklog `REL010/VTL12F/organizer`.
+
+## 2026-12-21 — reviews — Neon's rounds are back, SWE-2.1 reviews again, and Astra runs only through Codex (maintainer)
+Decision: the review tiers of 2026-12-05 apply again. A Tier 1 surface gets SWE-2's loop, then
+Neon's loop, then Astra's; a Tier 2 surface gets SWE-2's loop and one Neon round. The extra pass
+over the most vital code (worklog `NEON`, `extra`) runs on Neon. A SWE-2 round is again one
+SWE-2.1 High review beside two Flash Max ones. Astra's rounds run only through the Codex CLI,
+never through Devin. Rounds that ran on Astra in Neon's place keep their IDs and rulings. As on
+2026-12-05, a round not started yet goes back to its tier, and an Astra loop already under way
+finishes on Astra with no Neon loop added after it (worklog `NEON`, `reroute`).
+Why: the maintainer's ruling, once the Devin login Neon runs on was back. SWE-2.1 had been taken
+out of review rounds on 2026-12-18, when its runs kept meeting the free models' limit; on that
+login the limit is rarely met.
+Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model; the development
+cycle chart's Neon step is Bonsai's, and its change is asked of Bonsai's lead.
+
+## 2026-12-21 — team_compiler — the app relaunches as administrator for a PES that needs it, so that it prompts once (maintainer)
+Decision: when Windows refuses to start a PES exe set to "Run as administrator", the app
+relaunches itself as administrator and the new window starts the game. The game alone is started
+through the permission prompt when a tool has unsaved work, or when a quick compile is about to
+close the window.
+Why: a prompt at every start is a chore when compiling and testing in a loop, and an app running
+as administrator starts the game with none. A relaunch was weighed as an offer the member
+clicks, but that takes two prompts, one for the game and one for the app. Windows lets nothing be
+dragged from Explorer onto a window running as administrator, a loss the maintainer accepts;
+no tool takes dropped files yet. Unsaved work is the exception because a relaunch closes the window.
+Plan: `team_compiler/pipeline.md` "6. Post-processing" edited; worklog item `relaunchadmin`.
+
+## 2026-12-22 — team_compiler — the game started after a compile is the one the compile was for, and a failed start keeps the window open
+Decision: with `run_pes` on, a compile's end starts the PES version and game folder the compile
+started with, whatever the version selector says by then. When that start fails, its error is in
+the log and the window stays open, even with `quick_compile_close_on_success` on.
+Why: another version can be picked while a compile runs, and starting that one opens a game whose
+CPK the compile never touched. A quick compile that closed its window after a failed start took
+the error with it, so the member saw neither the game nor the reason.
+Plan: `docs/spec/team_compiler/pipeline.md` "6. Post-processing" edited, scenario TC-GUI-37 added;
+worklog item `s1runpesfix`.
+
+## 2026-12-22 — team_compiler — the click that needs administrator rights asks for them, with no Relaunch button
+Decision: when the game folder can be written only as administrator, Compile, Compile for sideloading
+and Upgrade DpFileList each open Windows' permission prompt first. On Yes the app restarts as
+administrator and the new window carries on with the click. On No, Compile compiles to the output
+folder and the other two do nothing. While a tool holds unsaved work, nothing starts and the log
+names the tool. The plan's **Relaunch as administrator** action and its line in the run strip are
+dropped, and the warning badge beside Compile now shows in the sideload mode too.
+Why: the default PES folder is under `Program Files`, so a member who kept it meets this at their
+first compile. A button would make them find it, click it, answer the prompt and then click Compile again,
+where the click on Compile alone says what they want. The strip's line repeated the badge's tooltip.
+Sideloading writes to the same game folder, and with nowhere else to write it would fail only at the
+end of the run.
+Plan: `team_compiler/pipeline.md` "6. Post-processing", `team_compiler/gui.md` "Toolbar", TC-GUI-16,
+TC-GUI-38 and TC-GUI-39 edited, the draft with them; worklog item `relaunchadmin`.
+
+## 2026-12-22 — save_editor — the import notes' last heading says Changed, not Lowered
+Decision: in the team file dialog's import notes, the values the save's version cannot hold are
+listed under `Changed to fit PES 2021`, which read `Lowered to fit PES 2021`. A White skin becomes
+Light, as the 2026-12-19 entry on it says, only when the team file comes from another version: a
+file saved from PES 2021 itself, or one naming no version, writes it as it is.
+Why: White is stored as 0 and Light as 1, so the heading called a higher value lowered. Changed is
+true of every value listed there: a skin replaced, a face type set back to 0, a motion brought down
+to the version's last. A heading of its own for the skin would add a group for one key.
+Plan: `save_editor.md`, the team file interchange bullet's warning list and SE-GUI-68, edited;
+worklog item `s1skin0fixfix`.
+
+## 2026-12-22 — team_compiler — a row's buttons that change the exports folder are greyed while a check or a compile runs; `unused/` is not read as an export
+Decision: **Full**, **Midcup**, **Enable**, **Disable** and **Move to unused** are greyed while a check
+or a compile runs, with the tooltip "Available once the check or compile ends". The discovery skips
+a folder named `unused` in the exports folder with no message, and an archive that holds a `NO_USE`
+marker is a greyed row with no button.
+Why: the rows show what the last check read. After a click the row keeps the export's old name until
+the next check ends, and during a compile that check's result waits for the compile's end, so a
+second click would only fail on a name already gone. `unused/` is where a clashing archive is moved
+(the maintainer, 2026-11-13), and a folder in the exports folder is read as an export, so without the
+skip each move would add a row for a team called `unused`. The plan still said `old exports/`, which
+is for exports in the old format. A marker inside an archive cannot be removed without rewriting it.
+Plan: `team_compiler/gui.md` "Untagged export" and "Row actions", `team_compiler/pipeline.md`
+"1. Reader" and TC-GUI-08 edited, the draft with them; worklog item `rows`.
+
+## 2026-12-22 — team_compiler — the exports folder's watch: one quiet second for every change, results kept for the session and never on disk
+Decision: any change under the exports folder starts a check once the folder has been quiet for a
+second, deletions and renames included. That check reads only the exports whose files changed, and
+the others keep their rows for as long as the view is open. Results are not kept across launches. An
+archive being copied in gets no file-size test, and `notify` is used without its debouncer. The watch
+is `libs/pipeline`'s, as the 2026-10-18 entry says, but the kept results are the Compiler's.
+Why: the plan kept each export's result on disk so the grid would be full at once on launch. Measured
+on 23 of the VGL27 Friendlies' exports, upgraded (5.8 GB as folders), the whole check takes 1.5 to 1.7
+seconds with the files in the system's cache, so there is little to save, while a stored row would have
+to be written, read back and thrown away at each new version. Only a `.7z` is slow, at one to two
+seconds each and one after another, and it shows its shallow check first. The size test would never
+catch an unfinished copy: halfway through one, Windows already shows the final size and lets nobody
+open the file, and the copy's end is a change of its own. The debouncer pairs renames and merges
+events, and the check needs neither, since it reads the folder again.
+Plan: `team_compiler/gui.md` "Live validation", `team_compiler/README.md` "Crate layout", TC-GUI-05 and
+TC-GUI-06, `team_compiler/pipeline.md`, `core/README.md` (the dependency) and `core/development_plan.md`
+edited; worklog item `watcher`.
+
+## 2026-12-22 — team_compiler — what set an export aside is shown by the check alone
+Decision: a compile's own `export_disabled`, `duplicate_aesthetics_export` and
+`multiple_ref_exports` findings are not drawn on the grid's rows. The check finds each of them too,
+and the log keeps the compile's.
+Why: a compile's findings stay on the rows until the next one. With Enable, Disable and Move to
+unused on the rows, a member settles a clash without a compile, and the other export's label then kept
+its red ring and its finding with nothing left to settle. Dropping the findings when a button is
+clicked was the alternative. It would have left the same row red for a member who settles the clash in
+the file manager.
+Plan: `team_compiler/gui.md` "Cell states" and TC-GUI-41 edited; worklog item `onoff`.
+## 2026-12-22 — export_upgrader — an upgrade of several exports reads three ahead, and writes one at a time
+Decision: a run of several exports writes them one after another, in order, and reads the next three
+while it writes one. The window's first read of the list reads four at once the same way. At most four
+exports are held at once.
+Why: the plan had whole upgrades run a few at a time. But most of an upgrade is reading, about 41 of 57
+seconds when 26 of the VGL27 Friendlies' exports are upgraded by a command each, so reading ahead gains
+nearly all there is. In one command they took 41 and 49 seconds one after another, and take 18 and 20
+now. Four whole upgrades at once took 18. Writing one at a time keeps what the order gives for free. Two
+exports that give one output folder never race for it, the later is the one refused; a Cancel finds one
+unfinished folder to remove; and the console's blocks and the grid's outcomes come in the run's order.
+Eight whole upgrades at once took 11 seconds, but would hold twice as many exports in memory, and a
+`.7z` is held whole, decompressed: the run now holds 2.3 GB at most on these exports, against 1.3 before.
+Plan: `export_upgrader.md` "CLI" (Several exports at once) and "GUI" (The folder, The run) edited;
+worklog item `parallelrun`.
+
+## 2026-12-22 — save_editor — a greyed Copy and a greyed Make GK say why
+Decision: with several players selected, the Edit menu's Copy is greyed and its tooltip now reads "Acts on one
+player: select one row", the Player menu's words. On the goalkeeper, the pitch popover's Make GK is greyed and
+its tooltip reads "He is the goalkeeper already".
+Why: neither showed a tooltip while greyed. The draft showed the usable control's text there, "Copies X's stats"
+and "Swaps him into goal; the keeper takes his slot", which is not true then.
+Plan: `save_editor.md`, the Edit menu's paragraph, "The goalkeeper's slot is fixed" and SE-GUI-92 edited, the
+draft with them; worklog item `TIPSOFF`.
+
+## 2026-12-22 — team_compiler — the exports of one team are checked together
+Decision: when an export changes, appears or goes, the check that follows reads the other exports of its team
+again too, though their files did not change. Every other unchanged export keeps its row, and stays out of the
+Checking colours while that check runs.
+Why: two exports of a team refuse each other, so deleting one must clear the clash from the other's row. Working
+the clash out from kept results instead would mean keeping everything a check found about each export.
+Plan: `team_compiler/gui.md` "Live validation" (Kept results), TC-GUI-06 and TC-GUI-07 edited; worklog item
+`keptrows`.
+
+## 2026-12-22 — team_compiler — a check hands each export's row over as its team's exports are checked
+Decision: the grid no longer waits for the whole check. Once the check has listed the folder, the rows of deleted
+exports leave and new ones show their label. Each export's row then takes its results as soon as every export of
+its team has been checked, a whole row at a time and not cell by cell, as the plan had it. A check that another one
+replaces keeps the rows it has handed over, and the next check reads the rest.
+Why: `.7z` exports are checked one after another, one to two seconds each, and until now no result showed before
+the last one's check ended. A single cell's colour is not settled before its whole export is, since a finding on one
+folder can drop another or the whole export; two exports of one team refuse each other, so they come together.
+The plan's events with an export revision, which the grid would have compared with its own, are not needed: each
+step gives every row, so the rows and the record of what they were read from are replaced together.
+Plan: `team_compiler/gui.md` "Live validation" (Parallel checking), TC-GUI-04 and TC-GUI-06 edited, and the core
+plan's sentence on rejected events dropped; worklog item `rowbyrow`.
+
+## 2026-12-22 — team_compiler — one name for an export whose Full or Midcup stands too late in its name
+Decision: the row's Full and Midcup buttons rename an export to the name `export_tag_missing` proposes. A `Full` or
+`Midcup` later in the name goes, since the new one takes its place: `b Spring Full` becomes `b Full Spring`.
+Why: the button added its word and kept the later one (`b Full Spring Full`), while the finding on the same row
+proposed the shorter name, each through a function of its own from a different branch. The shorter name is the one a
+member would type.
+Plan: `team_compiler/gui.md` "Untagged export" edited on `sk/findsync`, with the code; worklog item `findsync`.
+
+## 2026-12-22 — export_upgrader — a PES version switched during an upgrade is followed once the upgrade has ended
+Decision: while an upgrade runs, the window neither looks for another version's save nor reads the exports again.
+It did both at once when the version changed.
+Why: the read's end took the finished exports' Upgraded marks and the progress line away while the upgrade was still
+going. The sidebar also follows a PES that starts, so a member can meet this without touching the selector. A changed
+`old_exports` already waited in the same way. Turning the selector off during an upgrade would stop it too, but it
+would lock the other tools' version for this one's sake.
+Plan: `export_upgrader.md` "Save" and EU-GUI-16 edited.
+
+## 2026-12-22 — team_compiler — three cases of the sizes in the detail window and the strip
+Decision: in the Sizes colouring, a player folder that serves several players is listed once among a team's largest
+players; a size that would round to `0.0 MB` reads `under 0.1 MB`; the strip shows no total while no export is
+measured.
+Why: the draft left the first open, and showed `0.0 MB` and `at least 0.0 MB` in the other two. The list is there to say what to
+shrink, and such a folder is shrunk once. A file that exists never weighs nothing, and a total of nothing tells a
+member nothing.
+Plan: `team_compiler/gui.md` "Sizes and sorting", TC-GUI-42 and TC-GUI-43; the draft follows.
+
+## 2026-12-22 — export_upgrader — Upgrade waits for a changed `old_exports`, and says why it is disabled
+
+Decision: a change in `old_exports` disables Upgrade until the exports have been read again. While Upgrade is
+disabled its tooltip gives the reason: "The old exports are being read", "Fill in the Save field first" or "No old
+export is ready to upgrade".
+
+Why: the run upgrades whatever the folder holds. An export still being copied in was upgraded by half, and its folder in
+`exports` then blocked the upgrade of the whole one. The one tooltip, about no export being ready, was false while the
+exports were read again and with a referee export ready beside an empty Save field. Handing the run the exports the window lists was
+passed over: one of those being copied again over itself would still be read halfway.
+
+Plan: `plans/export_upgrader.md` "GUI" (Upgrade, in the toolbar's list), EU-GUI-01 and EU-GUI-16.
+
+## 2026-12-22 — team_compiler — an unknown VRAM size, and a balls export in the strip's total
+Decision: in the Sizes colouring, a cell's window says `In VRAM: not measured` while that size is unknown, and the
+strip's total keeps saying `at least` while a balls export is in the folder.
+Why: the draft said `after a compile (a .7z is read shallowly until then)`, but the check itself reads a `.7z` whole.
+A balls export is never measured, and a total that left it out without a word would say less than the folder holds.
+Plan: `team_compiler/gui.md` "Sizes and sorting", the window's and the strip's bullets; the draft follows.
+
+## 2026-12-22 — export_upgrader — Upgrade's tooltip while the old exports are still to be read
+
+Decision: from a change in `old_exports` until the read that follows it has ended, the disabled Upgrade's tooltip is
+"Waiting for the old exports to be read", in place of "The old exports are being read".
+
+Why: the read starts only a second after the last change, so while a large export was being copied in the old words named
+a read that had not begun. The new ones hold during the copy and during the read, so neither needs a tooltip of its own.
+
+Plan: `plans/export_upgrader.md` "GUI" (Upgrade, in the toolbar's list) and EU-GUI-01.
+
+## 2026-12-22 — save_editor — what a paste on Squad counts, and the Edit menu with no cell to act on
+
+Decision: on Squad, a paste's notice counts the selected cells that take the text, those already holding it included. An empty
+Cards held cell copies nothing. The Edit menu's Copy and Paste say what they act on (`Copies X's Speed`, `Pastes into the selected
+cells`), and when they are dead their tooltips say why: `No cell is selected`, `The active cell is empty`.
+
+Why: the draft counted the cells that changed, so a paste of a value the cells already held showed no notice, as if the key had
+not worked. The draft's two entries stayed clickable with no cell selected and did nothing.
+
+Plan: `plans/save_editor.md`, the Edit menu's paragraph, the Squad screen's "Copy and paste" and SE-GUI-115; the draft follows.
+
+## 2026-12-22 — save_editor — a block of Squad cells when an edit moves a sorted table's rows
+
+Decision: when an edit, an undo or a redo moves the rows of a sorted table, and the block of selected cells would then cover other
+players than before, the block ends and the active cell alone stays selected. A block that still covers the same players stays, and
+so do cells selected apart.
+
+Why: a block is kept as its two corners. Three players selected in a table sorted by Finishing and given 60 take new places, and
+the rows between the corners can then be other players', whom a second paste would overwrite. Turning the block into cells selected
+apart would have kept all three selected, but cells selected apart also select their players together, so the member's next edit on
+another screen would have reached all three without being asked to. A click on a heading already ends a block this way.
+
+Plan: `plans/save_editor.md`, the Squad screen's "Sorting" and SE-GUI-116; the draft follows.
+
+## 2026-12-22 — reviews — no paid review runs through Devin, so Neon's rounds stop until further notice (maintainer)
+Decision: no Neon round starts until the maintainer says so. A surface's paid round goes to Astra
+through the Codex CLI, under an `A<round><surface>` ID, as between 2026-12-10 and 2026-12-21: a
+Tier 1 surface gets SWE-2's loop, then Astra's; a Tier 2 surface gets SWE-2's loop and one Astra
+round. SWE-2's rounds are free and go on. Rounds already ruled keep their IDs and rulings.
+The branch of `findsync` does not wait for a paid round any more. Its last part, briefed for Neon
+as `N1fheld`, gets a round of SWE-2 (`S1fheld`) before the merge, and Astra's over main after it.
+Why: the maintainer's ruling. Astra's queue is long, and each day on a branch adds conflicts.
+Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model.
+
+## 2026-12-22 — team_compiler — the window remembers a converted picture's real size by its content
+Decision: when a compile started from the window converts a picture a check could only count as DXT5,
+the size of the texture it made is kept in memory under the picture's hash, and every later check of that
+window uses it. Nothing is written to disk, so a new start counts the picture as DXT5 again.
+Why: by content and not by path, because a file replaced after the compile would otherwise keep the old
+size, and an export renamed or disabled would lose a size that still holds. The check after a compile
+reads every export again anyway, so no row has to be corrected in place.
+Plan: `plans/team_compiler/gui.md` "Sizes and sorting", under Disk | VRAM; TC-GUI-29.
+
+## 2026-12-22 — team_compiler — an archive with a roster file waits for its deep check
+Decision: a `.7z` that holds a `players.txt` or a `refs.txt` gets no shallow check. Its row stays in the
+Checking colours until its deep check, where the plan had its cells drawn from a roster recorded as not
+read. Every other `.7z` shows its shallow check first, in blue, and a shallow result never takes the place
+of a deep one.
+Why: only the roster file says which player each folder is, so a row drawn without it would guess. Of the
+23 real exports at hand none holds one, since all number their player folders, and a run compiles one
+referee export at most. So the state would add a case to the export object model that almost no archive
+reaches.
+Plan: `plans/team_compiler/gui.md` "Live validation", the shallow check; `plans/team_compiler/pipeline.md`;
+`spec/aesthetics_export/object_model.md`, "Small metadata" and `SmallMetadata`; TC-GUI-04.
+
+## 2026-12-22 — team_compiler — Upgrade on an old export's row moves the export to `old_exports`
+Decision: the Upgrade button moves the old export from the exports folder into `old_exports`, then switches
+to the Export upgrader. The plan had it switch with the export as the upgrader's input, and the upgrader
+ask after the upgrade whether to move the old export away.
+Why: the upgrader's window, designed later, takes no path and upgrades what `old_exports` holds. An input of
+its own would need a second kind of row there and a question at the end. The move needs neither, and the
+old export's red row leaves the grid at the click. The cost: when the exports folder is on another drive the
+move is refused, and the member moves the export by hand.
+Plan: `plans/team_compiler/gui.md` "Row actions"; TC-GUI-46; the Compiler's draft (`rowMessage`), whose
+tooltip says it.
+## 2026-12-22 — team_compiler — the compile column: which rows have a box, and what no tick means
+Decision: a row has a box unless a compile skips its export whole. While no box is ticked, Compile is disabled with the tooltip
+"No export is ticked". A quick compile that leaves some out, and must first restart the app as administrator, goes on in the new
+window as an ordinary compile, so that window stays open at its end.
+Why: a box on a skipped export would promise a compile it does not get. A compile given no export takes them all, so with every box
+empty the button would do the opposite of what the grid shows. A quick compile's own arguments name no export, and compiling them all
+after the restart would install what the member had left out. A member who unticks boxes is at the window, so its staying open costs nothing.
+Plan: `plans/team_compiler/gui.md` "Row actions", under "Compile one export, or a chosen few"; TC-GUI-45; the draft follows.
+
+## 2026-12-22 — team_compiler — an export dropped on the grid is copied under a temporary name, and the strip says so
+Decision: a dropped export is copied into the exports folder as `<name>.copying` and renamed once whole. The check and the compile pass
+over that name. While it is copied the strip reads `Copying <name>…`. A file that is no export, and a folder the exports folder is in, are refused with a notice.
+Why: the plan said only that a drop is copied. Copied under its own name, a large export would be there in half for some seconds, and a compile
+started then would build that half with no error. A copy that shows nothing until its end looks like a drop that did not work, so the
+member drops it again.
+Plan: `plans/team_compiler/gui.md` "Row actions", "The empty grid"; TC-GUI-47; the Compiler's draft (`dropNames`, `toolbar`).
+
+## 2026-12-22 — team_compiler — a one-click fix stands under the finding it fixes
+Decision: in the Compiler's detail window, the button that renames a file or folder to fix a finding is drawn under that finding, in the
+part that scrolls, and no longer beside Open folder at the window's bottom. An old portrait's fix keeps the file in `Portraits/`
+(`player_05.dds` becomes `05.dds`).
+Why: a cell can have several findings with a fix, two files with a hidden `.txt` for one. At the bottom their buttons would have to be
+matched to the findings by name, and many of them would leave no room for the findings. The plan's "the player folder's portrait name" could
+also be read as a move into the player's folder; the draft always showed the name `05.dds`.
+Plan: `plans/team_compiler/gui.md` "The detail window" and "Row actions", "One-click fixes for the mechanical cases"; TC-GUI-48; the
+Compiler's draft (`detailPanel`).
+
+## 2026-12-22 — team_compiler — a cell's bar stops when its work ends, not when its files are written
+Decision: during a compile, a cell's moving bar stops once no thread works on it. The cell then stands still in its check's colour
+until its files are written, and only then turns green, amber or red.
+Why: the files are written in a fixed order, so many cells wait for a slower one before them. While those kept the bar, a compile
+on 15 threads showed about 40 cells moving, and the bar no longer told which were being compiled. Turning a cell green
+at the end of its work would be wrong: a compile that is cancelled or fails before the write leaves nothing of it.
+Plan: `plans/team_compiler/gui.md` "Cell states"; TC-GUI-12; the Compiler's draft (`startRun`).

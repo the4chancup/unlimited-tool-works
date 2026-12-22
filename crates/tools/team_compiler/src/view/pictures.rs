@@ -1,34 +1,31 @@
-//! The pictures the grid's detail window shows: each export file a top box names, read and
-//! decoded on a thread of its own, scaled down and uploaded as a texture once. A frame only
-//! looks a picture up, or sends it to the thread the first time it is asked for.
+//! The pictures the grid's detail window shows, each an export file a top box names, uploaded
+//! as a texture once. A picture the file already holds (`PictureFile::kept`) is uploaded by the
+//! frame that first asks for it. Any other is sent to a thread of its own at the first ask,
+//! which reads it, decodes it and scales it down, and a later frame uploads it.
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::path::PathBuf;
+use std::sync::Arc;
 
-use anyhow::Context as _;
 use archives::Archive;
 use crossbeam_channel::{Receiver, Sender};
-use dds_convert::SourceFormat;
 use export_grid::PictureFile;
 
-/// The longest side a picture reaches the window with. The top box draws none larger than
-/// 180 points, and a kit's texture, which can be 2048 texels square, must not reach the GPU
-/// whole.
-const LONGEST_SIDE: u32 = 256;
+use crate::picture;
 
 /// Where one picture stands.
 enum Picture {
     /// Sent to the worker, not answered yet.
     Loading,
-    /// Read, decoded and uploaded.
+    /// Uploaded.
     Loaded(egui::TextureHandle),
     /// It could not be read or decoded: asked once, never again.
     Unreadable,
 }
 
-/// The detail window's pictures: each file's texture once the worker has read it, kept until
-/// `clear`.
+/// The detail window's pictures: each file's texture, from the picture the file holds or once
+/// the worker has read it, kept until `clear`.
 #[derive(Default)]
 pub(crate) struct Pictures {
     pictures: HashMap<PictureFile, Picture>,
@@ -72,7 +69,7 @@ impl Worker {
 
 impl Pictures {
     /// `file`'s texture, or `None` while it loads or when it cannot be read. The first ask
-    /// sends it to the worker.
+    /// uploads the picture `file` holds, or sends `file` to the worker when it holds none.
     pub(crate) fn texture(
         &mut self,
         ctx: &egui::Context,
@@ -82,6 +79,12 @@ impl Pictures {
             Some(Picture::Loaded(texture)) => return Some(texture.clone()),
             Some(Picture::Loading | Picture::Unreadable) => return None,
             None => {}
+        }
+        if let Some(image) = &file.kept {
+            let texture = upload(ctx, file, Arc::clone(image));
+            self.pictures
+                .insert(file.clone(), Picture::Loaded(texture.clone()));
+            return Some(texture);
         }
         let worker = self.worker.get_or_insert_with(|| Worker::spawn(ctx));
         // The send fails only when the worker has stopped; the picture then stays loading.
@@ -99,22 +102,27 @@ impl Pictures {
         };
         for (file, image) in worker.answers.try_iter() {
             let picture = match image {
-                Some(image) => Picture::Loaded(ctx.load_texture(
-                    file.path.clone(),
-                    image,
-                    egui::TextureOptions::LINEAR,
-                )),
+                Some(image) => Picture::Loaded(upload(ctx, &file, Arc::new(image))),
                 None => Picture::Unreadable,
             };
             self.pictures.insert(file, picture);
         }
     }
 
-    /// Forgets every picture, so each is read again when next asked for: the files may have
-    /// changed since. The worker stops, and the answers it still had on the way are dropped.
+    /// Forgets every picture, so each is read again when next asked for, since the files may
+    /// have changed; one its file holds is only uploaded again. The worker stops, and the
+    /// answers it still had on the way are dropped.
     pub(crate) fn clear(&mut self) {
         self.pictures.clear();
         self.worker = None;
+    }
+
+    /// Whether a picture asked for since the last `clear` is of one of `exports`, the exports'
+    /// folders and archives.
+    pub(crate) fn holds_any_of(&self, exports: &[PathBuf]) -> bool {
+        self.pictures
+            .keys()
+            .any(|file| exports.contains(&file.export))
     }
 
     /// Whether `file` was asked for and its answer has not been received yet.
@@ -124,13 +132,19 @@ impl Pictures {
     }
 }
 
-/// `file` read and decoded, scaled down so its longer side is at most `LONGEST_SIDE`.
+/// `image`, the picture of `file`, as a texture.
+fn upload(
+    ctx: &egui::Context,
+    file: &PictureFile,
+    image: Arc<egui::ColorImage>,
+) -> egui::TextureHandle {
+    ctx.load_texture(file.path.clone(), image, egui::TextureOptions::LINEAR)
+}
+
+/// `file` read from its export's folder or `.zip`, as [`picture::image`] makes it. A `.7z`'s
+/// file is asked for only when its check could not read it, and fails here too: no folder is
+/// at the archive's path.
 fn read(file: &PictureFile) -> anyhow::Result<egui::ColorImage> {
-    let format = Path::new(&file.path)
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .and_then(SourceFormat::from_extension)
-        .context("not an image the Compiler reads")?;
     // For a `.zip` export `export` is the archive itself, opened again for each picture:
     // `open` reads the entry table alone and inflates nothing, so holding a zip open per
     // export would save little.
@@ -143,52 +157,16 @@ fn read(file: &PictureFile) -> anyhow::Result<egui::ColorImage> {
     } else {
         fs::read(file.export.join(&file.path))?
     };
-    let decoded = dds_convert::decode(&bytes, format)?;
-    let (pixels, width, height) = small_enough(&decoded)?;
-    let size = [width as usize, height as usize];
-    Ok(egui::ColorImage::from_rgba_unmultiplied(size, &pixels))
-}
-
-/// `decoded`'s pixels with a longer side of at most `LONGEST_SIDE`, and their width and
-/// height: the smallest mip the texture carries that is still at least that long, scaled
-/// down the rest of the way.
-fn small_enough(decoded: &dds_convert::Decoded) -> anyhow::Result<(Vec<u8>, u32, u32)> {
-    let side = |length: u32, level: usize| (length >> level).max(1);
-    let mut level = 0;
-    while level + 1 < decoded.mips.len()
-        && side(decoded.width, level + 1).max(side(decoded.height, level + 1)) >= LONGEST_SIDE
-    {
-        level += 1;
-    }
-    let (width, height) = (side(decoded.width, level), side(decoded.height, level));
-    let pixels = decoded
-        .mips
-        .get(level)
-        .context("a texture with no pixels")?;
-    // Checked here: an image of the wrong length panics on its way to a texture.
-    anyhow::ensure!(
-        pixels.len() == width as usize * height as usize * 4,
-        "mip {level} does not fill {width} × {height}"
-    );
-    let longer = width.max(height);
-    if longer <= LONGEST_SIDE {
-        return Ok((pixels.clone(), width, height));
-    }
-    let scaled = |length: u32| ((length * LONGEST_SIDE + longer / 2) / longer).max(1);
-    let (new_width, new_height) = (scaled(width), scaled(height));
-    // Portraits and logos are cut out on transparency: a straight-alpha resize keeps a
-    // transparent texel's colour from bleeding into its neighbours.
-    let resized = dds_convert::resize_straight_alpha(pixels, width, height, new_width, new_height)?;
-    Ok((resized, new_width, new_height))
+    picture::image(&file.path, &bytes)
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use std::path::Path;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::{Duration, Instant};
 
-    use dds_convert::BlockCodec;
+    use dds_convert::{BlockCodec, SourceFormat};
 
     use super::*;
     use crate::testing::scratch;
@@ -210,6 +188,7 @@ mod tests {
         PictureFile {
             export: export.to_owned(),
             path: name.to_owned(),
+            kept: None,
         }
     }
 
@@ -286,78 +265,25 @@ mod tests {
         }
     }
 
-    /// The solid colour mip `level` of a test chain is painted in.
-    fn mip_colour(level: usize) -> [u8; 4] {
-        [level as u8 * 16, level as u8 * 8, level as u8 * 4, 255]
-    }
-
-    /// A `Decoded` `width` × `height` with its whole mip chain, each mip one solid colour
-    /// of its own (`mip_colour`), so a test can tell which mip `small_enough` picked.
-    fn solid_decoded(width: u32, height: u32) -> dds_convert::Decoded {
-        let mut mips = Vec::new();
-        for level in 0..32 {
-            let (w, h) = ((width >> level).max(1), (height >> level).max(1));
-            let colour = mip_colour(level);
-            let mut mip = Vec::with_capacity(w as usize * h as usize * 4);
-            for _ in 0..w as usize * h as usize {
-                mip.extend_from_slice(&colour);
-            }
-            mips.push(mip);
-            if w == 1 && h == 1 {
-                break;
-            }
-        }
-        dds_convert::Decoded {
-            width,
-            height,
-            mips,
-            blocks: None,
-            authored_mips: true,
-            uncompressed: false,
-        }
-    }
-
-    /// The pixels of `small_enough`'s answer all in `colour`.
-    fn all_of(pixels: &[u8], colour: [u8; 4]) -> bool {
-        pixels.as_chunks::<4>().0.iter().all(|px| *px == colour)
-    }
-
-    // A member's kit texture comes down its mip chain to the smallest mip still 256 long,
-    // and that mip is what reaches the window — scaled the rest of the way, never a bigger
-    // mip's sharper pixels nor a smaller mip's softer ones.
     #[test]
-    fn the_smallest_mip_still_256_long_is_the_one_scaled() {
-        // 1000 × 500: mip 1 is 500 × 250, the last with a side of 256 or more.
-        let (pixels, width, height) = small_enough(&solid_decoded(1000, 500)).unwrap();
-        assert_eq!((width, height), (256, 128));
-        assert_eq!(pixels.len(), 256 * 128 * 4);
-        assert!(all_of(&pixels, mip_colour(1)), "mip 1's colour");
-        // 1024 × 512: mip 2 is 256 × 128, a side of exactly 256 still long enough.
-        let (pixels, width, height) = small_enough(&solid_decoded(1024, 512)).unwrap();
-        assert_eq!((width, height), (256, 128));
-        assert_eq!(pixels.len(), 256 * 128 * 4);
-        assert!(all_of(&pixels, mip_colour(2)), "mip 2's colour");
-    }
-
-    // A tall picture's mip is picked by its height as much as its width: 100 × 1000's
-    // mip 1 is 50 × 500, scaled to 26 × 256 — a pick by width alone would find no mip
-    // 256 wide and take mip 0's pixels instead.
-    #[test]
-    fn a_tall_picture_takes_the_mip_its_height_picks() {
-        let (pixels, width, height) = small_enough(&solid_decoded(100, 1000)).unwrap();
-        assert_eq!((width, height), (26, 256));
-        assert!(all_of(&pixels, mip_colour(1)), "mip 1's colour");
-    }
-
-    // A scaled side rounds to the nearest texel: 601 × 300's height scales to 128, not
-    // the 127 a truncation gives — a portrait's edge would sit a texel off.
-    #[test]
-    fn a_scaled_side_is_rounded_to_the_nearest_texel() {
-        let mut decoded = solid_decoded(601, 300);
-        decoded.mips.truncate(1);
-        let (pixels, width, height) = small_enough(&decoded).unwrap();
-        assert_eq!((width, height), (256, 128));
-        assert_eq!(pixels.len(), 256 * 128 * 4);
+    fn a_picture_its_file_holds_is_uploaded_once_at_the_first_ask() {
+        let ctx = egui::Context::default();
+        let mut pictures = Pictures::default();
+        // No file is there: a texture can only come from `kept`.
+        let held = |width, height| PictureFile {
+            kept: Some(Arc::new(
+                picture::image("logo.png", &png(width, height)).unwrap(),
+            )),
+            ..picture(Path::new("co Midcup Map.7z"), "logo.png")
+        };
+        let logo = held(4, 2);
+        let first = pictures.texture(&ctx, &logo).expect("at the first ask");
+        assert_eq!(first.size(), [4, 2]);
+        let second = pictures.texture(&ctx, &logo).expect("at the second");
+        assert_eq!(second.id(), first.id(), "uploaded again");
+        assert!(pictures.worker.is_none(), "sent to the worker");
+        let other = pictures.texture(&ctx, &held(2, 4)).expect("another logo");
+        assert_eq!(other.size(), [2, 4], "the first logo's texture");
     }
 
     // Once the worker has answered, the context is asked for a repaint: without the ask

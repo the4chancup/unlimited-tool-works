@@ -16,13 +16,14 @@
 //! places text by its ink (`ink`), the dashed edge a frame or a blocked cell
 //! draws (`dashed_rect`), the button frame a clickable picture shows while in
 //! use (`in_use_frame`), the slider with its value box (`slider`), the wheel stepping a combo box or a drag value (`wheel`), the modal window
-//! every dialog draws through (`modal`), the prompt a run in flight raises
-//! when the window is closed (`close_prompt`), the spacing of stacked fields
+//! every dialog draws through (`modal`), the window's close while a tool's run
+//! is in flight, with its prompt (`close_prompt`), the spacing of stacked fields
 //! and checkboxes (`FIELD_SPACING`, `CHECKBOX_SPACING`, `checkbox_row`) and of a
 //! grid of text rows (`TEXT_ROW_SPACING`), and the resting edge a widget
 //! painting its own state draws (`at_rest`, `resting_edge`) or a row
 //! takes out, painting the picked one's edge (`row`), and the floating
-//! window whose title bar takes the player list's colour (`show_window`).
+//! window whose title bar takes the player list's colour (`show_window`),
+//! and the view that reaches the edges of the shell's panel (`edge_to_edge`).
 //! Where they sit in a tool's view is that tool's choice; the widgets
 //! themselves know no tool.
 
@@ -32,6 +33,7 @@ mod collapsing_header;
 mod combo;
 mod dashed;
 mod dock;
+mod edge_to_edge;
 mod enabled;
 mod in_use_frame;
 mod ink;
@@ -51,11 +53,12 @@ mod window;
 pub use choice::{
     RADIO_EDGE, checkbox, checkbox_mixed, checkbox_row, checkbox_without_text, radio, radio_value,
 };
-pub use close_prompt::{CloseChoice, close_prompt};
+pub use close_prompt::RunClose;
 pub use collapsing_header::collapsing_header;
 pub use combo::{combo_item, combo_label, combo_separator, combo_width};
 pub use dashed::dashed_rect;
 pub use dock::BottomDock;
+pub use edge_to_edge::edge_to_edge;
 pub use enabled::{add_enabled, add_enabled_ui, lock_selection};
 pub use in_use_frame::in_use_frame;
 pub use ink::ink_span;
@@ -65,6 +68,8 @@ pub use modal::{
     dialog_form, dialog_page, modal, modal_body_min_width, modal_buttons, modal_fit_contents,
     modal_frame, modal_sentence_gap,
 };
+#[cfg(all(not(target_arch = "wasm32"), test))]
+pub(crate) use settings_row::queue_pick;
 pub(crate) use settings_row::{PathCommit, path_row_commit};
 pub use settings_row::{PathKind, path_row, row_label, text_row};
 pub use slider::slider;
@@ -72,8 +77,8 @@ pub use strip::{StripCount, StripPart, counts, show_strip};
 pub use text_box::{number_box, number_box_look, text_box, text_box_border};
 pub use toolbar::{consume_ctrl, toolbar, toolbar_framed, toolbar_separator};
 pub use wheel::{
-    cycle_choice, number_arrows, number_wheel_steps, set_inverted, step_choice, step_number,
-    wheel_steps,
+    RUN_PAUSE, cycle_choice, number_arrows, number_wheel_steps, set_inverted, step_choice,
+    step_number, wheel_stepped, wheel_steps,
 };
 pub use window::show_window;
 

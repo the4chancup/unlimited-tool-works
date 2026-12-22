@@ -202,45 +202,82 @@ mod tests {
         assert_eq!(ended, ["Info - Run finished with exit code 0"]);
     }
 
-    // TC-GUI-22
-    #[test]
-    fn a_run_refused_before_any_event_wakes_the_window_once_its_end_can_be_polled() {
+    /// What each wake's poll found of a run of `command`, the poll made within the wake, on the
+    /// run's thread, as the soonest frame it asks for would: `None` for a run still going.
+    fn polls_at_each_wake(
+        command: fn(&ToolContext) -> Result<u8, CliError>,
+    ) -> Vec<Option<(Vec<String>, Option<u8>)>> {
         let ctx = context();
-        // The wake polls the run itself, on the run's thread, the first time it is called:
-        // the frame it asks for must find the run ended.
         let held: Arc<Mutex<Option<CommandRun>>> = Arc::default();
         let (polled_tx, polled_rx) = unbounded();
         let waking = Arc::clone(&held);
-        ctx.set_wake(move |_| {
-            if let Some(run) = waking.lock().unwrap().take() {
-                polled_tx.send(ended(run.poll(|_| {}))).unwrap();
+        ctx.set_wake(move |delay| {
+            assert_eq!(
+                delay,
+                Duration::ZERO,
+                "a run's wake asks for a frame at once"
+            );
+            let mut held = waking.lock().unwrap();
+            if let Some(run) = held.take() {
+                let polled = match run.poll(|_| {}) {
+                    Polled::Running(run) => {
+                        *held = Some(run);
+                        None
+                    }
+                    polled => ended(polled),
+                };
+                polled_tx.send(polled).unwrap();
             }
         });
-        // The command waits for the run to be held, so its end cannot wake an empty hand.
+        // The command waits for the run to be held, so no wake finds an empty hand.
         let (release_tx, release_rx) = unbounded::<()>();
-        let run = CommandRun::start(&ctx, move |_| {
+        let run = CommandRun::start(&ctx, move |ctx| {
             release_rx.recv().unwrap();
+            command(ctx)
+        });
+        *held.lock().unwrap() = Some(run);
+        // The run's thread then holds the last copy of the wake, whose channel closes as the
+        // thread ends: a run that never woke the window leaves the list short, not waiting.
+        drop(ctx);
+        release_tx.send(()).unwrap();
+        std::iter::from_fn(|| polled_rx.recv_timeout(WAIT).ok()).collect()
+    }
+
+    // TC-GUI-22
+    #[test]
+    fn a_run_s_end_wakes_the_window_once_it_can_be_polled() {
+        let refused = polls_at_each_wake(|_| {
             Err(CliError::new(
                 2,
                 anyhow::anyhow!("the exports folder does not exist"),
             ))
         });
-        *held.lock().unwrap() = Some(run);
-        release_tx.send(()).unwrap();
-
-        let polled = polled_rx
-            .recv_timeout(WAIT)
-            .expect("the refused run never woke the window");
         assert_eq!(
-            polled,
-            Some((
+            refused,
+            [Some((
                 vec![
                     "Error - the exports folder does not exist".to_owned(),
                     "Info - Run ended with exit code 2".to_owned(),
                 ],
                 Some(2),
-            )),
-            "the woken frame's poll"
+            ))],
+            "a run refused before any event"
+        );
+
+        let finished = polls_at_each_wake(|ctx| {
+            ctx.emit(envelope());
+            Ok(0)
+        });
+        assert_eq!(
+            finished,
+            [
+                None,
+                Some((
+                    vec!["Info - Run finished with exit code 0".to_owned()],
+                    Some(0),
+                )),
+            ],
+            "the event's wake, then the end's"
         );
     }
 

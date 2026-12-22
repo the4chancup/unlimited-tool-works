@@ -33,11 +33,12 @@
 //! each model pairs with, and that finding, live in `pairings`. glTF models are not read yet.
 //!
 //! It also checks every texture of those folders, of `Common/`, of the kits (but one the target
-//! does not emit) and every portrait from its header alone: a file renamed from another
-//! format, a side under one block, and the size rules
+//! does not emit), every portrait and a refs export's `ref_marker.dds` from its header alone:
+//! a file renamed from another format, a side under one block, and the size rules
 //! of a kit's main texture, of a mipmapped Fox texture and of a portrait. A slot whose two
 //! portraits, its player folder's and its `Portraits/` file, differ in bytes is
-//! `portrait_conflict`, which skips the export. A logo source is the one texture decoded in
+//! `portrait_conflict`, which skips the export. Two shared folders a player combines that hold
+//! different textures at one path are `shared_texture_conflict`, which drops his folder. A logo source is the one texture decoded in
 //! full: one that does not decode is `logo_file_invalid`.
 //!
 //! Each file directly in `Collars/` (planning takes no other) must be named for a stock
@@ -71,16 +72,18 @@ mod materials;
 mod model;
 mod pairings;
 mod portrait;
+mod shown_kit;
 mod texture;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
 use aesthetics_export::{
-    ContentFinding, Disposition, FileDescriptor, FileKind, IssueScope, KitTextureSource,
+    ContentFinding, Disposition, FileDescriptor, FileKind, IssueScope, KitTextureSource, LogoFit,
     ModelFormat, PlayerFolder, SharedKind, SharedModelFolder, ValidatedAestheticsExport,
     common_link_target, legacy_kit_tokens,
 };
-use dds_convert::SourceFormat;
+use dds_convert::{SourceFormat, TextureRole, VramSize};
 use pes_savefile::settings_toml::PlayerSettings;
 use pes_version::{Engine, PesVersion};
 use rayon::prelude::*;
@@ -89,13 +92,17 @@ use vtree::ScopePath;
 use crate::bins::{KIT_COLORS, TEAM_COLORS};
 use crate::kit_variants::kit_lookup_keys;
 use crate::messages::Code;
+use crate::mip_levels;
 use crate::plan::EffectiveTeamKitFpc;
+use crate::plan::common_texture_directories;
 use crate::plan::roles::{
-    FolderModels, PlayerFile, below_common, combined_folders, common_file, directory_stem,
-    emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file, is_read_common_file,
-    is_selected_common_model, is_user_face_xml, linked_common_files, part_source_models,
-    player_file, role_position, texture_format,
+    FolderModels, PlayerFile, TextureClaim, below_common, combined_folders, common_file,
+    directory_stem, emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file,
+    is_read_common_file, is_selected_common_model, is_user_face_xml, linked_common_files,
+    part_source_models, player_file, role_position, texture_claims, texture_conflict,
+    texture_format,
 };
+use crate::processing::{MAIN_LARGEST, SMALL_SIDE, texture_role};
 use crate::reader::ContentSource;
 use crate::templates;
 use crate::user_face_xml::{
@@ -106,11 +113,13 @@ use collar::collar_findings;
 use documents::{
     colors_findings, face_diff_findings, kit_config_findings, player_ingame_face, player_settings,
 };
-use materials::{TextureSources, held_common, held_textures, names_export_file, texture_findings};
+pub(crate) use materials::{Supply, TextureSources, held_textures, supply};
+use materials::{held_common, names_export_file, texture_findings};
 use model::{MaterialRead, ModelKind, fired};
 use pairings::{Pairing, material_finding, pairings, searched_common_mtls, used_names};
 use portrait::{folder_portrait, portrait_conflict, portrait_findings};
-use texture::{SizeRule, texture_finding};
+use shown_kit::shows_kit;
+use texture::{SizeRule, signature_extension, texture_finding};
 
 pub(crate) use documents::version_clamped;
 pub(crate) use model::{FAR_VERTEX_CODES, Fired, summed};
@@ -133,8 +142,18 @@ pub(crate) struct ContentPass {
     pub(crate) metal_models: BTreeSet<ScopePath>,
     /// The export path of each pre-Fox `.model` and `.mtl` it parsed, with its materials
     /// (`model::ModelRead::materials`), which a model's `model_material_undefined` compares and
-    /// a `.mtl`'s texture lookup reads. A file that does not parse is not among them.
+    /// a `.mtl`'s texture lookup and `shows_kit` read. A file that does not parse is not among
+    /// them.
     materials: BTreeMap<ScopePath, Vec<MaterialRead>>,
+    /// The texture paths each FMDL it parsed has its meshes use, by export path
+    /// (`model::ModelRead::used_textures`), which the texture-must-exist check
+    /// (`model_textures::model_texture_messages`) looks up and `shows_kit` reads. A file that
+    /// does not parse is not among them.
+    pub(crate) used_textures: BTreeMap<ScopePath, Vec<fmdl::ops::paths::TexturePath>>,
+    /// The export paths of the model folders, players' and shared, that show the team's kit
+    /// (`shown_kit::shows_kit`), from which planning decides the star rating of a player whose
+    /// body is hidden (`plan::patch::patch_team`).
+    pub(crate) shows_kit: BTreeSet<ScopePath>,
     /// The export paths of the FMDLs it dropped on a PES 15-17 run because every mesh of them
     /// is hidden (`model_hidden_dropped`), which a `.common` link naming one is dropped with
     /// (`hidden_link_findings`).
@@ -150,10 +169,11 @@ pub(crate) struct ContentPass {
     /// patch's entries for his players hold no `[appearance]`.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
     /// Each file the pass read, by its export path, with its size in the game's video
-    /// memory in bytes (`file_outcome`): a WESYS-wrapped file's declared unpacked length,
-    /// a texture's header-read DDS size. A file whose bytes give no size is not among
-    /// them.
-    pub(crate) vram: BTreeMap<ScopePath, u64>,
+    /// memory (`file_outcome`): a WESYS-wrapped file's declared unpacked length, which rests
+    /// on no assumption, and a texture's size by [`dds_convert::vram_size`]. A file giving
+    /// another texture its hand-made mip levels takes nothing. A file whose bytes give no size
+    /// is not among them, and counts at its size on disk.
+    pub(crate) vram: BTreeMap<ScopePath, VramSize>,
 }
 
 impl ContentPass {
@@ -165,13 +185,16 @@ impl ContentPass {
         }
     }
 
-    /// `other`'s findings after this pass's, and its weighted models, metal models, settings
-    /// and VRAM sizes with this pass's. Its material names and hidden models are not carried:
-    /// they are read on a `Common/` file's own pass before it is appended, and on no merged pass.
+    /// `other`'s findings after this pass's, and its weighted models, metal models, texture
+    /// paths, folders showing the kit, settings and VRAM sizes with this pass's. Its material
+    /// names and hidden models are not carried: they are read on a `Common/` file's own pass
+    /// before it is appended, and on no merged pass.
     fn append(&mut self, other: ContentPass) {
         self.findings.extend(other.findings);
         self.hand_weighted.extend(other.hand_weighted);
         self.metal_models.extend(other.metal_models);
+        self.used_textures.extend(other.used_textures);
+        self.shows_kit.extend(other.shows_kit);
         self.settings.extend(other.settings);
         self.settings_refused.extend(other.settings_refused);
         self.vram.extend(other.vram);
@@ -180,8 +203,9 @@ impl ContentPass {
 
 /// The `Common/` files the deep pass keeps, which a model's `.mtl` search looks among, with the
 /// materials of those that are parsed pre-Fox models and material sets
-/// (`ContentPass::materials`), and the textures the team's Common output will hold, which a
-/// pre-Fox `.mtl`'s Common path may name (`materials::supply`).
+/// (`ContentPass::materials`), the texture paths the FMDLs among them use, and the textures the
+/// team's Common output will hold, which a pre-Fox `.mtl`'s Common path may name
+/// (`materials::supply`).
 #[derive(Debug, Default)]
 struct KeptCommon {
     /// The kept files, in `Common/`'s order.
@@ -190,6 +214,9 @@ struct KeptCommon {
     /// export path. A `.mtl` the texture findings drop later leaves its materials here;
     /// they are read only through a pairing, which takes its `.mtl` from the kept files.
     materials: BTreeMap<ScopePath, Vec<MaterialRead>>,
+    /// The texture paths the meshes of each kept FMDL use, by export path
+    /// (`ContentPass::used_textures`).
+    used_textures: BTreeMap<ScopePath, Vec<fmdl::ops::paths::TexturePath>>,
     /// The stems, folded, of the kept textures, which the export's Common textures task packs,
     /// each kit set's member under its set's `kitN` reference key too (`kit_lookup_keys`).
     texture_stems: BTreeSet<String>,
@@ -266,8 +293,8 @@ impl KeptCommon {
 /// The player folders, the shared folders, the files of each folder and `Common/`'s files are
 /// checked in parallel, on the rayon pool the caller runs this in; the rest in order. Every
 /// file is read through `content` and each worker holds one file's bytes at a time, so at most
-/// one file per worker thread is held (a slot's two portraits while they are compared). A
-/// solid `.7z` is decompressed once per `content`, on its first read (the caller's metadata
+/// one file per worker thread is held (a slot's two portraits, or the textures claiming one path,
+/// while they are compared). A solid `.7z` is decompressed once per `content`, on its first read (the caller's metadata
 /// read, when the export has a metadata file), and stays charged until `content` is dropped.
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn content_findings(
@@ -325,12 +352,59 @@ pub(crate) fn content_findings(
             IssueScope::Export | IssueScope::RosterEntry { .. } => false,
         })
     };
+    // The `Common/` texture directories' hand-made mip pairing (`mip_levels::level_files`),
+    // the same one each CommonTextures task converts by: a `_mip` file beside a texture of
+    // its stem in its directory. A file the kit-token refusal drops pairs with nothing.
+    let mut common_levels_of: mip_levels::LevelFiles = BTreeMap::new();
+    let mut common_level_positions: BTreeSet<usize> = BTreeSet::new();
+    // The textures a valid level file gives a chain: the compile writes their full chain
+    // even when the source carries one level, so they are held to the Fox chain rule.
+    let mut common_chain: BTreeSet<usize> = BTreeSet::new();
+    {
+        let index_of: BTreeMap<&ScopePath, usize> = export
+            .common
+            .iter()
+            .enumerate()
+            .map(|(index, file)| (&file.path, index))
+            .collect();
+        for (directory, directory_files) in
+            common_texture_directories(&export.common, engine, &linked_common).into_values()
+        {
+            let kept: Vec<&FileDescriptor> = directory_files
+                .iter()
+                .filter(|file| !refused_by_name(file))
+                .collect();
+            let belows: Vec<String> = kept
+                .iter()
+                .map(|file| {
+                    mip_levels::texture_stem(file_stem(&relative(&file.path, &directory)))
+                        .to_owned()
+                })
+                .collect();
+            let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
+            for (texture_at, entries) in mip_levels::level_files(&below_refs) {
+                let texture_index = index_of[&kept[texture_at].path];
+                for &(level_at, result) in &entries {
+                    let level_index = index_of[&kept[level_at].path];
+                    common_levels_of
+                        .entry(texture_index)
+                        .or_default()
+                        .push((level_index, result));
+                    if result.is_ok() {
+                        common_level_positions.insert(level_index);
+                        common_chain.insert(texture_index);
+                    }
+                }
+            }
+        }
+    }
     // Each group below is collected in its items' order (rayon's indexed `collect`), so the
     // findings come out in file order whatever the workers' scheduling.
     let mut common: Vec<ContentPass> = export
         .common
         .par_iter()
-        .map(|file| {
+        .enumerate()
+        .map(|(index, file)| {
             if refused_by_name(file) {
                 return ContentPass::default();
             }
@@ -345,7 +419,14 @@ pub(crate) fn content_findings(
                     && searched_mtls
                         .as_ref()
                         .is_some_and(|searched| !searched.contains(&file.path)));
-            let Some(checked) = checked_as(file, size_rule).filter(|_| !unread) else {
+            let rule = if common_level_positions.contains(&index) {
+                SizeRule::MipLevel
+            } else if size_rule == SizeRule::FoxMipmapped && common_chain.contains(&index) {
+                SizeRule::FoxChain
+            } else {
+                size_rule
+            };
+            let Some(checked) = checked_as(file, rule).filter(|_| !unread) else {
                 return ContentPass::default();
             };
             file_outcome(
@@ -359,6 +440,32 @@ pub(crate) fn content_findings(
             )
         })
         .collect();
+    {
+        let file_scope = |file: &FileDescriptor| IssueScope::File(file.path.clone());
+        let file_name = |file: &FileDescriptor| file.path.name().to_owned();
+        mip_level_findings(
+            content,
+            &export.common,
+            &common_levels_of,
+            &mut common,
+            &file_scope,
+            Disposition::DropFile,
+            &file_name,
+        );
+        // An alpha-named `Common/` texture the target does not read gets no finding, as
+        // its other checks get none.
+        alpha_name_findings(
+            content,
+            &export.common,
+            &mut common,
+            &file_scope,
+            Disposition::DropFile,
+            &file_name,
+            &|file| {
+                is_read_common_file(&file.path, engine, &linked_common) && !refused_by_name(file)
+            },
+        );
+    }
     drop_beaten_common_models(
         &export.common,
         &mut common,
@@ -406,6 +513,11 @@ pub(crate) fn content_findings(
                 .materials
                 .insert(file.path.clone(), read.clone());
         }
+        if let Some(used) = pass.used_textures.get(&file.path) {
+            kept_common
+                .used_textures
+                .insert(file.path.clone(), used.clone());
+        }
     }
     // A subfolder's textures are packed under its own path, which no player's paths name.
     // A kit set's member goes in under its set's `kitN` reference key beside its own
@@ -415,13 +527,17 @@ pub(crate) fn content_findings(
         .files
         .iter()
         .filter(|file| file.kind == FileKind::Texture && is_direct_root_folder_file(&file.path))
-        .flat_map(|file| kit_lookup_keys(file_stem(file.path.name())))
+        .flat_map(|file| kit_lookup_keys(mip_levels::texture_stem(file_stem(file.path.name()))))
         .collect();
     kept_common.texture_belows = kept_common
         .files
         .iter()
         .filter(|file| file.kind == FileKind::Texture)
-        .flat_map(|file| kit_lookup_keys(file_stem(below_common(&file.path))))
+        .flat_map(|file| {
+            kit_lookup_keys(mip_levels::texture_stem(file_stem(below_common(
+                &file.path,
+            ))))
+        })
         .collect();
     match engine {
         Engine::Fox => {}
@@ -453,6 +569,7 @@ pub(crate) fn content_findings(
             // Under the marker the face files are not used, his own `face.xml` among them.
             let face = FaceUse::of_player(player, combined);
             let conflict = shared_face_conflict(folder, &player.files, &face, engine);
+            let texture_conflict = shared_texture_conflict(content, player, combined, engine);
             let read = ReadFolder {
                 path: folder,
                 files: &player.files,
@@ -463,6 +580,7 @@ pub(crate) fn content_findings(
             let (mut pass, xml_dif) = folder_findings(content, &read, &kept_common, version, face);
             let findings = &mut pass.findings;
             findings.extend(conflict);
+            findings.extend(texture_conflict);
             findings.extend(face_diff_findings(
                 content,
                 folder,
@@ -590,17 +708,32 @@ pub(crate) fn content_findings(
     }
     // A referee has no kit slot, team record, logo or player id, so planning gives a refs
     // export's collars, portraits, kits, logo and root `colors.txt` no reader
-    // (`file_not_used`): nothing below is read for it.
+    // (`file_not_used`): nothing below is read for it. Its `ref_marker.dds` is read, though:
+    // the marker task converts it as a Common texture, so it gets a Common texture's header
+    // checks here, and one they drop counts as absent (`spec/team_compiler/referees.md`).
     if referees {
+        if let Some(marker) = &export.root.referee_marker
+            && let Some(checked) = checked_as(marker, size_rule)
+        {
+            pass.append(file_outcome(
+                content,
+                marker,
+                checked,
+                &IssueScope::File(marker.path.clone()),
+                Disposition::DropFile,
+                marker.path.name(),
+                engine,
+            ));
+        }
         return pass;
     }
     let findings = &mut pass.findings;
     // Planning takes a collar only directly in `Collars/`: nothing reads a subfolder's file.
-    let collars = export
+    for file in export
         .collars
         .iter()
-        .filter(|file| is_direct_root_folder_file(&file.path));
-    for file in collars {
+        .filter(|file| is_direct_root_folder_file(&file.path))
+    {
         let found = collar_findings(content, file, version);
         findings.extend(found.findings);
         pass.vram.extend(found.vram);
@@ -679,18 +812,18 @@ pub(crate) fn content_findings(
             }
         }
     }
-    let logo_files = export
-        .logo
-        .iter()
-        .flat_map(|logo| std::iter::once(&logo.main).chain(&logo.small));
-    for logo in logo_files {
+    let logo_files = export.logo.iter().flat_map(|logo| {
+        let small = logo.small.as_ref().map(|small| (small, SMALL_SIDE));
+        iter::once((&logo.main, MAIN_LARGEST)).chain(small)
+    });
+    for (logo, largest) in logo_files {
         let file = &logo.file;
         let format = texture_format(file.path.name())
             .expect("a logo is classified a texture by an extension `dds_convert` accepts");
         let found = file_outcome(
             content,
             file,
-            Checked::Logo(format),
+            Checked::Logo(format, logo.fit.unwrap_or(LogoFit::Fit), largest),
             &IssueScope::File(file.path.clone()),
             Disposition::DropFile,
             file.path.name(),
@@ -723,8 +856,19 @@ enum Checked {
     Texture(SourceFormat, SizeRule),
     /// A logo source in the format its extension names, decoded in full: an export has at
     /// most two, and only the decoded image shows that the game's logo sizes can be made
-    /// from it.
-    Logo(SourceFormat),
+    /// from it. With its mode and the side of the largest logo made from it.
+    Logo(SourceFormat, LogoFit, u32),
+}
+
+/// Whether a `width` x `height` logo source is stretched to make a logo of `largest` pixels.
+/// `fit` keeps the whole image inside the square, so its long side is the one that must reach it;
+/// `crop` and `stretch` fill the square, so their short side is.
+fn logo_upscaled(width: u32, height: u32, fit: LogoFit, largest: u32) -> bool {
+    let mapped = match fit {
+        LogoFit::Fit => width.max(height),
+        LogoFit::Crop | LogoFit::Stretch => width.min(height),
+    };
+    mapped < largest
 }
 
 /// What `file` is read as, a texture held to `size_rule`, or `None` for a file the deep pass
@@ -873,9 +1017,10 @@ fn common_mtl_findings(common: &[FileDescriptor], passes: &mut [ContentPass], ke
             continue;
         };
         let places = held.of(&file.path);
+        let (folders, common_folder) = held.folders();
         let sources = TextureSources {
             held: &places,
-            below: (&held, &file.path),
+            below: (folders, common_folder, &file.path),
             common: &kept.texture_stems,
             common_below: &kept.texture_belows,
             installed: kept.installed.as_ref(),
@@ -959,6 +1104,78 @@ fn shared_face_conflict(
     })
 }
 
+/// `shared_texture_conflict` on `player`'s folder, for the first texture path on which two of his
+/// `combined` folders conflict (`texture_conflict`) and which his own folder does not hold. Only
+/// the files claiming such a path are read. One that cannot be is its own folder's finding.
+fn shared_texture_conflict(
+    content: &ContentSource,
+    player: &PlayerFolder,
+    combined: &[(SharedKind, &SharedModelFolder)],
+    engine: Engine,
+) -> Option<ContentFinding> {
+    if combined.len() < 2 {
+        return None;
+    }
+    let paths = texture_claims(
+        &player.path,
+        &player.files,
+        None,
+        player.ingame_face.is_some(),
+        combined,
+        engine,
+    );
+    let scope = IssueScope::Folder(player.path.clone());
+    for claims in paths.values() {
+        let first = claims[0].combined;
+        if first.is_none() || claims.iter().all(|claim| claim.combined == first) {
+            continue;
+        }
+        let mut copies = Vec::with_capacity(claims.len());
+        for claim in claims {
+            let bytes = match claim.file {
+                Some(file) => Some(claimed_bytes(content, file, claim, &scope).ok()?),
+                None => None,
+            };
+            copies.push((claim.combined?, claim.below.as_str(), bytes));
+        }
+        let copies: Vec<_> = copies
+            .iter()
+            .map(|(package, below, bytes)| (*package, *below, bytes.as_deref()))
+            .collect();
+        if let Some(context) = texture_conflict(&copies) {
+            return Some(ContentFinding {
+                code: Code::SharedTextureConflict.as_str(),
+                scope,
+                context,
+                disposition: Disposition::DropFolder,
+                pass_through_eligible: false,
+            });
+        }
+    }
+    None
+}
+
+/// What `texture_conflict` compares of `claim`, whose texture is `file`: every byte the compile
+/// makes the texture of, so its own, then for each level file the levels it gives and its bytes,
+/// then the values of its alpha list.
+fn claimed_bytes(
+    content: &ContentSource,
+    file: &FileDescriptor,
+    claim: &TextureClaim,
+    scope: &IssueScope,
+) -> Result<Vec<u8>, ContentFinding> {
+    let mut bytes = read(content, file, scope, Disposition::DropFolder)?;
+    for (levels, level_file) in &claim.level_files {
+        bytes.extend(levels.first.to_le_bytes());
+        bytes.extend(levels.last.unwrap_or(u32::MAX).to_le_bytes());
+        bytes.extend(read(content, level_file, scope, Disposition::DropFolder)?);
+    }
+    if let Some((_, values)) = mip_levels::alpha_name(file_stem(file.path.name())) {
+        bytes.extend(values);
+    }
+    Ok(bytes)
+}
+
 /// A model folder as `folder_findings` reads it: a player folder, or a shared face, boots or
 /// gloves folder.
 struct ReadFolder<'a> {
@@ -995,7 +1212,8 @@ struct ReadFolder<'a> {
 /// a `Common/` `.mtl` a link pairs with, against `Common/`'s textures, right after the link's
 /// (once per folder); and for a player folder's `.common` link whose target the pass dropped as
 /// hidden, its `model_hidden_dropped` at its place (`hidden_link_finding`); with the models
-/// among them that carry hand weights and the materials of the pre-Fox ones. The files are
+/// among them that carry hand weights, the materials of the pre-Fox ones and whether the folder
+/// shows the team's kit (`shows_kit`). The files are
 /// read and checked in parallel, each worker holding one file, and
 /// the models' materials compared after, from what each read kept.
 ///
@@ -1092,22 +1310,88 @@ fn folder_findings(
             Engine::PreFox => xml_controls && xml_unnamed(folder, file, &xmls),
         }
     };
+    // Hand-made mip level files (`mip_levels`): a `_mip` file beside a texture of its stem
+    // gives that texture's levels, the pairing the Textures task converts by. A level file
+    // is held to no size rule: it is resized to every level it gives.
+    let mut texture_roles: Vec<(usize, String)> = Vec::new();
+    for (index, file) in files.iter().enumerate() {
+        if let Some(PlayerFile::Texture { below, .. }) = player_file(folder, file, models) {
+            texture_roles.push((index, below));
+        }
+    }
+    let belows: Vec<&str> = texture_roles
+        .iter()
+        .map(|(_, below)| below.as_str())
+        .collect();
+    let paired = mip_levels::level_files(&belows);
+    // Each texture file's level files and each level file's place, by file index, and the
+    // textures a valid level file gives a chain, held to the Fox chain rule as `Common/`'s
+    // are.
+    let mut levels_of: mip_levels::LevelFiles = BTreeMap::new();
+    let mut level_positions: BTreeSet<usize> = BTreeSet::new();
+    let mut chain: BTreeSet<usize> = BTreeSet::new();
+    for (texture_at, level_files) in &paired {
+        let (texture_index, _) = texture_roles[*texture_at];
+        for &(level_at, result) in level_files {
+            let (level_index, _) = texture_roles[level_at];
+            levels_of
+                .entry(texture_index)
+                .or_default()
+                .push((level_index, result));
+            // An invalid suffix is no level file but in its finding: it converts and is
+            // held to the ordinary size rule.
+            if result.is_ok() {
+                level_positions.insert(level_index);
+                chain.insert(texture_index);
+            }
+        }
+    }
     // Collected in file order (an indexed `collect`), whatever the scheduling.
     let mut per_file: Vec<ContentPass> = files
         .par_iter()
-        .map(|file| match checked_as(file, size_rule) {
-            Some(checked) if !unread(file) => file_outcome(
-                content,
-                file,
-                checked,
-                &scope,
-                Disposition::DropFolder,
-                &relative(&file.path, folder),
-                engine,
-            ),
-            Some(_) | None => ContentPass::default(),
+        .enumerate()
+        .map(|(index, file)| {
+            let rule = if level_positions.contains(&index) {
+                SizeRule::MipLevel
+            } else if size_rule == SizeRule::FoxMipmapped && chain.contains(&index) {
+                SizeRule::FoxChain
+            } else {
+                size_rule
+            };
+            match checked_as(file, rule) {
+                Some(checked) if !unread(file) => file_outcome(
+                    content,
+                    file,
+                    checked,
+                    &scope,
+                    Disposition::DropFolder,
+                    &relative(&file.path, folder),
+                    engine,
+                ),
+                Some(_) | None => ContentPass::default(),
+            }
         })
         .collect();
+    let folder_scope = |_: &FileDescriptor| scope.clone();
+    let below_folder = |file: &FileDescriptor| relative(&file.path, folder);
+    mip_level_findings(
+        content,
+        files,
+        &levels_of,
+        &mut per_file,
+        &folder_scope,
+        Disposition::DropFolder,
+        &below_folder,
+    );
+    alpha_name_findings(
+        content,
+        files,
+        &mut per_file,
+        &folder_scope,
+        Disposition::DropFolder,
+        &below_folder,
+        &|_| true,
+    );
     let mut materials = BTreeMap::new();
     for found in &mut per_file {
         materials.append(&mut found.materials);
@@ -1201,9 +1485,10 @@ fn folder_findings(
             if let Some(model) = common_model {
                 places.extend(common_held.of(model));
             }
+            let (folders, held_folder) = held.folders();
             let sources = TextureSources {
                 held: &places,
-                below: (held, &file.path),
+                below: (folders, held_folder, &file.path),
                 common: &common.texture_stems,
                 common_below: &common_below,
                 installed: common.installed.as_ref(),
@@ -1241,9 +1526,10 @@ fn folder_findings(
             {
                 let used = used_names(&pairings, &mtl.path, &materials, common);
                 let places = common_held.of(&mtl.path);
+                let (folders, common_folder) = common_held.folders();
                 let sources = TextureSources {
                     held: &places,
-                    below: (&common_held, &mtl.path),
+                    below: (folders, common_folder, &mtl.path),
                     common: &common.texture_stems,
                     common_below: &common_below,
                     installed: common.installed.as_ref(),
@@ -1266,6 +1552,9 @@ fn folder_findings(
         pass.findings.extend(material_finding(
             pairing, folder, common, &materials, &scope,
         ));
+    }
+    if shows_kit(read, &pass.used_textures, &pairings, &materials, common) {
+        pass.shows_kit.insert(folder.clone());
     }
     let xml_dif = xmls.iter().any(|(_, outcome)| {
         outcome.parsed.as_ref().is_some_and(|xml| {
@@ -1484,6 +1773,168 @@ fn listed_materials<'a>(
     listed
 }
 
+/// The `texture_mip_*` findings of one folder's hand-made mip pairing
+/// (`mip_levels::level_files`), appended to each file's pass in `per_file`, aligned with
+/// `files`: `texture_mip_invalid` on a level file whose suffix is invalid,
+/// `texture_mip_overlap` on a texture two of its level files give one level of, and
+/// `texture_mip_level_missing` on a level file naming a level past the texture's smallest.
+/// `scope_of`, `disposition` and `name` are the place's: a model folder's files share its
+/// folder scope and drop it, a `Common/` file's are its own and drop it alone.
+fn mip_level_findings(
+    content: &ContentSource,
+    files: &[FileDescriptor],
+    levels_of: &mip_levels::LevelFiles,
+    per_file: &mut [ContentPass],
+    scope_of: &dyn Fn(&FileDescriptor) -> IssueScope,
+    disposition: Disposition,
+    name: &dyn Fn(&FileDescriptor) -> String,
+) {
+    for (&texture_index, level_files) in levels_of {
+        // An invalid suffix is a finding whatever the texture's bytes say.
+        for &(level_index, result) in level_files {
+            if result.is_err() {
+                per_file[level_index].findings.push(ContentFinding {
+                    code: Code::TextureMipInvalid.as_str(),
+                    scope: scope_of(&files[level_index]),
+                    context: vec![("file", name(&files[level_index]))],
+                    disposition,
+                    pass_through_eligible: true,
+                });
+            }
+        }
+        // The overlap and missing-level findings need the texture's smallest level, the
+        // last of its full chain's, from its header's width and height; a texture whose
+        // header cannot be read already has its own finding.
+        let texture = &files[texture_index];
+        let Some(smallest) = texture_smallest(content, texture, &scope_of(texture), disposition)
+        else {
+            continue;
+        };
+        // The first pair of level files sharing a level the texture has (levels 0 to
+        // `smallest`): touching ranges share none.
+        let ranges: Vec<(usize, u32, u32)> = level_files
+            .iter()
+            .filter_map(|&(index, result)| {
+                let Ok(levels) = result else {
+                    return None;
+                };
+                let last = levels.last.unwrap_or(u32::MAX).min(smallest);
+                (levels.first <= last).then_some((index, levels.first, last))
+            })
+            .collect();
+        'pairs: for first in 0..ranges.len() {
+            for second in first + 1..ranges.len() {
+                let (a, a_first, a_last) = ranges[first];
+                let (b, b_first, b_last) = ranges[second];
+                if a_first.max(b_first) <= a_last.min(b_last) {
+                    per_file[texture_index].findings.push(ContentFinding {
+                        code: Code::TextureMipOverlap.as_str(),
+                        scope: scope_of(texture),
+                        context: vec![
+                            ("file", name(&files[texture_index])),
+                            (
+                                "levels",
+                                format!("{}, {}", name(&files[a]), name(&files[b])),
+                            ),
+                        ],
+                        disposition,
+                        pass_through_eligible: true,
+                    });
+                    break 'pairs;
+                }
+            }
+        }
+        for &(level_index, result) in level_files {
+            let Ok(levels) = result else {
+                continue;
+            };
+            // The level past the smallest the file names: its last for `_mipN` and
+            // `_mipN-M`, its first for `_mipN+`.
+            if levels.last.unwrap_or(levels.first) > smallest {
+                per_file[level_index].findings.push(ContentFinding {
+                    code: Code::TextureMipLevelMissing.as_str(),
+                    scope: scope_of(&files[level_index]),
+                    context: vec![
+                        ("file", name(&files[level_index])),
+                        ("smallest", smallest.to_string()),
+                    ],
+                    disposition: Disposition::Keep,
+                    pass_through_eligible: false,
+                });
+            }
+        }
+    }
+}
+
+/// The `texture_mip_*` findings of `_mips_alpha` names among `files`, appended to each
+/// file's pass in `per_file`, aligned with `files`: `texture_mip_invalid` on a file whose
+/// list is malformed or sits on a normal-role base (the file stays an ordinary texture of
+/// its whole stem), `texture_mip_level_missing` on a usable list holding more values than
+/// the texture has levels. `scope_of`, `disposition` and `name` are the place's, as
+/// `mip_level_findings`' are; `include` keeps the call to the files the place reads.
+fn alpha_name_findings(
+    content: &ContentSource,
+    files: &[FileDescriptor],
+    per_file: &mut [ContentPass],
+    scope_of: &dyn Fn(&FileDescriptor) -> IssueScope,
+    disposition: Disposition,
+    name: &dyn Fn(&FileDescriptor) -> String,
+    include: &dyn Fn(&FileDescriptor) -> bool,
+) {
+    for (index, file) in files.iter().enumerate() {
+        if file.kind != FileKind::Texture || !include(file) {
+            continue;
+        }
+        let file_name = name(file);
+        let stem = file_stem(&file_name);
+        let Some((base, result)) = aesthetics_export::mips_alpha(stem) else {
+            continue;
+        };
+        if result.is_err() || texture_role(base) == TextureRole::Normal {
+            per_file[index].findings.push(ContentFinding {
+                code: Code::TextureMipInvalid.as_str(),
+                scope: scope_of(file),
+                context: vec![("file", name(file))],
+                disposition,
+                pass_through_eligible: true,
+            });
+            continue;
+        }
+        let Ok(values) = result else {
+            continue;
+        };
+        // The list's values past the texture's levels are ignored, as a level file's
+        // are; the texture's own smallest decides, from its header's width and height.
+        let Some(smallest) = texture_smallest(content, file, &scope_of(file), disposition) else {
+            continue;
+        };
+        if values.len() > (smallest + 1) as usize {
+            per_file[index].findings.push(ContentFinding {
+                code: Code::TextureMipLevelMissing.as_str(),
+                scope: scope_of(file),
+                context: vec![("file", name(file)), ("smallest", smallest.to_string())],
+                disposition: Disposition::Keep,
+                pass_through_eligible: false,
+            });
+        }
+    }
+}
+
+/// The smallest level of `texture`'s full chain — the last of `dds_convert::chain_len`'s —
+/// from its header's width and height, or `None` when its bytes or header cannot be read:
+/// the file's own finding already says why.
+fn texture_smallest(
+    content: &ContentSource,
+    texture: &FileDescriptor,
+    scope: &IssueScope,
+    disposition: Disposition,
+) -> Option<u32> {
+    let bytes = read(content, texture, scope, disposition).ok()?;
+    let format = texture_format(texture.path.name())?;
+    let probe = dds_convert::probe(&bytes, format).ok()?;
+    Some(dds_convert::chain_len(probe.width, probe.height) - 1)
+}
+
 /// The bytes of `file`, or, when they cannot be read, its `source_read_failed` on `scope`
 /// with `disposition`, never eligible: there is nothing to keep.
 fn read(
@@ -1651,6 +2102,33 @@ pub(crate) fn named_on_folder(path: &ScopePath, folder: &ScopePath) -> String {
     }
 }
 
+/// The size in the game's video memory of the file named `name`, read as `checked`, from its
+/// `bytes` (`ContentPass::vram`): nothing for a file giving another texture its hand-made mip
+/// levels, since the game loads that texture alone. `None` for a model or a logo that is not
+/// wrapped, and for a texture whose header gives no size.
+fn vram_size(checked: Checked, name: &str, bytes: &[u8]) -> Option<VramSize> {
+    if let Checked::Texture(_, SizeRule::MipLevel) = checked {
+        return Some(VramSize {
+            bytes: 0,
+            assumed_dxt5: None,
+        });
+    }
+    if let Some(unpacked) = wezlib::unpacked_len(bytes) {
+        return Some(VramSize {
+            bytes: u64::from(unpacked),
+            assumed_dxt5: None,
+        });
+    }
+    let Checked::Texture(format, rule) = checked else {
+        return None;
+    };
+    let stem = file_stem(name);
+    let always_dxt5 = rule == SizeRule::Portrait
+        || texture_role(stem) == TextureRole::Normal
+        || mip_levels::alpha_name(stem).is_some();
+    dds_convert::vram_size(bytes, format, always_dxt5).ok()
+}
+
 /// The findings of `file`, read as `checked`, each on `scope` and naming the file `name`. A
 /// model or material set gets one per code its format crate's check fires, with the summed
 /// count (an Error with `disposition`, pass-through-eligible unless it is the far vertex; a
@@ -1697,27 +2175,15 @@ fn file_outcome(
         Ok(bytes) => bytes,
         Err(unread) => return ContentPass::findings_only(vec![unread]),
     };
-    // The file's size in the game's video memory, read from the bytes already held: a
-    // WESYS wrapper's declared unpacked length, else a texture's header-read DDS size.
-    // A logo adds nothing, and neither does a model that is not wrapped.
-    let mut vram = BTreeMap::new();
-    if !matches!(checked, Checked::Logo(_)) {
-        if let Some(unpacked) = wezlib::unpacked_len(&bytes) {
-            vram.insert(file.path.clone(), u64::from(unpacked));
-        } else if let Checked::Texture(format, _) = checked
-            && let Ok(size) = dds_convert::vram_size(
-                &bytes,
-                format,
-                crate::processing::texture_role(file_stem(name)),
-            )
-        {
-            vram.insert(file.path.clone(), size);
-        }
-    }
+    let vram = vram_size(checked, name, &bytes)
+        .map(|size| (file.path.clone(), size))
+        .into_iter()
+        .collect();
     let kind = match checked {
         Checked::Model(kind) => kind,
         Checked::Texture(format, rule) => {
-            let found = texture_finding(format, rule, file_stem(name), &bytes)
+            let stem = mip_levels::texture_stem(file_stem(name));
+            let found = texture_finding(format, rule, stem, &bytes)
                 .map(|code| {
                     // A renamed file cannot be converted as the format its name declares, nor
                     // can one whose header cannot be read or whose codec or kind the converter
@@ -1732,12 +2198,13 @@ fn file_outcome(
                             | Code::TextureCodecUnsupported
                             | Code::TextureNotDiv4
                     );
-                    finding(
-                        code.as_str(),
-                        vec![("file", name.to_owned())],
-                        disposition,
-                        eligible,
-                    )
+                    let mut context = vec![("file", name.to_owned())];
+                    if code == Code::TextureTypeMismatch
+                        && let Some(extension) = signature_extension(&bytes)
+                    {
+                        context.push(("format", extension.to_owned()));
+                    }
+                    finding(code.as_str(), context, disposition, eligible)
                 })
                 .into_iter()
                 .collect();
@@ -1747,20 +2214,31 @@ fn file_outcome(
                 ..ContentPass::default()
             };
         }
-        Checked::Logo(format) => {
-            let found = dds_convert::decode(&bytes, format)
-                .err()
-                .map(|error| {
-                    finding(
-                        LOGO_FILE_INVALID,
-                        vec![("file", name.to_owned()), ("error", error.to_string())],
-                        disposition,
-                        false,
-                    )
-                })
-                .into_iter()
-                .collect();
-            return ContentPass::findings_only(found);
+        Checked::Logo(format, fit, largest) => {
+            let found = match dds_convert::decode(&bytes, format) {
+                Ok(decoded) => {
+                    logo_upscaled(decoded.width, decoded.height, fit, largest).then(|| {
+                        let context = vec![
+                            ("file", name.to_owned()),
+                            ("size", format!("{}x{}", decoded.width, decoded.height)),
+                            ("target", largest.to_string()),
+                        ];
+                        finding(
+                            Code::LogoUpscaled.as_str(),
+                            context,
+                            Disposition::Keep,
+                            false,
+                        )
+                    })
+                }
+                Err(error) => Some(finding(
+                    LOGO_FILE_INVALID,
+                    vec![("file", name.to_owned()), ("error", error.to_string())],
+                    disposition,
+                    false,
+                )),
+            };
+            return ContentPass::findings_only(found.into_iter().collect());
         }
     };
     let read = match fired(kind, &bytes) {
@@ -1875,17 +2353,22 @@ fn file_outcome(
         metal_models.insert(file.path.clone());
     }
     let mut materials = BTreeMap::new();
+    let mut used_textures = BTreeMap::new();
     match kind {
         ModelKind::PreFoxModel | ModelKind::Mtl => {
             materials.insert(file.path.clone(), read.materials);
         }
-        ModelKind::Fmdl => {}
+        ModelKind::Fmdl => {
+            used_textures.insert(file.path.clone(), read.used_textures);
+        }
     }
     ContentPass {
         findings,
         hand_weighted,
         metal_models,
         materials,
+        used_textures,
+        shows_kit: BTreeSet::new(),
         hidden_models,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
@@ -1909,7 +2392,7 @@ mod tests {
 
     use super::*;
     use crate::reader::{ExportSource, SourceKind};
-    use crate::test_files::clean_files;
+    use crate::test_files::{clean_files, clean_model};
     use crate::testing::{resolved_export, scratch};
 
     /// The bytes of `tests/fixtures/<relative>`.
@@ -2159,6 +2642,23 @@ mod tests {
             context: vec![("file", file.to_owned())],
             disposition,
             pass_through_eligible,
+        }
+    }
+
+    /// `texture_finding_on` for `texture_type_mismatch`, whose context also names the
+    /// format the bytes are.
+    pub(super) fn texture_mismatch_on(
+        scope: &IssueScope,
+        file: &str,
+        format: &str,
+        disposition: Disposition,
+    ) -> ContentFinding {
+        ContentFinding {
+            code: "texture_type_mismatch",
+            scope: scope.clone(),
+            context: vec![("file", file.to_owned()), ("format", format.to_owned())],
+            disposition,
+            pass_through_eligible: false,
         }
     }
 
@@ -2588,8 +3088,78 @@ mod tests {
         );
         assert!(aesthetics_export::ISSUE_CODES.contains(&"logo_file_invalid"));
         let temp = scratch("deep_logo_valid");
-        let findings = findings_of(temp.path(), &[("logo.png", texture("portrait.png"))], &[]);
+        let findings = findings_of(temp.path(), &[("logo.png", png(512, 512))], &[]);
         assert_eq!(findings, []);
+    }
+
+    /// A blank PNG of `width` x `height`.
+    fn png(width: u32, height: u32) -> Vec<u8> {
+        let pixels = vec![255; (width * height * 4) as usize];
+        dds_convert::encode_png(&pixels, width, height).unwrap()
+    }
+
+    #[test]
+    fn a_logo_is_upscaled_when_the_side_its_mode_maps_is_under_its_largest_target() {
+        let upscaled = |name: &str, size: &str, target: &str| ContentFinding {
+            code: "logo_upscaled",
+            scope: IssueScope::File(path(name)),
+            context: vec![
+                ("file", name.to_owned()),
+                ("size", size.to_owned()),
+                ("target", target.to_owned()),
+            ],
+            disposition: Disposition::Keep,
+            pass_through_eligible: false,
+        };
+        // 1000 x 500: `fit` maps the 1000 side, `crop` and `stretch` the 500 one. The small file
+        // is measured against 128, and neither is upscaled at its largest target exactly.
+        type Logos<'a> = &'a [(&'a str, (u32, u32))];
+        let cases: [(Logos, Vec<ContentFinding>); 12] = [
+            (&[("logo.png", (1000, 500))], vec![]),
+            (&[("logo.png", (500, 1000))], vec![]),
+            (&[("logo_crop.png", (512, 1000))], vec![]),
+            (&[("logo_stretch.png", (512, 1000))], vec![]),
+            (
+                &[("logo_crop.png", (500, 1000))],
+                vec![upscaled("logo_crop.png", "500x1000", "512")],
+            ),
+            (
+                &[("logo_stretch.png", (500, 1000))],
+                vec![upscaled("logo_stretch.png", "500x1000", "512")],
+            ),
+            (
+                &[("logo_crop.png", (1000, 500))],
+                vec![upscaled("logo_crop.png", "1000x500", "512")],
+            ),
+            (
+                &[("logo_stretch.png", (1000, 500))],
+                vec![upscaled("logo_stretch.png", "1000x500", "512")],
+            ),
+            (
+                &[("logo.png", (500, 100))],
+                vec![upscaled("logo.png", "500x100", "512")],
+            ),
+            (
+                &[("logo.png", (511, 511))],
+                vec![upscaled("logo.png", "511x511", "512")],
+            ),
+            (
+                &[("logo.png", (512, 512)), ("logo_small.png", (128, 128))],
+                vec![],
+            ),
+            (
+                &[("logo.png", (512, 512)), ("logo_small.png", (127, 127))],
+                vec![upscaled("logo_small.png", "127x127", "128")],
+            ),
+        ];
+        for (index, (files, expected)) in cases.into_iter().enumerate() {
+            let temp = scratch(&format!("deep_logo_upscaled_{index}"));
+            let files: Vec<(&str, Vec<u8>)> = files
+                .iter()
+                .map(|(name, (width, height))| (*name, png(*width, *height)))
+                .collect();
+            assert_eq!(findings_of(temp.path(), &files, &[]), expected, "{index}");
+        }
     }
 
     #[test]
@@ -3189,7 +3759,7 @@ mod tests {
 
     /// The card head's material set with one material per entry of `materials`, each the card
     /// material renamed, its one sampler repeated once per path it names.
-    fn materials_naming(materials: &[(&str, &[&str])]) -> Vec<u8> {
+    pub(super) fn materials_naming(materials: &[(&str, &[&str])]) -> Vec<u8> {
         use pes_model::format::mtl::{MaterialEntry, MaterialSet};
         let mut set = MaterialSet::read(&card_materials()).unwrap();
         let card = set.materials[0].clone();
@@ -3731,13 +4301,20 @@ mod tests {
 
     // Every place the pass reads a texture records the file's VRAM size, an
     // 8x8 RGBA PNG as the DXT5 the compile makes of it (its chain's 7 blocks of
-    // 16 bytes, 112); a WESYS-wrapped model records its declared unpacked length.
+    // 16 bytes, 112); a picture without alpha as the DXT1 (7 blocks of 8 bytes,
+    // 56), a `*_nrm` one or a portrait as the DXT5 each always is (112); a
+    // WESYS-wrapped model or DDS records its declared unpacked length.
     #[test]
     fn the_pass_records_each_read_files_vram_size() {
         let temp = scratch("deep_vram");
         let png = dds_convert::encode_png(&[200, 30, 40, 128].repeat(64), 8, 8).unwrap();
+        // An 8x8 TGA of 24 bits a pixel, so with no alpha: its header, then the pixels.
+        let mut tga = vec![0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 8, 0, 24, 0];
+        tga.extend([40, 30, 200].repeat(64));
         let model = pre_fox_fixture("community_empty_geometry_boots.wesys.model");
         let model_vram = u64::from(wezlib::unpacked_len(&model).unwrap());
+        let wrapped_dds = bc1_dds(4, 4);
+        let wrapped_dds_vram = wrapped_dds.len() as u64;
         let pass = pass_for(
             PesVersion::Pes21,
             temp.path(),
@@ -3750,6 +4327,16 @@ mod tests {
                 ("Kits/p1/kit.png", png.clone()),
                 ("Kits/all/kit_back.png", png.clone()),
                 ("Common/skin.png", png.clone()),
+                ("Common/colour.tga", tga.clone()),
+                ("Common/normal_nrm.tga", tga.clone()),
+                ("Common/faded_mips_alpha255-0.tga", tga.clone()),
+                ("Common/colour_mip1.png", png.clone()),
+                // There is no `Common/lone.png`, so this is a texture of its own.
+                ("Common/lone_mip1.png", png.clone()),
+                ("Players/05 - B/skin_mip1.png", png.clone()),
+                ("Players/06 - C/portrait.tga", tga.clone()),
+                ("Portraits/07.tga", tga),
+                ("Common/wrapped.dds", wezlib::compress(&wrapped_dds)),
                 ("Portraits/05.png", png.clone()),
                 ("Collars/collar_12.model", model.clone()),
                 ("Players/05 - B/legs.model", wezlib::compress(&[0; 40])),
@@ -3757,6 +4344,10 @@ mod tests {
             &[],
             &["kit_textures_inherited"],
         );
+        let vram = |file: &str| {
+            let size = pass.vram.get(&path(file))?;
+            Some((size.bytes, size.assumed_dxt5.is_some()))
+        };
         for file in [
             "Players/05 - B/skin.png",
             "Players/05 - B/portrait.png",
@@ -3764,18 +4355,57 @@ mod tests {
             "Kits/p1/kit.png",
             "Kits/all/kit_back.png",
             "Common/skin.png",
+            "Common/lone_mip1.png",
             "Portraits/05.png",
         ] {
-            assert_eq!(pass.vram.get(&path(file)), Some(&112), "{file}'s VRAM size");
+            let assumed = !file.contains("ortrait");
+            assert_eq!(
+                vram(file),
+                Some((112, assumed)),
+                "{file}'s VRAM size, assumed but for a portrait"
+            );
         }
+        assert_eq!(
+            vram("Common/colour.tga"),
+            Some((56, false)),
+            "a colour texture without alpha is DXT1: 7 blocks of 8 bytes"
+        );
+        assert_eq!(
+            vram("Common/normal_nrm.tga"),
+            Some((112, false)),
+            "a normal map without alpha is still DXT5: 7 blocks of 16 bytes"
+        );
+        assert_eq!(
+            vram("Common/faded_mips_alpha255-0.tga"),
+            Some((112, false)),
+            "a colour texture its alpha list fades is DXT5: 7 blocks of 16 bytes"
+        );
+        for file in ["Common/colour_mip1.png", "Players/05 - B/skin_mip1.png"] {
+            assert_eq!(
+                vram(file),
+                Some((0, false)),
+                "{file} is part of its texture, no texture the game loads"
+            );
+        }
+        for file in ["Players/06 - C/portrait.tga", "Portraits/07.tga"] {
+            assert_eq!(
+                vram(file),
+                Some((112, false)),
+                "{file}: a portrait without alpha is still DXT5"
+            );
+        }
+        assert_eq!(
+            vram("Common/wrapped.dds"),
+            Some((wrapped_dds_vram, false)),
+            "a WESYS-wrapped DDS is measured at its unpacked length"
+        );
         for file in ["Players/05 - B/boots.model", "Collars/collar_12.model"] {
             assert_eq!(
-                pass.vram.get(&path(file)),
-                Some(&model_vram),
+                vram(file),
+                Some((model_vram, false)),
                 "{file}: the wrapped model's unpacked length"
             );
         }
-        let legs = path("Players/05 - B/legs.model");
         assert!(
             pass.findings
                 .iter()
@@ -3783,9 +4413,278 @@ mod tests {
             "premise: legs.model does not parse"
         );
         assert_eq!(
-            pass.vram.get(&legs),
-            Some(&40),
+            vram("Players/05 - B/legs.model"),
+            Some((40, false)),
             "a model that does not parse is measured all the same"
         );
+    }
+
+    /// The files of player 05, whose folder has boots and gloves models beside links to the
+    /// shared folders `Round` (a face), `Crocs` (boots) and `Mitts` (gloves), so that all
+    /// three are combined into his packages, with `textures`.
+    fn combining_player<'a>(textures: &[(&'a str, &Vec<u8>)]) -> Vec<(&'a str, Vec<u8>)> {
+        let model = clean_model();
+        let mut files = vec![
+            ("Players/05 - A/Round.face", Vec::new()),
+            ("Players/05 - A/Crocs.boots", Vec::new()),
+            ("Players/05 - A/Mitts.gloves", Vec::new()),
+            ("Players/05 - A/boots.fmdl", model.clone()),
+            ("Players/05 - A/glove_l.fmdl", model.clone()),
+            ("Faces/Round/hair_high.fmdl", model.clone()),
+            ("Boots/Crocs/boots.fmdl", model.clone()),
+            ("Gloves/Mitts/glove_r.fmdl", model),
+            ("Common/skin.dds", bc1_dds(4, 4)),
+        ];
+        files.extend(textures.iter().map(|(path, bytes)| (*path, bytes.to_vec())));
+        files
+    }
+
+    /// Asserts that the one finding on `combining_player`'s files with `textures` is
+    /// `conflict`, a `shared_texture_conflict`'s texture and packages, or that there is none.
+    fn assert_texture_conflict(
+        name: &str,
+        textures: &[(&str, &Vec<u8>)],
+        conflict: Option<(&str, &str)>,
+    ) {
+        let temp = scratch(name);
+        let expected: Vec<ContentFinding> = conflict
+            .into_iter()
+            .map(|(texture, packages)| {
+                dropping(
+                    "shared_texture_conflict",
+                    "Players/05 - A",
+                    &[("texture", texture), ("packages", packages)],
+                )
+            })
+            .collect();
+        let files = combining_player(textures);
+        let findings = findings_for(PesVersion::Pes21, temp.path(), &files, &[], &[]);
+        assert_eq!(findings, expected, "{textures:?}");
+    }
+
+    #[test]
+    fn combined_folders_conflict_on_a_texture_path_they_hold_differently() {
+        let (small, large, link) = (bc1_dds(4, 4), bc1_dds(8, 8), Vec::new());
+        let picture = png(8, 8);
+        // `other_blocks` is `large`'s picture with its last block byte flipped: the two are
+        // one size under one header, differing only in their blocks.
+        let mut other_blocks = large.clone();
+        let last = other_blocks.len() - 1;
+        other_blocks[last] ^= 0xff;
+        let face_boots = Some(("skin", "face,boots"));
+        // `aaa` is held identically by both folders and is met before `skin`: the claims
+        // are visited in the folded path's order, and `aaa` folds before `skin`.
+        let identical_first = vec![
+            ("Faces/Round/aaa.dds", &small),
+            ("Boots/Crocs/aaa.dds", &small),
+            ("Faces/Round/skin.dds", &small),
+            ("Boots/Crocs/skin.dds", &large),
+        ];
+        // Each case: its textures, in the player's folder and his shared ones, then the conflict's
+        // `texture` and `packages`.
+        let cases = [
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                face_boots,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &small),
+                ],
+                None,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds.common", &link),
+                ],
+                face_boots,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds.common", &link),
+                    ("Boots/Crocs/skin.dds.common", &link),
+                ],
+                None,
+            ),
+            // A path of his own folder's is his, as a texture or as a link.
+            (
+                vec![
+                    ("Players/05 - A/skin.dds", &small),
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                None,
+            ),
+            (
+                vec![
+                    ("Players/05 - A/skin.dds.common", &link),
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                None,
+            ),
+            // That one settles nothing for a later path.
+            (
+                vec![
+                    ("Players/05 - A/aaa.dds", &small),
+                    ("Faces/Round/aaa.dds", &small),
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                face_boots,
+            ),
+            // Only the gloves differ, and every claimant is named.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Gloves/Mitts/skin.dds", &large),
+                ],
+                Some(("skin", "face,boots,gloves")),
+            ),
+            (
+                vec![
+                    ("Faces/Round/Skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                Some(("Skin", "face,boots")),
+            ),
+            // The extension is no part of the path.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.png", &picture),
+                ],
+                face_boots,
+            ),
+            // A subfolder is part of the path.
+            (
+                vec![
+                    ("Faces/Round/jessie/skin.dds", &small),
+                    ("Boots/Crocs/jessie/skin.dds", &large),
+                ],
+                Some(("jessie/skin", "face,boots")),
+            ),
+            (
+                vec![
+                    ("Faces/Round/jessie/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                None,
+            ),
+            // One size and one header, the blocks alone differing.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &large),
+                    ("Boots/Crocs/skin.dds", &other_blocks),
+                ],
+                face_boots,
+            ),
+            (identical_first.clone(), face_boots),
+        ];
+        for (index, (textures, conflict)) in cases.into_iter().enumerate() {
+            assert_texture_conflict(
+                &format!("deep_texture_conflict_{index}"),
+                &textures,
+                conflict,
+            );
+        }
+
+        // The identical path is met first for real: `texture_claims`' map is keyed by the
+        // folded path, so `aaa` is visited before `skin`, and a `?` on the first path's
+        // `texture_conflict` would return before the conflict is reached.
+        let temp = scratch("deep_texture_conflict_order");
+        let files = combining_player(&identical_first);
+        let export = written("co Midcup Deep", None, temp.path(), &files, &[]);
+        let (resolved, codes) = resolved_export(&export, true);
+        assert_eq!(codes, Vec::<&str>::new(), "the structure pass's findings");
+        let player = &resolved.export.players[0];
+        let engine = PesVersion::Pes21.engine();
+        let combined = combined_folders(&resolved.export, player, engine, &BTreeSet::new());
+        let paths = texture_claims(
+            &player.path,
+            &player.files,
+            None,
+            player.ingame_face.is_some(),
+            &combined,
+            engine,
+        );
+        assert_eq!(
+            paths.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["aaa", "skin"]
+        );
+
+        // A texture one folder alone holds has nothing to differ from, so it is not read here:
+        // `aab`, which cannot be, leaves the conflict on `skin` standing.
+        let temp = scratch("deep_texture_conflict_unread");
+        let unread = "Faces/Round/aab.dds";
+        let findings = findings_for(PesVersion::Pes21, temp.path(), &files, &[unread], &[]);
+        let codes: Vec<&str> = findings.iter().map(|finding| finding.code).collect();
+        assert_eq!(codes, ["shared_texture_conflict", "source_read_failed"]);
+    }
+
+    #[test]
+    fn combined_folders_conflict_on_a_texture_whose_hand_made_levels_differ() {
+        let (small, picture, other_picture) = (bc1_dds(4, 4), png(8, 8), png(4, 4));
+        let conflict = Some(("skin", "face,boots"));
+        let cases = [
+            // One folder's texture alone has a hand-made level, both have the same, the images
+            // differ, the levels they give differ.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                ],
+                conflict,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Boots/Crocs/skin_mip1.png", &picture),
+                ],
+                None,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Boots/Crocs/skin_mip1.png", &other_picture),
+                ],
+                conflict,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Boots/Crocs/skin_mip2.png", &picture),
+                ],
+                conflict,
+            ),
+            // An alpha list is no part of the path.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin_mips_alpha255-0.dds", &small),
+                ],
+                conflict,
+            ),
+        ];
+        for (index, (textures, conflict)) in cases.into_iter().enumerate() {
+            assert_texture_conflict(
+                &format!("deep_texture_conflict_levels_{index}"),
+                &textures,
+                conflict,
+            );
+        }
     }
 }

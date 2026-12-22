@@ -205,17 +205,6 @@ mod tests {
             .collect()
     }
 
-    /// A press and a release at `pos`, one frame each, drawing `contents`.
-    fn click(
-        ctx: &egui::Context,
-        pos: egui::Pos2,
-        contents: &mut impl FnMut(&mut egui::Ui),
-    ) -> Frame {
-        let [press, release] = click_at(pos);
-        frame(ctx, press, None, contents);
-        frame(ctx, release, None, contents)
-    }
-
     /// The dark theme's colours the tests tell apart: the grey egui fills an
     /// open widget with, and the player list's colour.
     fn colours(ctx: &egui::Context) -> (egui::Color32, egui::Color32) {
@@ -494,7 +483,9 @@ mod tests {
         // and a window's first frame is only for sizing it.
         frame(&ctx, Vec::new(), None, &mut contents);
         frame(&ctx, Vec::new(), None, &mut contents);
-        click(&ctx, button.get().0.center(), &mut contents);
+        let [press, release] = click_at(button.get().0.center());
+        frame(&ctx, press, None, &mut contents);
+        frame(&ctx, release, None, &mut contents);
         let shown = frame(&ctx, Vec::new(), None, &mut contents);
         let (button, id) = button.get();
         assert!(

@@ -54,6 +54,7 @@ mod gpu {
     }
 }
 mod jpeg_xl;
+mod levels;
 mod mips;
 mod raster;
 mod resample;
@@ -61,7 +62,9 @@ mod resample;
 use pes_version::PesVersion;
 use sha2::{Digest, Sha256};
 
-pub use cache::Converter;
+pub use cache::{Converter, LevelFile};
+pub use levels::{LevelSource, with_levels};
+pub use mips::chain_len;
 pub use raster::encode_png;
 pub use resample::resize_straight_alpha;
 
@@ -335,23 +338,38 @@ fn raster_probe((width, height, _): (u32, u32, bool)) -> Probe {
     }
 }
 
-/// The size in the game's video memory of a source no WESYS wrapper holds,
-/// read from its header alone: a DDS's payload (its length less its header,
-/// 148 bytes when its FourCC is `DX10`, else 128); an FTEX's levels'
-/// unpacked length; a texture in a picture format the DDS the compile makes
-/// of it — the full mip chain, each level `ceil(w/4) * ceil(h/4)` blocks of 8
-/// bytes (DXT1) when its header shows no alpha and `role` is
-/// [`TextureRole::Color`], else 16 (DXT5).
+/// A texture's size in the game's video memory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VramSize {
+    /// In bytes.
+    pub bytes: u64,
+    /// The picture's hash when it counts as DXT5 without knowing: its header shows alpha, and
+    /// only a full decode tells whether every pixel is opaque, which makes it a DXT1.
+    pub assumed_dxt5: Option<SourceHash>,
+}
+
+/// The size in the game's video memory of a source no WESYS wrapper holds:
+/// a DDS's payload — its length less its header, 148 bytes when its FourCC
+/// is `DX10`, else 128, the rest of the header never checked; an FTEX's
+/// levels' unpacked length; a texture in a picture format the DDS the
+/// compile makes of it — the full mip chain, each level `ceil(w/4) *
+/// ceil(h/4)` blocks of 8 bytes (DXT1) when its header shows no alpha, else 16
+/// (DXT5). `always_dxt5` is for a texture the compile makes a DXT5 with or
+/// without alpha, whose size is then never an assumed one.
 ///
 /// # Errors
 ///
-/// What [`probe`] returns for a header it cannot read, and `ftex`'s errors
-/// for an FTEX whose records cannot be read.
+/// A picture format's header read fails as [`probe`]'s does, and an FTEX's
+/// records as `ftex::unpacked_len`'s do; a DDS is never refused.
 pub fn vram_size(
     bytes: &[u8],
     format: SourceFormat,
-    role: TextureRole,
-) -> Result<u64, ConvertError> {
+    always_dxt5: bool,
+) -> Result<VramSize, ConvertError> {
+    let measured = |bytes| VramSize {
+        bytes,
+        assumed_dxt5: None,
+    };
     match format {
         SourceFormat::Dds => {
             let header = if bytes.get(84..88) == Some(b"DX10") {
@@ -359,33 +377,32 @@ pub fn vram_size(
             } else {
                 128
             };
-            Ok(bytes.len().saturating_sub(header) as u64)
+            Ok(measured(bytes.len().saturating_sub(header) as u64))
         }
-        SourceFormat::Ftex => Ok(ftex::unpacked_len(bytes)?),
+        SourceFormat::Ftex => Ok(measured(ftex::unpacked_len(bytes)?)),
         SourceFormat::Png
         | SourceFormat::Jpeg
         | SourceFormat::Bmp
         | SourceFormat::WebP
         | SourceFormat::Tga
-        | SourceFormat::Tiff => {
-            let (width, height, has_alpha) = raster::header(bytes, format)?;
-            Ok(picture_vram(width, height, has_alpha, role))
-        }
-        SourceFormat::Jxl => {
-            let (width, height, has_alpha) = jpeg_xl::header(bytes)?;
-            Ok(picture_vram(width, height, has_alpha, role))
-        }
+        | SourceFormat::Tiff => Ok(picture_vram(
+            bytes,
+            raster::header(bytes, format)?,
+            always_dxt5,
+        )),
+        SourceFormat::Jxl => Ok(picture_vram(bytes, jpeg_xl::header(bytes)?, always_dxt5)),
     }
 }
 
-/// The VRAM size of the DDS a picture-format texture compiles to: DXT1 when
-/// it carries no alpha and `role` is [`TextureRole::Color`], DXT5 otherwise,
-/// over the full mip chain `mips::chain_len` gives.
-fn picture_vram(width: u32, height: u32, has_alpha: bool, role: TextureRole) -> u64 {
-    let block_bytes: u8 = match (has_alpha, role) {
-        (false, TextureRole::Color) => 8,
-        _ => 16,
-    };
+/// The VRAM size of the DDS the picture-format texture `bytes` compiles to, over the full
+/// mip chain `mips::chain_len` gives: a DXT5 when its header shows alpha
+/// (`has_alpha`) or it is `always_dxt5`, else a DXT1.
+fn picture_vram(
+    bytes: &[u8],
+    (width, height, has_alpha): (u32, u32, bool),
+    always_dxt5: bool,
+) -> VramSize {
+    let block_bytes: u8 = if has_alpha || always_dxt5 { 16 } else { 8 };
     let mut total = 0u64;
     let (mut width, mut height) = (width, height);
     for _ in 0..mips::chain_len(width, height) {
@@ -393,7 +410,10 @@ fn picture_vram(width: u32, height: u32, has_alpha: bool, role: TextureRole) -> 
         total += blocks * u64::from(block_bytes);
         (width, height) = mips::halved(width, height);
     }
-    total
+    VramSize {
+        bytes: total,
+        assumed_dxt5: (has_alpha && !always_dxt5).then(|| source_hash(bytes)),
+    }
 }
 
 /// The `usize` length of a buffer a texture dimension declares. On a
@@ -502,6 +522,14 @@ pub enum ConvertError {
     /// The buffer ends before a structure that extends past it.
     #[error("buffer is truncated")]
     Truncated,
+    /// A level file given to [`Converter::convert_levels`] could not be decoded.
+    #[error("level file {index}: {source}")]
+    LevelFile {
+        /// The file's place in the `files` given.
+        index: usize,
+        /// The decode's own error.
+        source: Box<ConvertError>,
+    },
 }
 
 #[cfg(test)]
@@ -2342,6 +2370,228 @@ mod tests {
     }
 
     #[test]
+    fn convert_levels_keys_the_cache_on_the_texture_and_its_level_files() {
+        let converter = Converter::new();
+        let target = Target {
+            version: PesVersion::Pes21,
+            role: TextureRole::Color,
+            keep_uncompressed: true,
+        };
+        let png = |color: [u8; 4]| encode_png(&color.repeat(16), 4, 4).unwrap();
+        let texture = png([255, 0, 0, 255]);
+        let green = png([0, 255, 0, 255]);
+        let blue = png([0, 0, 255, 255]);
+        fn level<'a>(bytes: &'a [u8]) -> LevelFile<'a> {
+            LevelFile {
+                levels: 2..=2,
+                bytes,
+                format: SourceFormat::Png,
+                name: "level",
+            }
+        }
+        let plain = converter
+            .convert(
+                source_hash(&texture),
+                &texture,
+                SourceFormat::Png,
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        let one = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[level(&green)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        let other = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[level(&blue)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert_ne!(&*plain, &*one);
+        assert_ne!(&*one, &*other);
+
+        let retained = converter.retained_bytes();
+        let again = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[level(&green)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert!(Arc::ptr_eq(&one, &again));
+        assert_eq!(converter.retained_bytes(), retained);
+
+        // The same bytes at another level are another texture, and cache under their
+        // own key: `levels` is part of it.
+        let at_one = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[LevelFile {
+                    levels: 1..=1,
+                    bytes: &green,
+                    format: SourceFormat::Png,
+                    name: "level",
+                }],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert_ne!(&*one, &*at_one);
+        let retained = converter.retained_bytes();
+        let at_one_again = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[LevelFile {
+                    levels: 1..=1,
+                    bytes: &green,
+                    format: SourceFormat::Png,
+                    name: "level",
+                }],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert!(Arc::ptr_eq(&at_one, &at_one_again));
+        assert_eq!(converter.retained_bytes(), retained);
+
+        // Each remaining part of the key on its own, against the same baseline:
+        // the texture's bytes, then a level file's range start and end.
+        let yellow = png([255, 255, 0, 255]);
+        let other_texture = converter
+            .convert_levels(
+                &yellow,
+                SourceFormat::Png,
+                &[level(&green)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert_ne!(&*one, &*other_texture);
+        let retained = converter.retained_bytes();
+        let other_texture_again = converter
+            .convert_levels(
+                &yellow,
+                SourceFormat::Png,
+                &[level(&green)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert!(Arc::ptr_eq(&other_texture, &other_texture_again));
+        assert_eq!(converter.retained_bytes(), retained);
+
+        // The range's start and its end are each part of the key: `1..=2` against
+        // `2..=2` differs in the start alone, `1..=1` in the end alone.
+        let cyan = png([0, 255, 255, 255]);
+        let ranged = |levels: std::ops::RangeInclusive<u32>| {
+            converter
+                .convert_levels(
+                    &texture,
+                    SourceFormat::Png,
+                    &[LevelFile {
+                        levels,
+                        bytes: &cyan,
+                        format: SourceFormat::Png,
+                        name: "level",
+                    }],
+                    &[],
+                    target,
+                    CachePolicy::Use,
+                )
+                .unwrap()
+        };
+        let both = ranged(1..=2);
+        let start_only = ranged(2..=2);
+        let end_only = ranged(1..=1);
+        assert_ne!(&*both, &*start_only);
+        assert_ne!(&*both, &*end_only);
+        let retained = converter.retained_bytes();
+        assert!(Arc::ptr_eq(&start_only, &ranged(2..=2)));
+        assert!(Arc::ptr_eq(&end_only, &ranged(1..=1)));
+        assert_eq!(converter.retained_bytes(), retained);
+
+        // Two alpha lists, or a list and none, are other textures too: `alpha` is part
+        // of the key.
+        let faded = |alpha: &[u8]| {
+            converter
+                .convert_levels(
+                    &texture,
+                    SourceFormat::Png,
+                    &[],
+                    alpha,
+                    target,
+                    CachePolicy::Use,
+                )
+                .unwrap()
+        };
+        let half = faded(&[255, 127]);
+        let gone = faded(&[255, 0]);
+        assert_ne!(&*plain, &*half);
+        assert_ne!(&*half, &*gone);
+        let retained = converter.retained_bytes();
+        assert!(Arc::ptr_eq(&half, &faded(&[255, 127])));
+        assert_eq!(converter.retained_bytes(), retained);
+    }
+
+    #[test]
+    fn a_level_file_that_fails_to_decode_carries_its_index() {
+        let converter = Converter::new();
+        let target = Target {
+            version: PesVersion::Pes21,
+            role: TextureRole::Color,
+            keep_uncompressed: true,
+        };
+        // A DDS whose header reads but whose pixel data is cut in half.
+        let cut = &BC1[..BC1.len() / 2];
+        let good = LevelFile {
+            levels: 1..=1,
+            bytes: PNG,
+            format: SourceFormat::Png,
+            name: "body_mip1.png",
+        };
+        let bad = LevelFile {
+            levels: 2..=2,
+            bytes: cut,
+            format: SourceFormat::Dds,
+            name: "body_mip2.dds",
+        };
+        let error = converter
+            .convert_levels(
+                PNG,
+                SourceFormat::Png,
+                &[good, bad],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap_err();
+        assert!(
+            matches!(error, ConvertError::LevelFile { index: 1, .. }),
+            "the second level file failed: {error:?}"
+        );
+    }
+
+    #[test]
     fn converter_passes_kept_blocks_through_byte_for_byte() {
         let pes21 = Target {
             version: PesVersion::Pes21,
@@ -2789,68 +3039,115 @@ mod tests {
     }
 
     /// The VRAM size of a picture-format texture: the DDS the compile makes
-    /// of it, DXT1 without alpha and `Color`, DXT5 otherwise, over the full
-    /// mip chain — 8 or 16 bytes a `ceil(w/4) * ceil(h/4)` block.
+    /// of it, DXT5 with alpha or when it always is one, DXT1 otherwise, over the
+    /// full mip chain — 8 or 16 bytes a `ceil(w/4) * ceil(h/4)` block. It is
+    /// assumed to be a DXT5 only where alpha alone makes it one.
     #[test]
     fn vram_size_counts_a_picture_as_the_dds_the_compile_makes() {
         // 256x256 chains to 5,463 blocks; 100x60 to 517.
-        for (bytes, format, role, expected) in [
+        for (bytes, format, always_dxt5, expected, assumed_dxt5) in [
             (
                 picture(SourceFormat::Png, 256, 256, false),
                 SourceFormat::Png,
-                TextureRole::Color,
+                false,
                 5_463 * 8,
+                false,
             ),
             (
                 picture(SourceFormat::Png, 256, 256, true),
                 SourceFormat::Png,
-                TextureRole::Color,
+                false,
                 5_463 * 16,
+                true,
+            ),
+            (
+                picture(SourceFormat::Png, 256, 256, true),
+                SourceFormat::Png,
+                true,
+                5_463 * 16,
+                false,
             ),
             (
                 png_trns(256, 256),
                 SourceFormat::Png,
-                TextureRole::Color,
+                false,
                 5_463 * 16,
+                true,
             ),
             (
                 picture(SourceFormat::Png, 256, 256, false),
                 SourceFormat::Png,
-                TextureRole::Normal,
+                true,
                 5_463 * 16,
+                false,
             ),
             (
                 picture(SourceFormat::Png, 100, 60, false),
                 SourceFormat::Png,
-                TextureRole::Color,
+                false,
                 517 * 8,
+                false,
             ),
             (
                 picture(SourceFormat::Jpeg, 256, 256, false),
                 SourceFormat::Jpeg,
-                TextureRole::Color,
+                false,
                 5_463 * 8,
+                false,
             ),
             (
                 picture(SourceFormat::Tga, 256, 256, true),
                 SourceFormat::Tga,
-                TextureRole::Color,
+                false,
                 5_463 * 16,
+                true,
             ),
             // The crate's grey-alpha JPEG XL fixture is 32x16: 45 blocks.
             (
                 JXL_GREY_ALPHA.to_vec(),
                 SourceFormat::Jxl,
-                TextureRole::Color,
+                false,
                 45 * 16,
+                true,
             ),
+            (
+                JXL_GREY_ALPHA.to_vec(),
+                SourceFormat::Jxl,
+                true,
+                45 * 16,
+                false,
+            ),
+            // Its RGB sibling stores no alpha: DXT1, unless the compile always makes a DXT5.
+            (JXL_RGB.to_vec(), SourceFormat::Jxl, false, 45 * 8, false),
+            (JXL_RGB.to_vec(), SourceFormat::Jxl, true, 45 * 16, false),
         ] {
             assert_eq!(
-                vram_size(&bytes, format, role).unwrap(),
-                expected,
-                "{format:?} {role:?}"
+                vram_size(&bytes, format, always_dxt5).unwrap(),
+                VramSize {
+                    bytes: expected,
+                    assumed_dxt5: assumed_dxt5.then(|| source_hash(&bytes)),
+                },
+                "{format:?}, always DXT5 {always_dxt5}"
             );
         }
+    }
+
+    /// A size of `bytes` that rests on no assumption.
+    fn measured(bytes: u64) -> VramSize {
+        VramSize {
+            bytes,
+            assumed_dxt5: None,
+        }
+    }
+
+    /// An FTEX's VRAM size is its levels' unpacked length, not the packed
+    /// length its file holds: 128, 32 and 8 bytes for this one's three.
+    #[test]
+    fn vram_size_of_an_ftex_is_its_levels_unpacked() {
+        assert_eq!(
+            vram_size(FTEX_BC1, SourceFormat::Ftex, false).unwrap(),
+            measured(168)
+        );
     }
 
     /// A DDS's VRAM size is its payload: the length less its header, 148
@@ -2859,14 +3156,14 @@ mod tests {
     fn vram_size_of_a_dds_is_its_payload() {
         let payload = BC1.len() - 128;
         assert_eq!(
-            vram_size(BC1, SourceFormat::Dds, TextureRole::Color).unwrap(),
-            payload as u64
+            vram_size(BC1, SourceFormat::Dds, false).unwrap(),
+            measured(payload as u64)
         );
         let mut dx10 = vec![0u8; 200];
         dx10[84..88].copy_from_slice(b"DX10");
         assert_eq!(
-            vram_size(&dx10, SourceFormat::Dds, TextureRole::Color).unwrap(),
-            52
+            vram_size(&dx10, SourceFormat::Dds, false).unwrap(),
+            measured(52)
         );
     }
 }

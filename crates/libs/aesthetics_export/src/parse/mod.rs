@@ -14,7 +14,7 @@ use vtree::{ScopePath, VirtualTree};
 pub use draft::{
     AestheticsExportDraft, ExportKind, FileDescriptor, FolderDraft, RawRoster, RawRosterEntry,
 };
-pub use identity::{ExportCoverage, coverage, is_name_separator, team_name};
+pub use identity::{ExportCoverage, coverage, split_after_first_word, tagged_name, team_name};
 
 use crate::conventions::{
     CONTENT_FOLDERS, ContentFolder, classify, is_logo_texture, is_os_artifact,
@@ -526,7 +526,13 @@ fn build_draft(
             .find(|(name, _)| file_name(&folder).eq_ignore_ascii_case(name))
             .map(|(_, kind)| *kind);
         let Some(content) = content else {
-            draft.root_folders.push(folder.clone());
+            draft.root_folders.push(FolderDraft {
+                path: folder.clone(),
+                files: tree
+                    .files_under(&folder)
+                    .map(|(path, entry)| descriptor(path, entry))
+                    .collect(),
+            });
             continue;
         };
         match content {
@@ -1003,7 +1009,7 @@ mod tests {
                 .draft
                 .root_folders
                 .iter()
-                .map(ScopePath::as_str)
+                .map(|folder| folder.path.as_str())
                 .collect::<Vec<_>>(),
             vec!["wrapper"]
         );

@@ -44,6 +44,15 @@ fn lists_the_mutants_of_a_small_crate() {
         "src/a/lib.rs",
         "fn g(x: u32) {\n    if x > 2 {\n        return;\n    }\n}\n",
     );
+    // Windows lists `toc.rs` before `to_file.rs`: the lister sorts them, so that every
+    // machine a run is shared out to numbers the mutants alike.
+    for name in ["toc", "to_file"] {
+        write(
+            &dir,
+            &format!("src/a/{name}.rs"),
+            "fn h(x: u32) {\n    if x > 3 {\n        return;\n    }\n}\n",
+        );
+    }
     write(
         &dir,
         "src/tests.rs",
@@ -70,7 +79,15 @@ fn lists_the_mutants_of_a_small_crate() {
         assert_eq!(fields[3], "guard");
         assert_eq!(fields[5], "false");
     }
-    assert_eq!(paths, ["src/a/b.rs", "src/lib.rs"]);
+    assert_eq!(
+        paths,
+        [
+            "src/a/b.rs",
+            "src/a/to_file.rs",
+            "src/a/toc.rs",
+            "src/lib.rs"
+        ]
+    );
     for path in &paths {
         assert!(!path.contains('\\'), "path: {path}");
     }

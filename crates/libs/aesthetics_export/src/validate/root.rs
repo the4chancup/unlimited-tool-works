@@ -275,7 +275,7 @@ pub(crate) fn check_root(
         issues.push(issue_in(
             context,
             "root_file_unexpected",
-            IssueScope::Folder(folder.clone()),
+            IssueScope::Folder(folder.path.clone()),
             vec![],
             Disposition::DropFolder,
         ));

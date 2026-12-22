@@ -9,11 +9,12 @@ use std::collections::BTreeSet;
 use std::fs::{self, File, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::Context;
 use pes_version::PesVersion;
-use pipeline::CpkStem;
+use pipeline::{CpkStem, copy_tree};
 use studio_core::{Disposition, Message, Scope};
 
 use crate::bins::installed;
@@ -203,8 +204,7 @@ pub(crate) fn cpk_file_name(cpk_stem: &CpkStem) -> String {
     format!("{}.cpk", cpk_stem.as_str())
 }
 
-/// The file name of `version`'s game executable, `PES2021.exe`: what the preflight
-/// checks for in the PES folder, and what the Launch PES button starts.
+/// The file name of `version`'s game executable, in its game folder: `PES2021.exe`.
 pub(crate) fn pes_exe(version: PesVersion) -> String {
     format!("PES{}.exe", version.year())
 }
@@ -218,9 +218,13 @@ pub(crate) fn prepare_output_folder(output: &Path) -> anyhow::Result<()> {
         .with_context(|| format!("cannot write in the output folder {}", output.display()))
 }
 
-/// Probes `folder` for writing: a file created in it and removed.
+/// Probes `folder` for writing: a file created in it and removed. Each probe's file has a name of
+/// its own, since the window's check and a compile can probe one folder at the same time: of two
+/// probes sharing a file, the one that removes it second would find it gone.
 fn probe_folder(folder: &Path) -> io::Result<()> {
-    let probe = folder.join(format!(".write-probe-{}", std::process::id()));
+    static PROBES: AtomicU32 = AtomicU32::new(0);
+    let number = PROBES.fetch_add(1, Ordering::Relaxed);
+    let probe = folder.join(format!(".write-probe-{}-{number}", std::process::id()));
     fs::write(&probe, b"")?;
     fs::remove_file(&probe)
 }
@@ -477,8 +481,8 @@ pub(crate) enum DeployFailure {
 
 /// A deployment or a promotion installed and not yet committed: the run's CPKs in place
 /// in the target folder (`download/` for a deployment, the output folder for a
-/// promotion), the old ones they replaced kept aside until the run commits or rolls
-/// back.
+/// promotion), the old ones they replaced kept aside until a commit or a roll back: the
+/// run's own, at its end, for a deployment; `promote_all`'s, at once, for a promotion.
 #[derive(Debug)]
 #[must_use]
 pub(crate) struct Installed {
@@ -527,6 +531,7 @@ pub(crate) fn deploy(
         }
     }
     install_all(download, cpks, &names, &partials)
+        .map_err(|(cpk, error)| DeployFailure::Rename { cpk, error })
 }
 
 /// Renames the run's new CPKs `incoming` into place in `folder` as the file `names` of the
@@ -534,13 +539,13 @@ pub(crate) fn deploy(
 /// `download`, `promote_all` the staged CPKs for `output`. Each old CPK in `folder` is moved
 /// aside to `<name>.cpk.old` first, then each `incoming` renamed to its name; the old CPKs
 /// stay aside in the returned `Installed` until the run commits or rolls back. A rename that
-/// fails undoes the ones made (`undo`) and is the `Rename` failure naming its CPK.
+/// fails undoes the ones made (`undo`) and is the failure, with its CPK.
 fn install_all(
     folder: &Path,
     cpks: &[CpkStem],
     names: &[String],
     incoming: &[PathBuf],
-) -> Result<Installed, DeployFailure> {
+) -> Result<Installed, (CpkStem, io::Error)> {
     let installed: Vec<PathBuf> = names.iter().map(|name| folder.join(name)).collect();
     let asides: Vec<PathBuf> = names
         .iter()
@@ -563,16 +568,14 @@ fn install_all(
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => {
                 undo(&[], &moved, incoming);
-                let cpk = cpk.clone();
-                return Err(DeployFailure::Rename { cpk, error });
+                return Err((cpk.clone(), error));
             }
         }
     }
     for (index, cpk) in cpks.iter().enumerate() {
         if let Err(error) = fs::rename(&incoming[index], &installed[index]) {
             undo(&installed[..index], &moved, &incoming[index..]);
-            let cpk = cpk.clone();
-            return Err(DeployFailure::Rename { cpk, error });
+            return Err((cpk.clone(), error));
         }
     }
     Ok(Installed {
@@ -623,10 +626,7 @@ pub(crate) fn promote_all(
 ) -> anyhow::Result<Vec<PathBuf>> {
     let names: Vec<String> = cpks.iter().map(cpk_file_name).collect();
     let incoming: Vec<PathBuf> = names.iter().map(|name| staging.folder.join(name)).collect();
-    let installed = install_all(output, cpks, &names, &incoming).map_err(|failure| {
-        let DeployFailure::Rename { cpk, error } = failure else {
-            unreachable!("promote_all copies nothing: install_all fails on renames alone")
-        };
+    let installed = install_all(output, cpks, &names, &incoming).map_err(|(cpk, error)| {
         anyhow::Error::new(error).context(format!(
             "cannot replace {} with the new CPK",
             output.join(cpk_file_name(&cpk)).display()
@@ -642,7 +642,9 @@ pub(crate) fn promote_all(
 /// first, whatever it holds: Studio is the folder's only writer, and a file the export no longer
 /// has must not linger there. The staged tree is renamed into place, or copied when the rename
 /// fails (the output folder on another drive than the game). Nothing outside `target` is
-/// deleted. Failing to remove the previous tree or to move the new one is the error.
+/// deleted. Failing to remove the previous tree or to move the new one is the error, with no
+/// undo: `target` keeps what was not removed yet, or what was copied so far, until the next
+/// run replaces it.
 pub(crate) fn promote_tree(staging: &Staging, tree: &str, target: &Path) -> anyhow::Result<()> {
     let cannot_replace = || format!("cannot replace {} with the new files", target.display());
     match fs::remove_dir_all(target) {
@@ -654,22 +656,6 @@ pub(crate) fn promote_tree(staging: &Staging, tree: &str, target: &Path) -> anyh
     if let Err(error) = fs::rename(&staged, target) {
         log::debug!("{}: not renamed ({error}), copied", staged.display());
         copy_tree(&staged, target).with_context(cannot_replace)?;
-    }
-    Ok(())
-}
-
-/// Copies every file under `source` to the same path under `target`, folders created as
-/// needed.
-fn copy_tree(source: &Path, target: &Path) -> io::Result<()> {
-    fs::create_dir_all(target)?;
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        let into = target.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy_tree(&entry.path(), &into)?;
-        } else {
-            fs::copy(entry.path(), into)?;
-        }
     }
     Ok(())
 }
@@ -1654,6 +1640,25 @@ mod tests {
         );
         // The new tree was not copied over what is left of the old one.
         assert!(!pes_folder.join("livecpk/top.bin").exists());
+    }
+
+    #[test]
+    fn probes_of_one_folder_at_the_same_time_all_find_it_writable() {
+        let temp = scratch("probes_at_once");
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..50 {
+                        probe_folder(temp.path()).unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(
+            fs::read_dir(temp.path()).unwrap().count(),
+            0,
+            "no probe left"
+        );
     }
 
     #[test]

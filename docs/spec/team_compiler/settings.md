@@ -59,9 +59,10 @@ and `teams_list_path`; its window reads `quick_compile_close_on_success` and `ru
 A missing key loads as its default. A key of the wrong type is a configuration error (exit code
 2, naming the key).
 
-A missing `teams_list.txt`, or no data directory yet, reads the embedded list without writing it
-(only `compile` creates the file). A `teams_list.txt` that exists but cannot be read or parsed
-stops the run before any export is read (exit code 3, naming the path).
+A missing `teams_list.txt`, or no data directory yet, reads the embedded list (what creates the
+file is in [pipeline.md](pipeline.md), "Resolved decisions", "Teams list"). A `teams_list.txt`
+that exists but cannot be read or parsed stops the run before any export is read (exit code 3,
+naming the path).
 
 Output mode (normal / test / sideload) is not a persisted setting: it is the Compile button's
 dropdown in the GUI and a flag on the CLI subcommand, as in Blue's `--mode` argument.

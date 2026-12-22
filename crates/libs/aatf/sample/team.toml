@@ -298,7 +298,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.01.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "blue"             # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.01.appearance.physique]
@@ -508,7 +508,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.02.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "light"            # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.02.appearance.physique]
@@ -718,7 +718,7 @@ com_styles = ["trickster", "mazing_run"] # "trickster" "mazing_run" "speeding_bu
 # strip = false
 
 [players.03.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "white"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "white"            # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.03.appearance.physique]
@@ -928,7 +928,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.04.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "medium"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "medium"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.04.appearance.physique]
@@ -1138,7 +1138,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.05.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "light"            # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.05.appearance.physique]
@@ -1348,7 +1348,7 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # strip = false
 
 [players.06.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "gray"             # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.06.appearance.physique]
@@ -1558,7 +1558,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.07.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.07.appearance.physique]
@@ -1768,7 +1768,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # strip = false
 
 [players.08.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.08.appearance.physique]
@@ -1978,7 +1978,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.09.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.09.appearance.physique]
@@ -2188,7 +2188,7 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # strip = false
 
 [players.10.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.10.appearance.physique]
@@ -2398,7 +2398,7 @@ com_styles = ["speeding_bullet", "long_ranger"] # "trickster" "mazing_run" "spee
 # strip = false
 
 [players.11.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.11.appearance.physique]
@@ -2608,7 +2608,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.12.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "medium"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "medium"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "dark_brown"       # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.12.appearance.physique]
@@ -2818,7 +2818,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # strip = true
 
 [players.13.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "light"            # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "dark_brown"       # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.13.appearance.physique]
@@ -3028,7 +3028,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.14.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.14.appearance.physique]
@@ -3238,7 +3238,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.15.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "white"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "white"            # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.15.appearance.physique]
@@ -3448,7 +3448,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.16.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.16.appearance.physique]
@@ -3658,7 +3658,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # strip = false
 
 [players.17.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.17.appearance.physique]
@@ -3868,7 +3868,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.18.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "light"            # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.18.appearance.physique]
@@ -4078,7 +4078,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.19.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.19.appearance.physique]
@@ -4288,7 +4288,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.20.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "white"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "white"            # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.20.appearance.physique]
@@ -4498,7 +4498,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # strip = false
 
 [players.21.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.21.appearance.physique]
@@ -4708,7 +4708,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.22.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "custom"           # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "custom"           # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.22.appearance.physique]
@@ -4918,7 +4918,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.23.appearance]         # the comments give the game's editor range; an import accepts the stored range
-# skin_color = "olive"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# skin_color = "olive"            # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 # iris_color = "brown"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.23.appearance.physique]

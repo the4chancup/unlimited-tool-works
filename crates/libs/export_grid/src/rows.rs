@@ -2,13 +2,16 @@
 
 use crate::cells::{Cell, Position, StateWords, Width};
 
-/// One export's row: its label, its ID, and its lines or a message in their place.
+/// One export's row: its label, its ID, its lines or a message in their place, and its buttons.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
     /// What names the export, unique in the grid and the same from one check to the next (the
     /// Compiler's: the export's folder or archive name), so a pinned cell stays pinned when the
     /// rows are made again.
     pub key: String,
+    /// The row's checkbox, ticked or not, in a grid with that column
+    /// ([`Columns::tick_tooltip`]); `None` for a row with no box.
+    pub tick: Option<bool>,
     /// The label at the row's left. Its text is the team's name; its state and findings are
     /// the export's own: about the export as a whole, and about what has no cell of its own.
     pub label: Cell,
@@ -16,6 +19,14 @@ pub struct Row {
     pub id: Option<IdCell>,
     /// What stands right of the first vertical line.
     pub body: RowBody,
+    /// The buttons in the last column ([`Columns::last_title`]), left to right on the row's
+    /// first line: what the member can do about the whole export.
+    pub actions: Vec<GridButton>,
+    /// The export is left out of the tool's run (in the Compiler, a disabled one, or one whose
+    /// box is unticked). Its label and cells are drawn flat grey with no ring, dashed edge or
+    /// kit icon, in both colourings and while a check runs, and their windows' state line
+    /// reads [`StateWords::off`].
+    pub off: bool,
     /// The export's findings, one line each, as the tool's log shows them (headed by the
     /// row's label): what the label's Copy messages puts on the clipboard.
     /// When it is empty, the label's window has no Copy messages.
@@ -47,7 +58,7 @@ pub enum RowBody {
     /// One line of cells or more, one under the other; none leaves the row its label alone.
     Lines(Vec<Line>),
     /// Messages in place of the lines, left to right on the row's line, each in a colour
-    /// of its own with the buttons that answer it after its text.
+    /// of its own with its buttons after its text.
     Messages(Vec<RowMessage>),
 }
 
@@ -58,9 +69,34 @@ pub struct RowMessage {
     pub text: String,
     /// The colour it says it in.
     pub tone: Tone,
-    /// The buttons' labels, left to right; a click is reported with the clicked
-    /// button's label ([`crate::GridResponse::row_button`]).
-    pub buttons: Vec<&'static str>,
+    /// The buttons after its text, left to right.
+    pub buttons: Vec<GridButton>,
+}
+
+/// A button on a row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GridButton {
+    /// Its text, which a click reports ([`crate::GridResponse::row_button`]).
+    pub label: &'static str,
+    /// What it says on hover, if anything.
+    pub tooltip: Option<String>,
+    /// Set on a button that changes what its row was read from. It is greyed while its row is
+    /// being checked or a run is in flight ([`crate::Painting`]), and this is what it then says
+    /// on hover. Until that check ends the row shows things as they were, so a second click
+    /// would act on what is gone. `None` for a button that is never greyed.
+    pub waits: Option<&'static str>,
+}
+
+/// The button under a finding in the detail window that fixes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FixButton {
+    /// Its text.
+    pub label: String,
+    /// What it says on hover.
+    pub tooltip: &'static str,
+    /// What it says instead while it is greyed: while its row is being checked or a run is in
+    /// flight.
+    pub waits: &'static str,
 }
 
 /// The colour of a row's message.
@@ -86,6 +122,9 @@ pub struct Line {
 /// The columns every line of a grid shares, and their titles.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Columns {
+    /// The tooltip of the rows' checkboxes ([`Row::tick`]), which stand in an untitled column
+    /// left of the label; `None` for a grid without that column, whatever its rows hold.
+    pub tick_tooltip: Option<&'static str>,
     /// The ID column's title; `None` for a grid with no ID column.
     pub id_title: Option<&'static str>,
     /// Whether a column for the lines' names stands between the ID and the first vertical line.
@@ -93,7 +132,8 @@ pub struct Columns {
     /// The groups of positions between the two vertical lines, left to right, a small gap
     /// between two groups.
     pub groups: &'static [ColumnGroup],
-    /// The title of the column right of the second vertical line.
+    /// The title of the column right of the second vertical line, which holds the rows'
+    /// buttons ([`Row::actions`]).
     pub last_title: &'static str,
     /// The empty space under every row, in points.
     pub row_gap: f32,

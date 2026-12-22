@@ -3,6 +3,7 @@
 //! invalid, and the run's outcome turned into the exit code scripts read.
 
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -19,11 +20,12 @@ use teams_list::TeamsList;
 
 use crate::cancel::RunCancel;
 use crate::compile::{CpkLayout, OutputMode, RunPaths, RunningGame};
+use crate::made_sizes::MadeSizes;
 use crate::messages::TOOL_ID;
 use crate::output::deploy;
 use crate::reader::is_archive;
 use crate::settings::{SavefilePath, TeamCompilerSettings, from_table};
-use crate::{check, compile, upgrade};
+use crate::{Asked, check, compile, upgrade};
 
 // The exit codes are the command line's contract with scripts
 // (`spec/team_compiler/settings.md` "CLI").
@@ -48,6 +50,38 @@ enum TeamCompilerCommand {
         #[arg(long)]
         yes: bool,
     },
+    /// Carry on in the window with what it was restarted as administrator for.
+    #[command(hide = true)]
+    Resume {
+        #[command(subcommand)]
+        resumed: Resumed,
+    },
+}
+
+/// What `resume` carries on with, each an [`Asked`] that [`gui_args`] spells.
+#[derive(Debug, Subcommand)]
+enum Resumed {
+    /// A compile that installs its CPKs.
+    Compile(ResumedExports),
+    /// A compile for sideloading.
+    Sideload(ResumedExports),
+    /// The DpFileList upgrade's dialog.
+    UpgradeDpfl,
+    /// The start of a game.
+    LaunchPes {
+        /// The game's PES version, such as 21.
+        #[arg(long)]
+        pes_version: PesVersion,
+    },
+}
+
+/// Which exports a resumed compile takes.
+#[derive(Debug, Args)]
+struct ResumedExports {
+    /// Only this export, repeated to name several. Without it, every export of the exports
+    /// folder.
+    #[arg(long = "export", value_name = "PATH")]
+    exports: Vec<PathBuf>,
 }
 
 /// Which exports a run reads, and whether it times its findings.
@@ -114,6 +148,9 @@ pub(crate) struct RunInputs {
     /// Whether the run times its findings (`--timestamps`): each `Message` carries the
     /// seconds since the run started, when the finding was made.
     pub(crate) timestamps: bool,
+    /// What the pictures a compile converts come to in the game's video memory: a compile
+    /// adds to it, and a check reads it. The window gives all its runs the same one.
+    pub(crate) made_sizes: Arc<MadeSizes>,
 }
 
 /// The `compiler` subcommand and its own subcommands.
@@ -121,19 +158,87 @@ pub(crate) fn command() -> Command {
     TeamCompilerCommand::augment_subcommands(Command::new(TOOL_ID).subcommand_required(true))
 }
 
-/// The output mode of a `UTW --gui compiler compile` launch, whose window compiles the
-/// exports its grid shows as a click on Compile does. So it takes `compile` with `--mode`
-/// alone: `check`, `upgrade-dpfl`, and `compile` given an exports folder or any other
-/// option are refused.
-pub(crate) fn gui_compile_mode(matches: &clap::ArgMatches) -> anyhow::Result<Mode> {
+/// `--export <path>` for each of `exports`, each path as it is, valid Unicode or not.
+pub(crate) fn export_args(exports: &[PathBuf]) -> impl Iterator<Item = OsString> {
+    exports
+        .iter()
+        .flat_map(|path| [OsString::from("--export"), path.into()])
+}
+
+/// The arguments after `UTW --gui compiler` that start a window with `asked`: [`gui_asked`]
+/// reads them back. A quick compile given `exports`, because others are unticked in the compile
+/// column, comes back as an ordinary one of the same exports, whose window stays open at its
+/// end: `compile` takes no `--export` there.
+pub(crate) fn gui_args(asked: &Asked) -> Vec<OsString> {
+    let args = match asked {
+        Asked::Compile {
+            mode,
+            quick: true,
+            exports,
+        } if exports.is_empty() => {
+            vec!["compile".to_owned(), "--mode".to_owned(), mode_name(*mode)]
+        }
+        Asked::Compile { mode, .. } => {
+            let resumed = match mode {
+                Mode::Normal => "compile",
+                Mode::Sideload => "sideload",
+                Mode::Test => unreachable!(
+                    "a test compile writes nothing to the game folder, so it asks for no restart"
+                ),
+            };
+            vec!["resume".to_owned(), resumed.to_owned()]
+        }
+        Asked::Upgrade => vec!["resume".to_owned(), "upgrade-dpfl".to_owned()],
+        Asked::Game(version) => vec![
+            "resume".to_owned(),
+            "launch-pes".to_owned(),
+            "--pes-version".to_owned(),
+            version.number().to_string(),
+        ],
+    };
+    let exports = match asked {
+        Asked::Compile { exports, .. } => exports.as_slice(),
+        Asked::Upgrade | Asked::Game(_) => &[],
+    };
+    args.into_iter()
+        .map(OsString::from)
+        .chain(export_args(exports))
+        .collect()
+}
+
+/// What a `UTW --gui compiler` launch asks of its window: `compile` a quick compile, `resume`
+/// what the window before it was restarted for, a compile's `--export` paths included. A quick
+/// compile takes the exports a click on Compile would when it starts, so `compile` takes
+/// `--mode` alone: with an exports folder or any other option, `--export` among them, it is
+/// refused, as `check` and `upgrade-dpfl` are.
+pub(crate) fn gui_asked(matches: &clap::ArgMatches) -> anyhow::Result<Asked> {
     let refused = || {
         anyhow!(
             "With --gui, the Compiler runs compile alone, with --mode as its only option. \
              Run anything else without --gui."
         )
     };
-    let TeamCompilerCommand::Compile(args) = TeamCompilerCommand::from_arg_matches(matches)? else {
-        return Err(refused());
+    let args = match TeamCompilerCommand::from_arg_matches(matches)? {
+        TeamCompilerCommand::Compile(args) => args,
+        TeamCompilerCommand::Resume { resumed } => {
+            return Ok(match resumed {
+                Resumed::Compile(ResumedExports { exports }) => Asked::Compile {
+                    mode: Mode::Normal,
+                    quick: false,
+                    exports,
+                },
+                Resumed::Sideload(ResumedExports { exports }) => Asked::Compile {
+                    mode: Mode::Sideload,
+                    quick: false,
+                    exports,
+                },
+                Resumed::UpgradeDpfl => Asked::Upgrade,
+                Resumed::LaunchPes { pes_version } => Asked::Game(pes_version),
+            });
+        }
+        TeamCompilerCommand::Check(_) | TeamCompilerCommand::UpgradeDpfl { .. } => {
+            return Err(refused());
+        }
     };
     // Destructured whole, so an option added later is a compile error here until it is
     // refused too. A flag given reads true and a path given is there, so each test below
@@ -153,18 +258,24 @@ pub(crate) fn gui_compile_mode(matches: &clap::ArgMatches) -> anyhow::Result<Mod
     {
         return Err(refused());
     }
-    Ok(mode)
+    Ok(Asked::Compile {
+        mode,
+        quick: true,
+        exports: Vec::new(),
+    })
 }
 
 /// Runs a parsed `compiler` command: the preflight, then the command. `running` is the
 /// running-PES probe `compile`'s savefile step asks: the real process list, or a test's.
 /// `cancel` is the window's Cancel, which only `compile` reads; the command line's is never
-/// cancelled.
+/// cancelled. `made_sizes` is where `compile` leaves the window's checks the sizes of the
+/// textures it makes; the command line's is read by nothing.
 pub(crate) fn run(
     matches: &clap::ArgMatches,
     ctx: &ToolContext,
     running: fn() -> Vec<RunningPes>,
     cancel: &Arc<RunCancel>,
+    made_sizes: &Arc<MadeSizes>,
 ) -> Result<u8, CliError> {
     let command = TeamCompilerCommand::from_arg_matches(matches)
         .map_err(|error| CliError::new(INVALID, error))?;
@@ -181,8 +292,7 @@ pub(crate) fn run(
             let (layout, refs) = compile_settings(&settings, &mode)?;
             let exports_root = prepare_exports_root(&args.source, &common, ctx.paths())?;
             // A configured savefile path resolves beside the executable the way the
-            // output folder does (`auto` runs no discovery here: it resolves at the
-            // savefile stage).
+            // output folder does (`auto` runs no discovery here: the run resolves it).
             let paths = RunPaths {
                 output_folder: output_folder(ctx)?,
                 savefile_path: match &settings.savefile_path {
@@ -200,14 +310,17 @@ pub(crate) fn run(
             deploy::prepare_output_folder(&paths.output_folder)
                 .map_err(|error| CliError::new(ABORTED, error))?;
             create_teams_list(&settings.teams_list_path, ctx.paths().data_dir.as_deref());
-            let inputs = resolve_inputs(
-                exports_root,
-                args.source.exports,
-                args.source.timestamps,
-                settings,
-                common,
-                ctx.paths(),
-            )?;
+            let inputs = RunInputs {
+                made_sizes: Arc::clone(made_sizes),
+                ..resolve_inputs(
+                    exports_root,
+                    args.source.exports,
+                    args.source.timestamps,
+                    settings,
+                    common,
+                    ctx.paths(),
+                )?
+            };
             verdict(compile::run(
                 &inputs,
                 &layout,
@@ -222,6 +335,10 @@ pub(crate) fn run(
             // The command line never deletes: the window's dialog passes its ticked CPKs.
             verdict(upgrade::run(&download, yes, &BTreeSet::new(), ctx))
         }
+        TeamCompilerCommand::Resume { .. } => Err(invalid(anyhow!(
+            "`resume` is what the window starts itself with after a restart as administrator. \
+             Run `compile` instead."
+        ))),
     }
 }
 
@@ -533,6 +650,7 @@ fn resolve_inputs(
         exports_root,
         exports,
         timestamps,
+        made_sizes: Arc::default(),
     })
 }
 
@@ -601,7 +719,11 @@ fn embedded_teams_list() -> TeamsList {
 
 /// The exports root: the command line's (relative to the current directory), else the
 /// `exports_folder_path` setting (relative: beside the executable).
-fn exports_root(argument: Option<&Path>, common: &CommonSettings, exe_dir: &Path) -> PathBuf {
+pub(crate) fn exports_root(
+    argument: Option<&Path>,
+    common: &CommonSettings,
+    exe_dir: &Path,
+) -> PathBuf {
     match argument {
         Some(root) => root.to_path_buf(),
         None => exe_dir.join(&common.exports_folder_path),
@@ -658,7 +780,7 @@ fn prepare_exports_root(
 mod tests {
     use super::*;
     use crate::output::savefile::EDIT_MODE_CLOSED_FLAG;
-    use crate::testing::scratch;
+    use crate::testing::{scratch, tool_context};
 
     fn parse(args: &[&str]) -> TeamCompilerCommand {
         let matches = command()
@@ -696,6 +818,33 @@ mod tests {
                 .try_get_matches_from(["compiler", "check", EDIT_MODE_CLOSED_FLAG])
                 .is_err()
         );
+    }
+
+    #[test]
+    fn resume_is_refused_without_the_window_and_the_help_leaves_it_out() {
+        let ctx = tool_context(Path::new("exe"), "");
+        for args in [
+            &["resume", "compile"][..],
+            &["resume", "sideload"],
+            &["resume", "upgrade-dpfl"],
+            &["resume", "launch-pes", "--pes-version", "21"],
+        ] {
+            let matches = command()
+                .try_get_matches_from(std::iter::once(&"compiler").chain(args))
+                .unwrap();
+            let error =
+                run(&matches, &ctx, Vec::new, &Arc::default(), &Arc::default()).unwrap_err();
+            assert_eq!(error.exit_code, 2, "{args:?}");
+            assert_eq!(
+                error.to_string(),
+                "`resume` is what the window starts itself with after a restart as \
+                 administrator. Run `compile` instead.",
+                "{args:?}"
+            );
+        }
+        let help = command().render_long_help().to_string();
+        assert!(help.contains("upgrade-dpfl"), "premise: {help}");
+        assert!(!help.contains("resume"), "{help}");
     }
 
     #[test]

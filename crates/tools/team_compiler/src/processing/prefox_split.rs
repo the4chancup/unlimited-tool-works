@@ -236,7 +236,11 @@ mod tests {
         assert_eq!(failure.code, Code::ModelConversionFailed);
         assert_eq!(
             failure.context,
-            [("model", "body.model".to_owned()), ("error", error)]
+            [
+                ("model", "body.model".to_owned()),
+                ("error", error),
+                ("stage", "conversion".to_owned())
+            ]
         );
         assert_eq!(findings, []);
     }

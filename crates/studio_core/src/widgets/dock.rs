@@ -23,7 +23,7 @@ fn paint_grip(ui: &egui::Ui, panel: egui::Rect) {
     );
     // The drafts' `--text`, the plain text grey.
     let color = ui.visuals().widgets.noninteractive.fg_stroke.color;
-    ui.painter().rect_filled(grip, 1.0, color);
+    ui.painter().rect_filled(grip, GRIP_SIZE.y / 2.0, color);
 }
 
 /// A bottom dock's frame: a bottom `Panel` whose header row holds the collapse

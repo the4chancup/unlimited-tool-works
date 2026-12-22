@@ -124,6 +124,12 @@ fn the_marker_box_centres_on_the_badge_and_stays_inside() {
     let rect = marker_rect(badge_centre(origin, outfield(52, 24)), canvas, true);
     near(rect.min, origin + egui::vec2(134.8, 143.8), 0.05);
     near(rect.max, origin + egui::vec2(184.8, 220.8), 0.05);
+    let bare = marker_rect(badge_centre(origin, outfield(52, 24)), canvas, false);
+    near(bare.min, origin + egui::vec2(134.8, 193.8), 0.05);
+    assert_eq!(
+        bare.max, rect.max,
+        "with the portraits off only the top differs, at the badge's"
+    );
     assert_eq!(
         marker_rect(origin + egui::vec2(-30.0, 200.0), canvas, true).left(),
         canvas.left(),
@@ -473,10 +479,11 @@ fn the_painted_lines_are_each_screens_markings() {
 }
 
 // The draft's `.pitch` has `border-radius: 2px`, the browser clipping
-// the turf to the border's own curve: the border is stroked at the
-// widgets' 2-point radius around the canvas and its 1-point side, and
-// the turf fills the canvas at that same round, so no corner of turf
-// shows past the curve.
+// the turf to the border's inner curve: the border is stroked at the
+// widgets' 2-point radius around the canvas and its 1-point side, over
+// the turf, whose round is the border's less its width. Painted over the
+// border, that round shows a green pixel past it; a wider one leaves the
+// panel's grey inside it.
 #[test]
 fn the_pitchs_border_and_turf_round_their_corners() {
     let mut window = Headless::sized(600.0, 450.0);
@@ -503,18 +510,20 @@ fn the_pitchs_border_and_turf_round_their_corners() {
         .corner_radius;
     let border = rects
         .iter()
-        .find(|shape| shape.rect == canvas.expand(1.0) && !shape.stroke.is_empty())
+        .position(|shape| shape.rect == canvas.expand(1.0) && !shape.stroke.is_empty())
         .expect("the border stroked around the canvas and its 1-point side");
-    assert_eq!(border.corner_radius, radius, "the border's radius");
+    assert_eq!(rects[border].corner_radius, radius, "the border's radius");
     let turf = rects
         .iter()
-        .find(|shape| shape.fill_texture_id() != egui::TextureId::default())
+        .position(|shape| shape.fill_texture_id() != egui::TextureId::default())
         .expect("the turf, a textured rect");
-    assert_eq!(turf.rect, canvas, "the turf fills the canvas");
+    assert_eq!(rects[turf].rect, canvas, "the turf fills the canvas");
     assert_eq!(
-        turf.corner_radius, border.corner_radius,
-        "the turf takes the border's whole round"
+        rects[turf].corner_radius,
+        radius - 1,
+        "the turf takes the border's inner round"
     );
+    assert!(turf < border, "the border is painted over the turf");
 }
 
 // The turf is cached per look: one context drawing the pitch for PES
@@ -554,6 +563,14 @@ fn each_version_paints_its_own_cached_turf() {
         turf_texture(PesVersion::Pes17),
         pes_2017,
         "PES 2017's turf is the one loaded for its first frame"
+    );
+    let textures = window.ctx.tex_manager();
+    let textures = textures.read();
+    let loaded = |id| textures.meta(id).expect("the turf is loaded").name.as_str();
+    assert_eq!(
+        [loaded(pes_2017), loaded(pes_2021)],
+        [PesVersion::Pes17, PesVersion::Pes21].map(|version| pitch_look(version).name),
+        "each is the grained one"
     );
 }
 
@@ -815,6 +832,117 @@ fn the_still_pitch_paints_each_badge_where_the_pitch_does() {
             "marker {index}'s badge"
         );
     }
+}
+
+// The still pitch is a picture: a view with a popover open, a role armed and names
+// scrolling paints as one with none of these, even for a name so long that its scroll
+// has begun by the clock's first moment.
+#[test]
+fn the_still_pitch_paints_none_of_the_pitch_s_states() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let tactics = fixture_tactics(PesVersion::Pes21);
+    let mut rows = fixture_rows(PesVersion::Pes21);
+    let long = "W".repeat(61);
+    rows[usize::from(tactics.starting_eleven[4])].1 = long.clone();
+    let roster = roster_rows(&rows);
+    let canvas = egui::Rect::from_min_size(egui::pos2(40.0, 20.0), PITCH);
+    let mut paint = |view: &TacticsView| {
+        let (_, shapes) = window.frame(vec![], |ui| {
+            crate::pitch::still_pitch(
+                ui.painter(),
+                canvas,
+                PesVersion::Pes21,
+                &tactics,
+                view,
+                &roster,
+                false,
+            );
+        });
+        shapes
+    };
+    let plain = TacticsView {
+        scroll_names: false,
+        ..TacticsView::default()
+    };
+    let still = paint(&plain);
+    let name = name_galleys(&still, &long)[0];
+    assert!(
+        name_scroll(name.galley.size().x, 0.0) > 1.0,
+        "premise: a scrolling name has moved by then"
+    );
+    let centres = centres_of(canvas, &tactics.presets[0].formations[0].players);
+    assert!(
+        (name.pos.x - (centres[4].x - 25.0)).abs() <= 0.5,
+        "the name rests at its badge's left edge"
+    );
+    let open = OpenSlot {
+        scope: egui::Id::unique("the open slot's"),
+        preset: 0,
+        formation: 0,
+        slot: 3,
+        at: egui::Vec2::ZERO,
+    };
+    for (state, view) in [
+        (
+            "a popover open",
+            TacticsView {
+                popover: Some(open),
+                ..plain
+            },
+        ),
+        (
+            "a role armed",
+            TacticsView {
+                assign: Some(Assign::Role(0)),
+                ..plain
+            },
+        ),
+        (
+            "names scrolling",
+            TacticsView {
+                scroll_names: true,
+                ..plain
+            },
+        ),
+    ] {
+        assert!(paint(&view) == still, "{state} paints as the plain view");
+    }
+}
+
+// Live AATF's cross is painted over the marked starter alone, and the turf's corners are
+// one point tighter than a panel's.
+#[test]
+fn the_still_pitch_paints_the_marked_starter_s_cross_and_tighter_corners() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let tactics = fixture_tactics(PesVersion::Pes21);
+    let rows = fixture_rows(PesVersion::Pes21);
+    let mut roster = roster_rows(&rows);
+    let position = tactics.presets[0].formations[0].players[4].position;
+    let marks = [fielded(0, position, true, "FieldedNotA")];
+    roster[usize::from(tactics.starting_eleven[4])].fielded = &marks;
+    let canvas = egui::Rect::from_min_size(egui::pos2(40.0, 20.0), PITCH);
+    let (_, shapes) = window.frame(vec![], |ui| {
+        crate::pitch::still_pitch(
+            ui.painter(),
+            canvas,
+            PesVersion::Pes21,
+            &tactics,
+            &TacticsView::default(),
+            &roster,
+            false,
+        );
+    });
+    assert_eq!(crosses(&shapes), [Palette::DARK.pitch_error]);
+    let turf_radius = shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape) if shape.rect == canvas => Some(shape.corner_radius),
+            _ => None,
+        })
+        .expect("the turf over the canvas");
+    let style = window.ctx.style_of(egui::Theme::Dark);
+    let panel_radius = style.visuals.widgets.noninteractive.corner_radius;
+    assert_eq!(turf_radius, panel_radius - 1);
 }
 
 // The name below the badge is drawn in its colour codes' colours, white
@@ -4100,4 +4228,95 @@ fn the_wheel_steps_the_formation_selector_wrapping_round() {
     );
     assert_eq!(view.formation, 0, "the locked selector does not step");
     assert_eq!(tactics, before, "the record is untouched");
+}
+
+// SE-GUI-110
+#[test]
+fn the_install_s_pitch_texture_replaces_the_painted_turf_and_lines() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let mut tactics = fixture_tactics(PesVersion::Pes21);
+    let mut view = TacticsView::default();
+    let rows = fixture_rows(PesVersion::Pes21);
+    let roster = roster_rows(&rows);
+
+    // The painted lines' count, the premise that they stand without a texture.
+    let painted_lines = |shapes: &[egui::epaint::ClippedShape]| {
+        shapes
+            .iter()
+            .filter(|clipped| match &clipped.shape {
+                egui::Shape::LineSegment { stroke, .. }
+                | egui::Shape::Circle(egui::epaint::CircleShape { stroke, .. }) => {
+                    stroke.color == Palette::DARK.pitch_lines
+                }
+                egui::Shape::Path(shape) => matches!(
+                    shape.stroke.color,
+                    egui::epaint::ColorMode::Solid(color) if color == Palette::DARK.pitch_lines
+                ),
+                _ => false,
+            })
+            .count()
+    };
+    let (_, plain) = window.pitch_paint(PesVersion::Pes21, &mut tactics, &mut view, &roster);
+    assert!(
+        painted_lines(&plain) > 0,
+        "premise: the painted lines stand"
+    );
+
+    // The install's texture uploaded on the context, set as `view.turf`.
+    let image = egui::ColorImage::new([4, 4], vec![egui::Color32::RED; 16]);
+    let handle = window
+        .ctx
+        .load_texture("game pitch", image, egui::TextureOptions::LINEAR);
+    view.turf = Some(handle.id());
+
+    // Where the game's texture is drawn.
+    let textured = |shapes: &[egui::epaint::ClippedShape]| -> Vec<egui::Rect> {
+        shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape) if shape.fill_texture_id() == handle.id() => {
+                    Some(shape.rect)
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    let (nodes, shapes) = window.pitch_paint(PesVersion::Pes21, &mut tactics, &mut view, &roster);
+    assert_eq!(
+        textured(&shapes),
+        [canvas_rect(&nodes)],
+        "the game's texture once, over the whole canvas"
+    );
+    assert_eq!(
+        painted_lines(&shapes),
+        0,
+        "the texture carries the lines: none painted"
+    );
+
+    // A picture draws the same, and with `flat` on keeps the painted bands
+    // and lines: the grain box's meaning.
+    let canvas = egui::Rect::from_min_size(egui::Pos2::ZERO, PITCH);
+    let mut still = |flat: bool| {
+        let (_, shapes) = window.frame(vec![], |ui| {
+            still_pitch(
+                ui.painter(),
+                canvas,
+                PesVersion::Pes21,
+                &tactics,
+                &view,
+                &roster,
+                flat,
+            );
+        });
+        shapes
+    };
+    let grained = still(false);
+    assert_eq!(textured(&grained), [canvas], "a picture's texture");
+    assert_eq!(painted_lines(&grained), 0, "a picture's lines");
+    let flat = still(true);
+    assert!(textured(&flat).is_empty(), "flat draws no texture");
+    assert!(
+        painted_lines(&flat) > 0,
+        "flat paints the lines even with the texture set"
+    );
 }

@@ -27,6 +27,10 @@ member has to clear (remove it, then upgrade the old export again; the upgrader 
 it exists, EU-CLI-05), not a choice they made. The skipped folder takes no part in duplicate
 detection or planning, as a disabled export does.
 
+A folder named `unused` (any letter case) directly in the exports folder is skipped with no
+message: it holds the archives the grid's **Move to unused** set aside
+(`plans/team_compiler/gui.md` "Row actions"), which is the member's own choice.
+
 In **Load** (step 4): the eagerly loaded structure is also what the grid needs.
 
 ### 2. Per-export serial steps (coordinator)
@@ -77,7 +81,9 @@ their own beside the texture, where anyone copying the folder sees them:
   every smaller one, in any accepted source format. Level 0 is the texture itself, so a
   `_mip0` file is refused (`texture_mip_invalid`, E). The suffix is matched in any case and
   comes last (`body_nrm_mip2` gives `body_nrm`'s level 2). A `_mip` file with no texture of
-  its stem beside it in the same lookup namespace is an ordinary texture, as today.
+  its stem beside it in the same lookup namespace is an ordinary texture, as today. On PES
+  18-21, where a `Common/` subfolder's files are read only when a `.common` link reaches
+  them, a link to a texture there reaches its `_mip` files too.
 - Once a texture has an override, level 0 is the texture's top level, and each other level
   comes from the override whose suffix names it or, when none does, from the texture's top
   level, halved down to that level's size as a raster source's chain is. An override never
@@ -87,10 +93,11 @@ their own beside the texture, where anyone copying the folder sees them:
   texture's format: a DDS or FTEX texture's own lower levels are dropped once it has an
   override, so every hand-made level is one a member can see. A DDS or FTEX override gives
   its top level. A texture with no override keeps its levels as today.
-- An override of any size is resized to each level it gives (`image`'s resize, Triangle
-  filter; a file already at the level's size is taken as it is). The member can draw it at
-  full size, and the levels keep working when the texture is later swapped for a larger or
-  smaller one.
+- An override of any size is resized to each level it gives (a file already at the level's size
+  is taken as it is). The member can draw it at full size, and the levels keep working when the
+  texture is later swapped for a larger or smaller one. The resize does not weigh colors by
+  their alpha, because a DXT5 normal map holds a normal component there; nor does the halving
+  that makes the other levels.
 - A level past the texture's smallest is a Warning (`texture_mip_level_missing`), and the
   file's other levels are used: a texture swapped for a smaller one keeps its levels, with
   less effect. Two files giving one level are an Error (`texture_mip_overlap`).
@@ -109,6 +116,10 @@ their own beside the texture, where anyone copying the folder sees them:
   `body.png` cached without them is not reused once they appear, and two folders with the
   same `body.png` and different levels get their own textures. BC1 eligibility reads every
   emitted level, so a faded level keeps the texture in BC3.
+- For the checks that compare a folder's textures, an override file and an alpha list belong to
+  their texture. Two shared folders a player combines conflict (`shared_texture_conflict`) when
+  they hold one texture with different levels or lists, and `pants_kit1_mip2.png` is no member
+  of a kit set of its own (`kit_variant_missing`).
 - PES 15-17 move to smaller levels at a shorter distance than PES 18-21, so one set of levels
   fades a little earlier there. We do not shift the levels by one on PES 15-17: the cups play
   the Fox games and are not expected to go back.
@@ -150,20 +161,42 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   startup, on window focus, whenever a relevant setting changes (`pes_folder_path`,
   `pes_version`, CPK names, `multicpk_mode`), and whenever the PES process poll changes state.
 
-  Results show on the Compile button as a warning badge with the reason in the tooltip and a
-  line in the run strip: *"PES 2019 is running: close it before compiling"* / *"The download
-  folder needs administrator rights"* with a **Relaunch as administrator** action (the
-  `elevation` lib).
+  Results show as a warning badge beside the Compile button, its tooltip giving the reason and
+  the remedy. The button stays enabled, since the user may close PES during the compile.
+- **A game folder that needs administrator rights**: the click that would write there asks for
+  them. Windows' permission prompt opens before anything is read, because a compile done first
+  would be lost to the restart. On Yes the app restarts as administrator, and the new window
+  carries on with the click. There is no **Relaunch as administrator** button: nobody restarts
+  the app for its own sake, so it would only be a second thing to click before Compile.
 
-  The button stays enabled, since the user may close PES during the compile. The exception is
-  the elevation case: compiling first would waste the run (relaunching loses it), so the click
-  prompts for elevation up front.
-- **The savefile in the preflight**: the save's header is read with the destination preflight
-  (live in the GUI, before any export is read in the CLI), so a save of another version or a
-  damaged one (`savefile_invalid`) is reported before minutes of compiling rather than rolling
-  the deployment back at the end. The end-of-run read stays as it is, since the file can change
-  between the two. With `savefile_path = auto` the preflight rarely finds anything, which costs
-  one header read.
+  | Click | On Yes, the new window | On No |
+  |---|---|---|
+  | Compile | starts the compile | compiles to the output folder |
+  | Compile for sideloading | starts the compile | nothing, since `livecpk` is in the game folder and has no other place |
+  | Upgrade DpFileList | opens the upgrade's dialog | nothing |
+
+  The new window compiles what the click asked for: the same output mode, and one export alone
+  after Compile only this export. It stays open at the end, unless `quick_compile.bat` started
+  the run with `quick_compile_close_on_success` on.
+
+  A restart closes the window, so when a tool would hold the close (unsaved work, a run in
+  flight), no prompt opens and nothing starts. The log's last line says what to do:
+  `Error - Writing to the game folder needs the app restarted as administrator. Save or finish
+  your work in the Save editor first, then try again`.
+- **A game that needs administrator rights**: Windows refuses a plain start of a PES exe set to
+  "Run as administrator". The app then relaunches itself as administrator, and the new window
+  starts the game. The member answers one permission prompt, and later starts from that window ask
+  for nothing, where asking for the game alone would prompt at every start.
+
+  The game alone is started through the prompt, and the window stays as it is, when a tool would
+  hold the close (unsaved work, a run in flight), since starting a game should neither lose that
+  work nor ask about it. The same goes for a quick compile about to close its window, which has
+  nothing to relaunch for. A prompt that is declined or fails starts nothing, leaves the window
+  open and is a line in the log.
+- **The savefile in the live preflight**: the live check of the destinations ("Destination
+  writability preflight", above) opens the savefile too, as a compile does before it reads any
+  export, so a save of another version or a damaged one (`savefile_invalid`) shows before Compile
+  is pressed.
 - **Tactical patch** (Release 0.1.0): a team export may carry its Team TOML as `team.toml` at
   its root (`aesthetics_export/object_model.md` "Validation semantics"), from which the
   compile takes the team's tactics alone. The run
@@ -263,11 +296,11 @@ What exists of this is in `spec/team_compiler/pipeline.md` "Resolved decisions a
 Resolved decisions:
 
 - **Teams list: embedded upstream, one working copy in the data directory.** `data/teams_list.txt`
-  is edited by the grid's ID cell and by the updater's merge (see the core plan's
-  "Self-update"). We do this, not Red's loose file beside the exe, because the grid writes into
-  the list, which makes it user data: it must follow the settings file into the user config
-  directory when that mode is chosen, or a replaced program folder loses the user's ID
-  assignments. And a single on-disk file leaves nothing for a user to edit by mistake.
+  is edited by the grid's ID cell, the Save editor's Export teams list and the updater's merge
+  (see the core plan's "Self-update"). We do this, not Red's loose file beside the exe, because
+  the grid writes into the list, which makes it user data: it must follow the settings file into
+  the user config directory when that mode is chosen, or a replaced program folder loses the
+  user's ID assignments. And a single on-disk file leaves nothing for a user to edit by mistake.
 
   **Writes are best-effort, never elevated**: when the data directory is not writable (the
   typical case is a portable install unpacked under Program Files), an ID typed into the ID
@@ -276,17 +309,15 @@ Resolved decisions:
   (`teams_list_read_only`). Studio is a portable app, and elevating for a one-line edit is
   handling a corner case nobody should be in. Detection is by attempting the write, not by
   inspecting the path: there is no list of protected directories to keep right.
-- **Check-cache identity**: recursive manifest fingerprint combined with teams-list and
-  validation-settings revisions; the watcher only triggers re-fingerprinting (see "Live
-  validation").
+- **Which exports a change checks again**: those whose files changed, for as long as the view
+  is open; no result is kept on disk (`gui.md` "Live validation", "Kept results").
 - **Only a `.7z` is checked shallowly first**: a `.zip` is read one entry at a time, as a folder
   is, and gets the deep check at once; a solid `.7z`'s shallow check reads its entry table
-  alone, with the roster recorded as unread, and its deep check runs once the other exports
-  are checked, within the memory budget (`gui.md` "Shallow check, then a deep one in its
-  turn").
+  alone, and its deep check runs once the other exports are checked, within the memory budget
+  (`gui.md` "Shallow check, then a deep one in its turn").
 - **Model source selection**: in-representation duplicates are rejected (`model_source_ambiguous`).
-- **Source snapshot**: The GUI watcher (Phase 8) keys its stale-result envelopes on
-  the same value.
+- **Source snapshot**: the grid's kept results compare the same value (`gui.md` "Live
+  validation", "Kept results").
 
 Open questions, **implementation/spec work** (no user preference involved; resolved during the
 phase that owns them):
@@ -296,10 +327,10 @@ phase that owns them):
   player task reads and converts its parts itself today; the ordering of Fox's Common textures is
   settled above).
 - **`teams_list.txt` contract.** Still open: atomic writes and concurrency between the grid's
-  ID-cell write, the updater merge and the savefile import. Callers own I/O. Two write the file
-  so far: `compile` only creates a missing one, and the grid's ID cell replaces it whole
-  through a temporary file beside it. The question opens with the update merge of Release
-  0.1.0.
+  ID-cell write, the updater merge and the Save editor's Export teams list. Callers own I/O.
+  Three write the file so far: `compile` only creates a missing one, and the ID cell and the Save
+  editor each replace it whole through a temporary file beside it. The question opens with the
+  update merge of Release 0.1.0.
 - **Run-result semantics.** Define separate compile and deployment outcome types so scoped errors,
   `pass_through`, failed moves, and failed savefile writes map predictably to GUI state and CLI exit
   codes. The exit codes are fixed (`spec/team_compiler/settings.md` "CLI"): deployment adds
@@ -308,7 +339,7 @@ phase that owns them):
 
   Deployment is transactional across generated CPKs and the savefile, with backups and
   rollback. PES launches only after the complete transaction succeeds. (No system CPK is part
-  of it: the Fox referee marker is a reserved collar inside the refs CPK,
+  of it: the Fox referee marker is a collar model inside the refs CPK,
   `spec/team_compiler/referees.md` "Referee export processing".)
 - **Superseded installed outputs.** Within the teams slot run this is solved: every slot is written
   each multi-CPK run (content or the empty placeholder), so stale parts cannot survive. What

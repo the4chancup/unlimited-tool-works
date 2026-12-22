@@ -4,7 +4,7 @@
 //! decided it come back with the name, reported as `coverage_tag_chosen`, so
 //! the name and the report cannot disagree.
 
-use aesthetics_export::{ExportCoverage, coverage, is_name_separator, team_name};
+use aesthetics_export::{ExportCoverage, coverage, split_after_first_word, team_name};
 use anyhow::anyhow;
 use studio_core::CliError;
 
@@ -60,26 +60,6 @@ pub(crate) struct OutputName {
     pub(crate) tag: Option<TagChoice>,
 }
 
-/// `name` minus its first token, the separator between kept
-/// (`co - Spring` → ` - Spring`).
-fn after_first_token(name: &str) -> &str {
-    let Some(start) = name.find(|c: char| !is_name_separator(c)) else {
-        return "";
-    };
-    match name[start..].find(is_name_separator) {
-        Some(end) => &name[start + end..],
-        None => "",
-    }
-}
-
-/// The tag as an export's name spells it.
-fn tag_name(tag: ExportCoverage) -> &'static str {
-    match tag {
-        ExportCoverage::Full => "Full",
-        ExportCoverage::Midcup => "Midcup",
-    }
-}
-
 /// `export_name`'s coverage tag for a team export (`spec/export_upgrader.md`
 /// "CLI"), and the first `source` that holds: `name` when the name's second
 /// word already is `Full` or `Midcup` (a `--coverage` naming the other tag
@@ -98,24 +78,24 @@ pub(crate) fn coverage_choice(
         };
         return match carried {
             None => Ok(TagChoice {
-                tag: tag_name(flagged),
+                tag: flagged.as_str(),
                 source: TagSource::Flag,
             }),
             Some(carried) if carried == flagged => Ok(TagChoice {
-                tag: tag_name(flagged),
+                tag: flagged.as_str(),
                 source: TagSource::Name,
             }),
             Some(carried) => Err(invalid(anyhow!(
                 "--coverage {} does not apply, because the export's name already carries \
                  the {} tag",
                 flag.as_str(),
-                tag_name(carried)
+                carried.as_str()
             ))),
         };
     }
     Ok(match carried {
         Some(tag) => TagChoice {
-            tag: tag_name(tag),
+            tag: tag.as_str(),
             source: TagSource::Name,
         },
         None => {
@@ -181,7 +161,7 @@ pub(crate) fn output_name(
             output.push(' ');
             output.push_str(tag);
         }
-        output.push_str(after_first_token(export_name));
+        output.push_str(split_after_first_word(export_name).1);
     } else {
         if let Some(tag) = tag {
             output.push(' ');

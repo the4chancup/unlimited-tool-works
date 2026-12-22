@@ -9,14 +9,17 @@ into the PES install directory (the compilers' normal output target) fails on de
 installs when PES lives under `Program Files`, so all compiler tools that write to the PES
 install directory need an elevation path.
 
-- **Detect + relaunch**: `is_elevated()` plus an elevated relaunch of the current
-  command line (`ShellExecuteExW` with `runas`, i.e. the UAC consent prompt), Red's
-  `admin_tools.py` replacement. The relaunch re-attaches to the same workspace state via
-  ordinary startup (settings file, CLI args preserved).
+- **Detect + relaunch**: `is_elevated()`, plus a start of the app itself as administrator
+  (`ShellExecuteExW` with `runas`, i.e. the UAC consent prompt), Red's `admin_tools.py`
+  replacement. The new process carries on from the settings file and from the arguments its
+  caller names.
+- **Start another program elevated**: the same call starts a PES exe set to "Run as
+  administrator", which Windows refuses to start plainly (`spec/team_compiler/pipeline.md`
+  "6. Post-processing").
 - **CLI behavior**: an access-denied output path fails cleanly (a clear error and
   a non-zero exit) instead of half-written CPKs.
 
-POSIX builds get an euid check in place of UAC. Consumers: `team_compiler`.
+POSIX builds get an euid check in place of UAC. Consumers: `team_compiler` and `studio_core`.
 
 The crate's whole surface:
 
@@ -24,10 +27,14 @@ The crate's whole surface:
 /// Whether this process already has administrator (Windows) or root (POSIX) rights; `false` on
 /// `wasm32`, where the question has no meaning.
 pub fn is_elevated() -> bool;
-/// Starts `program` with `args` elevated (the UAC consent prompt on Windows) and returns once
-/// the new process is launched; the caller then exits. On POSIX and `wasm32` this is
-/// `Unsupported`: the tool prints the sudo hint itself, since it knows its own command line.
-pub fn relaunch_elevated(program: &Path, args: &[OsString]) -> Result<(), ElevationError>;
+/// Starts `program` with `args` elevated (the UAC consent prompt on Windows) in `folder`, its
+/// working folder (`None` leaves the choice to the shell), and returns once the new process is
+/// launched. On POSIX and `wasm32` nothing starts, and the answer is `Unsupported`.
+pub fn relaunch_elevated(
+    program: &Path,
+    args: &[OsString],
+    folder: Option<&Path>,
+) -> Result<(), ElevationError>;
 /// Whether an I/O error is the access-denied kind that elevation would cure.
 pub fn is_access_denied(error: &std::io::Error) -> bool;
 

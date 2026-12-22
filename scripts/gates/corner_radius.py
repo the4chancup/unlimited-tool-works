@@ -5,12 +5,17 @@
 Every rectangle the suite paints takes its corner radius from `studio_core`'s theme, 2 points
 (ST-CORNER-01), so a widget added later cannot bring its own. This script reads every tracked
 Rust file under `crates/` and prints `path:line: text` for each `CornerRadius::same(` or
-`.corner_radius(` whose first argument starts with a digit. Exit 1 when anything matches, 0
-when nothing does.
+`.corner_radius(` whose first argument starts with a digit, and for each painter or
+`RectShape` call (`rect`, `rect_filled`, `rect_stroke`, `RectShape::filled`, `stroke`, `new`)
+whose second argument, the radius, is a number other than 0, wherever its arguments break
+lines. Exit 1 when anything matches, 0 when nothing does.
 
 What passes:
 - `crates/studio_core/src/theme.rs`, the radius's home;
-- a radius read from the style or a named constant (the captain's mark names its two);
+- a radius read from the style or a named constant (the captain's mark names its two), or
+  worked out from one: a line with round ends takes half its height, as the drafts'
+  `border-radius: 1px` on a 2px line;
+- 0 in a painter call: a square fill or outline (a cell, a band, a cover);
 - files of tests alone: a `tests.rs`, or any file under a folder named `tests`. A
   `#[cfg(test)]` block inside a source file is read, so a radius checked there reads the
   style like the code beside it.
@@ -47,6 +52,55 @@ def numbered_radius(line: str) -> bool:
                 return True
             at = line.find(needle, at + 1)
     return False
+
+
+# The painter's and `RectShape`'s calls, whose second argument is the corner radius. A square
+# fill or outline (a cell, a band, a cover) passes 0 there by design, so 0 passes.
+PAINTER_CALL = re.compile(r"(?:\.rect|\brect_filled|\brect_stroke|\bRectShape::(?:filled|stroke|new))\(")
+ZERO = re.compile(r"0(\.0*)?")
+
+
+def call_arguments(text: str, start: int) -> list[tuple[int, str]]:
+    """The top-level arguments of the call whose `(` ends just before `start`, each as (its
+    offset in `text`, its text stripped). Brackets inside a string literal do not count."""
+    args, depth, at, begin = [], 0, start, start
+
+    def close() -> None:
+        part = text[begin:at]
+        args.append((begin + len(part) - len(part.lstrip()), part.strip()))
+
+    while at < len(text):
+        char = text[at]
+        if char == '"':
+            at += 1
+            while at < len(text) and text[at] != '"':
+                at += 2 if text[at] == "\\" else 1
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            if depth == 0:
+                close()
+                return args
+            depth -= 1
+        elif char == "," and depth == 0:
+            close()
+            begin = at + 1
+        at += 1
+    return args
+
+
+def painter_radii(text: str) -> list[int]:
+    """The offsets in `text` of each painter or `RectShape` call's radius written as a number
+    other than 0."""
+    found = []
+    for match in PAINTER_CALL.finditer(text):
+        args = call_arguments(text, match.end())
+        if len(args) < 2:
+            continue
+        offset, radius = args[1]
+        if radius[:1].isdigit() and not ZERO.fullmatch(radius):
+            found.append(offset)
+    return found
 
 
 def is_test_file(path: str) -> bool:
@@ -95,9 +149,13 @@ def main() -> int:
     found = []
     for path in product_files():
         text = (ROOT / path).read_text(encoding="utf-8")
-        for number, line in enumerate(text.splitlines(), start=1):
+        lines = text.splitlines()
+        for number, line in enumerate(lines, start=1):
             if numbered_radius(line):
                 found.append(f"{path}:{number}: {line.strip()}")
+        for offset in painter_radii(text):
+            number = text.count("\n", 0, offset) + 1
+            found.append(f"{path}:{number}: {lines[number - 1].strip()}")
     pages = []
     for path in page_files():
         text = (ROOT / path).read_text(encoding="utf-8")

@@ -1,11 +1,12 @@
 //! The Compile button's split: its arrow's menu of output modes, a pick relabelling
-//! the main part for the session, Open output folder and Copy report (TC-GUI-11).
+//! the main part for the session, the compile column shown and hidden, Open output folder
+//! and Copy report (TC-GUI-11).
 
 use super::*;
 
 /// The Compile button's arrow, labelled by the arrow alone (the mode entries and the
 /// menu buttons carry their text first).
-const ARROW: &str = "\u{23f7}";
+pub(super) const ARROW: &str = "\u{23f7}";
 
 /// The sideload entry's hover text while no sideloading runtime serves the selected
 /// PES version.
@@ -23,7 +24,7 @@ fn open_mode_menu(
     detail: &mut GridDetail,
 ) -> Vec<accesskit::Node> {
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     });
     click_on(
         window,
@@ -44,15 +45,15 @@ fn main_part_click(
     label: &str,
 ) -> (Option<Intent>, Vec<accesskit::Node>) {
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     });
     let at = centre(button(&nodes, label));
     let (clicked, _) = window.frame(press(at), |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     });
     assert!(clicked.is_none(), "not before the release");
     window.frame(release(at), |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     })
 }
 
@@ -65,16 +66,6 @@ fn a_mode_pick_relabels_the_main_part_and_its_click_runs_that_mode() {
     let mut detail = GridDetail::new();
     let mut window = Headless::new();
     let mut nodes = open_mode_menu(&mut window, &ctx, &log, &mut panel, &mut detail);
-    // The menu is open over the toolbar: the modes, then the two actions.
-    for label in [
-        "Compile",
-        "Compile for sideloading",
-        "Test output",
-        "Open output folder",
-        "Copy report",
-    ] {
-        button(&nodes, label);
-    }
     // Normal to Test output to Compile for sideloading to Compile: each pick is
     // looked up while the main part reads another mode, so its label is the menu
     // entry's alone, and the main part relabels to it for the rest of the session.
@@ -95,11 +86,71 @@ fn a_mode_pick_relabels_the_main_part_and_its_click_runs_that_mode() {
         assert!(labeled(&nodes, pick), "the main part reads {pick}");
         let (clicked, _) = main_part_click(&mut window, &ctx, &log, &mut panel, &mut detail, pick);
         assert!(
-            matches!(clicked, Some(Intent::Compile(ran)) if ran == mode),
+            matches!(clicked, Some(Intent::Compile(ran, _)) if ran == mode),
             "the main part runs the picked mode"
         );
         // Reopened for the next pick.
         nodes = open_mode_menu(&mut window, &ctx, &log, &mut panel, &mut detail);
+    }
+}
+
+/// The labels of the open menu's entries in `nodes`, from the top one down: the buttons that
+/// start where Copy report does.
+fn menu_entries(nodes: &[accesskit::Node]) -> Vec<&str> {
+    let last = node_rect(button(nodes, "Copy report")).expect("an entry has bounds");
+    let mut entries: Vec<(f32, &str)> = nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Button)
+        .filter_map(|node| Some((node_rect(node)?, node.label()?)))
+        .filter(|(rect, _)| rect.left() == last.left())
+        .map(|(rect, label)| (rect.top(), label))
+        .collect();
+    entries.sort_by(|a, b| a.0.total_cmp(&b.0));
+    entries.into_iter().map(|(_, label)| label).collect()
+}
+
+// The menu holds more than the output modes, and is the only way to the compile column.
+// TC-GUI-11
+#[test]
+fn the_arrow_s_tooltip_covers_every_entry_of_its_menu() {
+    let ctx = settings_only_context();
+    let log = RunLog::default();
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
+    let mut window = Headless::new();
+    let mut frame = view_frame(&ctx, &log, &mut panel, &mut detail);
+    let nodes = frame(&mut window, Vec::new());
+    let arrow = button(&nodes, ARROW);
+    tooltip_is(&mut window, arrow, "Compile options", frame);
+}
+
+// TC-GUI-11
+#[test]
+fn the_menu_lists_its_entries_in_order_and_the_column_s_names_what_it_does_next() {
+    let ctx = settings_only_context();
+    let log = RunLog::default();
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
+    let mut window = Headless::new();
+    for column in ["Show", "Hide", "Show"].map(|does| format!("{does} the compile column")) {
+        let nodes = open_mode_menu(&mut window, &ctx, &log, &mut panel, &mut detail);
+        assert_eq!(
+            menu_entries(&nodes),
+            [
+                "Compile",
+                "Compile for sideloading",
+                "Test output",
+                &column,
+                "Open output folder",
+                "Copy report",
+            ]
+        );
+        let nodes = click_on(
+            &mut window,
+            button(&nodes, &column),
+            view_frame(&ctx, &log, &mut panel, &mut detail),
+        );
+        assert!(!labeled(&nodes, "Copy report"), "{column}: menu closed");
     }
 }
 
@@ -118,14 +169,23 @@ fn the_mode_menu_opens_above_the_arrow_right_aligned() {
     let (_, nodes) = window.frame(Vec::new(), |ui| {
         margin.set(ui.spacing().menu_margin.right as f32);
         stroke.set(ui.visuals().window_stroke().width);
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let arrow = node_rect(button(&nodes, ARROW)).expect("the arrow has bounds");
     // "Compile" is left out: the main part reads the same while the mode is
-    // Normal. The four measured entries span the menu's width and bottom edge.
+    // Normal. The measured entries span the menu's width and bottom edge.
     let rects: Vec<egui::Rect> = [
         "Compile for sideloading",
         "Test output",
+        "Show the compile column",
         "Open output folder",
         "Copy report",
     ]
@@ -265,7 +325,15 @@ fn a_sideload_pick_disables_the_main_part_on_an_unserved_version() {
     );
     settings.lock().unwrap().common.pes_version = PesVersion::Pes16;
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let main = button(&nodes, "Compile for sideloading");
     assert!(
@@ -280,7 +348,15 @@ fn a_sideload_pick_disables_the_main_part_on_an_unserved_version() {
     );
     settings.lock().unwrap().common.pes_version = PesVersion::Pes17;
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(
         !button(&nodes, "Compile for sideloading").is_disabled(),
@@ -340,7 +416,15 @@ fn the_arrow_is_disabled_while_a_run_is_in_flight() {
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
     let (_, nodes) = Headless::new().frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(button(&nodes, ARROW).is_disabled());
     release_run.send(()).unwrap();
@@ -364,7 +448,15 @@ fn copy_report_puts_every_line_on_the_clipboard_whatever_the_filter() {
     let mut detail = GridDetail::new();
     let mut window = Headless::new();
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let nodes = click_on(
         &mut window,
@@ -426,15 +518,15 @@ fn pick_by_keyboard(
     );
     for _ in 0..downs {
         window.frame(vec![key(egui::Key::ArrowDown)], |ui| {
-            show(ui, ctx, log, panel, &[], false, detail)
+            show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
         });
     }
     let (intent, _) = window.frame(vec![key(egui::Key::Enter)], |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     });
     let nodes = window
         .frame(Vec::new(), |ui| {
-            show(ui, ctx, log, panel, &[], false, detail)
+            show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
         })
         .1;
     (intent, nodes)
@@ -470,13 +562,18 @@ fn a_menu_entry_picked_without_the_pointer_closes_its_menu() {
     }
 
     let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 4);
+    assert!(intent.is_none(), "the column asks for no intent");
+    assert!(detail.picks.shown(), "the column shows");
+    assert!(!labeled(&nodes, "Open output folder"), "menu closed");
+
+    let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 5);
     assert!(
         matches!(intent, Some(Intent::OpenOutputFolder)),
         "Open output folder's intent"
     );
     assert!(!labeled(&nodes, "Open output folder"), "menu closed");
 
-    let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 5);
+    let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 6);
     assert!(intent.is_none(), "Copy report asks for no intent");
     assert_eq!(
         window.copied.as_deref(),

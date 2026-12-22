@@ -1,6 +1,8 @@
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher};
 use std::path::PathBuf;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use egui::epaint::Shape;
@@ -9,12 +11,16 @@ use studio_core::{Disposition, ExportId, LogLine};
 use vtree::ScopePath;
 
 use super::*;
-use crate::cells::{StateWords, Width};
+use crate::cells::{Checking, StateWords, Width};
 use crate::grid::show;
-use crate::rows::{Columns, IdCell, Line, OpenButton, WindowLook};
-use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, wheel};
+use crate::rows::{Columns, FixButton, IdCell, Line, OpenButton, WindowLook};
+use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, repeated, wheel};
 
 mod findings;
+mod fixes;
+mod label_menu;
+mod sizes;
+mod ticks;
 mod title_row;
 mod window;
 
@@ -147,7 +153,21 @@ fn picture(path: &str) -> PictureFile {
     PictureFile {
         export: PathBuf::from("exports/co Midcup Map"),
         path: path.to_owned(),
+        kept: None,
     }
+}
+
+// Files that all hash alike would make each lookup go through every picture held.
+#[test]
+fn a_picture_file_hashes_by_its_export_and_its_path() {
+    let hash = |file: &PictureFile| BuildHasherDefault::<DefaultHasher>::default().hash_one(file);
+    let logo = picture(LOGO);
+    let of_another_export = PictureFile {
+        export: PathBuf::from("exports/a Midcup Map"),
+        ..logo.clone()
+    };
+    assert_ne!(hash(&logo), hash(&picture(KIT)));
+    assert_ne!(hash(&logo), hash(&of_another_export));
 }
 
 /// /co/'s row: its label holds an orphaned shared folder's Warning; players 01 (clean)
@@ -220,6 +240,9 @@ fn co_row() -> Row {
             name: None,
             groups: vec![players, vec![Position::Cell(Box::new(portraits))], kits],
         }]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines,
     }
 }
@@ -234,6 +257,9 @@ fn a_row() -> Row {
         },
         id: Some(IdCell::Known("702".to_owned())),
         body: RowBody::Lines(Vec::new()),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -275,8 +301,14 @@ struct Scene {
     /// The cell the tool's log line under the pointer stands for, handed to `point_at`
     /// before each frame.
     pointing: Option<CellKey>,
-    /// Whether the grid is drawn as being checked, handed to `show` each frame.
-    checking: bool,
+    /// The rows being checked, handed to `show` each frame.
+    checking: Checking<'static>,
+    /// Whether a run is in flight, handed to `show` each frame.
+    running: bool,
+    /// The button each finding gets, none unless a test gives one.
+    fixes: fn(&Row, &Message) -> Option<FixButton>,
+    /// What the cells are coloured by, handed to `show` each frame.
+    colouring: Colouring,
     /// A modal drawn over the grid (a tool's dialog). `modal_closed` holds whether its
     /// `should_close` has fired.
     modal: bool,
@@ -284,6 +316,13 @@ struct Scene {
     /// A button drawn before the grid, opening its `egui::Popup::menu` on a click (the
     /// Compiler toolbar's Compile mode menu draws before the grid too).
     menu: bool,
+    /// The key of the row whose label's menu reads as open, if one does.
+    label_menu_of: Option<&'static str>,
+    /// The labels the last frame asked a menu for: each row's key and the label's rectangle.
+    labels: Vec<(String, Rect)>,
+    /// Points the grid's right edge stands inside the screen's right, as a panel's
+    /// margin leaves it; 0 unless a test narrows the grid.
+    right_margin: f32,
     /// An `egui::Window` drawn over `rect` every frame (the Help window over the detail
     /// window). `help_clicked` holds whether its button has taken a click; `help_text` is
     /// its text box's text (the Help window's search box).
@@ -316,10 +355,16 @@ impl Scene {
             textures,
             asked: Vec::new(),
             pointing: None,
-            checking: false,
+            checking: Checking::NoRow,
+            running: false,
+            fixes: |_, _| None,
+            colouring: Colouring::Status,
             modal: false,
             modal_closed: false,
             menu: false,
+            label_menu_of: None,
+            labels: Vec::new(),
+            right_margin: 0.0,
             help: None,
             help_clicked: false,
             help_text: String::new(),
@@ -338,9 +383,15 @@ impl Scene {
             asked,
             pointing,
             checking,
+            running,
+            fixes,
+            colouring,
             modal,
             modal_closed,
             menu,
+            label_menu_of,
+            labels,
+            right_margin,
             help,
             help_clicked,
             help_text,
@@ -351,9 +402,16 @@ impl Scene {
             asked.push(file.clone());
             textures.get(file).cloned()
         };
+        labels.clear();
+        let mut label_menu = |row: &Row, label: &egui::Response| {
+            labels.push((row.key.clone(), label.rect));
+            *label_menu_of == Some(row.key.as_str())
+        };
         let mut sources = Sources {
             catalog,
             pictures: &mut pictures,
+            label_menu: &mut label_menu,
+            fixes,
         };
         window.frame_with(events, |ui| {
             if *menu {
@@ -362,18 +420,28 @@ impl Scene {
                     ui.label("An entry");
                 });
             }
-            let response = show(
-                ui,
-                "grid",
-                columns,
-                rows,
-                crate::Painting {
-                    checking: *checking,
-                    ..Default::default()
-                },
-                detail,
-                &mut sources,
-            );
+            // The grid's room: what the frame has left, less `right_margin` at its
+            // right when a test narrows it.
+            let right = ui.available_rect_before_wrap().right() - *right_margin;
+            let room = ui.available_rect_before_wrap().with_max_x(right);
+            let response = ui
+                .scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
+                    show(
+                        ui,
+                        "grid",
+                        columns,
+                        rows,
+                        crate::Painting {
+                            checking: *checking,
+                            running: *running,
+                            colouring: *colouring,
+                            ..Default::default()
+                        },
+                        detail,
+                        &mut sources,
+                    )
+                })
+                .inner;
             if *modal {
                 *modal_closed |= egui::Modal::new(egui::Id::unique("modal"))
                     .show(ui.ctx(), |ui| {
@@ -550,6 +618,27 @@ fn a_rows_log_lines_are_its_findings_once_each_acting_for_their_first_cell() {
 }
 
 #[test]
+fn a_member_is_sent_every_line_once_one_is_a_warning_or_worse() {
+    let line = |severity| {
+        let scope = folder("Players/03 - B");
+        LogLine::finding(Some("/co/"), &finding("fpc_conflict", severity, scope, &[]))
+    };
+    let cases: [(&[Severity], bool); 4] = [
+        (&[], false),
+        (&[Severity::Info], false),
+        (&[Severity::Info, Severity::Warning], true),
+        (&[Severity::Error], true),
+    ];
+    for (severities, sent) in cases {
+        let lines: Vec<LogLine> = severities.iter().map(|&severity| line(severity)).collect();
+        let all: Vec<String> = lines.iter().map(LogLine::text).collect();
+        let expected = if sent { all } else { Vec::new() };
+        assert_eq!(lines_to_send(&lines), expected, "{severities:?}");
+    }
+}
+
+// TC-GUI-09
+#[test]
 fn a_resting_pointer_opens_the_cells_window_after_the_delay_and_it_follows_at_once() {
     let mut scene = Scene::new();
     let at = spots(&scene.idle());
@@ -688,9 +777,21 @@ fn blocked_scene(two_causes: bool) -> Scene {
             name: None,
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
         }]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     }];
     scene
+}
+
+/// Whether an open window gives the blocked line's words.
+fn names_a_cause(drawn: &Drawn) -> bool {
+    drawn
+        .nodes
+        .iter()
+        .filter_map(|node| node.value().or(node.label()))
+        .any(|text| text.starts_with("Blocked:"))
 }
 
 // TC-GUI-09
@@ -717,14 +818,9 @@ fn a_blocked_cells_window_names_the_exports_cause() {
         shows(&drawn, "co Midcup Map"),
         "premise: the label's window"
     );
-    let texts: Vec<&str> = drawn
-        .nodes
-        .iter()
-        .filter_map(|node| node.value().or(node.label()))
-        .collect();
     assert!(
-        texts.iter().all(|text| !text.starts_with("Blocked:")),
-        "no blocked line in the label's window: {texts:?}"
+        !names_a_cause(&drawn),
+        "no blocked line in the label's window"
     );
 
     // A second dropping finding on a cell joins the line, the label's code first.
@@ -732,6 +828,45 @@ fn a_blocked_cells_window_names_the_exports_cause() {
     let three = scene.idle().one("03").center();
     let (_, drawn) = scene.click(three);
     drawn.one("Blocked: this export is skipped (team_name_unknown, duplicate_aesthetics_export)");
+}
+
+#[test]
+fn a_look_with_no_words_for_the_cause_leaves_its_line_out() {
+    let words = StateWords {
+        blocked_by: None,
+        ..StateWords::CHECK
+    };
+    let mut scene = blocked_scene(false);
+    with_look(&mut scene, words, true, OpenButton::CellFolder);
+    let one = scene.idle().one("01").center();
+    let (_, drawn) = scene.click(one);
+    drawn.one("Blocked");
+    assert!(!names_a_cause(&drawn), "the state's word alone");
+}
+
+// TC-GUI-40
+#[test]
+fn the_windows_of_a_row_that_is_off_say_so_and_name_no_blocking_code() {
+    for checking in [Checking::NoRow, Checking::EveryRow] {
+        let mut scene = blocked_scene(false);
+        scene.rows[0].off = true;
+        scene.checking = checking;
+        let grid = scene.idle();
+        for cell in ["01", "/co/"] {
+            let (_, drawn) = scene.click(grid.one(cell).center());
+            drawn.one("Off: not compiled");
+            for text in ["Blocked", "Checked", "Checking"] {
+                assert!(drawn.all(text).is_empty(), "{cell}: {text}, {checking:?}");
+            }
+            let causes = drawn
+                .nodes
+                .iter()
+                .filter_map(|node| node.value().or(node.label()))
+                .filter(|text| text.starts_with("Blocked:"))
+                .count();
+            assert_eq!(causes, 0, "{cell}: no cause, checking {checking:?}");
+        }
+    }
 }
 
 // TC-GUI-09
@@ -764,16 +899,22 @@ fn the_window_reads_checking_while_a_check_runs() {
     };
     assert_eq!(inside(&drawn, "Checked"), 1, "the state line reads Checked");
 
-    scene.checking = true;
-    let drawn = scene.idle();
-    assert_eq!(inside(&drawn, "Checking"), 1, "Checking while a check runs");
-    assert_eq!(
-        inside(&drawn, "Checked"),
-        0,
-        "the cell's own state is not read"
-    );
+    static OPEN_ROW: LazyLock<BTreeSet<String>> = LazyLock::new(|| BTreeSet::from([co_row().key]));
+    static OTHER_ROW: LazyLock<BTreeSet<String>> = LazyLock::new(|| BTreeSet::from([a_row().key]));
+    for (checking, reads) in [
+        (Checking::EveryRow, "Checking"),
+        (Checking::Rows(&OPEN_ROW), "Checking"),
+        (Checking::Rows(&OTHER_ROW), "Checked"),
+    ] {
+        scene.checking = checking;
+        let drawn = scene.idle();
+        for text in ["Checking", "Checked"] {
+            let expected = usize::from(text == reads);
+            assert_eq!(inside(&drawn, text), expected, "{text}, {checking:?}");
+        }
+    }
 
-    scene.checking = false;
+    scene.checking = Checking::NoRow;
     let drawn = scene.idle();
     assert_eq!(inside(&drawn, "Checked"), 1, "Checked back");
     assert_eq!(inside(&drawn, "Checking"), 0);
@@ -786,7 +927,7 @@ fn the_window_reads_a_run_s_outcome_while_a_check_runs() {
     scene.rows[0].label.state = CellState::Done;
     let at = spots(&scene.idle());
     scene.click(at.label);
-    scene.checking = true;
+    scene.checking = Checking::EveryRow;
     let drawn = scene.idle();
     let window = window_rect(&drawn);
     let inside = |text: &str| {
@@ -848,9 +989,9 @@ fn a_click_pins_the_window_and_another_click_pins_another_cell() {
 #[test]
 fn a_label_s_pin_stands_inside_its_corner() {
     let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.label);
-    let label = drawn.all("/co/")[0];
+    // Read before the window opens, whose title reads the same.
+    let label = scene.idle().one("/co/");
+    let (_, drawn) = scene.click(label.center());
     assert_eq!(
         badge(&drawn).map(|(_, centre)| centre),
         Some(pos2(label.right() - 8.0, label.top() + 8.0))
@@ -1034,6 +1175,11 @@ fn esc_in_the_help_windows_text_box_defocuses_it_and_the_window_stays() {
 
 /// The detail window's painted rect: the one panel-fill rectangle of its width.
 fn window_rect(drawn: &Drawn) -> Rect {
+    window_rect_filled(drawn, dark().panel_fill)
+}
+
+/// `window_rect` against `fill`, for a caller that reads the theme's fill once.
+fn window_rect_filled(drawn: &Drawn, fill: Color32) -> Rect {
     fn rects(shape: &Shape, into: &mut Vec<(Rect, Color32)>) {
         match shape {
             Shape::Rect(shape) => into.push((shape.rect, shape.fill)),
@@ -1041,7 +1187,6 @@ fn window_rect(drawn: &Drawn) -> Rect {
             _ => {}
         }
     }
-    let fill = dark().panel_fill;
     let mut all = Vec::new();
     for shape in &drawn.shapes {
         rects(shape, &mut all);
@@ -1633,8 +1778,8 @@ const K6: Place = Place::Position {
     index: 6,
 };
 
-/// The rectangles the frame stroked in the selection colour, 2 points wide: the
-/// outline, each with its index in the frame's shapes for its clip.
+/// The rectangles the frame stroked in the selection colour, 2 points wide (the
+/// draft's outline): each with its index in the frame's shapes for its clip.
 fn outlines(drawn: &Drawn) -> Vec<(usize, Rect)> {
     let colour = dark().selection.stroke.color;
     drawn
@@ -1642,9 +1787,7 @@ fn outlines(drawn: &Drawn) -> Vec<(usize, Rect)> {
         .iter()
         .enumerate()
         .filter_map(|(index, shape)| match shape {
-            Shape::Rect(rect)
-                if rect.stroke.color == colour && rect.stroke.width == OUTLINE_WIDTH =>
-            {
+            Shape::Rect(rect) if rect.stroke.color == colour && rect.stroke.width == 2.0 => {
                 Some((index, rect.rect))
             }
             _ => None,
@@ -1723,7 +1866,9 @@ fn a_log_line_pointing_at_a_cell_opens_nothing_while_another_is_pinned() {
 #[test]
 fn go_to_pins_and_outlines_the_cell_and_a_second_unpins_it_keeping_the_outline() {
     let mut scene = Scene::new();
-    let at = spots(&scene.idle());
+    let drawn = scene.idle();
+    // The label is read before its window opens, whose title reads the same.
+    let (at, label) = (spots(&drawn), drawn.one("/co/"));
     scene.detail.go_to(co(THREE));
     let drawn = scene.settled();
     assert!(shows(&drawn, "/co/ 03"), "pinned");
@@ -1747,7 +1892,7 @@ fn go_to_pins_and_outlines_the_cell_and_a_second_unpins_it_keeping_the_outline()
     // Another line's click moves it, to the label too.
     scene.detail.go_to(co(Place::Label));
     let drawn = scene.settled();
-    assert_eq!(outline_rects(&drawn), [drawn.all("/co/")[0]]);
+    assert_eq!(outline_rects(&drawn), [label]);
 }
 
 #[test]
@@ -1800,6 +1945,9 @@ fn look_row(cells: Vec<Cell>) -> Row {
             name: None,
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
         }]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -1858,6 +2006,8 @@ fn a_looks_words_name_the_states_and_rings() {
         done_with_warnings: "Finished, warnings",
         done_with_errors: "Failed",
         blocked: "Skipped",
+        blocked_by: None,
+        off: "Left out",
     };
     let mut scene = Scene::new();
     with_look(&mut scene, WORDS, true, OpenButton::CellFolder);
@@ -1933,6 +2083,55 @@ fn a_cells_window_shows_from_to_and_notes_in_order() {
     let (_, drawn) = scene.click(drawn.one("p3").center());
     assert!(drawn.all("From").is_empty(), "no paths, no From");
     assert!(drawn.all("To").is_empty(), "no path, no To");
+}
+
+/// Asserts the room between each two texts of `gaps`, the first over the second, within half a
+/// point of its number.
+fn assert_gaps(drawn: &Drawn, gaps: &[(&str, &str, f32)]) {
+    for (over, under, expected) in gaps {
+        let room = drawn.one(under).top() - drawn.one(over).bottom();
+        assert!(
+            (room - expected).abs() <= 0.5,
+            "{room} between {over:?} and {under:?}, not {expected}"
+        );
+    }
+}
+
+#[test]
+fn the_lines_stand_right_under_each_other_but_for_their_own_gaps() {
+    let mut scene = Scene::new();
+    let code = "fmdl_weights_not_normalized";
+    let context = [("count", "16")];
+    let message = finding(code, Severity::Info, folder("Old/Z"), &context);
+    scene.rows = vec![look_row(vec![Cell {
+        from: vec!["Old/A".to_owned(), "Old/B".to_owned()],
+        to: Some("New/C".to_owned()),
+        notes: vec!["A note.".to_owned()],
+        ..cell("p1", "Players/01 - A", vec![message])
+    }])];
+    let drawn = scene.settled();
+    let (_, drawn) = scene.click(drawn.one("p1").center());
+    let under_box = drawn.one("Players/01 - A").top() - top_box(&drawn).bottom();
+    assert!((under_box - 8.0).abs() <= 0.5, "{under_box} under the box");
+    let when = "In PES 2018 to 2021, a vertex's weights sum to neither 255 nor 0.";
+    assert_gaps(
+        &drawn,
+        &[
+            ("Players/01 - A", "Checked", 0.0),
+            ("Checked", "From", 0.0),
+            ("From", "Old/A", 2.0),
+            ("Old/A", "Old/B", 2.0),
+            ("Old/B", "To", 2.0),
+            ("To", "New/C", 2.0),
+            ("New/C", "A note.", 2.0),
+            ("A note.", code, 6.0),
+            (code, "Old/Z", 0.0),
+            ("Old/Z", "count=16", 0.0),
+            ("count=16", when, 2.0),
+            (when, "Nothing to do.", 2.0),
+            ("Nothing to do.", "Open folder", 6.0),
+        ],
+    );
 }
 
 #[test]

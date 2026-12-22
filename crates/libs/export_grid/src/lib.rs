@@ -1,16 +1,19 @@
 //! The export grid: a row per export, its label and its ID, then lines of cells at fixed
-//! positions, one cell per folder or file, each painted in its state's colour. The Compiler
-//! draws its check this way and the Export upgrader its run's folders. The grid reads no
-//! export and runs no check: a tool maps its own results to [`Row`]s and hands them over,
-//! with the [`Columns`] its lines share and the [`LegendEntry`]s of its states. A cell's
-//! detail window opens on hover and stays open on a click; the tool keeps its [`Detail`] and
-//! carries out what [`show`] returns (a folder to open, the help at a code, an ID typed into
-//! a row's ID cell, a click on a row message's button). A tool whose log
-//! lines stand for cells names each by its [`CellKey`] and tells the [`Detail`] which cell
-//! the line under the pointer stands for and which the clicked line stands for.
+//! positions, one cell per folder or file, each painted in its state's colour, or its
+//! size's in the Sizes colouring. The Compiler draws its check this way and the Export
+//! upgrader its run's folders. The grid reads no export and runs no check: a tool maps its
+//! own results to [`Row`]s and hands them over, with the [`Columns`] its lines share and the
+//! [`LegendEntry`]s of its states. A cell's detail window opens on hover and stays open on a
+//! click; the tool keeps its [`Detail`] and carries out what [`show`] returns (a folder to
+//! open, the help at a code, an ID typed into a row's ID cell, a click on a row's
+//! button or on the one that fixes a finding). A tool whose log lines stand for cells names
+//! each by its [`CellKey`] and tells the [`Detail`] which cell the line under the pointer stands
+//! for and which the clicked line stands for. A tool whose folder holds nothing to list draws an
+//! [`empty_state`] in the grid's place.
 
 mod cells;
 mod detail;
+mod empty;
 mod grid;
 mod legend;
 mod rows;
@@ -18,15 +21,18 @@ mod rows;
 mod testing;
 
 pub use cells::{
-    Cell, CellSize, CellState, Colouring, KitIcon, Open, Outline, Painting, PictureFile, Position,
-    SizeKind, StateWords, TextSize, TopBox, Unit, Width, open_in_file_manager,
+    Cell, CellSize, CellState, Checking, Colouring, KitIcon, NamedSize, Open, Outline, Painting,
+    PictureFile, Position, SizeDetail, SizeKind, StateWords, TextSize, TopBox, Unit, Width,
+    megabytes, open_in_file_manager,
 };
 pub use detail::{
-    CellKey, Detail, EnteredId, GridResponse, Place, RowButton, Sources, cell_places,
-    open_folder_button, open_of, row_log_lines,
+    CellKey, Detail, EnteredId, FixClick, GridResponse, Place, RowButton, Sources, cell_places,
+    lines_to_send, open_folder_button, open_of, row_log_lines,
 };
+pub use empty::{empty_state, path_label};
 pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendContent, LegendEntry, legend};
 pub use rows::{
-    ColumnGroup, Columns, IdCell, Line, OpenButton, Row, RowBody, RowMessage, Tone, WindowLook,
+    ColumnGroup, Columns, FixButton, GridButton, IdCell, Line, OpenButton, Row, RowBody,
+    RowMessage, Tone, WindowLook,
 };

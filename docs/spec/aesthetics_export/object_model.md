@@ -49,8 +49,8 @@ parsed draft, every issue, and an optional **sanitized** `ValidatedAestheticsExp
 optional file or folder is omitted while valid siblings remain, with every original issue
 preserved for reporting.
 
-Foundational failures (unsafe virtual paths, roster-wide ambiguity, unparsable required
-metadata) never produce a valid affected scope and cannot be restored by `pass_through`.
+Foundational failures (unsafe virtual paths, a referee export's roster with no valid line, unparsable
+required metadata) never produce a valid affected scope and cannot be restored by `pass_through`.
 Isolated malformed roster lines remain `RosterEntry`/`DropSlot` findings. Invalid drafts remain
 renderable and repairable in the GUI; unreadable sources and unsafe virtual paths are hard
 parser errors.
@@ -190,12 +190,9 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   of the set. A dropped member is an absent one, a gap the set's completion fills as it fills
   any other. So the link's folder is dropped only when every member is, with
   `link_target_dropped` naming the first member, not when one of several goes.
-- **Unread metadata.** The CLI's `check` and `compile` read every small metadata file, from a
+- **Small metadata.** The CLI's `check` and `compile` read every small metadata file, from a
   solid `.7z` too (the buffer that read decompresses is released before the next archive is
-  admitted; compiling decompresses again). Only the GUI's shallow live check leaves a solid
-  archive's roster unread, and that state (a report that is neither valid nor refused) is
-  designed with live validation in Phase 8. `SmallMetadata` distinguishes a file that is absent
-  from one that was not read, so that addition changes no shape.
+  admitted; compiling decompresses again).
 - **Refused listings.** A listing `vtree` refuses (a path escaping the root, two names that fold
   to one) is a `SourceError` from `parse_listing`: there is no draft to report on, and the
   consumer reports it as a source failure naming the path (the Compiler's
@@ -325,6 +322,7 @@ crates/libs/aesthetics_export/src/
 │   ├── mod.rs          #   content-folder names, small-metadata names, OS artifacts, the split of folder names into head and label
 │   ├── player_folder.rs#   the model-name suffix table (ModelSuffix) and the per-player singletons
 │   ├── kit_token.rs    #   the kitN / kit1–kit9 / kitF kit tokens in file stems (kit-dependent assets)
+│   ├── mips_alpha.rs   #   the `_mips_alpha` texture name: its base and its list of alpha values
 │   └── file_types.rs   #   FileKind and the name → kind classification, the `.txt` tolerance
 ├── parse/              # listing → ParsedAestheticsExport (raw, everything retained)
 │   ├── mod.rs          #   canonicalization and root normalization
@@ -545,8 +543,8 @@ pub enum ListedKind {
 /// The small files the structure pass reads, keyed by `ListedEntry::path`. The consumer reads
 /// every listed file `is_small_metadata` accepts; a failed read carries its reason
 /// (`source_read_failed`, with the disposition of what the file is: `DropExport` for a roster,
-/// `DropFile` for `notes.txt`). A listed file missing from the map was not read:
-/// Phase 3 treats it as a failed read; the GUI's shallow check gives it its own state in Phase 8.
+/// `DropFile` for `notes.txt`). A listed file missing from the map was not read, and counts as
+/// a failed read.
 pub struct SmallMetadata {
     pub files: BTreeMap<String, Result<Vec<u8>, String>>,
 }
@@ -592,7 +590,7 @@ pub struct AestheticsExportDraft {
     pub team_name: Option<TeamName>,          // None: the stem has no token (team_name_unknown, empty name)
     pub coverage: Option<ExportCoverage>,     // None: a team export's second word is neither tag (export_tag_missing)
     pub root_files: Vec<FileDescriptor>,      // files directly at the root
-    pub root_folders: Vec<vtree::ScopePath>,  // root folders that are no content folder (`wrapper/`)
+    pub root_folders: Vec<FolderDraft>,       // root folders that are no content folder (`wrapper/`), every file below each
     pub stray_files: Vec<FileDescriptor>,     // files directly in Players/, Kits/, Faces/, Boots/, Gloves/
     pub players: Vec<FolderDraft>,
     pub faces: Vec<FolderDraft>,

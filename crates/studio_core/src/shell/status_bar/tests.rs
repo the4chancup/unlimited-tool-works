@@ -143,6 +143,19 @@ fn place_commands(output: &FrameOutput) -> Vec<egui::ViewportCommand> {
         .collect()
 }
 
+/// The "ready" notice whose "Go" action switches to tool `b`, built once
+/// for the three tests that draw the middle slot's group.
+fn ready_notice() -> Notice {
+    Notice {
+        text: "ready".to_owned(),
+        kind: NoticeKind::Info,
+        action: Some(NoticeAction {
+            label: "Go".to_owned(),
+            effect: ActionEffect::SwitchTool("b".to_owned()),
+        }),
+    }
+}
+
 // ST-BAR-01
 #[test]
 fn an_empty_bar_on_a_maximized_window_shows_the_version_and_reset_window() {
@@ -331,119 +344,150 @@ fn the_reset_button_is_drawn_only_while_the_window_is_off_its_fitted_size() {
     );
 }
 
-// A window manager can refuse the size a reset asks for (a dock and a top
-// bar leave less than the monitor): the window stays as it was, so the
-// button goes after a click that changed nothing, and comes back once
-// the window's size changes.
 // ST-BAR-06
 #[test]
-fn the_reset_button_goes_after_a_click_the_window_did_not_follow() {
-    let Shell { mut app, _dir, .. } = shell();
-    let egui_ctx = test_context();
-    let monitor = egui::vec2(1280.0, 800.0);
-    // Held at 1280 x 700 where the fit on this monitor is 1264 x 720.
-    let held = |events: Vec<egui::Event>| {
-        let mut input = placed_input(egui::Pos2::ZERO, egui::vec2(1280.0, 700.0), monitor, false);
-        input.events = events;
-        input
-    };
-    let out = run_frame(&egui_ctx, &mut app, held(Vec::new()));
-    let nodes = &out.nodes;
-    // At rest the Reset window button paints no frame of its own, so the bar
-    // shows only its text: a framed button would paint the theme's resting
-    // fill over its bounds.
-    let button = entry(nodes, "Reset window");
-    let bounds = button.bounds().expect("the button is drawn");
-    assert!(
-        !filled_at(&out, bounds),
-        "the resting Reset window button paints no filled frame: {bounds:?}"
-    );
-    run_frame(&egui_ctx, &mut app, held(pointer(button, true)));
-    let out = run_frame(&egui_ctx, &mut app, held(pointer(button, false)));
-    assert!(
-        !place_commands(&out).is_empty(),
-        "premise: the click asked for the fit"
-    );
-
-    let nodes = run_frame(&egui_ctx, &mut app, held(Vec::new())).nodes;
-    assert!(
-        !has_label(&nodes, "Reset window"),
-        "the window stayed as it was: another click would change nothing"
-    );
-    let resized = placed_input(egui::Pos2::ZERO, egui::vec2(1300.0, 700.0), monitor, false);
-    assert!(
-        has_label(
-            &run_frame(&egui_ctx, &mut app, resized).nodes,
-            "Reset window"
-        ),
-        "resized by hand: the button is back"
-    );
-}
-
-// The tried window is remembered in pixels, not in the points the rects are
-// reported in: an unmaximized 1024 x 640 pixel window at the width zoom 0.8
-// and a 1600 x 1000 one at zoom 1 are different windows, though a reading that
-// skipped the zoom would key both as (1600, 1000) and hide the button after
-// the second as if the click had been tried there.
-// ST-BAR-06
-#[test]
-fn the_reset_button_returns_after_a_resize_that_changes_the_zoom() {
+fn the_reset_button_returns_when_the_window_is_maximized_again() {
     let Shell { mut app, _dir, .. } = shell();
     let egui_ctx = test_context();
     let monitor = egui::vec2(1920.0, 1080.0);
-    // Held at 1024 x 640 pixels, where the width zoom is 0.8.
-    land_zoom(
-        &egui_ctx,
-        &mut app,
-        egui::vec2(1024.0, 640.0),
-        monitor,
-        false,
+    let maximized = || placed_input(egui::Pos2::ZERO, egui::vec2(1920.0, 1041.0), monitor, true);
+
+    let nodes = run_frame(&egui_ctx, &mut app, maximized()).nodes;
+    assert!(
+        has_label(&nodes, "Reset window"),
+        "maximized: the button is drawn"
     );
-    let zoom = 1024.0 / crate::shell::window_size::DEFAULT_SIZE.x;
-    let held = |events: Vec<egui::Event>| {
-        let mut input = placed_input_zoomed(
-            egui::Pos2::ZERO,
-            egui::vec2(1024.0, 640.0),
-            monitor,
-            false,
-            zoom,
-        );
-        input.events = events;
-        input
-    };
-    let nodes = run_frame(&egui_ctx, &mut app, held(Vec::new())).nodes;
     let button = entry(&nodes, "Reset window");
-    run_frame(&egui_ctx, &mut app, held(pointer(button, true)));
-    let out = run_frame(&egui_ctx, &mut app, held(pointer(button, false)));
+    let mut press = maximized();
+    press.events = pointer(button, true);
+    run_frame(&egui_ctx, &mut app, press);
+    let mut release = maximized();
+    release.events = pointer(button, false);
+    let out = run_frame(&egui_ctx, &mut app, release);
     assert!(
         !place_commands(&out).is_empty(),
         "premise: the click asked for the fit"
     );
 
-    let nodes = run_frame(&egui_ctx, &mut app, held(Vec::new())).nodes;
-    assert!(
-        !has_label(&nodes, "Reset window"),
-        "the window stayed as it was: another click would change nothing"
-    );
+    // The window follows the click: restored at its fit it draws no button.
+    let restored = placed_input(egui::Pos2::ZERO, egui::vec2(1280.0, 780.0), monitor, false);
+    let nodes = run_frame(&egui_ctx, &mut app, restored).nodes;
+    assert!(!has_label(&nodes, "Reset window"), "at the fit: no button");
 
-    // Resized to 1600 x 1000 pixels at zoom 1: the zoom lands over the next
-    // frames, the last of which draws the button again.
-    let resized = || placed_input(egui::Pos2::ZERO, egui::vec2(1600.0, 1000.0), monitor, false);
-    let mut nodes = Vec::new();
-    for _ in 0..10 {
-        nodes = run_frame(&egui_ctx, &mut app, resized()).nodes;
-        if egui_ctx.zoom_factor() == 1.0 {
-            break;
-        }
-    }
-    assert_eq!(egui_ctx.zoom_factor(), 1.0, "premise: the zoom landed at 1");
-    for _ in 0..2 {
-        nodes = run_frame(&egui_ctx, &mut app, resized()).nodes;
-    }
+    // Maximized again it is a window the click was never tried at, so the
+    // button is drawn again.
+    let nodes = run_frame(&egui_ctx, &mut app, maximized()).nodes;
     assert!(
         has_label(&nodes, "Reset window"),
-        "resized under a new zoom: the button is back"
+        "maximized again: the button is drawn"
     );
+}
+
+// A window manager can refuse the size a reset asks for (a dock and a top
+// bar leave less than the monitor): the window stays as it was, so the
+// button goes after a click that changed nothing, and comes back once the
+// window's size changes. The tried window is keyed by its size in points,
+// which the third row's held window and its destination share. That needs
+// no key in pixels: the zoom lands a frame after the size, and that frame
+// reads as another window, which forgets the try.
+// ST-BAR-06
+#[test]
+fn the_reset_button_goes_after_a_click_the_window_did_not_follow() {
+    // Each row: the monitor, the held window's pixels and zoom, and the
+    // destination's pixels and zoom, every window unmaximized.
+    let rows = [
+        // Held at 1280 x 700 where the fit on this monitor is 1264 x 720.
+        (
+            egui::vec2(1280.0, 800.0),
+            (egui::vec2(1280.0, 700.0), 1.0),
+            (egui::vec2(1300.0, 700.0), 1.0),
+        ),
+        // Held at 1024 x 640 pixels, where the width zoom is 0.8.
+        (
+            egui::vec2(1920.0, 1080.0),
+            (egui::vec2(1024.0, 640.0), 0.8),
+            (egui::vec2(1600.0, 1000.0), 1.0),
+        ),
+        // The same held window; a destination as wide as its points.
+        (
+            egui::vec2(1920.0, 1080.0),
+            (egui::vec2(1024.0, 640.0), 0.8),
+            (egui::vec2(1280.0, 800.0), 1.0),
+        ),
+    ];
+    for (index, (monitor, (held_size, held_zoom), (dest_size, dest_zoom))) in
+        rows.into_iter().enumerate()
+    {
+        let Shell { mut app, _dir, .. } = shell();
+        let egui_ctx = test_context();
+        land_zoom(&egui_ctx, &mut app, held_size, monitor, false);
+        let held = |events: Vec<egui::Event>| {
+            let mut input =
+                placed_input_zoomed(egui::Pos2::ZERO, held_size, monitor, false, held_zoom);
+            input.events = events;
+            input
+        };
+        let out = run_frame(&egui_ctx, &mut app, held(Vec::new()));
+        let nodes = &out.nodes;
+        assert!(
+            has_label(nodes, "Reset window"),
+            "row {index}: the held window draws the button"
+        );
+        let button = entry(nodes, "Reset window");
+        if index == 0 {
+            // At rest the Reset window button paints no frame of its own, so
+            // the bar shows only its text: a framed button would paint the
+            // theme's resting fill over its bounds.
+            let bounds = button.bounds().expect("the button is drawn");
+            assert!(
+                !filled_at(&out, bounds),
+                "row {index}: the resting Reset window button paints no filled frame: {bounds:?}"
+            );
+        }
+        run_frame(&egui_ctx, &mut app, held(pointer(button, true)));
+        let out = run_frame(&egui_ctx, &mut app, held(pointer(button, false)));
+        assert!(
+            !place_commands(&out).is_empty(),
+            "row {index}: premise: the click asked for the fit"
+        );
+
+        let nodes = run_frame(&egui_ctx, &mut app, held(Vec::new())).nodes;
+        assert!(
+            !has_label(&nodes, "Reset window"),
+            "row {index}: the window stayed as it was: another click would change nothing"
+        );
+
+        // The destination's frames, each reported at the zoom its pass runs
+        // at, until the zoom lands, then two more.
+        let dest = || {
+            placed_input_zoomed(
+                egui::Pos2::ZERO,
+                dest_size,
+                monitor,
+                false,
+                egui_ctx.zoom_factor(),
+            )
+        };
+        let mut nodes = Vec::new();
+        for _ in 0..10 {
+            nodes = run_frame(&egui_ctx, &mut app, dest()).nodes;
+            if egui_ctx.zoom_factor() == dest_zoom {
+                break;
+            }
+        }
+        assert_eq!(
+            egui_ctx.zoom_factor(),
+            dest_zoom,
+            "row {index}: premise: the zoom landed"
+        );
+        for _ in 0..2 {
+            nodes = run_frame(&egui_ctx, &mut app, dest()).nodes;
+        }
+        assert!(
+            has_label(&nodes, "Reset window"),
+            "row {index}: resized by hand: the button is back"
+        );
+    }
 }
 
 // ST-BAR-05
@@ -643,14 +687,7 @@ fn a_notice_with_an_action_stays_a_plain_one_leaves_and_a_newer_replaces() {
 
     // A notice with an action stays past 5 s; clicking the action applies it and
     // empties the slot.
-    ctx.notify(Notice {
-        text: "ready".to_owned(),
-        kind: NoticeKind::Info,
-        action: Some(NoticeAction {
-            label: "Go".to_owned(),
-            effect: ActionEffect::SwitchTool("b".to_owned()),
-        }),
-    });
+    ctx.notify(ready_notice());
     let out = frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(14.0));
     let nodes = &out.nodes;
     assert!(has_text(nodes, "ready"));
@@ -907,14 +944,7 @@ fn the_notice_group_centres_between_the_slots() {
     } = shell();
     let egui_ctx = test_context();
     calls[1].set_activity("B", Some((12, 48)), Duration::from_secs(72));
-    ctx.notify(Notice {
-        text: "ready".to_owned(),
-        kind: NoticeKind::Info,
-        action: Some(NoticeAction {
-            label: "Go".to_owned(),
-            effect: ActionEffect::SwitchTool("b".to_owned()),
-        }),
-    });
+    ctx.notify(ready_notice());
     let out = frame(&egui_ctx, &mut app, Vec::new(), true);
     let nodes = &out.nodes;
 
@@ -995,14 +1025,7 @@ fn the_notice_row_centres_in_the_bars_height() {
         mut app, ctx, _dir, ..
     } = shell();
     let egui_ctx = test_context();
-    ctx.notify(Notice {
-        text: "ready".to_owned(),
-        kind: NoticeKind::Info,
-        action: Some(NoticeAction {
-            label: "Go".to_owned(),
-            effect: ActionEffect::SwitchTool("b".to_owned()),
-        }),
-    });
+    ctx.notify(ready_notice());
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
 
     let text = nodes

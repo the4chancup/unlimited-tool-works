@@ -170,7 +170,7 @@ cleaned up, is the development cycle's.
 every 4.17 slice's briefs, reports, diffs, logs and probes; a release's steps under
 `release_0_0_1/`, `release_0_0_2/`; a named folder of no one step in its phase's folder when it
 has one, else in `topics/`). The top level keeps only what a path names from outside: `lead/`
-(the lead's live notes and handover), `sidelead/` (the sidekick launcher's), `reference/` (cup
+(the lead's live notes and handover), `sidekick/` (the sidekick launcher's), `reference/` (cup
 material), the folders scripts default to (`ingame/`, `library_parity/`, `draft_shots/`,
 `draft_compare/`, `0_0_1s4t_v2/app`, the built-window copy), the two files the lead's tools
 append to (`report.md`, an autonomous run's step summaries, and `duck_rulings.md`, the review
@@ -577,7 +577,9 @@ lists below also name what no pattern finds.
   cargo test -p <crate> ...`), every entry red, before the merge. For a ruleset's fixtures
   (`aatf`'s `rulesets/*.rhai`), the list is built from the data block itself, not from its
   rules alone: each value the ruleset it was made from held differently set back to that value,
-  each list entry dropped once, and each tier taken off each special that names it.
+  each list entry dropped once, and each tier taken off each special that names it. For a test
+  answering a mutation survivor, the list holds the survivor's mutant and the wrong versions
+  beside it a maintainer would plausibly write, not the mutant alone.
 - The **mutation run**, `tend mutants_diff <the parent of the first slice's merge>`, once per
   review loop as it starts, beside its first review round, is the one check that measures
   rather than reads: each survivor may be an assertion never written. Every survivor is triaged

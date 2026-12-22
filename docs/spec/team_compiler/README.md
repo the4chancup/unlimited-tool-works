@@ -193,7 +193,7 @@ crates/tools/team_compiler/
 │   │   ├── kit.rs        #   kit folders: config generation, colors, textures, FPC patching
 │   │   ├── kit_layout.rs #   kit texture and number atlases re-laid between the engines' layouts
 │   │   ├── team_assets.rs#   the team's logo: the game's three square PNGs
-│   │   ├── referee_marker.rs # the referees' marker: prop texture pre-Fox, reserved collar on Fox
+│   │   ├── referee_marker.rs # the referees' marker: prop texture pre-Fox, collar 255 on Fox
 │   │   └── materialize.rs#   THE seam: a task's output becomes the writer's entries (game paths,
 │   │                     #   Fox FPK packing; unpacked under test mode)
 │   ├── bins/             # the working bins: UniColor / TeamColor and the kit configs
@@ -355,9 +355,11 @@ scenario's.
 
 Of the events, a compile emits `ExportStarted`, `Message`, `FolderStatus`, `ExportProcessed`,
 `Progress`, `StageChanged`, `MetricsUpdated` and `Complete`, the last four read by the window's
-run strip and the status bar. Each task sends two `FolderStatus` events, naming its folder or
-file: `Processing` when a worker starts it, then its outcome once the writer has decided the
-task's batch, after the task's findings and before its export's `ExportProcessed`. The window's
+run strip and the status bar. Each task sends three `FolderStatus` events, naming its folder or
+file: `Processing` when a worker starts it, `AwaitingWrite` when the worker is done with it, then
+its outcome once the writer has decided the task's batch, after the task's findings and before its
+export's `ExportProcessed`. The writer takes the batches in manifest order, so a task may wait for
+it behind a slower one. The window's
 grid reads them ("Cell states" in `gui.md`), so a cell's outcome is a scenario of the window's
 (TC-GUI-12), not of these. `Complete`'s placeholder fields wait for the run's structured
 outcomes ("Event system" in `core/architecture.md`).
@@ -698,8 +700,8 @@ TC-CLI-11  GIVEN a root holding an export with a kit whose task fails, and a dis
            THEN each export's events are ExportStarted, its findings, then ExportProcessed, sent
                 after its last task's finding, or right after planning for an export that plans
                 no task; and in a compile each task sends FolderStatus Processing once, then
-                its outcome, sent after its findings and before its export's
-                ExportProcessed: Error for the kit that failed, Done for the other
+                AwaitingWrite once, then its outcome, sent after its findings and before its
+                export's ExportProcessed: Error for the kit that failed, Done for the other
 TC-CLI-12  GIVEN no teams_list.txt in the data directory, or one that does not parse
            WHEN check or compile runs
            THEN a missing list is written from the bundled one by compile (check writes nothing);
@@ -721,7 +723,8 @@ TC-OUT-04  GIVEN a previous <cpk_name>.cpk and one export whose only player fold
            link_target_missing, pass_through off
            WHEN it is compiled
            THEN no CPK is written, the previous CPK is byte-identical to before, and the exit
-                code is 1
+                code is 1; GIVEN a refs export whose only referee folder is dropped THEN neither the
+                referee CPK nor any file of its template tree is written
 TC-OUT-05  GIVEN a previous <cpk_name>.cpk that another process holds open without delete sharing,
            or, with multicpk_mode on, a folder at the path of a CPK the run promotes after the
            first and a previous CPK at each other one's path
@@ -1398,7 +1401,7 @@ TC-MOD-88  GIVEN slot 05 holding boots.model with a boots.mtl naming
            THEN the converted boots name shirt in
                 /Assets/pes16/model/character/common/714/sourceimages/, found there when
                 Common/ holds shirt.dds; else, with no PES install, mtl_texture_not_found
-                and fmdl_texture_not_found are Warnings and the folder is kept
+                is a Warning, the only finding on that texture, and the folder is kept
 TC-MOD-89  GIVEN slot 05 holding boots.model with its .mtl, one of whose bones no game
            skeleton holds
            WHEN the export is compiled for PES 21
@@ -1611,7 +1614,12 @@ TC-TEX-11  GIVEN slot 06 holding a face model naming hair and hair.dds.common, n
                 shared face folder's jessie/ holding a texture link standing for a
                 Common/jessie/hair.dds an earlier installed CPK holds, WHEN the export is
                 compiled for PES 21, THEN no texture finding is reported and no link finding
-                names the texture link
+                names the texture link; GIVEN instead slot 06's jessie/ holding
+                hair.dds.common and a link to a face model of Common/jessie/ that names hair
+                directly in the team's Common output, and 4cc_61_midcup.cpk holding
+                Common/jessie/hair.dds, THEN no texture or link finding is reported and the
+                model's hair path names
+                /Assets/pes16/model/character/common/714/jessie/sourceimages/
 TC-TEX-12  GIVEN slot 05's face model naming hair, with hair.png.common, and Common/hair.png of
            3x3 pixels; and another export whose slot 05 links hair.dds.common to a
            Common/hair.dds whose header reads but whose pixel data is cut short (or a BC6H
@@ -1643,12 +1651,15 @@ TC-TEX-18  GIVEN Common/skin.dds, and slot 05 holding face_high.fmdl and boots.f
            boots combine) and linking Faces/Round, holding hair_high.fmdl naming skin and
            skin.dds.common, and Boots/Crocs, holding boots.fmdl naming skin and skin.dds; and
            another export where Boots/Crocs holds skin.dds.common in place of skin.dds
-           WHEN each is compiled for PES 21
-           THEN shared_texture_conflict names skin on slot 05, and slot 05 is left out of the
-                output; the second reports no conflict and keeps both packages, hair_high.fmdl
-                and k0625's boots.fmdl naming skin in
+           WHEN each is checked, then compiled for PES 21
+           THEN the first export reports shared_texture_conflict naming skin on slot 05 in both
+                runs, and slot 05 is left out; the second export reports no conflict and keeps both
+                packages, hair_high.fmdl and k0625's boots.fmdl naming skin in
                 /Assets/pes16/model/character/common/714/sourceimages/, the CPK holding that
-                skin.ftex and none in his texture home
+                skin.ftex and none in his texture home; GIVEN slot 05 linking a Faces/ and a
+                Gloves/ folder that hold different skin.dds, his gloves combining only through the
+                hands split from his body.fmdl, THEN the compile alone reports the conflict and
+                leaves him out
 TC-TEX-13  GIVEN slot 05 holding no model and an env.dds that is a 128x128 DXT5 cube map with
            eight mip levels (the bundled template's bytes); the textures task reads no model,
            and a Fox model converted for PES 17 would add its own findings to the run
@@ -1915,7 +1926,8 @@ TC-KIT-11  GIVEN p1/colors.txt holding two valid entries, p2/ holding kit.dds an
            WHEN the export is compiled for PES 21
            THEN UniColor.bin carries p1's two colors at team 714's p1 entry, p2's entry holds the
                 pair the dominant-color extraction gives for kit.dds with kit_colors_derived reported, and p3's
-                the magenta/black pair with kit_placeholder and kit_colors_missing
+                the magenta/black pair with kit_placeholder and kit_colors_missing;
+                check reports p3's kit_colors_missing too
 TC-KIT-12  GIVEN p1/kit.dds and p1/colors.txt holding one valid entry and one unparsable line
            WHEN the export is compiled
            THEN color_entry_invalid is reported for the line, and the kit's colors are derived from
@@ -1996,7 +2008,8 @@ TC-KIT-27  GIVEN p1/ holding kit.dds and a config.toml holding shirt = 144 where
            THEN kit_config_invalid is reported for p1 both times naming config.toml, p1 is left
                 out and u0714p2 is compiled; the second's console reports kit_config_invalid as
                 an Error, every console line a finding line (no bare line of the parser's
-                message)
+                message). A Full export whose only player kit is left out this way compiles with
+                an empty p1/
 TC-KIT-28  GIVEN p1/ holding kit.dds, a kit_srm.dds whose sock islands differ from the rest, and
            the marker pre-fox
            WHEN the export is compiled for PES 21
@@ -2065,7 +2078,7 @@ TC-ROOT-07 GIVEN logo_crop.png of 1000x600, logo_stretch.png of 1000x600 in anot
            300x300 logo.png in a third
            WHEN each is compiled
            THEN the first is center-cropped and the second resampled to square, each with
-                logo_fit_applied naming its mode; the third reports logo_upscaled
+                logo_fit_applied naming its mode; the third reports logo_upscaled, as check does
 TC-ROOT-08 GIVEN logo.png beside logo_small.png, and an export whose logo_small.png is undecodable
            WHEN each is compiled
            THEN the first's 128 PNG comes from logo_small and the larger two from logo; the second
@@ -2110,11 +2123,12 @@ TC-CMN-02  GIVEN Collars/collar_105.fmdl, Collars/neck.fmdl and Collars/collar_9
 TC-CMN-03  GIVEN exports /a/ and /co/ each holding Collars/collar_12.fmdl, /co/ also p1/config.toml
            WHEN the root is compiled
            THEN /a/ keeps its collar (canonical order) and /co/ reports collar_id_conflict, its
-                collar dropped and its configs not rewritten
+                collar dropped and its configs not rewritten; check reports the same conflict;
+                GIVEN each holding Collars/collar_12.model WHEN compiled for PES 17 THEN the same
 TC-CMN-04  GIVEN slot 05's face model referencing pants_kitN, with pants_kit1.dds and pants_kit3.dds
            in the folder, and Kits/ holding p1, p2 and p3
            WHEN the export is compiled for PES 21
-           THEN kit_variant_missing is reported for kit 2, the CPK holds pants_kit1.ftex,
+           THEN kit_variant_missing is reported for kit 2 (check reports it too), the CPK holds pants_kit1.ftex,
                 pants_kit3.ftex and pants_kitN.ftex (pants_kit1's conversion) and no
                 pants_kit2.ftex, and the path table keeps the literal pants_kitN
 TC-CMN-05  GIVEN a kit set's kit 1 and kit 2 models (pants_kit1.fmdl and pants_kit2.fmdl, or
@@ -2354,15 +2368,16 @@ TC-BIN-05  GIVEN a PES folder whose download/DpFileList.bin lists 4cc_08_bins, 4
            THEN the first run's UniColor.bin carries B at p1 (the highest-priority CPK below the
                 output's) and the second run's carries A (the midcup CPK and everything above it
                 skipped, as is an installed refs CPK the run also writes), both with p2 set;
-                bin_source names the supplying CPK for each bin
+                bin_source names the supplying CPK for each bin. A check looks in the same CPKs for
+                the kit configs it warns on
 TC-BIN-06  GIVEN an installed UniColor.bin whose team 714 record holds kits p1, p2 and p3, an
            installed UniformParameter.bin holding team 714's p1 entry without the FPC
            values (shirt model 144) and no p3 entry, and a Midcup
            /co/ export with fpc_on and only p2/
-           WHEN it is compiled for PES 21
+           WHEN it is checked, then compiled for PES 21
            THEN the emitted UniformParameter.bin's p1 entry carries the FPC values with
                 kit_config_fpc_adjusted reported for slot p1, and p3, which has no entry, reports
-                kit_config_fpc_unpatched
+                kit_config_fpc_unpatched in both runs
 TC-BIN-07  GIVEN a templates/UniColor.bin (or a file at a referee template tree's path, with a
            refs export) in the data directory, then also a templates/TeamColor.bin that cannot
            be read
@@ -2421,9 +2436,10 @@ TC-BIN-18  GIVEN an installed CPK holding team 714's loose p1 kit config without
 TC-BIN-19  GIVEN a Full /co/ export with players and no Kits/ folder, and no PES install
            configured
            WHEN it is compiled for PES 21
-           THEN it compiles as with empty p1/ and g1/: kit_placeholder is reported for both,
-                the CPK holds their placeholder kits and template configs, and team 714's
-                UniColor.bin record has a kit count of 2, holding p1's and g1's entries
+           THEN it compiles as with empty p1/ and g1/: kits_folder_missing is reported, and
+                kit_placeholder for both, the CPK holds their placeholder kits and template
+                configs, and team 714's UniColor.bin record has a kit count of 2, holding p1's
+                and g1's entries
 TC-BIN-20  GIVEN a Full /co/ export with kits p1 and p2 and no g1/, and a Midcup /a/ export with
            p1 only
            WHEN they are compiled for PES 21
@@ -2434,16 +2450,17 @@ TC-BIN-22  withdrawn: restated as TC-BIN-27 (`spec/team_compiler/README.md`), wh
 TC-BIN-23  GIVEN an installed UniColor.bin whose team 714 record holds kits p1, p2 and p3, an
            installed UniformParameter.bin holding team 714's p1 entry and no p3 entry, and
            a Midcup /co/ export with Collars/collar_12.fmdl (or .model), only p2/ and no fpc_on
-           WHEN it is compiled for PES 21, or for PES 17 over an installed loose p1 config
+           WHEN it is checked, then compiled, for PES 21, or for PES 17 over an installed loose
+           p1 config
            THEN p1's emitted config (its UniformParameter.bin entry, or on PES 17 its loose
                 file) wears collar 12 as its collar and winter collar, and p3, which has no
-                entry, reports kit_config_collar_unpatched
+                entry, reports kit_config_collar_unpatched in both runs
 TC-BIN-24  GIVEN an installed CPK holding team 714's loose p1 kit config without the FPC values
            (shirt model 144) and with Name Y 40, and a Midcup /co/ export with fpc_on and
            only p2/
-           WHEN it is compiled for PES 17
+           WHEN it is checked, then compiled for PES 17
            THEN the CPK holds p1's config re-emitted with the FPC values and Name Y 40 as read,
-                and no kit_config_version_clamped is reported
+                and neither run reports kit_config_version_clamped
 ```
 
 **Planning**
@@ -2507,8 +2524,8 @@ TC-REF-04  GIVEN a refs export with ref_marker.dds
            WHEN it is compiled for PES 17
            THEN the referee CPK holds the marker texture, converted, as the template tree's
                 common/character1/model/character/parts/referee/incom_bsm.dds in place of the
-                tree's file and nowhere else (no copy under common/999/), no referee_collar_077
-                pair and no collar_077.model, every other tree file as the template's, and loose
+                tree's file and nowhere else (no copy under common/999/), no referee_collar_255
+                pair and no collar_255.model, every other tree file as the template's, and loose
                 referee kit configs under common/character0/model/character/uniform/team/referee/
                 equal to the template's; no team CPK is written
 TC-REF-05  GIVEN a refs export whose players.txt maps Ref A to slots 01 and 20, compiled with
@@ -2518,21 +2535,22 @@ TC-REF-05  GIVEN a refs export whose players.txt maps Ref A to slots 01 and 20, 
                 not per slot
 TC-REF-06  GIVEN a refs export with ref_marker.dds, and a PES folder with dt00_x64.cpk
            WHEN it is compiled for PES 21
-           THEN the referee CPK holds the marker model as collar_077.fmdl, the marker's FTEX
-                under common/999/sourceimages/, and TC-REF-04's loose referee kit configs whose
-                collar is 77;
+           THEN the referee CPK holds the marker model as referee_collar_255.fmdl and no
+                collar_255.fmdl, the converted marker as all five referee kits' texture in
+                place of the template's and nowhere else, and TC-REF-04's loose referee kit
+                configs whose collar is 255;
                 dt00_x64.cpk is byte-identical and the exit code is 0
-TC-REF-07  GIVEN a /co/ export holding Collars/collar_77.fmdl, p1/config.toml with collar 77 and
-           p2/config.toml with winter collar 77
-           WHEN it is compiled for PES 21
-           THEN collar_id_conflict is reported and the file dropped, and kit_collar_reserved is
-                reported for p1 and for p2, each kit dropped
-TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one texture_codec_unsupported drops
+TC-REF-07  withdrawn: the referees' marker takes no collar from the teams
+TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one that texture_codec_unsupported or
+           texture_too_small drops
            WHEN it is compiled for PES 21 or PES 17
            THEN the referee CPK holds no marker model (on PES 17, none of TC-REF-04's) and no
-                marker texture (on PES 17, the template's prop texture at its path), its kit
+                marker texture (the template's kit textures, or on PES 17 its prop texture, at
+                their paths), its kit
                 configs keep the template's collar, and on PES 21 the team CPK's
-                UniformParameter.bin entries of their names equal them
+                UniformParameter.bin entries of their names equal them; WHEN it is checked
+                instead THEN check gives texture_codec_unsupported on a ref_marker.dds in a
+                format the compiler cannot read, and exits with 1
 TC-REF-09  GIVEN TC-REF-01's refs export
            WHEN the root is compiled for PES 17
            THEN the referee CPK holds common/character0/model/character/face/real/referee001.cpk,
@@ -2547,7 +2565,7 @@ TC-REF-12  GIVEN a refs export with ref_marker.dds
            THEN the team CPK (with multicpk_mode on, the bins CPK) is written holding
                 UniformParameter.bin, whose entries named as the 20 loose referee kit configs
                 (referee_ACL_1.bin to referee_SDA_3.bin) equal the referee CPK's loose files
-                byte for byte, each with collar 77, and whose other entries equal the installed
+                byte for byte, each with collar 255, and whose other entries equal the installed
                 or bundled bin's; the team CPK holds no 999 path and no loose referee config;
                 compiled for PES 17, no team CPK is written
 TC-REF-13  withdrawn: restated as TC-REF-21 (a referee with no face model gets the blank face)
@@ -2738,10 +2756,10 @@ TC-DEP-02  GIVEN the same with the old CPK held open without delete sharing
            WHEN it is compiled
            THEN old_cpk_locked is reported, output/4cc_99_test.cpk holds the run's CPK, the old
                 download CPK is byte-identical, and the exit code is 1
-TC-DEP-03  GIVEN pes_folder_path naming a folder that does not exist
-           WHEN it is compiled
-           THEN pes_folder_not_found is reported, the CPK is promoted to output/, the bins come from
-                the bundled bases, and the exit code is 1
+TC-DEP-03  GIVEN pes_folder_path naming a folder that does not exist, and a PES 19 savefile
+           WHEN the tracer is compiled for PES 21
+           THEN pes_folder_not_found is reported and no savefile_ finding is, the CPK is promoted to
+                output/, the bins come from the bundled bases, and the exit code is 1
 TC-DEP-04  GIVEN a PES folder whose download/ denies writes
            WHEN compile starts
            THEN deploy_target_unwritable is reported before any export is read, the run still
@@ -2794,10 +2812,10 @@ TC-DEP-13  GIVEN an installed DPFL listing 4cc_38_balls, 4cc_40_faces, 4cc_45_un
                 4cc_86_mine.cpk is still present and reported as no longer loaded, and every
                 other official entry is the 6,272-byte placeholder
 TC-DEP-14  GIVEN an installed DPFL holding the official list's entries, and download/ holding
-           every listed CPK but 4cc_62_midcup.cpk
-           WHEN /co/ is compiled with the default cpk_name
-           THEN dpfilelist_cpk_missing is reported naming 4cc_62_midcup.cpk, the run's CPK is
-                deployed, and the exit code is 0
+           every listed CPK but 4cc_62_midcup.cpk, and a PES 19 savefile
+           WHEN /co/ is compiled for PES 21 with the default cpk_name
+           THEN dpfilelist_cpk_missing is reported naming 4cc_62_midcup.cpk and no savefile_
+                finding is, the run's CPK is deployed, and the exit code is 0
 TC-DEP-15  GIVEN an installed DPFL holding the official list's entries, or those plus one of its own
            WHEN upgrade-dpfl --yes runs
            THEN the official list is not rewritten: dpfilelist_up_to_date when download/ holds
@@ -2882,11 +2900,11 @@ TC-SAV-04  GIVEN savefile_path naming a missing file
 TC-SAV-05  GIVEN a PES 19 savefile for a PES 21 compile, and a root holding the /co/ and /egg/
            exports with a savefile holding team 792 and not 714
            WHEN each is compiled
-           THEN the first reports savefile_invalid, leaves the savefile byte-identical and the
-                PES folder's previous CPK in place; the second reports savefile_team_missing
-                naming 714 and applies 792's entries; the first exits 3 (its deployment rolled
-                back), the second 1; WHEN the first is compiled with --mode sideload THEN it
-                reports savefile_invalid, leaves the savefile byte-identical and exits 1, the
+           THEN the first, with PES 21 running or not, reports savefile_invalid before it reads
+                any export, leaves the savefile byte-identical and the PES folder's previous CPK in
+                place, and writes no CPK; the second reports savefile_team_missing naming 714 and
+                applies 792's entries; the first exits 3, the second 1; WHEN the first is compiled
+                with --mode sideload THEN it reports savefile_invalid, leaves the savefile byte-identical and exits 1, the
                 new livecpk/ tree left in place, since a sideload has no deployment to roll back
 TC-SAV-06  GIVEN an output folder holding an aesthetics_patch.toml from an earlier run
            WHEN an export with kits and no player folder is compiled
@@ -2923,8 +2941,8 @@ TC-SAV-15  GIVEN a folder at <output_folder_path>/aesthetics_patch.toml and an e
            WHEN it is compiled with --no-deploy
            THEN patch_write_failed is reported (Fatal), no teamnotes.txt is written, and the exit
                 code is 3
-TC-SAV-16  GIVEN a PES 21 savefile present and an export whose settings.toml sets a motion key
-           WHEN it is compiled with --no-deploy, and again in --mode test
+TC-SAV-16  GIVEN a PES 19 savefile present and an export whose settings.toml sets a motion key
+           WHEN it is compiled for PES 21 with --no-deploy, and again in --mode test
            THEN no savefile_ finding is reported, the savefile is byte-identical, and each exit
                 code is 0
 TC-SAV-17  GIVEN a running PES of the compile target's version (the tests' running-PES probe)
@@ -3062,6 +3080,13 @@ TC-SAV-22  GIVEN an output folder holding a previous <cpk_name>.cpk and aestheti
            WHEN it is compiled for PES 21
            THEN no patch is written, no .bak is made, the previous CPK and patch are
                 byte-identical to before, and the exit code is 1
+TC-SAV-24  GIVEN multicpk_mode on, a savefile that cannot be replaced (its .bak path taken by
+                 a folder), and a previous CPK at each path the run writes in download/ and in
+                 the output folder, except that one of the output folder's is a folder
+           WHEN the root is compiled
+           THEN savefile_write_failed then output_commit_failed are reported, the exit code is 3,
+                no file is counted as written, and every previous CPK is byte-identical to
+                before
 TC-BIN-50  GIVEN a savefile whose 71405 record holds boots 7, and a /co/ export whose slot 05
                  holds a boots.fmdl whose task fails and a settings.toml setting an appearance
                  key and a motion key, and whose slot 06 holds a face model that compiles

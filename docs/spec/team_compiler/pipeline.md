@@ -163,8 +163,9 @@ adapted throughout to the new export format.
      A folder source's reads are independent. An archive is one handle behind a lock (a `.zip`
      inflates one entry at a time, a `.7z`'s reads copy out of its one decompressed buffer), so
      there only the checks run in parallel. The file a worker holds is not charged to the
-     memory budget: at most one per worker thread is held at a time, and a `.7z`'s buffer is
-     charged as before.
+     memory budget: at most one per worker thread is held at a time, except a player's
+     contested copies of one texture, which are held together while they are compared. A
+     `.7z`'s buffer is charged as before.
 
      Exports held as folders or `.zip` files are also checked in parallel with each other:
      nothing in their check waits for memory, and a cup's exports are nearly always compiled
@@ -257,6 +258,7 @@ adapted throughout to the new export format.
      - file-type allowlists per mode.
    - Processing consequences follow each message's effective disposition:
      - `DropFile` removes only that file;
+     - `DropPart` removes only that face, boots or gloves package;
      - `DropSlot` removes only the invalid normalized roster assignment;
      - `DropFolder` skips that folder or equivalent atomic owning task scope;
      - `DropExport` blocks the whole export;
@@ -605,8 +607,8 @@ independent parallel task (Red: `export_move.py`):
    first of the part's texture places holding its stem, nearest first, as any reference is.
    With none, it is pointed at the Fox Common texture directory, at its subdirectory below
    `Common/`, whether or not `Common/` holds the stem, since an installed CPK may hold it there.
-   Whether it is supplied is decided apart, by the deep check (`fmdl_texture_not_found` for a
-   path nothing supplies). A path naming the game's own file directly below the uniform Common
+   Whether it is supplied is decided apart, by the deep check (`mtl_texture_not_found` for a
+   path nothing supplies, `mtl_texture_unused_missing` where no mesh uses it). A path naming the game's own file directly below the uniform Common
    folder that no texture place holds is written in the long form
    `model/character/uniform/common/<name>`, a short `common_folder/<name>` respelled to it.
    The same places written in the Fox long form (`team_folder/<sub>sourceimages/` and
@@ -664,8 +666,9 @@ independent parallel task (Red: `export_move.py`):
    `model_hand_split` (I) on it. The model is imported without its skeleton: the round trip
    keeps the FMDL's own bone table, which is what the split keeps, and the body still pairs the
    source's `.skl`, if any. What the IR round trip reports (`model_convert`'s loss findings) is
-   not shown until cross-format conversion maps those codes for every converted model: on the
-   measured model it reported only the dropped bone-matrix block.
+   not shown: the round trip stays in one engine's format, so the step that words those losses
+   for a converted model never runs on it, and on the measured model the only one was the
+   dropped bone-matrix block, which no community FMDL carries.
 4. **Pre-Fox fixups**:
    - `face.xml` created, with every model of the player folder listed under its category's type
      attribute (boots and gloves models included: the typed XML is why pre-Fox needs no
@@ -798,8 +801,12 @@ independent parallel task (Red: `export_move.py`):
    Identical destination bytes deduplicate. The same destination with different bytes from two
    combined folders (a texture `.common` link standing at a path counting as differing from a
    file there, two links as the one `Common/` texture they name) reports
-   `shared_texture_conflict`, which fails the player's textures task and so leaves his folder
-   out. The player's own copy wins over a combined folder's (below).
+   `shared_texture_conflict`, which leaves the player's folder out. `check` reports it too, by
+   comparing the files as they are, and so does a compile before its tasks start: one picture
+   stored in two formats counts as differing there, even where both would be written alike. That
+   comparison misses one case, which the textures task still reports: a gloves folder that
+   combines only with hands split off a face part of the player, of a face he links, or of a
+   `.common` link's Common model. The player's own copy wins over a combined folder's (below).
 
    The player's texture sources are its own folder (its subfolders included, each texture
    resolved and emitted as `spec/aesthetics_export/player_folders.md` "Subfolders" says) and
@@ -1162,13 +1169,14 @@ not a serial scheduling requirement.
   A source is *upscaled* when either of its sides is stretched to reach the file's largest
   target (512 for the main file, 128 for the small one): the long side under it for `fit`, the
   short side under it for `crop` and `stretch`. Both findings are per source file (context
-  `file`, with `mode` or the source's `size` and the `target`), reported on the logo's task,
-  which is the export's one logo task (`processing/team_assets.rs`) and is scoped on the main
-  file: a failure drops the logo alone. The PNGs are 8-bit RGBA, written by
+  `file`, with `mode` or the source's `size` and the `target`). `logo_upscaled` is the deep
+  pass's, so `check` reports it, scoped on the file it measures. `logo_fit_applied` is reported on
+  the export's one logo task (`processing/team_assets.rs`), which is scoped on the main file: a
+  failure drops the logo alone. The PNGs are 8-bit RGBA, written by
   `dds_convert::encode_png`. A DDS or FTEX source gives its top mip level.
-- **Collars**: an FMDL collar compiled for PES 15-17 is converted like any other model
-  (`collar_12.fmdl` becomes `collar_012.model`, its skeleton the version's body table, as a
-  player's FMDL with no `.skl` beside it; its `.mtl` is not written). A collar in the target's
+- **Collars**: an FMDL collar compiled for PES 15-17 is converted as a player's
+  FMDL with no `.skl` beside it is (`collar_12.fmdl` becomes `collar_012.model`), but its
+  `.mtl` is not written. A collar in the target's
   own format is packed as it is:
   - an FMDL on PES 18-21 without the same-engine pre-check (step 3 "Format conversion" says
     why);
@@ -1218,12 +1226,13 @@ not a serial scheduling requirement.
   way showed the plain neckline of a collar ID with no model, where a copy of the stock FMDL
   under the same ID drew its collar (4.y-ingame2, 2026-10-10).
 
-  A glTF collar is dropped at planning with `model_gltf_unsupported` as a player folder's is,
+  A glTF collar is dropped in validation with `model_gltf_unsupported`, so `check` reports it too,
   the file alone, since a collar is its own unit (its export compiles without it, as it does
   without a conflicting one). A collar already in the target's format, a `.model` on pre-Fox as
-  an FMDL on Fox, is written unchanged, its author's material names kept: the author made it
-  for that engine, and renaming what the game already finds would turn a working collar into a
-  guess.
+  an FMDL on Fox, keeps its author's material names: the author made it for that engine, and
+  renaming what the game already finds would turn a working collar into a guess. Its bytes go
+  out as they are, but a `.model` on pre-Fox the conversion pre-check flags is first posed
+  onto the version's skeleton, as a player's `.model` is.
 
   Only a model directly in `Collars/` is a collar: one below a subfolder, kept when the
   file-type check is lenient (`file_type_disallowed`, Info), is neither named, claimed nor
@@ -1245,15 +1254,16 @@ not a serial scheduling requirement.
   games' base data CPKs, are in `messages.md`, `collar_id_invalid`), reports
   `collar_id_invalid`.
 
-  Two teams replacing the same stock collar ID is an error. Planning is serial, so a run-wide
-  list of the IDs claimed so far catches duplicates without any advance cross-checking: the
-  later claimant in canonical export order reports `collar_id_conflict` and its collar is
-  discarded. The list starts with the suite's own two claims, 105 (the FPC collar: replacing it
-  would break FPC teams everywhere) and 77 (the referees' marker collar, `referees.md` "Referee
-  export processing"), so a team's file named for either is the same conflict, not an invalid
-  ID: the ID is a real collar that someone else holds. An export holds one collar: the configs
-  take one ID, so a second valid `collar_<ID>` file of the same export, in path order, is the
-  same conflict, the export itself its claimant.
+  Two teams replacing the same stock collar ID is an error, which `check` reports too. Once every
+  export is validated, a run-wide list of the IDs claimed so far catches it: the later claimant in
+  canonical export order reports `collar_id_conflict` and its collar is discarded. The list starts
+  empty. A file named for the FPC collar, 105, never reaches it: the deep pass refuses it first,
+  as `collar_id_conflict` with FPC the claimant, since replacing that collar would break FPC teams
+  everywhere. An export holds one collar: the configs
+  take one ID. Its `Collars/` files are read in path order: the first valid `collar_<ID>` file
+  whose ID no export claimed is kept, and every other valid `collar_<ID>` file is the same
+  conflict, naming the export that claimed its ID or, when its ID is unclaimed, the export
+  itself, which by then holds a collar.
 
   "All of the team's kit configs" includes, for a `Midcup` export, the kit slots it does not
   resend. Their entries in the working `UniformParameter.bin` get the collar in place, as they
@@ -1332,18 +1342,18 @@ not a serial scheduling requirement.
   files of one stem in sibling folders `kit1` to `kit9` (and `kitF`) are one set, whose
   reference is `kitN/x`, completed below as a stem set is, each copy in its number's folder.
 
-  A texture set is completed by the task that converts the folder's textures (a model
-  folder's, or `Common/`'s). For each kit number the export defines (its `Kits/` folders `p1`
-  to `p9`; `g1` is not a number of its own) that the set lacks, `kit_variant_missing` is
-  reported on the folder, once per set and number, when the fallback is the lowest variant,
-  and on PES 15-17 the fallback's converted bytes are emitted under the missing variant's name.
-  On PES 18-21 the gaps get no copy: the fallback's bytes are emitted once under the
+  A texture set can lack a kit number the export defines (its `Kits/` folders `p1` to `p9`;
+  `g1` is not a number of its own). When its fallback is the lowest variant, each such number
+  is a `kit_variant_missing` on the folder, which validation reports before any task runs, for
+  `check` and a compile alike. The set is completed later, by the task that converts the
+  folder's textures (a model folder's, or `Common/`'s), which reports nothing. On PES 15-17 it
+  emits the fallback's converted bytes under each missing variant's name. On PES 18-21 the gaps get no copy: the fallback's bytes are emitted once under the
   reference's name (`pants_kitN.ftex`, a folder set's in its `kitN` folder), whatever numbers
   the export defines, none included, since FoxDen keeps a path whose variant for the kit picked
   does not exist.
 
   The set is found from the files, not from the models' references: a set exists only to be
-  referenced, and reading every model's path table in the textures task for the rare set
+  referenced, and reading every model's path table for the rare set
   nobody references would cost a second read of each model. An export with no kit folder
   defines no number, so no gap is reported or copied. A model's texture path naming a
   reference (`pants_kitN`) is pointed at the folder's texture home when the folder holds any
@@ -1485,9 +1495,10 @@ not a serial scheduling requirement.
   - without a usable `colors.txt` it writes no `UniColor.bin` entry: the installed one
     stands, its colors never derived from a main texture.
 
-  A kit's colors and their findings (`kit_colors_derived`, `kit_colors_missing`) are its
-  task's; a `colors.txt` line that does not parse (`color_entry_invalid`) is the deep pass's,
-  for the kit files and the root file alike. The root `colors.txt` is no task's file: its
+  A kit's colors are its task's, and so are `kit_colors_derived` and the `kit_colors_missing` of a
+  main texture that gives none, which take a decode. The `kit_colors_missing` of a kit with neither
+  two usable colors nor a main texture is validation's, so `check` reports it. A `colors.txt` line that does not
+  parse (`color_entry_invalid`) is the deep pass's, for the kit files and the root file alike. The root `colors.txt` is no task's file: its
   colors are read while the export's source is open for validation (a `.7z` is not
   decompressed again for them) and applied for every team export planning keeps, which also
   reports `team_colors_missing` for one without the file. A referee export has no record and
@@ -1524,6 +1535,12 @@ not a serial scheduling requirement.
   (`kit_config_version_clamped`, the team export's, naming the slot): the edit changes it, so
   the member hears of it. The bin is written whenever the run changes it: a committed kit
   config, a patched slot, a removed config.
+
+  `check` reports the Warnings on these edits too (`kit_config_fpc_unpatched`,
+  `kit_config_collar_unpatched`, `kit_config_version_clamped`). For a `Midcup` export that gives
+  FPC values or a collar, it makes a normal compile's edits on the installed bins and writes
+  nothing. It assumes every kit of the export will compile, and leaves these Warnings out when the
+  installed CPKs cannot be looked in (with no `DpFileList.bin`, for example).
 
   A kit's UniColor/UniformParameter entry is applied only if that kit's task actually commits:
   a failed kit never mutates the global bins. Final bins are built after all task outcomes are
@@ -1818,8 +1835,9 @@ not a serial scheduling requirement.
    A test-mode entry sits at `test_output/<source>/<folder>/<name>`:
    - `<source>` is the export's source as discovered (its folder name, or its archive's file
      name with the extension);
-   - `<folder>` is the export folder the task works on (a portrait's or the logo's: the folder of
-     its file);
+   - `<folder>` is the export folder the task works on. A portrait, the logo, a collar and the
+     referees' marker are each a task of one file, whose `<folder>` is the one that file is in;
+     for a file at the export's root there is none, and its entries sit directly in `<source>/`;
    - `<name>` is the entry's file name at its game path (`shirt.ftex`, `u0714p1.ftex`,
      `71405.dds`), behind the subfolders of `<folder>` its texture sits in (`jessie/hair.ftex`;
      a `Common/` kit set's `kit1/armor_bsm.ftex` and `kitN/armor_bsm.ftex`): the file name alone
@@ -1858,36 +1876,41 @@ not a serial scheduling requirement.
 - **Deploy CPKs**: deployment is **always attempted**; there is no `move_cpks` switch (see "Why
   no `move_cpks`" below). Each staged CPK is copied to
   `{pes_folder_path}/download/{name}.cpk.partial` (the download folder is normally on another
-  volume, so this is a copy, not a rename) and then renamed over the old CPK. The rename is the
-  only step that needs the old CPK unlocked, and it is atomic on the same volume.
+  volume, so this is a copy, not a rename). The old CPK is then moved aside to
+  `{name}.cpk.old`, and the `.partial` renamed into its place. Moving the old CPK is the only
+  step that needs it unlocked, and each rename is atomic, being on the same volume. The old CPK
+  is not replaced directly, so that it can come back when a later step of the run fails ("One
+  transaction" below).
 
   So a failure is named by its step, not by the OS error: the copy failing is
-  `deploy_target_unwritable`, the rename failing `old_cpk_locked` (Windows reports a file held
+  `deploy_target_unwritable`, a rename failing `old_cpk_locked` (Windows reports a file held
   open without delete sharing as access denied, the same error as a folder needing
   elevation). Either removes the `.partial` and degrades the run (below). After the deployment
   transaction commits, the staging folder is deleted, so nothing is left in `output/`. Nothing
   else is written in `download/`, and no record of the installed CPKs is kept: Red's list of
   them (`patches_output/these_cpks_were_moved_to_download_folder.txt`) has no reader.
 
-  A run that writes several CPKs (multi-CPK mode) installs all or none:
+  A run that writes several CPKs (multi-CPK mode, or a refs export beside the teams) installs
+  all or none:
   1. every CPK is copied to its `.partial` first;
   2. then each old CPK is moved aside to `{name}.cpk.old`, which is the step a locked CPK fails
      (`old_cpk_locked`: the ones already moved go back, the `.partial`s are removed, and every
      CPK of the run is promoted to `output/`);
-  3. then each `.partial` is renamed into place and the `.old` files are removed.
+  3. then each `.partial` is renamed into place. The `.old` files stay until the run commits.
 
-  A `.partial` that cannot be renamed into place (nothing should hold a name just freed)
-  undoes the same way, the new CPKs already in place removed before their `.old` files go back,
-  and is `old_cpk_locked` naming that CPK. Preflight findings about several CPKs are one
-  finding each, naming them together: a list lacking every teams slot is one
-  `dpfilelist_outdated`, not five. One rename per CPK cannot be undone once the next fails, so
-  the old CPKs are moved first, when moving them back is still possible.
+  A `.partial` that cannot be renamed into place (a folder is at the CPK's path: it is no old
+  CPK, so it is not moved aside) undoes the same way, the new CPKs already in place removed
+  before their `.old` files go back, and is `old_cpk_locked` naming that CPK. Preflight findings
+  about several CPKs are one finding each, naming them together: a list lacking every teams slot
+  is one `dpfilelist_outdated`, not five. Renaming each new CPK over its old one could not be
+  undone once the next fails, so the old CPKs are moved first, when moving them back is still
+  possible.
 - **Degraded run: promotion to `output/`**: if deployment cannot happen (`pes_folder_not_found`,
   `old_cpk_locked`, `deploy_target_unwritable`, `dpfilelist_missing`, ...), the staged CPKs are
-  **promoted** to `output/{name}.cpk` (same volume, atomic rename, replacing any previous one)
-  instead of discarded. The message says so, and the CLI reports the error and the promoted
-  path. `output/` is thus Red's `patches_output/` in its new place, reached by degradation or
-  by `--no-deploy` rather than by a setting.
+  **promoted** to `output/{name}.cpk` instead of discarded: renames on the same volume, all of
+  them or none, any previous CPK moved aside first as in `download/`. The message says so, and
+  the CLI reports the error and the promoted path. `output/` is thus Red's `patches_output/` in
+  its new place, reached by degradation or by `--no-deploy` rather than by a setting.
 
   A machine without PES installed compiles this way automatically: the CPK lands in `output/`,
   the bins are built from the bundled fallback bases, and the run says why. The savefile step
@@ -2028,18 +2051,26 @@ not a serial scheduling requirement.
   5. and then how it differs from the official list (`dpfilelist_not_official`,
      `dpfilelist_cpk_missing`, both Warnings).
 
+  After the probe it opens the savefile that `savefile_path` resolves to, when the game will load
+  the run's CPKs (TC-SAV-05). One that cannot be read, or is of another version, is
+  `savefile_invalid` here, rather than at the end of a compile whose deployment it would roll
+  back. It stops the run even while PES runs, and even if nothing would have been written to the
+  save, which is known only once the exports are compiled.
+
   The first Error or Fatal ends the checks. After an Error the run compiles to `output/`; after
-  a Fatal (`dpfilelist_outdated`, `cpk_name_unlisted`) it stops there, having read no export
-  (TC-DEP-05, TC-DEP-08). The probe does not report an old CPK in use: PES may be closed before
-  the run ends, and the deployment stage meets the lock if it is not. The CLI's message for
-  each of these Errors names the path the CPK is promoted to instead.
+  a Fatal (`dpfilelist_outdated`, `cpk_name_unlisted`, `savefile_invalid`) it stops there,
+  having read no export (TC-DEP-05, TC-DEP-08). The probe does not report an old CPK in use:
+  PES may be closed before the run ends, and the deployment stage meets the lock if it is not.
+  The CLI's message for each of these Errors names the path the CPK is promoted to instead.
 - **Aesthetics patch**: written to the output folder (`output_folder_path`) as
   `aesthetics_patch.toml`, one per run in every output mode, its header naming the CPKs the run
   publishes (none for a sideload tree). It holds the resolved savefile writes for the compiled
   players (format and rules in "Aesthetics patch" in the [Savefile
   spec](../pes_savefile/operations.md)), on every version:
   - each compiled player's `[appearance]` (his `settings.toml` and `ingame_face.toml` resolved
-    to concrete values, `name = true` and the FPC markers included);
+    to concrete values, `name = true` and the FPC markers included), but a star rating of 0 for
+    a player with `fpc_on` whose kit does not show (`plans/aesthetics_export/settings_toml.md`
+    "From 0.1.0, a pre-match screen that shows the kit");
   - his resolved boots and gloves IDs: the authored stock ID, else the marker's or the
     coverage's default, or the auto-assigned ID of a package that was actually packed;
   - from a `write_names` export, his name and shirt name.
@@ -2141,12 +2172,14 @@ not a serial scheduling requirement.
   and the savefile step has ended without `savefile_invalid` or `savefile_write_failed`; only
   then are the `.old` files removed.
 
-  Either of those two findings, or `patch_write_failed`, rolls the deployment back: the run's
-  CPKs leave `download/` and the old ones return, so the game keeps loading what it loaded
-  before the run, and the finding is Fatal (`AbortRun`, exit 3). After a savefile failure the
-  staged CPKs are promoted to `output/` beside the patch, which names them, so the compiled
-  artifacts remain available; after a patch failure nothing more is published, as for every
-  `AbortRun`.
+  The save was opened before the compile too ("Destination writability preflight"), so
+  `savefile_invalid` comes here only when the save changed in between, or when `auto` finds
+  another one by then. Either of those two findings, or `patch_write_failed`, rolls the
+  deployment back: the run's CPKs leave `download/` and the old ones return, so the game keeps
+  loading what it loaded before the run, and the finding is Fatal (`AbortRun`, exit 3). After a
+  savefile failure the staged CPKs are promoted to `output/` beside the patch, which names them,
+  so the compiled artifacts remain available; after a patch failure nothing more is published, as
+  for every `AbortRun`.
 
   A `.old` left by a run that was killed before its commit needs nothing: the next run's move
   aside replaces it (a rename replaces an existing file) and its commit removes it. We keep the
@@ -2160,18 +2193,26 @@ not a serial scheduling requirement.
   patch is applied.
 - **Run PES**: with `run_pes` on, the window starts `PES20{version}.exe` once a compile in the
   normal or sideload mode ends with exit code 0, unless it was cancelled or that version is
-  already running. The condition is the exit code, not the deployment alone, because a run with
+  already running. The version and its game folder are the ones the compile started with, not the
+  selector's at its end, since another version can be picked while it runs. The condition is the
+  exit code, not the deployment alone, because a run with
   an Error exits 1 whether its install fell back or an export failed, and the member should see
   that error before the game covers the window (`quick_compile_close_on_success` keeps the
   window open for the same reason). A test compile writes nothing the game reads, so it never
   starts the game. The command line never does either: scripts and build boxes run it, and a
   game starting there is not wanted. The window starts it through sideload mode's Launch PES
-  button's launcher, so both start the same exe the same way.
+  button's launcher, so both start the same exe the same way. Windows refuses a plain start of an
+  exe set to "Run as administrator" (error 740): how the app then gets the rights is in
+  `plans/team_compiler/pipeline.md` "6. Post-processing". A start that fails, a declined prompt
+  included, is an Error line in
+  the log, and the window then stays open even with `quick_compile_close_on_success` on, or nobody
+  would read the line.
 
 ### Run driver shapes
 
-The walkthrough above in the crate's own types (`pub(crate)`), as the code has them. Field
-types not spelled out are the `aesthetics_export` types the validated export already carries.
+The walkthrough above in the crate's own types (`pub(crate)`), each with the fields the
+walkthrough speaks of; the code has others. Field types not spelled out are the
+`aesthetics_export` types the validated export already carries.
 
 ```rust
 // plan/: serial, over the identity-resolved exports in ExportId order.
@@ -2285,7 +2326,9 @@ last task; an export with no task reports it once planning is done.
 The coordinator, not the pool, reads each task's files: an archive is one sequential stream, so
 pool threads sharing it would only wait on each other, and the pool's work (conversion,
 packing) needs no source handle. A file that cannot be read fails its task with
-`source_read_failed` (`DropFolder`, naming the file) before the pool sees it; a failure to
+`source_read_failed` (naming the file; `DropFile` for a portrait, the logo, a collar or the
+referees' marker, `DropPart` for a part of a player's models, `DropFolder` for any other task)
+before the pool sees it; a failure to
 convert or pack is `folder_pack_failed`.
 
 **Charges while a task runs.** The permit a task acquires covers its source bytes, the one
@@ -2464,8 +2507,9 @@ Resolved decisions:
   packed or converted as they are, so theirs fail where the embedded one would be used.
 - **Teams list: embedded upstream, one working copy in the data directory.** The current cup's
   `teams_list.txt` ships *inside* the binary like the templates (upstream), and the only copy on
-  disk is `data/teams_list.txt` (working), created from the embedded one on first run by
-  `compile` or by the grid's first ID written (`check` never writes it). **Writes are best-effort, never elevated**, detected by
+  disk is `data/teams_list.txt` (working). It is made from the embedded one by whichever of three
+  comes first: a `compile`, an ID typed into the grid's ID cell, or the Save editor's **Export
+  teams list** (`check` never writes it). **Writes are best-effort, never elevated**, detected by
   attempting them: a data directory that cannot take the file leaves the embedded list to be
   read, with a warning naming the path, never a failure. The file keeps Red's name and `.txt`
   extension: it is the file cup organizers already pass around, and `.txt` opens in a text
@@ -2486,10 +2530,10 @@ Resolved decisions:
   (`Backup N`, `Invitational N`) come along and are inert.
 - **Collar contract**: the replaced stock collar ID comes from the `collar_[ID]` filename
   (`collar_id_invalid` otherwise).
-  - Two teams claiming the same ID is an error caught by a run-wide claimed-ID list during
-    serial planning (`collar_id_conflict`, later claimant in canonical order loses).
-  - The list starts with ID 105, reserved for FPC, and 77, reserved for the referees' marker,
-    so neither can be replaced (a team kit using 77 is `kit_collar_reserved`).
+  - Two teams claiming the same ID is an error caught by a run-wide claimed-ID list as validation
+    ends (`collar_id_conflict`, later claimant in canonical order loses).
+  - The list starts empty; the deep pass refuses a file named for ID 105, the FPC collar, as
+    `collar_id_conflict` naming FPC, before any claim.
   - Custom collars are compatible with team FPC: collar rewriting runs after FPC reconciliation
     and deliberately overrides the FPC collar value (see "Collars").
 - **Pre-Fox local boots/gloves get no ID of their own**: they ride as typed face-XML entries, so
@@ -2667,11 +2711,10 @@ Resolved decisions:
   A texture is used when the material instance of one of the model's meshes names it; an entry
   of the texture table no mesh uses is not looked up, since the game never loads it. A stem
   starting with `dummy_` (a kit stand-in read in the game's spelling among them) is never
-  looked up, wherever its path points: the game substitutes it or holds it. The check is made
-  where the model is compiled, in its package's task, so `check`, which compiles no model,
-  does not report `fmdl_texture_not_found`. The Warning is reported once per missing texture
-  in each package, however many of its models name it. The package is compiled with the path
-  as the model names it.
+  looked up, wherever its path points: the game substitutes it or holds it. The validation pass
+  makes the check, so `check` reports it as `compile` does. The Warning is reported once per
+  missing texture in each package, however many of its models name it. The package is compiled
+  with the path as the model names it.
 
   The texture link resolves to the installed texture: the model's path names the team's Common
   output, and nothing is packed for it. `check` reads the same tables of contents for the link,
@@ -2716,11 +2759,12 @@ phase that owns them):
   in manifest order from a reorder buffer, a failed task's batch holding no entry, and holds a
   model folder's packages until its textures batch arrives, deciding the group as one
   (`output/writer.rs` `CpkOutput`; "Admission" above).
-- **Cancellation and fatal-output cleanup.** Partial CPKs must be discarded and prior
-  published/installed outputs must remain untouched on failure or cancellation, as required by the
-  runtime catalog. The mechanism is fixed in "Post-processing" (run-scoped `output/.staging/`,
-  `.partial` copy + atomic rename in `download/`, promotion to `output/` on deployment failure);
-  across multiple CPKs a run installs all or none ("Deploy CPKs"; `output/deploy.rs`
+- **Cancellation and fatal-output cleanup.** Partial CPKs must be discarded and the previous
+  CPKs, published or installed, must remain untouched on failure or cancellation, as required by
+  the runtime catalog (a loose tree remains untouched until its replacement starts). The
+  mechanism is fixed in "Post-processing" (run-scoped `output/.staging/`; in `download/` a
+  `.partial` copy, the old CPK moved aside, then a rename; promotion to `output/` on deployment
+  failure); across multiple CPKs a run installs all or none ("Deploy CPKs"; `output/deploy.rs`
   `install_all` and `undo`), and the savefile's half is "Post-processing" above (a dead
   run's `.staging/` folder is removed when the next compile starts, TC-DEP-07).
 - **Complete memory accounting.** Resolved: a task acquires its source bytes before loading

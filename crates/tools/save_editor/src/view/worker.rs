@@ -1,5 +1,5 @@
 //! A worker-thread computation's cycle, shared by the AATF checks
-//! (`aatf_check`), the comparator (`comparator`) and the pitch badges'
+//! (`aatf_check`), the comparator (`comparator`) and the players'
 //! medals (`tactics`): a key naming what a run is
 //! for, a reply channel polled before a new run is decided on, and the last
 //! result held while a run is in flight or due — so the frame that starts a

@@ -41,7 +41,9 @@ pub fn info(ftex: &[u8]) -> Result<FtexInfo, FtexError> {
 ///
 /// # Errors
 ///
-/// As [`info`]: a buffer whose header or mip table cannot be read.
+/// What [`info`] returns for a header it cannot read — its magic, version,
+/// counts and sizes — and [`FtexError::Truncated`] for mip records cut
+/// short; the pixel format is not checked.
 pub fn unpacked_len(ftex: &[u8]) -> Result<u64, FtexError> {
     let header = read_header(ftex)?;
     let image_count: u8 = if header.texture_type & 0x4 != 0 { 6 } else { 1 };

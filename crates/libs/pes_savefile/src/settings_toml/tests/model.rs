@@ -564,15 +564,24 @@ fn the_presentation_keys_write_and_skip_and_refuse_as_the_gated_motion() {
         .expect("a key the version lacks is skipped, not an error");
     assert_eq!(player.stats.star, None, "no field, no write");
 
+    assert_eq!(
+        player.stats.playing_attitude, None,
+        "premise: nor a playing attitude"
+    );
+
     let before = player.clone();
-    let mut appearance = AppearanceSettings::default();
-    appearance.presentation.star = Some(7);
-    let err = apply_appearance(&appearance, &mut player).expect_err("refused");
-    match &err {
-        SettingsError::NotInThisVersion { key } => assert_eq!(key, "star_rating"),
-        other => panic!("{other:?}"),
+    let mut star = AppearanceSettings::default();
+    star.presentation.star = Some(7);
+    let mut attitude = AppearanceSettings::default();
+    attitude.presentation.playing_attitude = Some(1);
+    for (appearance, name) in [(star, "star_rating"), (attitude, "playing_attitude")] {
+        let err = apply_appearance(&appearance, &mut player).expect_err("refused");
+        match &err {
+            SettingsError::NotInThisVersion { key } => assert_eq!(key, name),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(player, before, "a refused write changes nothing");
     }
-    assert_eq!(player, before, "a refused write changes nothing");
 }
 
 /// `apply_appearance` (Team TOML's write, which keeps a `Some` as authored)
@@ -1366,7 +1375,7 @@ fn the_key_specs_match_the_plan_table() {
     let comments: [&str; 132] = [
         "\"\" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock boots model; ignored when the folder has boots models or a boots link (pre-Fox face.xml boots do not count)",
         "\"\" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock gloves model (0 = normal hands); ignored when the folder has gloves models or a gloves link (pre-Fox face.xml gloves do not count)",
-        "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\", \"custom\" (invisible body, PES 15 to 17 only)",
+        "\"white\" (not PES 21), \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\", \"custom\" (invisible body, PES 15 to 17 only)",
         "\"black\", \"dark_brown\", \"brown\", \"sable\", \"navy_blue\", \"charcoal\", \"gray\", \"blue\", \"sienna\", \"green\", \"violet\"",
         "-7 to 7",
         "-7 to 7",
@@ -1519,9 +1528,9 @@ fn the_key_specs_match_the_plan_table() {
             spec.table
         );
         match spec.kind {
-            Kind::Labels(labels) => {
-                assert!(!labels.is_empty(), "{key:?} labels");
-                for (name, words) in labels {
+            Kind::Labels { pairs, .. } => {
+                assert!(!pairs.is_empty(), "{key:?} labels");
+                for (name, words) in pairs {
                     assert!(
                         name.bytes().all(|byte| byte.is_ascii_lowercase()
                             || byte.is_ascii_digit()

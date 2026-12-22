@@ -320,6 +320,7 @@ impl AestheticsPatch {
                         &format!("teams.players.{key}.appearance"),
                         appearance,
                         AppearanceDocument::Patch(self.pes_version),
+                        false,
                     )
                     .map_err(|err| at_player(&path, err))?;
                 }
@@ -478,7 +479,7 @@ fn build(
                 // refuses it.
                 let written = toml_form(key, stored, false).map_err(|err| at_player(path, err))?;
                 let key_path = leaf_path(&appearance_path, &spec);
-                if let Kind::Labels(_) = kind {
+                if let Kind::Labels { .. } = kind {
                     return Err(SettingsError::UnknownLabel {
                         key: key_path,
                         label: written

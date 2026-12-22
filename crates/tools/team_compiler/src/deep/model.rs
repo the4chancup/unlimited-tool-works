@@ -122,6 +122,12 @@ pub(super) struct ModelRead {
     /// (`paths::game_supplied`), whose path the Export upgrader keeps as written. Always
     /// empty for a pre-Fox model or a material set.
     pub(super) legacy_kit_paths: Vec<LegacyKitPath>,
+    /// The texture paths an FMDL's meshes use (`fmdl::ops::paths::used_texture_paths`),
+    /// directory and file name as written: the texture-must-exist check
+    /// (`model_textures::model_texture_messages`) looks each up, and `shown_kit::shows_kit`
+    /// asks of each whether it follows the kit. Always empty for a pre-Fox model or a material
+    /// set.
+    pub(super) used_textures: Vec<fmdl::ops::paths::TexturePath>,
 }
 
 /// One texture directory a parsed FMDL names that `fmdl_common_path_invalid` refuses.
@@ -155,6 +161,8 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
             let file = FmdlFile::read(bytes).map_err(|error| error.to_string())?;
             let model = Model::from_file(&file).map_err(|error| error.to_string())?;
             let table = texture_table(&file)?;
+            let used_textures =
+                fmdl::ops::paths::used_texture_paths(&file).map_err(|error| error.to_string())?;
             ModelRead {
                 fired: fmdl::check::check(&model)
                     .into_iter()
@@ -171,6 +179,7 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
                 common_directories: table.common_directories,
                 old_kit_names: table.old_kit_names,
                 legacy_kit_paths: table.legacy_kit_paths,
+                used_textures,
             }
         }
         ModelKind::PreFoxModel => {
@@ -199,6 +208,7 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
                 common_directories: Vec::new(),
                 old_kit_names: Vec::new(),
                 legacy_kit_paths: Vec::new(),
+                used_textures: Vec::new(),
             }
         }
         ModelKind::Mtl => {
@@ -215,6 +225,7 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
                 common_directories: Vec::new(),
                 old_kit_names: Vec::new(),
                 legacy_kit_paths: Vec::new(),
+                used_textures: Vec::new(),
             }
         }
     };

@@ -10,7 +10,7 @@ use super::{
     Window, button, draw_empty, dropped_at, fixture_export, game_save, grid_row, open, read_to_end,
     replace_save,
 };
-use crate::test_support::complete_old;
+use crate::test_support::complete_old_with_a_face;
 
 // EU-GUI-01
 #[test]
@@ -51,7 +51,7 @@ fn a_referee_export_reads_whatever_save_the_field_holds() {
     let mut w = open("rows_referee_save", PesVersion::Pes21);
     let refs = w.root.join("old_exports/refs 2026");
     fs::create_dir_all(&refs).unwrap();
-    complete_old(&refs);
+    complete_old_with_a_face(&refs);
     // A save path that does not load: a team export's read refuses on it;
     // the referee's reads no save at all.
     replace_save(&mut w, "C:/saves/NOPE00000000");
@@ -105,7 +105,7 @@ fn the_portraits_cell_counts_the_slots_a_portrait_lands_in() {
             fs::write(face.join("Portrait.PNG"), b"png").unwrap();
         }
     }
-    complete_old(&export);
+    complete_old_with_a_face(&export);
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);

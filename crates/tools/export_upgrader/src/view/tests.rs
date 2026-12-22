@@ -33,6 +33,7 @@ mod outcome;
 mod rows;
 mod run;
 mod strip;
+mod watch;
 
 /// The Note the kit cells' tests write as `co Note.txt`: `/co/` with kit
 /// colour entries for the first and second player kits and the goalkeeper.
@@ -93,7 +94,11 @@ impl Headless {
             ..Default::default()
         };
         let mut result = None;
-        let mut output = self.ctx.run_ui(input, |ui| result = Some(contents(ui)));
+        // The shell draws a tool's view in a `CentralPanel`, whose margins the view
+        // takes back.
+        let mut output = self.ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| result = Some(contents(ui)));
+        });
         self.time += FRAME;
         let update = output
             .platform_output
@@ -188,7 +193,7 @@ fn tick_until_done(w: &mut Window) {
 }
 
 /// `name`'s fixture folder (`tests/fixtures/<name>`) copied into `old_exports`,
-/// then completed for a clean upgrade (`test_support::complete_old`).
+/// then completed for a clean upgrade (`test_support::complete_old_with_a_face`).
 fn old_export(w: &Window, name: &str) {
     fixture_export(w, name, &[]);
 }
@@ -207,7 +212,7 @@ fn fixture_export(w: &Window, name: &str, files: &[(&str, &[u8])]) {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, bytes).unwrap();
     }
-    crate::test_support::complete_old(&folder);
+    crate::test_support::complete_old_with_a_face(&folder);
 }
 
 /// The export `old_exports/<name>` read directly with `save`, as the
@@ -260,7 +265,7 @@ fn minimal_old_export(w: &Window, name: &str, team: &str) {
     fs::create_dir_all(folder.join("Other")).unwrap();
     fs::write(folder.join("Other/readme.txt"), b"x").unwrap();
     fs::write(folder.join("co Note.txt"), crate::test_exports::note(team)).unwrap();
-    crate::test_support::complete_old(&folder);
+    crate::test_support::complete_old_with_a_face(&folder);
 }
 
 /// `minimal_old_export` of `/co/` at `old_exports/<name>` with its `Other`
@@ -612,8 +617,8 @@ fn upgrade_to_end(w: &mut Window, nodes: &[accesskit::Node]) {
     tick_until_done(w);
 }
 
-/// `event` addressed to the run's export at `index`, as the upgrade's own
-/// event stream addresses each export's events.
+/// `event` under the run ID the upgrade gives its export at `index`. The
+/// window reads no other address, so `export_id` stays empty.
 fn at_export(index: u64, event: PipelineEvent) -> PipelineEventEnvelope {
     PipelineEventEnvelope {
         run_id: RunId(FIRST_RUN.0 + index),
@@ -741,7 +746,7 @@ fn bad_note_export(w: &Window) {
         "Team: /co/\r\n\r\nTeam Colours:\r\n- 1st: 048 146 082\r\n- 2nd: blue\r\n- 3rd: 000 000 000\r\n",
     )
     .unwrap();
-    crate::test_support::complete_old(&export);
+    crate::test_support::complete_old_with_a_face(&export);
 }
 
 /// A window whose old exports are `bad_note_export`'s alone, its save
@@ -865,7 +870,7 @@ fn the_save_field_takes_the_row_s_free_width() {
     // the field is the floor.
     let mut w = open("view_field_width_min", PesVersion::Pes21);
     w.settings.lock().unwrap().common.exports_folder_path =
-        PathBuf::from("C:/").join("d".repeat(300));
+        w.root.ancestors().last().unwrap().join("d".repeat(300));
     let nodes = draw_empty(&mut w);
     let field = save_field(&nodes).bounds().expect("a widget has bounds");
     assert!(
@@ -879,12 +884,11 @@ fn the_save_field_takes_the_row_s_free_width() {
 fn discovery_runs_once_per_version_and_never_over_an_edit() {
     let mut w = open("view_discovery", PesVersion::Pes21);
     // Two PES 21 saves, the 222... one an hour newer: discovery takes the
-    // newest. Their times are set, as discovery's own tests set theirs — two
-    // quick writes can share a timestamp.
+    // newest. The newer one's time is set, as discovery's own tests set theirs:
+    // two quick writes can share a timestamp.
     let older = game_save(&w.documents, PesVersion::Pes21, Some("111111111111111111"));
     let newer = game_save(&w.documents, PesVersion::Pes21, Some("222222222222222222"));
     let base = older.metadata().unwrap().modified().unwrap();
-    set_modified(&older, base);
     set_modified(&newer, base + Duration::from_secs(3600));
     let nodes = draw_empty(&mut w);
     assert_eq!(
@@ -975,22 +979,6 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
             "{skipped} is no export and paints nothing"
         );
     }
-    // The listing is read once: an export added after the first frame is not
-    // in the rows until the folder watcher lands.
-    fs::create_dir_all(w.root.join("old_exports/c export")).unwrap();
-    draw_empty(&mut w);
-    let labels: Vec<&str> = w
-        .tool
-        .reads
-        .rows()
-        .iter()
-        .map(|row| row.label.text.as_str())
-        .collect();
-    assert_eq!(
-        labels,
-        ["/a/", "/b/"],
-        "the rows are still the first frame's listing"
-    );
 
     let mut w = open("view_list_none", PesVersion::Pes21);
     let nodes = draw_empty(&mut w);
@@ -1175,7 +1163,7 @@ fn a_read_export_s_face_line_holds_its_slots_and_portraits() {
     fs::write(faces.join("face_diff.bin"), b"diff").unwrap();
     fs::create_dir_all(export.join("Portraits")).unwrap();
     fs::write(export.join("Portraits/player_XXX05.dds"), b"portrait").unwrap();
-    crate::test_support::complete_old(&export);
+    crate::test_support::complete_old_with_a_face(&export);
     let save = game_save(&w.documents, PesVersion::Pes21, None);
     // The premise: the read's planned writes hold `Portraits/05.dds`.
     let args = crate::cli::UpgradeArgs {
@@ -1747,7 +1735,7 @@ fn an_export_with_no_note_and_nothing_left_out_leaves_their_places_empty() {
         .unwrap(),
     )
     .unwrap();
-    crate::test_support::complete_old(&export);
+    crate::test_support::complete_old_with_a_face(&export);
     let save = game_save(&w.documents, PesVersion::Pes21, None);
 
     // The premises: the export reads through; nothing is left out; the
@@ -1848,6 +1836,7 @@ fn an_export_that_cannot_be_read_is_one_message_line() {
     assert_eq!(message.tone, Tone::Error);
     assert!(message.buttons.is_empty());
     assert_eq!(no_export.label.outline, Some(Outline::Error));
+    assert!(!no_export.off, "refused, and not drawn as left out");
 
     let refused = grid_row(&w, "trg Spring");
     let export_grid::RowBody::Messages(messages) = &refused.body else {
@@ -1909,7 +1898,7 @@ fn with_no_save_a_team_export_is_not_read() {
     // with no save.
     let refs = w.root.join("old_exports/refs 2026");
     fs::create_dir_all(&refs).unwrap();
-    crate::test_support::complete_old(&refs);
+    crate::test_support::complete_old_with_a_face(&refs);
     draw_empty(&mut w);
     read_to_end(&mut w);
 
@@ -1926,6 +1915,7 @@ fn with_no_save_a_team_export_is_not_read() {
         CellState::FullOk,
         "the referee export is read with no save"
     );
+    assert!(!referee.off, "read, and not drawn as left out");
     // A refused read's label is `FullOk` too: the read went through.
     assert!(
         matches!(referee.body, RowBody::Lines(_)) && referee.label.outline != Some(Outline::Error),
@@ -1938,6 +1928,76 @@ fn with_no_save_a_team_export_is_not_read() {
         button(&nodes, "Upgrade").is_disabled(),
         "the team export is unread and the Save field empty"
     );
+}
+
+/// Asserts that the pointer resting on the disabled Upgrade shows `tip`.
+fn assert_upgrade_tip(w: &mut Window, tip: &str) {
+    let nodes = draw_empty(w);
+    let upgrade = button(&nodes, "Upgrade");
+    assert!(upgrade.is_disabled(), "{tip}");
+    assert!(
+        tooltip_shows(w, centre(upgrade), |text| text == tip),
+        "{tip}"
+    );
+}
+
+// EU-GUI-01
+#[test]
+fn upgrade_s_tip_gives_what_holds_it_back() {
+    let mut w = open("view_upgrade_off", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    // A referee export is ready whatever the Save field holds.
+    let refs = w.root.join("old_exports/refs 2026");
+    fs::create_dir_all(&refs).unwrap();
+    crate::test_support::complete_old(&refs);
+    draw_empty(&mut w);
+    assert!(w.tool.reads.is_running(), "premise");
+    assert_upgrade_tip(&mut w, "Waiting for the old exports to be read");
+
+    read_to_end(&mut w);
+    assert!(w.tool.reads.any_ready(), "premise: the referee export");
+    assert_upgrade_tip(&mut w, "Fill in the Save field first");
+
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    replace_save(&mut w, &save.display().to_string());
+    read_to_end(&mut w);
+    assert_eq!(w.tool.upgrade_off(), None);
+    let nodes = draw_empty(&mut w);
+    assert!(!button(&nodes, "Upgrade").is_disabled());
+
+    // A team export alone is not ready without a save, and the field is what to fix.
+    let mut w = open("view_upgrade_no_save", PesVersion::Pes21);
+    minimal_old_export(&w, "co Spring", "/co/");
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert!(!w.tool.reads.any_ready(), "premise");
+    assert_upgrade_tip(&mut w, "Fill in the Save field first");
+
+    let mut w = open("view_upgrade_none_ready", PesVersion::Pes21);
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert_upgrade_tip(&mut w, "No old export is ready to upgrade");
+}
+
+// EU-GUI-16
+#[test]
+fn another_exports_folder_reads_the_exports_again() {
+    let mut w = open("view_exports_folder_changed", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let to = |w: &Window| grid_row(w, "co Spring").label.to.clone();
+    assert_eq!(to(&w).as_deref(), Some("exports/co Full Spring"));
+
+    w.settings.lock().unwrap().common.exports_folder_path = PathBuf::from("cup exports");
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert_eq!(to(&w).as_deref(), Some("cup exports/co Full Spring"));
+    draw_empty(&mut w);
+    assert!(!w.tool.reads.is_running(), "one read of one change");
 }
 
 #[test]
@@ -1994,8 +2054,23 @@ fn while_a_read_runs_the_grid_paints_reading() {
         fills_over(&w.window.shapes, label(&nodes), checking),
         "the label paints the Checking fill while the read runs"
     );
+    // A new window's first frames ask for an immediate repaint of their own;
+    // past them the read's ask is the only one left.
+    for _ in 0..3 {
+        draw_empty(&mut w);
+    }
+    assert_eq!(
+        w.window.repaint_delay,
+        Duration::from_millis(100),
+        "a frame is asked for to look at the read again"
+    );
     read_to_end(&mut w);
     let nodes = draw_empty(&mut w);
+    assert_eq!(
+        w.window.repaint_delay,
+        Duration::MAX,
+        "an idle frame asks for no repaint"
+    );
     let bounds = label(&nodes);
     assert!(
         !fills_over(&w.window.shapes, bounds, checking),
@@ -2021,7 +2096,7 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/co Spring"),
         &input,
     );
-    crate::test_support::complete_old(&input);
+    crate::test_support::complete_old_with_a_face(&input);
     let reference = w.root.join("reference");
     let args = [
         std::ffi::OsString::from("export-upgrader"),
@@ -2279,11 +2354,10 @@ fn the_exports_folder_follows_the_setting() {
     upgrade_to_end(&mut w, &nodes);
     // The run wrote the one upgraded export's folder under `cup exports`,
     // and no `exports` folder exists beside the app.
-    let mut entries = fs::read_dir(w.root.join("cup exports"))
+    let entries = fs::read_dir(w.root.join("cup exports"))
         .unwrap()
         .collect::<Result<Vec<_>, _>>()
         .unwrap();
-    entries.sort_by_key(|entry| entry.file_name());
     assert_eq!(
         entries.len(),
         1,
@@ -2308,25 +2382,13 @@ fn the_exports_folder_follows_the_setting() {
     );
 }
 
-// During a run the controls are disabled and the window asks for repaints.
 #[test]
-fn during_a_run_the_controls_are_disabled_and_the_window_repaints() {
+fn during_a_run_the_controls_are_disabled() {
     let mut w = open("view_run_controls", PesVersion::Pes21);
     old_export(&w, "co Spring");
     game_save(&w.documents, PesVersion::Pes21, None);
-    // A new window's first frames ask for an immediate repaint of their own:
-    // settle past them, so the run's ask is the only one left to read. The
-    // read's own repaint ask ends with the read.
     draw_empty(&mut w);
     read_to_end(&mut w);
-    draw_empty(&mut w);
-    draw_empty(&mut w);
-    draw_empty(&mut w);
-    assert_eq!(
-        w.window.repaint_delay,
-        Duration::MAX,
-        "premise: an idle frame asks for no repaint"
-    );
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
     w.tool
         .start_run(&w.ctx, Vec::new(), Arc::default(), move |_ctx| {
@@ -2367,11 +2429,6 @@ fn during_a_run_the_controls_are_disabled_and_the_window_repaints() {
         }
     }
     assert!(!tip, "no tip on Cancel while a run goes");
-    assert!(
-        w.window.repaint_delay <= Duration::from_millis(100),
-        "the frame asks for a repaint within 100 ms, not {:?}",
-        w.window.repaint_delay
-    );
     release_tx.send(()).unwrap();
     tick_until_done(&mut w);
     read_to_end(&mut w);

@@ -71,7 +71,7 @@ The suite follows a **platform + plugins** model with strict modularity rules:
 │       │                             #   validation (shared by compiler, upgrader, kit config
 │       │                             #   editor, refs arranger, team creator)
 │       ├── pipeline/                 # Shared pipeline scaffolding: memory budget, thread count,
-│       │                             #   CpkStem (folder watcher and check cache join in Phase 8)
+│       │                             #   CpkStem, the watch over a folder of exports
 │       ├── elevation/                 # Admin elevation: detect + elevated relaunch (UAC),
 │       │                             #   access-denied recognition
 │       ├── model_convert/            # IR + importers/exporters + skeleton data, material
@@ -580,8 +580,9 @@ pub enum PipelineEvent {
 
 pub enum FolderStatus {
     // FolderStatus is retained as the widget/event status type for typed BuildTasks.
-    // A compile sends one per task start and one per task end, naming the task's
-    // folder or file; the view places it in a cell as it places a finding.
+    // A compile sends three per task, naming the task's folder or file: when a worker
+    // starts it, when the worker is done with it, and its outcome once its files are
+    // decided. The view places each in a cell as it places a finding.
     // Check phase (folder watcher)
     Unchecked,       // not yet validated
     Checking,        // validation in progress
@@ -593,15 +594,17 @@ pub enum FolderStatus {
                      // the task failed and nothing of its folder or file was written
     // Compile phase (Compile pressed). Every checked cell is implicitly
     // pending once compilation starts, so there is no pending state;
-    // Processing keeps the check-phase color, and the view adds a bar
-    // sweeping the cell's bottom edge.
+    // Processing and AwaitingWrite keep the check-phase color, and the view
+    // adds a bar sweeping the cell's bottom edge during Processing alone.
     // Processing eligibility depends on effective disposition, not severity
     // alone: DropSlot removes one roster assignment, DropFolder/DropExport scopes
-    // skip, and DropFile scopes process remaining content and end as DoneWithErrors.
+    // skip, and DropFile/DropPart scopes process remaining content, ending as DoneWithErrors
+    // when any of it was written.
     Processing,      // being processed by the pipeline
+    AwaitingWrite,   // processed, its files waiting their turn to be written
     Done,            // processed successfully
     DoneWithWarning, // processed with warnings
-    DoneWithErrors,  // written despite Error-level findings (pass_through, or DropFile where remaining content was processed)
+    DoneWithErrors,  // written despite Error-level findings (pass_through, or DropFile/DropPart where remaining content was processed)
 }
 ```
 
@@ -611,16 +614,18 @@ self-contained line per `Message` to stdout, so lines from exports processed in 
 need a header to be read:
 
 ```text
-- co - Spring.zip: Warning player_unlisted at Players/15 - B
-- co - Spring: Error players_txt_line_invalid at players.txt line 1 (line=x3 A)
+- co - Spring.zip: Warning player_unlisted at Players/15 - B: folder left out
+- co - Spring: Error players_txt_line_invalid at players.txt line 1 (line=x3 A): slot skipped
 - Warning no_exports_found (folder=C:\4cc\exports)
 ```
 
 The source name comes from the export's `ExportStarted` or `ExportNamed` event. The scope is
 the folder or file path, `<file> line <n>` for a roster entry, and nothing for the export itself
 or a run-wide finding. The context fields, when the finding has any, follow in parentheses, in
-template order. Other events print nothing, `Output` aside; an export a run of several
-exports refused or aborted prints as `error: <reason>` (`ExportRefused`).
+template order. A finding that dropped its file, part, roster line, folder or export, that stopped the
+run, or whose content `pass_through` kept, ends with a phrase saying so, since a Warning can drop a whole folder. Other events print nothing,
+`Output` aside; an export a run of several exports refused or aborted prints as `error: <reason>`
+(`ExportRefused`).
 
 **A command's result text.** `PipelineEvent::Output(String)` carries text a CLI command prints
 as its result, a JSON report or a document, or a line that frames its findings: `EventLines`
@@ -636,7 +641,7 @@ its lines.
 lines today; grid cell colors and the run strip are Phase 8's). The line above is `studio_core`'s
 `EventLines` (in `events.rs`). A tool's log line for a finding and the console's share
 everything after the head (`message_body`): the finding's code, the file, folder or roster
-line it is about when it names one, and its context fields when it has any. Only the head
+line it is about when it names one, its context fields when it has any, and the phrase. Only the head
 differs. The console
 names the export as its `ExportStarted` or `ExportNamed` event did, which for the Compiler
 is the export's file name. Any other event the log shows reads as the console's line after

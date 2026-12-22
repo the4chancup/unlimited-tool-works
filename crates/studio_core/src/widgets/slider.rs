@@ -180,67 +180,83 @@ mod tests {
             .expect("the slider's handle")
     }
 
-    // A wheel notch over the rail moves the value one step as a sideways
-    // control reads it, wheel down one more, and the one frame that moves
-    // it marks the change so the edit reaches the member's undo.
+    /// Where a notch lands on the slider's row.
+    #[derive(Clone, Copy, Debug)]
+    enum Region {
+        /// The rail, the row's first 100 points.
+        Rail,
+        /// The value box, the rest of the row.
+        ValueBox,
+    }
+
+    // A wheel notch steps the value as the region under the pointer reads
+    // it — the rail as a sideways control whatever `Invert number
+    // scrolling` holds, the value box as a number box the switch turns —
+    // and the one frame that moves the value marks the change, so the
+    // edit reaches the member's undo. A notch against the bound moves and
+    // marks nothing.
     #[test]
-    fn a_wheel_notch_over_the_rail_steps_the_value_and_marks_the_change() {
+    fn a_wheel_notch_steps_the_value_as_its_region_reads_and_marks_each_move() {
         const FRAME: f64 = 1.0 / 60.0;
-        let ctx = context(egui::Theme::Light);
-        let mut value = 4u8;
-        let mut time = 0.0;
-        let mut draw = |ui: &mut egui::Ui| {
-            let response = slider(ui, &mut value, 0..=10u8, 100.0, ui.scope_id().with("s"));
-            (response, value)
-        };
-        let mut step = |events: Vec<egui::Event>, dt: f64| {
-            time += dt;
-            frame_at(&ctx, Some(time), events, &mut draw)
-        };
-        // egui styles a widget from its state on the frame before.
-        step(Vec::new(), FRAME);
-        let (_, (response, mut held)) = step(Vec::new(), FRAME);
-        assert!(
-            !response.changed(),
-            "premise: a frame with no input changes nothing"
-        );
-        let row = response.rect;
-        let at = egui::pos2(row.min.x + 80.0, row.center().y);
-        // The wheel's smoothing is spent on frames of 0.1 s, as a pane's
-        // scroll plays out.
-        for (up, expected) in [(false, 5u8), (true, 4u8)] {
-            let mut frames = vec![step(wheel_notch_at(at, up), FRAME)];
-            for _ in 0..3 {
-                frames.push(step(Vec::new(), 0.1));
-            }
-            let mut previous = held;
-            let mut moves = Vec::new();
-            let mut marked = Vec::new();
-            for (index, (_, (response, value))) in frames.iter().enumerate() {
-                if *value != previous {
-                    moves.push(index);
+        for (start, region, inverted, up, after) in [
+            (4, Region::Rail, false, false, 5),
+            (5, Region::Rail, false, true, 4),
+            (4, Region::Rail, true, false, 5),
+            (4, Region::ValueBox, false, false, 3),
+            (4, Region::ValueBox, true, false, 5),
+            (10, Region::Rail, false, false, 10),
+        ] {
+            let case = format!("start {start}, {region:?}, inverted {inverted}");
+            let ctx = context(egui::Theme::Light);
+            crate::widgets::wheel::set_inverted(&ctx, inverted);
+            let mut value = start;
+            let mut time = 0.0;
+            let mut draw = |ui: &mut egui::Ui| {
+                let response = slider(ui, &mut value, 0..=10u8, 100.0, ui.scope_id().with("s"));
+                (response, value)
+            };
+            let mut step = |events: Vec<egui::Event>, dt: f64| {
+                time += dt;
+                frame_at(&ctx, Some(time), events, &mut draw)
+            };
+            // egui styles a widget from its state on the frame before.
+            step(Vec::new(), FRAME);
+            let (_, (response, mut held)) = step(Vec::new(), FRAME);
+            assert!(
+                !response.changed(),
+                "{case}: premise: a frame with no input changes nothing"
+            );
+            let row = response.rect;
+            let at = match region {
+                Region::Rail => egui::pos2(row.min.x + 80.0, row.center().y),
+                Region::ValueBox => egui::pos2(row.max.x - 5.0, row.center().y),
+            };
+            // The wheel's smoothing is spent on frames of 0.1 s, as a pane's
+            // scroll plays out.
+            let mut moves = 0;
+            for (events, dt) in [
+                (wheel_notch_at(at, up), FRAME),
+                (Vec::new(), 0.1),
+                (Vec::new(), 0.1),
+                (Vec::new(), 0.1),
+            ] {
+                let (_, (response, now)) = step(events, dt);
+                if now != held {
+                    moves += 1;
                 }
-                marked.push(response.changed());
-                previous = *value;
+                assert_eq!(
+                    response.changed(),
+                    now != held,
+                    "{case}: the change mark follows the move"
+                );
+                held = now;
             }
             assert_eq!(
-                moves.len(),
-                1,
-                "a notch moves the value on one frame, not {moves:?}"
+                moves,
+                usize::from(start != after),
+                "{case}: the notch's frames that move the value"
             );
-            assert!(
-                marked[moves[0]],
-                "the frame that moves the value marks the change"
-            );
-            assert!(
-                marked
-                    .iter()
-                    .enumerate()
-                    .all(|(index, &changed)| index == moves[0] || !changed),
-                "no other frame of the notch marks a change: {marked:?}"
-            );
-            held = previous;
-            assert_eq!(held, expected, "the notch's step");
+            assert_eq!(held, after, "{case}: the notch's step");
         }
     }
 

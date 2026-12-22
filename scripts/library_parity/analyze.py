@@ -17,7 +17,11 @@ sys.stdout.reconfigure(encoding="utf-8")
 HERE = config.CENSUS_DIR
 tag, code = sys.argv[1], sys.argv[2]
 needle = sys.argv[3].lower() if len(sys.argv) > 3 else ""
-LINE = re.compile(r"^- (?:(.*?): )?(Error|Warning|Info) (\S+)(?: at (.*?))?(?: \((.*)\))?$")
+# The last group is what the line of a finding that dropped something ends with
+# (`disposition_phrase` in `studio_core`'s `events.rs`).
+LINE = re.compile(
+    r"^- (?:(.*?): )?(Error|Warning|Info) (\S+)(?: at (.*?))?(?: \((.*)\))?"
+    r"(?:: (?:(?:file|part|folder) left out|(?:slot|export) skipped|run stopped|kept anyway))?$")
 
 exports = defaultdict(set)
 examples = defaultdict(list)

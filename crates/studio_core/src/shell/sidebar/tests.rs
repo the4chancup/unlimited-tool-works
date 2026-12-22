@@ -1453,6 +1453,15 @@ fn a_version_change_blocker_disables_the_selector_and_a_pick_saves_the_version()
     assert_eq!(written.common.pes_version, PesVersion::Pes21);
     assert_eq!(calls[0].version_seen(), Some(PesVersion::Pes21));
     assert_eq!(calls[1].version_seen(), Some(PesVersion::Pes21));
+
+    // The selector reads back the pick: drawn with another version it
+    // would show a setting the member never chose.
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    assert_eq!(
+        combo(&nodes).value(),
+        Some("PES 2021"),
+        "the selector shows the version the member picked"
+    );
 }
 
 #[test]
@@ -1877,6 +1886,54 @@ fn the_selectors_open_list_closes_when_a_tool_that_does_not_use_it_takes_over() 
     );
 }
 
+/// What every planned entry shows a member: grayed, its node offering
+/// assistive tech no click and no focus, a click leaving the active
+/// tool as it was, and a tooltip reading exactly "Coming soon™".
+fn check_planned_entry(egui_ctx: &egui::Context, app: &mut StudioApp, label: &str) {
+    let nodes = frame(egui_ctx, app, Vec::new(), true).nodes;
+    // The planned entries are label-role nodes: the text sits in `value`.
+    let node = nodes
+        .iter()
+        .find(|node| node.value() == Some(label))
+        .unwrap_or_else(|| panic!("no text node {label:?}"));
+    // The node reads disabled from the entry's own widget info, whatever its
+    // paint: the tooltip below, shown only on a response drawn disabled, is
+    // what shows the entry grayed.
+    assert!(node.is_disabled(), "{label}'s node reads disabled");
+    // A planned entry does nothing when pressed, so assistive tech must
+    // not offer it a click or a focus: its node supports neither action.
+    assert!(
+        !node.supports_action(accesskit::Action::Click),
+        "{label} offers no click"
+    );
+    assert!(
+        !node.supports_action(accesskit::Action::Focus),
+        "{label} offers no focus"
+    );
+
+    // Not clickable: a click changes nothing.
+    let active = app.active;
+    click(egui_ctx, app, node);
+    assert_eq!(app.active, active, "a click on {label} changes nothing");
+
+    // Its tooltip says the tool is coming. egui shows it only while the
+    // entry is drawn disabled, which also grays it.
+    clock_settled(egui_ctx, app, 0.3);
+    let nodes = frame(egui_ctx, app, Vec::new(), true).nodes;
+    let node = nodes
+        .iter()
+        .find(|node| node.value() == Some(label))
+        .unwrap();
+    frame(egui_ctx, app, hover(node), true);
+    let nodes = clock_settled(egui_ctx, app, 0.6).nodes;
+    assert!(
+        nodes
+            .iter()
+            .any(|node| node.value() == Some("Coming soon™")),
+        "{label}'s tooltip reads exactly \"Coming soon™\""
+    );
+}
+
 // ST-SIDE-07
 #[test]
 fn the_planned_tools_follow_the_registered_ones_grayed_and_inert() {
@@ -1924,40 +1981,8 @@ fn the_planned_tools_follow_the_registered_ones_grayed_and_inert() {
             && top(planned("Planned one")) < top(planned("Planned two")),
         "the planned entries follow the registered ones, in registry order"
     );
-    assert!(
-        planned("Planned one").is_disabled(),
-        "the planned entry is grayed"
-    );
-    // A planned entry does nothing when pressed, so assistive tech must
-    // not offer it a click or a focus: its node supports neither action.
-    assert!(
-        !planned("Planned one").supports_action(accesskit::Action::Click),
-        "the planned entry offers no click"
-    );
-    assert!(
-        !planned("Planned one").supports_action(accesskit::Action::Focus),
-        "the planned entry offers no focus"
-    );
-
-    // Not clickable: a click changes nothing.
-    click(&egui_ctx, &mut app, planned("Planned one"));
-    assert_eq!(app.active, 0);
-
-    // Its tooltip says the tool is coming, and nothing more.
-    clock_settled(&egui_ctx, &mut app, 0.3);
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    let node = nodes
-        .iter()
-        .find(|node| node.value() == Some("Planned one"))
-        .unwrap();
-    frame(&egui_ctx, &mut app, hover(node), true);
-    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
-    assert!(
-        nodes
-            .iter()
-            .any(|node| node.value() == Some("Coming soon™")),
-        "the tooltip reads exactly \"Coming soon™\""
-    );
+    check_planned_entry(&egui_ctx, &mut app, "Planned one");
+    check_planned_entry(&egui_ctx, &mut app, "Planned two");
 }
 
 // ST-SIDE-08
@@ -2048,7 +2073,7 @@ fn a_cli_only_tool_is_a_planned_entry_never_active_and_still_registered() {
     assert!(live("A"), "a window tool's entry is a button");
     assert!(!live("C"), "the CLI-only tool has no live entry");
 
-    // C is drawn after the window tools, as a planned entry in registry order, grayed.
+    // C is drawn after the window tools, as a planned entry in registry order.
     let planned = |label: &str| {
         nodes
             .iter()
@@ -2061,30 +2086,14 @@ fn a_cli_only_tool_is_a_planned_entry_never_active_and_still_registered() {
             && top(planned("C")) < top(planned("Planned one")),
         "the CLI-only entry sits among the planned ones, in registry order"
     );
-    assert!(planned("C").is_disabled(), "the CLI-only entry is grayed");
-
-    // Not clickable: a click changes nothing.
-    click(&egui_ctx, &mut app, planned("C"));
-    assert_eq!(app.active, 1);
+    check_planned_entry(&egui_ctx, &mut app, "C");
     assert_eq!(calls[0].views(), 0, "C's view never ran");
-
-    // Its tooltip is a planned entry's: its window is what is coming.
-    clock_settled(&egui_ctx, &mut app, 0.3);
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    let node = nodes.iter().find(|node| node.value() == Some("C")).unwrap();
-    frame(&egui_ctx, &mut app, hover(node), true);
-    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
-    assert!(
-        nodes
-            .iter()
-            .any(|node| node.value() == Some("Coming soon™")),
-        "the tooltip reads exactly \"Coming soon™\""
-    );
 
     // A switch request naming it is ignored, as an unknown id is.
     ctx.switch_to_tool("c");
     frame(&egui_ctx, &mut app, Vec::new(), true);
     assert_eq!(app.active, 1, "no switch makes the CLI-only tool active");
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
 
     // Its settings section is not in the settings menu, though its table is not
     // empty: the menu adds no node labeled "C" to what the sidebar's entry draws,

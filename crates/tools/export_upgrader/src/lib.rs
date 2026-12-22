@@ -2,11 +2,12 @@
 //! player-folder format the Compiler reads (`spec/export_upgrader.md`).
 //!
 //! `Tool` registers the tool with the shell: its window (`view` draws it
-//! render-only over the state `gui_run` keeps — the `old_exports` listing
-//! read once, the Save field discovery fills until the member edits it, each
-//! listed export read on a thread as the upgrade reads it up to the write and
-//! shown as a grid row, and the `upgrade --all` run Upgrade starts), its
-//! help chapter and its `export-upgrader` command line. The migration itself lives in `upgrade`:
+//! render-only over the state `gui_run` keeps — the `old_exports` listing,
+//! made again when the folder changes, the Save field discovery fills until
+//! the member edits it, each listed export read on a thread as the upgrade
+//! reads it up to the write and shown as a grid row, and the `upgrade --all`
+//! run Upgrade starts), its help chapter and its `export-upgrader` command
+//! line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
 //! referee export's roster and folders by `referees`), the kit folders by
@@ -18,6 +19,7 @@
 //! `naming`, the staging folder by `staging`, and every finding goes through
 //! the `messages` catalog.
 
+mod ahead;
 mod cancel;
 mod carried;
 mod cli;
@@ -52,21 +54,22 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use pes_version::PesVersion;
-use studio_core::widgets::CloseChoice;
+use pipeline::FolderWatch;
+use studio_core::widgets::RunClose;
 use studio_core::{
     CatalogRow, CliError, CommandRun, EventLines, HelpSection, HelpTopic, LogLine, LogPanel,
     StudioTool, ToolActivity, ToolContext,
 };
 
 use crate::cancel::RunCancel;
-use crate::gui_run::{Discover, Reads};
+use crate::gui_run::{Discover, MakeWatch, Reads};
 use crate::messages::TOOL_ID;
 
 /// The Export upgrader, as registered with the `studio` binary. Its state is
-/// the window's: the `old_exports` listing read once on the first frame, the
-/// Save field discovery fills until the member edits it, each listed export
-/// read on a thread before the run, and the run's log and count while an
-/// upgrade goes.
+/// the window's: the `old_exports` listing and the watch that says when to
+/// make it again, the Save field discovery fills until the member edits it,
+/// each listed export read on a thread before the run, and the run's log and
+/// count while an upgrade goes.
 pub struct Tool {
     /// The Save field's text: the newest save discovery found for the
     /// selected version until `save_edited`, which discovery then never
@@ -80,18 +83,26 @@ pub struct Tool {
     /// Save discovery for the field: the shell's Documents folder in the
     /// window, a folder of the test's own under `cargo test`.
     discover: Discover,
-    /// `old_exports`'s listing, read once on the window's first frame:
-    /// `exports_in`'s exports in its order, or why the folder cannot be read.
+    /// `old_exports`'s listing, made on the window's first frame and again
+    /// once the folder has changed: `exports_in`'s exports in its order, or why
+    /// the folder cannot be read. `None` before the first.
     exports: Option<io::Result<Vec<PathBuf>>>,
+    /// Makes each listing's watch: `gui_run::watch_old_exports` in the window,
+    /// none under `cargo test`.
+    make_watch: MakeWatch,
+    /// The watch over `old_exports`, made just before `exports` was listed;
+    /// `None` before the first listing and when it could not be made.
+    watch: Option<FolderWatch>,
     /// The read of the listed exports, each as the upgrade reads it up to
     /// the write: its rows the grid's, its readiness Upgrade's enabling.
     reads: Reads,
     /// The grid's detail window state, kept across frames.
     detail: export_grid::Detail,
-    /// Opens the file manager. A double-click on a cell opens the cell's
-    /// folder, or shows its file in its folder. A click on the window's Open
-    /// the old folder opens the export's folder, or shows its archive in its
-    /// folder, whichever cell the window is on. It is
+    /// Opens the file manager. A double-click on a cell opens the cell's old
+    /// folder, or shows its old file in its folder; a cell with neither opens
+    /// nothing. A click on the window's Open the old folder opens the
+    /// export's folder, whichever cell the window is on. For an archive, both
+    /// show the archive in its folder. It is
     /// [`export_grid::open_in_file_manager`]; a test replaces it with a
     /// recorder, since a test cannot open the file manager.
     file_manager: Box<dyn FnMut(&export_grid::Open)>,
@@ -100,14 +111,9 @@ pub struct Tool {
     catalog: Vec<CatalogRow>,
     /// The upgrade's run while one goes.
     run: Option<CommandRun>,
-    /// Whether the view draws the close prompt: the window's close was
-    /// asked while a run goes. The run's end closes it unanswered, the
-    /// window staying.
-    close_prompt: bool,
-    /// The member chose to close once the run in flight ends: the close
-    /// prompt's "Cancel and close". `tick_run` asks the shell to close on
-    /// the run's end, once.
-    close_when_run_ends: bool,
+    /// The window's close asked while a run goes, with its prompt
+    /// (`hold_close`).
+    run_close: RunClose,
     /// The run's Cancel, read by the command on its thread.
     cancel: Arc<RunCancel>,
     /// The exports whose `ExportProcessed` has arrived this run.
@@ -140,8 +146,8 @@ pub struct Tool {
     /// `reads.rows()` with the passed exports' outcomes applied, while a
     /// run's outcomes show.
     outcome_rows: Option<Vec<export_grid::Row>>,
-    /// The ended run's strip line (`Upgrade finished in … · N written to
-    /// exports`), until the next run or read replaces it.
+    /// The ended run's strip line, `Upgrade finished in …` or `Cancelled after
+    /// …`, until the next run starts or a read ends.
     run_line: Option<String>,
     /// When the run in flight started: the strip's live line and the status
     /// bar's elapsed read it.
@@ -159,13 +165,14 @@ impl Tool {
             discovered_for: None,
             discover: gui_run::default_discover(),
             exports: None,
+            make_watch: gui_run::default_watch(),
+            watch: None,
             reads: Reads::default(),
             detail: export_grid::Detail::default(),
             file_manager: Box::new(export_grid::open_in_file_manager),
             catalog: messages::catalog(),
             run: None,
-            close_prompt: false,
-            close_when_run_ends: false,
+            run_close: RunClose::default(),
             cancel: Arc::default(),
             ended: 0,
             formatter: EventLines::new(),
@@ -220,13 +227,6 @@ impl StudioTool for Tool {
         match view::show(ui, ctx, self) {
             Some(view::Intent::Upgrade) => self.upgrade(ctx),
             Some(view::Intent::Cancel) => self.cancel_run(),
-            Some(view::Intent::ClosePrompt(choice)) => match choice {
-                CloseChoice::CancelAndClose => {
-                    self.cancel_run();
-                    self.close_when_run_ends = true;
-                }
-                CloseChoice::Keep => {}
-            },
             None => {}
         }
     }
@@ -289,16 +289,20 @@ impl StudioTool for Tool {
 
     /// A run in flight holds the window's close with the prompt the view
     /// draws: Cancel and close cancels the run and closes the window once it
-    /// has ended, Keep upgrading leaves both. A close already chosen is not
-    /// asked again.
+    /// has ended, Keep upgrading leaves both. A run already cancelled has
+    /// nothing left to keep: its close waits for the run's end and asks
+    /// nothing.
     fn hold_close(&mut self) -> bool {
-        if self.run.is_none() {
+        if !self.holds_close() {
             return false;
         }
-        if !self.close_when_run_ends {
-            self.close_prompt = true;
-        }
+        self.run_close.hold(!self.cancel.is_cancelled());
         true
+    }
+
+    /// Whether a run is in flight.
+    fn holds_close(&self) -> bool {
+        self.run.is_some()
     }
 }
 

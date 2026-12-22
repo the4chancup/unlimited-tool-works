@@ -621,100 +621,142 @@ fn a_motion_past_the_patch_versions_top_is_refused() {
     }
 }
 
-/// A custom skin exists on PES 15 to 17 only: a PES 18 patch's
-/// `skin_color = "custom"` parses against the widest list and is refused
-/// at apply naming the seven the version has, the save untouched.
+/// A skin the patch's version lacks is refused at apply: a PES 18
+/// patch's `skin_color = "custom"` (stored 7) parses against the widest
+/// list and names the seven the version has, and a PES 21 patch's
+/// `"white"` (stored 0) names the six — the save untouched either way.
 #[test]
-fn a_custom_skin_on_a_version_without_one_is_refused() {
-    let (mut save, _) = open(PesVersion::Pes18);
-    let before = save.players().to_vec();
-    let teams = save.teams().to_vec();
-    let patch = patch_at(
-        PesVersion::Pes18,
-        vec![team(
-            701,
-            BTreeMap::from([(
-                5,
-                look(AppearanceSettings {
-                    skin_color: Some(7),
-                    ..AppearanceSettings::default().resolved(PesVersion::Pes18)
-                }),
-            )]),
-        )],
-    );
-    let text = patch.to_toml().expect("emits");
-    assert!(text.contains("skin_color = \"custom\""), "{text}");
-    let patch = AestheticsPatch::parse(&text).expect("a PES 18 patch's custom skin parses");
-    let err = patch.apply(&mut save).expect_err("refused");
-    match &err {
-        PatchError::Settings(SettingsError::UnknownLabel {
-            key,
-            label,
-            allowed,
-        }) => {
-            assert_eq!(key, "teams[0].players.05.appearance.skin_color");
-            assert_eq!(label, "custom");
-            assert_eq!(
-                allowed,
-                "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\""
-            );
+fn a_skin_the_version_lacks_is_refused() {
+    for (version, stored, label, allowed) in [
+        (
+            PesVersion::Pes18,
+            7,
+            "custom",
+            "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\"",
+        ),
+        (
+            PesVersion::Pes21,
+            0,
+            "white",
+            "\"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\"",
+        ),
+    ] {
+        let (mut save, _) = open(version);
+        let before = save.players().to_vec();
+        let teams = save.teams().to_vec();
+        let patch = patch_at(
+            version,
+            vec![team(
+                701,
+                BTreeMap::from([(
+                    5,
+                    look(AppearanceSettings {
+                        skin_color: Some(stored),
+                        ..AppearanceSettings::default().resolved(version)
+                    }),
+                )]),
+            )],
+        );
+        let text = patch.to_toml().expect("emits");
+        assert!(
+            text.contains(&format!("skin_color = \"{label}\"")),
+            "{text}"
+        );
+        let patch = AestheticsPatch::parse(&text).expect("the patch's skin parses");
+        let err = patch.apply(&mut save).expect_err("refused");
+        match &err {
+            PatchError::Settings(SettingsError::UnknownLabel {
+                key,
+                label: got_label,
+                allowed: got_allowed,
+            }) => {
+                assert_eq!(key, "teams[0].players.05.appearance.skin_color");
+                assert_eq!(got_label, label);
+                assert_eq!(got_allowed, allowed);
+            }
+            other => panic!("{other:?}"),
         }
-        other => panic!("{other:?}"),
+        assert_eq!(save.players(), &before[..]);
+        assert_eq!(save.teams(), &teams[..]);
     }
-    assert_eq!(save.players(), &before[..]);
-    assert_eq!(save.teams(), &teams[..]);
 }
 
 /// The kind's range check the field's width does not see: `free_kick`
 /// stored 20 is past the key's `1 to 20` (`OneBased`, stored < 20) but
-/// inside PES 20/21's 5-bit `FreeKickMotion` field (holds 0 to 31).
+/// inside PES 20/21's 5-bit `FreeKickMotion` field (holds 0 to 31), and
+/// `sleeves` stored 3 is past its three labels but inside its 2 bits.
 /// Both halves of that premise are checked against the key table and
 /// the schema, so the test cannot go green on a narrowed field.
 #[test]
-fn a_motion_past_its_keys_range_but_inside_the_field_is_refused() {
-    let stored = 20;
-    assert!(
-        !SettingKey::FreeKick.spec().kind.accepts_stored(stored),
-        "outside the kind's range"
-    );
-    let width = schema_for(PesVersion::Pes21)
-        .player
-        .fields
-        .iter()
-        .find(|spec| spec.field == PlayerField::FreeKickMotion)
-        .expect("the schema has the field")
-        .bit_width;
-    assert!(u32::from(stored) < (1 << width), "inside the field's width");
-    let (mut save, _) = open(PesVersion::Pes21);
-    let before = save.players().to_vec();
-    let teams = save.teams().to_vec();
-    let patch = patch_at(
-        PesVersion::Pes21,
-        vec![team(
-            701,
-            BTreeMap::from([(
-                5,
-                look(AppearanceSettings {
-                    motion: MotionSettings {
-                        free_kick: Some(stored),
-                        ..MotionSettings::default()
-                    },
-                    ..AppearanceSettings::default()
-                }),
-            )]),
-        )],
-    );
-    let err = patch.apply(&mut save).expect_err("refused");
-    match &err {
-        PatchError::Settings(SettingsError::OutOfRange { key, value, range }) => {
-            assert_eq!(key, "teams[0].players.05.appearance.motion.free_kick");
+fn a_value_past_its_keys_range_but_inside_the_field_is_refused() {
+    let free_kick = AppearanceSettings {
+        motion: MotionSettings {
+            free_kick: Some(20),
+            ..MotionSettings::default()
+        },
+        ..AppearanceSettings::default()
+    };
+    let sleeves = AppearanceSettings {
+        strip: StripSettings {
+            sleeves: Some(3),
+            ..StripSettings::default()
+        },
+        ..AppearanceSettings::default()
+    };
+    for (key, field, stored, appearance, path, shown, shown_range) in [
+        (
+            SettingKey::FreeKick,
+            PlayerField::FreeKickMotion,
+            20,
+            free_kick,
+            "motion.free_kick",
             // The file's number beside the file's range: stored 20 is 21.
-            assert_eq!((*value, range.as_str()), (21, "1 to 20"));
+            21,
+            "1 to 20",
+        ),
+        (
+            SettingKey::Sleeves,
+            PlayerField::Sleeves,
+            3,
+            sleeves,
+            "strip.sleeves",
+            3,
+            "\"seasonal\", \"short\", \"long\"",
+        ),
+    ] {
+        assert!(
+            !key.spec().kind.accepts_stored(stored),
+            "{path}: outside the kind's range"
+        );
+        let width = schema_for(PesVersion::Pes21)
+            .player
+            .fields
+            .iter()
+            .find(|spec| spec.field == field)
+            .expect("the schema has the field")
+            .bit_width;
+        assert!(
+            u32::from(stored) < (1 << width),
+            "{path}: inside the field's width"
+        );
+        let (mut save, _) = open(PesVersion::Pes21);
+        let before = save.players().to_vec();
+        let teams = save.teams().to_vec();
+        let patch = patch_at(
+            PesVersion::Pes21,
+            vec![team(701, BTreeMap::from([(5, look(appearance))]))],
+        );
+        let err = patch.apply(&mut save).expect_err("refused");
+        match &err {
+            PatchError::Settings(SettingsError::OutOfRange { key, value, range }) => {
+                assert_eq!(key, &format!("teams[0].players.05.appearance.{path}"));
+                assert_eq!((*value, range.as_str()), (shown, shown_range));
+            }
+            other => panic!("{other:?}"),
         }
-        other => panic!("{other:?}"),
+        assert_eq!(save.players(), &before[..]);
+        assert_eq!(save.teams(), &teams[..]);
     }
-    assert_eq!(save.players(), &before[..]);
-    assert_eq!(save.teams(), &teams[..]);
 }
 
 /// `name` is a UTF-8 field: a real name outside Latin-1 (`"本田"`, 6
@@ -914,8 +956,8 @@ fn the_patch_lands_on_the_player_id_not_the_slot() {
 /// makes his own — his appearance id where the version has one and his
 /// base copy — and a player already carrying those ids keeps his record's
 /// bytes whole, on every version's fixture save. A real save can hold a
-/// value past the version's editor range (a celebration, a face type):
-/// a patch cannot carry it, so its apply is refused and counted, the
+/// value past the version's editor range (a celebration, a face type) or a
+/// skin the version lacks: a patch cannot carry it, so its apply is refused and counted, the
 /// byte-level premise standing on the players the patch does carry.
 #[test]
 fn a_players_own_settings_applied_by_the_patch_change_only_his_ids() {
@@ -960,7 +1002,9 @@ fn a_players_own_settings_applied_by_the_patch_change_only_his_ids() {
             match patch.apply(&mut save) {
                 Ok(summary) => applied.push(summary.applied_players.contains(&before.id)),
                 Err(PatchError::Settings(
-                    SettingsError::OutOfRange { .. } | SettingsError::NotInThisVersion { .. },
+                    SettingsError::OutOfRange { .. }
+                    | SettingsError::NotInThisVersion { .. }
+                    | SettingsError::UnknownLabel { .. },
                 )) => {
                     unexpressible += 1;
                     applied.push(false);

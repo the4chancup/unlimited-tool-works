@@ -13,6 +13,9 @@ co Full Spring 2026/
     notes.txt                a note for whoever compiles the cup
 ```
 
+The window checks the exports by itself, and again a moment after anything in the exports folder
+changes. To add an export, drop it on the Compiler's window, which copies it into that folder.
+
 **The export's name**
 
 The first word is the team (`co` for /co/) and the second says what the export covers:
@@ -21,6 +24,14 @@ The first word is the team (`co` for /co/) and the second says what the export c
   export does not hold is no longer offered in the game.
 - `Midcup` adds to what is installed. A kit folder in it can leave out `config.toml`, the `kit`
   texture or `colors.txt`, and the kit keeps the installed one.
+
+An export whose name has neither is not compiled. Its row in the window then has a button for
+each, which renames the export.
+
+Some wrong names inside the export have a button too: a file with an extra `.txt`, which Windows may
+hide (`settings.toml.txt`), a portrait named `player_05.dds` and a player folder named `15_Snuffy`.
+Click the cell or the team's name that shows the problem, then **Rename** under the problem's text.
+A `.zip` or `.7z` export has no such button.
 
 A referee export's name starts with `refs` and needs no second word.
 
@@ -81,6 +92,20 @@ version. The sizes the game can load are:
 
 A normal map saved as an uncompressed `.dds` or `.ftex` needs a name ending in `_nrm`
 (`skin_nrm.dds`), because the game only reads compressed ones.
+
+**Mip levels of your own**
+
+The farther the camera is from a texture, the smaller the copy of it the game draws, called a mip level: level 0 is the texture
+itself, level 1 half its size, level 2 a quarter, and so on. The compiler makes these levels from the texture, unless it is a
+`.dds` or `.ftex` that carries its own. You can give your own, to make a part fade or change with the distance, and then every
+level you do not give is made from the texture, even when the `.dds` or `.ftex` carried its own:
+
+- An image named after the texture plus `_mip2` gives level 2 (`body_mip2.png`, beside `body.png`). `_mip2-4` gives levels 2 to
+  4, and `_mip3+` level 3 and every smaller one. The image can be any size: it is resized to each level.
+- `_mips_alpha` and a list of values at the end of the texture's own name fade its levels one by one, 255 keeping a level as it is
+  and 0 making it invisible: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, makes level 2 half transparent and every
+  smaller level invisible. A level given by a `_mip` image is used as drawn, not faded. Models still name it `body`. A normal
+  map cannot be faded this way.
 
 **Textures that change with the kit**
 
@@ -155,13 +180,19 @@ named `portrait` in his folder.
 **Custom collars**
 
 `Collars/collar_12.fmdl` replaces the game's collar 12, and every kit of the team wears it. An export
-can bring one collar, and two teams cannot replace the same one. Collars 77 and 105 are taken.
+can bring one collar, and two teams cannot replace the same one. Collar 105 is taken.
 
 **Hidden bodies (FPC)**
 
 An empty file `fpc_on` in a player's folder hides his body, so that his own model takes its place.
 Every kit config of the team then gets the values this needs. `compile` never takes them out
 again: when the team stops using FPC, change them in the kit configs yourself.
+
+Such a player shows the team's kit only if one of his models uses a texture that changes with it
+(`kitN` or `team_kit`). When none does, `compile` writes his star rating as 0, so that the
+pre-match screen, where members look at a kit while picking one, is more likely to show a
+teammate who wears it. To keep his rating, put a minus before it in his `settings.toml`
+(`star_rating = -7`), but only on special occasions. The star rating exists from PES 2019 on.
 
 **Referees**
 
@@ -201,3 +232,14 @@ Two folders beside the settings file change what goes into the CPK:
 The team colors, kit colors and kit configs build on those of the CPKs that `DpFileList.bin`
 lists before the one being compiled, and in multi-CPK mode on those of the bins CPK
 installed in the game, so the teams this compile does not touch keep theirs.
+
+**An export in the old format**
+
+An export in the old format is not compiled. In the window, click **Upgrade** on its row: the
+export moves to the `old_exports` folder beside the app, and the Export upgrader opens. The upgraded
+copy it writes goes into the exports folder, so it then has a row of its own here.
+
+**Two exports of one team**
+
+When two exports are for the same team, neither is compiled. In the window, click **Disable** or
+**Move to unused** on the row of the one you don't want. **Enable** brings a disabled one back.

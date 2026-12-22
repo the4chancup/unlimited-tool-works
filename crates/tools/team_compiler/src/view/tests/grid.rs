@@ -7,7 +7,7 @@ use export_grid::KitIcon;
 use super::*;
 
 /// The codes of `cell`'s findings.
-fn codes(cell: &Cell) -> Vec<&str> {
+pub(super) fn codes(cell: &Cell) -> Vec<&str> {
     cell.messages
         .iter()
         .map(|message| message.code.code.as_ref())
@@ -644,10 +644,10 @@ fn a_row_s_log_lines_are_its_export_s_findings_as_the_log_prints_them() {
     assert_eq!(
         team.log_lines,
         [
-            "Warning - /co/ - shared_folder_orphaned at Boots/Solo",
+            "Warning - /co/ - shared_folder_orphaned at Boots/Solo: folder left out",
             "Info - /co/ - export_identified (team=/co/, id=714)",
-            "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)",
-            "Error - /co/ - fpc_conflict at Players/07 - C",
+            "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe, case=unknown): folder left out",
+            "Error - /co/ - fpc_conflict at Players/07 - C: folder left out",
         ],
         "headed by the label, as the log shows them, not by the file name"
     );
@@ -670,26 +670,34 @@ fn a_clean_export_s_row_has_no_log_lines() {
     assert_eq!(team.log_lines, Vec::<String>::new());
 }
 
-// An export whose name says neither `Full` nor `Midcup` shows a warning in place of its
-// cells.
+// An export with neither `Full` nor `Midcup` right after its team name shows a warning in
+// place of its cells, with a button for each. The one further on in the name goes with both.
 #[test]
 fn an_export_without_its_coverage_tag_shows_its_message() {
     let temp = sandbox("view_grid_tag_missing");
     let root = temp.path();
     list_teams(root);
-    add_player(root, "co Spring 2026", "03 - B");
+    add_player(root, "co Spring Full 2026", "03 - B");
     let rows = checked_rows(root);
+    let button = |label, renamed: &str| export_grid::GridButton {
+        label,
+        tooltip: Some(format!("Renames the export: {renamed}")),
+        waits: Some("Available once the check or compile ends"),
+    };
     let message = RowBody::Messages(vec![export_grid::RowMessage {
         text: "Full or Midcup?".to_owned(),
         tone: Tone::Warning,
-        buttons: Vec::new(),
+        buttons: vec![
+            button("Full", "co Full Spring 2026"),
+            button("Midcup", "co Midcup Spring 2026"),
+        ],
     }]);
     assert_eq!(row(&rows, "/co/").body, message);
 }
 
-// An export in the old layout shows an error in place of its cells.
+// An export in the old layout shows an error in place of its cells, and its remedy.
 #[test]
-fn an_old_layout_export_shows_its_message() {
+fn an_old_layout_export_shows_its_message_and_upgrade() {
     let temp = sandbox("view_grid_layout_old");
     let root = temp.path();
     list_teams(root);
@@ -703,7 +711,14 @@ fn an_old_layout_export_shows_its_message() {
     let message = RowBody::Messages(vec![export_grid::RowMessage {
         text: "Old export format".to_owned(),
         tone: Tone::Error,
-        buttons: Vec::new(),
+        buttons: vec![export_grid::GridButton {
+            label: "Upgrade",
+            tooltip: Some(
+                "Moves the export to the old_exports folder and opens the Export upgrader"
+                    .to_owned(),
+            ),
+            waits: Some("Available once the check or compile ends"),
+        }],
     }]);
     assert_eq!(row(&rows, "/co/").body, message);
 }

@@ -39,6 +39,10 @@
   color.
 - **Compiler**: a player folder, a portrait or a kit folder can now be
   numbered with a space instead of a hyphen: `15 Snuffy`, `05 Bob.png`, `p1 Lakers`.
+- **Compiler**: a texture's smaller versions, which the game shows from farther away, can now be
+  images of your own beside it (`body_mip2.png`), and a list of values in the texture's name
+  now fades them (`body_mips_alpha255-255-127-0.png`), so a model can show or hide with the
+  camera's distance.
 - **Save editor**: typing the start of a nation's name in the open Nation list now picks it,
   as typing its ID does, and Escape in the open list now puts back the nation it opened on.
 - **Save editor**: under DBC7, a team's formation picture and its medals on the Gameplan pitch
@@ -67,6 +71,23 @@
 - **Save editor**: the Comparator's second save is now picked from a list of the game's own save
   and your recent saves of the same PES version, in place of the Pick… button. Browse… at the
   list's end opens any other file.
+- **Save editor**: a portrait compiled or copied into your PES folder while UTW is open now
+  shows on the Gameplan pitch once you come back to the editor, no longer only after a restart.
+- **All tools**: the first start now also asks which PES version you play. It suggests the one
+  whose save changed last, or else the newest PES found in its default folder.
+- **Save editor**: importing a Team TOML file whose shirt number is too high for the save (999
+  on PES 2018, which stops at 255) now writes the highest number and says so. The whole file
+  was refused before.
+- **Save editor**: `check-aatf` now gives the shirt number and name of the player each problem
+  is about, no longer only his ID.
+- **Compiler**: a message about a name that doesn't exist, such as a link to a missing file, now
+  gives the nearest name that does, and a message about something left out now ends with what it
+  was (`folder left out`).
+- **Compiler**: a team's kits and collars can now use collar 77, which 0.0.2 kept for the
+  referees' marker.
+- **Compiler**: from PES 2019 on, a player with `fpc_on` none of whose models shows the team's kit
+  now gets a star rating of 0, so the pre-match screen is more likely to feature a teammate whose
+  kit shows. A minus in his `settings.toml` (`star_rating = -7`) keeps his rating.
 
 ### New checks
 
@@ -80,6 +101,14 @@
   written.
 - **Save editor and Compiler**: a save in which two teams have the same Manager ID, or a team's
   Manager ID belongs to no manager, is no longer written. PES 2019 does not load such a save.
+- **Compiler**: `check` now also reports what only a compile told you: a texture that a PES 2018
+  to 2021 model uses and nobody supplies, a texture set with no file for one of the export's
+  kits, linked folders with different textures of one name, two teams replacing one collar, a
+  kit with no colors for the game's menus, a logo that will be enlarged, and an installed kit
+  the compile cannot change.
+- **Compiler**: two warnings are new: `kits_folder_missing`, for a `Full` export with no kits,
+  and `model_name_type_misplaced`, for a boots or glove model that PES 2018 to 2021 would show
+  as hair because of its name, such as `boots2.fmdl`.
 
 ### Fixes
 
@@ -137,11 +166,17 @@
   padded texture.
 - **Compiler**: a damaged `.fmdl` model with a face count far larger than its file holds now fails
   with an error on that file, where it closed the program.
+- **Compiler**: on PES 2018 to 2021, the referees' marker on the grass never showed in a match,
+  because it was written under a name the game doesn't load for referees. It now shows, with the
+  picture of the export's own `ref_marker.dds`.
 
 ### Minor fixes
 
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
   PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
+- **Compiler and Save editor**: PES 2021 has no White skin, since the game draws it as Light. The
+  Save editor no longer offers it on a PES 2021 save, and a `"white"` skin in `settings.toml` or
+  in a Team TOML file from another version is now written there as `"light"`, with a warning.
 - **All tools**: the window no longer flashes white as it closes.
 - **Help**: a table wider than the Help window now wraps its cells, where its last column ran
   past the window's edge and was cut off.
@@ -169,8 +204,15 @@
   edit flag (`Edited abilities`, say) as on or off, no longer as 1 or 0.
 - **Save editor**: the Comparator's refusal of a save of another version now says which
   version to pick.
+- **Save editor**: with your PES folder set, the Gameplan pitch and the formation pictures of a
+  PES 2017 to 2021 save now show the game's own pitch.
 - **Save editor**: in `Team file interchange`, Apply now ends the `Sections` row, and the
   sentence saying the changes stay unsaved until you click Save now shows only after Apply.
+- **Ruleset editor**: one Ctrl+Z now undoes a whole turn of the mouse wheel over a box, no longer
+  one notch of it.
+- **Ruleset editor**: a rules file that can't be opened or saved now has its problems listed in
+  plain words, each with its line or its place in the rules first.
+
 
 ## [0.0.2] - 2026-11-18
 

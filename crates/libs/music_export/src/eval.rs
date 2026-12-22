@@ -359,6 +359,7 @@ mod tests {
         };
         assert_eq!(at(vec![]), True);
         assert_eq!(at(vec![Condition::Home, Condition::Goals(Ge, 2)]), True);
+        assert_eq!(at(vec![Condition::Once]), True, "no selection has spent it");
         assert_eq!(at(vec![Condition::Home, Condition::First]), False);
         assert_eq!(
             at(vec![Condition::First, Condition::Time(Lt, 45)]),

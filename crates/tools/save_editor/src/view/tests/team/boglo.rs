@@ -59,22 +59,19 @@ fn boglo_fields(nodes: &[accesskit::Node]) -> BogloFields<'_> {
             .is_some_and(|value| value.chars().all(|c| c.is_ascii_digit()))
     })
     .expect("the end box right of the start");
-    let mut same: Vec<&accesskit::Node> = nodes
-        .iter()
-        .filter(|node| {
-            node.role() == Role::RadioButton && node.label() == Some("Set all to the same ID:")
-        })
-        .collect();
-    same.sort_by(|a, b| {
-        let y = |node: &&accesskit::Node| node.bounds().expect("bounds").y0;
-        y(a).partial_cmp(&y(b)).expect("ordered bounds")
-    });
-    assert_eq!(same.len(), 2, "the boots and gloves one-ID radios");
     BogloFields {
         start,
         end,
-        boots: right_of(nodes, same[0], Role::SpinButton),
-        gloves: right_of(nodes, same[1], Role::SpinButton),
+        boots: right_of(
+            nodes,
+            group_radio(nodes, "Boot IDs", "Set all to the same ID:"),
+            Role::SpinButton,
+        ),
+        gloves: right_of(
+            nodes,
+            group_radio(nodes, "Glove IDs", "Set all to the same ID:"),
+            Role::SpinButton,
+        ),
     }
 }
 

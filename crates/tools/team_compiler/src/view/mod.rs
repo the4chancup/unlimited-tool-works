@@ -1,9 +1,10 @@
 //! The Compiler's window, render-only (`spec/team_compiler/README.md` "Crate layout"): it
 //! reads the tool's state (the run log, the grid's rows) and reports the user's intent
 //! (Compile clicked, the DpFileList upgrade's dialog); it never calls into the pipeline
-//! itself. It shows the export grid under its legend, the toolbar under the grid, and the
-//! log panel.
+//! itself. It shows the export grid under its legend, or that the exports folder is empty, the
+//! toolbar under it, and the log panel.
 
+pub(crate) mod picks;
 mod pictures;
 mod settings_form;
 pub(crate) mod sort;
@@ -11,24 +12,29 @@ mod toolbar;
 mod upgrade_dpfl;
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use export_grid::{
-    CellState, Colouring, ColumnGroup, Columns, Detail, EnteredId, LegendContent, LegendEntry,
-    Open, OpenButton, Outline, Painting, PictureFile, Row, RowButton, Sources, StateWords, Unit,
-    Width, WindowLook, open_folder_button, open_in_file_manager, open_of,
+    CellState, Checking, Colouring, ColumnGroup, Columns, Detail, EnteredId, FixClick,
+    GridResponse, LegendContent, LegendEntry, Open, OpenButton, Outline, Painting, PictureFile,
+    Row, RowButton, Sources, StateWords, Unit, Width, WindowLook, empty_state, open_folder_button,
+    open_in_file_manager, open_of,
 };
 use pes_version::PesVersion;
 use studio_core::widgets::{
-    CloseChoice, add_enabled_ui, close_prompt, combo_item, combo_width, context_menu,
-    lock_selection,
+    RunClose, add_enabled, add_enabled_ui, combo_item, combo_width, context_menu, dashed_rect,
+    edge_to_edge, lock_selection,
 };
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
-use crate::cli::Mode;
+use crate::cli::{Mode, sideload_served};
+use crate::exports_drop::ExportsDrop;
+use crate::fixes;
 use crate::gui_run::RunLog;
 use crate::messages::{self, TOOL_ID};
+use crate::row_actions::export_path;
+use crate::view::picks::Picks;
 use crate::view::pictures::Pictures;
 
 pub(crate) use settings_form::SettingsForm;
@@ -39,9 +45,13 @@ use upgrade_dpfl::Outcome;
 /// A click's ask of the tool, reported for it to act on: the view is render-only, so a
 /// click never starts a run itself.
 pub(crate) enum Intent {
-    /// Compile in `Mode`: the split button's main part, labelled by the same mode.
-    Compile(Mode),
-    /// Cancel: the split button's main part while a compile runs.
+    /// Compile the exports at these paths in `Mode`, with none every export of the exports
+    /// folder. The split button's main part, labelled by the same mode, gives those the
+    /// compile column picks ([`picks::picked_exports`]); Compile only this export, in the
+    /// menu of a row's label, gives that row's.
+    Compile(Mode, Vec<PathBuf>),
+    /// Cancel: the split button's main part while a compile runs, or the close prompt's
+    /// Cancel and close.
     Cancel,
     /// Launch PES: the toolbar's button beside Compile while the sideload mode is
     /// picked, starting the selected version's game from its install folder.
@@ -58,10 +68,12 @@ pub(crate) enum Intent {
     OpenOutputFolder,
     /// Enter in a row's ID cell: the typed ID is checked, then written to the teams list.
     EnterId(EnteredId),
-    /// A click on a button of a row's message.
+    /// A click on a row's button: one that changes the exports folder
+    /// ([`crate::row_actions::RowAction`]), or the reassign question's Yes or No.
     AnswerRow(RowButton),
-    /// The close prompt's answer while a compile runs.
-    ClosePrompt(CloseChoice),
+    /// A click on the button under a finding in a cell's window: the rename that fixes it
+    /// ([`crate::fixes`]).
+    FixFinding(FixClick),
 }
 
 /// The grid's column groups: a player's 23 positions, the portraits, the 10 kits.
@@ -86,9 +98,13 @@ const GROUPS: [ColumnGroup; 3] = [
 /// The words the grid's detail windows and its legend give the cell states.
 const WORDS: StateWords = StateWords::CHECK;
 
-/// The grid's columns: the team's ID beside its label, the groups, and the row actions'
-/// column, empty until the row actions are built.
+/// The tooltip of the compile column's checkboxes.
+const TICK_TOOLTIP: &str = "Compile this export at the next Compile";
+
+/// The grid's columns while the compile column is hidden: the team's ID beside its label,
+/// the groups, and the column of each row's own buttons (Enable, Disable, Move to unused).
 const COLUMNS: Columns = Columns {
+    tick_tooltip: None,
     id_title: Some("ID"),
     line_names: false,
     groups: &GROUPS,
@@ -100,6 +116,17 @@ const COLUMNS: Columns = Columns {
         open_button: OpenButton::CellFolder,
     },
 };
+
+/// The space between the Sort label and its list, past the controls' own spacing.
+const SORT_GAP: f32 = 4.0;
+/// The line between two groups of the legend's controls: its height, and the space each
+/// side of it past the controls' own spacing.
+const SEPARATOR_HEIGHT: f32 = 14.0;
+const SEPARATOR_SIDE: f32 = 6.0;
+/// The outline of the area an export is dropped on (the draft's `.tc-drop`): its width, and how
+/// far inside the area it stands.
+const DROP_OUTLINE: f32 = 2.0;
+const DROP_INSET: f32 = 4.0;
 
 /// A legend entry for `state` with `outline`, named `name`.
 const fn entry(state: CellState, outline: Option<Outline>, name: &'static str) -> LegendEntry {
@@ -148,35 +175,44 @@ pub(crate) struct GridDetail {
     catalog: Vec<CatalogRow>,
     pictures: Pictures,
     log_start_decided: bool,
-    /// The output mode the Compile button's main part runs and reads: `Normal` until the
-    /// arrow's menu or a `--gui` launch's compile picks another, never written to the
-    /// settings.
+    /// The output mode the Compile button's main part reads, and that it and a row's Compile
+    /// only this export run: `Normal` until the arrow's menu or a `--gui` launch's compile
+    /// picks another, never written to the settings.
     pub(crate) mode: Mode,
     /// The Upgrade DpFileList dialog's state while it is open: the preview it was
     /// opened on and the member's delete ticks.
     pub(crate) dpfl_dialog: Option<DpflDialog>,
-    /// Whether the close prompt is open: the window's close was asked while a
-    /// compile ran. The run's end closes it unanswered, the window staying.
-    pub(crate) close_prompt: bool,
-    /// The PES versions the running-PES probe last reported: `Tool::tick` reads the
-    /// probe at most once every 5 seconds, and only while the Compile or the sideload
-    /// mode is picked, so the Launch PES button's disabled state and the Compile
-    /// button's badge may lag a launch or an exit by that much.
+    /// The window's close asked while a run is in flight, with its prompt
+    /// (`Tool::hold_close`).
+    pub(crate) run_close: RunClose,
+    /// The PES versions that run: those the running-PES probe last reported and those the
+    /// tool has started since. `Tool::tick` reads the probe at most once every 5 seconds,
+    /// and only while the Compile or the sideload mode is picked.
     pub(crate) running_versions: Vec<PesVersion>,
     /// Whether the last check found the game's `download/` refusing the run's CPKs for
-    /// want of rights, while the app is not elevated: the Compile button's badge's
-    /// elevation reason.
+    /// want of rights, while the app is not elevated. The Compile button's badge then says
+    /// so, and what writes to the game folder first asks for the app to restart as
+    /// administrator (`Tool::ask_or_start`).
     pub(crate) elevation_needed: bool,
-    /// What the grid's cells are coloured by: their check state, or their size on
-    /// disk, for the session.
+    /// The exports folder the last check listed, while it held no export: the window then shows
+    /// that in the grid's place.
+    pub(crate) empty_folder: Option<PathBuf>,
+    /// The exports dropped on the window, being copied into the exports folder.
+    pub(crate) exports_drop: ExportsDrop,
+    /// What the grid's cells are coloured by: their check state, or their size in
+    /// the picked unit, for the session. In Sizes a cell's window gives its sizes and the
+    /// toolbar's strip the exports' total.
     colouring: Colouring,
-    /// The unit a size is measured in when `colouring` is Sizes: disk or the game's
-    /// video memory, for the session.
+    /// The unit a size is measured in, disk or the game's video memory, for the session:
+    /// the Sizes colouring's, and in either colouring the sorts' by size.
     pub(crate) unit: Unit,
     /// The rows' order the Sort control picked, for the session.
     pub(crate) sort: sort::Sort,
+    /// The compile column, and the rows unticked in it, for the session.
+    pub(crate) picks: Picks,
     /// Opens a cell's folder in the file manager after a double-click on the cell, or a
-    /// click on Open folder in its window or in a log line's menu. It is
+    /// click on Open folder in its window, in a row's label's menu or in a log line's, and the
+    /// exports folder after a click on Open exports folder. It is
     /// [`open_in_file_manager`]; a test replaces it with a recorder, since a test cannot
     /// open the file manager.
     file_manager: Box<dyn FnMut(&Open)>,
@@ -192,37 +228,48 @@ impl GridDetail {
             log_start_decided: false,
             mode: Mode::Normal,
             dpfl_dialog: None,
-            close_prompt: false,
+            run_close: RunClose::default(),
             running_versions: Vec::new(),
             elevation_needed: false,
+            empty_folder: None,
+            exports_drop: ExportsDrop::default(),
             colouring: Colouring::Status,
             unit: Unit::Disk,
             sort: sort::Sort::default(),
+            picks: Picks::default(),
             file_manager: Box::new(open_in_file_manager),
         }
     }
 
-    /// The grid's rows were replaced by a new check's: the pictures are read again when next
-    /// shown, since their files may have changed.
-    pub(crate) fn rows_replaced(&mut self) {
-        self.pictures.clear();
+    /// A step of the grid's check replaced the rows, the exports at the paths `read` read in it.
+    /// When a picture held is of one of them, all are forgotten, since that one's file may have
+    /// changed, and each comes again when next shown (`Pictures::clear`). Otherwise they stay:
+    /// read again at every step, the open window's picture would blink.
+    pub(crate) fn rows_replaced(&mut self, read: &[PathBuf]) {
+        if self.pictures.holds_any_of(read) {
+            self.pictures.clear();
+        }
     }
 }
 
-/// Shows the window over `rows`, the grid's check's, drawn as being checked while `checking`,
+/// Shows the window over `rows`, the grid's check's, those of `checking` drawn as being checked,
 /// with `detail`'s windows over the grid; the `Intent` a click asked for this frame, when
-/// one was. A folder the grid or a log line's menu asks for opens in the file manager. At
-/// the first frame with rows the log is collapsed if, open, it left the grid too little
-/// room to show them all; after that only the member opens and closes it.
+/// one was. A right-click on a row's label opens a menu: Compile only this export, and Open
+/// folder. A folder the grid, that menu or a log line's asks for opens in the file manager. While
+/// the exports folder is empty ([`GridDetail::empty_folder`]), a box saying so takes the place of
+/// the grid and its legend. The grid's area, or the box's, is outlined while files are dragged
+/// over the window. At the first frame with rows the log is collapsed if, open, it left the grid
+/// too little room to show them all; after that only the member opens and closes it.
 pub(crate) fn show(
     ui: &mut egui::Ui,
     ctx: &ToolContext,
     log: &RunLog,
     panel: &mut LogPanel,
     rows: &[Row],
-    checking: bool,
+    checking: Checking<'_>,
     detail: &mut GridDetail,
 ) -> Option<Intent> {
+    let ui = &mut edge_to_edge(ui);
     // The dock claims the bottom first (`spec/core/gui.md` "Shell layout"), the
     // toolbar the row above it, and the legend and the grid take what is left. A
     // clicked message code is a shell request, not a pipeline call: the view
@@ -263,6 +310,117 @@ pub(crate) fn show(
         detail.state.go_to(cell.clone());
     }
     let mut intent = toolbar::show(ui, ctx, panel, rows, log, detail);
+    if detail.empty_folder.is_none() {
+        legend(ui, detail);
+    }
+    let area = ui.available_rect_before_wrap();
+    let egui_ctx = ui.ctx().clone();
+    detail.pictures.receive(&egui_ctx);
+    let pictures = &mut detail.pictures;
+    let mode = detail.mode;
+    let served = sideload_served(ctx.common().pes_version);
+    let state = compile_state(log, mode, served, rows);
+    let mut sources = Sources {
+        catalog: &detail.catalog,
+        pictures: &mut |file: &PictureFile| pictures.texture(&egui_ctx, file),
+        label_menu: &mut |row: &Row, label: &egui::Response| {
+            let menu = context_menu(label, |ui| {
+                if compile_only_button(ui, row, state).clicked() {
+                    intent = export_path(rows, &row.key)
+                        .map(|path| Intent::Compile(mode, vec![path.to_owned()]));
+                    ui.close();
+                }
+                if open_folder_button(ui, row.label.open.as_ref()).clicked() {
+                    chosen = row.label.open.clone();
+                    ui.close();
+                }
+            });
+            menu.is_some()
+        },
+        fixes: &fixes::button,
+    };
+    let columns = Columns {
+        tick_tooltip: detail.picks.shown().then_some(TICK_TOOLTIP),
+        ..COLUMNS
+    };
+    let grid = match &detail.empty_folder {
+        Some(folder) => empty_grid(ui, folder),
+        None => export_grid::show(
+            ui,
+            (TOOL_ID, "grid"),
+            &columns,
+            rows,
+            Painting {
+                checking,
+                running: log.is_running(),
+                colouring: detail.colouring,
+                unit: detail.unit,
+            },
+            &mut detail.state,
+            &mut sources,
+        ),
+    };
+    if ui.input(|input| !input.raw.hovered_files.is_empty()) {
+        let color = ui.visuals().selection.stroke.color;
+        let stroke = egui::Stroke::new(DROP_OUTLINE, color);
+        dashed_rect(ui.painter(), area.shrink(DROP_INSET), stroke);
+    }
+    if !detail.log_start_decided && !rows.is_empty() {
+        detail.log_start_decided = true;
+        if grid.overflows {
+            panel.collapse();
+            // The log and the toolbar were already drawn open this frame, so the collapse
+            // asks for the next one itself: the grid's scroll bar, appearing on this same
+            // frame, asks too today, but nothing ties the two together.
+            ui.ctx().request_repaint();
+        }
+    }
+    if let Some(code) = grid.help {
+        ctx.open_help(HelpTarget::message(&code));
+    }
+    if let Some(open) = grid.open.or(chosen) {
+        (detail.file_manager)(&open);
+    }
+    if let Some(entered) = grid.entered_id {
+        intent = Some(Intent::EnterId(entered));
+    }
+    if let Some(row) = grid.ticked {
+        detail.picks.toggle(row);
+    }
+    if let Some(button) = grid.row_button {
+        intent = Some(Intent::AnswerRow(button));
+    }
+    if let Some(click) = grid.fix {
+        intent = Some(Intent::FixFinding(click));
+    }
+    if let Some(open) = detail.dpfl_dialog.as_mut() {
+        match open.show(ui) {
+            Outcome::Open => {}
+            Outcome::Closed => detail.dpfl_dialog = None,
+            Outcome::Upgrade(download, delete) => {
+                detail.dpfl_dialog = None;
+                intent = Some(Intent::Upgrade(download, delete));
+            }
+        }
+    }
+    if detail
+        .run_close
+        .show(ui, "A compile is running", "Keep compiling")
+    {
+        intent = Some(Intent::Cancel);
+    }
+    if checking != Checking::NoRow {
+        // egui repaints only on input, and the check's rows arrive on their own: without
+        // this the window would advance only when the mouse moves. A run's events and its
+        // end wake the window themselves.
+        ui.ctx().request_repaint_after(Duration::from_millis(100));
+    }
+    intent
+}
+
+/// The legend over the grid, with its controls at the right end: the colouring, the unit of the
+/// Sizes one, and the rows' order.
+fn legend(ui: &mut egui::Ui, detail: &mut GridDetail) {
     let colouring = detail.colouring;
     let content = match colouring {
         Colouring::Status => LegendContent::States(&LEGEND),
@@ -283,8 +441,9 @@ pub(crate) fn show(
             })
             .response
             .on_hover_text("The order of the rows");
+        ui.add_space(SORT_GAP);
         ui.label(egui::RichText::new("Sort").weak());
-        ui.separator();
+        group_separator(ui);
         // The Sizes colouring's unit pair, live only while Sizes is picked: its held
         // choice draws as a disabled button then, the Save editor's formation picker's
         // look (`lock_selection`).
@@ -293,95 +452,62 @@ pub(crate) fn show(
             if !units_enabled {
                 lock_selection(ui);
             }
-            ui.selectable_value(&mut detail.unit, Unit::Vram, "VRAM")
-                .on_hover_text(if units_enabled {
-                    "The textures' and models' size in the game's video memory, a PNG or other picture with alpha counted as DXT5"
-                } else {
-                    "The unit of the Sizes colouring"
-                });
-            ui.selectable_value(&mut detail.unit, Unit::Disk, "Disk")
-                .on_hover_text(if units_enabled {
-                    "The files' size on disk"
-                } else {
-                    "The unit of the Sizes colouring"
-                });
+            for (unit, name, tooltip) in [
+                (
+                    Unit::Vram,
+                    "VRAM",
+                    "The textures' and models' size in the game's video memory. A PNG or other picture with alpha counts as DXT5 until a compile converts it.",
+                ),
+                (Unit::Disk, "Disk", "The files' size on disk"),
+            ] {
+                ui.selectable_value(&mut detail.unit, unit, name)
+                    .on_hover_text(tooltip)
+                    .on_disabled_hover_text("The unit of the Sizes colouring");
+            }
         });
-        ui.separator();
+        group_separator(ui);
         ui.selectable_value(&mut detail.colouring, Colouring::Sizes, "Sizes")
             .on_hover_text("Each cell's size against the size guide, green to red");
         ui.selectable_value(&mut detail.colouring, Colouring::Status, "Status")
             .on_hover_text("Each cell's check and compile state");
     });
-    let egui_ctx = ui.ctx().clone();
-    detail.pictures.receive(&egui_ctx);
-    let pictures = &mut detail.pictures;
-    let mut sources = Sources {
-        catalog: &detail.catalog,
-        pictures: &mut |file: &PictureFile| pictures.texture(&egui_ctx, file),
-    };
-    let grid = export_grid::show(
-        ui,
-        (TOOL_ID, "grid"),
-        &COLUMNS,
-        rows,
-        Painting {
-            checking,
-            colouring: detail.colouring,
-            unit: detail.unit,
-        },
-        &mut detail.state,
-        &mut sources,
+}
+
+/// What stands in the grid's place while the exports folder, `folder`, has no export: it says so,
+/// invites a drop, and its button gives the folder to open.
+fn empty_grid(ui: &mut egui::Ui, folder: &Path) -> GridResponse {
+    let mut response = GridResponse::default();
+    egui::Frame::NONE.inner_margin(8).show(ui, |ui| {
+        empty_state(ui, "No exports found", folder, |ui| {
+            ui.label("Drop an export here: a folder, a .zip or a .7z.");
+            if ui.button("Open exports folder").clicked() {
+                response.open = Some(Open::Folder(folder.to_owned()));
+            }
+        });
+    });
+    response
+}
+
+/// The entry of `row`'s label's menu that compiles its export alone. It is greyed when a compile
+/// skips the export whole ([`toolbar::skipped`]), and whenever the Compile button, whose state is
+/// `state`, would not start a compile. A disabled button's tooltip is the entry's too.
+fn compile_only_button(ui: &mut egui::Ui, row: &Row, state: CompileState) -> egui::Response {
+    let enabled = state == CompileState::Enabled && !toolbar::skipped(row);
+    let entry = add_enabled(ui, enabled, egui::Button::new("Compile only this export"));
+    match state {
+        CompileState::Off(tip) => entry.on_disabled_hover_text(tip),
+        CompileState::Enabled | CompileState::Cancel | CompileState::Running => entry,
+    }
+}
+
+/// The line between two groups of the legend's controls (the draft's `.tc-modes .sep-v`):
+/// shorter than the bar, `SEPARATOR_SIDE` clear on each side of it.
+fn group_separator(ui: &mut egui::Ui) {
+    let width = 1.0 + 2.0 * SEPARATOR_SIDE;
+    ui.add_sized(
+        [width, SEPARATOR_HEIGHT],
+        egui::Separator::default().vertical().spacing(width),
     );
-    if !detail.log_start_decided && !rows.is_empty() {
-        detail.log_start_decided = true;
-        if grid.overflows {
-            panel.collapse();
-            // The log and the toolbar were already drawn open this frame, so the collapse
-            // asks for the next one itself: the grid's scroll bar, appearing on this same
-            // frame, asks too today, but nothing ties the two together.
-            ui.ctx().request_repaint();
-        }
-    }
-    if let Some(code) = grid.help {
-        ctx.open_help(HelpTarget::message(&code));
-    }
-    if let Some(open) = grid.open.or(chosen) {
-        (detail.file_manager)(&open);
-    }
-    if let Some(entered) = grid.entered_id {
-        intent = Some(Intent::EnterId(entered));
-    }
-    if let Some(button) = grid.row_button {
-        intent = Some(Intent::AnswerRow(button));
-    }
-    if let Some(open) = detail.dpfl_dialog.as_mut() {
-        match open.show(ui) {
-            Outcome::Open => {}
-            Outcome::Closed => detail.dpfl_dialog = None,
-            Outcome::Upgrade(download, delete) => {
-                detail.dpfl_dialog = None;
-                intent = Some(Intent::Upgrade(download, delete));
-            }
-        }
-    }
-    if detail.close_prompt {
-        if log.is_running() {
-            if let Some(choice) = close_prompt(ui, "A compile is running", "Keep compiling") {
-                detail.close_prompt = false;
-                intent = Some(Intent::ClosePrompt(choice));
-            }
-        } else {
-            // The run ended unanswered: the prompt closes, nothing is asked of the shell.
-            detail.close_prompt = false;
-        }
-    }
-    if checking {
-        // egui repaints only on input, and the check's rows arrive on their own: without
-        // this the window would advance only when the mouse moves. A run's events and its
-        // end wake the window themselves.
-        ui.ctx().request_repaint_after(Duration::from_millis(100));
-    }
-    intent
 }
 
 #[cfg(test)]

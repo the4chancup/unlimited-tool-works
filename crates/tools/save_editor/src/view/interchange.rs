@@ -380,7 +380,7 @@ pub(super) struct NoteRow {
     /// The target team's player at that slot as stored, colour codes
     /// included; `None` when the slot holds no player.
     name: Option<String>,
-    /// What the note carries: an instruction's or a playing style's name, a lowered value's
+    /// What the note carries: an instruction's or a playing style's name, a changed value's
     /// `19 → 0`, a shortened name's `→ ` and the name as the game shows it;
     /// empty when it carries nothing.
     detail: String,
@@ -1258,7 +1258,7 @@ fn pairing_rows(ui: &mut egui::Ui, rows: &[Pairing], max_height: f32) {
 
 /// The kind of an import note, one variant per `ImportNote` variant. The
 /// declaration order is the headings' order: a whole player skipped first,
-/// a value merely lowered last.
+/// a value merely changed last.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) enum NoteKind {
     /// A `[players.NN]` whose roster slot is empty.
@@ -1269,7 +1269,7 @@ pub(super) enum NoteKind {
     NotEncodable,
     /// A name or shirt name cut to the target field.
     TextCropped,
-    /// A value lowered, or reset, to one the target version stores.
+    /// A value changed to one the target version has.
     Capped,
 }
 
@@ -1294,7 +1294,7 @@ pub(super) fn note_heading(kind: NoteKind, version: PesVersion) -> String {
         NoteKind::NotInThisVersion => format!("Left out: {version} has no place for these"),
         NoteKind::NotEncodable => format!("Turned off: {version} lacks these"),
         NoteKind::TextCropped => format!("Shortened to fit {version}"),
-        NoteKind::Capped => format!("Lowered to fit {version}"),
+        NoteKind::Capped => format!("Changed to fit {version}"),
     }
 }
 

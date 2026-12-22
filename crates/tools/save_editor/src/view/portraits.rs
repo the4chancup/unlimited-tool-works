@@ -2,7 +2,7 @@
 //! `download/DpFileList.bin` lists hold (a later CPK winning), built off the UI thread, and the
 //! textures of the players asked for, decoded off it. A portrait the index cannot serve gets
 //! the install's own `player-dummy.png` once it is read, the suite's bundled drawing before
-//! that and where the install has none.
+//! that and where the install has none. The game's own pitch is read beside them.
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
@@ -21,6 +21,11 @@ const PORTRAITS: &str = "common/render/symbol/player/";
 /// The game's `player-dummy.png`'s path in a CPK: what a starter whose
 /// portrait cannot be shown gets once the install's copy is read.
 const PLACEHOLDER: &str = "common/render/symbol/blank/player-dummy.png";
+
+/// The Game Plan screen's menu pack, which holds its pitch.
+const PITCH_PACK: &str = "common/menu/general/gamePlan.bin";
+/// The pitch's region in `PITCH_PACK`.
+const PITCH_REGION: &str = "gmPlanGameField";
 
 /// The suite's drawing of PES 2015's `player-dummy.png` (`resources/portraits/`).
 const DUMMY_15: &[u8] = include_bytes!("../../../../../resources/portraits/player-dummy_15.png");
@@ -59,7 +64,7 @@ fn base_cpk(version: PesVersion) -> &'static str {
 /// The portrait source's state: the folder and the version `select` last pointed it at, its
 /// worker, the players' answered textures (`resolved`), the asks still out (`pending`), the
 /// bundled placeholder's uploaded texture (`placeholder`) and where the install's own
-/// `player-dummy.png` stands (`game_placeholder`).
+/// `player-dummy.png` (`game_placeholder`) and pitch texture (`game_pitch`) stand.
 #[derive(Default)]
 pub(crate) struct Portraits {
     /// The PES folder `select` last pointed the source at, `None` for "no folder": an empty
@@ -71,47 +76,56 @@ pub(crate) struct Portraits {
     /// The folder's reading thread, `None` when there is no folder.
     worker: Option<Worker>,
     /// The ids the worker answered: `Some`'s uploaded texture, `None` a portrait absent from
-    /// the CPKs or undecodable (asked once, never again).
+    /// the CPKs or undecodable. Each is asked once per reading of the CPKs (`stale`).
     resolved: HashMap<u32, Option<egui::TextureHandle>>,
     /// The ids asked of the worker, not answered yet.
     pending: HashSet<u32>,
+    /// The CPKs may have changed since the worker read them: the next `refresh` starts it
+    /// again.
+    pub(super) outdated: bool,
+    /// The ids of `resolved` the worker before this one answered, each to be asked again.
+    stale: HashSet<u32>,
     /// The placeholder's texture for the version it was last drawn for, decoded and uploaded
     /// once per version (`placeholder_file`).
     placeholder: Option<(PesVersion, egui::TextureHandle)>,
     /// Where the install's own `player-dummy.png` stands for this selection.
-    game_placeholder: GamePlaceholder,
+    game_placeholder: GameImage,
+    /// Where the install's pitch texture stands for this selection.
+    game_pitch: GameImage,
     /// The images the worker decoded, kept for the tests' pixel checks only.
     #[cfg(test)]
     images: HashMap<u32, egui::ColorImage>,
     /// The game's placeholder the worker decoded, kept for the tests' pixel checks only.
     #[cfg(test)]
     game_placeholder_image: Option<egui::ColorImage>,
+    /// The game's pitch the worker decoded, kept for the tests' pixel checks only.
+    #[cfg(test)]
+    game_pitch_image: Option<egui::ColorImage>,
 }
 
-/// Where the install's `player-dummy.png` stands: `NotAsked` until a portrait the worker
-/// serves comes back absent or undecodable (a team usually has every portrait, so the read
-/// is not done up front), `Asked` while its answer is out, `Answered` once it lands with the
-/// uploaded texture (`None`: the install serves none readable, the bundled drawing keeps
-/// standing in).
+/// Where one of the install's own images stands. The pitch is asked for when `pitch` is first
+/// called; `player-dummy.png` only when a portrait comes back absent or undecodable, since a
+/// team usually has every portrait.
 #[derive(Default)]
-enum GamePlaceholder {
-    /// No portrait came back `None` yet.
+enum GameImage {
+    /// Not asked for yet.
     #[default]
     NotAsked,
     /// Requested of the worker, unanswered.
     Asked,
-    /// The worker's answer: the texture of the game's `player-dummy.png`, or `None`.
+    /// The worker's answer: the image's texture, `None` when the install holds none readable,
+    /// and the suite's own drawing keeps standing in.
     Answered(Option<egui::TextureHandle>),
 }
 
-/// What a send to the worker asks for: a batch of player ids' portraits, or the game's own
-/// `player-dummy.png` (`Game::placeholder`), asked once when a portrait first comes back
-/// absent or undecodable.
+/// What a send to the worker asks for.
 enum Request {
     /// The portraits of these player ids.
     Ids(Vec<u32>),
     /// The install's `player-dummy.png`.
     GamePlaceholder,
+    /// The install's pitch texture.
+    GamePitch,
 }
 
 /// The worker's answer to `Request`.
@@ -120,19 +134,22 @@ enum Reply {
     Image(u32, Option<egui::ColorImage>),
     /// The install's `player-dummy.png`, `None` when it holds none readable.
     GamePlaceholder(Option<egui::ColorImage>),
+    /// The install's pitch texture, `None` when it holds none readable.
+    GamePitch(Option<egui::ColorImage>),
 }
 
-/// A selection's reading thread, as its channels: request batches in, answers out.
+/// A selection's reading thread, as its channels: requests in, answers out.
 struct Worker {
-    /// What to decode (`Request`), one batch or the one placeholder ask per send.
+    /// What to decode (`Request`): per send, one batch of ids or one of the install's own
+    /// images.
     requests: Sender<Request>,
-    /// `Reply` per asked id or placeholder request.
+    /// One `Reply` per asked id, and one per install image asked for.
     replies: Receiver<Reply>,
 }
 
 impl Worker {
     /// The worker of `folder` at `version`: it reads the index, then serves requests until the
-    /// `requests` sender drops. `ctx` only gets `request_repaint` after each batch.
+    /// `requests` sender drops. `ctx` only gets `request_repaint` after each request.
     fn spawn(ctx: &egui::Context, folder: &Path, version: PesVersion) -> Worker {
         let (requests, requests_rx) = crossbeam_channel::unbounded();
         let (replies, replies_rx) = crossbeam_channel::unbounded();
@@ -142,6 +159,14 @@ impl Worker {
         Worker {
             requests,
             replies: replies_rx,
+        }
+    }
+
+    /// Sends `request`. A send fails only when the thread is gone, and what was asked for then
+    /// stays unanswered.
+    fn ask(&self, request: Request) {
+        if self.requests.send(request).is_err() {
+            log::debug!("the portraits worker ended while a selection is held");
         }
     }
 }
@@ -180,37 +205,95 @@ impl Portraits {
         self.worker = None;
         self.resolved.clear();
         self.pending.clear();
-        self.game_placeholder = GamePlaceholder::NotAsked;
+        self.outdated = false;
+        self.stale.clear();
+        self.game_placeholder = GameImage::NotAsked;
+        self.game_pitch = GameImage::NotAsked;
         #[cfg(test)]
         {
             self.images.clear();
             self.game_placeholder_image = None;
+            self.game_pitch_image = None;
         }
         if let (Some(folder), Some(version)) = (&self.folder, self.version) {
             self.worker = Some(Worker::spawn(ctx, folder, version));
         }
     }
 
+    /// When the source is `outdated`, a new worker on the same folder, its CPKs read again. The
+    /// portraits the last one answered stay shown until the new one answers them. The install's
+    /// own images, once answered, are not asked for again: no export replaces them.
+    pub(crate) fn refresh(&mut self, ctx: &egui::Context) {
+        if !std::mem::take(&mut self.outdated) {
+            return;
+        }
+        if let (Some(folder), Some(version)) = (&self.folder, self.version) {
+            self.worker = Some(Worker::spawn(ctx, folder, version));
+            self.pending.clear();
+            self.stale = self.resolved.keys().copied().collect();
+            // An ask the last worker took with it.
+            for image in [&mut self.game_placeholder, &mut self.game_pitch] {
+                if matches!(image, GameImage::Asked) {
+                    *image = GameImage::NotAsked;
+                }
+            }
+        }
+    }
+
     /// The textures of `player_ids` (a roster's, `None` an empty slot), in order: a filled
-    /// slot gets its decoded texture once the worker answered it, `shown_placeholder` every
-    /// other time (pending, absent from the CPKs, undecodable, or no worker because no PES
-    /// folder is set or the game is unreadable), so a marker never draws blank above its
-    /// badge. An empty slot stays `None`, and so does every slot before the first `select`
-    /// (no game, no placeholder). Asks the worker for the ids neither held nor pending,
-    /// uploads what it sent back, and on the first absent or undecodable answer asks once
-    /// for the install's own `player-dummy.png`.
+    /// slot gets the last decoded texture a worker answered for it, and `shown_placeholder`
+    /// while there is none (not answered yet, absent from the CPKs, undecodable, or no worker
+    /// because no PES folder is set). An empty slot stays `None`, and so does every slot before
+    /// the first `select` (no game, no placeholder). Asks the worker for the ids it was not
+    /// asked for yet, uploads what it sent back, and on the first absent or undecodable answer
+    /// asks once for the install's own `player-dummy.png`.
     pub(crate) fn textures(
         &mut self,
         ctx: &egui::Context,
         player_ids: &[Option<u32>],
     ) -> Vec<Option<egui::TextureId>> {
+        self.take_replies(ctx);
         if let Some(worker) = &self.worker {
-            let mut ask_placeholder = false;
+            let ask: Vec<u32> = player_ids
+                .iter()
+                .flatten()
+                .copied()
+                .filter(|id| {
+                    (self.stale.remove(id) || !self.resolved.contains_key(id))
+                        && self.pending.insert(*id)
+                })
+                .collect();
+            if !ask.is_empty() {
+                worker.ask(Request::Ids(ask));
+            }
+        }
+        player_ids
+            .iter()
+            .map(|id| {
+                id.and_then(|id| {
+                    let held = self
+                        .resolved
+                        .get(&id)
+                        .and_then(|held| held.as_ref())
+                        .map(egui::TextureHandle::id);
+                    held.or_else(|| self.shown_placeholder(ctx))
+                })
+            })
+            .collect()
+    }
+
+    /// Uploads what the worker sent back. The first portrait that came back absent or
+    /// undecodable asks for the install's own `player-dummy.png`.
+    fn take_replies(&mut self, ctx: &egui::Context) {
+        if let Some(worker) = &self.worker {
             for reply in worker.replies.try_iter().collect::<Vec<_>>() {
                 match reply {
                     Reply::Image(id, image) => {
                         self.pending.remove(&id);
-                        ask_placeholder |= image.is_none();
+                        if image.is_none() && matches!(self.game_placeholder, GameImage::NotAsked) {
+                            self.game_placeholder = GameImage::Asked;
+                            worker.ask(Request::GamePlaceholder);
+                        }
                         #[cfg(test)]
                         if let Some(image) = &image {
                             self.images.insert(id, image.clone());
@@ -231,7 +314,7 @@ impl Portraits {
                         if let Some(image) = &image {
                             self.game_placeholder_image = Some(image.clone());
                         }
-                        self.game_placeholder = GamePlaceholder::Answered(image.map(|image| {
+                        self.game_placeholder = GameImage::Answered(image.map(|image| {
                             ctx.load_texture(
                                 PLACEHOLDER.to_owned(),
                                 image,
@@ -239,41 +322,38 @@ impl Portraits {
                             )
                         }));
                     }
+                    Reply::GamePitch(image) => {
+                        #[cfg(test)]
+                        if let Some(image) = &image {
+                            self.game_pitch_image = Some(image.clone());
+                        }
+                        self.game_pitch = GameImage::Answered(image.map(|image| {
+                            ctx.load_texture(
+                                PITCH_PACK.to_owned(),
+                                image,
+                                egui::TextureOptions::LINEAR,
+                            )
+                        }));
+                    }
                 }
-            }
-            // The install's own `player-dummy.png` is asked for once, the first time a
-            // portrait comes back absent or undecodable. The send fails only when the
-            // worker is gone; `Asked` then never resolves and the drawing stands.
-            if ask_placeholder && matches!(self.game_placeholder, GamePlaceholder::NotAsked) {
-                self.game_placeholder = GamePlaceholder::Asked;
-                if worker.requests.send(Request::GamePlaceholder).is_err() {
-                    log::debug!("the portraits worker ended while a selection is held");
-                }
-            }
-            let ask: Vec<u32> = player_ids
-                .iter()
-                .flatten()
-                .copied()
-                .filter(|id| !self.resolved.contains_key(id) && self.pending.insert(*id))
-                .collect();
-            // The send fails only when the worker is gone; the ids stay pending and read None.
-            if !ask.is_empty() && worker.requests.send(Request::Ids(ask)).is_err() {
-                log::debug!("the portraits worker ended while a selection is held");
             }
         }
-        player_ids
-            .iter()
-            .map(|id| {
-                id.and_then(|id| {
-                    let held = self
-                        .resolved
-                        .get(&id)
-                        .and_then(|held| held.as_ref())
-                        .map(egui::TextureHandle::id);
-                    held.or_else(|| self.shown_placeholder(ctx))
-                })
-            })
-            .collect()
+    }
+
+    /// The game's own pitch, asked of the worker once per folder and version: `None` until it is
+    /// read, with no PES folder and where `Game::pitch` finds none.
+    pub(crate) fn pitch(&mut self, ctx: &egui::Context) -> Option<egui::TextureId> {
+        self.take_replies(ctx);
+        if matches!(self.game_pitch, GameImage::NotAsked)
+            && let Some(worker) = &self.worker
+        {
+            self.game_pitch = GameImage::Asked;
+            worker.ask(Request::GamePitch);
+        }
+        match &self.game_pitch {
+            GameImage::Answered(Some(texture)) => Some(texture.id()),
+            _ => None,
+        }
     }
 
     /// The texture a placeholder marker draws: the install's own
@@ -281,7 +361,7 @@ impl Portraits {
     /// drawing while its answer is out and when it came back `None` (and
     /// `None` before the first `select`).
     fn shown_placeholder(&mut self, ctx: &egui::Context) -> Option<egui::TextureId> {
-        if let GamePlaceholder::Answered(Some(texture)) = &self.game_placeholder {
+        if let GameImage::Answered(Some(texture)) = &self.game_placeholder {
             return Some(texture.id());
         }
         self.version
@@ -323,7 +403,7 @@ impl Portraits {
     /// tests' identity check for "the marker draws the placeholder".
     #[cfg(test)]
     pub(crate) fn placeholder_id(&self, version: PesVersion) -> Option<egui::TextureId> {
-        if let GamePlaceholder::Answered(Some(texture)) = &self.game_placeholder {
+        if let GameImage::Answered(Some(texture)) = &self.game_placeholder {
             return Some(texture.id());
         }
         self.placeholder
@@ -333,7 +413,7 @@ impl Portraits {
 
     /// The image the worker decoded for `id`, kept for the tests' pixel checks.
     #[cfg(test)]
-    fn decoded_image(&self, id: u32) -> Option<&egui::ColorImage> {
+    pub(crate) fn decoded_image(&self, id: u32) -> Option<&egui::ColorImage> {
         self.images.get(&id)
     }
 
@@ -342,6 +422,25 @@ impl Portraits {
     fn decoded_placeholder(&self) -> Option<&egui::ColorImage> {
         self.game_placeholder_image.as_ref()
     }
+
+    /// The pitch the worker decoded, kept for the tests' pixel checks.
+    #[cfg(test)]
+    fn decoded_pitch(&self) -> Option<&egui::ColorImage> {
+        self.game_pitch_image.as_ref()
+    }
+}
+
+/// The install as a run of pictures shares it, so that its CPKs are opened once and each of its own
+/// images is read once: `None` until a picture first needs it, an image `Some(None)` when the
+/// install holds none readable.
+#[derive(Default)]
+pub(crate) struct GameReads {
+    /// The CPKs' index.
+    game: Option<Game>,
+    /// `player-dummy.png`.
+    placeholder: Option<Option<egui::ColorImage>>,
+    /// The pitch.
+    pitch: Option<Option<egui::ColorImage>>,
 }
 
 /// `version`'s bundled placeholder portrait decoded (`placeholder_file`): what the game shows
@@ -361,7 +460,7 @@ pub(crate) struct GameImages {
     /// CPKs hold no readable portrait of.
     pub(crate) portraits: Vec<Option<egui::ColorImage>>,
     /// The game's own `player-dummy.png`, read only because a filled slot's portrait came
-    /// back `None`, this call's read or the one `placeholder` already held (`None` then too
+    /// back `None`, this call's read or the one `reads` already held (`None` then too
     /// when the install serves none readable, or nothing needed it).
     pub(crate) placeholder: Option<egui::ColorImage>,
 }
@@ -370,16 +469,14 @@ pub(crate) struct GameImages {
 /// thread, from the CPKs of `pes_folder`, in order: a player's decoded portrait, `None` for an
 /// empty slot and for a player the CPKs hold no readable portrait of. No folder (or an empty
 /// setting) reads none, and so does a folder whose CPKs cannot be read, the reason logged;
-/// the game's own `player-dummy.png` is read only when a filled slot came back `None` (`Game`
-/// reads it once, as the worker does), and `placeholder` carries that read between calls:
-/// `None` until a call first needs it and the read lands there, the answer since
-/// (`Some(None)` the install serving none), so a run of pictures sharing it reads it once.
+/// the game's own `player-dummy.png` is read only when a filled slot came back `None`, and
+/// `reads` keeps it for the run's next picture.
 /// For a one-off read such as a picture's; the view reads through `Portraits`' worker.
 pub(crate) fn read_images(
     pes_folder: Option<&Path>,
     version: PesVersion,
     player_ids: &[Option<u32>],
-    placeholder: &mut Option<Option<egui::ColorImage>>,
+    reads: &mut GameReads,
 ) -> GameImages {
     let Some(folder) = pes_folder.filter(|folder| !folder.as_os_str().is_empty()) else {
         return GameImages {
@@ -387,7 +484,7 @@ pub(crate) fn read_images(
             placeholder: None,
         };
     };
-    let mut game = Game::open(folder);
+    let game = reads.game.get_or_insert_with(|| Game::open(folder));
     let portraits: Vec<_> = player_ids
         .iter()
         .map(|id| id.and_then(|id| game.image(version, id)))
@@ -399,7 +496,8 @@ pub(crate) fn read_images(
         .any(|(id, image)| id.is_some() && image.is_none());
     let placeholder_image = needed
         .then(|| {
-            placeholder
+            reads
+                .placeholder
                 .get_or_insert_with(|| game.placeholder(version))
                 .clone()
         })
@@ -408,6 +506,26 @@ pub(crate) fn read_images(
         portraits,
         placeholder: placeholder_image,
     }
+}
+
+/// The game's own pitch as `read_images` reads the portraits: now, on the calling thread. `None`
+/// with no folder and where `Game::pitch` finds none.
+pub(crate) fn read_pitch(
+    pes_folder: Option<&Path>,
+    version: PesVersion,
+    reads: &mut GameReads,
+) -> Option<egui::ColorImage> {
+    reads
+        .pitch
+        .get_or_insert_with(|| {
+            pes_folder
+                .filter(|folder| !folder.as_os_str().is_empty() && pitch_cpk(version).is_some())
+                .and_then(|folder| {
+                    let game = reads.game.get_or_insert_with(|| Game::open(folder));
+                    game.pitch(version)
+                })
+        })
+        .clone()
 }
 
 /// The selection's worker (`Worker::spawn`): the index read, then requests served until the
@@ -440,20 +558,28 @@ fn run(
                     return;
                 }
             }
+            Request::GamePitch => {
+                let reply = Reply::GamePitch(game.pitch(version));
+                // The send fails once the selection is dropped mid-answer.
+                if replies.send(reply).is_err() {
+                    return;
+                }
+            }
         }
         ctx.request_repaint();
     }
 }
 
 /// The game's portrait index: the CPKs `download/DpFileList.bin` lists, opened, and each
-/// `PORTRAITS` or `PLACEHOLDER` entry's archive, a later CPK's entry overwriting an earlier
-/// one's of the path. `folder` is kept for the base CPK's path (`placeholder`).
+/// `PORTRAITS`, `PLACEHOLDER` or `PITCH_PACK` entry's archive, a later CPK's entry
+/// overwriting an earlier one's of the path. `folder` is kept for the base CPKs'
+/// paths (`install_file`).
 struct Game {
     /// The PES folder the index was read from.
     folder: PathBuf,
     /// The listed CPKs that exist, in load order.
     archives: Vec<CpkArchive<BufReader<File>>>,
-    /// Each `PORTRAITS` or `PLACEHOLDER` entry's path to (its `archives` index, the entry).
+    /// Each of those entries' path to (its `archives` index, the entry).
     entries: HashMap<String, (usize, CpkEntry)>,
 }
 
@@ -462,7 +588,10 @@ impl Game {
     /// no portrait is shown then.
     fn open(folder: &Path) -> Game {
         Game::read(folder).unwrap_or_else(|error| {
-            log::warn!("{}: no portraits: {error:#}", folder.display());
+            log::warn!(
+                "{}: its `download` CPKs are not read: {error:#}",
+                folder.display()
+            );
             Game {
                 folder: folder.to_path_buf(),
                 archives: Vec::new(),
@@ -472,13 +601,15 @@ impl Game {
     }
 
     /// `folder`'s index: `download/DpFileList.bin` read, each listed CPK opened and its
-    /// `PORTRAITS` and `PLACEHOLDER` entries recorded. A folder, list or CPK that cannot be
-    /// read is the error:
+    /// `PORTRAITS`, `PLACEHOLDER` and `PITCH_PACK` entries recorded. A folder, list or CPK
+    /// that cannot be read is the error:
     /// a listed CPK that is missing is one, the game itself loading none of `download/`'s CPKs
     /// then; no portrait is shown, the caller's `warn` giving the reason.
     fn read(folder: &Path) -> anyhow::Result<Game> {
         let download = folder.join("download");
         let list = download.join("DpFileList.bin");
+        #[cfg(test)]
+        INSTALL_READS.with_borrow_mut(|reads| reads.push("DpFileList.bin"));
         let bytes =
             fs::read(&list).with_context(|| format!("{}: cannot read it", list.display()))?;
         let names = cpk::dp_file_list::read(&bytes)
@@ -496,7 +627,10 @@ impl Game {
                 .with_context(|| format!("{}: not a CPK the reader accepts", path.display()))?;
             let at = game.archives.len();
             for entry in archive.entries() {
-                if entry.path.starts_with(PORTRAITS) || entry.path == PLACEHOLDER {
+                if entry.path.starts_with(PORTRAITS)
+                    || entry.path == PLACEHOLDER
+                    || entry.path == PITCH_PACK
+                {
                     game.entries.insert(entry.path.clone(), (at, entry.clone()));
                 }
             }
@@ -529,15 +663,8 @@ impl Game {
     /// under the install's `Data` folder. `None` when nothing readable holds it or it does
     /// not decode, the reason logged.
     fn placeholder(&mut self, version: PesVersion) -> Option<egui::ColorImage> {
-        #[cfg(test)]
-        PLACEHOLDER_READS.with(|reads| reads.set(reads.get() + 1));
-        let bytes = match self.entries.get(PLACEHOLDER) {
-            Some((archive, entry)) => self.archives[*archive]
-                .read(entry)
-                .map_err(anyhow::Error::from),
-            None => self.base_placeholder(version),
-        };
-        let decoded = bytes
+        let decoded = self
+            .install_file(PLACEHOLDER, base_cpk(version))
             .and_then(|bytes| Ok(dds_convert::decode(&bytes, dds_convert::SourceFormat::Png)?));
         let decoded = match decoded {
             Ok(decoded) => decoded,
@@ -549,24 +676,74 @@ impl Game {
         color_image(&decoded)
     }
 
-    /// `version`'s base CPK's `player-dummy.png` bytes (`base_cpk` under the install's
-    /// `Data` folder, the name every install gives it).
-    fn base_placeholder(&self, version: PesVersion) -> anyhow::Result<Vec<u8>> {
-        let path = self.folder.join("Data").join(base_cpk(version));
-        let file =
-            File::open(&path).with_context(|| format!("{}: cannot open it", path.display()))?;
+    /// The Game Plan screen's own pitch (`pitch_image`), `None` when nothing readable holds it,
+    /// the reason logged, and for a version with no `pitch_cpk`.
+    fn pitch(&mut self, version: PesVersion) -> Option<egui::ColorImage> {
+        self.install_file(PITCH_PACK, pitch_cpk(version)?)
+            .and_then(|bytes| pitch_image(&bytes))
+            .inspect_err(|error| log::warn!("{PITCH_PACK}: no pitch: {error:#}"))
+            .ok()
+    }
+
+    /// The bytes of `path`, a file of the game's own: a listed CPK's copy when `read` recorded
+    /// one, else that of `base`, a CPK of the install's `Data` folder.
+    fn install_file(&mut self, path: &'static str, base: &str) -> anyhow::Result<Vec<u8>> {
+        #[cfg(test)]
+        INSTALL_READS.with_borrow_mut(|reads| reads.push(path));
+        if let Some((archive, entry)) = self.entries.get(path) {
+            return Ok(self.archives[*archive].read(entry)?);
+        }
+        let file_path = self.folder.join("Data").join(base);
+        let file = File::open(&file_path)
+            .with_context(|| format!("{}: cannot open it", file_path.display()))?;
         let mut archive = CpkArchive::open(BufReader::new(file))
-            .with_context(|| format!("{}: not a CPK the reader accepts", path.display()))?;
+            .with_context(|| format!("{}: not a CPK the reader accepts", file_path.display()))?;
         let entry = archive
             .entries()
             .iter()
-            .find(|entry| entry.path == PLACEHOLDER)
-            .with_context(|| format!("{}: holds no {PLACEHOLDER}", path.display()))?
+            .find(|entry| entry.path == path)
+            .with_context(|| format!("{}: holds no {path}", file_path.display()))?
             .clone();
         archive
             .read(&entry)
-            .with_context(|| format!("{}: cannot read its {PLACEHOLDER}", path.display()))
+            .with_context(|| format!("{}: cannot read its {path}", file_path.display()))
     }
+}
+
+/// The CPK of the install's `Data` folder that holds `PITCH_PACK`. `None` on PES 2015 and PES 2016,
+/// whose pitches have another shape: the markers would stand off its lines.
+fn pitch_cpk(version: PesVersion) -> Option<&'static str> {
+    match version {
+        PesVersion::Pes15 | PesVersion::Pes16 => None,
+        PesVersion::Pes17 => Some("dt11_win.cpk"),
+        PesVersion::Pes18 | PesVersion::Pes19 | PesVersion::Pes20 | PesVersion::Pes21 => {
+            Some("dt11_x64.cpk")
+        }
+    }
+}
+
+/// The pitch in `pack`, `PITCH_PACK`'s bytes: the 480 x 576 pixels from its region's top-left
+/// corner. The region is 573 high, and the game draws the three rows of turf under it too.
+fn pitch_image(pack: &[u8]) -> anyhow::Result<egui::ColorImage> {
+    let pack = apk::read(pack)?;
+    let region = pack
+        .region(PITCH_REGION)
+        .with_context(|| format!("it has no region {PITCH_REGION}"))?;
+    let (width, height) = (region.x1 - region.x0, region.y1 - region.y0);
+    anyhow::ensure!(
+        (width, height) == (480, 573),
+        "its region {PITCH_REGION} is {width} x {height}, not 480 x 573"
+    );
+    let atlas = pack
+        .texture(region.texture)
+        .with_context(|| format!("its region {PITCH_REGION} names no texture"))?
+        .to_rgba()?;
+    anyhow::ensure!(
+        region.x0 + 480 <= atlas.width() && region.y0 + 576 <= atlas.height(),
+        "its texture ends before the pitch does"
+    );
+    let pitch = image::imageops::crop_imm(&atlas, region.x0, region.y0, 480, 576).to_image();
+    Ok(egui::ColorImage::from_rgba_unmultiplied([480, 576], &pitch))
 }
 
 /// `decoded` as a `ColorImage`, `None` when its first mip does not fill its size.
@@ -577,24 +754,17 @@ fn color_image(decoded: &dds_convert::Decoded) -> Option<egui::ColorImage> {
         .then(|| egui::ColorImage::from_rgba_unmultiplied(size, mip))
 }
 
-// `Game::placeholder` reads on the calling thread, for the tests that
-// count them: thread-local so the tests' threads never count each
-// other's.
+// Thread-local, so that the tests' threads never count each other's reads.
 #[cfg(test)]
 thread_local! {
-    static PLACEHOLDER_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static INSTALL_READS: std::cell::RefCell<Vec<&'static str>> =
+        const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// The `Game::placeholder` reads counted so far on this thread.
+/// The CPK lists and the game's own files `Game` read on this thread since the last call.
 #[cfg(test)]
-pub(crate) fn placeholder_reads() -> usize {
-    PLACEHOLDER_READS.with(|reads| reads.get())
-}
-
-/// `placeholder_reads`' zero point for a test's measured section.
-#[cfg(test)]
-pub(crate) fn reset_placeholder_reads() {
-    PLACEHOLDER_READS.with(|reads| reads.set(0));
+pub(crate) fn take_install_reads() -> Vec<&'static str> {
+    INSTALL_READS.take()
 }
 
 #[cfg(test)]
@@ -603,7 +773,8 @@ mod tests {
 
     use super::*;
     use crate::test_support::{
-        base_cpk as write_base_cpk, dp_file_list, dummy_png, pes_folder, scratch,
+        GAME_PLAN, base_cpk as write_base_cpk, dp_file_list, dummy_png, game_pitch, pes_folder,
+        scratch, write_cpk,
     };
 
     /// PES 2021's `75823.dds` in `4cc_40_faces.cpk`, pixel (64, 64) `(148, 219, 247, 255)`.
@@ -613,7 +784,18 @@ mod tests {
     /// PES 2017's `player_71801.dds`, WESYS-wrapped as the game ships it.
     const PES17: &[u8] = include_bytes!("../../tests/fixtures/portraits/player_71801_pes17.dds");
 
-    /// `textures` polled until every asked id's answer lands, a real nap between polls: the
+    /// `refresh`, `pitch` and `textures`, in the order the Tactics screen calls them.
+    fn screen_frame(
+        portraits: &mut Portraits,
+        ctx: &egui::Context,
+        ids: &[Option<u32>],
+    ) -> Vec<Option<egui::TextureId>> {
+        portraits.refresh(ctx);
+        portraits.pitch(ctx);
+        portraits.textures(ctx, ids)
+    }
+
+    /// `screen_frame` polled until every asked id's answer lands, a real nap between polls: the
     /// bound makes a worker that never answers a failure, not a hang. A hang guard, not a
     /// speed bound: a passing test returns when the answer lands, and a 2 s bound failed
     /// two of these on a machine busy with three builds (2026-10-29), the worker answering
@@ -625,7 +807,7 @@ mod tests {
     ) -> Vec<Option<egui::TextureId>> {
         let deadline = Instant::now() + Duration::from_secs(120);
         loop {
-            let answer = portraits.textures(ctx, ids);
+            let answer = screen_frame(portraits, ctx, ids);
             if ids
                 .iter()
                 .flatten()
@@ -638,13 +820,13 @@ mod tests {
         }
     }
 
-    /// `textures` polled until the game's placeholder answer lands, the same bound as
+    /// `screen_frame` polled until the game's placeholder answer lands, the same bound as
     /// `served`: `Answered` is the state a reply moves `game_placeholder` to.
     fn dummy_served(portraits: &mut Portraits, ctx: &egui::Context, ids: &[Option<u32>]) {
         let deadline = Instant::now() + Duration::from_secs(120);
         loop {
-            portraits.textures(ctx, ids);
-            if matches!(portraits.game_placeholder, GamePlaceholder::Answered(_)) {
+            screen_frame(portraits, ctx, ids);
+            if matches!(portraits.game_placeholder, GameImage::Answered(_)) {
                 return;
             }
             assert!(Instant::now() < deadline, "no placeholder answer in 120 s");
@@ -714,13 +896,18 @@ mod tests {
             &[("4cc_40_faces.cpk", &[(path.as_str(), FACES)])],
         );
         let ids = [Some(75823), Some(75824), None];
-        let images = read_images(Some(&folder), PesVersion::Pes21, &ids, &mut None);
+        let images = read_images(
+            Some(&folder),
+            PesVersion::Pes21,
+            &ids,
+            &mut GameReads::default(),
+        );
         let held = images.portraits[0].as_ref().expect("75823's portrait");
         close(held.pixels[64 * 128 + 64], [148, 219, 247, 255]);
         assert!(images.portraits[1].is_none(), "75824 has no portrait");
         assert!(images.portraits[2].is_none(), "an empty slot");
         assert!(
-            read_images(None, PesVersion::Pes21, &ids, &mut None)
+            read_images(None, PesVersion::Pes21, &ids, &mut GameReads::default())
                 .portraits
                 .iter()
                 .all(Option::is_none),
@@ -737,18 +924,18 @@ mod tests {
             "portraits_placeholder_needed",
             &[("4cc_40_faces.cpk", &[(path.as_str(), FACES)])],
         );
-        let mut cache = None;
+        let mut cache = GameReads::default();
         let ids = [Some(75823), None];
         read_images(Some(&folder), PesVersion::Pes21, &ids, &mut cache);
         assert!(
-            cache.is_none(),
+            cache.placeholder.is_none(),
             "every filled slot holding its portrait: the placeholder is not read"
         );
 
         let ids = [Some(75823), Some(75824), None];
         read_images(Some(&folder), PesVersion::Pes21, &ids, &mut cache);
         assert!(
-            cache.is_some(),
+            cache.placeholder.is_some(),
             "75824's missing portrait read the placeholder into the cache"
         );
     }
@@ -894,16 +1081,67 @@ mod tests {
         );
     }
 
-    // An asked id sits in `pending` until its answer lands and is asked once: `pending` and
-    // `resolved` are the two gates a request goes through. The worker here is a pair of
-    // test-owned channels, not a thread: a request or an answer lands exactly when the test
-    // says, so the gates are checked with no wait at all.
+    // A facepack copied in: read again, its portraits replace the one shown, which stays up
+    // until then, and the placeholder of a player who had none.
     #[test]
-    fn an_asked_id_is_pending_until_answered() {
+    fn an_outdated_source_reads_the_cpks_again_and_shows_the_old_portrait_meanwhile() {
         let ctx = egui::Context::default();
+        let path = portrait_path(PesVersion::Pes21, 75823);
+        let faces: &[(&str, &[u8])] = &[(path.as_str(), FACES)];
+        let folder = pes_folder("portraits_outdated", &[("4cc_40_faces.cpk", faces)]);
+        let mut portraits = Portraits::new();
+        portraits.select(&ctx, &folder, PesVersion::Pes21);
+        let ids = [Some(75823), Some(71405)];
+        let before = served(&mut portraits, &ctx, &ids);
+        let first = portraits.answered(75823);
+        assert_eq!(portraits.answered(71405), Some(None), "no portrait yet");
+
+        let download = folder.join("download");
+        let added = portrait_path(PesVersion::Pes21, 71405);
+        write_cpk(
+            &download.join("4cc_66_midcup.cpk"),
+            &[(path.as_str(), MIDCUP), (added.as_str(), MIDCUP)],
+        );
+        std::fs::write(
+            download.join("DpFileList.bin"),
+            dp_file_list(&["4cc_40_faces.cpk", "4cc_66_midcup.cpk"]),
+        )
+        .unwrap();
+        assert_eq!(portraits.textures(&ctx, &ids), before);
+        assert!(portraits.pending.is_empty(), "nothing is asked again");
+
+        portraits.outdated = true;
+        assert_eq!(
+            screen_frame(&mut portraits, &ctx, &ids),
+            before,
+            "the old portrait until the new one lands"
+        );
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while !portraits.pending.is_empty() {
+            assert!(Instant::now() < deadline, "no answer in 120 s");
+            std::thread::sleep(Duration::from_millis(10));
+            portraits.textures(&ctx, &ids);
+        }
+        close(
+            portraits.decoded_image(75823).expect("decoded").pixels[64 * 128 + 64],
+            [255, 255, 255, 255],
+        );
+        assert_ne!(
+            portraits.answered(75823),
+            first,
+            "the new portrait's texture"
+        );
+        assert!(matches!(portraits.answered(71405), Some(Some(_))));
+        portraits.textures(&ctx, &ids);
+        assert!(portraits.pending.is_empty(), "asked again once");
+    }
+
+    /// A PES 2021 source whose worker is the test's own two channels, not a thread: a request or
+    /// an answer lands exactly when the test says, with no wait at all.
+    fn channel_portraits() -> (Portraits, Receiver<Request>, Sender<Reply>) {
         let (requests, requests_rx) = crossbeam_channel::unbounded();
         let (replies, replies_rx) = crossbeam_channel::unbounded();
-        let mut portraits = Portraits {
+        let portraits = Portraits {
             version: Some(PesVersion::Pes21),
             worker: Some(Worker {
                 requests,
@@ -911,6 +1149,40 @@ mod tests {
             }),
             ..Portraits::new()
         };
+        (portraits, requests_rx, replies)
+    }
+
+    // The window comes back before the first reading has answered anything: the new worker is
+    // asked for all of it, the pitch first.
+    #[test]
+    fn a_reading_cut_short_is_asked_again_of_the_new_worker() {
+        let ctx = egui::Context::default();
+        let asked = |requests: Receiver<Request>| {
+            matches!(
+                requests.try_iter().collect::<Vec<_>>().as_slice(),
+                [Request::GamePitch, Request::Ids(ids)] if ids == &[75823]
+            )
+        };
+        let (mut portraits, requests, _replies) = channel_portraits();
+        portraits.folder = Some(scratch("portraits_cut_short"));
+        screen_frame(&mut portraits, &ctx, &[Some(75823)]);
+        assert!(asked(requests), "premise: the first reading is out");
+
+        portraits.outdated = true;
+        portraits.refresh(&ctx);
+        // The test's own channels in place of the new worker's thread.
+        let (channels, requests, _replies) = channel_portraits();
+        portraits.worker = channels.worker;
+        screen_frame(&mut portraits, &ctx, &[Some(75823)]);
+        assert!(asked(requests));
+    }
+
+    // An asked id sits in `pending` until its answer lands and is asked once: `pending` and
+    // `resolved` are the two gates a request goes through.
+    #[test]
+    fn an_asked_id_is_pending_until_answered() {
+        let ctx = egui::Context::default();
+        let (mut portraits, requests_rx, replies) = channel_portraits();
 
         // The ask: pending, not resolved, one request on the channel, the slot drawing the
         // placeholder until the answer lands.
@@ -946,7 +1218,8 @@ mod tests {
                 Some(egui::ColorImage::filled([1, 1], egui::Color32::RED)),
             ))
             .unwrap();
-        assert!(served(&mut portraits, &ctx, &[Some(75823)])[0].is_some());
+        portraits.textures(&ctx, &[Some(75823)]);
+        assert!(portraits.answered(75823).flatten().is_some());
         assert!(portraits.pending.is_empty(), "answered, pending emptied");
         portraits.textures(&ctx, &[Some(75823)]);
         assert!(
@@ -961,22 +1234,11 @@ mod tests {
     // The install's `player-dummy.png` is asked for once: a batch of
     // answers holding an absent portrait sends one `GamePlaceholder`
     // request, and a later absent portrait sends none, the ask standing
-    // in `Asked`. The worker is a pair of test-owned channels, as in
-    // `an_asked_id_is_pending_until_answered`, so a request or an answer
-    // lands exactly when the test says.
+    // in `Asked`.
     #[test]
     fn the_games_dummy_is_asked_once() {
         let ctx = egui::Context::default();
-        let (requests, requests_rx) = crossbeam_channel::unbounded();
-        let (replies, replies_rx) = crossbeam_channel::unbounded();
-        let mut portraits = Portraits {
-            version: Some(PesVersion::Pes21),
-            worker: Some(Worker {
-                requests,
-                replies: replies_rx,
-            }),
-            ..Portraits::new()
-        };
+        let (mut portraits, requests_rx, replies) = channel_portraits();
 
         // A batch holding one absent portrait (id 1): one ask, not one per
         // answer.
@@ -1010,6 +1272,31 @@ mod tests {
             ),
             "no second ask while the first is out"
         );
+    }
+
+    // Every frame of the Tactics screen calls `pitch`: one request, while it is out and once it is
+    // answered, by a pitch or by none.
+    #[test]
+    fn the_pitch_is_asked_for_once() {
+        let ctx = egui::Context::default();
+        let green = egui::ColorImage::filled([1, 1], egui::Color32::GREEN);
+        for answer in [Some(green), None] {
+            let (mut portraits, requests, replies) = channel_portraits();
+            assert_eq!(portraits.pitch(&ctx), None);
+            assert_eq!(portraits.pitch(&ctx), None);
+            let held = answer.is_some();
+            replies.send(Reply::GamePitch(answer)).unwrap();
+            for _ in 0..2 {
+                assert_eq!(portraits.pitch(&ctx).is_some(), held);
+            }
+            assert!(
+                matches!(
+                    requests.try_iter().collect::<Vec<_>>()[..],
+                    [Request::GamePitch]
+                ),
+                "a pitch held: {held}"
+            );
+        }
     }
 
     // Each version's bundled placeholder decodes at the game's size: 2015's file for PES
@@ -1196,7 +1483,7 @@ mod tests {
 
         assert!(served(&mut portraits, &ctx, &[Some(75823)])[0].is_some());
         assert!(
-            matches!(portraits.game_placeholder, GamePlaceholder::NotAsked),
+            matches!(portraits.game_placeholder, GameImage::NotAsked),
             "no placeholder request: the base CPK was never opened"
         );
     }
@@ -1213,7 +1500,7 @@ mod tests {
         assert!(served(&mut portraits, &ctx, &[Some(75823)])[0].is_some());
         dummy_served(&mut portraits, &ctx, &[Some(75823)]);
         assert!(
-            matches!(portraits.game_placeholder, GamePlaceholder::Answered(None)),
+            matches!(portraits.game_placeholder, GameImage::Answered(None)),
             "the install serves none"
         );
         assert!(portraits.decoded_placeholder().is_none());
@@ -1222,5 +1509,200 @@ mod tests {
             portraits.placeholder_id(PesVersion::Pes21),
             "the bundled drawing, as before"
         );
+    }
+
+    /// `PITCH_REGION`'s pixels in `GAME_PLAN`, 480 x 573, decoded by another program.
+    const GAMEFIELD_PNG: &[u8] =
+        include_bytes!("../../../../libs/apk/tests/fixtures/pes21_gmPlanGameField.png");
+
+    /// `pitch` polled until its answer lands, the same bound as `served`.
+    fn pitch_served(portraits: &mut Portraits, ctx: &egui::Context) -> Option<egui::TextureId> {
+        let deadline = Instant::now() + Duration::from_secs(120);
+        loop {
+            let answer = portraits.pitch(ctx);
+            if matches!(portraits.game_pitch, GameImage::Answered(_)) {
+                return answer;
+            }
+            assert!(Instant::now() < deadline, "no pitch answer in 120 s");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    // PES 2021's base CPK serves the pitch: the region's texture read as
+    // the 480 x 576 image the Game Plan screen draws, its first 573 rows
+    // the region's pixels.
+    // SE-GUI-110
+    #[test]
+    fn pes_2021_s_base_cpk_serves_the_pitch_texture() {
+        let ctx = egui::Context::default();
+        let folder = pes_folder("portraits_pitch_21", &[]);
+        game_pitch(&folder);
+        let mut portraits = Portraits::new();
+        portraits.select(&ctx, &folder, PesVersion::Pes21);
+
+        assert!(
+            pitch_served(&mut portraits, &ctx).is_some(),
+            "the install's pitch texture"
+        );
+        let image = portraits.decoded_pitch().expect("decoded");
+        assert_eq!(
+            image.size,
+            [480, 576],
+            "the region plus the turf rows under it"
+        );
+        // The first 573 rows are the region's pixels, within 2 of the
+        // PNG the region was decoded to by another program.
+        let expected = image::load_from_memory(GAMEFIELD_PNG).unwrap().to_rgba8();
+        for (got, want) in image.pixels.iter().zip(expected.pixels()) {
+            let got = got.to_array();
+            for (channel, want) in got.into_iter().zip(want.0) {
+                assert!(channel.abs_diff(want) <= 2, "{got:?} within 2 of {want:?}");
+            }
+        }
+        // The last three rows are the atlas's own, under the region.
+        let pack = apk::read(GAME_PLAN).unwrap();
+        let region = pack.region(PITCH_REGION).unwrap();
+        let atlas = pack.texture(region.texture).unwrap().to_rgba().unwrap();
+        for (at, got) in image.pixels.iter().enumerate().skip(573 * 480) {
+            let (x, y) = (at as u32 % 480, at as u32 / 480);
+            let want = atlas.get_pixel(region.x0 + x, region.y0 + y).0;
+            assert_eq!(got.to_array(), want, "({x}, {y})");
+        }
+    }
+
+    // A listed `download` CPK's `gamePlan.bin` wins over the base CPK's,
+    // as `player-dummy.png`'s does: the second copy is the pack with its
+    // pitch region replaced by a plain colour.
+    // SE-GUI-110
+    #[test]
+    fn a_listed_cpk_s_pitch_wins_over_the_base_cpk_s() {
+        let ctx = egui::Context::default();
+        let mut pack = apk::read(GAME_PLAN).unwrap();
+        let plain = image::RgbaImage::from_pixel(480, 573, image::Rgba([9, 8, 7, 255]));
+        pack.replace_region(PITCH_REGION, &plain).unwrap();
+        let listed = pack.write(apk::Wrapper::None);
+        let folder = pes_folder(
+            "portraits_pitch_listed",
+            &[("4cc_01_db.cpk", &[(PITCH_PACK, listed.as_slice())])],
+        );
+        game_pitch(&folder);
+        let mut portraits = Portraits::new();
+        portraits.select(&ctx, &folder, PesVersion::Pes21);
+
+        assert!(
+            pitch_served(&mut portraits, &ctx).is_some(),
+            "the listed CPK's pitch texture"
+        );
+        let image = portraits.decoded_pitch().expect("decoded");
+        close(image.pixels[64 * 480 + 64], [9, 8, 7, 255]);
+    }
+
+    // SE-GUI-110
+    #[test]
+    fn each_version_s_pitch_is_in_its_own_base_cpk() {
+        for (version, cpk) in [
+            (PesVersion::Pes17, "dt11_win.cpk"),
+            (PesVersion::Pes18, "dt11_x64.cpk"),
+            (PesVersion::Pes19, "dt11_x64.cpk"),
+            (PesVersion::Pes20, "dt11_x64.cpk"),
+        ] {
+            let folder = pes_folder(&format!("portraits_pitch_{version:?}"), &[]);
+            write_base_cpk(&folder, cpk, &[(PITCH_PACK, GAME_PLAN)]);
+            let pitch = read_pitch(Some(&folder), version, &mut GameReads::default());
+            assert!(pitch.is_some(), "{version:?}");
+        }
+    }
+
+    // Each picture of a run draws the pitch, read for the first one.
+    #[test]
+    fn a_run_keeps_the_pitch_for_its_next_picture() {
+        let folder = pes_folder("portraits_pitch_run", &[]);
+        game_pitch(&folder);
+        let reads = &mut GameReads::default();
+        let mut read = || read_pitch(Some(&folder), PesVersion::Pes21, reads);
+        let first = read();
+        assert!(first.is_some(), "premise: the install holds the pitch");
+        assert!(read() == first, "the second picture's pitch is the first's");
+    }
+
+    // With no PES folder set there is no install to read: no CPK list is looked for.
+    // SE-GUI-110
+    #[test]
+    fn no_pes_folder_serves_no_pitch() {
+        let ctx = egui::Context::default();
+        let unset = Path::new("");
+        let mut portraits = Portraits::new();
+        portraits.select(&ctx, unset, PesVersion::Pes21);
+        assert_eq!(portraits.pitch(&ctx), None);
+        assert!(portraits.worker.is_none(), "nothing left to answer later");
+
+        take_install_reads();
+        let reads = &mut GameReads::default();
+        assert!(read_pitch(Some(unset), PesVersion::Pes21, reads).is_none());
+        assert!(take_install_reads().is_empty());
+    }
+
+    // PES 2015's and PES 2016's pitches have another shape, so the same file in their base CPK
+    // serves none, and neither does a PES 2021 folder with no `dt11_x64.cpk`.
+    // SE-GUI-110
+    #[test]
+    fn pes_2015_and_2016_and_a_missing_base_cpk_serve_no_pitch() {
+        let ctx = egui::Context::default();
+        for (case, version, cpk) in [
+            ("pes15", PesVersion::Pes15, "dt11.cpk"),
+            ("pes16", PesVersion::Pes16, "dt11_win.cpk"),
+            ("no_dt11", PesVersion::Pes21, "dt11_win.cpk"),
+        ] {
+            let folder = pes_folder(&format!("portraits_pitch_{case}"), &[]);
+            write_base_cpk(&folder, cpk, &[(PITCH_PACK, GAME_PLAN)]);
+            let mut portraits = Portraits::new();
+            portraits.select(&ctx, &folder, version);
+
+            assert_eq!(
+                pitch_served(&mut portraits, &ctx),
+                None,
+                "{case}: the install serves no pitch"
+            );
+        }
+    }
+
+    // The window comes back while the pitch is still being read, then once more with it shown:
+    // the new worker is asked for it in the first case, and the pitch stays in the second.
+    #[test]
+    fn a_portrait_read_again_keeps_the_pitch() {
+        let ctx = egui::Context::default();
+        let folder = pes_folder("portraits_pitch_read_again", &[]);
+        game_pitch(&folder);
+        let mut portraits = Portraits::new();
+        portraits.select(&ctx, &folder, PesVersion::Pes21);
+        let come_back = |portraits: &mut Portraits| {
+            portraits.outdated = true;
+            screen_frame(portraits, &ctx, &[]);
+        };
+        portraits.game_pitch = GameImage::Asked;
+        come_back(&mut portraits);
+        let shown = pitch_served(&mut portraits, &ctx);
+        assert!(shown.is_some(), "asked of the new worker");
+        come_back(&mut portraits);
+        assert_eq!(portraits.pitch(&ctx), shown);
+    }
+
+    // `restart` forgets the pitch as it forgets the placeholder: the next
+    // `pitch` asks the worker again.
+    #[test]
+    fn restart_asks_the_pitch_again() {
+        let ctx = egui::Context::default();
+        let folder = pes_folder("portraits_pitch_restart", &[]);
+        game_pitch(&folder);
+        let mut portraits = Portraits::new();
+        portraits.select(&ctx, &folder, PesVersion::Pes21);
+        assert!(pitch_served(&mut portraits, &ctx).is_some());
+
+        portraits.restart(&ctx);
+        assert!(
+            matches!(portraits.game_pitch, GameImage::NotAsked),
+            "the pitch is asked for again"
+        );
+        assert!(pitch_served(&mut portraits, &ctx).is_some());
     }
 }

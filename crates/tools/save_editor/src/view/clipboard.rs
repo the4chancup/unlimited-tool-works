@@ -1,4 +1,9 @@
-//! Ctrl+C and Ctrl+V, the draft's `clipCopy`/`clipPaste`: Ctrl+C reads
+//! Ctrl+C, Ctrl+V and the Edit menu's Copy and Paste. The Squad screen's
+//! act on its table's cells: `copy`, `paste`, `can_copy`, `has_target` and
+//! `tooltips` hand them to `squad::clipboard`, and the rest of this module
+//! is the other screens'.
+//!
+//! On those (the draft's `clipCopy`/`clipPaste`), Ctrl+C reads
 //! `copy_target` (`target`, but none for a player row under a group)
 //! and Ctrl+V writes `target` — the selected row (which Up and Down
 //! move without a click; under a group a player row stands for every
@@ -32,9 +37,10 @@ use team_widgets::pitch::FORMATIONS;
 use crate::session::Session;
 use crate::session::import_sections::{Sections, keep_sections};
 use crate::view::interchange::{NoteGroup, NoteKind, stage};
+use crate::view::menus::ONE_PLAYER_TIP;
 use crate::view::multi_aatf;
 use crate::view::{
-    SaveView, Selection, group_on, selected_members, selected_player, selected_team_id,
+    SaveView, Selection, group_on, selected_members, selected_player, selected_team_id, squad,
 };
 
 /// The Tactics selector the last press named for Ctrl+C and Ctrl+V
@@ -246,8 +252,12 @@ fn onto(view: &SaveView, target: &Target, shown: (usize, usize)) -> Option<Strin
 }
 
 /// Ctrl+C: the copy `copy_target` resolves, as its text on the system
-/// clipboard, with the success notice naming the copy.
+/// clipboard, with the success notice naming the copy; on Squad, the active
+/// cell's ([`squad::clipboard::copy`]).
 pub(super) fn copy(ctx: &egui::Context, view: &mut SaveView) {
+    if view.squad {
+        return squad::clipboard::copy(ctx, view);
+    }
     let Some(target) = copy_target(view) else {
         return;
     };
@@ -332,10 +342,14 @@ fn copied(file: &EditFile, target: &Target, shown: (usize, usize)) -> Option<(St
 
 /// Whether Ctrl+C on the target now copies something: `copy_target`
 /// resolves and `copied` builds its document (the export refuses a
-/// stats copy whose team holds a record it cannot write). The Edit
-/// menu's Copy is enabled on this answer alone, so the menu's state
-/// and the key cannot disagree.
+/// stats copy whose team holds a record it cannot write); on Squad,
+/// whether the active cell has a text
+/// ([`squad::clipboard::can_copy`]). The Edit menu's Copy is enabled on
+/// this answer alone, so the menu's state and the key cannot disagree.
 pub(super) fn can_copy(view: &SaveView) -> bool {
+    if view.squad {
+        return squad::clipboard::can_copy(view);
+    }
     let Some(target) = copy_target(view) else {
         return false;
     };
@@ -346,24 +360,36 @@ pub(super) fn can_copy(view: &SaveView) -> bool {
     copied(session.file(), &target, shown).is_some()
 }
 
-/// Whether the Edit menu's Paste is enabled: a target resolves. What
+/// Whether the Edit menu's Paste is enabled: a target resolves, or on
+/// Squad a cell is selected ([`squad::clipboard::has_target`]). What
 /// the clipboard holds is unknown until the window is asked for it, so
 /// the target is all the entry's state can read.
 pub(super) fn has_target(view: &SaveView) -> bool {
+    if view.squad {
+        return squad::clipboard::has_target(view);
+    }
     target(view).is_some()
 }
 
 /// The Edit menu's hover texts for the target `target` resolves now:
-/// Copy's `Copies <the copy's words>` and Paste's `Pastes the copied
-/// <kind> onto <the target>`, the kind the one the target takes (the
-/// clipboard's own is unknown until asked for). `None` with no target,
-/// or one naming nothing the save holds.
+/// Copy's `Copies <the copy's words>`, or why it copies nothing under a
+/// group ([`copy_target`]), and Paste's `Pastes the copied <kind> onto
+/// <the target>`, the kind the one the target takes (the clipboard's own
+/// is unknown until asked for). `None` with no target, or one naming
+/// nothing the save holds. On Squad they name the cells
+/// ([`squad::clipboard::tooltips`]).
 pub(super) fn tooltips(view: &SaveView) -> Option<(String, String)> {
+    if view.squad {
+        return squad::clipboard::tooltips(view);
+    }
     let target = target(view)?;
     let session = view.session.as_ref()?;
     let file = session.file();
     let shown = shown(view);
-    let copy = format!("Copies {}", words(file, &target, shown)?);
+    let copy = match copy_target(view) {
+        Some(target) => format!("Copies {}", words(file, &target, shown)?),
+        None => ONE_PLAYER_TIP.to_owned(),
+    };
     let what = match target.kind() {
         Kind::Stats => "stats",
         Kind::Gameplan => "Gameplan",
@@ -382,8 +408,12 @@ pub(super) fn tooltips(view: &SaveView) -> Option<(String, String)> {
 /// entry, with the success notice naming the copy and where it landed.
 /// Under a group a stats copy lands on every member: one document per
 /// team the group reaches, still the one entry. Any other text changes
-/// nothing.
+/// nothing. On Squad any text is written into the selected cells that take
+/// it ([`squad::clipboard::paste`]).
 pub(super) fn paste(view: &mut SaveView, text: &str) {
+    if view.squad {
+        return squad::clipboard::paste(view, text);
+    }
     let Some(target) = target(view) else {
         return;
     };

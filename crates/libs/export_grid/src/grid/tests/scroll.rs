@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn only_the_rows_in_view_are_drawn() {
-    let rows = vec![team_row(); 200];
+    let rows = repeated(&team_row(), 200);
     let drawn = draw(&COLUMNS, &rows, false);
     let labels = drawn.all("/a/").len();
     assert!((1..40).contains(&labels), "{labels} labels drawn");
@@ -13,7 +13,7 @@ fn rows_taller_than_the_room_the_grid_has_overflow_it() {
     // The room's edges measured, never typed: the first row's top is the title
     // row's bottom, and a row's pitch is the next row's top less the first's. A
     // room of `room` pitches holds `room` rows exactly.
-    let mut tops = draw(&COLUMNS, &[team_row(), team_row()], false)
+    let mut tops = draw(&COLUMNS, &repeated(&team_row(), 2), false)
         .all("/a/")
         .iter()
         .map(egui::Rect::top)
@@ -23,7 +23,7 @@ fn rows_taller_than_the_room_the_grid_has_overflow_it() {
     for (count, room, overflows) in [(30, 20, true), (2, 20, false), (20, 20, false)] {
         let mut window = Headless::new();
         window.screen = vec2(1280.0, tops[0] + room as f32 * pitch);
-        let rows = vec![team_row(); count];
+        let rows = repeated(&team_row(), count);
         let (response, drawn) =
             window.frame_with(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
         assert_eq!(
@@ -78,6 +78,8 @@ fn grid_frame(
         let mut sources = Sources {
             catalog: &[],
             pictures: &mut |_| None,
+            label_menu: &mut |_, _| false,
+            fixes: &|_, _| None,
         };
         show(
             ui,
@@ -93,7 +95,7 @@ fn grid_frame(
 
 #[test]
 fn the_title_row_stays_in_view_while_the_rows_scroll_under_it() {
-    let rows = vec![team_row(); 40];
+    let rows = repeated(&team_row(), 40);
     let mut window = scrolling();
     let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
     let drawn = grid(Vec::new());
@@ -109,7 +111,7 @@ fn the_title_row_stays_in_view_while_the_rows_scroll_under_it() {
 fn a_row_scrolled_half_above_the_view_is_still_drawn() {
     // A 300 scroll leaves the topmost line in view cut by its top: its span still
     // intersects the view, so exactly one drawn label's top is above it.
-    let rows = vec![team_row(); 40];
+    let rows = repeated(&team_row(), 40);
     let mut window = scrolling();
     let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
     grid(Vec::new());
@@ -128,7 +130,7 @@ fn a_row_scrolled_half_above_the_view_is_still_drawn() {
 // stays put over the rows.
 #[test]
 fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
-    let rows = vec![team_row(); 40];
+    let rows = repeated(&team_row(), 40);
     let mut detail = Detail::default();
     let mut window = scrolling();
     let ctx = window.ctx.clone();
@@ -141,14 +143,10 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
     // A wheel delta under 8 points lands at once; a big one is smoothed over
     // frames, and each of those frames' wheel handling would keep clearing
     // the scroll-to-cell's target.
-    let mut to_bottom = vec![egui::Event::PointerMoved(pos2(600.0, 300.0))];
-    to_bottom.extend((0..90).map(|_| egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Point,
-        delta: vec2(0.0, -7.0),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::default(),
-    }));
+    let mut to_bottom = Vec::new();
+    for _ in 0..90 {
+        to_bottom.extend(wheel(pos2(600.0, 300.0), vec2(0.0, -7.0)));
+    }
     grid_frame(&mut window, &rows, &mut detail, to_bottom);
     grid_frame(&mut window, &rows, &mut detail, Vec::new());
     assert!(
@@ -158,7 +156,7 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
     );
 
     detail.go_to(CellKey {
-        row: "a Midcup Grid".to_owned(),
+        row: rows[0].key.clone(),
         place: Place::Position {
             line: 0,
             group: 0,
@@ -198,14 +196,10 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
     // Wheel steps after the settle stay where they land: the
     // scroll-to-cell's target was taken once, so nothing pulls the
     // view back to the first row.
-    let mut steps = vec![egui::Event::PointerMoved(pos2(600.0, 300.0))];
-    steps.extend((0..10).map(|_| egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Point,
-        delta: vec2(0.0, -7.0),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::default(),
-    }));
+    let mut steps = Vec::new();
+    for _ in 0..10 {
+        steps.extend(wheel(pos2(600.0, 300.0), vec2(0.0, -7.0)));
+    }
     grid_frame(&mut window, &rows, &mut detail, steps);
     grid_frame(&mut window, &rows, &mut detail, Vec::new());
     let offset = scroll_offset_of(&ctx).y;
@@ -227,7 +221,7 @@ fn the_scroll_area_holds_exactly_the_content_the_rows_make() {
     // high and 1118 + the 42.25 Actions title + the 8 right margin = 1168.25
     // wide. A window 1000 by 600 is too small both ways, so the farthest the
     // scroll goes is the content less the window.
-    let rows = vec![team_row(); 40];
+    let rows = repeated(&team_row(), 40);
     let mut window = scrolling();
     window.screen = vec2(1000.0, 600.0);
     let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
@@ -242,7 +236,7 @@ fn the_last_row_scrolls_wholly_into_view_when_rows_have_a_gap() {
     // 40 rows of 28 with a 6 gap under each: the content is 26.65625 + 40 × 34
     // = 1386.65625 high, so the farthest the scroll goes is 786.65625 — reached
     // only when the gap counts toward the content's height.
-    let mut rows = vec![team_row(); 40];
+    let mut rows = repeated(&team_row(), 40);
     rows.last_mut().unwrap().label.text = "/last/".to_owned();
     let columns = Columns {
         row_gap: 6.0,
@@ -312,14 +306,10 @@ fn a_go_to_brings_a_cell_scrolled_out_across_into_view() {
         if scroll_offset_of(&ctx).x > eleven.right() {
             break;
         }
-        let mut events = vec![egui::Event::PointerMoved(pos2(300.0, 300.0))];
-        events.extend((0..10).map(|_| egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta: vec2(-7.0, 0.0),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Wheel,
-            modifiers: egui::Modifiers::default(),
-        }));
+        let mut events = Vec::new();
+        for _ in 0..10 {
+            events.extend(wheel(pos2(300.0, 300.0), vec2(-7.0, 0.0)));
+        }
         grid_frame(&mut window, &rows, &mut detail, events);
         grid_frame(&mut window, &rows, &mut detail, Vec::new());
     }
@@ -363,5 +353,12 @@ fn a_go_to_brings_a_cell_scrolled_out_across_into_view() {
     assert!(
         screen.contains_rect(eleven),
         "\"11\" wholly inside the screen: {eleven:?} vs {screen:?}"
+    );
+    // Brought in from the left, the cell lands where egui puts a rect scrolled into view:
+    // its target, the cell grown by the outline's 2, one item spacing (8) inside the
+    // view's left edge, here the screen's.
+    assert!(
+        (eleven.left() - (screen.left() + 8.0 + 2.0)).abs() < 0.01,
+        "\"11\" 10 inside the view's left: {eleven:?}"
     );
 }

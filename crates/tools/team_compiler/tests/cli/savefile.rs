@@ -16,7 +16,9 @@ use pes_version::PesVersion;
 use studio_core::RunningPes;
 
 use crate::common::Sandbox;
-use crate::compile::{cpk_entries, pes_settings, pes21_settings, strip_events, tracer_player_file};
+use crate::compile::{
+    cpk_entries, pes_settings, pes21_settings, stages, strip_events, tracer_player_file,
+};
 use crate::deploy::install_pes;
 use crate::patch::{pes17_crocs_export, read_patch, write_names_export};
 use crate::{clean_model, patch_written};
@@ -340,19 +342,15 @@ fn a_name_the_field_refuses_keeps_the_save_s_name() {
     );
     assert!(lines.contains(&written), "{lines:#?}");
     // The run strip names the step while it runs.
-    let events = strip_events(&run);
-    let stages: Vec<&String> = events
-        .iter()
-        .filter(|event| event.starts_with("stage "))
-        .collect();
     assert_eq!(
-        stages,
+        stages(&run),
         [
             "stage Processing",
             "stage Packing the CPKs",
             "stage Updating the save"
         ]
     );
+    let events = strip_events(&run);
     let at = |wanted: &str| events.iter().position(|event| event == wanted).unwrap();
     assert!(
         at("stage Updating the save") < at("message savefile_written"),
@@ -450,41 +448,50 @@ fn leftover_files(sandbox: &Sandbox, relative: &str) -> Vec<String> {
         .collect()
 }
 
-// The first half of the scenario: a wrong-version save aborts the run and rolls the
-// deployment back.
+// The first half of the scenario: a wrong-version save stops the run before any export is read.
 // TC-SAV-05
 #[test]
 fn a_save_of_another_version_is_savefile_invalid_and_left_alone() {
     let sandbox = Sandbox::new("savefile_invalid_version");
     install_pes(&sandbox);
-    let save = install_save(&sandbox, PesVersion::Pes19);
+    // At the game's own path, the only one where a running game holds the write back.
+    let save = install_game_save(&sandbox, PesVersion::Pes21);
+    write_fixture_save(&save, PesVersion::Pes19);
+    let settings = format!(
+        "{}[compiler]\nsavefile_path = '{}'\n",
+        pes21_settings(&sandbox),
+        save.display()
+    );
     let before = fs::read(&save).unwrap();
     sandbox.write("PES/download/4cc_99_test.cpk", b"the old CPK");
     motion_export(&sandbox, "co Full Motions");
-
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile"]);
-
-    let lines = run.messages();
-    assert_eq!(run.exit_code(), 3, "{lines:#?}");
     let expected = format!(
-        "Fatal savefile_invalid [AbortRun] (path={}, version=PES 2019, output={})",
-        save.display(),
-        sandbox.display("output")
+        "Fatal savefile_invalid [AbortRun] (path={}, version=PES 2019)",
+        save.display()
     );
-    assert!(lines.contains(&expected), "{lines:#?}");
+
+    // The game running changes nothing here: it only holds back the write.
+    let no_game: fn() -> Vec<RunningPes> = Vec::new;
+    for running in [no_game, pes21_running] {
+        let run = sandbox.run_with_running(&settings, &["compile"], running);
+        let lines = run.messages();
+        assert_eq!(run.exit_code(), 3, "{lines:#?}");
+        assert!(lines.contains(&expected), "{lines:#?}");
+        assert!(
+            !lines.iter().any(|line| line.contains("export_identified")),
+            "no export read: {lines:#?}"
+        );
+    }
     assert_eq!(fs::read(&save).unwrap(), before, "byte-identical");
     assert_eq!(
         fs::read(sandbox.root.join("PES/download/4cc_99_test.cpk")).unwrap(),
         b"the old CPK",
-        "the deployment rolled back"
+        "nothing installed"
     );
-    assert_eq!(
-        leftover_files(&sandbox, "PES/download"),
-        Vec::<String>::new(),
-        "no .old or .partial left"
+    assert!(
+        !sandbox.root.join("output/4cc_99_test.cpk").exists(),
+        "nothing compiled"
     );
-    assert!(sandbox.root.join("output/4cc_99_test.cpk").is_file());
-    assert!(sandbox.root.join("output/aesthetics_patch.toml").is_file());
 }
 
 // TC-SAV-08
@@ -800,7 +807,8 @@ fn a_sideload_run_writes_a_savefile_at_a_plain_path_while_its_game_runs() {
 fn a_no_deploy_and_a_test_mode_run_leave_the_savefile_alone() {
     let sandbox = Sandbox::new("savefile_not_installed");
     sandbox.write("PES/PES2021.exe", b"the game");
-    let save = install_save(&sandbox, PesVersion::Pes21);
+    // A save the step would refuse: the check before the compile does not run either.
+    let save = install_save(&sandbox, PesVersion::Pes19);
     let before = fs::read(&save).unwrap();
     motion_export(&sandbox, "co Full Motions");
 
@@ -854,7 +862,8 @@ fn a_stale_old_cpk_from_a_killed_run_leaves_none_after_a_deployed_run() {
 fn a_deployed_run_the_game_runs_vanilla_leaves_the_savefile_alone() {
     let sandbox = Sandbox::new("savefile_vanilla");
     install_pes(&sandbox);
-    let save = install_save(&sandbox, PesVersion::Pes21);
+    // A save the step would refuse: the check before the compile does not run either.
+    let save = install_save(&sandbox, PesVersion::Pes19);
     let before = fs::read(&save).unwrap();
     fs::remove_file(sandbox.root.join("PES/download/4cc_62_midcup.cpk")).unwrap();
     motion_export(&sandbox, "co Full Motions");

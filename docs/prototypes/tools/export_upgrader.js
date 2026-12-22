@@ -109,7 +109,8 @@ const EXPORT_UPGRADER_CSS = `
   .eu-sq.blocked { background: transparent !important; border: 1px dashed #8c2a2a; }
   .eu-sq.ol::after { content: ""; position: absolute; inset: 0; border-radius: 2px;
     box-shadow: inset 0 0 0 3px var(--ol); }
-  .eu-detail { right: 16px; top: 64px; }
+  /* At first the Compiler's place: its right edge on the grid's, its top just under the title row. */
+  .eu-detail { right: 8px; top: 98px; }
   .eu-detail .path { margin: 2px 0; white-space: normal; word-break: break-all; }
 `;
 
@@ -683,7 +684,7 @@ function detailPanel() {
       h("div", { class: "what" }, messageOf(code))));
   }
   if (!codes.length) extra.push(h("div", { class: "find weak" }, "No findings."));
-  // Where the member last left it; at first at the panel's right.
+  // Where the member last left it; at first at the grid's right (`.eu-detail`).
   const pos = S.detailPos ? `left:${S.detailPos.x}px; top:${S.detailPos.y}px` : "";
   const win = h("div", { class: "tc-detail eu-detail" + (pinned ? "" : " hover"), "data-panel": "detail", style: pos });
   win.append(
@@ -750,11 +751,16 @@ function summary() {
   return parts.flatMap((p, i) => i ? [" · ", p] : [p]);
 }
 function toolbar() {
-  const run = S.run, can = rows().some(eligible), sum = summary();
+  const run = S.run, all = rows(), sum = summary();
+  // Why Upgrade is off, which its tooltip says. sample: while any export is being
+  // read it is off too, saying "Waiting for the old exports to be read"; here /an/ is always
+  // half read, to show that state, so Upgrade ignores it.
+  const off = run ? null : all.length && !S.loose && !savefile() ? "Fill in the Save field first"
+    : all.some(eligible) ? null : "No old export is ready to upgrade";
   const strip = run ? `Upgrading · ${mmss(run.elapsed)} · ${run.done} of ${run.tasks.length} folders written`
     : S.last && sum.length ? [S.last, " · ", ...sum] : S.last || sum;
   const main = button(run ? "Cancel" : "Upgrade", run ? cancelRun : askRun,
-    { disabled: !run && !can, title: !run && !can ? "No old export is ready to upgrade" : null });
+    { disabled: !!off, title: off });
   main.id = "upgrade-btn";
   const arrow = button("⏷", e => { e.stopPropagation(); moreMenu(e.currentTarget); }, { disabled: !!run });
   return h("div", { class: "tc-bar", "data-panel": "run" },
@@ -840,7 +846,7 @@ function endRun() {
   S.last = `Upgrade finished in ${mmss(run.elapsed)} · ${run.exports} written to exports`;
   appendLog(rows().filter(x => labelOut(x) === "done" || labelOut(x) === "doneWarn").flatMap(x => [
     ...x.left.map(([path, why]) => line("Warning", x, cellAt(x.key, "left"), "leftover_dropped", scopeOf(x, "left"),
-      ` at ${path} (${why})`)),
+      ` at ${path} (${why}): file left out`)),
     line("Info", x, cellAt(x.key, "label"), "migration_clean", x.name, ` at exports/${outName(x)}`)]), L);
   publishNotice(`Upgraded ${run.exports} exports`, { label: "Open exports folder", run: () => {} }, "success");
   render();
@@ -886,7 +892,8 @@ function seedLog() {
       L.log.push({ severity: "Error", code: null, scope: x.name, head, at: cellAt(x.key, "label"), text: head + blocked(x) });
     }
     const each = (c, what, slot) => { for (const code of c.codes)
-      L.log.push(line(severity(code), x, cellAt(x.key, what, slot), code, scopeOf(x, what, slot), ` at ${c.src[0]}`)); };
+      L.log.push(line(severity(code), x, cellAt(x.key, what, slot), code, scopeOf(x, what, slot),
+        ` at ${c.src[0]}${severity(code) === "Error" ? ": export skipped" : ""}`)); };
     for (const [n, c] of Object.entries(x.faces)) each(c, "face", pad(n));
     each(x.portraits, "portraits");
     for (const [k, c] of Object.entries(x.kits)) each(c, "kit", k);

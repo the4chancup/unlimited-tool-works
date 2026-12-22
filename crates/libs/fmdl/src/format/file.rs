@@ -410,16 +410,21 @@ mod tests {
         assert_eq!(FmdlFile::read(PLACEHOLDER).unwrap().bone_matrices, None);
     }
 
+    /// The section-1 block id 7 the unknown-buffer tests share.
+    fn unknown_buffer_7() -> ByteBlock {
+        ByteBlock {
+            id: 7,
+            bytes: b"unk".to_vec(),
+        }
+    }
+
     #[test]
     fn strings_resolve_through_any_section1_block() {
         let mut file = FmdlFile::read(HIGHNECK).unwrap();
         file.material_parameters = Some(b"mat".to_vec());
         file.bone_matrices = Some(b"bone".to_vec());
         file.buffer = Some(b"buf".to_vec());
-        file.unknown_buffers = vec![ByteBlock {
-            id: 7,
-            bytes: b"unk".to_vec(),
-        }];
+        file.unknown_buffers = vec![unknown_buffer_7()];
         let base = file.strings.len();
         for (block_id, text) in [(0u16, "mat"), (1, "bone"), (2, "buf"), (7, "unk")] {
             file.strings.push(StringRecord {
@@ -489,17 +494,17 @@ mod tests {
 
     #[test]
     fn an_unknown_section_one_block_survives_a_write() {
-        // A section-1 block outside the four named buffers is kept raw; a
-        // write that drops it loses the block's bytes entirely.
+        // Section-1 blocks outside the four named buffers are kept raw; a
+        // write that drops one loses the block's bytes entirely.
         let mut file = FmdlFile::read(HIGHNECK).unwrap();
-        file.unknown_buffers = vec![ByteBlock {
-            id: 7,
-            bytes: b"unk".to_vec(),
-        }];
+        file.unknown_buffers = vec![
+            unknown_buffer_7(),
+            ByteBlock {
+                id: 9,
+                bytes: b"tail".to_vec(),
+            },
+        ];
         let reread = FmdlFile::read(&file.write()).unwrap();
-        assert!(reread.unknown_buffers.contains(&ByteBlock {
-            id: 7,
-            bytes: b"unk".to_vec(),
-        }));
+        assert_eq!(reread.unknown_buffers, file.unknown_buffers);
     }
 }

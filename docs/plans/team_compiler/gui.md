@@ -47,27 +47,30 @@ would drift apart.
   confirmation before overwriting the old entry: the row's cells give way to the question
   ("{id} is in use by {team}; reassign?") with Yes and No beside it, after any message the row
   already shows ("Full or Midcup?", "Old export format"), and No brings the cells back with the
-  typed ID kept. A change to the settings takes an open question away, as it closes a dialog.
+  typed ID kept. A change to a setting the check reads (not the theme, say) takes an open
+  question away, as it closes a dialog.
   This is the same overwrite flow Red's prompt offered, kept because its purpose is correcting
   a stale teams list.
 
   The teams-list write is picked up like any file change: every export re-resolves and
   revalidates, so a reassignment's effect on other rows (the team that lost the ID turning red)
-  is immediately visible. While any check runs, every ID cell takes the Checking colours, as
-  the other cells do unless they hold a compile's outcome, and none offers a field: each shows
-  what the last check read, so a team
-  that was just given its ID still reads `???` until the check ends. We do not keep the field
+  is immediately visible. While a row is being checked, its ID cell takes the Checking
+  colours, in Sizes as in Status, and offers no field: it shows what the last check read, so
+  a team that was just given its ID still reads `???` until the check ends. We do not keep the field
   open, because an ID typed during the check after a write would be judged against the list
   from before it: an ID just given to one team would look free, and a second team would take it
   without the reassign question.
   If the write fails because the data directory is not writable, the
   cell reverts and stays red with `teams_list_read_only` in its tooltip. There is no elevation
   path (see `spec/team_compiler/pipeline.md` "Resolved decisions", "Teams list").
-- **Untagged export**: a team export whose name has neither `Full` nor `Midcup`
-  (`export_tag_missing`) is not compiled and has no player to show, so its row holds two
+- **Untagged export**: a team export with neither `Full` nor `Midcup` right after the team
+  name (`export_tag_missing`) is not compiled and has no player to show, so its row holds two
   buttons, **Full** and **Midcup**, where its player cells would be: no space is reserved for
   them on other rows. A click renames the export's folder or archive, putting the tag right
-  after the team name, and the row revalidates like after any rename.
+  after the team name, in place of a `Full` or `Midcup` later in the name (`b Spring Full`
+  becomes `b Full Spring`), and the row revalidates like after any rename. Each button's tooltip
+  shows the name it gives. When something in the exports folder already has that name, nothing
+  is renamed and the log says so, as it does for any rename the system refuses.
 - **Player cells**: one per player, labeled with the player number (`01`–`23`, from the folder name
   or the root `players.txt`). The columns are **fixed positions 01–23**: a player without a folder
   in the export leaves a faint empty square with no number in its column, so columns always align
@@ -101,13 +104,14 @@ would drift apart.
   extraction fallback picked before anything ships.
 - **Task-to-cell mapping**: player model and portrait tasks update every mapped player/referee
   slot cell. Kit tasks update their kit cell. Logo/Common/Collar/RefMarker/root-artifact work
-  updates the team/ref row label. Run/output failures appear in the run strip and log, with
-  run-abort state propagated to pending cells as described below.
+  updates the team/ref row label. Run/output failures appear in the run strip and log, and
+  every cell returns to its check state ("Cell states" below).
 - **The detail window** shows one cell (a player, the portraits, a kit, or a team label for its
   export's own messages): its folder, its state (`Checking` while a check runs, unless the cell
   holds a compile's outcome), and each message with the file, folder or roster line it is about when it names one, and the catalog's When and Effect texts (their
-  backticked words in the monospace font, as code), then Open folder (when the cell has a folder to
-  open, below) and, for a finding with one obvious fix, the rename that fixes it. Its title
+  backticked words in the monospace font, as code), then, for a finding with one obvious fix, the
+  rename that fixes it ("Row actions", below). At the window's bottom is Open folder, when the cell has a
+  folder to open. Its title
   bar names the team and the cell (`/co/ 03`); for a cell alone in its group, such as the
   portraits, the team and the group (`/co/ portraits`); for a team label, the team alone
   (`/co/`). When the messages are too many for
@@ -150,9 +154,9 @@ would drift apart.
   logo", and none of its portraits or kit textures. The pictures are the files the compile
   packs, taken from the export's listing when the check dropped the whole export, so a member still sees what it holds. A
   `.zip` export's pictures are read from the archive, each from its own entry, since a zip
-  unpacks one entry without the rest. A `.7z` export's boxes stay empty until the check cache
-  (below) keeps its pictures: reading one out of a solid `.7z` means decompressing it whole,
-  which only its deep check does, in its turn.
+  unpacks one entry without the rest. A `.7z` export's boxes stay empty until its deep check
+  ends, which keeps its pictures with its row ("Live validation" below, "Discard-and-re-read"). One that is never
+  unpacked, a disabled one for example, keeps them empty.
   - **Hover** opens it on the cell under the pointer, and leaving the cell closes it. It opens
     after 0.15 s, and then follows the pointer from cell to cell with no delay. That is
     longer than the sidebar's 0.1 s, so a pointer crossing the grid does not flash a window
@@ -175,12 +179,15 @@ would drift apart.
     archive export both still open the folder holding the archive, as on every cell. A
     finding about such a
     portrait is on its player's cell, which opens his folder.
-  - **Where it opens**: where the member last left it (at first, at the grid's right), not
-    beside the cell, because a window sized for the 3D preview is too big to follow the pointer.
+  - **Where it opens**: where the member last left it (at first at the grid's top right, its
+    right edge on the grid's and its top just under the title row, so the column names stay in
+    view), not beside the cell, because a window sized for the 3D preview is too big to follow
+    the pointer.
     While unpinned it lets the pointer through, so a cell under it can still be hovered.
 - **A message's log line** is `Severity - /team/ - code`, headed by its row's label (the
   export's display name when it has no team), then ` at ` and the file, folder or roster line
-  it is about when the finding names one, then its context fields when it has any (the
+  it is about when the finding names one, then its context fields when it has any, then what
+  it left out when it dropped something (the
   line's whole format: `core/architecture.md`, "Event system"). A run's finding about an
   export the grid has no row for yet has no label to take, so its file name heads it
   (`Severity - <file name> - code`), and a finding about no export is `Severity - code` and
@@ -214,7 +221,8 @@ whether the legend is folded or not:
   `Boots/` and `Gloves/` folders he links to, since the compile copies those into his files:
   a player split over several folders shows his whole weight. A kit cell measures its folder
   plus what it takes from `all/`, the portraits cell its portraits, and a team label its whole
-  export.
+  export. In an export the check refuses, whose links are never resolved, a player or a kit cell
+  measures its own folder alone.
 - **The scale.** Each kind has three fixed thresholds: green up to the first, amber at the
   second, red from the third, blended on a log scale between. They are players 10, 20 and
   32 MB, kits 6, 10 and 16 MB, portraits 1, 2 and 4 MB, and exports 150, 300 and 500 MB, a MB
@@ -241,25 +249,37 @@ whether the legend is folded or not:
     zlib-packed on disk, and the game unpacks them into the block-compressed texture;
   - a WESYS-wrapped file takes its unpacked length (the wrapper's header holds it);
   - a texture in a picture format (a PNG, a JPEG, or another the compile accepts) takes the
-    DDS the compile makes of it, with its mips: DXT1 when its header shows no alpha (no alpha
-    channel, nor a PNG's `tRNS`) and it is not a normal map, else DXT5 until a compile;
+    DDS the compile makes of it, with its mips: always DXT5 for a normal map, a portrait or a
+    texture with a `_mips_alpha` list; for any other, DXT1 when its header shows no alpha (no
+    alpha channel, nor a PNG's `tRNS`), else DXT5 until a compile;
+  - a `_mip` file takes nothing, since the game loads only the texture whose level it gives
+    (`pipeline.md` "3. Per-model-folder parallel steps (rayon)"). Its own transparency is not
+    read, so a picture without alpha counts as DXT1 even when a transparent level file makes
+    it a DXT5;
   - any other file takes its size on disk.
 
   The compile, without BC7, picks DXT1 for such a picture whose pixels are all opaque
-  (`dds_convert`'s codec choice), which only a full decode tells, too slow for a check. So
-  before a compile it counts as DXT5, the most it can take, and after one its real size is
-  shown. An `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
+  (`dds_convert`'s codec choice), which only a full decode tells, too slow for a check. So it
+  counts as DXT5, the most it can take, until a compile started from the window has converted
+  it, and then takes the size of the texture made of it. The window remembers those sizes by
+  each picture's content until the app closes, so a picture changed since counts as DXT5 again.
+  A `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
   serves both units, because today's exports ship DDS textures, whose VRAM size equals their
   payload on disk (the census: VRAM over disk 1.00 to 1.01 on 75 exports).
 - **Sort**, in either colouring: Folder order, Errors first (an Error, then a Warning, then
   the rest), Largest export and Largest player (the export with the heaviest player first),
-  in the unit chosen. Rows equal under the sort keep the folder's order.
-- **The window in Sizes** adds the cell's size on disk and in VRAM (noting the textures
-  counted as DXT5 until a compile), the shared folders a player's total takes in, and the five
-  largest files. A label's window lists the five largest players instead, since that is what
-  to shrink first.
+  in the unit chosen. Rows equal under the sort keep the folder's order. A row that asks about
+  its team's ID keeps its place while it asks, so that the question shows where the member typed.
+- **The window in Sizes** adds the cell's size on disk and in VRAM, the shared folders a
+  player's total takes in, and the five largest files. The VRAM size notes the textures counted
+  as DXT5 until a compile, and reads `not measured` while it is unknown. A label's window lists
+  the five largest players instead, since that is what to shrink first; a player folder that
+  serves several players is listed once. A file of the cell's own folder is named by its path in
+  it, any other by its path in the export. A size too small to round to 0.1 MB reads
+  `under 0.1 MB`, never `0.0 MB`.
 - **The strip in Sizes** adds the exports' total in the chosen unit (`2.5 GB on disk`),
-  `at least` while any export is not measured.
+  `at least` while any export is not measured. An export that is off is left out, since the
+  game never loads it, and so is the whole total while no export is measured.
 
 ### Row actions
 
@@ -269,6 +289,11 @@ changed on its own. The buttons a row holds itself (**Enable**, **Disable**, **M
 sit in the grid's last column, right of the kits, titled **Actions** in the title row like the
 other columns, so on the rows with none the column reads as theirs, not as unused space.
 
+A row's button that changes the exports folder (these three, **Full** and **Midcup**) is greyed
+while its row is being checked or a compile runs, its tooltip saying it is available once that
+ends. Until its check ends, the row still shows the export as it was before the click, and a
+second click would act on a name or a marker already gone.
+
 - **Open folder.** The detail panel and a log line's context menu carry **Open folder**,
   opening the scope's folder in the file manager, a file's folder with the file selected
   (`explorer /select,` on Windows, `xdg-open` on the folder elsewhere); for an archive export,
@@ -277,43 +302,85 @@ other columns, so on the rows with none the column reads as theirs, not as unuse
   rename, a link or a removal in the file manager, so the click saves finding the folder by
   hand.
 - **One-click fixes for the mechanical cases.** A finding with one obvious fix gets a button
-  in the detail panel that applies it, the member still choosing:
+  under it in the detail panel that applies it, the member still choosing:
   - a known file with a hidden `.txt` (`settings.toml.txt` → `settings.toml`; kept disallowed,
     so the mistake is named);
-  - an old `Portraits/player_05.dds` (→ the player folder's portrait name);
+  - an old `Portraits/player_05.dds` (→ `Portraits/05.dds`);
   - a player folder `15_Snuffy` (→ `15 - Snuffy`; `15 Snuffy` is a valid name,
     `spec/aesthetics_export/object_model.md` "Validation semantics", its "Folder names" item).
 
-  Each is a rename refused when the target name exists (the refusal says so), and the row
+  The button stands under its finding, not at the window's bottom, because a cell can have several
+  findings with a fix (two files with a hidden `.txt`). It names both names: `Rename 15_Snuffy to 15 - Snuffy`.
+  Like the buttons above, it is greyed while its row is being checked or a compile runs.
+
+  Each is a rename refused when the target name exists (the log says so), and the row
   revalidates as after any rename. The buttons are for a folder export only: inside an archive
-  nothing is renamed, so an archive's finding has no button. These fixes widen the precedent
+  nothing is renamed, so an archive's finding has no button. In an export whose folders are nested once
+  too often (`nested_folders_fixed`), the finding names the entry without the extra folder, and the
+  rename is made where the entry is on disk. These fixes widen the precedent
   of the GUI renaming in an export, which the untagged row's **Full**/**Midcup** buttons set.
 - **An old export offers its upgrade.** A row red with `export_layout_old` or
-  `player_layout_proto` carries an **Upgrade** button: the shell switches to the Export
-  upgrader with the export as its input (a tool switch with an argument, as the Refs arranger's
-  handoff). After a clean upgrade, the upgrader asks once whether to move the old export into a
-  sibling `old exports/` folder, so its red row goes. If that is declined, the old export stays
-  where it is. The upgrader's "Move to exports and compile" (`plans/export_upgrader.md` "GUI")
-  is the handoff back.
+  `player_layout_proto` carries an **Upgrade** button. It moves the export into the `old_exports`
+  folder beside the app, created when missing, and switches to the Export upgrader, which lists
+  that folder. Like the other buttons that change the exports folder, it is greyed while its row is
+  being checked or a compile runs. A move that is refused (the name already in `old_exports`,
+  the exports folder on another drive) leaves the export where it is, writes the reason as a
+  line in the log and switches to no tool.
+
+  The upgrader is not given the export as its input, because its window takes no path: it upgrades
+  what `old_exports` holds (`plans/export_upgrader.md` "GUI"). Moved there, the export leaves the
+  Compiler's grid at once, and cannot stand in the way of its upgraded copy, which may have the
+  same name.
+  **Move to exports** on the upgrader's side is the same move the other way.
 - **The empty grid.** An exports folder with no export (`no_exports_found`) shows, in the
   grid's place, the folder's path, an **Open exports folder** button and a line saying an
   export can be dropped here. A folder, `.zip` or `.7z` dropped anywhere on the grid is copied
   into the exports folder (refused, naming it, when that name exists) and checked like any new
-  export; the drop works on a filled grid too.
-- **Compile one export, or a chosen few.** A row's context menu has **Compile only this
-  export**, the CLI's `--export` from the grid, in the current output mode.
+  export; the drop works on a filled grid too, whose area is outlined while something is dragged
+  over it. A dropped file of another type is refused, and so is a folder the exports folder is in,
+  which would be copied into itself without end.
+
+  The copy runs on a thread of its own, one export after another, because a large export takes
+  seconds. Meanwhile the strip reads `Copying <name>…`, unless a compile's own line is there. Its
+  end is a notice: copied, or failed with the system's reason.
+
+  While it is copied, the export stands in the exports folder under its name with `.copying` after it,
+  which neither the check nor a compile takes for an export, and is renamed once whole. Copied under its own name, a
+  compile started meanwhile would build half of it without a word. A copy the app's closing cuts short leaves that
+  folder or file, and the next drop of the same export clears it.
+
+  Windows lets nothing be dropped on a program that runs as administrator, so in a window
+  restarted for a compile the drop does nothing.
+- **Compile one export, or a chosen few.** A right-click on a row's label opens a menu
+  with **Open folder** and **Compile only this export**, which is the CLI's `--export` from the
+  grid, in the current output mode. The compile is greyed on a row whose export a compile skips
+  whole, while a run is in flight, and while the Compile button is disabled, with that button's
+  tooltip. When it first has to restart the app as administrator, the new window compiles that
+  export alone too: compiling them all would install what the member did not ask for.
 
   A **compile column** of checkboxes at the start of each row, ticked by default, picks the
-  exports the next Compile takes. It is this run's selection only: it is written nowhere, and
-  every row is ticked again on the next start. An unticked row is greyed and skipped as if
-  absent. The column is hidden by default, shown and hidden by a toggle in the Compile
-  button's dropdown. While it is hidden, every row is compiled. It is not the `NO_USE` marker,
-  because a checkbox that wrote into the export would change files on a click meant for one
-  run.
+  exports the next compiles take, the one `quick_compile.bat` starts included. An unticked row
+  is greyed as a disabled one is, counts among the skipped in the strip, and is left out of the
+  Sizes total. A row whose export a compile skips whole has no box: its own button or colour
+  already says what it needs. While no box is ticked, Compile is disabled with the tooltip
+  `No export is ticked`, because a compile given no export takes them all. A compile that leaves
+  some out takes the others the grid shows, so an export copied in since the last check waits
+  for the next one.
+
+  The column is hidden by default, shown and hidden from the Compile button's dropdown. The
+  ticks are written nowhere: hiding the column ticks every row again, and so does the next
+  start. A compile that first restarts the app as administrator keeps its exports, and the new
+  window's column is hidden. A quick compile that leaves some out goes on there as an ordinary
+  one, whose window stays open at its end. The column is not the `NO_USE` marker, because a
+  checkbox that wrote into the export would change files on a click meant for one run.
+
+  With the column shown, a clashing archive's **Move to unused** ends a little past the edge of
+  the default window, and the grid scrolls sideways to it. Every other button fits. The
+  columns are not narrowed for that one case.
 - **Save findings open the Save editor at their fix.** `savefile_missing` (the patch written,
   no save to write it into) carries **Apply in Save editor**: the shell switches to the Save
-  editor with that patch loaded and its apply action ready, the member picking the save. It is
-  the tool switch with an argument the Upgrade button uses. The save is written by the Save
+  editor with that patch loaded and its apply action ready, the member picking the save. It
+  needs a tool switch that carries an argument, the patch's path. The save is written by the Save
   editor's own apply, the one save-writing path (`savefile_player_not_stripped` goes with the
   stripped route, worklog 8.36c).
 
@@ -333,34 +400,56 @@ other columns, so on the rows with none the column reads as theirs, not as unuse
 
   Where two exports clash (`duplicate_aesthetics_export`, `multiple_ref_exports`, which skip
   every export involved), each clashing folder export's row offers **Disable** (writing its
-  `NO_USE` marker). An archive offers a move into `old exports/` instead, since no marker can
-  be written inside it. Disabling one clears the clash and the other compiles.
+  `NO_USE` marker). An archive offers **Move to unused** instead, a move into the exports
+  folder's `unused/`, since no marker can be written inside it. `unused/` is not `old_exports`,
+  which is for exports in the old format. The discovery skips a folder of that name, or it would
+  be read as an export of a team called `unused`. Disabling one export clears the clash and the
+  other compiles.
+
+  An archive that holds a `NO_USE` marker is greyed with no button, for the same reason.
 
 ---
 
 ## Live validation (no Check or Refresh buttons)
 
-The exports folder is monitored continuously; checking requires no user input. The watcher and
-the cache below are `libs/pipeline`'s, shared with the Balls compiler's list view; this crate's
-`check/` decides what to check when and maps the results to rows (`README.md` "Crate layout").
-A change of a setting the check reads checks the grid again, as a run's end does: the PES
+The exports folder is monitored continuously; checking requires no user input. The folder watch
+is `libs/pipeline`'s, shared with the Export upgrader's list and the Balls compiler's; this
+crate's `check/` decides what to check when, keeps the results and maps them to rows
+(`README.md` "Crate layout"). A change of a setting the check reads checks the grid again, as a run's end does: the PES
 version or folder (picked in the sidebar, or switched to the running game), or the
 Compiler's own settings. Without it, the grid, the log and the toolbar's buttons would keep
 describing the install the window opened on.
 
-- **Folder watching** via the `notify` crate (`ReadDirectoryChangesW` on Windows, inotify on Linux),
-  with `notify-debouncer-full` for event debouncing. New exports trigger checks after a ~1–2s quiet
-  period plus a file-size stability check (so half-copied archives aren't parsed). Deletions and
-  renames update the grid immediately.
-- **Parallel checking**: each triggered check is an independent task on the rayon pool (never on
-  the UI thread), and multiple exports check concurrently (e.g. on first launch over a full
-  exports folder, or when several exports are dropped in at once). Within an export, per-scope
-  checks fan out in parallel too.
+- **Folder watching** via the `notify` crate (`ReadDirectoryChangesW` on Windows, inotify on Linux).
+  Any change under the exports folder, a deletion or a rename as much as a new file, starts a
+  check once the folder has been quiet for one second. The changes are not told apart, since the
+  check reads the folder again anyway, so the watch keeps only the time of the last one, and
+  `notify-debouncer-full`, which pairs and merges events, is not used.
 
-  Results arrive as `Message`/`FolderStatus` events mapped to each scope's slot, kit, or
-  row-label cell. Cells flip from `checking` as each scope finishes, not per export. Events
-  carry the run and export revision they were computed from, and the receiver rejects results
-  older than the row's current revision, so a stale check can never overwrite newer state.
+  An archive still being copied in gets no file-size test: Windows gives the copy its final size
+  at the start, so its size never shows that it is unfinished. The archive cannot be opened until
+  the copy ends, so a check that falls in the middle shows it as one that cannot be read, and the
+  copy's end is one more change, which checks it again.
+
+  The watch starts again with each check, before the check lists the folder. A change made
+  during a check is therefore seen, while the member's own click on a row, which changes the
+  folder and starts a check itself, does not start a second one.
+- **Parallel checking**: a check runs on a thread of its own, never on the UI thread, and checks
+  the folder and `.zip` exports at the same time on the rayon pool. Within an export, its parts
+  are checked in parallel too.
+
+  A check hands its results over in steps, and the window takes one step a frame. The first step
+  comes once the check has listed the folder and knows which exports it reads: the rows of the
+  exports that are gone leave, and a new export shows its label and its ID in the Checking
+  colours, with no cells yet. Then each export's row replaces its old one as soon as the exports
+  checked together with it ("Kept results" below) have all been checked, and not cell by cell: a
+  finding on one folder can drop another, or the whole export, so a cell's colour is not settled
+  before its export is.
+
+  Each step gives every row, saying which ones the check has yet to read, so the rows and the
+  record of what they were read from are replaced together. An export not read yet counts as
+  changed for the next check. A check that another one replaces while it runs therefore keeps
+  the rows it has handed over, and the next check reads only the rest and what changed since.
 - **Deep check (plain-folder and `.zip` exports)**: full parse + validation of every file. Rust
   makes this near-instant for folders. A `.zip` is read the same way, one entry at a time from
   the file on disk, so it costs no more memory than a folder: a zip has no solid mode, and the
@@ -373,50 +462,80 @@ describing the install the window opened on.
   finding: a cell that looks fully checked and turns red only at Compile tells the member
   nothing until minutes later.
 
-  `fmdl_texture_not_found` is the first such case: the deep check runs the same texture lookup
-  for each source model's own texture names (one function both callers use, never a copy, with
-  a test pair keeping them in agreement). Only a finding about something the compile itself
-  produces (a merged model's combined texture list, a retargeted model, a converted model over
-  its limit) stays with the compile, and its catalog row says why. So does an Info that says what
-  the compile did with a file (`logo_fit_applied`, `fmdl_merged`): it colours no cell, and there
-  is nothing to fix. The Warnings on a model with a file per kit (`pants_kit1.fmdl`) stay too:
-  no export on record holds one, and checking them before a compile would take a second copy of
-  the face task's rules.
+  Only a finding about something the compile itself produces (a merged model's combined texture
+  list, a retargeted model, a converted model over its limit) stays with the compile, and its
+  catalog row says why. So does an Info that says what the compile did with a file
+  (`logo_fit_applied`, `fmdl_merged`): it colours no cell, and there is nothing to fix. The
+  Warnings on a model with a file per kit (`pants_kit1.fmdl`) stay too: no export on record
+  holds one, and checking them before a compile would take a second copy of the face task's
+  rules.
 - **Shallow check, then a deep one in its turn (`.7z` exports)**: a solid `.7z` is read by
   decompressing it whole into one buffer, so its deep check costs its whole unpacked size in
   memory. A `.7z` therefore gets a shallow check first: its entry table alone (file names,
   sizes, structure), read without decompressing, which catches naming, nesting and file-type
-  issues in milliseconds. Its content-dependent checks (roster syntax, config parsing) wait,
-  and the parse result records the roster as *unread* rather than missing.
+  issues in milliseconds. Everything that needs a file's contents (config parsing, the models, the
+  textures) waits for the deep check.
+
+  An archive with a roster file (`players.txt`, or a referee export's `refs.txt`) gets no shallow
+  check: only that file says which player each folder is, and reading it means unpacking the
+  archive. Its row stays in the Checking colours until its deep check. Such
+  archives are too rare for a state of their own: the team exports we have number their player
+  folders and hold no such file, and a run compiles one referee export at most.
+
+  A shallow result never takes the place of a deep one: while an archive already checked is
+  checked again, its row keeps its cells in the Checking colours, as a folder's does.
 
   Its deep check comes once every folder and `.zip` export has been checked, one `.7z` at a
   time, each when its unpacked size fits the memory budget the compile uses (the compile's own
   check orders them the same way). The buffer is freed when the check ends, and the compile
-  decompresses the archive again: at a real `.7z` export's size (about 2 MB) that costs well
-  under a second, against holding every archive's contents for as long as the view is open.
+  decompresses the archive again: a real `.7z` export (15 to 60 MB, 90 to 590 MB unpacked) is
+  checked in one to two seconds, against holding every archive's contents for as long as the
+  view is open.
 
-  **Shallow-passed cells are blue instead of purple** until the deep check replaces their
-  result, indicating the export may still contain issues that only a deep check would find.
+  **Cells with only a shallow check are blue instead of purple**, since the export may still have
+  issues that only its deep check would find. They stay blue, the row's buttons and ID field usable,
+  until the deep check replaces them.
 - **Compile-start deep check for `.7z` exports**: a `.7z` whose deep check has not run yet when
   Compile is pressed gets it then, before the process-or-skip decision. Its solid data is
   decompressed into an archive-owned buffer, never extracted into a mutable filesystem tree.
   Errors missed by the shallow check surface here with complete messages, so one compile round
   reports everything wrong with an archive instead of leaking them across successive
   attempts.
-- **Check cache**: unchanged exports are not re-checked, so the grid can be warm on launch. A root
-  `(path, size, mtime)` tuple is insufficient (it misses child-file edits). The cache identity
-  is a **recursive manifest fingerprint**, a hash over the export's sorted relative paths,
-  sizes, and mtimes (an archive hashes its file's identity). It is combined with the
-  validation-context revisions: the teams-list revision and the validation-affecting-settings
-  revision, since both change results without changing export files.
+- **Kept results**: while the view is open, a change in the exports folder checks again only the
+  exports it touched, and the others keep their rows. An export is unchanged while it lists the
+  same files and folders and each file keeps its size and modified time, or, for an archive, the
+  archive file does (`reader::SourceRevision`, which `compile` already checks its reads
+  against). Without this, each archive dropped in would have every other `.7z` decompressed
+  again, one after another.
 
-  A watcher-driven revision counter was rejected as the identity because it cannot validate
-  cold state across restarts, and warm-on-launch is the point of the cache. The watcher only
-  triggers re-fingerprinting.
-- **Discard-and-re-read**: checked exports are not kept in memory; the compile re-reads from disk
-  (predictable memory use, consistent with the memory budget). The check cache makes re-validation
-  free. Deep checks acquire from the same memory budget as compilation, so a first launch over a
+  The exports of one team are checked together: when one of them changes, appears or goes, the
+  others are checked again as well. Two exports of a team refuse each other, so what one shows
+  depends on the other. The exports holding a collar are checked together too, since only the
+  first of those replacing a stock collar keeps it. While such a check runs, only the rows it
+  checks take the Checking colours, and the others stay as they are, their buttons and ID field
+  included.
+
+  Two kinds of check keep the other exports' results: one started by a change in the folder, and
+  one started by an ID typed into the grid, which checks again only the exports of the team that
+  gained the ID, those of the team that lost it, and the ones checked together with them. The
+  first check, a changed setting and a compile's end check every export, since they change what
+  the check reads beside the exports (the settings, the installed CPKs). So does a referee export
+  that appears or goes, since the check passes over the installed refs CPK while there is one.
+
+  Nothing is written to disk, so each launch checks every export. Plain folders and `.zip`
+  exports are checked in a moment (23 real exports, 5.8 GB as folders, in under two seconds with
+  their files in the system's cache), and a `.7z` shows its shallow check meanwhile. A file of
+  kept results would have to hold every row whole, and be thrown away at each new version, for
+  little gain.
+- **Discard-and-re-read**: a checked export's row is kept, never its contents; the compile
+  re-reads them from disk (predictable memory use, consistent with the memory budget). Deep checks acquire from the same memory budget as compilation, so a first launch over a
   large exports folder cannot OOM any more than a compile can.
+
+  A `.7z`'s pictures are the one thing kept: its logo, its portraits and its kits' main textures. Reading one from the
+  solid archive later would decompress it whole again, for a window a member opens by moving the pointer over a cell.
+  So the deep check reads them while it holds the archive decompressed, scales each to at most 256 pixels on its
+  longer side, as the window's other pictures are, and puts them in the row. They live and go with it. An export
+  with 23 portraits, 10 kits and a logo keeps at most 9 MB.
 
 ---
 
@@ -425,14 +544,17 @@ describing the install the window opened on.
 ```
         (folder watcher)
 unchecked (background) → checking (inverse background) → partial-ok (blue)/full-ok (purple), outlined in amber for a warning, in red for an error
-        (Compile pressed — eligible cells are pending; effective DropFolder/DropExport scopes are blocked)
-processing (color kept, a light bar sweeping the cell's bottom edge) → done (green)/done with warning (amber)/done with errors (red, pass-through or DropFile only)
+blocked (dashed, no fill): the export will not compile
+        (Compile pressed)
+processing (color kept, a light bar sweeping the cell's bottom edge) → waiting for its files to be written (color kept, no bar) → done (green)/done with warning (amber)/done with errors (red), or its check color outlined in red when nothing of it was written
 ```
 
 Processing eligibility follows the effective disposition, not severity alone:
 
 - `DropFile` discards only the affected file and processes the remaining folder, which ends as
   `DoneWithErrors`;
+- `DropPart` discards only the face, boots or gloves package that failed to build, and the folder
+  ends as `DoneWithErrors` when anything else of it was written;
 - `DropSlot` removes only the affected roster assignment (and therefore its cell) while other
   slots remain eligible;
 - `DropFolder` skips only that folder while sibling tasks continue;
@@ -440,107 +562,54 @@ Processing eligibility follows the effective disposition, not severity alone:
 - `AbortRun` terminates the run.
 
 An effective `DropExport` gives every player, portraits and kit cell in that row a derived
-blocked state (not pending or processing), and each one's detail window names the export-level
+blocked state, and each one's detail window names the export-level
 cause. A skipped
 scope otherwise keeps its error status when Compile is pressed.
 
-Planning messages are applied before manifest tasks become pending: rows dropped by planning become
-derived blocked rows, valid tasks proceed, and a run-fatal planning failure turns all
-otherwise-pending cells into a run-aborted outcome. A plan with no eligible tasks is a no-op
+The planner's findings land in their cells as a task's do. One that is fatal to the run ends it with
+nothing written, so every cell keeps its check state. A plan with no eligible tasks is a no-op
 compile: it writes no artifacts and never replaces installed CPKs.
 
 A run's task lands in a cell as a finding about its folder or file does: a player folder's
 models, textures and portrait in that player's cell, a `Portraits/` file in the portraits'
 cell, a kit's task in that kit's cell, every other task (the logo, the collar, `Common/`, a
-shared folder) in the label. A cell keeps its check state while any of its tasks is in
-flight. Once none is, it shows the worst outcome of its tasks so far, and a task of it that
-starts later makes it processing again. The check's Warning ring on the cell raises that
-outcome to at least done with warning, its Error ring to done with errors. A task that fails and drops its folder
-leaves the cell in its check colour with an Error ring, as a scope the run skipped.
+shared folder) in the label. A task is in flight from when a worker starts it until its files are
+written, and a cell keeps its check state while any of its tasks is. Once none is, it shows the worst outcome of its tasks so far, and a task of it that
+starts later makes it processing again. A Warning ring on the cell, from the check or from a finding of
+the run, raises that outcome to at least done with warning, and an Error ring to done with errors. A task
+that fails and drops its folder leaves the cell in its check colour with an Error ring, as a scope the run skipped.
 
 The label turns done, done with warning or done with errors once its export has left the run.
-Its outcome is the worst of its cells' outcomes and its own tasks', a cell the run skipped
-for its error counting as an error. A row the run reached no cell of keeps its label.
+Its outcome is the worst of its cells' outcomes, its own tasks' and the rings still drawn: the label's own, and
+that of a cell no task reached. A Warning ring counts as done with warning, an Error ring as done with errors,
+so a cell the run skipped for its error counts as an error. A row no task of the run belongs to keeps its label.
 
 The outcomes stay until the next compile starts. A check, the one the compile's end starts
-among them, draws them as they are rather than in the Checking colours. A run that puts
+among them, draws them as they are rather than in the Checking colours. While the compile
+runs, its tasks are placed by the rows of the last check. The check after it places them again
+by its own, so an export copied in since, or a player folder added or given another slot, has its
+outcomes in its own cells once that check has read it. A run that puts
 nothing in place (cancelled, or stopped by a failure) leaves none: every cell returns to its
 check state, since a done cell would say its files were written.
 
-The debugging invariant **a red final compile outcome means nothing from that scope was written**
-applies to final outcomes, not check-phase colors. During checking, a deep Error with `DropFile`
-disposition is red because the offending file will be dropped; after compilation, the folder is
-`DoneWithErrors` because its remaining content was written. Under `pass_through`, eligible
-content-level `DropFile`/`DropFolder` findings are overridden to keep, so written errored content
-likewise ends as `DoneWithErrors`. `studio_core::FolderStatus` includes that distinct state, and
-the completion summary reports it separately from skipped folders.
+An export the compile dropped whole takes none of the run's findings, on its label or its cells: the
+check shows each of them already, since they come from the same validation, and nothing of the export
+was written. A button of the row, or an ID typed into it, settles such a finding without a compile, and
+the run's own copy would then stay on a row that has nothing left to settle.
+
+After a compile, **an Error ring on the check color means nothing of the folder was written, and a red
+cell means the rest of it was**. A file that a `DropFile` Error leaves out ends its folder as
+`DoneWithErrors`, and so does content written in spite of its Error under `pass_through`, which
+overrides the eligible `DropFile` and `DropFolder` findings to keep. The completion summary counts such
+folders apart from the skipped ones.
 
 Packed archives receive their deferred deep check at compile start (see "Live validation"), so by
 the time the process-or-skip decision is made their error list is complete rather than
 first-error-only.
 
-egui renders cells with `painter.rect_filled` (direct GPU drawing, no DOM):
-
-```rust
-// Check-phase and compile-outcome colors. Processing reuses the retained
-// check-phase status; the sweeping bar (below) is its only extra presentation.
-fn cell_color(
-    status: FolderStatus,
-    check_status: FolderStatus,
-    bg: Color32,
-    fg: Color32,
-) -> Color32 {
-    let displayed = if status == FolderStatus::Processing {
-        check_status
-    } else {
-        status
-    };
-    match displayed {
-        FolderStatus::Unchecked       => bg,
-        FolderStatus::Checking        => fg,
-        FolderStatus::PartialOk       => Color32::from_rgb(0x32, 0x78, 0xDC),
-        FolderStatus::FullOk          => Color32::from_rgb(0x9B, 0x59, 0xB6),
-        FolderStatus::Warning         => Color32::from_rgb(0x8F, 0x82, 0x21),
-        FolderStatus::PartialError    => Color32::from_rgb(0x8C, 0x2A, 0x2A),
-        FolderStatus::Error           => Color32::from_rgb(0xDC, 0x3C, 0x3C),
-        FolderStatus::Done            => Color32::from_rgb(0x32, 0xB4, 0x50),
-        FolderStatus::DoneWithWarning => Color32::from_rgb(0xDC, 0xC8, 0x32),
-        FolderStatus::DoneWithErrors  => Color32::from_rgb(0xB4, 0x64, 0x32),
-        FolderStatus::Processing      => unreachable!("check status is never Processing"),
-    }
-}
-
-let bg = ui.visuals().extreme_bg_color;
-let fg = ui.visuals().extreme_fg_color;
-let slot_count = if row.is_referee { 35 } else { 23 };
-
-// Allocate every slot position even when it is empty, so 01-23 remain fixed
-// columns across rows (a referee row's 24-35 take a second line under 01-12).
-// An empty slot gets a faint square with no number (left out of this sketch).
-for slot in 1..=slot_count {
-    let (rect, response) = ui.allocate_exact_size(
-        egui::vec2(26.0, 26.0),
-        egui::Sense::click(),
-    );
-    let Some(cell) = row.cell_for_slot(slot) else { continue };
-
-    let actual_color = cell_color(cell.status, cell.check_status, bg, fg);
-    ui.painter().rect_filled(rect, 3.0, actual_color);
-
-    ui.painter().text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        format!("{slot:02}"),
-        egui::FontId::monospace(11.0),
-        label_color(actual_color), // contrast derives from the painted color
-    );
-
-    // The detail window (above): hover shows it, a click pins it, a
-    // double-click opens the folder. Its messages are sorted by severity
-    // (Fatal > Error > Warning > Info), then by code for stable ordering.
-    detail.track(row.scope_for_slot(slot), &response);
-}
-```
+Every slot position is there even when it is empty, so 01 to 23 are the same columns in every row (a
+referee row's 24 to 35 take a second line under 01 to 12). An empty slot is a faint square with no number.
+A cell's detail window lists its messages by severity, the worst first, then by code.
 
 **Label contrast is derived from the cell, not the theme.** The number/kit label color is chosen by
 the luminance of the cell's background color at all times: dark backgrounds get a light-grey label,
@@ -559,8 +628,10 @@ step. It is clipped to the cell and painted after the Warning or Error ring, so 
 them. While any cell processes the view requests a repaint each frame; it stops when none
 does.
 
-Color transitions (blue→green fade) are not built-in as with CSS. If desired, interpolate
-between the old and new color over a few frames in the update loop (~10 lines).
+The bar shows only while a worker is on one of the cell's tasks, so about as many cells move as the compile has
+threads. The files are written in a fixed order, so a cell whose work ends early waits behind a slower one: it stands
+still in its check colour until its own files are written. If another of its tasks starts meanwhile, the bar goes on
+from where it would have been.
 
 ---
 
@@ -575,8 +646,8 @@ A single primary action:
   compile is running**, and two buttons:
   **Cancel and close** cancels the compile and closes the window once the run has ended;
   **Keep compiling** leaves both as they were (TC-GUI-23; the shell's part is `core/gui.md`'s
-  close). During the DpFileList upgrade, which takes moments and has no Cancel, the close waits
-  for it to end and asks nothing.
+  close). While a compile already cancelled is stopping, and during the DpFileList upgrade, which
+  takes moments and has no Cancel, the close waits for the run to end and asks nothing.
 
   It is a **split button**: the main part runs the compile in the *current output mode*, the
   arrow part opens the mode list above it, the list's right edge at the arrow's (see "Output
@@ -639,14 +710,21 @@ A single primary action:
   indistinguishable in the grid and log from a manual click, except that
   `quick_compile_close_on_success` may close the window when it ends.
 
-  In the Compile mode, the one that installs into the game, the button carries the
-  **destination writability badge** when the run would degrade (`spec/team_compiler/pipeline.md`
-  "Post-processing"), with the reason and remedy in its tooltip. PES running: the selected
-  version's game runs, as the running-PES probe last reported. Elevation needed: the check's
-  write probe of the game's `download/` folder, the preflight's own, was refused, and the app
-  is not running as administrator. The other modes carry no badge: sideloading writes to
-  `livecpk` while the game runs, which is what it is for, and the test output stays in the
-  output folder. The button's dropdown always contains **Open output folder** and **Copy report**.
+  The button carries the **destination writability badge**, the reason and remedy in its
+  tooltip, when the game folder cannot take what the run writes there
+  (`spec/team_compiler/pipeline.md` "Post-processing"):
+
+  - PES running, in the Compile mode alone: the selected version's game runs, as the running-PES
+    probe last reported. Sideloading writes to `livecpk` while the game runs, which is what it is
+    for.
+  - Administrator rights needed, in the Compile and sideload modes: the check's write probe of
+    the game's `download/` folder, the preflight's own, was refused, and the app is not running
+    as administrator. `livecpk` sits in the same game folder, so the one probe answers for both.
+    A click on the button then asks for the rights (`pipeline.md` "6. Post-processing").
+
+  The test output stays in the output folder, so its mode carries no badge.
+
+  The button's dropdown always contains **Open output folder** and **Copy report**.
   Open output folder creates the folder first when no run has made it yet, since a file
   manager asked for a missing folder opens another one instead; a folder it cannot create
   is a line in the log. Copy report puts every line
@@ -666,9 +744,9 @@ A single primary action:
   The memory in use is what the run's memory budget holds, which is what the memory cap
   limits: the process's or the machine's total would be a figure the member cannot act on.
   The files and the memory show once the first task is written. The run sends the stage and
-  the figures as events: `StageChanged` at each stage, and `MetricsUpdated` after each task
-  written, with the files and bytes written so far and the memory held. The elapsed time is
-  the window's own clock, which ticks each second even while another tool is in view, since
+  the figures as events: `StageChanged` at each stage, and `MetricsUpdated` each time tasks
+  are written (a player folder's are written together), with the files and bytes written so far
+  and the memory held. The elapsed time is the window's own clock, which ticks each second even while another tool is in view, since
   the status bar then shows the run (`The Compiler · 12/48 · 01:12`).
 
   Once a run ends the strip gives the run's line, `Compile finished in 00:42 · 1184 files
@@ -681,7 +759,8 @@ A single primary action:
 
   While nothing runs, the strip also sums up the grid after the last run's line: `14 exports ·
   6 skipped · 3 with errors · 1 with warnings`. Each count is of exports, not of messages, and
-  a count of zero is left out. This answers an organizer's first question, whether anything is wrong at all. A click
+  a count of zero is left out. While a check runs, an export it has not read yet counts among the
+  exports alone. This answers an organizer's first question, whether anything is wrong at all. A click
   on the error or warning count sets the log's filter to Errors or Warnings, and expands the
   log if it is collapsed. The two counts are in the link blue, never underlined, only while
   the log is collapsed. While it is open they are in the strip's own grey, still clickable,

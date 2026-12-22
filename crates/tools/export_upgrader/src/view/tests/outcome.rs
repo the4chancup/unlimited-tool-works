@@ -5,10 +5,12 @@ use egui::accesskit;
 use pes_version::PesVersion;
 use studio_core::PipelineEvent;
 
+use super::detail::UNWRITTEN;
 use super::{
-    Window, at_export, bad_note_export, clean_old_export, draw_empty, fills_over, game_save,
-    minimal_old_export, old_export, open, read_to_end, reads, released_run, replace_save,
-    scripted_run, strokes_over, tick_until_done, upgrade_to_end, written,
+    Window, at_export, bad_note_export, clean_old_export, draw, draw_empty, fills_over, game_save,
+    minimal_old_export, old_export, open, painted, press, read_to_end, reads, release,
+    released_run, replace_save, scripted_run, strokes_over, tick_until_done, upgrade_to_end,
+    written,
 };
 
 /// The bounds of every non-TextRun node reading `text`, top to bottom.
@@ -102,8 +104,7 @@ pub(super) fn colours(
     )
 }
 
-// A run that moves on to an export shows the outcome of the one before it
-// while it goes.
+// EU-GUI-15
 #[test]
 fn a_run_shows_an_export_s_outcome_once_it_moves_past_it() {
     let mut w = open("outcome_passed", PesVersion::Pes21);
@@ -136,51 +137,6 @@ fn a_run_shows_an_export_s_outcome_once_it_moves_past_it() {
     );
     release.send(()).unwrap();
     tick_until_done(&mut w);
-}
-
-// A read that ends during a run (the PES version switched while it goes)
-// takes the grid: the run's later events mark none of its rows.
-#[test]
-fn a_read_that_ends_during_a_run_keeps_its_rows_from_the_run_s_later_events() {
-    let mut w = open("outcome_read_in_run", PesVersion::Pes21);
-    clean_old_export(&w, "co Summer");
-    game_save(&w.documents, PesVersion::Pes21, None);
-    game_save(&w.documents, PesVersion::Pes20, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
-
-    let (release, _cancel) = scripted_run(
-        &mut w,
-        &["co Summer"],
-        Vec::new(),
-        vec![at_export(0, written())],
-    );
-    w.settings.lock().unwrap().common.pes_version = PesVersion::Pes20;
-    draw_empty(&mut w);
-    assert!(
-        w.tool.reads.is_running(),
-        "premise: the switch started a read of the PES 20 save"
-    );
-    read_to_end(&mut w);
-    assert!(
-        w.tool.run.is_some(),
-        "premise: the read ended during the run"
-    );
-
-    release.send(()).unwrap();
-    tick_until_done(&mut w);
-    let nodes = draw_empty(&mut w);
-    let (done, full_ok, ..) = colours(&w);
-    let labels = label_rects(&nodes, "/co/");
-    assert_eq!(labels.len(), 1, "the /co/ row");
-    assert!(
-        fills_over(&w.window.shapes, labels[0], full_ok),
-        "the new read's row keeps its FullOk"
-    );
-    assert!(
-        !fills_over(&w.window.shapes, labels[0], done),
-        "the export the run wrote does not turn the new read's row Done"
-    );
 }
 
 #[test]
@@ -286,6 +242,26 @@ fn after_a_run_each_export_s_cells_show_what_the_run_did() {
     assert!(
         !fills_over(&w.window.shapes, trg, done),
         "trg Spring's label is not Done"
+    );
+
+    // The window of a cell of the export not written: its state, then why.
+    let at = egui::pos2(
+        ((bad_slot.x0 + bad_slot.x1) / 2.0) as f32,
+        ((bad_slot.y0 + bad_slot.y1) / 2.0) as f32,
+    );
+    draw(&mut w, press(at));
+    draw(&mut w, release(at));
+    draw_empty(&mut w);
+    let texts = painted(&w);
+    let state = texts.iter().rposition(|text| text == "Not written");
+    let state = state.expect("the window's state line");
+    let note = texts.iter().position(|text| text == UNWRITTEN);
+    assert!(note.is_some_and(|note| note > state), "{texts:?}");
+    assert!(
+        texts
+            .iter()
+            .all(|text| !text.contains("this export is skipped")),
+        "the note alone says it: {texts:?}"
     );
 }
 

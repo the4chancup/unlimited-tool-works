@@ -52,6 +52,9 @@ impl TeamToml {
 }
 ```
 
+A shirt number above the highest the target's roster can hold is written as that highest, with
+a `Capped` note, whichever version the document is from.
+
 Key by key, on a document from another version:
 
 - `name`/`shirt_name` longer than the target's field are cropped with a `TextCropped` note
@@ -68,7 +71,8 @@ Key by key, on a document from another version:
 - each of these three comes with a `Capped` note:
   - a motion past the target's top is written as the top (below);
   - a face type past `schema::limits::face_type_cap(to, field)` is reset to 0, not clamped;
-  - skin 7 is reset to 1 when `fpc::custom_skin_available(to)` is false.
+  - a skin colour the target lacks (`SettingKey::version_kind`: 7 after PES 17, 0 on PES 21) is
+    reset to 1.
 
 A 16 → 17 import therefore keeps a partial-hide FPC player's custom skin. Both converters reset
 it unconditionally, but each of their directions has a no-custom-skin side. The reference
@@ -651,9 +655,10 @@ pub enum ImportNote {
     /// A label the target version cannot encode (a PES 18 instruction into 17, a style the
     /// target's list lacks); written as `off`/the list's rule.
     NotEncodable { path: String, label: String },
-    /// A face type above the target's cap (reset to 0, the 2.17f rule), a custom skin into a
-    /// version without one (reset to `"light"`), or a motion above the target's top; `from`
-    /// and `to` are the document's TOML text (`"custom"`, a one-based motion's shown number).
+    /// A shirt number or a motion above the target's top (written as the top), a face type
+    /// above the target's cap (reset to 0, the 2.17f rule), or a skin colour the target lacks
+    /// (reset to `"light"`); `from` and `to` are the document's TOML text (`"custom"`, a
+    /// one-based motion's shown number).
     Capped { path: String, from: String, to: String },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
     EmptySlot { slot: u8 },
@@ -819,8 +824,9 @@ The file stays readable as the export's own files are. It uses the same key name
 values as `settings.toml` and `ingame_face.toml` (`sleeves = "short"`, a motion as the game
 shows it), with the face, hair and iris under the player's `appearance` as the joined schema
 holds them, so a reader compares a patch with a player's files key by key. What differs is
-that every value is resolved (no `""` default, no `name = true`, the FPC preset applied) and
-that there are no per-key range comments: the templates carry those.
+that every value is resolved (no `""` default, no `name = true`, the FPC preset applied, a star
+rating of 0 for a player with `fpc_on` whose kit does not show) and that there are no per-key
+range comments: the templates carry those.
 
 An `[appearance]` is a whole look or absent: reading a patch refuses one missing a key the
 version holds, since a missing key means a broken patch whose apply would reset the player's
@@ -1032,9 +1038,8 @@ Both are raw dumps of the reference editor's in-memory structs; both parse into 
   shorter one fills the first rostered players in record order and leaves the rest untouched.
 
   Importable into any version through `TeamToml::apply`. The reference converts styles by
-  version pair and clamps 19+ shirt numbers to 231 on older saves; `apply` instead refuses a
-  number wider than the target's roster field before any write, like a too-long text, so a
-  squad never applies and then fails to save.
+  version pair and clamps 19+ shirt numbers to 231 on older saves; `apply` instead writes a
+  number wider than the target's roster field as the field's last value (255), with a note.
 - **`.4cct` "nightly" tactics files**: `"001"` + 2-char PES version + 8-char team id (ASCII,
   NUL-padded) + the **405-byte tactics block**:
   - per preset, 3 × (11 position bytes, then 11 y/x pairs), 7 style bytes (attacking styles,

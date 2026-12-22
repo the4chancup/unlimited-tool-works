@@ -481,10 +481,13 @@ fn range_items(window: &mut Headless, view: &mut SaveView, nth: usize) -> Vec<St
         })
         .collect();
     items.sort_by(|a, b| a.0.partial_cmp(&b.0).expect("drawn bounds"));
-    let title = super::prompt::dialog_nodes(&pairs, MULTI_TITLE)
-        .into_iter()
-        .find(|node| node.value() == Some(MULTI_TITLE))
-        .expect("the title");
+    let title = only(
+        super::prompt::dialog_nodes(&pairs, MULTI_TITLE)
+            .into_iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(MULTI_TITLE))
+            .collect(),
+        "the title",
+    );
     click(window, title, view);
     items.into_iter().map(|(_, label)| label).collect()
 }
@@ -512,22 +515,27 @@ pub(super) fn pick_range_end(window: &mut Headless, view: &mut SaveView, nth: us
     };
     click(window, combo, view);
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let (item, _) = pairs
-        .iter()
-        .find(|(_, node)| {
+    let (item, _) = only_pair(
+        &pairs,
+        |node| {
             node.role() == Role::Button
                 && node.label() == Some(label)
                 && node
                     .bounds()
                     .is_some_and(|bounds| (left..right).contains(&bounds.x0))
-        })
-        .unwrap_or_else(|| panic!("no team {label:?} in the combo's popup"));
-    action_click(window, view, *item);
+        },
+        &format!("team {label:?} in the combo's popup"),
+    )
+    .unwrap_or_else(|| panic!("no team {label:?} in the combo's popup"));
+    action_click(window, view, item);
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let title = super::prompt::dialog_nodes(&pairs, MULTI_TITLE)
-        .into_iter()
-        .find(|node| node.value() == Some(MULTI_TITLE))
-        .expect("the title");
+    let title = only(
+        super::prompt::dialog_nodes(&pairs, MULTI_TITLE)
+            .into_iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(MULTI_TITLE))
+            .collect(),
+        "the title",
+    );
     click(window, title, view);
 }
 
@@ -536,10 +544,13 @@ fn multi_button<'a>(
     pairs: &'a [(accesskit::NodeId, accesskit::Node)],
     label: &str,
 ) -> &'a accesskit::Node {
-    super::prompt::dialog_nodes(pairs, MULTI_TITLE)
-        .into_iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no {label:?} button"))
+    only(
+        super::prompt::dialog_nodes(pairs, MULTI_TITLE)
+            .into_iter()
+            .filter(|node| node.role() == Role::Button && node.label() == Some(label))
+            .collect(),
+        &format!("{label:?} button"),
+    )
 }
 
 mod cup;

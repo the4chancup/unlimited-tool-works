@@ -89,6 +89,36 @@ fn second_save_text(window: &mut Headless, view: &mut SaveView) -> String {
         .to_owned()
 }
 
+/// The Team filter combo: the ComboBox sharing the ` Team ` caption's row —
+/// the window's other combo is the Second save dropdown above it.
+fn team_combo<'a>(nodes: &[&'a accesskit::Node]) -> &'a accesskit::Node {
+    let caption = only(
+        nodes
+            .iter()
+            .copied()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value().is_some_and(|value| value.trim() == "Team")
+            })
+            .collect(),
+        "the Team caption",
+    );
+    let row = caption.bounds().expect("the caption's bounds");
+    only(
+        nodes
+            .iter()
+            .copied()
+            .filter(|node| {
+                node.role() == Role::ComboBox
+                    && node
+                        .bounds()
+                        .is_some_and(|bounds| bounds.y0 < row.y1 && bounds.y1 > row.y0)
+            })
+            .collect(),
+        "the Team combo",
+    )
+}
+
 /// The Second save list opened: its dropdown clicked, the next frame's
 /// node pairs.
 fn open_second_list(
@@ -111,10 +141,12 @@ fn open_second_list(
 /// lands on nothing), then a frame so the closing list is gone.
 fn click_list_row(window: &mut Headless, view: &mut SaveView, label: &str) {
     let pairs = open_second_list(window, view);
-    let (row, _) = popup_rows(&pairs)
-        .into_iter()
-        .find(|(_, node)| node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no Second save list row {label:?}"));
+    let (row, _) = only_borrowed(
+        popup_rows(&pairs),
+        |node| node.label() == Some(label),
+        &format!("Second save list row {label:?}"),
+    )
+    .unwrap_or_else(|| panic!("no Second save list row {label:?}"));
     action_click(window, view, row);
     draw(window, view);
 }
@@ -144,18 +176,16 @@ fn pick_comparator_team(window: &mut Headless, view: &mut SaveView, name: &str) 
     // closes it. Bounded, so a missing item fails rather than hangs.
     for _ in 0..10 {
         let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-        if let Some((item, _)) = pairs
-            .iter()
-            .find(|(_, node)| node.role() == Role::Button && node.label() == Some(name))
-        {
-            action_click(window, view, *item);
+        if let Some((item, _)) = only_pair(
+            &pairs,
+            |node| node.role() == Role::Button && node.label() == Some(name),
+            &format!("the {name:?} team item"),
+        ) {
+            action_click(window, view, item);
             return;
         }
-        let combo = comparator_nodes(&pairs)
-            .into_iter()
-            .find(|node| node.role() == Role::ComboBox)
-            .expect("the Team combo");
-        click(window, combo, view);
+        let nodes = comparator_nodes(&pairs);
+        click(window, team_combo(&nodes), view);
     }
     panic!("the Team combo never showed {name:?}")
 }
@@ -244,16 +274,21 @@ fn comparator_nodes(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> Vec<&acce
 
 /// The comparator window's frame: its Window node's bounds out of `pairs`.
 fn comparator_frame(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> accesskit::Rect {
-    pairs
-        .iter()
-        .find(|(_, node)| {
-            node.role() == Role::Window
-                && node
-                    .label()
-                    .is_some_and(|label| label.starts_with("Comparator"))
-        })
-        .and_then(|(_, node)| node.bounds())
-        .expect("the Comparator window")
+    only(
+        pairs
+            .iter()
+            .filter(|(_, node)| {
+                node.role() == Role::Window
+                    && node
+                        .label()
+                        .is_some_and(|label| label.starts_with("Comparator"))
+            })
+            .map(|(_, node)| node)
+            .collect(),
+        "the Comparator window",
+    )
+    .bounds()
+    .expect("the Comparator window")
 }
 
 /// The `(NodeId, node)` pair of the Button labeled `label` inside the
@@ -263,10 +298,12 @@ fn comparator_button<'a>(
     pairs: &'a [(accesskit::NodeId, accesskit::Node)],
     label: &str,
 ) -> (accesskit::NodeId, &'a accesskit::Node) {
-    nodes_in_window(pairs, "Comparator")
-        .into_iter()
-        .find(|(_, node)| node.role() == Role::Button && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no window button {label:?}"))
+    only_borrowed(
+        nodes_in_window(pairs, "Comparator"),
+        |node| node.role() == Role::Button && node.label() == Some(label),
+        &format!("window button {label:?}"),
+    )
+    .unwrap_or_else(|| panic!("no window button {label:?}"))
 }
 
 // A scope button activated with no pointer press — AccessKit's Click,
@@ -463,10 +500,12 @@ fn scroll_to(
     for _ in 0..600 {
         let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
         let nodes = comparator_nodes(&pairs);
-        let node = nodes
+        let matches: Vec<&accesskit::Node> = nodes
             .iter()
-            .find(|node| node.value() == Some(text) || node.label() == Some(text));
-        if let Some(node) = node {
+            .copied()
+            .filter(|node| node.value() == Some(text) || node.label() == Some(text))
+            .collect();
+        if let Some(node) = at_most_one(matches, &format!("a node holding {text:?}")) {
             let next = node.bounds();
             if next.is_some() && next == bounds {
                 return pairs;

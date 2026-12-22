@@ -105,7 +105,7 @@ fn a_disallowed_file_is_an_error_when_strict_and_an_info_when_lenient() {
     assert_eq!(
         strict.messages(),
         [
-            "co Midcup Spring: Error file_type_disallowed [DropFolder] at Players/03 - A (file=readme.doc)",
+            "co Midcup Spring: Error file_type_disallowed [DropFolder] at Players/03 - A (file=readme.doc, case=unknown)",
             "co Midcup Spring: Info export_identified [Keep] (team=/co/, id=714)",
         ]
     );
@@ -115,7 +115,7 @@ fn a_disallowed_file_is_an_error_when_strict_and_an_info_when_lenient() {
     assert_eq!(
         lenient.messages(),
         [
-            "co Midcup Spring: Info file_type_disallowed [Keep] at Players/03 - A (file=readme.doc)",
+            "co Midcup Spring: Info file_type_disallowed [Keep] at Players/03 - A (file=readme.doc, case=unknown)",
             "co Midcup Spring: Info export_identified [Keep] (team=/co/, id=714)",
         ]
     );
@@ -132,7 +132,7 @@ fn pass_through_keeps_a_disallowed_file_at_its_error_severity() {
     assert_eq!(
         run.messages(),
         [
-            "co Midcup Spring: Error file_type_disallowed [Keep] at Players/03 - A (file=readme.doc)",
+            "co Midcup Spring: Error file_type_disallowed [PassedThrough] at Players/03 - A (file=readme.doc, case=unknown)",
             "co Midcup Spring: Info export_identified [Keep] (team=/co/, id=714)",
         ]
     );
@@ -196,7 +196,7 @@ fn check_exits_one_only_for_an_error_finding() {
     assert_eq!(
         run.messages(),
         [
-            "co Midcup Error: Error file_type_disallowed [DropFolder] at Players/03 - A (file=readme.doc)",
+            "co Midcup Error: Error file_type_disallowed [DropFolder] at Players/03 - A (file=readme.doc, case=unknown)",
             "co Midcup Error: Info export_identified [Keep] (team=/co/, id=714)",
         ]
     );

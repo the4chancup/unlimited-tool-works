@@ -7,10 +7,10 @@ use std::collections::BTreeMap;
 
 use export_grid::{CellState, Outline, Position, Row, RowBody};
 use kit_config::KitSlot;
-use studio_core::{ExportId, FolderStatus, Message, PipelineEvent, Scope};
+use studio_core::{Disposition, ExportId, FolderStatus, Message, PipelineEvent, Scope};
 use vtree::ScopePath;
 
-use crate::check::live::{
+use crate::check::live::rows::{
     KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, outline, scope_target, target,
 };
 
@@ -20,17 +20,20 @@ pub(crate) struct RunCells {
     /// Every export the run started, by its id: the row's key, which its
     /// `ExportStarted`'s `display_name` gave. An export not here is one the run
     /// never started, and its events are dropped; a started export's are placed
-    /// once a check's layouts name its row (`place`, `place_unplaced`).
+    /// once a check's layouts name its row (`place`, `place_again`).
     exports: BTreeMap<ExportId, String>,
     /// The run's state per row key.
     rows: BTreeMap<String, RowRun>,
-    /// Events drained but not yet placed: placement needs the check's layouts, which
-    /// the tool's tick has and the log does not.
-    pending: Vec<PipelineEvent>,
-    /// Events `place` kept aside because their export's row has no layout yet, in
-    /// the order they came: `place_unplaced` offers them the next check's layouts,
-    /// ahead of `pending`, so no frame walks them again.
-    unplaced: Vec<PipelineEvent>,
+    /// Every event the run sent that a cell can show, in the order they came. The check
+    /// after the run places them all again at each of its steps (`place_again`). They go
+    ///
+    /// - once that check has ended (`drop_events`); a check that is refused or replaced
+    ///   leaves them to the next one;
+    /// - when the next compile starts, or the run ends having written nothing (`reset`).
+    events: Vec<PipelineEvent>,
+    /// How many of `events`, from the first, have been applied to `rows`; `place` applies
+    /// the others.
+    placed: usize,
     /// `Complete`'s files written; `None` until it comes.
     files_written: Option<usize>,
     /// Bumped on each change to `rows`, for the outcome rows' rebuild.
@@ -42,6 +45,11 @@ pub(crate) struct RunCells {
 struct RowRun {
     /// The export's `ExportProcessed` came: its label may show its outcome.
     processed: bool,
+    /// The run dropped the export whole, so its row takes nothing of the run's. Nothing of
+    /// the export was written, and the check gives the row each finding the run made of it:
+    /// both come from the same validation. A row's button or an ID typed into it settles such
+    /// a finding without a compile, and the run's own would stay on the row until the next one.
+    dropped: bool,
     /// The label's own tasks and findings.
     label: CellRun,
     /// Each cell's run state by place.
@@ -64,16 +72,26 @@ enum CellPlace {
 /// One cell's run state.
 #[derive(Default)]
 struct CellRun {
-    /// Tasks `Processing` that have not ended.
-    processing: usize,
+    /// Tasks started whose outcome has not come: the cell is in flight while there is one.
+    in_flight: usize,
+    /// The tasks among them their worker is done with.
+    awaiting_write: usize,
     /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
-    /// the cell in flight ([`RunCells::stamp`]); `None` while in flight but not yet
-    /// stamped, and once it leaves flight.
+    /// a worker on the cell ([`RunCells::stamp`]); `None` until then, and once the cell leaves
+    /// flight. A cell whose next task starts while it is in flight so goes on from the same
+    /// time, and its bar does not start again.
     processing_since: Option<f64>,
     /// The worst outcome of the tasks that ended; `None` before one does.
     outcome: Option<TaskOutcome>,
     /// The run's findings placed in the cell, after the check's.
     messages: Vec<Message>,
+}
+
+impl CellRun {
+    /// Whether a worker is on one of the cell's tasks: its sweep bar shows while one is.
+    fn worked_on(&self) -> bool {
+        self.in_flight > self.awaiting_write
+    }
 }
 
 /// How a task ended, worst last.
@@ -97,6 +115,8 @@ enum Level {
 enum Step {
     /// A task started.
     Start,
+    /// A task's worker is done with it, its outcome still to come.
+    Worked,
     /// A task ended with this outcome.
     End(TaskOutcome),
 }
@@ -117,9 +137,9 @@ impl RunCells {
         self.exports.insert(export_id, row_key.to_owned());
     }
 
-    /// `event`, one of the run's a cell can show, queued for `place`.
+    /// `event`, one of the run's a cell can show, kept in `events` for `place`.
     pub(crate) fn queue(&mut self, event: PipelineEvent) {
-        self.pending.push(event);
+        self.events.push(event);
     }
 
     /// Drops every outcome, keeping `version` rising: a counter set back to 0 could meet
@@ -148,7 +168,7 @@ impl RunCells {
         self.version
     }
 
-    /// Stamps `now`, the egui time, on every cell in flight not stamped yet: the time its
+    /// Stamps `now`, the egui time, on every cell a worker is on not stamped yet: the time its
     /// sweep bar's phase counts from. `version` moves only when a cell was stamped, so a
     /// frame with nothing new rebuilds no row. The label is not stamped: nothing draws a
     /// bar on it.
@@ -156,7 +176,7 @@ impl RunCells {
         let mut stamped = false;
         for row in self.rows.values_mut() {
             for cell in row.cells.values_mut() {
-                if cell.processing > 0 && cell.processing_since.is_none() {
+                if cell.worked_on() && cell.processing_since.is_none() {
                     cell.processing_since = Some(now);
                     stamped = true;
                 }
@@ -167,58 +187,72 @@ impl RunCells {
         }
     }
 
-    /// Places the queued events through `layouts`, the check's row layouts by row
-    /// key: each task's and finding's path to its cell. An event of an export the
-    /// run started whose row `layouts` does not name is kept aside in `unplaced`
-    /// for `place_unplaced`; one of an export the run never started is dropped.
+    /// Applies the events not placed yet through `layouts`, the grid's row layouts by
+    /// row key, for the cells to change while the run goes. An event of an export with
+    /// no layout there changes nothing until `place_again`.
     pub(crate) fn place(&mut self, layouts: &BTreeMap<String, Layout>) {
-        if self.pending.is_empty() {
-            return;
+        let events = std::mem::take(&mut self.events);
+        for event in &events[self.placed..] {
+            self.apply(event, layouts);
         }
-        let pending = std::mem::take(&mut self.pending);
-        for event in pending {
-            let held = match &event {
-                PipelineEvent::FolderStatus {
-                    export_id,
-                    path,
-                    status,
-                } => self.folder_status(layouts, *export_id, path, *status),
-                PipelineEvent::Message(message) => self.finding(layouts, message),
-                PipelineEvent::ExportProcessed { export_id } => {
-                    self.processed(*export_id);
-                    false
-                }
-                _ => false,
-            };
-            if held {
-                self.unplaced.push(event);
-            }
-        }
+        self.placed = events.len();
+        self.events = events;
     }
 
-    /// Offers the events `place` kept aside to `layouts`, a newer check's row
-    /// layouts: they came before anything still queued, so they go ahead of
-    /// `pending` and `place` runs over the lot.
-    pub(crate) fn place_unplaced(&mut self, layouts: &BTreeMap<String, Layout>) {
-        if self.unplaced.is_empty() {
+    /// Rebuilds `rows` from every event through `layouts`, the row layouts as a step of
+    /// the check after the run leaves them. An export copied in, or a player folder
+    /// added or given another slot, between the last check and the compile has its cell
+    /// only once the step that reads its export has come, so the events are kept for the
+    /// steps after this one. With no event kept, as at the steps of a later check, `rows`
+    /// stays as it is.
+    pub(crate) fn place_again(&mut self, layouts: &BTreeMap<String, Layout>) {
+        if self.events.is_empty() {
             return;
         }
-        self.pending.splice(0..0, self.unplaced.drain(..));
-        self.place(layouts);
+        self.rows.clear();
+        let events = std::mem::take(&mut self.events);
+        for event in &events {
+            self.apply(event, layouts);
+        }
+        self.placed = events.len();
+        self.events = events;
+        self.version += 1;
+    }
+
+    /// Drops the events and keeps `rows`, what they came to: the check after the run has
+    /// ended, so no step is left to place them again for.
+    pub(crate) fn drop_events(&mut self) {
+        self.events.clear();
+        self.placed = 0;
+    }
+
+    /// `event`, one of the run's a cell can show, applied through `layouts`: a
+    /// task's state or a finding to its cell, an export's processed mark to its row.
+    fn apply(&mut self, event: &PipelineEvent, layouts: &BTreeMap<String, Layout>) {
+        match event {
+            PipelineEvent::FolderStatus {
+                export_id,
+                path,
+                status,
+            } => self.folder_status(layouts, *export_id, path, *status),
+            PipelineEvent::Message(message) => self.finding(layouts, message),
+            PipelineEvent::ExportProcessed { export_id } => self.processed(*export_id),
+            _ => {}
+        }
     }
 
     /// `status`, a task's new state on `path` of the export `export_id`, placed
-    /// through `layouts`; returns whether the event was kept aside for want of
-    /// a layout.
+    /// through `layouts`; nothing changes when they have no layout for its export.
     fn folder_status(
         &mut self,
         layouts: &BTreeMap<String, Layout>,
         export_id: ExportId,
         path: &ScopePath,
         status: FolderStatus,
-    ) -> bool {
+    ) {
         let step = match status {
             FolderStatus::Processing => Step::Start,
+            FolderStatus::AwaitingWrite => Step::Worked,
             FolderStatus::Done => Step::End(TaskOutcome::Done),
             FolderStatus::DoneWithWarning => Step::End(TaskOutcome::DoneWithWarning),
             FolderStatus::DoneWithErrors => Step::End(TaskOutcome::DoneWithErrors),
@@ -229,13 +263,13 @@ impl RunCells {
             | FolderStatus::PartialOk
             | FolderStatus::FullOk
             | FolderStatus::Warning
-            | FolderStatus::PartialError => return false,
+            | FolderStatus::PartialError => return,
         };
         let Some(key) = self.exports.get(&export_id).cloned() else {
-            return false;
+            return;
         };
         let Some(layout) = layouts.get(&key) else {
-            return true;
+            return;
         };
         let row = self.rows.entry(key).or_default();
         for place in places(target(path, layout)) {
@@ -244,10 +278,12 @@ impl RunCells {
                 place => row.cells.entry(place).or_default(),
             };
             match step {
-                Step::Start => cell.processing += 1,
+                Step::Start => cell.in_flight += 1,
+                Step::Worked => cell.awaiting_write += 1,
                 Step::End(outcome) => {
-                    cell.processing = cell.processing.saturating_sub(1);
-                    if cell.processing == 0 {
+                    cell.in_flight = cell.in_flight.saturating_sub(1);
+                    cell.awaiting_write = cell.awaiting_write.saturating_sub(1);
+                    if cell.in_flight == 0 {
                         cell.processing_since = None;
                     }
                     cell.outcome = Some(cell.outcome.map_or(outcome, |worst| worst.max(outcome)));
@@ -255,24 +291,24 @@ impl RunCells {
             }
         }
         self.version += 1;
-        false
     }
 
     /// `message`, a run's finding, added to the messages of the cells its scope
-    /// places in, after the check's; returns whether the event was kept aside
-    /// for want of a layout.
-    fn finding(&mut self, layouts: &BTreeMap<String, Layout>, message: &Message) -> bool {
+    /// places in, after the check's; one that drops the export whole marks its row so
+    /// ([`RowRun::dropped`]). Nothing changes when `layouts` has no layout for its export.
+    fn finding(&mut self, layouts: &BTreeMap<String, Layout>, message: &Message) {
         let Some(export_id) = message.scope.export_id() else {
-            return false;
+            return;
         };
         let Some(key) = self.exports.get(&export_id).cloned() else {
-            return false;
+            return;
         };
         let Some(layout) = layouts.get(&key) else {
-            return true;
+            return;
         };
         let aimed = places(scope_target(&message.scope, layout));
         let row = self.rows.entry(key).or_default();
+        row.dropped |= message.disposition == Disposition::DropExport;
         for place in aimed {
             match place {
                 CellPlace::Label => row.label.messages.push(message.clone()),
@@ -285,7 +321,6 @@ impl RunCells {
             }
         }
         self.version += 1;
-        false
     }
 
     /// The export `export_id` left the run: its label may show its outcome.
@@ -301,11 +336,13 @@ impl RunCells {
 /// `rows` with the run's outcomes over them: each cell the run reached shows its
 /// tasks' worst ended outcome once none is in flight, the label its export's once
 /// `ExportProcessed` came, and a run's finding joins its cell's messages after the
-/// check's, raising its cell's or the label's ring and never lowering one.
+/// check's, raising its cell's or the label's ring and never lowering one. The lines Copy
+/// messages copies are made again with the run's findings among them. An export the run
+/// dropped whole keeps the check's row ([`RowRun::dropped`]).
 pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
     rows.iter()
         .map(|row| {
-            let Some(run) = cells.rows.get(&row.key) else {
+            let Some(run) = cells.rows.get(&row.key).filter(|run| !run.dropped) else {
                 return row.clone();
             };
             let mut row = row.clone();
@@ -322,7 +359,9 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
                                 continue;
                             };
                             let run_cell = run.cells.get(&place);
-                            cell.processing_since = run_cell.and_then(|run| run.processing_since);
+                            cell.processing_since = run_cell
+                                .filter(|run| run.worked_on())
+                                .and_then(|run| run.processing_since);
                             any_outcome |= run_cell.is_some_and(|run| run.outcome.is_some());
                             if let Some(run_cell) = run_cell {
                                 cell.outline =
@@ -367,13 +406,14 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
                 };
                 row.label.outline = None;
             }
+            row.log_lines = export_grid::lines_to_send(&export_grid::row_log_lines(&row).0);
             row
         })
         .collect()
 }
 
 /// The place of the cell at `index` of column group `group` on line `line_index`
-/// of a row's lines, as `check::live::lines` lays them out; `None` for a column
+/// of a row's lines, as `check::live::rows::lines` lays them out; `None` for a column
 /// group that is no cell's.
 fn cell_place(line_index: usize, group_index: usize, index: usize) -> Option<CellPlace> {
     match group_index {
@@ -449,13 +489,13 @@ fn same_scope(a: &Scope, b: &Scope) -> bool {
     }
 }
 
-/// `outcome` raised by the check's `ring`: a Warning ring to at least done with
+/// `outcome` raised by the cell's ring: a Warning ring to at least done with
 /// warnings, an Error ring to at least done with errors.
-fn raised(outcome: TaskOutcome, ring: Option<Level>) -> TaskOutcome {
+fn raised(outcome: TaskOutcome, ring: Option<Outline>) -> TaskOutcome {
     let floor = match ring {
-        Some(Level::Warning) => TaskOutcome::DoneWithWarning,
-        Some(Level::Error) => TaskOutcome::DoneWithErrors,
-        Some(Level::Done) | None => TaskOutcome::Done,
+        Some(Outline::Warning) => TaskOutcome::DoneWithWarning,
+        Some(Outline::Error) => TaskOutcome::DoneWithErrors,
+        None => TaskOutcome::Done,
     };
     outcome.max(floor)
 }
@@ -469,7 +509,7 @@ fn level_of(outcome: TaskOutcome) -> Level {
     }
 }
 
-/// The level a check ring counts as its row's label sees it.
+/// The level a cell's ring counts as its row's label sees it.
 fn ring_of(outline: Option<Outline>) -> Option<Level> {
     match outline {
         Some(Outline::Error) => Some(Level::Error),
@@ -478,10 +518,11 @@ fn ring_of(outline: Option<Outline>) -> Option<Level> {
     }
 }
 
-/// What `run`, the cell's run state, draws over a checked cell: its state and ring,
-/// and the level it counts for its row's label (`None`: no outcome and no ring).
-/// Tasks in flight keep the check's look; once none is, the worst ended outcome
-/// shows, raised by the check's ring — an `Error` outcome keeps the check's state
+/// What `run`, the cell's run state, draws over a cell in the check's `state` with
+/// `outline`, the check's ring raised by the run's findings: its state and ring, and the
+/// level it counts for its row's label (`None`: no outcome and no ring).
+/// Tasks in flight keep that look; once none is, the worst ended outcome
+/// shows, raised by the ring — an `Error` outcome keeps the check's state
 /// under an Error ring. The label counts what the cell shows: the worse of its
 /// outcome and its ring.
 fn look(
@@ -489,11 +530,14 @@ fn look(
     outline: Option<Outline>,
     run: Option<&CellRun>,
 ) -> (CellState, Option<Outline>, Option<Level>) {
-    let ring = ring_of(outline);
     let outcome = run.and_then(|run| run.outcome);
-    let level = outcome.map(level_of).into_iter().chain(ring).max();
-    let in_flight = run.is_some_and(|run| run.processing > 0);
-    let drawn = match (in_flight, outcome.map(|outcome| raised(outcome, ring))) {
+    let level = outcome
+        .map(level_of)
+        .into_iter()
+        .chain(ring_of(outline))
+        .max();
+    let in_flight = run.is_some_and(|run| run.in_flight > 0);
+    let drawn = match (in_flight, outcome.map(|outcome| raised(outcome, outline))) {
         (false, Some(TaskOutcome::Done)) => (CellState::Done, None),
         (false, Some(TaskOutcome::DoneWithWarning)) => (CellState::DoneWithWarnings, None),
         (false, Some(TaskOutcome::DoneWithErrors)) => (CellState::DoneWithErrors, None),
@@ -585,13 +629,63 @@ mod tests {
         let mut cells = RunCells::default();
         cells.export_started(ExportId(1), "co Midcup Map");
         cells.processed(ExportId(1));
+        cells.queue(PipelineEvent::FolderStatus {
+            export_id: ExportId(1),
+            path: path("Players/01 - A"),
+            status: FolderStatus::Done,
+        });
         let before = cells.version();
         cells.reset();
         assert!(cells.rows.is_empty() && cells.exports.is_empty());
         assert!(
+            cells.events.is_empty() && cells.placed == 0,
+            "a reset keeping events would place the last run's on the next check"
+        );
+        assert!(
             cells.version() > before,
             "a version set back could equal the one the shown rows were built from"
         );
+    }
+
+    #[test]
+    fn placing_again_moves_the_version_on_when_no_event_finds_a_row() {
+        let mut cells = RunCells::default();
+        cells.export_started(ExportId(1), "co Midcup Map");
+        cells.processed(ExportId(1));
+        cells.queue(PipelineEvent::FolderStatus {
+            export_id: ExportId(1),
+            path: path("Players/01 - A"),
+            status: FolderStatus::Done,
+        });
+        let before = cells.version();
+        cells.place_again(&BTreeMap::new());
+        assert!(cells.rows.is_empty());
+        assert!(
+            cells.version() > before,
+            "the rows emptied, so the shown ones must be built again"
+        );
+    }
+
+    // Kept past the check after the run, they would be placed again by every later check.
+    #[test]
+    fn dropped_events_are_placed_no_more() {
+        let mut cells = RunCells::default();
+        cells.export_started(ExportId(1), "co Midcup Map");
+        cells.queue(PipelineEvent::ExportProcessed {
+            export_id: ExportId(1),
+        });
+        cells.place_again(&BTreeMap::new());
+        let placed = cells.version();
+        cells.place(&BTreeMap::new());
+        assert_eq!(cells.version(), placed, "`place` finds nothing new");
+        cells.place_again(&BTreeMap::new());
+        assert!(cells.version() > placed, "premise: kept for the next step");
+        let placed = cells.version();
+        cells.drop_events();
+        cells.place_again(&BTreeMap::new());
+        cells.place(&BTreeMap::new());
+        assert_eq!(cells.version(), placed);
+        assert!(cells.rows["co Midcup Map"].processed, "its outcome stays");
     }
 
     #[test]

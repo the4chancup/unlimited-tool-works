@@ -7,13 +7,13 @@ use super::grid::opened;
 use super::*;
 
 /// The log body's scroll offset: its `scroll_area::State` under the id the
-/// panel's `id_salt` chain builds — the root ui's top id, the open dock panel's
+/// panel's `id_salt` chain builds — the view's own id, the open dock panel's
 /// resolved id (egui 0.37 salts the panel's child scope with it: the parent
 /// scope salted by the tool's own id), the panel frame's `child` content salt,
 /// the body frame's, then the dock id's `body` child salt (`studio_core`'s
 /// `widgets/log_panel.rs`).
 fn scroll_offset(ctx: &egui::Context) -> f32 {
-    let top = egui::ViewportId::ROOT.root_ui_id();
+    let top = view_id();
     let id = top
         .with(egui::IdSalt::new(top.with(egui::Id::unique(TOOL_ID))))
         .with(egui::IdSalt::new("child"))
@@ -36,14 +36,30 @@ fn a_log_line_arriving_keeps_the_scroll_area_at_the_bottom() {
     let mut window = Headless::new();
     // The log overflows the panel's body: stuck to the end, the offset is off the top.
     window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let before = scroll_offset(&window.ctx);
     assert!(before > 0.0, "stuck to the bottom of a log that overflows");
     // A line arrives: the offset grows with the content, the last line still shown.
     log.append_test_lines(&["log line 41"]);
     window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let after = scroll_offset(&window.ctx);
     assert!(
@@ -75,7 +91,7 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     let root = temp.path();
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     // Row by row, each row's label, then its cells left to right; the referee folder's
     // finding once, for slot 01.
@@ -84,16 +100,18 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     };
     let player = "Players/05 - The Chad Stormworks Player";
     let check = [
-        "Warning - /co/ - shared_folder_orphaned at Boots/Solo".to_owned(),
+        "Warning - /co/ - shared_folder_orphaned at Boots/Solo: folder left out".to_owned(),
         "Info - /co/ - export_identified (team=/co/, id=714)".to_owned(),
-        "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)".to_owned(),
+        "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe, case=unknown): folder left out"
+            .to_owned(),
         "Info - /egg/ - export_identified (team=/egg/, id=792)".to_owned(),
         format!("Info - /egg/ - {}", weights(player, "boots.fmdl", 1662)),
         format!("Info - /egg/ - {}", weights(player, "fcl_hair.fmdl", 1662)),
         format!("Info - /egg/ - {}", weights(player, "glove_l.fmdl", 2)),
         "Info - /refs/ - export_identified (team=referees)".to_owned(),
         "Warning - /refs/ - file_not_used (file=Players/B/portrait.dds)".to_owned(),
-        "Error - /refs/ - file_type_disallowed at Players/A (file=notes.exe)".to_owned(),
+        "Error - /refs/ - file_type_disallowed at Players/A (file=notes.exe, case=unknown): folder left out"
+            .to_owned(),
         format!(
             "Info - /refs/ - {}",
             weights("Players/B", "boots.fmdl", 1662)
@@ -109,8 +127,13 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     ];
     assert_eq!(tool.run_log.texts(), check);
 
-    tool.run_log
-        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new);
+    tool.run_log.start_compile(
+        &ctx,
+        crate::cli::Mode::Normal,
+        &[],
+        Vec::new,
+        &Arc::default(),
+    );
     assert_eq!(tool.run_log.texts(), check, "a Compile keeps them");
     poll_until_done(|| {
         tool.tick(&ctx);
@@ -124,12 +147,13 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     // A later check's lines replace them, ahead of the run's.
     finish_check(&mut tool, &ctx);
     add_file(root, "co Midcup Map/Players/03 - B/setup.exe", b"");
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let mut later = check.to_vec();
     later.insert(
         3,
-        "Error - /co/ - file_type_disallowed at Players/03 - B (file=setup.exe)".to_owned(),
+        "Error - /co/ - file_type_disallowed at Players/03 - B (file=setup.exe, case=unknown): folder left out"
+            .to_owned(),
     );
     later.extend(run);
     assert_eq!(tool.run_log.texts(), later);
@@ -153,7 +177,7 @@ fn the_log_heads_a_check_s_lines_with_the_label_and_a_run_s_with_the_file_name()
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
     let mut window = Headless::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
     assert!(
@@ -169,8 +193,13 @@ fn the_log_heads_a_check_s_lines_with_the_label_and_a_run_s_with_the_file_name()
     // Added after the check: the grid has no row for `a Midcup Grid`, so its run lines
     // are headed by its file name, not a label.
     add_player(root, "a Midcup Grid", "03 - B");
-    tool.run_log
-        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new);
+    tool.run_log.start_compile(
+        &ctx,
+        crate::cli::Mode::Normal,
+        &[],
+        Vec::new,
+        &Arc::default(),
+    );
     poll_until_done(|| {
         tool.tick(&ctx);
         tool.run_log.is_running()
@@ -197,7 +226,7 @@ fn a_check_reports_an_interrupted_upgrade_s_staging_folder() {
     fs::create_dir(&staging).unwrap();
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let texts = tool.run_log.texts();
     assert_eq!(
@@ -217,7 +246,7 @@ fn a_check_of_an_empty_exports_folder_reports_no_exports_found() {
     fs::remove_dir_all(root.join("exports/egg Midcup Tracer")).unwrap();
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     assert_eq!(
         tool.run_log.texts(),
@@ -269,7 +298,9 @@ impl Scene {
             ..
         } = self;
         window
-            .frame(events, |ui| show(ui, ctx, log, panel, rows, false, detail))
+            .frame(events, |ui| {
+                show(ui, ctx, log, panel, rows, Checking::NoRow, detail)
+            })
             .1
     }
 
@@ -420,77 +451,6 @@ fn an_error_line_s_click_outlines_its_cell_and_pins_its_window() {
     assert_eq!(scene.outlines(), [cell_rect(&nodes, "03")]);
 }
 
-/// The Compiler's whole view over a sandbox, drawn a frame at a time, its file manager
-/// replaced by a recorder.
-struct ToolScene {
-    temp: ScratchFolder,
-    ctx: ToolContext,
-    tool: Tool,
-    window: Headless,
-    /// What the view handed the file manager, in order.
-    opened: Arc<Mutex<Vec<Open>>>,
-}
-
-impl ToolScene {
-    /// The view over the sandbox `name`, once `exports` has added its exports to the
-    /// sandbox's folder and the first check has ended: the scene and that frame's nodes.
-    fn new(name: &str, exports: impl FnOnce(&Path)) -> (ToolScene, Vec<accesskit::Node>) {
-        let temp = sandbox(name);
-        list_teams(temp.path());
-        exports(temp.path());
-        let ctx = tool_context(temp.path(), "");
-        let mut tool = Tool::new();
-        let opened = Arc::new(Mutex::new(Vec::new()));
-        let record = opened.clone();
-        tool.detail.file_manager =
-            Box::new(move |open: &Open| record.lock().unwrap().push(open.clone()));
-        let mut window = Headless::new();
-        let nodes = first_check(&mut tool, &ctx, &mut window);
-        let scene = ToolScene {
-            temp,
-            ctx,
-            tool,
-            window,
-            opened,
-        };
-        (scene, nodes)
-    }
-
-    /// One frame with `events`; its nodes.
-    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<accesskit::Node> {
-        let ToolScene {
-            window, tool, ctx, ..
-        } = self;
-        window.frame(events, |ui| tool.view(ui, ctx)).1
-    }
-
-    /// A right-click at `at`: the secondary button pressed and released there, then the
-    /// frame after, whose nodes it returns.
-    fn right_click(&mut self, at: egui::Pos2) -> Vec<accesskit::Node> {
-        let secondary = egui::PointerButton::Secondary;
-        self.frame(vec![
-            egui::Event::PointerMoved(at),
-            pointer_button(at, secondary, true),
-        ]);
-        self.frame(vec![pointer_button(at, secondary, false)]);
-        self.frame(Vec::new())
-    }
-
-    /// A click on the widget `nodes` holds labelled `label`; the frame after's nodes.
-    fn click_labeled(&mut self, nodes: &[accesskit::Node], label: &str) -> Vec<accesskit::Node> {
-        let ToolScene {
-            window, tool, ctx, ..
-        } = self;
-        click_labeled(window, nodes, label, tool, ctx)
-    }
-
-    /// What the file manager was handed, each as `opened` gives it.
-    fn opened(&self) -> Vec<Option<(&'static str, PathBuf)>> {
-        let opened_all = self.opened.lock().unwrap();
-        opened_all.iter().map(|open| opened(Some(open))).collect()
-    }
-}
-
 /// A `Full` export, `co Full Spring`, whose player 03 - A has no portrait:
 /// `portrait_missing`, a Warning on his folder.
 fn player_without_portrait(root: &Path) {
@@ -603,8 +563,13 @@ fn a_run_s_finding_line_on_a_player_s_folder_opens_no_menu() {
     // name, and the check the run ends with heads its own by the row's label.
     player_without_portrait(scene.temp.path());
     let ToolScene { ctx, tool, .. } = &mut scene;
-    tool.run_log
-        .start_compile(ctx, crate::cli::Mode::Normal, Vec::new);
+    tool.run_log.start_compile(
+        ctx,
+        crate::cli::Mode::Normal,
+        &[],
+        Vec::new,
+        &Arc::default(),
+    );
     poll_until_done(|| {
         tool.tick(ctx);
         tool.run_log.is_running()

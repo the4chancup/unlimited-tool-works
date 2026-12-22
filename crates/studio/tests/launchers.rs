@@ -382,7 +382,7 @@ fn compile_logs_every_line_of_its_run_in_compile_log_txt() {
     let log = fs::read_to_string(sandbox.root.join("compile_log.txt")).unwrap_or_default();
     let lines: Vec<&str> = log.lines().collect();
     for line in [
-        "- co Midcup Kit: Warning root_file_unexpected at stray.txt",
+        "- co Midcup Kit: Warning root_file_unexpected at stray.txt: file left out",
         "- co Midcup Kit: Info export_identified (team=/co/, id=714)",
     ] {
         assert!(lines.contains(&line), "{line}: {log}");

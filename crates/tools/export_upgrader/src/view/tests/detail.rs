@@ -18,7 +18,7 @@ use super::{
 };
 
 /// The note every cell but the label carries while the export holds an Error.
-const UNWRITTEN: &str = "An export with an Error is not written: fix the red cell first";
+pub(super) const UNWRITTEN: &str = "An export with an Error is not written: fix the red cell first";
 
 /// How many widgets read `text`: a `ui.label` also leaves a TextRun node, so
 /// only Labels count.
@@ -224,7 +224,7 @@ fn archive_export_files(w: &Window, name: &str, files: &[(&str, &[u8])]) {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, bytes).unwrap();
     }
-    crate::test_support::complete_old(&src);
+    crate::test_support::complete_old_with_a_face(&src);
     let mut files = Vec::new();
     collect(&src, &src, &mut files);
     files.sort();
@@ -1068,7 +1068,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
         "Kit Textures/u0XXXp2_back.dds",
         "Kit Textures/u0XXXg1_back.dds",
     ];
-    for (cell, input) in [("K1", backs[0]), ("K2", backs[1])] {
+    for (cell, input) in [("K1", backs[0]), ("K2", backs[1]), ("GK", backs[2])] {
         escape(&mut w);
         rest(&mut w);
         let nodes = click_cell(&mut w, cell);
@@ -1081,7 +1081,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
         );
         for other in backs.iter().filter(|back| **back != input) {
             assert!(
-                !from.iter().any(|line| line == other),
+                !from.iter().any(|line| line.as_str() == *other),
                 "{cell}'s From leaves out {other}: {from:?}"
             );
         }

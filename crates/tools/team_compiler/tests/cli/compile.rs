@@ -502,7 +502,9 @@ fn an_export_without_its_coverage_tag_is_skipped_and_the_one_beside_it_compiled(
         sandbox.write(&format!("exports/{name}/{CLEAN_PLAYER}"), &clean_model());
         sandbox.complete(&format!("exports/{name}"));
     }
-    let tag_missing = ["Error export_tag_missing [DropExport] (name=co Spring 2026)"];
+    let tag_missing = [
+        "Error export_tag_missing [DropExport] (name=co Spring 2026, full=co Full Spring 2026, midcup=co Midcup Spring 2026)",
+    ];
 
     let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
 
@@ -510,7 +512,7 @@ fn an_export_without_its_coverage_tag_is_skipped_and_the_one_beside_it_compiled(
         check.messages(),
         [
             "a Midcup Spring 2026: Info export_identified [Keep] (team=/a/, id=702)",
-            "co Spring 2026: Error export_tag_missing [DropExport] (name=co Spring 2026)",
+            "co Spring 2026: Error export_tag_missing [DropExport] (name=co Spring 2026, full=co Full Spring 2026, midcup=co Midcup Spring 2026)",
         ]
     );
     assert_eq!(check.exit_code(), 1);
@@ -583,7 +585,9 @@ fn only_the_second_word_is_the_coverage_tag_in_any_letter_case() {
         run.messages(),
         [
             "a FULL v2: Info export_identified [Keep] (team=/a/, id=702)",
-            "b Spring Full: Error export_tag_missing [DropExport] (name=b Spring Full)",
+            "a FULL v2: Warning kit_colors_missing [Keep] at Kits/p1 ()",
+            "a FULL v2: Warning kit_colors_missing [Keep] at Kits/g1 ()",
+            "b Spring Full: Error export_tag_missing [DropExport] (name=b Spring Full, full=b Full Spring, midcup=b Midcup Spring)",
             "co midcup day 5: Info export_identified [Keep] (team=/co/, id=714)",
         ]
     );
@@ -669,7 +673,7 @@ fn pass_through_compiles_a_folder_with_a_missing_link_and_still_reports_the_erro
     assert_eq!(
         findings_of(&run.messages(), "co Midcup Links"),
         [
-            "Error link_target_missing [Keep] at Players/07 - B (link=Crocs.boots)",
+            "Error link_target_missing [PassedThrough] at Players/07 - B (link=Crocs.boots)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=fcl_hair.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=glove_l.fmdl, count=2)",
@@ -808,8 +812,8 @@ const DROP_CASES: [DropCase; 8] = [
         // which pass_through keeps; the folder is dropped all the same.
         findings: &[
             "Error shared_link_duplicate [DropFolder] at Players/07 - B (kind=boots)",
-            "Error link_target_missing [Keep] at Players/07 - B (link=Crocs.boots)",
-            "Error link_target_missing [Keep] at Players/07 - B (link=Mud.boots)",
+            "Error link_target_missing [PassedThrough] at Players/07 - B (link=Crocs.boots)",
+            "Error link_target_missing [PassedThrough] at Players/07 - B (link=Mud.boots)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=fcl_hair.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=glove_l.fmdl, count=2)",
@@ -850,7 +854,7 @@ const DROP_CASES: [DropCase; 8] = [
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=fcl_hair.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=glove_l.fmdl, count=2)",
-            "Error kit_folder_invalid [DropFolder] at Kits/p10 ()",
+            "Error kit_folder_invalid [DropFolder] at Kits/p10 (closest=p1)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
         ],
@@ -982,6 +986,14 @@ fn a_compile_reports_progress_per_task_and_ends_with_one_complete_holding_the_co
     );
 }
 
+/// The stages `run` reported, in order: `strip_events`' `stage <stage>` lines.
+pub(crate) fn stages(run: &Run) -> Vec<String> {
+    strip_events(run)
+        .into_iter()
+        .filter(|event| event.starts_with("stage "))
+        .collect()
+}
+
 /// What the run strip reads of `run`'s events, in order, one line each: `stage <stage>`,
 /// `progress <processed>`, `metrics <files> <bytes> <memory>` and `complete`; a finding is
 /// `message <code>`, a task's `FolderStatus` is left out (the run strip never reads it), any
@@ -1010,9 +1022,9 @@ pub(crate) fn strip_events(run: &Run) -> Vec<String> {
 }
 
 /// A normal compile, `--no-deploy`, of the tracer beside the staging folder an interrupted
-/// upgrade left, which the run reports as it lists the exports, before any preflight. Its
-/// memory cap is a few hundred bytes, so each task waits for the one before it to be
-/// written, and the writer commits them one arrival at a time.
+/// upgrade left, which the run reports as it lists the exports. Its memory cap is a few
+/// hundred bytes, so a folder's tasks, which share one permit, wait for the tasks before
+/// them to be written: the writer commits more than once.
 fn tracer_beside_a_leftover(name: &str) -> Run {
     let sandbox = Sandbox::new(name);
     sandbox.copy_tracer("egg Midcup Tracer");
@@ -1027,14 +1039,14 @@ fn tracer_beside_a_leftover(name: &str) -> Run {
 
 // ST-CLI-03
 #[test]
-fn a_normal_compile_starts_processing_and_packs_its_cpk_after_its_last_task() {
-    let run = tracer_beside_a_leftover("stages_normal");
+fn a_normal_compile_reports_its_stages_and_its_figures_after_each_commit() {
+    let run = tracer_beside_a_leftover("strip_events_normal");
 
     assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
     let events = strip_events(&run);
     assert!(
         events.contains(&"message export_upgrade_unfinished".to_owned()),
-        "premise: the listing's finding, which comes before any preflight"
+        "premise: the listing's finding"
     );
     assert_eq!(events[0], "stage Processing", "the run's first event");
     let stages: Vec<&String> = events
@@ -1056,15 +1068,7 @@ fn a_normal_compile_starts_processing_and_packs_its_cpk_after_its_last_task() {
         last_progress < packing && packing < complete,
         "packing after the last task, before the end: {events:#?}"
     );
-}
 
-// ST-CLI-03
-#[test]
-fn a_compile_reports_its_figures_after_each_commit_and_holds_no_memory_at_the_end() {
-    let run = tracer_beside_a_leftover("metrics_normal");
-
-    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
-    let events = strip_events(&run);
     let mut metrics = Vec::new();
     for (index, event) in events.iter().enumerate() {
         let Some(figures) = event.strip_prefix("metrics ") else {
@@ -1082,7 +1086,7 @@ fn a_compile_reports_its_figures_after_each_commit_and_holds_no_memory_at_the_en
     }
     assert!(
         metrics.len() >= 2,
-        "premise: the tasks commit one after the other: {metrics:?}"
+        "premise: the writer commits more than once: {metrics:?}"
     );
     assert!(
         metrics

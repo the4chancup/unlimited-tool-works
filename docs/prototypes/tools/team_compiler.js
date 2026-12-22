@@ -75,8 +75,8 @@ const TEAM_COMPILER_CSS = `
   .tc-grid td { padding: 0; white-space: nowrap; }
   /* A row that is off (disabled, or unticked for this run) is flat grey. */
   .tc-grid tr.off .tc-id { color: #6e6e6e; }
-  /* 4 at the sides and an ID cell of 36: with the compile column shown, the widest row and its button
-     then fit the default window to the point, and no sideways scroll bar shows. */
+  /* 4 at the sides and an ID cell of 36: with the compile column shown, a row and its Disable then fit
+     the default window. A clashing archive's Move to unused ends past it, and the grid scrolls sideways. */
   /* The label is one width for every team; a name too long for it at the
      usual size is drawn smaller (nameSize). */
   .tc-name { width: 52px; min-width: 52px; max-width: 52px; padding: 0 4px !important; height: 26px;
@@ -159,6 +159,7 @@ const TEAM_COMPILER_CSS = `
     border-bottom: 1px solid var(--stroke); cursor: move; user-select: none; }
   .tc-detail .body { padding: 8px; }
   .tc-detail .find { margin: 6px 0; }
+  .tc-detail .fix { margin-top: 4px; }
   /* The window's top box: a player's 3D preview (a later feature; sample look), the
      export's logo on the other cells. */
   .tc-detail .preview { height: 180px; margin-bottom: 8px; background: var(--extreme);
@@ -269,7 +270,7 @@ const PORTRAITS = {
   // An old Portraits/player_05.dds, with the one-click rename the plan gives it.
   // The rename gives player 05 his portrait, so his portrait_missing goes too.
   a: [21, "error", ["portrait_name_invalid"],
-    { label: "Rename player_05.dds to 05.dds", apply: r => {
+    { code: "portrait_name_invalid", label: "Rename player_05.dds to 05.dds", apply: r => {
       Object.assign(r.portraits, { folder: "Portraits", count: 22, status: "fullOk", codes: [] });
       delete r.portraits.fix;
       Object.assign(r.players[5], { status: "fullOk", codes: [] }); } }, false,
@@ -307,7 +308,7 @@ function sampleRows() {
     { key: "a", name: "/a/", id: 702, display: "a Full Aesthetics Export Autumn26", logo: "assets/team_logos/a.png",
       label: { status: "error", codes: ["shared_folder_orphaned", "player_folder_number_invalid"],
         at: { shared_folder_orphaned: "Boots/Predator", player_folder_number_invalid: "Players/15_Snuffy" },
-        fix: { label: "Rename 15_Snuffy to 15 - Snuffy", apply: r => {
+        fix: { code: "player_folder_number_invalid", label: "Rename 15_Snuffy to 15 - Snuffy", apply: r => {
           r.players[15] = { status: "fullOk", folder: "15 - Snuffy", codes: [] };
           r.label = { status: "warning", codes: ["shared_folder_orphaned"],
             at: { shared_folder_orphaned: "Boots/Predator" } }; } } },
@@ -324,8 +325,10 @@ function sampleRows() {
     { key: "aco", name: "/aco/", id: 703, display: "aco Full Aesthetics Export Autumn26.7z", archive: true,
       logo: "assets/team_logos/aco.png",
       label: { status: "partialOk", codes: [] },
-      players: with_(players(1, 23, "partialOk"), 4, { status: "partialError", codes: ["texture_not_div4"],
-        at: { texture_not_div4: "Players/04 - Player 04/face.dds" } }),
+      // A finding the names in the archive are enough for: its files are not read yet.
+      players: with_(players(1, 23, "partialOk"), 4, { status: "partialError", codes: ["file_type_disallowed"],
+        at: { file_type_disallowed: "Players/04 - Player 04" },
+        ctx: { file_type_disallowed: "file=notes.docx, case=unknown" } }),
       kits: { GK: kit("g1", "#202020", "#f0f0f0", "partialOk"), K1: kit("p1", "#2060c0", "#f0f0f0", "partialOk") } },
     { key: "adv", name: "/adv/", id: 704, display: "adv Midcup Aesthetics Export Autumn26",
       label: { status: "fullOk", codes: [] },
@@ -400,7 +403,7 @@ const busyPhase = (cell, periodMs) => ((performance.now() - cell.busyAt) % perio
 // colour: what the cells show, "status" or "sizes"; measure: on "disk" or in
 // "vram"; sort: the rows' order (SORTS); compiled: a compile has run, so VRAM
 // sizes are exact.
-const S = { rows: sampleRows(), mode: "normal", column: false, unticked: {}, pin: null, hover: null,
+const S = { rows: sampleRows(), mode: "normal", column: false, unticked: {}, copying: [], pin: null, hover: null,
   colour: "status", measure: "disk", sort: "name", compiled: false,
   highlight: null, run: null, last: null, finished: false, ids: {}, logScroll: 0,
   // Where the member left the detail window (null until it first opens), and
@@ -419,16 +422,23 @@ const severity = code => {
   const s = (catalog(code) || {}).severity || "Error";
   return s === "W" ? "Warning" : s.startsWith("E") ? "Error" : s;
 };
+// What each finding leaves out, for the sample's codes that leave something out.
+const LEFT_OUT = { player_folder_number_invalid: "folder left out", shared_folder_orphaned: "folder left out",
+  file_type_disallowed: "folder left out", texture_not_div4: "folder left out", texture_not_pow2: "file left out", portrait_name_invalid: "file left out",
+  duplicate_aesthetics_export: "export skipped", export_disabled: "export skipped", export_layout_old: "export skipped",
+  export_tag_missing: "export skipped", team_name_unknown: "export skipped" };
 // A finding as the log and the console print it: the code, ` at ` the file or
-// folder it is about, then its context fields.
+// folder it is about, its context fields, then what was left out.
 const findingText = (cell, code) => code + ((cell.at || {})[code] ? " at " + cell.at[code] : "")
-  + ((cell.ctx || {})[code] ? ` (${cell.ctx[code]})` : "");
+  + ((cell.ctx || {})[code] ? ` (${cell.ctx[code]})` : "") + (LEFT_OUT[code] ? ": " + LEFT_OUT[code] : "");
 // Worst severity first, then by code.
 const RANK = { Fatal: 0, Error: 1, Warning: 2, Info: 3 };
 const sorted = codes => [...codes].sort((a, b) =>
   RANK[severity(a)] - RANK[severity(b)] || a.localeCompare(b));
 // What a cell shows: the run's outcome once it has one, else its check status.
-const eligible = r => !r.special && !r.blocked && !S.unticked[r.key];
+// Whether the row has a box in the compile column: not when a compile skips its export whole.
+const tickable = r => !r.special && !r.blocked;
+const eligible = r => tickable(r) && !S.unticked[r.key];
 const rowOff = r => r.special === "disabled" || !!S.unticked[r.key];
 // What a cell shows: blocked while its export is skipped whole (from the
 // check on, so the grid says before Compile what will not compile), else
@@ -468,7 +478,8 @@ function sizeFill(kind, mb) {
   return mb < a ? mix(SIZE_GREEN, SIZE_AMBER, Math.log(mb / g) / Math.log(a / g))
     : mix(SIZE_AMBER, SIZE_RED, Math.log(mb / a) / Math.log(r / a));
 }
-const fmtMB = mb => mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + " MB";
+const fmtMB = mb => mb < 0.05 ? "under 0.1 MB" : mb >= 1023.5 ? (mb / 1024).toFixed(1) + " GB"
+  : (mb < 9.95 ? mb.toFixed(1) : Math.round(mb)) + " MB";
 // The sample sizes, MB: a cell's on disk, in VRAM after a compile, and in VRAM
 // before one (its pictures counted as DXT5), the folders a player links to, and
 // its files. Seeded per row, with a few set by hand to show the scale. One
@@ -508,8 +519,8 @@ function addSizes(rows) {
 // deep check at once, as a folder does (DECISIONS 2026-11-23).
 const shallow = r => r.archive && /\.7z$/i.test(r.display);
 // What a cell measures in the chosen unit: null while it is not measured (not
-// read yet, or VRAM inside a .7z before a compile). VRAM is exact after a
-// compile, and before one counts every picture with alpha (a PNG, a WebP) as DXT5.
+// read yet, or VRAM inside a .7z before a compile). VRAM counts a picture with
+// alpha (a PNG, a WebP) as DXT5 until a compile converts it.
 function sizeOf(r, cell, measure = S.measure) {
   if (cell === r.label) {
     if (ROOT_ONLY[r.key]) return measure === "disk" ? ROOT_ONLY[r.key] : null;
@@ -546,7 +557,7 @@ function sizesBlock(r, cell) {
   const disk = sizeOf(r, cell, "disk"), vram = sizeOf(r, cell, "vram");
   if (disk === null) return h("div", { class: "sizes weak" }, "Not measured yet");
   const guessed = cell === r.label ? cellsOf(r).reduce((t, c) => t + (c.size ? c.size.guessed : 0), 0) : cell.size.guessed;
-  const vramText = vram === null ? "after a compile (a .7z is read shallowly until then)"
+  const vramText = vram === null ? "not measured"
     : fmtMB(vram) + (!S.compiled && guessed ? ` (${guessed === 1 ? "a texture" : guessed + " textures"} counted as DXT5 until a compile)` : "");
   const file = (name, mb) => h("div", { class: "file" }, h("span", { class: "mono" }, name), h("span", {}, fmtMB(mb)));
   const largest = cell === r.label
@@ -579,7 +590,9 @@ function cellEl(r, cell, text, scope, what) {
   const state = shown(r, cell), l = look(r, cell);
   // The kit's menu colours, once known and while the row is on (sample look:
   // two flat halves stand in for the icon's pattern, which color_tools draws).
-  const swatch = cell.swatch && !rowOff(r) && !["unchecked", "checking", "blocked"].includes(state);
+  // They are in the kit's files, which a shallow check does not read.
+  const swatch = cell.swatch && !rowOff(r)
+    && !["unchecked", "checking", "blocked", "partialOk", "partialError"].includes(state);
   return [h("div", { class: "tc-cell" + (what === "portraits" ? " wide" : "") + (cell.busy ? " busy" : "")
       + (state === "blocked" && !rowOff(r) && S.colour !== "sizes" ? " blocked" : "") + (l.outline ? " ol" : "") + (swatch ? " kit" : "")
       + (S.highlight === scope ? " hl" : ""),
@@ -628,7 +641,7 @@ function confirmId(r, reassign) {
   } else if (COMPILE_TEAMS[n - 701] && !reassign) {
     entry.note = { text: `${n} is in use by ${COMPILE_TEAMS[n - 701]}`, ask: true };
   } else {
-    // The write revalidates every row: the team that lost the ID turns red.
+    // The write has both teams' exports checked again: the one that lost the ID turns red.
     const loser = S.rows.find(o => o.id === n);
     if (loser) { loser.id = null; loser.label = { status: "error", codes: ["team_name_unknown"] };
       loser.blocked = "team_name_unknown"; }
@@ -638,6 +651,13 @@ function confirmId(r, reassign) {
   render();
 }
 
+// A row's button that changes the exports folder. It is greyed while a check or
+// a compile is in flight: until that ends the row still shows the export as it
+// was, and a second click would act on a name or a marker already gone.
+const folderButton = (text, onclick, title) => S.run || S.checkTimer
+  ? button(text, onclick, { disabled: true, title: "Available once the check or compile ends" })
+  : button(text, onclick, { title });
+
 // What a row says in place of its cells: a message too long for the room
 // right of the last line, with the buttons that answer it. The team's cells
 // are hidden while it stands (an untagged or old export has none to show; a
@@ -646,12 +666,12 @@ function rowMessage(r) {
   const acts = [];
   if (r.special === "untagged")
     acts.push(h("span", { class: "warn" }, "Full or Midcup?"),
-      button("Full", () => tagExport(r, "Full"), { title: "Renames the export: " + r.display.replace(" ", " Full ") }),
-      button("Midcup", () => tagExport(r, "Midcup"), { title: "Renames the export: " + r.display.replace(" ", " Midcup ") }));
+      folderButton("Full", () => tagExport(r, "Full"), "Renames the export: " + r.display.replace(" ", " Full ")),
+      folderButton("Midcup", () => tagExport(r, "Midcup"), "Renames the export: " + r.display.replace(" ", " Midcup ")));
   if (r.special === "old")
     acts.push(h("span", { class: "err" }, "Old export format"),
-      button("Upgrade", () => switchToTool("export-upgrader"),
-        { title: "Opens the Export upgrader with this export as its input" }));
+      folderButton("Upgrade", () => switchToTool("export-upgrader"),
+        "Moves the export to the old_exports folder and opens the Export upgrader"));
   const asked = r.id == null && !r.refs && idEntry(r).note;
   if (asked && asked.ask)
     acts.push(h("span", { class: "warn" }, asked.text + "; reassign?"),
@@ -664,15 +684,15 @@ function rowMessage(r) {
 function rowActions(r) {
   const acts = [];
   if (r.special === "disabled")
-    acts.push(button("Enable", () => { delete r.special; r.label.codes = []; render(); },
-      { title: "Removes the export's NO_USE marker" }));
+    acts.push(folderButton("Enable", () => { delete r.special; r.label.codes = []; render(); },
+      "Removes the export's NO_USE marker"));
   if (r.special === "clash")
     acts.push(r.archive
       // An archive's Disable: no NO_USE marker can be written inside it, so it
       // is moved out of the compiler's way instead.
-      ? button("Move to unused", () => dropClash(r), { title: "Moves the archive into the exports folder's unused folder: no NO_USE marker can be written inside an archive" })
-      : button("Disable", () => { r.special = "disabled"; dropClash(r, true); },
-        { title: "Writes the export's NO_USE marker, so the other one compiles" }));
+      ? folderButton("Move to unused", () => dropClash(r), "Moves the archive into the exports folder's unused folder: no NO_USE marker can be written inside an archive")
+      : folderButton("Disable", () => { r.special = "disabled"; dropClash(r, true); },
+        "Writes the export's NO_USE marker, so the other one compiles"));
   return acts.length ? h("td", { class: "tc-acts act" }, row(...acts)) : null;
 }
 function tagExport(r, tag) {
@@ -711,7 +731,7 @@ function gridRow(r) {
   const off = rowOff(r);
   const cells = [];
   if (S.column)
-    cells.push(h("td", { class: "act" }, r.special ? null
+    cells.push(h("td", { class: "act" }, !tickable(r) ? null
       : h("input", { type: "checkbox", checked: !S.unticked[r.key], title: "Compile this export at the next Compile",
           onchange: e => { if (e.target.checked) delete S.unticked[r.key]; else S.unticked[r.key] = true; render(); } })));
   const l = look(r, r.label), named = nameLines(r.name);
@@ -753,15 +773,19 @@ function gridRow(r) {
 const playerSlot = (r, n) => h("td", { class: "tc-slot" },
   r.players[n] ? cellEl(r, r.players[n], pad(n), `${r.name} ${pad(n)}`, "player") : null);
 
-// A row's context menu: the CLI's --export from the grid.
+// A row's context menu, on its label: the CLI's --export from the grid, off with the
+// Compile button. The open menu ends the label's pending hover, as a log line's does.
 function rowMenu(e, r) {
   closeMenus();
+  clearTimeout(hoverTimer);
   const [left, top] = inWin(e.clientX, e.clientY);
-  const item = (text, fn, disabled) => h("button", { disabled,
+  const item = (text, fn, disabled, title) => h("button", { disabled, title,
     onclick: ev => { ev.stopPropagation(); closeMenus(); fn(); } }, text);
+  const off = compileOff();
   document.getElementById("win").append(h("div", { class: "menu", style: `left:${left}px; top:${top}px` },
-    item("Compile only this export", () => startRun([r.key]), !eligible(r) || !!S.run),
-    item("Open folder", () => openFolder(r.display))));
+    item("Compile only this export", () => compile([r.key]), !eligible(r) || !!S.run || !!off, off),
+    item("Open folder", () => openFolder(r.display), false,
+      r.archive ? "Opens the folder holding this archive" : undefined)));
 }
 // A log line's context menu: Open folder for the cell the line acts for, the
 // folder its window's button opens. A line acting for no cell has no menu.
@@ -833,7 +857,7 @@ function legend() {
     h("span", { class: "tc-unit" + (sizes ? "" : " off"), title: sizes ? null : "The unit of the Sizes colouring" },
       selectable("Disk", S.measure === "disk", () => { S.measure = "disk"; }, "The files' size on disk"),
       selectable("VRAM", S.measure === "vram", () => { S.measure = "vram"; },
-        "The textures' and models' size in the game's video memory: exact after a compile; before one, a PNG or other picture with alpha counts as DXT5")),
+        "The textures' and models' size in the game's video memory. A PNG or other picture with alpha counts as DXT5 until a compile converts it.")),
     h("span", { class: "sep-v" }), h("span", {}, "Sort"),
     combo(SORT_NAMES, S.sort, v => { S.sort = v; }, { title: "The order of the rows" }));
   const bar = (...kids) => h("div", { class: "tc-legend-bar top weak", "data-panel": "legend" }, ...kids, modes);
@@ -1076,28 +1100,45 @@ function detailPanel() {
           (cell.at || {})[code] ? h("div", { class: "mono at" }, cell.at[code]) : null,
           (cell.ctx || {})[code] ? h("div", { class: "mono at" }, cell.ctx[code]) : null,
           h("div", { class: "what" }, mdInline(row_.when || "")),
-          h("div", { class: "what weak" }, mdInline(row_.effect || "")));
+          h("div", { class: "what weak" }, mdInline(row_.effect || "")),
+          // A finding with one obvious fix: a rename the member asks for by a click, under
+          // the finding it fixes. Nothing is renamed inside an archive.
+          cell.fix && cell.fix.code === code && !r.archive
+            ? h("div", { class: "fix" }, folderButton(cell.fix.label, () => { cell.fix.apply(r); render(); },
+              "A rename; refused when that name exists")) : null);
       }) : h("div", { class: "find weak" }, "No findings."),
       row(folderPath(r, at.what, cell) === null ? null
           : button("Open folder", () => openFolder(folderPath(r, at.what, cell)),
             { title: r.archive ? "Opens the folder holding this archive" : null }),
         at.what === "label" && L.log.some(l => l.at && l.at.row === r.key)
           ? button(S.copied === r.key ? "Copied" : "Copy messages", () => copyMessages(r),
-            { title: "Puts this export's log lines on the clipboard, to send to its member" }) : null,
-        // A finding with one obvious fix: a rename the member asks for by a click.
-        cell.fix && !r.archive ? button(cell.fix.label, () => {
-          if (cell.fix.apply) cell.fix.apply(r);
-          else { cell.folder = cell.fix.folder; if (cell.fix.count) cell.count = cell.fix.count;
-            cell.status = "fullOk"; cell.codes = []; delete cell.fix; }
-          render(); },
-          { title: "A rename; refused when that name exists" }) : null)));
+            { title: "Puts this export's log lines on the clipboard, to send to its member" }) : null)));
   return win;
 }
 
 // ---- The toolbar: the run strip and the split Compile button ----
 const BADGES = {
   running: "PES is running: the compile cannot replace the installed CPKs. Close the game, or the run writes to the output folder only",
-  elevation: "The game folder needs administrator rights to write to. Restart the app as administrator, or the run writes to the output folder only" };
+  elevation: "Writing to the game folder needs administrator rights. When you compile, Windows asks for them and the app restarts with them" };
+// A click that writes to the game folder first asks for the rights it needs (TC-GUI-38):
+// Windows' own prompt, which the window here stands for. Yes restarts the app as
+// administrator and carries on with the click; No runs `declined`, when there is one.
+function withRights(go, declined) {
+  if (D.writable !== "elevation") return go();
+  window_("Draft only: Windows' own prompt", h("p", {}, "Windows asks here whether the app may make "
+    + "changes to this device. On Yes the app closes, opens again as administrator and carries on "
+    + "with what was clicked."),
+    [button("No", () => { closeWindow(); if (declined) declined(); }),
+      button("Yes", () => { closeWindow(); D.writable = "yes"; go(); render(); })], "elevate");
+}
+// A compile asked for by a click. Without the rights, Compile still runs, to the output folder;
+// sideloading writes nowhere but the game folder, so it does not start. Test output writes
+// nothing there, so it asks nothing.
+function compile(only) {
+  const start = () => startRun(only);
+  if (S.mode === "test") return start();
+  withRights(start, S.mode === "normal" ? start : null);
+}
 // The grid summed up, what the strip says while nothing runs: can I compile?
 // The error and warning counts set the log's filter on a click. They are in
 // the link blue only while the log is collapsed: open, its own filter buttons
@@ -1114,35 +1155,44 @@ function summary() {
     filterLink(count(having(["error", "partialError"]), "with errors"), "errors", "Show only the errors in the log"),
     filterLink(count(having(["warning"]), "with warnings"), "warnings", "Show only the warnings and errors in the log")]
     .filter(Boolean);
-  // In the Sizes colouring, the exports' total in the chosen unit.
-  if (S.colour === "sizes") {
-    const mbs = S.rows.filter(r => !rowOff(r)).map(r => sizeOf(r, r.label));
+  // In the Sizes colouring, the exports' total in the chosen unit, once one is measured.
+  const mbs = S.rows.filter(r => !rowOff(r)).map(r => sizeOf(r, r.label));
+  if (S.colour === "sizes" && mbs.some(mb => mb !== null)) {
     parts.push((mbs.some(mb => mb === null) ? "at least " : "") + fmtMB(mbs.reduce((t, mb) => t + (mb ?? 0), 0))
       + (S.measure === "disk" ? " on disk" : " in VRAM"));
   }
   return parts.flatMap((p, i) => i ? [" · ", p] : [p]);
+}
+const sideloadUnserved = () => ["2015", "2016"].includes(shellPesVersion());
+// Why a compile in the picked mode is not offered, with no run in flight; undefined when it is.
+function compileOff() {
+  if (S.run) return undefined;
+  // An outdated list stops a compile that installs at its preflight, so that
+  // compile is not offered until the list is upgraded; sideloading and test
+  // mode install no CPK and stay usable.
+  if (S.mode === "normal" && D.dpfl === "outdated")
+    return "The game's DpFileList.bin does not list this compile's CPK, so the game would not load it. Upgrade DpFileList first";
+  // A sideload mode picked on PES 2017-2021 stays picked when the sidebar moves to 2015 or
+  // 2016, where no runtime serves it.
+  if (S.mode === "sideload" && sideloadUnserved())
+    return "No runtime serves sideloaded files on PES 2015 and 2016";
+  // A compile given no export takes them all, the opposite of what the grid shows.
+  if (S.column && S.rows.some(tickable) && !S.rows.some(eligible)) return "No export is ticked";
+  return undefined;
 }
 function toolbar() {
   const run = S.run;
   const sum = summary();
   const strip = run
     ? `${run.stage} · ${mmss(run.elapsed)} · ${run.files} files written (${Math.round(run.mb)} MB) · ${run.memory} MB of system memory in use`
+    : S.copying.length ? `Copying ${S.copying[0]}…`
     : S.last && sum.length ? [S.last, "  —  ", ...sum] : S.last || sum;
-  const sideloadOff = ["2015", "2016"].includes(shellPesVersion());
-  // An outdated list stops a compile that installs at its preflight, so that
-  // compile is not offered until the list is upgraded; sideloading and test
-  // mode install no CPK and stay usable.
-  // A sideload mode picked on PES 2017-2021 stays picked when the sidebar moves to 2015 or
-  // 2016, where no runtime serves it.
-  const blocked = !run && S.mode === "normal" && D.dpfl === "outdated";
-  const unserved = !run && S.mode === "sideload" && sideloadOff;
-  const main = button(run ? "Cancel" : MODES[S.mode], run ? cancelRun : () => startRun(),
-    { disabled: blocked || unserved,
-      title: blocked ? "The game's DpFileList.bin does not list this compile's CPK, so the game would not load it. Upgrade DpFileList first"
-        : unserved ? "No runtime serves sideloaded files on PES 2015 and 2016" : undefined });
+  const off = compileOff();
+  const main = button(run ? "Cancel" : MODES[S.mode], run ? cancelRun : () => compile(),
+    { disabled: !!off, title: off });
   main.id = "compile-btn";
-  const arrow = button("⏷", e => { e.stopPropagation(); modeMenu(e.currentTarget, sideloadOff); },
-    { disabled: !!run, title: "The output modes" });
+  const arrow = button("⏷", e => { e.stopPropagation(); modeMenu(e.currentTarget, sideloadUnserved()); },
+    { disabled: !!run, title: "Compile options" });
   return h("div", { class: "tc-bar", "data-panel": "run" },
     h("span", { class: "strip mono", id: "compile-progress" }, strip),
     S.mode === "sideload"
@@ -1154,9 +1204,10 @@ function toolbar() {
             : { title: "Starts the selected version's game from its install folder" })
       : null,
     D.dpfl !== "official" && !run ? upgradeButton() : null,
-    // Only Compile installs into the game's folder: sideloading writes to livecpk while the
-    // game runs, which is the point of it, and the test output stays in the output folder.
-    S.mode === "normal" && D.writable !== "yes"
+    // A running game blocks Compile alone: sideloading writes to livecpk while it runs, which
+    // is the point of it. Missing rights block both, since livecpk is in the game folder too.
+    // The test output stays in the output folder.
+    D.writable === "running" && S.mode === "normal" || D.writable === "elevation" && S.mode !== "test"
       ? h("span", { class: "tc-badge", title: BADGES[D.writable] }, "⚠") : null,
     h("div", { class: "tc-split" }, main, arrow));
 }
@@ -1188,7 +1239,7 @@ function dpflFinding() {
     text: `${severity(code)} - ${code} (${ctx}path=${DPFL_PATH})` }], L);
 }
 function upgradeButton() {
-  const b = button("Upgrade DpFileList", upgradeDpfl,
+  const b = button("Upgrade DpFileList", () => withRights(upgradeDpfl),
     { title: "Replace the game's DpFileList.bin with the cup's official list" });
   b.classList.add("tc-upgrade");
   return b;
@@ -1267,8 +1318,10 @@ function modeMenu(btn, sideloadOff) {
 // The app's coordinator hands the tasks to the worker pool in manifest
 // order, export after export, and the pool starts them first come, first
 // served: the cells change down the grid, BUSY at once as on a 16-thread
-// machine. Not in lockstep: each ends when its own task does, so a longer one
-// ends after some started later.
+// machine. Not in lockstep: each stops moving when its own task ends, so a
+// longer one stops after some started later. The files are written in manifest
+// order, so a task done early keeps its check's colour, still, until those
+// before it are written.
 const BUSY = 16;
 // A task lasts as long as its folder is large: two ticks a MB on disk (an
 // average player's 7.8 MB is about 16, BUSY's worth), at least two. A cell
@@ -1311,10 +1364,14 @@ function startRun(only) {
     run.inFlight = run.inFlight.filter(task => {
       if (task.endsAt > run.tick) return true;
       delete task.cell.busy;
-      task.cell.out = task.cell.dropFile ? "doneErr" : OUTCOME[task.cell.status];
-      run.files += 4; run.mb += task.cell.size ? task.cell.size.disk : 2.1; run.done++;
+      task.worked = true;
       return false;
     });
+    while (run.tasks[run.done]?.worked) {
+      const { cell } = run.tasks[run.done++];
+      cell.out = cell.dropFile ? "doneErr" : OUTCOME[cell.status];
+      run.files += 4; run.mb += cell.size ? cell.size.disk : 2.1;
+    }
     while (run.inFlight.length < BUSY && run.at < run.tasks.length) {
       const next = run.tasks[run.at++];
       next.endsAt = run.tick + next.ticks;
@@ -1417,8 +1474,11 @@ function liveCheck(rows, then) {
       const { cell } = order[ended++];
       cell.status = cell.real; delete cell.real;
     }
+    // Cleared before the last redraw, which draws the rows' buttons usable again.
+    const over = ended >= order.length;
+    if (over) { clearInterval(S.checkTimer); S.checkTimer = null; }
     render();
-    if (ended >= order.length) { clearInterval(S.checkTimer); S.checkTimer = null; if (then) then(); }
+    if (over && then) then();
   }, 50);
   render();
 }
@@ -1426,27 +1486,41 @@ function liveCheck(rows, then) {
 // ---- The file drop (gui.md "Row actions", the empty grid) ----
 // A folder, .zip or .7z dropped anywhere on the grid, filled or empty, is
 // copied into the exports folder and checked like any new export; a name
-// the folder already holds is refused, naming it, and nothing is copied.
-// sample: every new name becomes /ck/'s export (the teams list's 712).
+// the folder already holds is refused, naming it, and nothing is copied, and
+// so is a file that is no export. The strip names the export being copied.
+// sample: every new name becomes /ck/'s export (the teams list's 712), and
+// each copy takes a second and a half.
 function dropNames(names) {
   for (const name of names) {
     if (S.rows.some(r => r.display === name)) {
       publishNotice(`${name} is already in the exports folder: nothing copied`, null, "warning");
       continue;
     }
-    const r = { key: "ck" + S.rows.length, name: "/ck/", id: 712, display: name,
-      archive: /\.(zip|7z)$/i.test(name),
-      label: { status: "fullOk", codes: [] }, players: players(1, 23),
-      kits: { GK: kit("g1", "#202020", "#f0c020"), K1: kit("p1", "#f0f0f0", "#108040"),
-        K2: kit("p2", "#108040", "#f0f0f0") },
-      portraits: { count: 23, status: "fullOk", codes: [], folder: "Portraits" } };
-    if (shallow(r)) { r.label.status = "partialOk";
-      for (const cell of cellsOf(r)) cell.status = "partialOk"; }
-    D.empty = false;
-    S.rows.push(r);
-    publishNotice(`${name} copied into the exports folder`, null, "success");
-    liveCheck([r]);
+    if (/\.\w{1,4}$/.test(name) && !/\.(zip|7z)$/i.test(name)) {
+      publishNotice(`${name} not copied: an export is a folder, a .zip or a .7z`, null, "warning");
+      continue;
+    }
+    S.copying.push(name);
+    if (S.copying.length === 1) setTimeout(copied, 1500);
   }
+  render();
+}
+// The first export being copied has all its files, and the next one starts.
+function copied() {
+  const name = S.copying.shift();
+  if (S.copying.length) setTimeout(copied, 1500);
+  const r = { key: "ck" + S.rows.length, name: "/ck/", id: 712, display: name,
+    archive: /\.(zip|7z)$/i.test(name),
+    label: { status: "fullOk", codes: [] }, players: players(1, 23),
+    kits: { GK: kit("g1", "#202020", "#f0c020"), K1: kit("p1", "#f0f0f0", "#108040"),
+      K2: kit("p2", "#108040", "#f0f0f0") },
+    portraits: { count: 23, status: "fullOk", codes: [], folder: "Portraits" } };
+  if (shallow(r)) { r.label.status = "partialOk";
+    for (const cell of cellsOf(r)) cell.status = "partialOk"; }
+  D.empty = false;
+  S.rows.push(r);
+  publishNotice(`${name} copied into the exports folder`, null, "success");
+  liveCheck([r]);
   render();
 }
 function dropZone(el) {
@@ -1457,8 +1531,8 @@ function dropZone(el) {
     dropNames([...e.dataTransfer.files].map(f => f.name)); });
   return el;
 }
-// Cancel: the cells not yet processed return to their check colours; nothing
-// is written or replaced.
+// Cancel: every cell returns to its check colour; nothing is written or
+// replaced.
 function cancelRun() {
   for (const r of S.rows) for (const cell of cellsOf(r)) {
     delete cell.busy; delete cell.out;
@@ -1558,7 +1632,7 @@ function draftControls() {
       button("Drop an export already there", () => dropNames(["a Full Aesthetics Export Autumn26"]))),
     h("span", { title: "gui.md \"Toolbar\": a --gui autorun presses Compile once the initial check completes" },
       button("Start as quick_compile.bat", () => { if (S.run) return; S.autorun = true; S.mode = "normal";
-        liveCheck(S.rows.filter(r => !r.special), () => startRun()); }),
+        liveCheck(S.rows.filter(r => !r.special), () => compile()); }),
       cb("quick_compile_close_on_success", D.closeOnSuccess, v => D.closeOnSuccess = v)),
     collapsing("compiler/walk", "How to walk the scenarios", () =>
       WALK.map(([id, how]) => h("div", {}, strong(id), " ", how)))];
@@ -1576,6 +1650,7 @@ const WALK = [
   ["TC-GUI-24", "click a cell: a pin on it and in the window's title bar, the window stays and hovering other cells leaves it; drag it by its title bar; click another cell to pin that one, the pinned cell, the window's pin or empty grid to unpin; double-click a cell to open its folder"],
   ["TC-GUI-15", "click a warning or error line of the log: its cell, or the row's label, is outlined"],
   ["TC-GUI-16", "the destination control: the badge beside the button, its tooltip the reason and the remedy"],
+  ["TC-GUI-38", "the destination control on elevation needed, then Compile, Compile for sideloading or Upgrade DpFileList: a window stands for Windows' own prompt; Yes carries on with the click and the badge goes; No compiles to the output folder for Compile, and does nothing for the other two; Test output asks nothing"],
   ["TC-GUI-33", "set the installed DpFileList to older: the log gets dpfilelist_outdated, the blue Upgrade DpFileList appears beside Compile, and Compile is disabled (Compile for sideloading is not); its dialog lists the renames and the CPKs no longer loaded, each with a delete box; Upgrade logs what it did, the button goes and Compile is enabled again"],
   ["live check", "Check every export again: every cell reads Checking, then flips to its result as its check ends, scattered over the rows"],
   ["drop", "drag a folder or a .zip from the desktop onto the grid (or use the two Drop controls): a new name is copied in and checked live; a name already there is refused, naming it"],

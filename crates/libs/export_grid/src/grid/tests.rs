@@ -1,14 +1,19 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use color_tools::icon::pattern_shapes;
 
 use super::*;
-use crate::cells::{CellSize, KitIcon, SizeKind, TextSize, Unit, look, size_fill};
+use crate::cells::{Checking, KitIcon, TextSize, look};
 use crate::testing::{
-    COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, text_shape, wheel,
+    COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, repeated, text_shape, wheel,
 };
 
+mod actions;
+mod off;
 mod scroll;
+mod sizes;
+mod ticks;
 
 /// A checked cell showing `text`.
 fn checked(text: &str) -> Position {
@@ -38,6 +43,9 @@ fn team_row() -> Row {
             name: None,
             groups: vec![players, vec![Position::Cell(Box::new(portraits))], kits],
         }]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -64,33 +72,47 @@ fn icon_row() -> Row {
     row
 }
 
-/// The grid of `rows` in `columns`, with a detail window that has nothing open.
-fn plain(ui: &mut egui::Ui, columns: &Columns, rows: &[Row], checking: bool) -> GridResponse {
-    plain_with(ui, columns, rows, checking, Colouring::Status)
+/// Every row being checked when `checking`, else none.
+fn all_or_none(checking: bool) -> Checking<'static> {
+    if checking {
+        Checking::EveryRow
+    } else {
+        Checking::NoRow
+    }
 }
 
-/// `plain` coloured by `colouring`.
+/// The grid of `rows` in `columns`, with a detail window that has nothing open.
+fn plain(ui: &mut egui::Ui, columns: &Columns, rows: &[Row], checking: bool) -> GridResponse {
+    plain_with(
+        ui,
+        columns,
+        rows,
+        Painting {
+            checking: all_or_none(checking),
+            ..Painting::default()
+        },
+    )
+}
+
+/// `plain`, its cells painted as `painting` says.
 fn plain_with(
     ui: &mut egui::Ui,
     columns: &Columns,
     rows: &[Row],
-    checking: bool,
-    colouring: Colouring,
+    painting: Painting<'_>,
 ) -> GridResponse {
     let mut sources = Sources {
         catalog: &[],
         pictures: &mut |_| None,
+        label_menu: &mut |_, _| false,
+        fixes: &|_, _| None,
     };
     show(
         ui,
         "grid",
         columns,
         rows,
-        Painting {
-            checking,
-            colouring,
-            unit: Unit::Disk,
-        },
+        painting,
         &mut Detail::default(),
         &mut sources,
     )
@@ -254,6 +276,64 @@ fn an_editable_id_cell_is_the_error_red_with_the_text_edits_own_background() {
     );
 }
 
+// Two rows alike but for their keys, the first being checked, then the second: a painting that
+// read the rows' order, or checked every row once one is, differs in one of the two.
+#[test]
+fn a_set_of_rows_is_drawn_as_checked_and_the_others_stay_as_they_are() {
+    let visuals = dark();
+    let named = |key: &str| Row {
+        key: key.to_owned(),
+        actions: vec![GridButton {
+            waits: Some("Once the check ends"),
+            ..plain_button("Disable")
+        }],
+        ..typing_row("Type its ID")
+    };
+    let rows = [named("a Midcup Grid"), named("a Midcup Map")];
+    for (checked, key) in [(0, "a Midcup Grid"), (1, "a Midcup Map")] {
+        let keys = BTreeSet::from([key.to_owned()]);
+        let painting = Painting {
+            checking: Checking::Rows(&keys),
+            ..Painting::default()
+        };
+        let drawn =
+            Headless::new().frame(Vec::new(), |ui| plain_with(ui, &COLUMNS, &rows, painting));
+        for (index, row) in rows.iter().enumerate() {
+            let case = format!("{} with {key} being checked", row.key);
+            let being_checked = index == checked;
+            // Each text's rectangles, the upper row's first.
+            let at = |text: &str| {
+                let mut found = drawn.all(text);
+                found.sort_by(|a, b| a.top().total_cmp(&b.top()));
+                assert_eq!(found.len(), 2, "{case}: {text}");
+                found[index]
+            };
+            let (cells, id) = if being_checked {
+                (visuals.strong_text_color(), visuals.strong_text_color())
+            } else {
+                (palette(&visuals).grid_full_ok, visuals.error_fg_color)
+            };
+            for text in ["/a/", "01", "1/2", "GK"] {
+                assert_eq!(drawn.fill_at(at(text)), Some(cells), "{case}: {text}");
+            }
+            let line = at("/a/").y_range();
+            let id_cell = Rect::from_x_y_ranges(62.0..=62.0 + ID_WIDTH, line);
+            assert_eq!(drawn.fill_at(id_cell), Some(id), "{case}: the ID cell");
+            let field = drawn.nodes.iter().any(|node| {
+                node.role() == egui::accesskit::Role::TextInput
+                    && id_cell.contains_rect(crate::testing::bounds(node))
+            });
+            assert_eq!(field, !being_checked, "{case}: the ID field");
+            let button = drawn.nodes.iter().find(|node| {
+                node.label() == Some("Disable")
+                    && line.contains(crate::testing::bounds(node).center().y)
+            });
+            let greyed = button.expect("each row has its button").is_disabled();
+            assert_eq!(greyed, being_checked, "{case}: the button");
+        }
+    }
+}
+
 #[test]
 fn a_known_id_cell_while_checking_takes_the_checking_colours() {
     let drawn = draw(&COLUMNS, &[team_row()], true);
@@ -323,6 +403,7 @@ fn a_rows_id_is_painted_inside_its_id_cell() {
 #[test]
 fn a_message_stands_where_the_cells_would_in_its_tone_s_colour() {
     let message = |text: &str, tone| Row {
+        key: text.to_owned(),
         body: RowBody::Messages(vec![crate::rows::RowMessage {
             text: text.to_owned(),
             tone,
@@ -357,14 +438,22 @@ fn a_message_stands_where_the_cells_would_in_its_tone_s_colour() {
     }
 }
 
-/// `team_row` asking "Full or Midcup?" in place of its cells, with the two buttons that
-/// answer it.
-fn asking_row() -> Row {
+/// A button with no tooltip that never waits.
+fn plain_button(label: &'static str) -> GridButton {
+    GridButton {
+        label,
+        tooltip: None,
+        waits: None,
+    }
+}
+
+/// `team_row` asking "Full or Midcup?" in place of its cells, with `buttons` after it.
+fn asking_row(buttons: Vec<GridButton>) -> Row {
     Row {
         body: RowBody::Messages(vec![crate::rows::RowMessage {
             text: "Full or Midcup?".to_owned(),
             tone: Tone::Warning,
-            buttons: vec!["Full", "Midcup"],
+            buttons,
         }]),
         ..team_row()
     }
@@ -372,15 +461,28 @@ fn asking_row() -> Row {
 
 /// A click at `pos` on the grid of `rows`: what the release's frame returned.
 fn click(window: &mut Headless, rows: &[Row], pos: Pos2) -> GridResponse {
-    window.frame(press(pos), |ui| plain(ui, &COLUMNS, rows, false));
+    click_with(window, rows, pos, Painting::default())
+}
+
+/// `click` on the grid painted as `painting` says.
+fn click_with(
+    window: &mut Headless,
+    rows: &[Row],
+    pos: Pos2,
+    painting: Painting<'_>,
+) -> GridResponse {
+    window.frame(press(pos), |ui| plain_with(ui, &COLUMNS, rows, painting));
     window
-        .frame_with(release(pos), |ui| plain(ui, &COLUMNS, rows, false))
+        .frame_with(release(pos), |ui| plain_with(ui, &COLUMNS, rows, painting))
         .0
 }
 
 #[test]
 fn a_messages_buttons_stand_after_its_text_and_report_their_label() {
-    let rows = [asking_row()];
+    let rows = [asking_row(vec![
+        plain_button("Full"),
+        plain_button("Midcup"),
+    ])];
     let mut window = Headless::new();
     let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
     let text = drawn.one("Full or Midcup?");
@@ -411,6 +513,61 @@ fn a_messages_buttons_stand_after_its_text_and_report_their_label() {
 }
 
 #[test]
+fn a_waiting_button_is_greyed_while_a_check_or_a_run_is_in_flight() {
+    let (renames, wait, keeps) = ("Renames the export", "Once the run ends", "Keeps it");
+    let rows = [asking_row(vec![
+        GridButton {
+            tooltip: Some(renames.to_owned()),
+            waits: Some(wait),
+            ..plain_button("Full")
+        },
+        GridButton {
+            tooltip: Some(keeps.to_owned()),
+            ..plain_button("No")
+        },
+    ])];
+    for (checking, running) in [(false, false), (true, false), (false, true)] {
+        let painting = Painting {
+            checking: all_or_none(checking),
+            running,
+            ..Painting::default()
+        };
+        let in_flight = checking || running;
+        for (label, reports, tooltip) in [
+            ("Full", !in_flight, if in_flight { wait } else { renames }),
+            ("No", true, keeps),
+        ] {
+            let case = format!("{label}, checking {checking}, running {running}");
+            let mut window = Headless::new();
+            window
+                .ctx
+                .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
+            let frame = |window: &mut Headless, events| {
+                window.frame(events, |ui| plain_with(ui, &COLUMNS, &rows, painting))
+            };
+            let at = frame(&mut window, Vec::new()).one(label).center();
+            // The pointer rests before the click: egui shows no tooltip right after one.
+            frame(&mut window, vec![egui::Event::PointerMoved(at)]);
+            let mut shown = Vec::new();
+            for _ in 0..5 {
+                let drawn = frame(&mut window, Vec::new());
+                shown = [renames, wait, keeps]
+                    .into_iter()
+                    .filter(|text| !drawn.all(text).is_empty())
+                    .collect();
+            }
+            assert_eq!(shown, [tooltip], "{case}: the tooltip");
+            let clicked = click_with(&mut window, &rows, at, painting).row_button;
+            assert_eq!(
+                clicked.map(|button| button.label),
+                reports.then_some(label),
+                "{case}: the click reported"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_rows_second_message_follows_the_first_one_gap_on() {
     let message = |text: &str, tone, buttons| crate::rows::RowMessage {
         text: text.to_owned(),
@@ -423,7 +580,7 @@ fn a_rows_second_message_follows_the_first_one_gap_on() {
             message(
                 "702 is in use by /a/; reassign?",
                 Tone::Warning,
-                vec!["Yes", "No"],
+                vec![plain_button("Yes"), plain_button("No")],
             ),
             message("Full or Midcup?", Tone::Warning, Vec::new()),
         ]),
@@ -601,6 +758,9 @@ fn an_empty_wide_position_takes_two_square_columns() {
                 kits
             }],
         }]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     };
     let drawn = draw(&NAMED_COLUMNS, &[row], false);
@@ -636,6 +796,7 @@ const WIDE_THEN_SQUARE: [crate::rows::ColumnGroup; 2] = [
     },
 ];
 const MIXED_COLUMNS: Columns = Columns {
+    tick_tooltip: None,
     id_title: None,
     line_names: false,
     groups: &WIDE_THEN_SQUARE,
@@ -663,6 +824,9 @@ fn an_empty_wide_position_takes_one_wide_column_or_two_square_ones() {
                 vec![Position::EmptyWide, word("Square cell")],
             ],
         }]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     };
     let drawn = draw(&MIXED_COLUMNS, &[row], false);
@@ -725,6 +889,7 @@ fn the_two_vertical_lines_run_to_the_foot_of_the_area() {
 
 /// The Export upgrader's columns: no ID, a name for each line.
 const NAMED_COLUMNS: Columns = Columns {
+    tick_tooltip: None,
     id_title: None,
     line_names: true,
     groups: &GROUPS,
@@ -764,6 +929,9 @@ fn named_row(label: &str) -> Row {
         label: Cell::new(label, CellState::FullOk),
         id: None,
         body: RowBody::Lines(vec![line("Face"), line("Boots"), line("Gloves")]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -792,6 +960,9 @@ fn named_word_row(label: &str) -> Row {
             line("Boots", files),
             line("Gloves", empty(10)),
         ]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -951,6 +1122,9 @@ fn a_cell_draws_its_text_at_its_text_size() {
                 empty(10),
             ],
         }]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     };
     let drawn = draw(&COLUMNS, &[row], false);
@@ -1125,7 +1299,7 @@ fn set_in_flight(row: &mut Row, index: usize, since: f64) {
 
 /// The sweep bar `cell`'s frame drew, if any, and its clip: the filled rectangle in the
 /// strong text colour, 2 points tall with its bottom on the cell's bottom edge, crossing
-/// the cell's width.
+/// the cell's width. Each bar found is asserted to have the draft's corner radius of 1.
 fn sweep(drawn: &Drawn, cell: Rect) -> Option<(Rect, Rect)> {
     let strong = dark().strong_text_color();
     drawn
@@ -1140,6 +1314,13 @@ fn sweep(drawn: &Drawn, cell: Rect) -> Option<(Rect, Rect)> {
                     && painted.rect.right() > cell.left()
                     && painted.rect.left() < cell.right() =>
             {
+                // The shape keeps the radius asked for; egui clamps it to half the
+                // height only when it draws, so a larger one draws the same.
+                assert_eq!(
+                    painted.corner_radius,
+                    egui::CornerRadius::same(1),
+                    "the draft's border-radius: 1px: {painted:?}"
+                );
                 Some((painted.rect, *clip))
             }
             _ => None,
@@ -1283,107 +1464,5 @@ fn a_cell_in_flight_asks_for_the_next_frame_and_one_out_of_it_asks_nothing() {
         drawn.repaint_delay,
         Duration::ZERO,
         "a cell in flight asks for the next frame at once"
-    );
-}
-
-/// `team_row` sized for the Sizes colouring: player 01 blocked with a Warning outline and
-/// a 40 MB size, player 03 never measured, the label 400 MB with a Warning outline.
-fn sized_row() -> Row {
-    let mut row = team_row();
-    let RowBody::Lines(lines) = &mut row.body else {
-        unreachable!("team_row has lines")
-    };
-    let Position::Cell(first) = &mut lines[0].groups[0][0] else {
-        unreachable!("player 01 is a cell")
-    };
-    first.state = CellState::Blocked;
-    first.outline = Some(Outline::Warning);
-    first.size = Some(CellSize {
-        kind: SizeKind::Player,
-        disk: 40 * 1_048_576,
-        vram: Some(5 * 1_048_576),
-    });
-    row.label.outline = Some(Outline::Warning);
-    row.label.size = Some(CellSize {
-        kind: SizeKind::Export,
-        disk: 400 * 1_048_576,
-        vram: Some(6 * 1_048_576),
-    });
-    row
-}
-
-#[test]
-fn the_sizes_colour_fills_each_cell_by_its_size_with_no_ring_and_no_blocked_edge() {
-    let visuals = dark();
-    let colours = palette(&visuals);
-    let rows = [sized_row()];
-    let mut window = Headless::new();
-    let drawn = window.frame(Vec::new(), |ui| {
-        plain_with(ui, &COLUMNS, &rows, false, Colouring::Sizes)
-    });
-    let first = drawn.one("01");
-    assert_eq!(
-        drawn.fill_at(first),
-        Some(colours.grid_size_large),
-        "40 MB of player is the large colour"
-    );
-    assert!(
-        !drawn.shapes.iter().any(|shape| matches!(
-            shape,
-            egui::Shape::Rect(rect)
-                if rect.rect == first && rect.stroke != egui::Stroke::NONE
-        )),
-        "no ring on a sized cell"
-    );
-    assert!(
-        lines(&drawn, egui::Stroke::new(1.0, colours.grid_blocked)).is_empty(),
-        "no blocked cell's dashed edge in Sizes"
-    );
-    assert_eq!(
-        drawn.fill_at(drawn.one("03")),
-        Some(look(CellState::Unchecked, None, &visuals).fill),
-        "a cell never measured takes the Unchecked look"
-    );
-    let label = drawn.one("/a/");
-    let blend = size_fill(SizeKind::Export, 400 * 1_048_576, colours);
-    assert_eq!(
-        drawn.fill_at(label),
-        Some(blend),
-        "the label's 400 MB blend"
-    );
-    assert!(
-        !drawn.shapes.iter().any(|shape| matches!(
-            shape,
-            egui::Shape::Rect(rect)
-                if rect.rect == label && rect.stroke != egui::Stroke::NONE
-        )),
-        "no ring on the sized label either"
-    );
-    // The same row in Status keeps its decorations: 01's blocked dashed edge and the
-    // label's Warning ring.
-    let drawn = window.frame(Vec::new(), |ui| {
-        plain_with(ui, &COLUMNS, &rows, false, Colouring::Status)
-    });
-    let edge = lines(&drawn, egui::Stroke::new(1.0, colours.grid_blocked));
-    let first = drawn.one("01");
-    assert!(
-        edge.iter().any(|[a, b]| {
-            [*a, *b].iter().all(|point| {
-                (point.x - first.left()).abs() < 1.0
-                    || (point.x - first.right()).abs() < 1.0
-                    || (point.y - first.top()).abs() < 1.0
-                    || (point.y - first.bottom()).abs() < 1.0
-            })
-        }),
-        "Status keeps the blocked edge: {edge:?} on {first:?}"
-    );
-    let label = drawn.one("/a/");
-    assert!(
-        drawn.shapes.iter().any(|shape| matches!(
-            shape,
-            egui::Shape::Rect(rect)
-                if rect.rect == label && rect.stroke.color == visuals.warn_fg_color
-        )),
-        "Status keeps the label's Warning ring"
     );
 }

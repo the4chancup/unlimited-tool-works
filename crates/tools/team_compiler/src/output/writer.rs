@@ -150,9 +150,8 @@ pub(crate) struct Referees {
     /// The paths of the tasks' entries that went in, wherever they went: the tree's file at
     /// one of them is left out, the member's file laying over the template's.
     entry_paths: BTreeSet<String>,
-    /// Whether the referees' marker went in: the tree's file at `marker_path` is then left
-    /// out, and on PES 18-21 the referee kit configs of the tree are written wearing its
-    /// collar.
+    /// Whether the referees' marker went in: on PES 18-21 the referee kit configs of the tree
+    /// are then written wearing its collar.
     marker: bool,
     /// The game path of the entry that is the marker for the run's engine
     /// (`paths::referee_marker`): the collar's model on Fox, the prop texture on pre-Fox. The
@@ -197,8 +196,8 @@ impl Referees {
         }
         self.committed = true;
         self.entry_paths.insert(path.to_owned());
-        // The path alone tells: only the marker task writes the marker's path (on Fox with its
-        // texture in the same batch, and a batch commits whole or not at all).
+        // The path alone tells: only the marker task writes the marker's path (on Fox with the
+        // kits' textures in the same batch, and a batch commits whole or not at all).
         if path == self.marker_path {
             self.marker = true;
         }
@@ -382,8 +381,7 @@ impl CpkOutput {
     /// export went in at that path (left out with no finding: the member's file lays over the
     /// template's) or an override holds it (`overridden`,
     /// its `duplicate_path` going to `messages`): into the refs CPK, or without one into the
-    /// team side's sink, which it then starts. When the referees' marker went in, the tree's
-    /// file at the marker's path is left out (pre-Fox: the prop texture), and on PES 18-21
+    /// team side's sink, which it then starts. When the referees' marker went in, on PES 18-21
     /// each referee kit config of the tree is written wearing its collar, encoded for
     /// `version` (`wearing_marker`); a config that does not decode is the error. On PES 18-21
     /// each kit config written is also staged as the `UniformParameter.bin` entry of its file
@@ -400,7 +398,6 @@ impl CpkOutput {
             committed,
             entry_paths,
             marker,
-            marker_path,
             ..
         } = referees;
         // The pre-Fox marker is the prop's texture, no collar: the configs keep their own.
@@ -411,12 +408,9 @@ impl CpkOutput {
             };
         if committed {
             for (path, bytes) in templates.referee_tree(version.engine()) {
-                // The marker's task already wrote this path, and the sink refuses a duplicate
-                // path; the bytes there are the member's marker, not the template's file.
-                if marker && path == marker_path {
-                    continue;
-                }
-                // Exact comparison, as the CPK's own duplicate check compares.
+                // Exact comparison, as the CPK's own duplicate check compares. A path a
+                // task's entry already went in at, the marker's among them, holds the member's
+                // file, and the sink refuses a duplicate path.
                 if entry_paths.contains(path) {
                     continue;
                 }
@@ -792,6 +786,7 @@ mod tests {
     use crate::bins::{TeamColorBin, UniColorBin};
     use crate::messages::{Code, tool_message};
     use crate::plan::{EffectiveTeamKitFpc, TeamKitEdits};
+    use crate::processing::Entry;
     use crate::templates::Templates;
     use crate::testing::scratch;
 
@@ -1560,6 +1555,22 @@ mod tests {
         assert_eq!(others, 50);
     }
 
+    /// The bytes the marker task writes as each referee kit's texture.
+    const MARKER_TEXTURE: &[u8] = b"the member's marker texture";
+
+    /// The bytes the marker task writes as the marker model.
+    const MARKER_MODEL: &[u8] = b"the member's marker model";
+
+    /// The entries the marker task commits on Fox: the marker texture as each of the five
+    /// referee kits', then the marker model as collar 255.
+    fn marker_entries() -> Vec<Entry> {
+        let mut entries: Vec<Entry> = (1..=5)
+            .map(|kit| (paths::referee_kit_texture(kit), MARKER_TEXTURE.to_vec()))
+            .collect();
+        entries.push((paths::referee_marker(Engine::Fox), MARKER_MODEL.to_vec()));
+        entries
+    }
+
     /// The refs CPK written into `folder` for `version` with `templates` when the refs export's
     /// one batch commits `entries`: each game path of the version's template tree with its
     /// bytes there.
@@ -1567,10 +1578,15 @@ mod tests {
         folder: &Path,
         version: PesVersion,
         templates: &Templates,
-        entries: &[&str],
+        entries: &[Entry],
     ) -> Vec<(&'static str, Vec<u8>)> {
         let mut output = with_refs_cpk_for(folder, BTreeMap::new(), 0..1, version.engine());
-        output.submit(batch(0, entries, None)).unwrap();
+        output
+            .submit(TaskBatch {
+                entries: entries.to_vec(),
+                ..batch(0, &[], None)
+            })
+            .unwrap();
         output
             .finish(
                 version,
@@ -1597,8 +1613,8 @@ mod tests {
     #[test]
     fn with_the_marker_every_referee_kit_config_wears_its_collar_and_nothing_else_changes() {
         let temp = scratch("writer_refs_marker");
-        let marker = paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR);
         let templates = Templates::embedded();
+        let batch = marker_entries();
         for version in [
             PesVersion::Pes18,
             PesVersion::Pes19,
@@ -1607,24 +1623,26 @@ mod tests {
         ] {
             let folder = temp.path().join(version.to_string());
             fs::create_dir_all(&folder).unwrap();
-            let written = refs_tree(&folder, version, &templates, &[&marker]);
+            let written = refs_tree(&folder, version, &templates, &batch);
 
             let mut configs = 0;
             for ((path, written), (_, template)) in
                 written.iter().zip(templates.referee_tree(Engine::Fox))
             {
-                if !path.starts_with(paths::REFEREE_KIT_CONFIGS) {
+                if path.starts_with(paths::REFEREE_KIT_CONFIGS) {
+                    configs += 1;
+                    assert_eq!(template[0x14..0x16], [105, 105], "{path}");
+                    assert_eq!(
+                        differing_offsets(written, template),
+                        [0x14, 0x15],
+                        "{version} {path}"
+                    );
+                    assert_eq!(written[0x14..0x16], [255, 255], "{version} {path}");
+                } else if path.ends_with(".ftex") && !path.ends_with("_srm.ftex") {
+                    assert_eq!(written.as_slice(), MARKER_TEXTURE, "{version} {path}");
+                } else {
                     assert!(written == template, "{version} {path}");
-                    continue;
                 }
-                configs += 1;
-                assert_eq!(template[0x14..0x16], [105, 105], "{path}");
-                assert_eq!(
-                    differing_offsets(written, template),
-                    [0x14, 0x15],
-                    "{version} {path}"
-                );
-                assert_eq!(written[0x14..0x16], [77, 77], "{version} {path}");
             }
             assert_eq!(configs, 20, "{version}");
         }
@@ -1652,8 +1670,8 @@ mod tests {
     #[test]
     fn with_the_marker_every_referee_kit_config_is_also_its_entry_in_the_team_side_s_bin() {
         let temp = scratch("writer_refs_marker_entries");
-        let marker = paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR);
         let templates = Templates::embedded();
+        let batch = marker_entries();
         for version in [
             PesVersion::Pes18,
             PesVersion::Pes19,
@@ -1662,7 +1680,7 @@ mod tests {
         ] {
             let folder = temp.path().join(version.to_string());
             fs::create_dir_all(&folder).unwrap();
-            let written = refs_tree(&folder, version, &templates, &[&marker]);
+            let written = refs_tree(&folder, version, &templates, &batch);
 
             // No team batch went in: the team side is written for the bin alone.
             assert_eq!(
@@ -1676,9 +1694,14 @@ mod tests {
             );
             let bin = team_uniform_parameter(&folder);
             assert_config_entries(&bin, &written);
+            for (path, bytes) in &written {
+                if path.ends_with(".ftex") && !path.ends_with("_srm.ftex") {
+                    assert_eq!(bytes.as_slice(), MARKER_TEXTURE, "{version} {path}");
+                }
+            }
             assert_eq!(
                 bin.get("referee_DEF_1.bin").unwrap()[0x14..0x16],
-                [77, 77],
+                [255, 255],
                 "{version}"
             );
         }
@@ -1691,7 +1714,7 @@ mod tests {
         let def_1 = "common/character0/model/character/uniform/team/referee/referee_DEF_1.bin";
         let overrides = overrides(folder, &[def_1]);
         let mut output = with_refs_cpk(folder, overrides, 0..1);
-        let marker = paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR);
+        let marker = paths::referee_marker(Engine::Fox);
         output.submit(batch(0, &[&marker], None)).unwrap();
 
         let (_, messages) = finish_pes21(output);
@@ -1705,7 +1728,10 @@ mod tests {
             bin.get("referee_DEF_1.bin").unwrap()[0x14..0x16],
             [105, 105]
         );
-        assert_eq!(bin.get("referee_DEF_2.bin").unwrap()[0x14..0x16], [77, 77]);
+        assert_eq!(
+            bin.get("referee_DEF_2.bin").unwrap()[0x14..0x16],
+            [255, 255]
+        );
     }
 
     #[test]
@@ -1754,32 +1780,15 @@ mod tests {
     }
 
     #[test]
-    fn wearing_marker_sets_only_the_collars_of_a_pes_17_kit_config() {
-        let def_1 = "common/character0/model/character/uniform/team/referee/referee_DEF_1.bin";
-        let templates = Templates::embedded();
-        let (_, template) = templates
-            .referee_tree(Engine::PreFox)
-            .find(|(path, _)| *path == def_1)
-            .unwrap();
-        assert_eq!(template.len(), 120);
-
-        let written = wearing_marker(def_1, template, PesVersion::Pes17).unwrap();
-
-        assert_eq!(written.len(), 120);
-        let config = KitConfig::decode(&written, PesVersion::Pes17).unwrap();
-        assert_eq!((config.shirt.collar, config.shirt.winter_collar), (77, 77));
-        let mut expected = KitConfig::decode(template, PesVersion::Pes17).unwrap();
-        assert_ne!(expected.shirt.collar, 77, "the template's own collar");
-        expected.shirt.collar = 77;
-        expected.shirt.winter_collar = 77;
-        assert_eq!(config, expected, "nothing else changed");
-    }
-
-    #[test]
     fn without_the_marker_every_referee_kit_config_is_the_template_s() {
         let temp = scratch("writer_refs_no_marker");
         let templates = Templates::embedded();
-        let written = refs_tree(temp.path(), PesVersion::Pes21, &templates, &["refs/a.bin"]);
+        let written = refs_tree(
+            temp.path(),
+            PesVersion::Pes21,
+            &templates,
+            &[("refs/a.bin".to_owned(), b"refs/a.bin".to_vec())],
+        );
 
         for ((path, written), (_, template)) in
             written.iter().zip(templates.referee_tree(Engine::Fox))
@@ -1805,15 +1814,20 @@ mod tests {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(&file, &replacement).unwrap();
         let (templates, _) = Templates::read(Some(&data)).unwrap();
-        let marker = paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR);
+        let marker = paths::referee_marker(Engine::Fox);
         let output = temp.path().join("output");
         fs::create_dir_all(&output).unwrap();
 
-        let written = refs_tree(&output, PesVersion::Pes21, &templates, &[&marker]);
+        let written = refs_tree(
+            &output,
+            PesVersion::Pes21,
+            &templates,
+            &[(marker, MARKER_MODEL.to_vec())],
+        );
 
         let (_, written) = written.iter().find(|(path, _)| *path == def_1).unwrap();
         assert_eq!(differing_offsets(written, &replacement), [0x14, 0x15]);
-        assert_eq!(written[0x14..0x16], [77, 77]);
+        assert_eq!(written[0x14..0x16], [255, 255]);
         assert_ne!(written[0x10], embedded[0x10], "the replacement's own byte");
     }
 
@@ -1828,11 +1842,7 @@ mod tests {
         let (templates, _) = Templates::read(Some(&data)).unwrap();
         let mut output = with_refs_cpk(temp.path(), BTreeMap::new(), 0..1);
         output
-            .submit(batch(
-                0,
-                &[&paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR)],
-                None,
-            ))
+            .submit(batch(0, &[&paths::referee_marker(Engine::Fox)], None))
             .unwrap();
 
         let error = output

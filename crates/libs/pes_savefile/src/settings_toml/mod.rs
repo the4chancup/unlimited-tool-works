@@ -436,6 +436,11 @@ pub struct PlayerSettings {
     pub gloves_id: Option<u8>,
     /// The `[appearance]` tables.
     pub appearance: AppearanceSettings,
+    /// Whether the file writes `star_rating` with a minus (`-7`): the Compiler
+    /// then keeps the rating of a player whose kit does not show. The number
+    /// alone is in `appearance`. A save holds no minus, so `from_player`
+    /// never sets this.
+    pub star_rating_kept: bool,
 }
 
 /// A player's `ingame_face.toml`: the in-game face's keys, each `None` when
@@ -1075,7 +1080,7 @@ impl PlayerSettings {
     /// Narrows the settings to the compile target `version`: every set value
     /// inside its key's widest range but outside the version's own
     /// (`SettingKey::version_kind`) is reset to the key's `KeySpec` default
-    /// (a face type 0, a motion the template's value, a custom skin the
+    /// (a face type 0, a motion the template's value, a skin colour the
     /// target lacks as `light`), and one `NarrowedValue` per reset key is
     /// returned, in the key table's order, for the Compiler's
     /// `settings_value_out_of_range`. A key the version does not store is

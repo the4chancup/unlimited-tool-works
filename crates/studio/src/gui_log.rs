@@ -68,7 +68,7 @@ pub(crate) enum LastSession {
 /// matched by its ending, since slot n's line names `utw.n.dmp`. A log with no line at
 /// all (a session that ended before its first) is unclean.
 fn last_session(log: &str) -> LastSession {
-    let last = log.lines().rev().find(|line| !line.trim().is_empty());
+    let last = log.lines().next_back();
     if last.is_some_and(|last| last.ends_with(CLOSING_LINE) || last.ends_with(CRASH_REPORTED_LINE))
     {
         return LastSession::Closed;
@@ -159,14 +159,8 @@ impl log::Log for FileLog {
         let _ = file.write_all(line.as_bytes()).and_then(|()| file.flush());
     }
 
-    fn flush(&self) {
-        // `FileLog::log` flushes every line as it writes it, so this has nothing of its own to do.
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "a failed flush of the log has nowhere to be reported"
-        )]
-        let _ = self.locked().flush();
-    }
+    /// Nothing to do: `log` flushes each line as it writes it.
+    fn flush(&self) {}
 }
 
 /// What `install_gui_logger` reports back: the slot's log's path, the copy's slot, and

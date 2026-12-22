@@ -254,6 +254,7 @@ fn emit_player(
         &format!("{path}.appearance"),
         &section.appearance,
         AppearanceDocument::Team,
+        false,
     )?;
     Ok(())
 }
@@ -664,23 +665,21 @@ fn apply_player(
         return Err(TeamTomlError::PlayerMissing { id: player_id });
     };
     if let Some(number) = section.shirt_number {
-        // The roster's number field is 8 bits on the ≤ 18 schemas; a wider
-        // value would fail `write_roster` after `apply` said Ok, so it is
-        // refused here instead of clamped.
+        // The roster's number field is 8 bits on the ≤ 18 schemas, and one
+        // number past it is no reason to refuse the rest of the document.
         let max = schema_for(target.context.to)
             .roster
-            .arrays
-            .iter()
-            .find(|a| matches!((a.make)(0), RosterField::Number(0)))
-            .map_or(u32::from(u16::MAX), |a| (1 << a.bit_width) - 1);
-        if u32::from(number) > max {
-            return Err(TeamTomlError::OutOfRange {
-                key: format!("{path}.shirt_number"),
-                value: i64::from(number),
-                range: format!("0 to {max}"),
+            .max_value(RosterField::Number(0))
+            .and_then(|max| u16::try_from(max).ok())
+            .expect("every version's roster stores a shirt number of at most 16 bits");
+        if number > max {
+            target.notes.push(ImportNote::Capped {
+                path: format!("{path}.shirt_number"),
+                from: number.to_string(),
+                to: max.to_string(),
             });
         }
-        target.team.roster[index].number = number;
+        target.team.roster[index].number = number.min(max);
     }
     let mut renamed = false;
     if let Some(name) = &section.name {
@@ -857,8 +856,8 @@ fn apply_text(
 /// keys the target cannot hold are pre-adjusted on a clone: a `PlayerField`
 /// the version lacks, or a face or hair key of the other layout (`held_on`),
 /// is dropped with a `NotInThisVersion` note, a face type
-/// over `face_type_cap` resets to 0 with a `Capped` note, and a custom skin
-/// on a target without one becomes `light`. A `Capped` note carries the
+/// over `face_type_cap` resets to 0 with a `Capped` note, and a skin colour
+/// the target lacks becomes `light`. A `Capped` note carries the
 /// two values as the document writes them.
 /// Same-version documents write the values as stored (a
 /// `SettingsError` — a `Some` the version lacks — propagates).
@@ -917,11 +916,16 @@ fn apply_appearance_table(
                 }
             }
         }
-        if appearance.skin_color == Some(7) && !fpc::custom_skin_available(context.to) {
+        let skins = SettingKey::SkinColor
+            .version_kind(context.to)
+            .expect("every version stores a skin colour");
+        if let Some(skin) = appearance.skin_color
+            && !skins.accepts_stored(skin)
+        {
             set_appearance(&mut appearance, SettingKey::SkinColor, Some(1));
             notes.push(ImportNote::Capped {
                 path: format!("{path}.appearance.skin_color"),
-                from: capped_form(SettingKey::SkinColor, 7),
+                from: capped_form(SettingKey::SkinColor, skin),
                 to: capped_form(SettingKey::SkinColor, 1),
             });
         }

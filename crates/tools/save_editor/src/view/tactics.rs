@@ -226,9 +226,20 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     };
     // The roster as the widgets list it, indexed by roster slot.
     let rows = roster_slots(session.file(), &team);
-    // The roster's player ids (`None` an empty slot): the portrait source's ask.
+    // The roster's player ids (`None` an empty slot): the portrait source's ask. With the
+    // checkbox off the pitch draws no portrait, so none is read.
     let player_ids = roster_player_ids(session.file(), &team);
-    let textures = portraits.textures(ui.ctx(), &player_ids);
+    // An outdated source starts again before it is asked for anything, and the pitch is asked
+    // for before the portraits, so that it is the worker's first answer.
+    if tactics.portraits {
+        portraits.refresh(ui.ctx());
+    }
+    tactics.turf = portraits.pitch(ui.ctx());
+    let textures = if tactics.portraits {
+        portraits.textures(ui.ctx(), &player_ids)
+    } else {
+        vec![None; player_ids.len()]
+    };
     let held_medals = held_medals(
         ui,
         session,
@@ -625,7 +636,8 @@ pub(super) fn held_medals<'a>(
     })
 }
 
-/// The pitch badges' medals per roster slot (`slot_medals`) for a
+/// The medals per roster slot (`slot_medals`) the pitch badges and the
+/// Squad table's Pos cells are outlined with, for a
 /// `MedalKey`: the last answer with its key and the run in flight
 /// (`worker::WorkerResult`'s poll-and-spawn cycle).
 pub(super) type Medals = WorkerResult<MedalKey, Vec<Option<Medal>>>;
@@ -657,21 +669,23 @@ fn spawn_medals(
     Pending { key, replies }
 }
 
-/// Team `team_id`'s view in `file`, which its badges' medals are read
-/// from; `None`, logged, when the team cannot be viewed, its badges then
+/// Team `team_id`'s view in `file`, which its players' medals are read
+/// from; `None`, logged, when the team cannot be viewed, its players then
 /// getting no medal.
 pub(super) fn medal_team_view(file: &EditFile, team_id: u32) -> Option<TeamView> {
     match TeamView::new(file, team_id) {
         Ok(team) => Some(team),
         Err(error) => {
-            log::debug!("team {team_id}'s badges get no medal: the team cannot be viewed: {error}");
+            log::debug!(
+                "team {team_id}'s players get no medal: the team cannot be viewed: {error}"
+            );
             None
         }
     }
 }
 
-/// Each of `team`'s `slots` roster slots' badge medal under `rules`
-/// (the pitch markers' badge outlines): the tier `player_tier` reads the
+/// Each of `team`'s `slots` roster slots' medal under `rules` (the
+/// pitch badges' and the Squad Pos cells' outlines): the tier `player_tier` reads the
 /// slot's player as, mapped through `Medal::from_tier_id`; `None` for an
 /// empty slot, no tier, a check that failed or a tier that is no medal
 /// — and for every slot when the team cannot be viewed (`None`) or its
@@ -688,7 +702,7 @@ pub(super) fn slot_medals(
     let reading = match rules.team_reading(team.clone()) {
         Ok(reading) => reading,
         Err(error) => {
-            log::debug!("the team's badges get no medal: its height system was not read: {error}");
+            log::debug!("the team's players get no medal: its height system was not read: {error}");
             return vec![None; slots];
         }
     };
@@ -700,7 +714,7 @@ pub(super) fn slot_medals(
                 .and_then(|player| match rules.player_tier(&reading, player) {
                     Ok(tier) => tier,
                     Err(error) => {
-                        log::debug!("roster slot {slot}'s badge gets no medal: {error}");
+                        log::debug!("roster slot {slot}'s player gets no medal: {error}");
                         None
                     }
                 })

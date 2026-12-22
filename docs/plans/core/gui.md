@@ -965,12 +965,10 @@ for msg in messages {
 // requested), so a compile behind the Save editor's view keeps its grid current:
 impl StudioTool for team_compiler::Tool {
     fn tick(&mut self, _ctx: &ToolContext) {
-        // One receiver per live source: the compile in flight, the live checks.
+        // The compile in flight. The grid's check hands its rows over itself
+        // (`plans/team_compiler/gui.md` "Live validation").
         while let Ok(envelope) = self.run.events.try_recv() {
-            // Reject what an older run or an older export revision computed.
-            if self.rows.is_current(&envelope) {
-                self.rows.apply(envelope.event);
-            }
+            self.rows.apply(envelope.event);
         }
     }
 
@@ -985,6 +983,10 @@ wake callback in the `ToolContext` it hands out, an `Arc<dyn Fn(Duration) + Send
 calling `egui::Context::request_repaint_after`. It is GUI-neutral like the match feed's `wake`
 in `architecture.md` "Tool plugin interface", but takes a delay; the feed's own stays `Fn()`,
 since a publish always wants the next frame.
+
+The shell offers the callback on every frame, and only the first installs it, rather than
+installing it once where the window is created: that code runs only with a real window, which
+no test opens, while a test's frames run the same frame code as the window's (ST-TTL-04).
 
 `ToolContext::emit` calls the callback with no delay after each send, on every sink
 `with_events` makes. The next frame's `tick` then drains the event whichever view is drawn, or
@@ -1448,12 +1450,13 @@ the string: a draft renames a panel only with its plan section.
 
 What exists of this is in `spec/core/gui.md` "Cancellation".
 
-During a run the Compile button becomes Cancel. A texture task checks the flag between its
-textures, since it converts them one after another and a folder of large BC7 encodes can be one
-of a run's longest tasks. It aborts cleanly: the run's staging is discarded and the previous
-outputs stay as they were. In the grid, the cells not yet processed return to their check-phase
-state (the run wrote nothing of theirs, so nothing is "done"), and the log's last line says the
-run was cancelled, so a later reader of the log does not take a short run for a finished one.
+During a compile the Compile button becomes Cancel. A task still waiting for a worker at the
+click never starts. A texture task also checks the flag between its textures, since it converts
+them one after another and a folder of large BC7 encodes can be one
+of a run's longest tasks. On a cancel the run's staging is discarded and the previous outputs
+stay as they were. In the grid, every cell returns to its check-phase state (the run put
+nothing in place, so nothing is "done"), and the log's last line says the run was cancelled, so
+a later reader of the log does not take a short run for a finished one.
 
 **Closing the window** asks every tool, not only the one in view, and so does every close the
 shell performs itself (the Compiler's quick-compile close on success included). Ctrl+Q closes
@@ -1474,22 +1477,40 @@ every tool again, so a second tool with unsaved work gets its own prompt in turn
 nothing, which keeps the window and ends the close. A close the shell decided alone would drop
 the edits of a tool whose view was not drawn.
 
-A tool with a run in flight (a compile, an upgrade) reports it through the same hook, and its
-prompt offers two choices:
+A tool with a run in flight reports it through the same hook. For a run with a Cancel (the
+Compiler's compile, the Export upgrader's run), its prompt offers two choices:
 
-- to close once the run has ended, cancelling it first where the tool has a Cancel (the
-  Compiler's compile, above, and the Export upgrader's run), the close request going back
-  when the run ends;
+- to cancel the run and close once it has ended, the close request going back then;
 - or to keep the window.
 
-The prompt offers these two because an exit cannot discard the run's staging as a cancel
-does, and a run killed while writing leaves a torn output (an upgrade's half-written folder
-then blocks the next run, EU-CLI-05) (ST-RUN-05, ST-RUN-06, TC-GUI-23, EU-GUI-07).
+The Compiler's DpFileList upgrade takes moments and has no Cancel, so it holds the close with
+no prompt, and the window closes once the upgrade has ended. A run whose Cancel was already
+clicked is held the same way: it has nothing left to keep.
+
+The close is held because an exit cannot discard the run's staging as a cancel does: a run
+killed while writing leaves its staging folder behind, and one killed while it puts its files
+in place can leave only a part of them there (ST-RUN-05, ST-RUN-06, TC-GUI-23, EU-GUI-08).
 
 A close no tool holds hides the window on the frame it goes through. eframe drops the window's
 drawing surface before the window itself, and in between Windows shows what lies under that
 surface, never painted and white on either theme; hidden first, the window shows nothing as it
 goes. On Wayland winit cannot hide a window, so there the command does nothing (ST-RUN-15).
+
+**Restarting as administrator.** A tool whose next step needs administrator rights asks the shell
+to start the app again with them (`ToolContext::restart_elevated`), and names the command the new
+window carries on with, one that `--gui` takes. The shell first asks whether any tool would hold
+the window's close, through `fn holds_close(&self) -> bool`, which answers for `hold_close`
+without opening its prompt. If one would, nothing starts. Otherwise Windows' permission prompt
+opens. On Yes the new program starts, and this window closes.
+
+In every other case the window stays, and the tool that asked is told why
+(`StudioTool::restart_refused`): a tool that would hold the close, a No, or a start that failed,
+with its reason. What it does then is its own to say (`team_compiler/pipeline.md` "6. Post-processing").
+
+The prompt comes before the close, where the update's restart starts its program after it, because
+a No must leave the window as it was. So for a moment two copies run, and the new one logs as a
+second copy does (ST-RUN-12). The window's place is saved before the new program starts, which
+opens where this one stood (ST-RUN-16).
 
 ### Browser deployment: Studio Web
 
@@ -1918,10 +1939,11 @@ ST-TTL-03   GIVEN the window focused, two stub tools, the second's view active, 
             THEN the emit requests a repaint, and the next frame's tick drains the event into
                  the first tool's state (its activity ended, the title the second's idle one) without its
                  view being drawn
-ST-TTL-04   manual  GIVEN the built window on Windows, focused, with the Compiler's view active
-            WHEN a compile is started and nothing is touched until it ends
-            THEN its end shows with no input: the run's activity is gone from the status bar,
-                 and the title is the idle one
+ST-TTL-04   GIVEN the shell past its first frame, and a run's ToolContext sink made before it
+            WHEN the run emits an event on its own thread, then asks for a frame in 2 s, and no
+                 frame runs
+            THEN egui is asked for a frame at once, then for one in 2 s: the shell installs the
+                 window's wake itself, so an idle window shows a run's end
 ```
 
 **Help**
@@ -2110,6 +2132,14 @@ ST-RUN-15   GIVEN two stub tools, neither reporting unsaved work or a run
             THEN the frame sends the command that hides the window and does not cancel
                  the close; GIVEN a stub reporting unsaved work THEN the frame cancels the
                  close and sends no hide
+ST-RUN-16   GIVEN three stub tools, none reporting unsaved work or a run
+            WHEN the first asks for a restart as administrator
+            THEN the window's place is saved, the program starts as administrator on the
+                 command the stub named, and the window's close is requested; GIVEN the
+                 permission prompt declined, or a start that fails THEN no close is
+                 requested and the stub that asked is told which; GIVEN the second stub
+                 reporting unsaved work THEN nothing starts, the stub that asked is told
+                 the second's name, and the second opens no prompt
 ST-RUN-06   GIVEN a stub tool reporting a run in flight, another tool's view active
             WHEN the window's close is requested
             THEN the window stays and the stub's view is active with its prompt; WHEN it
@@ -2208,15 +2238,20 @@ ST-CLI-03   GIVEN the tracer export; then a Midcup export whose player folders A
                  of parts followed by the files and bytes written so far, which never
                  decrease, and the memory the run's budget holds, 0 after the last commit, then
                  the stage Packing the
-                 CPKs, and its summary, the run's last event, counts the entries of every CPK
-                 the run put in place, the overrides' and the refs CPK's included, as files
-                 written with their bytes, and 0 exports skipped, folders skipped and folders
-                 with errors; the second reports model_broken three times and player_unlisted
-                 for C, and its summary counts 3 folders skipped and 2 folders with errors: a
-                 folder counts once whatever its findings, and C's Warning skips it with no
-                 error; without C, 2 and 2; GIVEN the test mode THEN no Packing the CPKs;
-                 GIVEN a deploying compile with a save THEN Updating the save before the
-                 savefile step's finding
+                 CPKs, and its summary, the run's last event, counts the entries of the CPK the
+                 run put in place as files written with their bytes, and 0 exports skipped,
+                 folders skipped and folders with errors; the second reports model_broken three
+                 times and player_unlisted for C, and its summary counts 3 folders skipped and 2
+                 folders with errors: a folder counts once whatever its findings, and C's Warning
+                 skips it with no error; without C, 2 and 2; GIVEN players whose boots do not
+                 merge THEN one whose face is compiled counts as no folder skipped, and one with
+                 nothing else to compile as one; GIVEN a team export, a refs export
+                 and an override THEN the summary counts both CPKs' entries, the override's among
+                 them; GIVEN the test mode THEN no Packing the CPKs, and the summary counts the
+                 files under test_output; GIVEN the sideload mode THEN no Packing the CPKs
+                 either, then Updating the save, and the summary counts the files
+                 under livecpk; GIVEN a deploying compile with a save THEN Updating the
+                 save before the savefile step's finding
 ```
 
 **The wheel over a value** ("The wheel over a value")

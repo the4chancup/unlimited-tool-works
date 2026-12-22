@@ -1,7 +1,7 @@
 //! The toolbar: the strip summing up the grid, its counts showing only their lines in the
 //! log, and the log starting collapsed when, open, it would hide some of the grid's rows.
 
-use export_grid::Line;
+use export_grid::{CellSize, Line, SizeKind};
 use studio_core::{Message, PipelineEvent, Severity};
 use teams_list::TeamsList;
 
@@ -37,6 +37,9 @@ fn listed_rows(count: usize) -> Vec<Row> {
                         vec![Position::Empty; 10],
                     ],
                 }]),
+                actions: Vec::new(),
+                tick: None,
+                off: false,
                 log_lines: Vec::new(),
             }
         })
@@ -82,7 +85,8 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
     // finding on the label, so skipped, and not with errors. /an/: only an Info. The sixth:
     // one player cell holding an error and a warning, which shows the error alone, so it
     // counts only with errors. The seventh: dropped whole, its one cell blocked, so skipped.
-    // The last: dropped before its files were listed, its label alone drawn, so skipped too.
+    // The eighth: dropped before its files were listed, its label alone drawn, so skipped too.
+    // The last: not read yet, so an export and nothing else, though its label is alone too.
     rows[0].label.messages = vec![finding("player_folder_number_invalid", Severity::Error)];
     rows[1] = with_player_findings(
         rows[1].clone(),
@@ -116,12 +120,20 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
         },
         id: Some(IdCell::Missing { tooltip: None }),
         body: RowBody::Lines(Vec::new()),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
+    });
+    rows.push(Row {
+        key: "vg Midcup Map".to_owned(),
+        label: Cell::new("/vg/", CellState::Unchecked),
+        ..rows[7].clone()
     });
     assert_eq!(
         summary(&rows),
         Summary {
-            exports: 8,
+            exports: 9,
             skipped: 3,
             with_errors: 3,
             with_warnings: 2,
@@ -174,7 +186,15 @@ fn a_strip_too_long_for_its_room_is_cut_short_with_an_ellipsis() {
     let narrow = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(290.0, 780.0));
     let (_, nodes) = window.frame(Vec::new(), |ui| {
         ui.scope_builder(egui::UiBuilder::new().max_rect(narrow), |ui| {
-            show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+            show(
+                ui,
+                &ctx,
+                &log,
+                &mut panel,
+                &rows,
+                Checking::NoRow,
+                &mut detail,
+            )
         })
     });
     assert_eq!(strip_parts(&nodes), ["4 exports", " · ", "2 with errors"]);
@@ -195,9 +215,18 @@ fn a_strip_too_long_for_its_room_is_cut_short_with_an_ellipsis() {
 fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
     let mut rows = listed_rows(2);
     rows[0].label.messages = vec![finding("player_folder_number_invalid", Severity::Error)];
+    // In the Sizes colouring the counts end with the total of the first row alone: the second
+    // is off, so it is no export left to measure.
+    rows[0].label.size = Some(CellSize {
+        kind: SizeKind::Export,
+        disk: 5 * 1_048_576,
+        vram: None,
+    });
+    rows[1].off = true;
     let ctx = settings_only_context();
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
+    detail.colouring = Colouring::Sizes;
     let mut window = Headless::new();
 
     // During a compile: its live line alone, none of the grid's counts.
@@ -214,7 +243,15 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
         },
     ]);
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &rows,
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let parts = strip_parts_beside(&nodes, "Cancel");
     let [live] = parts.as_slice() else {
@@ -231,42 +268,124 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
         log.is_running()
     });
 
-    // Once it has ended: its line, then the counts.
+    // While the DpFileList upgrade runs after a compile: nothing.
+    let (release, until) = unbounded();
+    let mut log = RunLog::in_flight_upgrade(until);
+    let (_, nodes) = window.frame(Vec::new(), |ui| {
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &rows,
+            Checking::NoRow,
+            &mut detail,
+        )
+    });
+    assert_eq!(strip_parts(&nodes), Vec::<&str>::new());
+    drop(release);
+    poll_until_done(|| {
+        log.poll(Instant::now());
+        log.is_running()
+    });
+
+    // Once a compile has ended: its line, then the counts.
     let log = RunLog::compiled(Mode::Normal, Duration::from_secs(42), 1184, 641_728_512);
     let line = "Compile finished in 00:42 · 1184 files written (612 MB)";
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &rows,
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert_eq!(
         strip_parts(&nodes),
-        [line, " — ", "2 exports", " · ", "1 with errors"]
+        [
+            line,
+            " — ",
+            "2 exports",
+            " · ",
+            "1 skipped",
+            " · ",
+            "1 with errors",
+            " · ",
+            "5.0 MB on disk"
+        ]
     );
+    let (_, nodes) = window.frame(Vec::new(), |ui| {
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
+    });
+    assert_eq!(strip_parts(&nodes), [line], "no row to sum up");
 
     // The line names the mode the compile ran in, whatever is picked since.
     detail.mode = Mode::Test;
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &rows,
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert_eq!(strip_parts_beside(&nodes, "Test output")[0], line);
 }
 
-/// The colour the last frame painted the text run `text` in.
-pub(super) fn colour_of(window: &Headless, text: &str) -> egui::Color32 {
-    window
-        .shapes
-        .iter()
-        .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Text(shape) if shape.galley.text() == text => {
-                let colour = shape.galley.job.sections[0].format.color;
-                Some(if colour == egui::Color32::PLACEHOLDER {
-                    shape.fallback_color
-                } else {
-                    colour
-                })
-            }
-            _ => None,
-        })
-        .unwrap_or_else(|| panic!("no text run of {text:?}"))
+// /egg/ weighs 120 MB with its files, /a/ 480 and /co/, which is off, 300. /a/'s name says neither
+// `Full` nor `Midcup`, so it is blocked before the check reads its files: it has no size in VRAM.
+// TC-GUI-43
+#[test]
+fn the_strip_ends_with_the_exports_total_in_the_sizes_colouring() {
+    let temp = sandbox("view_toolbar_total");
+    let root = temp.path();
+    list_teams(root);
+    for (player, megabytes) in [
+        ("egg Midcup Tracer/Players/06 - B", 120),
+        ("a Spring 2026/Players/01 - A", 480),
+        ("co Midcup Off/Players/01 - A", 300),
+    ] {
+        fs::create_dir_all(root.join("exports").join(player)).unwrap();
+        add_sparse_file(root, &format!("{player}/big.bin"), megabytes);
+    }
+    add_file(root, "co Midcup Off/NO_USE", b"");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+
+    // The exports are listed and none is read yet.
+    let nodes = compared_frame(&mut window, &mut tool, &ctx);
+    let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+    assert_eq!(strip_parts(&nodes), ["3 exports"], "none measured");
+
+    finish_check(&mut tool, &ctx);
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let ends_with = |nodes: &[accesskit::Node], total: &str| {
+        let strip = strip_parts(nodes);
+        assert_eq!(strip[..3], ["3 exports", " · ", "2 skipped"], "{strip:?}");
+        assert_eq!(strip[strip.len() - 2..], [" · ", total], "{strip:?}");
+    };
+    ends_with(&nodes, "600 MB on disk");
+    let nodes = click_labeled(&mut window, &nodes, "VRAM", &mut tool, &ctx);
+    ends_with(&nodes, "at least 120 MB in VRAM");
+    let nodes = click_labeled(&mut window, &nodes, "Status", &mut tool, &ctx);
+    let strip = strip_parts(&nodes).concat();
+    assert!(!strip.contains("MB"), "{strip}");
 }
 
 /// The label reading `text`.
@@ -346,7 +465,15 @@ fn the_strip_counts_the_rows_with_errors_and_warnings_and_its_counts_filter_the_
     let mut frame = |window: &mut Headless, events| {
         window
             .frame(events, |ui| {
-                show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+                show(
+                    ui,
+                    &ctx,
+                    &log,
+                    &mut panel,
+                    &rows,
+                    Checking::NoRow,
+                    &mut detail,
+                )
             })
             .1
     };
@@ -411,7 +538,7 @@ fn the_errors_count_shows_the_check_s_error_lines() {
     let temp = strip_sandbox("view_toolbar_check_lines");
     let ctx = tool_context(temp.path(), "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let mut window = Headless::new();
     let mut frame =
@@ -442,7 +569,7 @@ fn draw_frames(
     let log = RunLog::default();
     for _ in 0..frames {
         window.frame(Vec::new(), |ui| {
-            show(ui, &ctx, &log, panel, rows, false, detail)
+            show(ui, &ctx, &log, panel, rows, Checking::NoRow, detail)
         });
     }
 }

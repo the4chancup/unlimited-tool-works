@@ -509,9 +509,6 @@ fn paragraphs(body: &str) -> Vec<&str> {
 fn search(chapters: &[(&'static str, HelpSection)], query: &str) -> Vec<SearchResult> {
     let needle = query.trim().to_lowercase();
     let mut results = Vec::new();
-    if needle.is_empty() {
-        return results;
-    }
     for (chapter, (_, section)) in chapters.iter().enumerate() {
         for (topic, entry) in section.topics.iter().enumerate() {
             for (index, para) in paragraphs(entry.body).iter().enumerate() {
@@ -637,9 +634,10 @@ fn table_cells(line: &str) -> Vec<&str> {
 /// text cells rendered with `CommonMarkViewer` inside a `Ui` of the text-column
 /// width, so a long cell wraps instead of overflowing the pane. The highlighted
 /// code's row is filled in the search hit's green across its four cells, under their
-/// text, and on a jump frame (`scroll`) scrolled to the top of the pane. Returns whether the scroll was asked on a drawn pass (a `Grid`'s first
-/// frame is an invisible sizing one, `ui.is_sizing_pass()`) and an in-doc link's
-/// destination if one of the cells' links was clicked.
+/// text, and on a jump frame (`scroll`) scrolled to the top of the pane. Returns whether the pending jump is spent — a jump
+/// frame's drawn pass, a `Grid`'s first frame being an invisible sizing
+/// one (`ui.is_sizing_pass()`) that leaves it pending — and an in-doc
+/// link's destination if one of the cells' links was clicked.
 fn messages(
     ui: &mut egui::Ui,
     cache: &mut CommonMarkCache,

@@ -4,6 +4,7 @@
 //! cannot be read.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 use aesthetics_export::{DEFAULT_KIT_ICON, read_colors_txt, team_name};
@@ -16,6 +17,7 @@ use kit_config::KitSlot;
 use pes_savefile::EditFile;
 use studio_core::{CatalogRow, CliError, LogLine, Message, Scope, Severity};
 
+use crate::ahead::read_ahead;
 use crate::cli::UpgradeArgs;
 use crate::kits;
 use crate::messages;
@@ -39,8 +41,7 @@ pub(crate) struct ReadRow {
 /// gets (its message line's text, acting for the label; a stopped read's
 /// finding already sits on the label, so it gets that finding's line alone)
 /// — each line with the cell it acts for, and `row`'s `log_lines` filled
-/// with the lines' texts when any is a Warning or worse, as the Compiler's
-/// check fills them.
+/// from them ([`export_grid::lines_to_send`]).
 pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
     let (mut lines, mut cells) = export_grid::row_log_lines(row);
     if lines.is_empty()
@@ -58,9 +59,7 @@ pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
             place: export_grid::Place::Label,
         });
     }
-    if lines.iter().any(|line| line.severity >= Severity::Warning) {
-        row.log_lines = lines.iter().map(LogLine::text).collect();
-    }
+    row.log_lines = export_grid::lines_to_send(&lines);
     (lines, cells)
 }
 
@@ -72,14 +71,20 @@ pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
 pub(crate) fn read_rows(paths: Vec<PathBuf>, save_text: String, output: PathBuf) -> Vec<ReadRow> {
     let catalog = messages::catalog();
     let save = load_save(&save_text);
-    paths
-        .into_iter()
-        .map(|path| read_row(&path, &save_text, &output, &save, &catalog))
-        .collect()
+    let mut rows = Vec::with_capacity(paths.len());
+    read_ahead(
+        &paths,
+        |path| read_row(path, &save_text, &output, &save, &catalog),
+        |_, row| {
+            rows.push(row);
+            ControlFlow::Continue(())
+        },
+    );
+    rows
 }
 
-/// The rows the grid shows before the first read ends: each export's label
-/// alone, not read yet.
+/// The rows an empty grid shows until a read ends: each export's label alone,
+/// not read yet.
 pub(crate) fn listing_rows(paths: &[PathBuf]) -> Vec<ReadRow> {
     paths
         .iter()
@@ -217,6 +222,9 @@ fn unread_row(key: String, label: String, path: &Path) -> ReadRow {
             label: export_label(Cell::new(label, CellState::Unchecked), path, None),
             id: None,
             body: RowBody::Lines(Vec::new()),
+            actions: Vec::new(),
+            tick: None,
+            off: false,
             log_lines: Vec::new(),
         },
         ready: false,
@@ -243,6 +251,9 @@ fn refused_row(key: String, label: String, text: String, path: &Path) -> Row {
             tone: Tone::Error,
             buttons: Vec::new(),
         }]),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -273,6 +284,9 @@ fn stopped_row(
                 tone: Tone::Error,
                 buttons: Vec::new(),
             }]),
+            actions: Vec::new(),
+            tick: None,
+            off: false,
             log_lines: Vec::new(),
         },
         ready: false,
@@ -299,6 +313,7 @@ fn read_outcome_row(
         .chain(&read.steps)
         .chain(&read.fallback)
         .cloned()
+        .map(upgrade::as_reported)
         .collect();
     let ready = !findings
         .iter()
@@ -313,6 +328,9 @@ fn read_outcome_row(
                 label: export_label(found_cell(label, findings), path, to),
                 id: None,
                 body: RowBody::Lines(Vec::new()),
+                actions: Vec::new(),
+                tick: None,
+                off: false,
                 log_lines: Vec::new(),
             },
             ready,
@@ -367,6 +385,9 @@ fn read_outcome_row(
             label: export_label(found_cell(label, label_messages), path, to),
             id: None,
             body: RowBody::Lines(lines),
+            actions: Vec::new(),
+            tick: None,
+            off: false,
             log_lines: Vec::new(),
         },
         ready,

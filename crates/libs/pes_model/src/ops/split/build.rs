@@ -566,6 +566,17 @@ mod tests {
     }
 
     #[test]
+    fn split_key_covers_the_position() {
+        let mut mesh = mesh_of(2);
+        mesh.vertices.positions[1] = [0.0, 0.0, 1.0];
+        let unweighted = BoneMapping::new();
+        assert_ne!(
+            split_key(&mesh, 0, &unweighted),
+            split_key(&mesh, 1, &unweighted)
+        );
+    }
+
+    #[test]
     fn dot_is_the_dot_product() {
         // `2 * 4` distinguishes the product from `2 / 4`.
         assert_eq!(dot([1.0, 2.0, 3.0], [0.5, 4.0, 2.0]), 14.5);
@@ -893,6 +904,66 @@ mod tests {
         let (component, taken) = build_component(&model, &mesh, &[], &items, &pieces).unwrap();
         assert_eq!(taken.loose.len(), VERTEX_LIMIT_SOFT);
         assert_eq!(component.vertices.positions.len(), VERTEX_LIMIT_SOFT);
+    }
+
+    /// The fragment `build_component` takes of `items` held in new hash sets each time,
+    /// whose iteration order differs from one to the next.
+    fn fragments_of(
+        mesh: &Mesh,
+        pieces: &Pieces,
+        items: impl Fn() -> StorableItems,
+    ) -> Vec<StorableItems> {
+        (0..4)
+            .map(|_| {
+                let items = HashMap::from([(None, items())]);
+                build_component(&model_with(vec![]), mesh, &[], &items, pieces)
+                    .unwrap()
+                    .1
+            })
+            .collect()
+    }
+
+    // A cube of points spreads alike along the three axes, so the rounding of the sums
+    // picks the axis the fragment is cut along: summed in another order, it is another one.
+    #[test]
+    fn build_component_cuts_a_cloud_with_no_long_axis_the_same_way_each_time() {
+        let cube = |side: usize| -> Vec<[f32; 3]> {
+            (0..side.pow(3))
+                .map(|i| [i % side, i / side % side, i / side / side].map(|at| at as f32 * 0.1))
+                .collect()
+        };
+
+        // A face at each point, past the soft limit.
+        let points = cube(28);
+        let count = points.len();
+        assert!(count > FACE_LIMIT_SOFT, "premise: more faces than fit");
+        let sets: Vec<Vec<usize>> = (0..count).map(|i| vec![i]).collect();
+        let mut mesh = mesh_of(count);
+        mesh.vertices.positions = points;
+        let faces = (0..count).map(|i| [i; 3]).collect();
+        let pieces = pieces_of(faces, sets, vec![Vec::new(); count], false);
+        let taken = fragments_of(&mesh, &pieces, || items_with(0..count));
+        assert!(
+            taken.iter().all(|items| items.faces == taken[0].faces),
+            "the faces taken differ from one time to the next"
+        );
+
+        // A loose vertex at each point, past the soft limit.
+        let points = cube(40);
+        let count = points.len();
+        assert!(count > VERTEX_LIMIT_SOFT, "premise: more vertices than fit");
+        let sets: Vec<Vec<usize>> = (0..count).map(|i| vec![i]).collect();
+        let mut mesh = mesh_of(count);
+        mesh.vertices.positions = points;
+        let pieces = pieces_of(vec![], sets, vec![Vec::new(); count], false);
+        let taken = fragments_of(&mesh, &pieces, || StorableItems {
+            faces: HashSet::new(),
+            loose: (0..count).collect(),
+        });
+        assert!(
+            taken.iter().all(|items| items.loose == taken[0].loose),
+            "the loose vertices taken differ from one time to the next"
+        );
     }
 
     #[test]

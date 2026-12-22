@@ -1,22 +1,26 @@
-//! The window's reads and its run: `old_exports` listed once on the first
-//! frame and the Save field filled from save discovery until the member
-//! edits it, each listed export read on a thread of its own as the upgrade
-//! reads it up to the write and shown as a grid row, and the
-//! `upgrade --all` the Upgrade button starts on a thread of its own through
-//! the command line's own parser and `cli::run`, its events drained into the
-//! log each frame.
+//! The window's reads and its run.
+//!
+//! `old_exports` is listed on the first frame, and again a second after the
+//! last change in it. The listed exports are read on a thread, each as the
+//! upgrade reads it up to the write, and shown as grid rows. Save discovery
+//! fills the Save field until the member edits it.
+//!
+//! The Upgrade button starts `upgrade --all` on a thread of its own, through
+//! the command line's own parser and `cli::run`. Its events are drained into
+//! the log each frame.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use pes_savefile::discovery::SavefileCandidate;
 use pes_version::PesVersion;
+use pipeline::{FolderChange, FolderWatch};
 use studio_core::{
     ActionEffect, CliError, CommandRun, EventLines, LogLine, Notice, NoticeAction, NoticeKind,
-    PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext,
+    PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext, until_next_second,
 };
 
 use export_grid::{CellKey, Row};
@@ -44,6 +48,40 @@ pub(crate) fn default_discover() -> Discover {
     Box::new(|_| {
         panic!("a test reached the real Documents folder: build the tool with with_documents")
     })
+}
+
+/// What makes the watch over `old_exports` just before it is listed; `None` when
+/// the folder is not watched.
+pub(crate) type MakeWatch = fn(&Path, &ToolContext) -> Option<FolderWatch>;
+
+/// The system's watch.
+#[cfg(not(test))]
+pub(crate) fn default_watch() -> MakeWatch {
+    watch_old_exports
+}
+
+/// `default_watch` under `cargo test`: no watch, or a test that writes an export
+/// and then takes over a second on a loaded machine would meet a read it never
+/// asked for. A test of the watch gives its tool the real one.
+#[cfg(test)]
+pub(crate) fn default_watch() -> MakeWatch {
+    |_, _| None
+}
+
+/// The watch over `folder` in the window. Each change asks `ctx` for a frame, so
+/// a window at rest looks at the watch again. A folder that cannot be watched is
+/// a line in the diagnostic log, and its changes do not show.
+pub(crate) fn watch_old_exports(folder: &Path, ctx: &ToolContext) -> Option<FolderWatch> {
+    let wake = ctx.clone();
+    match FolderWatch::new(folder, move || {
+        wake.request_repaint_after(Duration::ZERO);
+    }) {
+        Ok(watch) => Some(watch),
+        Err(error) => {
+            log::warn!("the old exports are not read again when their folder changes: {error}");
+            None
+        }
+    }
 }
 
 /// `exe_dir`'s `old_exports` folder, the one the window lists and the run
@@ -75,91 +113,88 @@ pub(crate) enum ReadPoll {
     /// No read ended.
     Nothing,
     /// A read ended: its rows are the grid's.
-    Rows,
+    Rows {
+        /// The rows' log lines, those `grid_rows::row_lines` gives each row, in
+        /// the rows' order.
+        lines: Vec<LogLine>,
+        /// The grid cell each of `lines` acts for, in the same order.
+        cells: Vec<CellKey>,
+    },
     /// A read's thread panicked: the rows stay, the log gets one Error line.
     Stopped,
 }
 
-/// The window's read of the listed exports: one thread reads every export in
-/// turn as the upgrade reads it up to the write, its ended rows the grid's.
-/// A read starts when the Save text differs from the text the last start was
-/// made with; a start while one runs marks it to run again once it ends, the
-/// ended read's rows dropped then.
+/// The window's read of the listed exports: a thread has every export read as
+/// the upgrade reads it up to the write, a few at once
+/// ([`grid_rows::read_rows`]), its ended rows the grid's. `Tool::refresh` says
+/// when a read starts. One asked for while another runs starts once that one
+/// ends, the ended read's rows dropped then.
 #[derive(Default)]
 pub(crate) struct Reads {
-    /// The rows the grid shows: the listing's until a read ends, then the
-    /// last ended read's.
+    /// The rows the grid shows: the last ended read's. When there are none at a
+    /// start, the listing's take their place until a read ends.
     rows: Vec<Row>,
     /// Each row's readiness, in the same order: `rows` and `ready` are
     /// written together and never apart.
     ready: Vec<bool>,
-    /// The last ended read's log lines, those `grid_rows::row_lines` gives
-    /// each row, in the rows' order — written with `rows` and `ready`, never
-    /// apart.
-    lines: Vec<LogLine>,
-    /// The grid cell each of `lines` acts for, in the same order.
-    cells: Vec<CellKey>,
     /// The read in flight.
     running: Option<JoinHandle<Vec<ReadRow>>>,
-    /// A read was asked for while one ran.
-    again: bool,
-    /// The Save text the last start was made with; `None` before the first.
-    started_with: Option<String>,
-    /// What the read in flight — or the one `again` starts — runs with.
-    request: Option<ReadRequest>,
+    /// The read to start once the one in flight ends: the last one asked for
+    /// meanwhile.
+    queued: Option<ReadRequest>,
+    /// The Save text and the exports folder of the last start; `None` before
+    /// the first.
+    started_with: Option<(String, PathBuf)>,
 }
 
 impl Reads {
-    /// Starts a read of `paths` with `save_text` and `output`, unless one is
-    /// in flight — then it is marked to run again once that one ends, with
-    /// these inputs. Before the first read ends the rows are the listing's.
+    /// Starts a read of `paths` with `save_text` and `output`, or queues it
+    /// when one is in flight. When the grid has no rows, before the first read
+    /// or after a read of no export, the listing's take their place until a
+    /// read ends.
     pub(crate) fn start(&mut self, paths: Vec<PathBuf>, save_text: String, output: PathBuf) {
         if self.rows.is_empty() {
             let listing = grid_rows::listing_rows(&paths);
             self.ready = vec![false; listing.len()];
             self.rows = listing.into_iter().map(|read| read.row).collect();
-            self.lines = Vec::new();
-            self.cells = Vec::new();
         }
-        self.started_with = Some(save_text.clone());
-        self.request = Some(ReadRequest {
+        self.started_with = Some((save_text.clone(), output.clone()));
+        let request = ReadRequest {
             paths,
             save_text,
             output,
-        });
+        };
         if self.running.is_some() {
-            self.again = true;
-            return;
+            self.queued = Some(request);
+        } else {
+            self.launch(request);
         }
-        self.launch();
     }
 
-    /// The Save text the last start was made with; `None` before the first.
-    pub(crate) fn started_with(&self) -> Option<&str> {
-        self.started_with.as_deref()
+    /// Whether the last start was made with `save_text` and `output`.
+    fn started_with(&self, save_text: &str, output: &Path) -> bool {
+        self.started_with
+            .as_ref()
+            .is_some_and(|(save, folder)| save == save_text && folder == output)
     }
 
     /// Spawns the read `request` asks for.
-    fn launch(&mut self) {
-        let Some(request) = self.request.take() else {
-            return;
-        };
+    fn launch(&mut self, request: ReadRequest) {
         self.running = Some(std::thread::spawn(move || {
             grid_rows::read_rows(request.paths, request.save_text, request.output)
         }));
     }
 
     /// The read in flight's end, polled once a frame: an ended read's rows
-    /// become the grid's; one asked for again starts at once and the ended
-    /// one's rows are dropped; a panicked thread reports `Stopped`, the rows
-    /// kept.
+    /// become the grid's; a queued one starts at once and the ended one's rows
+    /// are dropped; a panicked thread reports `Stopped`, the rows kept.
     pub(crate) fn poll(&mut self) -> ReadPoll {
         let Some(running) = self.running.take_if(|running| running.is_finished()) else {
             return ReadPoll::Nothing;
         };
         let outcome = running.join();
-        if std::mem::take(&mut self.again) {
-            self.launch();
+        if let Some(request) = self.queued.take() {
+            self.launch(request);
             return ReadPoll::Nothing;
         }
         match outcome {
@@ -177,9 +212,7 @@ impl Reads {
                     .unzip();
                 self.rows = rows;
                 self.ready = ready;
-                self.lines = lines;
-                self.cells = cells;
-                ReadPoll::Rows
+                ReadPoll::Rows { lines, cells }
             }
             Err(_) => ReadPoll::Stopped,
         }
@@ -201,12 +234,6 @@ impl Reads {
         &self.ready
     }
 
-    /// The last ended read's log lines and the cell each acts for, in the
-    /// same order: the tool's log holds them ahead of the run's lines.
-    pub(crate) fn log(&self) -> (&[LogLine], &[CellKey]) {
-        (&self.lines, &self.cells)
-    }
-
     /// Whether the last ended read left an export ready to upgrade.
     pub(crate) fn any_ready(&self) -> bool {
         self.ready.iter().any(|ready| *ready)
@@ -214,15 +241,31 @@ impl Reads {
 }
 
 impl Tool {
-    /// The window's reads, each once: `old_exports` listed on the first frame
-    /// (the folder watcher is a later slice), save discovery once per selected
-    /// version. While the member has not edited the Save field it takes the
-    /// newest save found; once edited, discovery never changes it. A read of
-    /// the listed exports starts once the listing holds one and the Save text
-    /// differs from the text the last start was made with.
+    /// What the window looks up before it draws: `old_exports`' listing, on the
+    /// first frame and once the folder has changed (`folder_settled`), and save
+    /// discovery, once per selected version. While the member has not edited
+    /// the Save field it takes the newest save found; once edited, discovery
+    /// never changes it.
+    ///
+    /// A changed folder's listing always starts a read, an empty one or one that
+    /// failed too: a read of no export ends with no rows, which clears the last
+    /// read's. Otherwise a read starts when the listing holds an export and the
+    /// Save text or the exports folder differs from the last start's.
+    ///
+    /// During a run nothing is looked up, because a read's end takes the run's
+    /// outcomes off the grid. What changes meanwhile (`old_exports`, the exports
+    /// folder or the selected version) waits for the first frame after the run's
+    /// end.
     pub(crate) fn refresh(&mut self, ctx: &ToolContext) {
-        if self.exports.is_none() {
-            self.exports = Some(upgrade::exports_in(&old_exports(ctx)));
+        if self.run.is_some() {
+            return;
+        }
+        let changed = self.folder_settled(ctx);
+        if changed || self.exports.is_none() {
+            let folder = old_exports(ctx);
+            // Before the listing, so that a change made during it is seen.
+            self.watch = (self.make_watch)(&folder, ctx);
+            self.exports = Some(upgrade::exports_in(&folder));
         }
         let version = ctx.common().pes_version;
         if self.discovered_for != Some(version) {
@@ -235,12 +278,52 @@ impl Tool {
                     .unwrap_or_default();
             }
         }
-        if let Some(Ok(paths)) = &self.exports
-            && !paths.is_empty()
-            && self.reads.started_with() != Some(self.save_text.as_str())
-        {
+        let listed: &[PathBuf] = match &self.exports {
+            Some(Ok(paths)) => paths,
+            Some(Err(_)) | None => &[],
+        };
+        let output = exports_folder(ctx);
+        let outdated = !self.reads.started_with(&self.save_text, &output);
+        if changed || (outdated && !listed.is_empty()) {
             self.reads
-                .start(paths.clone(), self.save_text.clone(), exports_folder(ctx));
+                .start(listed.to_vec(), self.save_text.clone(), output);
+        }
+    }
+
+    /// Whether `old_exports` has changed since its watch began and then been
+    /// quiet for a second. Until that second is over, a frame is asked for at
+    /// its end.
+    fn folder_settled(&self, ctx: &ToolContext) -> bool {
+        let Some(watch) = &self.watch else {
+            return false;
+        };
+        match watch.change(Instant::now()) {
+            FolderChange::None => false,
+            FolderChange::Settling(left) => {
+                ctx.request_repaint_after(left);
+                false
+            }
+            FolderChange::Settled => true,
+        }
+    }
+
+    /// Why Upgrade cannot start, as its tip says it; `None` when it can. A
+    /// changed `old_exports` holds it back until the read that follows has
+    /// ended: the run upgrades what the folder holds, and an export still being
+    /// copied in would be upgraded by half.
+    pub(crate) fn upgrade_off(&self) -> Option<&'static str> {
+        let changing = self
+            .watch
+            .as_ref()
+            .is_some_and(|watch| watch.change(Instant::now()) != FolderChange::None);
+        if changing || self.reads.is_running() {
+            Some("Waiting for the old exports to be read")
+        } else if self.save_text.is_empty() && !self.reads.rows().is_empty() {
+            Some("Fill in the Save field first")
+        } else if !self.reads.any_ready() {
+            Some("No old export is ready to upgrade")
+        } else {
+            None
         }
     }
 
@@ -296,9 +379,8 @@ impl Tool {
     /// earlier run's lines go, the read's stay ahead of the run's, a fresh
     /// formatter (export ids restart with each run), the written-export
     /// count and the accent reset. `keys` are the rows the run's events
-    /// name, in the run's order; the click passes its listing's, a test
-    /// passes none. The click calls it with the upgrade's command; a test
-    /// calls it with a command that waits on it.
+    /// name, in the run's order. The click calls it with the upgrade's
+    /// command; a test calls it with a command that waits on it.
     pub(crate) fn start_run(
         &mut self,
         ctx: &ToolContext,
@@ -324,22 +406,24 @@ impl Tool {
     /// `tick`'s poll of the run: each event the log shows becomes a line
     /// (`LogLine::from_event` returns `None` for some), a `migration_clean`
     /// finding counting one written export; once the run has ended its
-    /// closing lines are appended and the notice published. A close the
-    /// member chose while the run was in flight is asked on the run's end,
-    /// its last line already in the log.
+    /// closing lines are appended and its end told ([`Self::finish_run`]).
+    /// A close waiting for the run's end then goes to the shell, the run's
+    /// last line already in the log (`RunClose::run_ended`). While the run
+    /// goes a frame is asked for at each whole second of its elapsed time,
+    /// which the strip, the status bar and the window title show.
     pub(crate) fn tick_run(&mut self, ctx: &ToolContext) {
         let Some(run) = self.run.take() else {
             return;
         };
         match run.poll(|envelope| self.append_event(envelope)) {
-            Polled::Running(run) => self.run = Some(run),
+            Polled::Running(run) => {
+                self.run = Some(run);
+                ctx.request_repaint_after(until_next_second(self.run_started.elapsed()));
+            }
             Polled::Ended { lines, .. } => {
                 self.lines.extend(lines);
                 self.finish_run(ctx);
-                if self.close_when_run_ends {
-                    self.close_when_run_ends = false;
-                    ctx.request_close();
-                }
+                self.run_close.run_ended(ctx);
             }
         }
     }
@@ -352,17 +436,17 @@ impl Tool {
     /// rows and logs one line after the read's.
     pub(crate) fn tick_reads(&mut self) {
         match self.reads.poll() {
-            ReadPoll::Rows => {
+            ReadPoll::Rows { lines, cells } => {
                 self.run_keys.clear();
                 self.run_written.clear();
                 self.passed = 0;
                 self.ended = 0;
                 self.outcome_rows = None;
                 self.run_line = None;
-                let (lines, cells) = self.reads.log();
-                self.lines.splice(..self.read_len, lines.iter().cloned());
-                self.read_len = lines.len();
-                self.read_cells = cells.to_vec();
+                let read_len = lines.len();
+                self.lines.splice(..self.read_len, lines);
+                self.read_len = read_len;
+                self.read_cells = cells;
             }
             ReadPoll::Stopped => {
                 self.lines.insert(
@@ -430,12 +514,15 @@ impl Tool {
         }
     }
 
-    /// The run's end: every export it has not passed gets its outcome, then
-    /// the notice it publishes — the exports it wrote counted from its
-    /// `migration_clean` findings, `Upgraded N export(s)` with Open exports
-    /// folder when at least one was written (Switch to the Compiler takes the
-    /// accent until the next run starts), `No export upgraded: check the log`
-    /// in the error colour with no action when none was.
+    /// The run's end. A run that stopped for its Cancel gives the exports it
+    /// ended their outcomes and logs that it was cancelled, with no notice.
+    /// Any other gives every export it has not passed its outcome, then
+    /// publishes a notice, the exports it wrote counted from its
+    /// `migration_clean` findings: `Upgraded N export(s)` with Open exports
+    /// folder when at least one was written, `No export upgraded: check the
+    /// log` in the error colour with no action when none was. After either,
+    /// Switch to the Compiler takes the accent until the next run starts when
+    /// at least one export was written.
     fn finish_run(&mut self, ctx: &ToolContext) {
         if self.cancel.stopped_run() {
             self.lines

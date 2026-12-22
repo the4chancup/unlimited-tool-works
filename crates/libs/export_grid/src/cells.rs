@@ -1,9 +1,13 @@
-//! A grid cell: what it shows, and the colours its state paints it in (the draft's
-//! `COLOURS`, `OUTLINES` and `labelColour`).
+//! A grid cell: what it shows, and the colours that paint it — its state's, or its
+//! size's in the Sizes colouring (the draft's `COLOURS`, `OUTLINES`, `labelColour` and
+//! `sizeFill`).
 
+use std::collections::BTreeSet;
+use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use egui::Color32;
+use egui::{Color32, ColorImage};
 use studio_core::Message;
 use studio_core::theme::{Palette, palette};
 
@@ -51,7 +55,7 @@ pub enum SizeKind {
     Export,
 }
 
-/// A cell's size on disk, measured by the tool's check.
+/// A cell's size on disk and in video memory, measured by the tool's check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CellSize {
     /// Which kind of cell it is, picking the thresholds it is coloured by.
@@ -73,13 +77,34 @@ impl CellSize {
     }
 }
 
+/// What a cell's window says of its size beside the totals ([`CellSize`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SizeDetail {
+    /// How many textures its size in video memory counts as DXT5 without knowing.
+    pub assumed_dxt5: usize,
+    /// The shared folders its size takes in.
+    pub shared: Vec<NamedSize>,
+    /// The largest files in it or, for a team label, the largest players, largest first.
+    pub largest: Vec<NamedSize>,
+}
+
+/// A file or a folder with its size on disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamedSize {
+    /// The name its line shows.
+    pub name: String,
+    /// Its size on disk, in bytes.
+    pub disk: u64,
+}
+
 /// The unit a cell's size is measured in.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Unit {
     /// The files' size on disk.
     #[default]
     Disk,
-    /// The textures' and models' size in the game's video memory.
+    /// The textures' and models' size in the game's video memory, and any other file's size
+    /// on disk.
     Vram,
 }
 
@@ -89,16 +114,46 @@ pub enum Colouring {
     /// Each cell's check and compile state (the default).
     #[default]
     Status,
-    /// Each cell's size on disk against its kind's thresholds, green to red.
+    /// Each cell's size in the painting's unit against its kind's thresholds, green to red. A
+    /// cell's detail window then gives its sizes too.
     Sizes,
 }
 
-/// How the grid paints its cells.
+/// Which rows a check in flight is reading.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Painting {
-    /// A check is running: the cells holding no run's outcome take the Checking colours
-    /// (`shown`).
-    pub checking: bool,
+pub enum Checking<'a> {
+    /// No check is in flight.
+    #[default]
+    NoRow,
+    /// Every row.
+    EveryRow,
+    /// The rows with these keys ([`crate::Row::key`]). The set is empty while the tool does
+    /// not know yet which rows its check reads.
+    Rows(&'a BTreeSet<String>),
+}
+
+impl Checking<'_> {
+    /// Whether the row keyed `row` is among them.
+    pub(crate) fn reads(self, row: &str) -> bool {
+        match self {
+            Checking::NoRow => false,
+            Checking::EveryRow => true,
+            Checking::Rows(keys) => keys.contains(row),
+        }
+    }
+}
+
+/// How the grid paints its cells, and what is in flight while it does.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Painting<'a> {
+    /// The rows being checked. In Status, their cells holding no run's outcome take the
+    /// Checking colours (`shown`); in Sizes, those cells keep their sizes' colours. In both,
+    /// their ID cells take the Checking colours and offer no field, and their buttons that
+    /// wait ([`crate::GridButton::waits`]) are greyed. A row that is off keeps its grey
+    /// through all of it ([`crate::Row::off`]).
+    pub checking: Checking<'a>,
+    /// A run of the tool's is in flight: every row's buttons that wait are greyed.
+    pub running: bool,
     /// What the cells are coloured by.
     pub colouring: Colouring,
     /// The unit a size is measured in when `colouring` is [`Colouring::Sizes`].
@@ -174,12 +229,14 @@ pub struct Cell {
     pub kit_icon: Option<KitIcon>,
     /// The size its text is drawn at.
     pub text_size: TextSize,
-    /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
-    /// the cell in flight; `None` for a cell not in flight, which draws no sweep bar.
+    /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found the
+    /// cell being worked on; `None` for a cell nothing works on, which draws no sweep bar.
     pub processing_since: Option<f64>,
-    /// The cell's size on disk, which the Sizes colouring paints; `None` for a cell
-    /// never measured.
+    /// The cell's size on disk and in video memory, which the Sizes colouring paints
+    /// in the painting's unit; `None` for a cell never measured.
     pub size: Option<CellSize>,
+    /// What its detail window says of `size` in the Sizes colouring.
+    pub size_detail: SizeDetail,
     /// Its ring is a run's, not the check's: a task of its folder failed, or the run found
     /// something in it. A check after the run draws that ring as it is.
     pub run_ring: bool,
@@ -206,19 +263,34 @@ impl Cell {
             text_size: TextSize::Usual,
             processing_since: None,
             size: None,
+            size_detail: SizeDetail::default(),
             run_ring: false,
         }
     }
 }
 
-/// A picture a cell's top box shows: a file of an export, which the tool reads.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// A picture a cell's top box shows: a file of an export, which the tool reads unless it
+/// already holds the picture.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PictureFile {
-    /// The export's folder, or its `.zip`.
+    /// The export's folder or archive.
     pub export: PathBuf,
-    /// The file inside it (an entry, in a `.zip`), `/`-separated as the export's listing
+    /// The file inside it (an entry, in an archive), `/`-separated as the export's listing
     /// spells it.
     pub path: String,
+    /// The picture itself, when the tool already holds it; `None` when it is to be read from
+    /// the file.
+    pub kept: Option<Arc<ColorImage>>,
+}
+
+impl Hash for PictureFile {
+    // `kept` is left out: hashing it would read every pixel at each lookup. Equal files still
+    // hash alike, as a hash must. Two that differ in `kept` alone share a hash, and `==` tells
+    // them apart.
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.export.hash(state);
+        self.path.hash(state);
+    }
 }
 
 /// What the box at the top of a cell's detail window holds. A logo `None` reads "No logo"
@@ -269,8 +341,9 @@ pub fn open_in_file_manager(open: &Open) {
 }
 
 /// The words a detail window gives each cell state and ring, one per name
-/// [`state_name`] can return, so a grid's window speaks its tool's language (the
-/// Compiler's [`StateWords::CHECK`], the Export upgrader's `Not read yet` family).
+/// [`state_name`] can return, and an off row's, so a grid's window speaks its tool's
+/// language (the Compiler's [`StateWords::CHECK`], the Export upgrader's `Not read yet`
+/// family).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StateWords {
     /// The `Unchecked` state's word.
@@ -293,6 +366,11 @@ pub struct StateWords {
     pub done_with_errors: &'static str,
     /// The `Blocked` state's word.
     pub blocked: &'static str,
+    /// What a blocked cell's window says before the codes that skip the export; `None` where
+    /// the tool gives the cell a note of its own on it.
+    pub blocked_by: Option<&'static str>,
+    /// The word of every cell of a row that is off ([`crate::Row::off`]), whatever its state.
+    pub off: &'static str,
 }
 
 impl StateWords {
@@ -308,6 +386,8 @@ impl StateWords {
         done_with_warnings: "Done with warnings",
         done_with_errors: "Done with errors",
         blocked: "Blocked",
+        blocked_by: Some("Blocked: this export is skipped"),
+        off: "Off: not compiled",
     };
 }
 
@@ -387,10 +467,22 @@ pub(crate) fn look(state: CellState, outline: Option<Outline>, visuals: &egui::V
     }
 }
 
-/// The state and ring `cell` is drawn in. While a check runs (`checking`) it is drawn as
-/// Checking, unless it holds a run's outcome (done, with warnings or with errors, or a
-/// ring the run gave it): a check never undoes what a run wrote, so the outcome stays
-/// until the tool clears it.
+/// The look of the label and every cell of a row that is off ([`crate::Row::off`]): flat
+/// grey, whatever the cell's state, ring and size.
+pub(crate) fn off_look(visuals: &egui::Visuals) -> Look {
+    let colours = palette(visuals);
+    Look {
+        fill: colours.grid_off,
+        text: colours.grid_off_text,
+        ring: None,
+        dashed: false,
+    }
+}
+
+/// The state and ring `cell` is drawn in, in a row that is not off. While its row is being checked
+/// (`checking`) it is drawn as Checking, unless it holds a run's outcome (done, with warnings or
+/// with errors, or a ring the run gave it): a check never undoes what a run wrote, so the outcome
+/// stays until the tool clears it.
 pub(crate) fn shown(cell: &Cell, checking: bool) -> (CellState, Option<Outline>) {
     let outcome = cell.run_ring
         || matches!(
@@ -407,6 +499,24 @@ pub(crate) fn shown(cell: &Cell, checking: bool) -> (CellState, Option<Outline>)
 /// A megabyte in bytes: the unit the Sizes thresholds are counted in, the one
 /// members' file managers show.
 const MB: u64 = 1_048_576;
+
+/// `bytes` as the Sizes colouring writes a size (`5.2 MB`, `54 MB`, `2.5 GB`): one decimal under
+/// 9.95 MB, whole megabytes from there, and gigabytes with one decimal from 1023.5 MB. A size
+/// that would round to 0.0 MB is `under 0.1 MB`. A MB is 1,048,576 bytes.
+pub fn megabytes(bytes: u64) -> String {
+    // Halves round up, where a format precision alone writes 0.25 as 0.2.
+    let tenths = |value: f64| (value * 10.0).round() / 10.0;
+    let mb = bytes as f64 / MB as f64;
+    if mb < 0.05 {
+        "under 0.1 MB".to_owned()
+    } else if mb < 9.95 {
+        format!("{:.1} MB", tenths(mb))
+    } else if mb < 1023.5 {
+        format!("{} MB", mb.round())
+    } else {
+        format!("{:.1} GB", tenths(mb / 1024.0))
+    }
+}
 
 /// The Sizes thresholds in MB, one const per kind: green up to the first,
 /// amber at the second, red from the third.
@@ -428,7 +538,7 @@ pub(crate) fn size_thresholds(kind: SizeKind) -> [u64; 3] {
 /// The Sizes fill of `bytes` of `kind`: the small colour at or under the first
 /// threshold, the large one at or over the third, and between them a blend on a
 /// log scale, amber at the second threshold.
-pub(crate) fn size_fill(kind: SizeKind, bytes: u64, palette: &Palette) -> Color32 {
+fn size_fill(kind: SizeKind, bytes: u64, palette: &Palette) -> Color32 {
     let [small, middle, large] = size_thresholds(kind);
     let mb = bytes as f64 / MB as f64;
     if mb <= small as f64 {
@@ -485,9 +595,9 @@ pub(crate) fn size_look(cell: &Cell, unit: Unit, visuals: &egui::Visuals) -> Loo
     }
 }
 
-/// Whether a cell drawn in `state` shows its kit's menu icon: the state part of the
-/// draft's `swatch` test, which hides it on an unchecked, checking or blocked cell.
-/// The test's `rowOff` half has no counterpart here: the grid draws no off row yet.
+/// Whether a cell drawn in `state` shows its kit's menu icon, in a row that is not off: the
+/// state part of the draft's `swatch` test, which hides it on an unchecked, checking or
+/// blocked cell.
 pub(crate) fn shows_icon(state: CellState) -> bool {
     !matches!(
         state,
@@ -579,12 +689,13 @@ pub(crate) fn paint_sweep(
     );
     painter
         .with_clip_rect(rect)
-        .rect_filled(bar, 1.0, visuals.strong_text_color());
+        .rect_filled(bar, SWEEP_HEIGHT / 2.0, visuals.strong_text_color());
 }
 
 /// The text colour on `fill`: a soft dark grey on a light fill, a soft light grey on a dark
 /// one, whatever the theme. The threshold is 125, not the usual 140: the error red weighs 130
-/// and reads poorly under light text, and no other fill lies between.
+/// and reads poorly under light text. Every other fill is a theme colour or a Sizes blend
+/// between two of them, and a blend weighs between its ends' weights, none near 125.
 fn text_colour(fill: Color32, visuals: &egui::Visuals) -> Color32 {
     let colours = palette(visuals);
     let weight =
@@ -725,7 +836,28 @@ mod tests {
         );
     }
 
-    // While a check runs, only a run's outcome keeps its look: a done state, or a ring the
+    // Each bound of the text from both sides, a MB being 1,048,576 bytes: 0.05 MB is 52,428.8
+    // bytes, 9.95 MB 10,433,331.2 and 1023.5 MB 1,073,217,536. A half rounds up.
+    #[test]
+    fn megabytes_changes_its_form_at_each_bound() {
+        for (bytes, text) in [
+            (0, "under 0.1 MB"),
+            (52_428, "under 0.1 MB"),
+            (52_429, "0.1 MB"),
+            (262_144, "0.3 MB"),
+            (1_048_576, "1.0 MB"),
+            (10_433_331, "9.9 MB"),
+            (10_433_332, "10 MB"),
+            (629_145_600, "600 MB"),
+            (1_073_217_535, "1023 MB"),
+            (1_073_217_536, "1.0 GB"),
+            (2_684_354_560, "2.5 GB"),
+        ] {
+            assert_eq!(megabytes(bytes), text, "{bytes} bytes");
+        }
+    }
+
+    // In a row being checked, only a run's outcome keeps its look: a done state, or a ring the
     // run gave; every other cell, blocked or ringed by the check, reads Checking with no ring.
     #[test]
     fn a_check_keeps_only_a_run_s_outcomes_and_draws_the_rest_as_checking() {

@@ -55,6 +55,18 @@ const P2_FINDINGS: [&str; 2] = [
     "co Midcup Kits: Info team_colors_missing [Keep] ()",
 ];
 
+/// `check` with `settings` reports the export identified, then each of `warnings` on it.
+fn assert_check_warns(sandbox: &Sandbox, settings: &str, warnings: &[&str]) {
+    let run = sandbox.run(settings, &["check"]);
+    let mut expected = vec![P2_FINDINGS[0].to_owned()];
+    expected.extend(
+        warnings
+            .iter()
+            .map(|warning| format!("co Midcup Kits: Warning {warning}")),
+    );
+    assert_eq!(run.messages(), expected, "check");
+}
+
 /// Writes `PES/download/DpFileList.bin` listing `4cc_08_bins.cpk`, `4cc_61_midcup.cpk` and
 /// `4cc_99_test.cpk`, in that load order (the `walk.bin` fixture).
 fn install_list(sandbox: &Sandbox) {
@@ -585,6 +597,11 @@ fn a_midcup_fpc_on_export_patches_the_installed_configs_of_the_kits_it_does_not_
     sandbox.write("exports/co Midcup Kits/Players/05 - A/fpc_on", b"");
     sandbox.complete(KITS);
 
+    assert_check_warns(
+        &sandbox,
+        &pes21_settings(&sandbox),
+        &["kit_config_fpc_unpatched [Keep] (slot=p3)"],
+    );
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     let mut expected = vec![
@@ -629,6 +646,53 @@ fn a_midcup_fpc_on_export_patches_the_installed_configs_of_the_kits_it_does_not_
     assert_eq!(entries[&config_path("2nd")], generated);
 }
 
+// TC-BIN-05
+#[test]
+fn check_warns_on_the_installed_kit_configs_a_normal_compile_would_edit() {
+    let sandbox = Sandbox::new("bins_check_layouts");
+    install_names(
+        &sandbox,
+        &[
+            "4cc_05_base.cpk",
+            "4cc_08_bins.cpk",
+            "4cc_18_referees.cpk",
+            "4cc_99_test.cpk",
+        ],
+    );
+    // Of team 714's p1 and p3, each CPK holds the config of one.
+    let p3 = installed_configs(&[(714, KitSlot::P3)]);
+    install_cpk(
+        &sandbox,
+        "4cc_05_base.cpk",
+        &[(UNI_COLOR, &uni_color_p1_p2_p3()), (UNIFORM_PARAMETER, &p3)],
+    );
+    let p1 = installed_configs(&[(714, KitSlot::P1)]);
+    install_cpk(&sandbox, "4cc_18_referees.cpk", &[(UNIFORM_PARAMETER, &p1)]);
+    p2_export(&sandbox);
+    sandbox.write(
+        "exports/co Midcup Kits/Players/05 - A/face_high.fmdl",
+        &clean_model(),
+    );
+    sandbox.write("exports/co Midcup Kits/Players/05 - A/fpc_on", b"");
+    sandbox.complete(KITS);
+    let settings = pes21_settings(&sandbox);
+    let assert_warns_on = |settings: &str, slot: &str, why: &str| {
+        let mut messages = sandbox.run(settings, &["check"]).messages();
+        messages.retain(|message| message.contains("kit_config_fpc_unpatched"));
+        let warning =
+            format!("co Midcup Kits: Warning kit_config_fpc_unpatched [Keep] (slot={slot})");
+        assert_eq!(messages, [warning], "{why}");
+    };
+
+    assert_warns_on(&settings, "p3", "the nearest CPK below the single one");
+    let multicpk = format!("{settings}[compiler]\nmulticpk_mode = true\n");
+    assert_warns_on(&multicpk, "p1", "the nearest below the bins CPK");
+
+    sandbox.write("exports/refs Cup/players.txt", b"01 Keeper\n");
+    sandbox.complete("exports/refs Cup");
+    assert_warns_on(&settings, "p1", "the refs CPK passed over");
+}
+
 // TC-BIN-23
 #[test]
 fn a_midcup_export_s_collar_reports_the_kit_it_does_not_hold_that_has_no_config_to_wear_it() {
@@ -651,6 +715,11 @@ fn a_midcup_export_s_collar_reports_the_kit_it_does_not_hold_that_has_no_config_
     );
     sandbox.complete(KITS);
 
+    assert_check_warns(
+        &sandbox,
+        &pes21_settings(&sandbox),
+        &["kit_config_collar_unpatched [Keep] (slot=p3)"],
+    );
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     let mut expected = vec![
@@ -833,6 +902,11 @@ fn an_installed_loose_config_re_encoded_for_the_fpc_values_keeps_name_y_as_read(
     write_fpc_player(&sandbox, "co Midcup Kits");
     sandbox.complete_for(KITS, PesVersion::Pes17, &[]);
 
+    assert_check_warns(
+        &sandbox,
+        &pes_settings(&sandbox, 17),
+        &["kit_config_fpc_unpatched [Keep] (slot=p3)"],
+    );
     let run = sandbox.run(&pes_settings(&sandbox, 17), &["compile", "--no-deploy"]);
 
     let mut expected = pre_fox_lines(
@@ -864,6 +938,11 @@ fn a_midcup_pes_17_export_s_collar_reaches_the_loose_configs_of_the_kits_it_does
     );
     sandbox.complete_for(KITS, PesVersion::Pes17, &[]);
 
+    assert_check_warns(
+        &sandbox,
+        &pes_settings(&sandbox, 17),
+        &["kit_config_collar_unpatched [Keep] (slot=p3)"],
+    );
     let run = sandbox.run(&pes_settings(&sandbox, 17), &["compile", "--no-deploy"]);
 
     // No FPC finding; p2's template wears the collar, p3 has no config to wear it.
@@ -1091,7 +1170,7 @@ fn a_player_whose_boots_task_fails_gives_him_no_boots_id() {
     let lines = run.messages();
     assert!(
         lines.iter().any(|line| line
-            == "co Midcup Boots: Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs)"),
+            == "co Midcup Boots: Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)"),
         "{lines:#?}"
     );
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
@@ -1202,13 +1281,13 @@ fn a_compile_writes_only_the_three_bins_and_the_patch_carries_the_boots_id() {
         [
             "co Full Boots: Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
             "co Full Boots: Info export_identified [Keep] (team=/co/, id=714)",
+            "co Full Boots: Warning kit_colors_missing [Keep] at Kits/p1 ()",
+            "co Full Boots: Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "co Full Boots: Info team_colors_missing [Keep] ()",
             "co Full Boots: Info kit_config_generated [Keep] at Kits/p1 ()",
             "co Full Boots: Info kit_placeholder [Keep] at Kits/p1 ()",
             "co Full Boots: Info kit_config_generated [Keep] at Kits/g1 ()",
             "co Full Boots: Info kit_placeholder [Keep] at Kits/g1 ()",
-            "co Full Boots: Warning kit_colors_missing [Keep] at Kits/p1 ()",
-            "co Full Boots: Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ],
     );
     expected.push(patch_written(&sandbox, "714"));
@@ -1779,7 +1858,7 @@ fn a_failed_boots_task_gives_no_id_and_the_look_is_still_written() {
     let lines = run.messages();
     assert!(
         lines.iter().any(|line| line
-            == "co Full Boots: Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs)"),
+            == "co Full Boots: Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)"),
         "{lines:#?}"
     );
     let authored = PlayerSettings::parse(toml).unwrap();

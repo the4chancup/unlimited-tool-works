@@ -1,25 +1,37 @@
 //! Kit-dependent assets (`spec/model_format.md` "Kit-dependent assets (`kitN`)"): the kit number of
 //! a kit slot, the per-kit model files an output no `face.xml` lists cannot use
-//! (`spec/team_compiler/pipeline.md` "4. Per-export non-model steps", Kit-dependent assets), and
-//! the keys a texture's path goes by in the lookups (`kit_lookup_keys`). The token a file
+//! (`spec/team_compiler/pipeline.md` "4. Per-export non-model steps", Kit-dependent assets), the
+//! texture variant sets a folder's textures form and the `kit_variant_missing` each gap in them
+//! reports (`texture_variant_messages`, validation's half of what the textures tasks complete),
+//! and the keys a texture's path goes by in the lookups (`kit_lookup_keys`). The token a file
 //! stem carries, `kit1` to `kit9`, `kitN` or the `kitF` fallback, is the export format's
 //! (`aesthetics_export::kit_token`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use aesthetics_export::{
-    FileDescriptor, FileKind, KitToken, ModelFormat, kit_path_token, kit_token,
+    FileDescriptor, FileKind, KitToken, ModelFormat, ResolvedAestheticsExport, SharedKind,
+    ValidatedAestheticsExport, kit_path_token, kit_token,
 };
 use kit_config::KitSlot;
-use pes_version::Engine;
+use pes_version::{Engine, PesVersion};
+use studio_core::{Disposition, ExportId, Message, Scope};
 use vtree::ScopePath;
 
-use crate::plan::roles::{file_stem, native_format};
+use crate::deep::relative;
+use crate::messages::{Code, tool_message};
+use crate::mip_levels;
+use crate::plan::ids::shared_folders_taking_ids;
+use crate::plan::roles::{
+    TextureClaim, combined_folders, file_stem, linked_common_files, native_format, plans_a_package,
+    texture_claims,
+};
+use crate::plan::{common_texture_directories, mapped_players};
 
 /// The kit number of a player kit `slot` (`p1` is 1); `None` for the goalkeeper's `g1`, which
 /// is not a number of its own: the number picked in the game selects the outfield and the
 /// goalkeeper kit together.
-pub(crate) fn kit_number(slot: KitSlot) -> Option<u8> {
+fn kit_number(slot: KitSlot) -> Option<u8> {
     match slot {
         KitSlot::P1 => Some(1),
         KitSlot::P2 => Some(2),
@@ -32,6 +44,21 @@ pub(crate) fn kit_number(slot: KitSlot) -> Option<u8> {
         KitSlot::P9 => Some(9),
         KitSlot::G1 => None,
     }
+}
+
+/// The kit numbers `export` defines, ascending (its kits go by slot): what a texture's
+/// variant sets are completed and checked against. A refs export's kit folders are
+/// `file_not_used` whole, so it defines none.
+pub(crate) fn kit_numbers(export: &ValidatedAestheticsExport) -> Vec<u8> {
+    if export.team_name.is_referees() {
+        return Vec::new();
+    }
+    export
+        .kits
+        .kits
+        .keys()
+        .filter_map(|slot| kit_number(*slot))
+        .collect()
 }
 
 /// Per-kit model files of one part (`pants_kit1.fmdl`, `pants_kit2.model`): where no `face.xml`
@@ -235,9 +262,205 @@ pub(crate) fn kit_lookup_keys(path: &str) -> Vec<String> {
     }
 }
 
+/// One kit variant set among a folder's texture paths, as `texture_variant_sets` finds it.
+pub(crate) struct TextureVariantSet {
+    /// The position in the paths given of the member serving every kit number the set
+    /// lacks: its `kitF` fallback, else its lowest-numbered variant.
+    pub(crate) fallback: usize,
+    /// The fallback member is the set's `kitF` file, which is never emitted under its own
+    /// name.
+    pub(crate) kit_fallback: bool,
+    /// The set's `kitN` reference, spelled as the fallback member spells it
+    /// (`pants_kitN`, `kitN/armor_bsm`).
+    pub(crate) reference: String,
+    /// The kit numbers the set holds a variant of.
+    pub(crate) variants: BTreeSet<u8>,
+}
+
+/// The kit variant sets among `paths`, each a texture's path below its folder without its
+/// extension as spelled (`kit1/armor_bsm`, `pants_kit2`): the members of one reference,
+/// compared case-folded, are a set — its `kit1` to `kit9` variants and its `kitF` fallback —
+/// the token the file name's or a whole directory segment's, spelled exactly, the file
+/// name's winning over a directory's (`kit_path_token`). A set is one directory's: another
+/// subfolder's files form their own sets there. Each set's fallback is its `kitF` member
+/// else its lowest variant (`fallback`). A lone member is a set of one.
+pub(crate) fn texture_variant_sets<'a>(
+    paths: impl IntoIterator<Item = &'a str>,
+) -> Vec<TextureVariantSet> {
+    // Every member as (kit number — `None` for the `kitF` fallback —, position in `paths`,
+    // folded reference, reference spelled), sorted so each set is a run with its fallback
+    // first.
+    let mut members: Vec<(Option<u8>, usize, String, String)> = paths
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, path)| match kit_path_token(path)? {
+            (token @ (KitToken::Variant(_) | KitToken::Fallback), reference) => Some((
+                member_kit(token),
+                index,
+                vtree::fold_name(&reference),
+                reference,
+            )),
+            (KitToken::Reference, _) => None,
+        })
+        .collect();
+    members.sort_by(|a, b| a.2.cmp(&b.2).then(a.0.cmp(&b.0)));
+    members
+        .chunk_by(|a, b| a.2 == b.2)
+        .map(|set| {
+            let fallback = fallback(set, |member| member.0).expect("every set has a member");
+            let member = &set[fallback];
+            TextureVariantSet {
+                fallback: member.1,
+                kit_fallback: member.0.is_none(),
+                reference: member.3.clone(),
+                variants: set.iter().filter_map(|member| member.0).collect(),
+            }
+        })
+        .collect()
+}
+
+/// `kit_variant_missing` for `resolved`: for each texture variant set without a `kitF`
+/// fallback in a folder planning gives a textures task, one Warning per kit number the
+/// export defines and the set lacks, on that folder (`spec/model_format.md` "Kit-dependent
+/// assets"). The decision is `check`'s and `compile`'s alike, made once here: a compile's
+/// textures tasks complete the same sets against the same numbers without reporting. Empty
+/// for an export that defines no kit number.
+///
+/// The folders walked are planning's: each mapped player folder that plans a package
+/// (`plans_a_package`), his own textures then each combined folder's, as `resolve_path`
+/// leaves them when no two conflict (a path his folder holds as a texture or a texture link is
+/// his alone), each shared boots or gloves folder taking an ID (`shared_folders_taking_ids`),
+/// and each `Common/` texture directory with the textures planning's task holds
+/// (`common_texture_directories`).
+pub(crate) fn texture_variant_messages(
+    resolved: &ResolvedAestheticsExport,
+    version: PesVersion,
+    export_id: ExportId,
+    hand_weighted: &BTreeSet<ScopePath>,
+) -> Vec<Message> {
+    let export = &resolved.export;
+    let kits = kit_numbers(export);
+    if kits.is_empty() {
+        return Vec::new();
+    }
+    let engine = version.engine();
+    let mut messages = Vec::new();
+    for player in mapped_players(export) {
+        if !plans_a_package(export, player, engine, hand_weighted) {
+            continue;
+        }
+        let combined = combined_folders(export, player, engine, hand_weighted);
+        let paths = written_paths(texture_claims(
+            &player.path,
+            &player.files,
+            None,
+            player.ingame_face.is_some(),
+            &combined,
+            engine,
+        ));
+        messages.extend(variant_messages(
+            &paths,
+            &kits,
+            export_id,
+            player.path.clone(),
+        ));
+    }
+    for kind in [SharedKind::Boots, SharedKind::Gloves] {
+        for folder in shared_folders_taking_ids(export, engine, kind, hand_weighted) {
+            let paths = written_paths(texture_claims(
+                &folder.path,
+                &folder.files,
+                Some(kind),
+                false,
+                &[],
+                engine,
+            ));
+            messages.extend(variant_messages(
+                &paths,
+                &kits,
+                export_id,
+                folder.path.clone(),
+            ));
+        }
+    }
+    let linked_common = linked_common_files(export);
+    for (directory, textures) in
+        common_texture_directories(&export.common, engine, &linked_common).into_values()
+    {
+        let belows: Vec<String> = textures
+            .iter()
+            .map(|file| {
+                mip_levels::texture_stem(file_stem(&relative(&file.path, &directory))).to_owned()
+            })
+            .collect();
+        // A level file is written into its texture, so it is no member of a set.
+        let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
+        let level_files = mip_levels::valid_level_files(&mip_levels::level_files(&below_refs));
+        let paths: Vec<String> = belows
+            .into_iter()
+            .enumerate()
+            .filter(|(index, _)| !level_files.contains(index))
+            .map(|(_, below)| below)
+            .collect();
+        messages.extend(variant_messages(&paths, &kits, export_id, directory));
+    }
+    messages
+}
+
+/// The `kit_variant_missing` messages of one folder's texture `paths`, each set's fallback
+/// serving the kit numbers `kits` it lacks, on `folder`.
+fn variant_messages(
+    paths: &[String],
+    kits: &[u8],
+    export_id: ExportId,
+    folder: ScopePath,
+) -> Vec<Message> {
+    let scope = || Scope::Folder {
+        export_id,
+        path: folder.clone(),
+    };
+    let mut messages = Vec::new();
+    for set in texture_variant_sets(paths.iter().map(String::as_str)) {
+        // A `kitF` fallback serves the gaps silently; only a variant fallback is reported.
+        if set.kit_fallback {
+            continue;
+        }
+        for &kit in kits {
+            if set.variants.contains(&kit) {
+                continue;
+            }
+            messages.push(tool_message(
+                Code::KitVariantMissing,
+                scope(),
+                Disposition::Keep,
+                vec![
+                    ("texture", set.reference.clone()),
+                    ("kit", kit.to_string()),
+                    ("copied", paths[set.fallback].clone()),
+                ],
+            ));
+        }
+    }
+    messages
+}
+
+/// The texture paths the textures task of a model folder writes, as spelled, of its `claims`
+/// (`texture_claims`): one claimed first by a `.common` link is no texture of the folder's.
+fn written_paths(claims: BTreeMap<String, Vec<TextureClaim>>) -> Vec<String> {
+    claims
+        .into_values()
+        .filter_map(|claims| claims.into_iter().next())
+        .filter(|claim| claim.file.is_some())
+        .map(|claim| claim.below)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
+    use aesthetics_export::test_exports::TestExport;
+
     use super::*;
+    use crate::testing::{resolved, resolved_export};
 
     #[test]
     fn only_the_player_kit_slots_are_kit_numbers() {
@@ -592,5 +815,411 @@ mod tests {
                 left_out
             )]
         );
+    }
+
+    /// `texture_variant_messages` of `resolved` for `version` as (scope, texture, kit,
+    /// copied), each asserted a `kit_variant_missing` Warning that keeps everything.
+    fn variant_messages(
+        resolved: &ResolvedAestheticsExport,
+        version: PesVersion,
+    ) -> Vec<(String, String, String, String)> {
+        texture_variant_messages(resolved, version, ExportId(0), &BTreeSet::new())
+            .iter()
+            .map(|message| {
+                assert_eq!(message.code.code, "kit_variant_missing");
+                assert_eq!(
+                    (message.severity, message.disposition),
+                    (studio_core::Severity::Warning, Disposition::Keep)
+                );
+                let Scope::Folder { path, .. } = &message.scope else {
+                    panic!("{:?}", message.scope);
+                };
+                let [(texture_key, texture), (kit_key, kit), (copied_key, copied)] =
+                    message.context.as_slice()
+                else {
+                    panic!("{:?}", message.context);
+                };
+                assert_eq!((texture_key.as_str(), kit_key.as_str()), ("texture", "kit"));
+                assert_eq!(copied_key, "copied");
+                (
+                    path.as_str().to_owned(),
+                    texture.clone(),
+                    kit.clone(),
+                    copied.clone(),
+                )
+            })
+            .collect()
+    }
+
+    /// `resolved`'s export of `files` and `folders` for `version`, a clean export.
+    fn resolved_for(
+        name: &str,
+        version: PesVersion,
+        files: &[(&str, u64)],
+        folders: &[&str],
+        players_txt: Option<&[u8]>,
+    ) -> ResolvedAestheticsExport {
+        if version == PesVersion::Pes21 {
+            return resolved(name, files, folders, players_txt);
+        }
+        let mut export = TestExport::new(name, version);
+        for (path, size) in files {
+            export = export.sized(path, *size);
+        }
+        for path in folders {
+            export = export.folder(path);
+        }
+        if let Some(bytes) = players_txt {
+            export = export.file("players.txt", bytes);
+        }
+        let (resolved, issues) = resolved_export(&export, true);
+        assert_eq!(issues, Vec::<&str>::new(), "a clean export");
+        resolved
+    }
+
+    #[test]
+    fn a_variant_set_s_fallback_serves_every_kit_number_it_lacks() {
+        // `pants_kit1` and `pants_kit3` hold different images; kits 1 to 3.
+        let files = [
+            ("Players/05 - A/face_high.fmdl", 1),
+            ("Players/05 - A/pants_kit1.dds", 1),
+            ("Players/05 - A/pants_kit3.dds", 1),
+        ];
+        let kits = ["Kits/p1", "Kits/p2", "Kits/p3"];
+        let missing = |kit: &str| {
+            (
+                "Players/05 - A".to_owned(),
+                "pants_kitN".to_owned(),
+                kit.to_owned(),
+                "pants_kit1".to_owned(),
+            )
+        };
+        let export = resolved_for("co Midcup Kits", PesVersion::Pes21, &files, &kits, None);
+        assert_eq!(variant_messages(&export, PesVersion::Pes21), [missing("2")]);
+
+        // Kits 1 to 4: two Warnings, in kit order, the same on pre-Fox.
+        let kits = ["Kits/p1", "Kits/p2", "Kits/p3", "Kits/p4"];
+        for version in [PesVersion::Pes21, PesVersion::Pes17] {
+            let export = resolved_for("co Midcup Kits", version, &files, &kits, None);
+            assert_eq!(
+                variant_messages(&export, version),
+                [missing("2"), missing("4")],
+                "{version:?}"
+            );
+        }
+
+        // Every number has a variant: no Warning.
+        let export = resolved_for(
+            "co Midcup Kits",
+            PesVersion::Pes21,
+            &files,
+            &["Kits/p1", "Kits/p3"],
+            None,
+        );
+        assert!(variant_messages(&export, PesVersion::Pes21).is_empty());
+    }
+
+    #[test]
+    fn each_set_of_a_folder_is_reported_from_its_own_fallback_and_nothing_else_is() {
+        // `pants` has only kit 3, `socks` kits 2 and 3; `shirt` and `skit1` hold no token.
+        let export = resolved_for(
+            "co Midcup Kits",
+            PesVersion::Pes21,
+            &[
+                ("Players/05 - A/face_high.fmdl", 1),
+                ("Players/05 - A/pants_kit3.dds", 1),
+                ("Players/05 - A/socks_kit2.dds", 1),
+                ("Players/05 - A/socks_kit3.dds", 1),
+                ("Players/05 - A/shirt.dds", 1),
+                ("Players/05 - A/skit1.dds", 1),
+            ],
+            &["Kits/p1"],
+            None,
+        );
+
+        assert_eq!(
+            variant_messages(&export, PesVersion::Pes21),
+            [
+                (
+                    "Players/05 - A".to_owned(),
+                    "pants_kitN".to_owned(),
+                    "1".to_owned(),
+                    "pants_kit3".to_owned()
+                ),
+                (
+                    "Players/05 - A".to_owned(),
+                    "socks_kitN".to_owned(),
+                    "1".to_owned(),
+                    "socks_kit2".to_owned()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_common_textures_set_reports_on_the_common_directory() {
+        let export = resolved_for(
+            "co Midcup Kits",
+            PesVersion::Pes21,
+            &[("Common/tape_kit2.dds", 1), ("Common/hair.dds", 1)],
+            &["Kits/p1", "Kits/p2"],
+            None,
+        );
+
+        assert_eq!(
+            variant_messages(&export, PesVersion::Pes21),
+            [(
+                "Common".to_owned(),
+                "tape_kitN".to_owned(),
+                "1".to_owned(),
+                "tape_kit2".to_owned()
+            )]
+        );
+    }
+
+    #[test]
+    fn a_member_s_level_files_are_no_set_and_its_alpha_list_no_part_of_its_name() {
+        // In each folder, kit 1's texture alone has hand-made levels, kit 2's alone an alpha
+        // list. Two files are textures of their own, whose sets lack kit 2: `_mip0` names no level,
+        // and there is no `skirt_kit1` for the last to give one to.
+        let files = |folder: &str| {
+            [
+                "pants_kit1.dds",
+                "pants_kit1_mip2.dds",
+                "pants_kit1_mip0.dds",
+                "pants_kit2_mips_alpha255-0.dds",
+                "skirt_kit1_mip2.dds",
+            ]
+            .map(|file| format!("{folder}/{file}"))
+        };
+        let folders = ["Players/05 - A", "Common"];
+        let textures = folders.map(files);
+        let mut listed = vec![("Players/05 - A/face_high.fmdl", 1)];
+        listed.extend(textures.iter().flatten().map(|path| (path.as_str(), 1)));
+        let kits = ["Kits/p1", "Kits/p2"];
+        let export = resolved_for("co Midcup Kits", PesVersion::Pes21, &listed, &kits, None);
+
+        assert_eq!(
+            variant_messages(&export, PesVersion::Pes21),
+            folders
+                .map(
+                    |folder| [("pants", "mip0"), ("skirt", "mip2")].map(|(part, suffix)| (
+                        folder.to_owned(),
+                        format!("{part}_kitN_{suffix}"),
+                        "2".to_owned(),
+                        format!("{part}_kit1_{suffix}")
+                    ))
+                )
+                .concat()
+        );
+    }
+
+    #[test]
+    fn a_set_spelled_by_kit_folders_reports_the_reference_at_its_parent() {
+        // `kit1/armor_bsm` and `kit2/armor_bsm` are the set `kitN/armor_bsm`.
+        let export = resolved_for(
+            "co Midcup Kits",
+            PesVersion::Pes21,
+            &[
+                ("Players/05 - A/face_high.fmdl", 1),
+                ("Players/05 - A/kit1/armor_bsm.dds", 1),
+                ("Players/05 - A/kit2/armor_bsm.dds", 1),
+            ],
+            &["Kits/p1", "Kits/p2", "Kits/p3"],
+            None,
+        );
+
+        assert_eq!(
+            variant_messages(&export, PesVersion::Pes21),
+            [(
+                "Players/05 - A".to_owned(),
+                "kitN/armor_bsm".to_owned(),
+                "3".to_owned(),
+                "kit1/armor_bsm".to_owned()
+            )]
+        );
+    }
+
+    #[test]
+    fn a_set_s_members_report_wherever_they_sit_among_the_textures() {
+        // `kit2/a` does not sit next to `kit1/a`: the set is one.
+        let export = resolved_for(
+            "co Midcup Kits",
+            PesVersion::Pes21,
+            &[
+                ("Players/05 - A/face_high.fmdl", 1),
+                ("Players/05 - A/kit1/a.dds", 1),
+                ("Players/05 - A/kit1/b.dds", 1),
+                ("Players/05 - A/kit2/a.dds", 1),
+            ],
+            &["Kits/p1", "Kits/p2", "Kits/p3"],
+            None,
+        );
+
+        assert_eq!(
+            variant_messages(&export, PesVersion::Pes21),
+            [
+                (
+                    "Players/05 - A".to_owned(),
+                    "kitN/a".to_owned(),
+                    "3".to_owned(),
+                    "kit1/a".to_owned()
+                ),
+                (
+                    "Players/05 - A".to_owned(),
+                    "kitN/b".to_owned(),
+                    "2".to_owned(),
+                    "kit1/b".to_owned()
+                ),
+                (
+                    "Players/05 - A".to_owned(),
+                    "kitN/b".to_owned(),
+                    "3".to_owned(),
+                    "kit1/b".to_owned()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_combined_folder_s_variant_of_a_path_the_player_s_link_holds_is_no_member() {
+        // `pants_kit1` is the player's own texture link (`pants_kit1.dds.common`), so the
+        // combined face folder's `pants_kit1.dds` claims nothing: alone it would be a set
+        // missing kit 2.
+        let export = resolved_for(
+            "co Midcup Kits",
+            PesVersion::Pes21,
+            &[
+                ("Players/05 - A/Round.face", 0),
+                ("Players/05 - A/pants_kit1.dds.common", 0),
+                ("Faces/Round/face_high.fmdl", 1),
+                ("Faces/Round/pants_kit1.dds", 1),
+                ("Common/pants_kit1.dds", 1),
+                ("Common/pants_kit2.dds", 1),
+            ],
+            &["Kits/p1", "Kits/p2"],
+            None,
+        );
+
+        assert!(variant_messages(&export, PesVersion::Pes21).is_empty());
+    }
+
+    #[test]
+    fn a_combined_folder_s_variants_join_the_player_s_own() {
+        let with = |own: &[(&str, u64)]| {
+            let mut files = vec![
+                ("Players/05 - A/Round.face", 0),
+                ("Faces/Round/face_high.fmdl", 1),
+                ("Faces/Round/pants_kit1.dds", 1),
+            ];
+            files.extend_from_slice(own);
+            let kits = ["Kits/p1", "Kits/p2"];
+            let export = resolved_for("co Midcup Kits", PesVersion::Pes21, &files, &kits, None);
+            variant_messages(&export, PesVersion::Pes21)
+        };
+
+        assert_eq!(
+            with(&[]),
+            [(
+                "Players/05 - A".to_owned(),
+                "pants_kitN".to_owned(),
+                "2".to_owned(),
+                "pants_kit1".to_owned()
+            )]
+        );
+        assert_eq!(with(&[("Players/05 - A/pants_kit2.dds", 1)]), []);
+    }
+
+    #[test]
+    fn a_shared_folder_taking_an_id_reports_its_own_sets() {
+        let export = resolved_for(
+            "co Midcup Kits",
+            PesVersion::Pes21,
+            &[
+                ("Players/05 - A/face_high.fmdl", 1),
+                ("Players/05 - A/Crocs.boots", 0),
+                ("Players/05 - A/Mitts.gloves", 0),
+                ("Players/06 - B/face_high.fmdl", 1),
+                ("Players/06 - B/Crocs.boots", 0),
+                ("Players/06 - B/Mitts.gloves", 0),
+                ("Boots/Crocs/boots.fmdl", 1),
+                ("Boots/Crocs/sole_kit1.dds", 1),
+                ("Gloves/Mitts/glove_l.fmdl", 1),
+                ("Gloves/Mitts/palm_kit2.dds", 1),
+            ],
+            &["Kits/p1", "Kits/p2"],
+            None,
+        );
+
+        let missing = |folder: &str, reference: &str, kit: &str, copied: &str| {
+            (
+                folder.to_owned(),
+                reference.to_owned(),
+                kit.to_owned(),
+                copied.to_owned(),
+            )
+        };
+        assert_eq!(
+            variant_messages(&export, PesVersion::Pes21),
+            [
+                missing("Boots/Crocs", "sole_kitN", "2", "sole_kit1"),
+                missing("Gloves/Mitts", "palm_kitN", "1", "palm_kit2"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_folder_that_plans_no_package_reports_nothing() {
+        // An `ingame_face` player holding textures alone plans no package: no textures task,
+        // no `kit_variant_missing`.
+        let mut export = TestExport::new("co Midcup Face", PesVersion::Pes21);
+        for (path, size) in [
+            ("Players/05 - A/ingame_face.toml", 0),
+            ("Players/05 - A/pants_kit1.dds", 1),
+        ] {
+            export = export.sized(path, size);
+        }
+        for path in ["Kits/p1", "Kits/p2", "Kits/p3"] {
+            export = export.folder(path);
+        }
+        let (resolved, _) = resolved_export(&export, true);
+
+        assert!(variant_messages(&resolved, PesVersion::Pes21).is_empty());
+    }
+
+    #[test]
+    fn a_refs_export_reports_nothing() {
+        // A refs export defines no kit number: its `kitN` textures report nothing.
+        let export = resolved_for(
+            "refs Cup",
+            PesVersion::Pes21,
+            &[
+                ("Players/Ref A/pants_kit1.dds", 1),
+                ("Common/pants_kit1.dds", 1),
+            ],
+            &[],
+            Some(b"01 Ref A\n"),
+        );
+
+        assert!(variant_messages(&export, PesVersion::Pes21).is_empty());
+    }
+
+    #[test]
+    fn a_common_subfolder_texture_no_link_reaches_is_no_member_on_fox() {
+        // On PES 18-21 `Common/kit1/` and `kit2/` are read by no link, so their set is no
+        // member of any directory's textures.
+        let mut export = TestExport::new("co Midcup Kits", PesVersion::Pes21);
+        for (path, size) in [
+            ("Common/kit1/armor_bsm.dds", 1),
+            ("Common/kit2/armor_bsm.dds", 1),
+        ] {
+            export = export.sized(path, size);
+        }
+        for path in ["Kits/p1", "Kits/p2", "Kits/p3"] {
+            export = export.folder(path);
+        }
+        let (resolved, _) = resolved_export(&export, true);
+
+        assert!(variant_messages(&resolved, PesVersion::Pes21).is_empty());
     }
 }

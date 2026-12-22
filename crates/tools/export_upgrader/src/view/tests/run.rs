@@ -3,17 +3,20 @@
 //! Switch to the Compiler show what the run wrote before it stopped.
 
 use std::fs;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use pes_version::PesVersion;
 use studio_core::{PipelineEvent, Severity, ShellRequest};
 
 use super::outcome::{colours, label_rects};
 use super::{
-    at_export, button, clean_old_export, click, draw_empty, fills_over, game_save, open, painted,
-    read_to_end, released_run, replace_save, scripted_run, tick_until_done, toggled, written,
+    at_export, button, centre, clean_old_export, click, draw, draw_empty, fills_over, game_save,
+    open, painted, press, read_to_end, release, released_run, replace_save, save_field,
+    scripted_run, tick, tick_until_done, toggled, written,
 };
 use crate::messages::INPUT;
-use crate::test_support::complete_old;
+use crate::test_support::complete_old_with_a_face;
 
 // EU-GUI-01
 #[test]
@@ -23,7 +26,7 @@ fn an_upgrade_the_parser_refuses_is_an_error_line_in_the_log() {
     // field holds and the member can click Upgrade.
     let refs = w.root.join("old_exports/refs 2026");
     fs::create_dir_all(&refs).unwrap();
-    complete_old(&refs);
+    complete_old_with_a_face(&refs);
     draw_empty(&mut w);
     // `--savefile` followed by another flag: the parse fails before the
     // run starts, and the member reads why in the log.
@@ -218,4 +221,88 @@ fn a_cancel_the_run_never_checked_ends_as_a_finished_run() {
         matches!(notice, ShellRequest::Notify(_)),
         "the finished run's notice: {notice:?}"
     );
+}
+
+// EU-GUI-08
+#[test]
+fn a_press_on_cancel_released_after_the_run_ends_starts_nothing() {
+    let mut w = open("run_cancel_release", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let release_run = released_run(&mut w);
+    let nodes = draw_empty(&mut w);
+    let at = centre(button(&nodes, "Cancel"));
+    draw(&mut w, press(at));
+    // The run ends while the press is held: the release lands on the button
+    // as it then reads, Upgrade.
+    release_run.send(()).unwrap();
+    tick_until_done(&mut w);
+    let nodes = draw_empty(&mut w);
+    let upgrade = button(&nodes, "Upgrade");
+    assert!(
+        !upgrade.is_disabled(),
+        "premise: the button reads Upgrade, enabled"
+    );
+    draw(&mut w, release(at));
+    assert!(w.tool.run.is_none(), "the release started a run");
+}
+
+// EU-GUI-15
+#[test]
+fn a_run_asks_for_a_frame_at_each_second_of_its_time() {
+    let mut w = open("run_clock", PesVersion::Pes21);
+    let asked: Arc<Mutex<Vec<Duration>>> = Arc::default();
+    w.ctx.set_wake({
+        let asked = Arc::clone(&asked);
+        move |delay| asked.lock().unwrap().push(delay)
+    });
+    tick(&mut w);
+    assert!(asked.lock().unwrap().is_empty(), "idle");
+
+    // The tick alone: with another tool in view, this one is not drawn.
+    let release_run = released_run(&mut w);
+    w.tool.run_started -= Duration::from_millis(400);
+    let before = w.tool.run_started.elapsed();
+    tick(&mut w);
+    let after = w.tool.run_started.elapsed();
+    let delays = asked.lock().unwrap().clone();
+    let [delay] = delays[..] else {
+        panic!("one frame asked for: {delays:?}")
+    };
+    // The tick read the time somewhere between the two, so the frame falls between these.
+    let last_second = Duration::from_secs((after + delay).as_secs());
+    assert!(
+        before + delay <= last_second,
+        "no whole second from {:?} to {:?}",
+        before + delay,
+        after + delay
+    );
+    release_run.send(()).unwrap();
+    tick_until_done(&mut w);
+}
+
+// EU-GUI-16
+#[test]
+fn a_version_selected_during_a_run_waits_for_its_end() {
+    let mut w = open("run_version_change", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    let pes21 = game_save(&w.documents, PesVersion::Pes21, None);
+    let pes20 = game_save(&w.documents, PesVersion::Pes20, None);
+    let shown = |nodes: &[egui::accesskit::Node]| save_field(nodes).value().unwrap().to_owned();
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+
+    let release_run = released_run(&mut w);
+    w.settings.lock().unwrap().common.pes_version = PesVersion::Pes20;
+    let nodes = draw_empty(&mut w);
+    assert!(!w.tool.reads.is_running(), "a read beside the run");
+    assert_eq!(shown(&nodes), pes21.display().to_string(), "the run's save");
+
+    release_run.send(()).unwrap();
+    tick_until_done(&mut w);
+    let nodes = draw_empty(&mut w);
+    assert_eq!(shown(&nodes), pes20.display().to_string());
+    assert!(w.tool.reads.is_running(), "read again with the new save");
 }

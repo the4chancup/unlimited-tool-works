@@ -42,7 +42,9 @@ fn an_edit_marks_the_row_until_ctrl_s_writes_the_save() {
         show(ui, &mut view, &|| Vec::new())
     });
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    row(&nodes, "01 CB PLACEHOLDER");
+    // 70101 is rostered on 702 too: his row under 701's section is the one.
+    let under = team_row(&nodes, &view, 701).bounds().expect("bounds").y0;
+    row_under(&nodes, "01 CB PLACEHOLDER", under);
     assert!(
         !nodes
             .iter()
@@ -84,7 +86,9 @@ fn the_file_menus_save_writes_the_save_and_clears_the_mark() {
         "the click closed the menu"
     );
     let nodes = draw(&mut window, &mut view);
-    row(&nodes, "01 CB PLACEHOLDER");
+    // 70101 is rostered on 702 too: his row under 701's section is the one.
+    let under = team_row(&nodes, &view, 701).bounds().expect("bounds").y0;
+    row_under(&nodes, "01 CB PLACEHOLDER", under);
     let reopened = Session::open(&path, Recorder::default()).unwrap();
     assert_eq!(
         reopened.file().player(70101).unwrap().basic.height,
@@ -103,10 +107,13 @@ fn basics(view: &SaveView) -> (u8, u8) {
 /// 170, then his Weight 80 to 90, two gestures and so two undo entries.
 fn two_edits(window: &mut Headless, view: &mut SaveView) {
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let height = nodes
-        .iter()
-        .find(|node| node.role() == Role::SpinButton && node.value() == Some("180"))
-        .expect("the Height control");
+    let height = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::SpinButton && node.value() == Some("180"))
+            .collect(),
+        "the Height control",
+    );
     click(window, height, view);
     window.frame(vec![egui::Event::Text("170".to_owned())], |ui| {
         show(ui, view, &|| Vec::new())
@@ -116,10 +123,13 @@ fn two_edits(window: &mut Headless, view: &mut SaveView) {
         |ui| show(ui, view, &|| Vec::new()),
     );
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let weight = nodes
-        .iter()
-        .find(|node| node.role() == Role::SpinButton && node.value() == Some("80"))
-        .expect("the Weight control");
+    let weight = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::SpinButton && node.value() == Some("80"))
+            .collect(),
+        "the Weight control",
+    );
     click(window, weight, view);
     window.frame(vec![egui::Event::Text("90".to_owned())], |ui| {
         show(ui, view, &|| Vec::new())
@@ -413,7 +423,9 @@ fn undoing_back_to_the_saved_state_clears_the_dot() {
         show(ui, &mut view, &|| Vec::new())
     });
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    row(&nodes, "01 CB PLACEHOLDER");
+    // 70101 is rostered on 702 too: his row under 701's section is the one.
+    let under = team_row(&nodes, &view, 701).bounds().expect("bounds").y0;
+    row_under(&nodes, "01 CB PLACEHOLDER", under);
     assert!(
         !nodes
             .iter()

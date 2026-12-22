@@ -31,8 +31,9 @@ use vtree::ScopePath;
 
 use crate::bins::KitColorEntry;
 use crate::bins::installed::InstalledPaths;
+use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
-use crate::paths;
+use crate::paths::{self, TextureHome};
 use crate::plan::roles::{ModelPackage, texture_format};
 use crate::plan::{BuildTask, TaskKind, keeps_installed};
 use crate::templates::Templates;
@@ -40,6 +41,7 @@ use conversion::ConvertedMaterials;
 pub(crate) use kit::{DEFAULT_ICON, listed_colors};
 pub(crate) use materialize::{EntryTarget, TEST_BINS_PREFIX};
 use materialize::{TaskOutput, materialize};
+pub(crate) use team_assets::{MAIN_LARGEST, SMALL_SIDE};
 pub(crate) use texture::texture_role;
 
 /// The bytes of every file a task reads (`TaskKind::files`), keyed by the file's export path:
@@ -59,9 +61,9 @@ pub(crate) struct CompileContext {
     /// The run's resources: the placeholder kit texture, and the files a model package gets
     /// when its sources hold none.
     pub(crate) templates: Templates,
-    /// The entry paths of the installed CPKs loaded before the run's, where a model task
-    /// looks for a texture its model names in the team's Common output that the export does
-    /// not supply.
+    /// The entry paths of the installed CPKs loaded before the run's. A `Midcup` export's kit
+    /// config names a back, chest, leg or name texture they hold, whether the kit's folder
+    /// resends it or not.
     pub(crate) installed: InstalledPaths,
     /// Where every task's entries go: the run's output mode, consumed by `materialize` alone.
     pub(crate) target: EntryTarget,
@@ -72,13 +74,16 @@ pub(crate) struct CompileContext {
     /// `dds_compression` setting resolved for the run's version
     /// (`TeamCompilerSettings::compresses_dds`), never on Fox.
     pub(crate) compress_dds: bool,
+    /// Where the tasks keep the sizes of the textures they make of pictures
+    /// (`RunInputs::made_sizes`).
+    pub(crate) made_sizes: Arc<MadeSizes>,
 }
 
 impl CompileContext {
     /// The context of a run for `version` compiling `compiled_exports` exports (those with at
     /// least one planned task) with `templates` and the `installed` CPKs' entry paths, its
     /// entries going to `target`, its tasks charging `budget`, its DDS entries wrapped when
-    /// `compress_dds`, with a fresh converter.
+    /// `compress_dds`, with a fresh converter and sizes of its own.
     pub(crate) fn new(
         version: PesVersion,
         compiled_exports: usize,
@@ -97,6 +102,7 @@ impl CompileContext {
             target,
             budget,
             compress_dds,
+            made_sizes: Arc::default(),
         }
     }
 }
@@ -115,14 +121,14 @@ fn cache_policy(compiled_exports: usize) -> CachePolicy {
 /// One file in a container: its path in a CPK, or its name in a bin, and its bytes.
 pub(crate) type Entry = (String, Vec<u8>);
 
-/// A note a task that succeeded makes on its folder: the code and its context. What a task
+/// A note a task that succeeded makes on its folder or file: the code and its context. What a task
 /// drops is its failure, a `TaskFailure`, not a finding.
 pub(crate) type Finding = (Code, Vec<(&'static str, String)>);
 
-/// Why a task failed: the finding reported on its folder (its file, for a portrait; its main
-/// file, for the logo). A failure with a finding of its own, such as a merge conflict between
-/// parts or a conversion that fails, carries that finding's code; any other error is
-/// `folder_pack_failed`, carrying the error chain.
+/// Why a task failed: the finding reported on its folder, or on its file for a task of one file
+/// (`TaskKind::is_one_file`; the logo's main file). A failure with a finding of its own, such as
+/// a merge conflict between parts or a conversion that fails, carries that finding's code; any
+/// other error is `folder_pack_failed`, carrying the error chain.
 pub(crate) struct TaskFailure {
     /// The finding's code.
     pub(crate) code: Code,
@@ -193,7 +199,6 @@ impl TaskBatch {
 /// Runs `task`, the manifest's task number `index`, over `files`, the bytes of every file it
 /// reads. A task that fails commits nothing: its batch has no entries and reports its
 /// `TaskFailure` on its scope (`task_scope`), which is left out of the CPK.
-#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn process_task(
     index: usize,
     task: BuildTask,
@@ -245,20 +250,13 @@ pub(crate) fn process_task(
             textures,
             kits,
             environment_map,
-        } => texture::common_textures(
-            folder,
-            textures,
-            kits,
-            *environment_map,
-            ctx,
-            &mut files,
-            &mut findings,
-        )
-        .map(|converted| {
-            let engine = ctx.version.engine();
-            let entries = texture::common_texture_entries(folder, task.team_id, engine, converted);
-            (TaskOutput::Entries(entries), None)
-        }),
+        } => texture::common_textures(folder, textures, kits, *environment_map, ctx, &mut files)
+            .map(|converted| {
+                let engine = ctx.version.engine();
+                let entries =
+                    texture::common_texture_entries(folder, task.team_id, engine, converted);
+                (TaskOutput::Entries(entries), None)
+            }),
         TaskKind::CommonModels {
             folder,
             files: common,
@@ -334,9 +332,9 @@ pub(crate) fn process_task(
         // PES 15-17 runs the same-engine pre-check, read with the templates' `uniform.mtl` as
         // its set since a collar carries none: one posed off the version's skeleton is moved
         // onto it, its material names kept, and any other goes out as it is, a WESYS-wrapped
-        // one still wrapped: the game reads both. An FMDL for PES 15-17 is converted on the
-        // version's body table, no `.skl` being read beside a collar, its materials named as
-        // the stock collars' for the shared `uniform.mtl`, which dresses it: its own material
+        // one still wrapped: the game reads both. An FMDL for PES 15-17 is converted as a
+        // player's FMDL with no `.skl` is, none being read beside a collar, its materials named
+        // as the stock collars' for the shared `uniform.mtl`, which dresses it: its own material
         // set is not written. A `.model` for PES 18-21 is converted with the templates'
         // `uniform.mtl` as its `.mtl`, its materials the stock collars' Fox set by name; the
         // skeleton the conversion may write is dropped with no finding, a collar having no
@@ -421,40 +419,32 @@ pub(crate) fn process_task(
     batch
 }
 
-/// The scope a task's findings name: its file for the kinds whose `folder_path` is a file
-/// (the kinds `dropped_unit` drops as a file), its folder for the rest, a kit's being a
-/// folder.
+/// The scope a task's findings name: its file for a task of one file
+/// (`TaskKind::is_one_file`), its folder for any other.
 pub(crate) fn task_scope(task: &BuildTask) -> Scope {
     let export_id = task.export_id;
     let path = task.kind.folder_path();
-    match &task.kind {
-        TaskKind::Portrait { .. }
-        | TaskKind::Logo { .. }
-        | TaskKind::RefereeMarker { .. }
-        | TaskKind::Collar { .. } => Scope::File { export_id, path },
-        TaskKind::Models { .. }
-        | TaskKind::Textures { .. }
-        | TaskKind::CommonTextures { .. }
-        | TaskKind::CommonModels { .. }
-        | TaskKind::Kit { .. } => Scope::Folder { export_id, path },
+    if task.kind.is_one_file() {
+        Scope::File { export_id, path }
+    } else {
+        Scope::Folder { export_id, path }
     }
 }
 
 /// What a failed task drops, whichever step failed (its sources' read or its processing):
-/// its unit. A portrait task is its one file, the logo task its files, the marker task its
-/// texture, the collar task its file, every other task a folder.
+/// its file for a task of one file (`TaskKind::is_one_file`; the logo's small files go with
+/// its main one), its part for a player's models task (the folder's others still compile), its
+/// folder for any other: a shared folder has one models task, and its textures go with it.
 pub(crate) fn dropped_unit(kind: &TaskKind) -> Disposition {
-    match kind {
-        TaskKind::Portrait { .. }
-        | TaskKind::Logo { .. }
-        | TaskKind::RefereeMarker { .. }
-        | TaskKind::Collar { .. } => Disposition::DropFile,
-        TaskKind::Models { .. }
-        | TaskKind::Textures { .. }
-        | TaskKind::CommonTextures { .. }
-        | TaskKind::CommonModels { .. }
-        | TaskKind::Kit { .. } => Disposition::DropFolder,
+    if kind.is_one_file() {
+        return Disposition::DropFile;
     }
+    if let TaskKind::Models { folder, .. } = kind
+        && let TextureHome::PlayerCommon { .. } = folder.textures
+    {
+        return Disposition::DropPart;
+    }
+    Disposition::DropFolder
 }
 
 /// Replaces each `.dds` entry of `entries` (the extension in any case) by its bytes
@@ -481,6 +471,16 @@ fn take(files: &mut TaskFiles, file: &FileDescriptor) -> Vec<u8> {
         .expect("the coordinator reads every file `TaskKind::files` lists, each once")
 }
 
+/// The models at `positions` in `names`, the order a merge was given them in, joined with `, `:
+/// one name alone when a model disagrees with itself.
+fn disagreeing_parts(names: &[String], [first, second]: [usize; 2]) -> String {
+    if first == second {
+        names[first].clone()
+    } else {
+        format!("{}, {}", names[first], names[second])
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::{BTreeSet, HashSet};
@@ -496,7 +496,7 @@ mod tests {
     use studio_core::{ExportId, Severity};
 
     use super::*;
-    use crate::paths::{PackageKey, TextureHome};
+    use crate::paths::PackageKey;
     use crate::plan::{
         CombinedFolder, CommonModel, EffectiveTeamKitFpc, ModelFolder, TaskGroup, TeamKitEdits,
     };
@@ -1277,8 +1277,11 @@ mod tests {
             (
                 "skl_merge_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
-                &[("bone".to_owned(), "sk_hand_l".to_owned())][..]
+                Disposition::DropPart,
+                &[
+                    ("bone".to_owned(), "sk_hand_l".to_owned()),
+                    ("parts".to_owned(), "body.fmdl, glove_l.fmdl".to_owned())
+                ][..]
             )
         );
     }
@@ -1405,7 +1408,7 @@ mod tests {
                 (
                     "model_conversion_failed",
                     Severity::Error,
-                    Disposition::DropFolder
+                    Disposition::DropPart
                 ),
                 "{package:?}"
             );
@@ -1414,9 +1417,40 @@ mod tests {
                 context,
                 [
                     ("model".to_owned(), "body.fmdl".to_owned()),
-                    ("error".to_owned(), error)
+                    ("error".to_owned(), error),
+                    ("stage".to_owned(), "conversion".to_owned())
                 ]
             );
+        }
+    }
+
+    #[test]
+    fn a_failed_models_task_drops_a_player_s_part_and_a_shared_folder_whole() {
+        for (textures, dropped) in [
+            (
+                TextureHome::PlayerCommon {
+                    folder_name: "05 - A".to_owned(),
+                },
+                Disposition::DropPart,
+            ),
+            (
+                TextureHome::SharedOutput {
+                    package: ModelPackage::Boots,
+                    id: 644,
+                },
+                Disposition::DropFolder,
+            ),
+        ] {
+            let kind = TaskKind::Models {
+                folder: ModelFolder {
+                    textures,
+                    ..player(&["boots.fmdl"])
+                },
+                package: ModelPackage::Boots,
+                ids: vec![PackageKey::Id(644)],
+                kits: Vec::new(),
+            };
+            assert_eq!(dropped_unit(&kind), dropped);
         }
     }
 
@@ -1630,20 +1664,12 @@ mod tests {
             .collect();
         assert_eq!(
             findings,
-            [
-                (
-                    "logo_fit_applied",
-                    Severity::Info,
-                    Disposition::Keep,
-                    &on_main
-                ),
-                (
-                    "logo_upscaled",
-                    Severity::Warning,
-                    Disposition::Keep,
-                    &on_main
-                ),
-            ]
+            [(
+                "logo_fit_applied",
+                Severity::Info,
+                Disposition::Keep,
+                &on_main
+            )]
         );
 
         // A small file that does not decode fails the task: no logo at all, reported on the
@@ -1683,7 +1709,8 @@ mod tests {
     }
 
     #[test]
-    fn the_marker_task_writes_the_marker_texture_and_the_collar_naming_it_or_neither() {
+    fn the_marker_task_writes_the_marker_as_every_referee_kit_s_texture_and_the_collar_or_nothing()
+    {
         let dds = std::fs::read(tracer().join(format!("{PLAYER}/shirt.dds"))).unwrap();
         let (kind, files) = marker_task(dds.clone());
         let batch = process(kind, PesVersion::Pes21, None, files);
@@ -1692,8 +1719,12 @@ mod tests {
         assert_eq!(
             paths(&batch),
             [
-                "Asset/model/character/common/999/sourceimages/#windx11/ref_marker.ftex",
-                "Asset/model/character/uniform/nocloth/#Win/collar_077.fmdl",
+                "Asset/model/character/uniform/texture/#windx11/referee_1.ftex",
+                "Asset/model/character/uniform/texture/#windx11/referee_2.ftex",
+                "Asset/model/character/uniform/texture/#windx11/referee_3.ftex",
+                "Asset/model/character/uniform/texture/#windx11/referee_4.ftex",
+                "Asset/model/character/uniform/texture/#windx11/referee_5.ftex",
+                "Asset/model/character/uniform/nocloth/#Win/referee_collar_255.fmdl",
             ]
         );
         let converted = texture::convert(
@@ -1714,14 +1745,16 @@ mod tests {
             true,
         )
         .unwrap();
-        assert!(batch.entries[0].1 == converted, "converted as a texture");
-        let collar = FmdlFile::read(&batch.entries[1].1).unwrap();
+        for (path, texture) in &batch.entries[..5] {
+            assert!(*texture == converted, "{path}: converted as a texture");
+        }
+        let collar = FmdlFile::read(&batch.entries[5].1).unwrap();
         let base = texture_paths(&collar).unwrap().remove(0);
         assert_eq!(
             (base.directory.as_str(), base.file_name.as_str()),
             (
-                "/Assets/pes16/model/character/common/999/sourceimages/",
-                "ref_marker.dds"
+                "/Assets/pes16/model/character/uniform/texture/",
+                "referee_1.dds"
             )
         );
 
@@ -2221,65 +2254,10 @@ mod tests {
     }
 
     #[test]
-    fn a_kit_whose_collar_or_winter_collar_is_the_referees_is_left_out_naming_the_field() {
-        let configs: [(&[u8], &str); 3] = [
-            (b"[shirt]\ncollar = 77\n", "collar"),
-            (b"[shirt]\nwinter_collar = 77\n", "winter_collar"),
-            (b"[shirt]\ncollar = 77\nwinter_collar = 77\n", "collar"),
-        ];
-        for (config, field) in configs {
-            let batch = run_with(g1(configured_kit()), &[("Kits/g1/config.toml", config)]);
-
-            assert!(
-                batch.entries.is_empty() && batch.uniparam.is_none() && batch.uni_color.is_none(),
-                "{field}: nothing of the kit commits"
-            );
-            let [message] = batch.messages.as_slice() else {
-                panic!("{field}: {:?}", batch.messages);
-            };
-            assert_eq!(
-                (
-                    message.code.code.as_ref(),
-                    message.severity,
-                    message.disposition
-                ),
-                (
-                    "kit_collar_reserved",
-                    Severity::Error,
-                    Disposition::DropFolder
-                ),
-                "{field}"
-            );
-            assert_eq!(
-                message.scope,
-                Scope::Folder {
-                    export_id: ExportId(4),
-                    path: ScopePath::new("Kits/g1").unwrap(),
-                }
-            );
-            assert_eq!(message.context, [("field".to_owned(), field.to_owned())]);
-        }
-    }
-
-    #[test]
-    fn with_fpc_on_a_config_naming_collar_77_compiles_with_the_fpc_collar() {
-        let batch = run_with(
-            g1_with(configured_kit(), EffectiveTeamKitFpc::On),
-            &[("Kits/g1/config.toml", b"[shirt]\ncollar = 77\n")],
-        );
-
-        assert_eq!(
-            kit_findings(&batch),
-            [("kit_config_fpc_adjusted", Severity::Info, Disposition::Keep)]
-        );
-        assert_eq!(emitted_fpc_fields(&batch), (176, 16, 105, 105));
-    }
-
-    #[test]
-    fn the_team_s_collar_is_set_after_the_fpc_values_and_a_config_naming_77_wears_it() {
+    fn the_team_s_collar_is_set_after_the_fpc_values_and_a_config_naming_13_wears_it() {
         let batch = run_with(
             g1_wearing(configured_kit(), EffectiveTeamKitFpc::On, Some(12)),
-            &[("Kits/g1/config.toml", b"[shirt]\ncollar = 77\n")],
+            &[("Kits/g1/config.toml", b"[shirt]\ncollar = 13\n")],
         );
 
         assert_eq!(
@@ -2352,18 +2330,43 @@ mod tests {
     }
 
     #[test]
-    fn a_kit_whose_collar_is_76_compiles_as_it_is() {
-        let batch = run_with(
-            g1(configured_kit()),
-            &[(
-                "Kits/g1/config.toml",
-                b"[shirt]\ncollar = 76\nwinter_collar = 76\n",
-            )],
+    fn a_collar_that_does_not_convert_is_an_error_on_its_file_and_drops_it_alone() {
+        let collar = file("Collars/collar_12.model");
+        let path = collar.path.clone();
+
+        let batch = process(
+            TaskKind::Collar {
+                file: collar,
+                id: 12,
+            },
+            PesVersion::Pes21,
+            None,
+            TaskFiles::from([(path.clone(), b"no model".to_vec())]),
         );
 
-        assert_eq!(kit_findings(&batch), []);
-        let (_, _, collar, winter_collar) = emitted_fpc_fields(&batch);
-        assert_eq!((collar, winter_collar), (76, 76));
+        let [message] = batch.messages.as_slice() else {
+            panic!("{:?}", batch.messages);
+        };
+        assert_eq!(
+            (
+                message.code.code.as_ref(),
+                message.severity,
+                message.disposition
+            ),
+            (
+                "model_conversion_failed",
+                Severity::Error,
+                Disposition::DropFile
+            )
+        );
+        assert_eq!(
+            message.scope,
+            Scope::File {
+                export_id: ExportId(4),
+                path,
+            }
+        );
+        assert!(batch.entries.is_empty(), "{:?}", paths(&batch));
     }
 
     #[test]
@@ -2427,10 +2430,7 @@ mod tests {
     fn a_placeholder_kit_without_colors_gets_magenta_and_black() {
         let batch = run(g1(colored_kit(false, None, Vec::new())));
 
-        assert_eq!(
-            kit_findings(&batch),
-            [("kit_colors_missing", Severity::Warning, Disposition::Keep)]
-        );
+        assert_eq!(kit_findings(&batch), [], "validation's to report");
         assert_eq!(
             uni_color(&batch),
             &KitColorEntry {
@@ -2439,6 +2439,29 @@ mod tests {
                 colors: [[255, 0, 255], [0, 0, 0]],
             }
         );
+    }
+
+    #[test]
+    fn a_main_texture_with_no_opaque_pixel_gives_magenta_and_black() {
+        let clear = dds_convert::Decoded {
+            width: 64,
+            height: 64,
+            mips: vec![vec![0; 64 * 64 * 4]],
+            blocks: None,
+            authored_mips: true,
+            uncompressed: false,
+        };
+        let clear = dds_convert::encode_dds(&clear, dds_convert::BlockCodec::Bc3).unwrap();
+        let batch = run_with(
+            g1(colored_kit(false, None, own_main_texture())),
+            &[("Kits/g1/kit.dds", &clear)],
+        );
+
+        assert_eq!(
+            kit_findings(&batch),
+            [("kit_colors_missing", Severity::Warning, Disposition::Keep)]
+        );
+        assert_eq!(uni_color(&batch).colors, [[255, 0, 255], [0, 0, 0]]);
     }
 
     #[test]
@@ -2908,8 +2931,14 @@ mod tests {
             (
                 "skl_merge_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
-                &[("skeleton".to_owned(), "differs".to_owned())][..]
+                Disposition::DropPart,
+                &[
+                    ("skeleton".to_owned(), "differs".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "a_boots.fmdl, kit_boots.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
     }
@@ -3010,8 +3039,14 @@ mod tests {
             (
                 "skl_merge_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
-                &[("bone".to_owned(), "sk_forearm_l".to_owned())][..]
+                Disposition::DropPart,
+                &[
+                    ("bone".to_owned(), "sk_forearm_l".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "a_boots.fmdl, kit_boots.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
 
@@ -3031,8 +3066,14 @@ mod tests {
             (
                 "merge_material_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
-                &[("material".to_owned(), "shirt".to_owned())][..]
+                Disposition::DropPart,
+                &[
+                    ("material".to_owned(), "shirt".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "a_boots.fmdl, kit_boots.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
     }
@@ -3068,6 +3109,49 @@ mod tests {
         assert_rewritten(&texture_directories(&fpk, "boots.fmdl"));
         assert!(textures.messages.is_empty(), "{:?}", textures.messages);
         assert_eq!(paths(&textures), [COMMON]);
+    }
+
+    #[test]
+    fn a_shared_folder_s_boots_conflicting_with_the_player_s_name_both_parts() {
+        // The player's own boots part and the combined `Boots/Crocs` folder's define `shirt`
+        // differently: the finding names the two models that disagree, each as the task's
+        // other findings name it.
+        let folder = player_with(
+            vec![named(&format!("{PLAYER}/boots.fmdl"), "boots.fmdl")],
+            vec![shared(
+                ModelPackage::Boots,
+                "Boots/Crocs",
+                vec![named("Boots/Crocs/boots.fmdl", "boots.fmdl")],
+            )],
+        );
+        let mut other = tracer_model("boots.fmdl");
+        other
+            .materials
+            .iter_mut()
+            .find(|material| material.name == "shirt")
+            .unwrap()
+            .shader = "fox3ddf_blin".to_owned();
+        let batch = run_with(
+            boots(folder),
+            &[("Boots/Crocs/boots.fmdl", &other.to_file().unwrap().write())],
+        );
+
+        assert!(batch.entries.is_empty(), "{:?}", paths(&batch));
+        assert_eq!(
+            one_message(&batch),
+            (
+                "merge_material_conflict",
+                Severity::Error,
+                Disposition::DropPart,
+                &[
+                    ("material".to_owned(), "shirt".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "Boots/Crocs/boots.fmdl, boots.fmdl".to_owned()
+                    )
+                ][..]
+            )
+        );
     }
 
     #[test]
@@ -3492,8 +3576,14 @@ mod tests {
             (
                 "merge_material_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
-                &[("material".to_owned(), "shirt".to_owned())][..]
+                Disposition::DropPart,
+                &[
+                    ("material".to_owned(), "shirt".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "Common/legs.fmdl, torso.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
 
@@ -3915,8 +4005,14 @@ mod tests {
             (
                 "skl_merge_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
-                &[("skeleton".to_owned(), "differs".to_owned())][..]
+                Disposition::DropPart,
+                &[
+                    ("skeleton".to_owned(), "differs".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "fcl_hair.fmdl, x_fcl_hair.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
     }
@@ -3975,36 +4071,34 @@ mod tests {
         assert_eq!(package.get("face_diff.bin").unwrap(), own);
     }
 
-    /// The tracer's hair model with every texture path naming `file_name` in `directory`.
-    fn repointed(directory: &str, file_name: &str) -> Vec<u8> {
+    /// The tracer's hair model with every texture path naming the bare local
+    /// `./missing.dds`.
+    fn naming_missing() -> Vec<u8> {
         let mut model = FmdlFile::read(
             &std::fs::read(tracer().join(format!("{PLAYER}/fcl_hair.fmdl"))).unwrap(),
         )
         .unwrap();
         rewrite_texture_paths(&mut model, |path| {
-            path.directory = directory.to_owned();
-            path.file_name = file_name.to_owned();
+            path.directory = "./".to_owned();
+            path.file_name = "missing.dds".to_owned();
         })
         .unwrap();
         model.write()
     }
 
-    /// The tracer's hair model with every texture path naming the bare local
-    /// `./<file_name>`.
-    fn naming_missing(file_name: &str) -> Vec<u8> {
-        repointed("./", file_name)
-    }
-
-    /// The tracer's hair model with every texture path naming `u0714p1.dds` in the game's
-    /// kit texture folder.
-    fn naming_kit_path() -> Vec<u8> {
-        repointed(paths::KIT_TEXTURE_DIRECTORY, "u0714p1.dds")
-    }
-
     #[test]
-    fn a_bare_local_texture_nothing_supplies_is_a_warning_and_the_package_kept() {
+    fn a_bare_local_texture_nothing_supplies_is_left_as_written_and_the_package_kept() {
         // `./missing.dds` names a texture of the part's own folder; with
-        // none there, the pointing leaves it and nothing supplies it.
+        // none there, the pointing leaves it as written. Whether it is supplied is
+        // `check`'s finding (`model_textures`), not the task's.
+        let directories = |batch: &TaskBatch| -> BTreeSet<(String, String)> {
+            let package = FpkFile::read(&batch.entries[0].1).unwrap();
+            texture_directories(&package, "hair_high.fmdl")
+                .into_iter()
+                .collect()
+        };
+        let missing_in =
+            |directory: &str| BTreeSet::from([("missing.dds".to_owned(), directory.to_owned())]);
         let round = |extra: Vec<FileDescriptor>| {
             player_with(
                 Vec::new(),
@@ -4024,173 +4118,18 @@ mod tests {
         };
         let batch = run_with(
             face(round(Vec::new())),
-            &[("Faces/Round/hair_high.fmdl", &naming_missing("missing.dds"))],
-        );
-        let (code, severity, disposition, context) = one_message(&batch);
-        assert_eq!(
-            (code, severity, disposition),
-            (
-                "fmdl_texture_not_found",
-                Severity::Warning,
-                Disposition::Keep
-            )
-        );
-        assert!(
-            context
-                .iter()
-                .any(|(key, value)| key == "texture" && value == "./missing.dds"),
-            "{context:?}"
-        );
-        assert!(!batch.entries.is_empty(), "the package is kept");
-
-        // `missing.dds` beside the model resolves the stem: no finding.
-        let batch = run_with(
-            face(round(vec![named("Faces/Round/missing.dds", "shirt.dds")])),
-            &[("Faces/Round/hair_high.fmdl", &naming_missing("missing.dds"))],
+            &[("Faces/Round/hair_high.fmdl", &naming_missing())],
         );
         assert!(batch.messages.is_empty(), "{:?}", batch.messages);
-    }
+        assert_eq!(directories(&batch), missing_in("./"));
 
-    /// The tracer's player folder combining the shared face folder `Faces/Round`, holding
-    /// `face_diff.bin` and each of the model files `parts` (the tracer's `fcl_hair.fmdl`
-    /// bytes under the part's own name).
-    fn round_face(parts: &[&str]) -> ModelFolder {
-        player_with(
-            Vec::new(),
-            vec![shared(
-                ModelPackage::Face,
-                "Faces/Round",
-                [
-                    vec![named("Faces/Round/face_diff.bin", "face_diff.bin")],
-                    parts
-                        .iter()
-                        .map(|name| named(&format!("Faces/Round/{name}"), "fcl_hair.fmdl"))
-                        .collect(),
-                ]
-                .concat(),
-            )],
-        )
-    }
-
-    /// The context's `texture` value of `message`.
-    fn warned_texture(message: &Message) -> &str {
-        message
-            .context
-            .iter()
-            .find(|(key, _)| key == "texture")
-            .map(|(_, value)| value.as_str())
-            .expect("the message names its texture")
-    }
-
-    #[test]
-    fn a_missing_texture_two_parts_of_one_package_name_is_warned_once() {
-        // Each part alone warns once, naming itself; together they warn once, the first
-        // part's the one named.
-        for part in ["face_high.fmdl", "hair_high.fmdl"] {
-            let batch = run_with(
-                face(round_face(&[part])),
-                &[(
-                    &format!("Faces/Round/{part}"),
-                    &naming_missing("missing.dds"),
-                )],
-            );
-            let (code, _, _, context) = one_message(&batch);
-            assert_eq!(code, "fmdl_texture_not_found");
-            assert!(
-                context.iter().any(|(key, value)| {
-                    key == "model" && value == &format!("Faces/Round/{part}")
-                }),
-                "{context:?}"
-            );
-            assert!(
-                context
-                    .iter()
-                    .any(|(key, value)| key == "texture" && value == "./missing.dds"),
-                "{context:?}"
-            );
-        }
-
+        // `missing.dds` beside the model resolves the stem, in the player's texture home.
         let batch = run_with(
-            face(round_face(&["face_high.fmdl", "hair_high.fmdl"])),
-            &[
-                ("Faces/Round/face_high.fmdl", &naming_missing("missing.dds")),
-                ("Faces/Round/hair_high.fmdl", &naming_missing("missing.dds")),
-            ],
+            face(round(vec![named("Faces/Round/missing.dds", "shirt.dds")])),
+            &[("Faces/Round/hair_high.fmdl", &naming_missing())],
         );
-        let (code, severity, disposition, context) = one_message(&batch);
-        assert_eq!(
-            (code, severity, disposition),
-            (
-                "fmdl_texture_not_found",
-                Severity::Warning,
-                Disposition::Keep
-            )
-        );
-        assert_eq!(
-            context
-                .iter()
-                .find(|(key, _)| key == "model")
-                .map(|(_, value)| value.as_str()),
-            Some("Faces/Round/face_high.fmdl"),
-            "{context:?}"
-        );
-        assert!(
-            context
-                .iter()
-                .any(|(key, value)| key == "texture" && value == "./missing.dds"),
-            "{context:?}"
-        );
-    }
-
-    #[test]
-    fn missing_textures_two_parts_name_differently_are_two_warnings() {
-        let batch = run_with(
-            face(round_face(&["face_high.fmdl", "hair_high.fmdl"])),
-            &[
-                ("Faces/Round/face_high.fmdl", &naming_missing("missing.dds")),
-                ("Faces/Round/hair_high.fmdl", &naming_missing("other.dds")),
-            ],
-        );
-
-        assert_eq!(batch.messages.len(), 2, "{:?}", batch.messages);
-        assert!(
-            batch
-                .messages
-                .iter()
-                .all(|message| message.code.code == "fmdl_texture_not_found"),
-            "{:?}",
-            batch.messages
-        );
-        let mut textures: Vec<&str> = batch.messages.iter().map(warned_texture).collect();
-        textures.sort_unstable();
-        assert_eq!(textures, ["./missing.dds", "./other.dds"]);
-    }
-
-    #[test]
-    fn a_kit_texture_path_two_parts_name_is_warned_once() {
-        let batch = run_with(
-            face(round_face(&["face_high.fmdl", "hair_high.fmdl"])),
-            &[
-                ("Faces/Round/face_high.fmdl", &naming_kit_path()),
-                ("Faces/Round/hair_high.fmdl", &naming_kit_path()),
-            ],
-        );
-
-        let (code, severity, disposition, context) = one_message(&batch);
-        assert_eq!(
-            (code, severity, disposition),
-            (
-                "fmdl_texture_kit_path",
-                Severity::Warning,
-                Disposition::Keep
-            )
-        );
-        assert!(
-            context.iter().any(|(key, value)| {
-                key == "texture" && value == &format!("{}u0714p1.dds", paths::KIT_TEXTURE_DIRECTORY)
-            }),
-            "{context:?}"
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
+        assert_eq!(directories(&batch), missing_in(COMMON_DIRECTORY));
     }
 
     /// The tracer's player folder's `face_diff.bin` bytes.
@@ -4873,35 +4812,6 @@ mod tests {
             .1
     }
 
-    /// Each `kit_variant_missing` of the batch as (texture, kit, copied), asserting the batch
-    /// has no other message and each is a warning that keeps everything.
-    fn variants_missing(batch: &TaskBatch) -> Vec<(String, String, String)> {
-        batch
-            .messages
-            .iter()
-            .map(|message| {
-                assert_eq!(message.code.code, "kit_variant_missing");
-                assert_eq!(
-                    (message.severity, message.disposition),
-                    (Severity::Warning, Disposition::Keep)
-                );
-                let [(texture_key, texture), (kit_key, kit), (copied_key, copied)] =
-                    message.context.as_slice()
-                else {
-                    panic!("{:?}", message.context);
-                };
-                assert_eq!((texture_key.as_str(), kit_key.as_str()), ("texture", "kit"));
-                assert_eq!(copied_key, "copied");
-                (texture.clone(), kit.clone(), copied.clone())
-            })
-            .collect()
-    }
-
-    /// (texture, kit, copied) as `variants_missing` gives it.
-    fn missing(texture: &str, kit: &str, copied: &str) -> (String, String, String) {
-        (texture.to_owned(), kit.to_owned(), copied.to_owned())
-    }
-
     #[test]
     fn a_variant_set_s_fallback_serves_every_kit_number_it_lacks() {
         // `pants_kit1` and `pants_kit3` hold different images.
@@ -4920,12 +4830,9 @@ mod tests {
         };
 
         // On PES 18-21 the fallback is written once under the reference's spelling,
-        // whatever the export's numbers, and each one the set lacks is still reported.
+        // whatever the export's numbers; `kit_variant_missing` is validation's.
         let batch = textures(&[1, 2, 3]);
-        assert_eq!(
-            variants_missing(&batch),
-            [missing("pants_kitN", "2", "pants_kit1")]
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
         assert_eq!(
             paths(&batch),
             [
@@ -4958,15 +4865,9 @@ mod tests {
             );
         }
 
-        // Two numbers lack one: one finding each, in kit order.
+        // Two numbers lack one: two `kit_variant_missing`, tested in `kit_variants`.
         let batch = textures(&[1, 2, 3, 4]);
-        assert_eq!(
-            variants_missing(&batch),
-            [
-                missing("pants_kitN", "2", "pants_kit1"),
-                missing("pants_kitN", "4", "pants_kit1")
-            ]
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
 
         // On PES 15-17 the fallback is copied under each missing number's name instead.
         let prefox_texture = |stem: &str| {
@@ -4981,13 +4882,7 @@ mod tests {
             },
             PesVersion::Pes17,
         );
-        assert_eq!(
-            variants_missing(&batch),
-            [
-                missing("pants_kitN", "2", "pants_kit1"),
-                missing("pants_kitN", "4", "pants_kit1")
-            ]
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
         assert_eq!(
             paths(&batch),
             [
@@ -5027,13 +4922,7 @@ mod tests {
             kits: vec![1],
         });
 
-        assert_eq!(
-            variants_missing(&batch),
-            [
-                missing("pants_kitN", "1", "pants_kit3"),
-                missing("socks_kitN", "1", "socks_kit2")
-            ]
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
         assert_eq!(
             paths(&batch),
             [
@@ -5070,17 +4959,7 @@ mod tests {
             environment_map: false,
         });
 
-        assert_eq!(
-            variants_missing(&batch),
-            [missing("tape_kitN", "1", "tape_kit2")]
-        );
-        assert_eq!(
-            batch.messages[0].scope,
-            Scope::Folder {
-                export_id: ExportId(4),
-                path: folder,
-            }
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
         let common = |stem: &str| {
             format!("Asset/model/character/common/792/sourceimages/#windx11/{stem}.ftex")
         };
@@ -5305,7 +5184,7 @@ mod tests {
         assert_eq!(message.code.code, "model_conversion_failed");
         assert_eq!(
             (message.severity, message.disposition),
-            (Severity::Error, Disposition::DropFolder)
+            (Severity::Error, Disposition::DropPart)
         );
         assert_eq!(
             message.scope,

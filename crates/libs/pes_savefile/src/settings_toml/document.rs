@@ -127,7 +127,7 @@ pub(crate) fn toml_form(
         Kind::Bool => (stored != 0).into(),
         // Strict mode's accepts_stored bounds `stored` to a name; stored
         // mode falls back to the integer for a width-valid value with none.
-        Kind::Labels(labels) => labels
+        Kind::Labels { pairs, .. } => pairs
             .get(usize::from(stored))
             .map_or_else(|| i64::from(stored).into(), |(name, _)| (*name).into()),
     })
@@ -145,7 +145,9 @@ pub(crate) fn file_number(kind: Kind, stored: u8) -> i64 {
         Kind::Signed { limit } => i64::from(stored) - i64::from(limit),
         Kind::OneBased { .. } => i64::from(stored) + 1,
         Kind::PlusOne { .. } => i64::from(stored) - 1,
-        Kind::Number { .. } | Kind::Mapped(_) | Kind::Bool | Kind::Labels(_) => i64::from(stored),
+        Kind::Number { .. } | Kind::Mapped(_) | Kind::Bool | Kind::Labels { .. } => {
+            i64::from(stored)
+        }
     }
 }
 
@@ -161,7 +163,7 @@ pub(crate) fn range_text(kind: Kind) -> String {
         Kind::PlusOne { max } => format!("-1 to {max}"),
         Kind::Mapped(map) => format!("0 to {}", map.len() - 1),
         Kind::Bool => "true, false".to_string(),
-        Kind::Labels(labels) => labels
+        Kind::Labels { pairs, .. } => pairs
             .iter()
             .map(|(name, _)| format!("\"{name}\""))
             .collect::<Vec<_>>()
@@ -226,7 +228,24 @@ fn lookup<'a>(
     Ok(table.get(spec.name))
 }
 
-/// The stored `u8` behind one present item, range-checked per its `Kind`.
+/// The greatest `star_rating` number, whatever its sign.
+const STAR_TOP: u8 = 7;
+
+/// `star_rating`'s comment in a `settings.toml`, the one file whose rating the
+/// Compiler may replace; the other documents take the key's own.
+const SETTINGS_STAR_COMMENT: &str = "0 to 7 (PES 19 and later): how likely the player is to show up as the team's featured player in the pre-match screen. If he has fpc_on and none of his models shows the kit, the Compiler writes 0 instead; a minus sign (-7) keeps the number, only for special occasions";
+
+/// The number a `settings.toml` writes for `star_rating`, its minus included;
+/// `None` when it writes no number there.
+fn written_star(document: &DocumentMut) -> Option<i64> {
+    dotted(SettingKey::Star)
+        .split('.')
+        .try_fold(document.as_item(), |item, segment| item.get(segment))?
+        .as_integer()
+}
+
+/// The stored `u8` behind one present item, range-checked per `kind`, its
+/// key's own or, for a `settings.toml`'s `star_rating`, the signed one.
 /// `stored_ranges` is `team_toml`'s mode: the editor range is documentation,
 /// and any value the field's widest stored bit width can hold is accepted
 /// (a real save's face types and celebration numbers go past the selectable
@@ -236,10 +255,10 @@ fn lookup<'a>(
 fn value(
     dotted: &str,
     key: SettingKey,
+    kind: Kind,
     item: &Item,
     stored_ranges: bool,
 ) -> Result<u8, SettingsError> {
-    let kind = key.spec().kind;
     // `value` is the file's number; the field stores `value + shift`, which
     // must fit the stored width. A refusal shifts the width the other way,
     // into the file's units.
@@ -342,9 +361,9 @@ fn value(
                 key: dotted.to_string(),
                 expected: "true or false",
             }),
-        Kind::Labels(labels) => {
+        Kind::Labels { pairs, .. } => {
             if let Some(text) = item.as_value().and_then(|v| v.as_str()) {
-                labels
+                pairs
                     .iter()
                     .position(|(name, _)| *name == text)
                     .map(|index| u8::try_from(index).expect("labels fit u8"))
@@ -458,7 +477,7 @@ fn model_id(document: &DocumentMut, key: SettingKey) -> Result<Option<u8>, Setti
             })
         };
     }
-    value(name, key, item, false).map(Some)
+    value(name, key, key.spec().kind, item, false).map(Some)
 }
 
 /// Which document an appearance table is parsed from or emitted into:
@@ -469,7 +488,8 @@ fn model_id(document: &DocumentMut, key: SettingKey) -> Result<Option<u8>, Setti
 /// whether the range comments and commented defaults emit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AppearanceDocument {
-    /// `settings.toml`: the editor ranges the key comments document apply.
+    /// `settings.toml`: the editor ranges the key comments document apply,
+    /// `star_rating` taking a minus too (`PlayerSettings::star_rating_kept`).
     /// The in-game face's keys are `ingame_face.toml`'s: one left here is
     /// an unknown key.
     Settings,
@@ -563,7 +583,13 @@ pub(crate) fn parse_appearance(
             continue;
         };
         let leaf = leaf_path(path, &spec);
-        let stored = value(&leaf, key, item, document.stored_ranges())?;
+        let stored = if key == SettingKey::Star && document == AppearanceDocument::Settings {
+            // The number alone: `PlayerSettings::parse` reads the minus itself.
+            let signed = Kind::Signed { limit: STAR_TOP };
+            value(&leaf, key, signed, item, false)?.abs_diff(STAR_TOP)
+        } else {
+            value(&leaf, key, spec.kind, item, document.stored_ranges())?
+        };
         set_appearance(&mut out, key, Some(stored));
     }
     reject_unknown_table(item, path, path, document)?;
@@ -576,12 +602,14 @@ pub(crate) fn parse_appearance(
 /// `[players.NN.appearance]` (`AppearanceDocument::Team`) and the
 /// aesthetics patch's `[teams.players.NN.appearance]`
 /// (`AppearanceDocument::Patch`), where only the held keys emit, with no
-/// comments: a `None` has no line at all.
+/// comments: a `None` has no line at all. `star_rating_kept` writes the star
+/// rating's minus, which only a `settings.toml` may hold.
 pub(crate) fn emit_appearance(
     out: &mut String,
     prefix: &str,
     appearance: &AppearanceSettings,
     document: AppearanceDocument,
+    star_rating_kept: bool,
 ) -> Result<(), SettingsError> {
     let mut table = KeyTable::Top;
     for key in SettingKey::ALL {
@@ -615,11 +643,13 @@ pub(crate) fn emit_appearance(
             continue;
         }
         let body = match stored {
-            Some(stored) => format!(
-                "{} = {}",
-                spec.name,
-                toml_form(key, stored, document.stored_ranges())?
-            ),
+            Some(stored) => {
+                let mut value = toml_form(key, stored, document.stored_ranges())?;
+                if star_rating_kept && key == SettingKey::Star {
+                    value = (-i64::from(stored)).into();
+                }
+                format!("{} = {value}", spec.name)
+            }
             None => {
                 let default = spec.default.expect("a non-Top key carries a default");
                 format!(
@@ -629,10 +659,12 @@ pub(crate) fn emit_appearance(
                 )
             }
         };
-        let comment = if document.comments() {
-            spec.comment
-        } else {
+        let comment = if !document.comments() {
             ""
+        } else if key == SettingKey::Star && document == AppearanceDocument::Settings {
+            SETTINGS_STAR_COMMENT
+        } else {
+            spec.comment
         };
         let line = padded(&body, comment);
         match stored {
@@ -647,7 +679,8 @@ pub(crate) fn emit_appearance(
 impl PlayerSettings {
     /// Reads a `settings.toml` text. Every key is optional; anything the key
     /// table does not know (a stray table, or an in-game face key — they are
-    /// `ingame_face.toml`'s) is `UnknownKey`. The first error met, in
+    /// `ingame_face.toml`'s) is `UnknownKey`. A minus before `star_rating` is
+    /// read into `star_rating_kept`. The first error met, in
     /// `SettingKey::ALL` order then the unknown-key sweep, is the one
     /// reported.
     pub fn parse(text: &str) -> Result<Self, SettingsError> {
@@ -695,6 +728,7 @@ impl PlayerSettings {
         if let Some(item) = document.get("appearance") {
             settings.appearance =
                 parse_appearance(item, "appearance", AppearanceDocument::Settings)?;
+            settings.star_rating_kept = written_star(&document).is_some_and(|star| star < 0);
         }
         reject_unknown(&document)?;
         Ok(settings)
@@ -744,6 +778,7 @@ impl PlayerSettings {
             "appearance",
             &self.appearance,
             AppearanceDocument::Settings,
+            self.star_rating_kept,
         )?;
         Ok(out)
     }
@@ -751,7 +786,9 @@ impl PlayerSettings {
     /// Rewrites the `Some` values of an existing document, preserving its
     /// comments and formatting; `None` keys are left as the user wrote them
     /// (a commented key stays commented). Missing tables are created as
-    /// standard tables; no comments are added. A table position
+    /// standard tables; no comments are added. A `star_rating` whose number is
+    /// the one to write keeps its minus, which settings read from a save do
+    /// not know of; another number is written without one. A table position
     /// (`appearance` or one of its subtables) holding a non-table item
     /// is `WrongType`. An in-game face key is never written:
     /// `ingame_face.toml` holds them.
@@ -790,8 +827,15 @@ impl PlayerSettings {
             let Some(stored) = self.get(key) else {
                 continue;
             };
+            let value = toml_form(key, stored, false)?;
+            if key == SettingKey::Star
+                && written_star(document)
+                    .is_some_and(|written| written.unsigned_abs() == u64::from(stored))
+            {
+                continue;
+            }
             let item = table_at(document, spec.table.path())?;
-            set(&mut item[spec.name], toml_form(key, stored, false)?);
+            set(&mut item[spec.name], value);
         }
         Ok(())
     }
@@ -831,7 +875,13 @@ impl IngameFaceSettings {
             hair: self.hair.clone(),
             ..AppearanceSettings::default()
         };
-        emit_appearance(&mut out, "", &appearance, AppearanceDocument::IngameFace)?;
+        emit_appearance(
+            &mut out,
+            "",
+            &appearance,
+            AppearanceDocument::IngameFace,
+            false,
+        )?;
         Ok(out)
     }
 }

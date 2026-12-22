@@ -17,7 +17,8 @@ use crate::events::{PipelineEvent, PipelineEventEnvelope, RunId};
 use crate::help::{HelpSection, HelpTarget};
 use crate::settings::Settings;
 use crate::status::ToolActivity;
-use crate::tool::{AppPaths, CliError, PlannedTool, StudioTool, ToolContext};
+use crate::tool::{AppPaths, CliError, PlannedTool, RestartRefusal, StudioTool, ToolContext};
+pub(super) use crate::widgets::test_support::centre;
 use crate::widgets::test_support::wheel_notch_at;
 use crate::widgets::{LogLine, LogPanel, PathKind, checkbox_without_text, path_row};
 
@@ -71,6 +72,8 @@ pub(super) struct Calls {
     pub(super) close_at_run_end: Mutex<bool>,
     /// How often the shell asked `hold_close`: the asks stop at the first tool that holds.
     pub(super) holds: AtomicUsize,
+    /// What `restart_refused` was told, in order.
+    pub(super) refusals: Mutex<Vec<RestartRefusal>>,
     /// The `Ui::max_rect` the last `view` ran against: where the tool's view sits
     /// and how wide it is (the sidebar's overlay must never move it).
     pub(super) view_rect: Mutex<Option<egui::Rect>>,
@@ -115,6 +118,22 @@ impl Calls {
     /// How often `hold_close` ran.
     pub(super) fn holds(&self) -> usize {
         self.holds.load(Ordering::SeqCst)
+    }
+    /// The prompt a close asked now would open, `None` when nothing holds it. Unsaved work
+    /// is asked about before a run, as a tool's own prompt would; the scenarios never set
+    /// both.
+    fn holding(&self) -> Option<ClosePrompt> {
+        if *self.unsaved.lock().unwrap() {
+            Some(ClosePrompt::Unsaved)
+        } else if self.activity.lock().unwrap().is_some() {
+            Some(ClosePrompt::Run)
+        } else {
+            None
+        }
+    }
+    /// What `restart_refused` was told so far.
+    pub(super) fn refusals(&self) -> Vec<RestartRefusal> {
+        self.refusals.lock().unwrap().clone()
     }
     /// The rect the last `view` was given.
     pub(super) fn view_rect(&self) -> Option<egui::Rect> {
@@ -256,17 +275,15 @@ impl StudioTool for StubTool {
     }
     fn hold_close(&mut self) -> bool {
         self.calls.holds.fetch_add(1, Ordering::SeqCst);
-        // Unsaved work is asked about before a run, as a tool's own prompt would;
-        // the scenarios never set both.
-        let prompt = if *self.calls.unsaved.lock().unwrap() {
-            Some(ClosePrompt::Unsaved)
-        } else if self.calls.activity.lock().unwrap().is_some() {
-            Some(ClosePrompt::Run)
-        } else {
-            None
-        };
+        let prompt = self.calls.holding();
         *self.calls.close_prompt.lock().unwrap() = prompt;
         prompt.is_some()
+    }
+    fn holds_close(&self) -> bool {
+        self.calls.holding().is_some()
+    }
+    fn restart_refused(&mut self, refusal: RestartRefusal, _ctx: &ToolContext) {
+        self.calls.refusals.lock().unwrap().push(refusal);
     }
     fn activity(&self) -> Option<ToolActivity> {
         let (tool_label, progress, elapsed) = *self.calls.activity.lock().unwrap().as_ref()?;
@@ -370,7 +387,8 @@ pub(super) struct Shell {
 /// tools drawn as planned entries, `paths` as the base folders and `config_dir` as the
 /// location the first-run dialog's second choice offers. The sidebar's running-PES
 /// probe is stubbed to find nothing: a poll over the developer's real process list
-/// must never leak into a test.
+/// must never leak into a test. What starts the program as administrator panics: a test
+/// that asks for a restart sets its own.
 pub(super) fn shell_in(
     settings: Settings,
     tools: Vec<Box<dyn StudioTool>>,
@@ -393,6 +411,7 @@ pub(super) fn shell_in(
         config_dir,
     );
     app.sidebar.probe = || Vec::new();
+    app.start_elevated = Box::new(|_| panic!("a test must never start the program"));
     #[cfg(not(target_arch = "wasm32"))]
     {
         // A test never reaches the network: tests that exercise the update
@@ -544,10 +563,7 @@ pub(super) struct FrameOutput {
 /// (`crate::theme::install`), so every shell test draws what a member
 /// sees.
 pub(super) fn test_context() -> egui::Context {
-    let ctx = egui::Context::default();
-    ctx.enable_accesskit();
-    crate::theme::install(&ctx);
-    ctx
+    crate::widgets::test_support::accessible_context()
 }
 
 /// One headless frame of the shell on an 800 by 600 screen with `events` as its input
@@ -752,15 +768,6 @@ pub(super) fn entry<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a access
         .iter()
         .find(|node| node.label() == Some(label))
         .unwrap_or_else(|| panic!("no widget labeled {label:?}"))
-}
-
-/// The centre of `node`'s bounds.
-pub(super) fn centre(node: &accesskit::Node) -> egui::Pos2 {
-    let bounds = node.bounds().expect("a widget has bounds");
-    egui::pos2(
-        ((bounds.x0 + bounds.x1) / 2.0) as f32,
-        ((bounds.y0 + bounds.y1) / 2.0) as f32,
-    )
 }
 
 /// The primary button pressed (or released) at the centre of `node`'s bounds, with the

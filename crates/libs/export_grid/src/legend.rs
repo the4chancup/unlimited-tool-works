@@ -151,7 +151,6 @@ fn sizes(ui: &mut egui::Ui, id: egui::Id) {
     ];
     let font = TextStyle::Body.resolve(ui.style());
     let weak = ui.visuals().weak_text_color();
-    let row = ui.text_style_height(&TextStyle::Body).max(SWATCH);
     for (index, (kind, name)) in SIZE_KINDS.iter().enumerate() {
         if index > 0 {
             ui.add_space(COLUMN_GAP - 2.0);
@@ -167,33 +166,15 @@ fn sizes(ui: &mut egui::Ui, id: egui::Id) {
         );
     }
     ui.add_space(COLUMN_GAP - 2.0);
-    let name = "Not measured yet";
-    let name_galley = ui
-        .painter()
-        .layout_no_wrap(name.to_owned(), font.clone(), weak);
-    let width = SWATCH + SWATCH_GAP + name_galley.size().x;
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 2.0 * row + ROW_GAP), Sense::hover());
-    let centre = rect.center().y;
-    let swatch = Rect::from_min_size(
-        pos2(rect.left(), centre - SWATCH / 2.0),
-        vec2(SWATCH, SWATCH),
-    );
-    let look = look(CellState::Unchecked, None, ui.visuals());
-    paint(ui.painter(), &look, swatch);
-    let at = pos2(
-        swatch.right() + SWATCH_GAP,
-        centre - name_galley.size().y / 2.0,
-    );
-    ui.painter().galley(at, name_galley, weak);
-    let response = ui.interact(
-        Rect::from_min_size(rect.min, rect.size()),
-        id.with("unmeasured"),
-        Sense::hover(),
-    );
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, name));
+    let unmeasured: &[LegendEntry] = &[LegendEntry {
+        state: CellState::Unchecked,
+        outline: None,
+        name: "Not measured yet",
+    }];
+    entries(ui, id, &[unmeasured]);
 }
 
-/// One kind's column of the Sizes legend: `name` centred on the first row, and on the
+/// One kind's column of the Sizes legend: `name` at the left of the first row, and on the
 /// second a swatch in each of `fills` followed by its threshold (`10`, `20`, `32 MB`).
 fn size_column(
     ui: &mut egui::Ui,
@@ -294,22 +275,37 @@ mod tests {
             (warning.center().y - middle).abs() < 1.0,
             "alone, centred over both rows"
         );
-        let chevron = drawn.one("▾").center();
-        bar(press(chevron));
-        bar(release(chevron));
-        let drawn = bar(Vec::new());
-        assert!(drawn.all("Unchecked").is_empty(), "folded to its title");
-        let title = drawn.one("Legend").center();
-        bar(press(title));
-        bar(release(title));
-        bar(Vec::new()).one("Unchecked");
+        // Folded, a legend's entries go and come back, whichever it shows.
+        for (content, names) in [
+            (LegendContent::States(&COLUMNS), ["Unchecked"].as_slice()),
+            (
+                LegendContent::Sizes,
+                ["Player", "Not measured yet"].as_slice(),
+            ),
+        ] {
+            let mut window = Headless::new();
+            let mut bar = |events| window.frame(events, |ui| legend(ui, "legend", content, |_| {}));
+            let drawn = bar(Vec::new());
+            let chevron = drawn.one("▾").center();
+            bar(press(chevron));
+            bar(release(chevron));
+            let folded = bar(Vec::new());
+            for &name in names {
+                assert!(folded.all(name).is_empty(), "{name} folded away");
+            }
+            let title = folded.one("Legend").center();
+            bar(press(title));
+            bar(release(title));
+            let drawn = bar(Vec::new());
+            for &name in names {
+                drawn.one(name);
+            }
+        }
     }
 
-    /// The expanded Sizes legend's drawing.
-    fn sizes_legend() -> crate::testing::Drawn {
-        Headless::new().frame(Vec::new(), |ui| {
-            legend(ui, "sizes", LegendContent::Sizes, |_| {})
-        })
+    /// One frame of the legend bar showing `content`, with no controls.
+    fn legend_drawn(content: LegendContent<'_>) -> crate::testing::Drawn {
+        Headless::new().frame(Vec::new(), |ui| legend(ui, "legend", content, |_| {}))
     }
 
     /// The one swatch painted in `fill` (the swatches are no nodes, they are painted rects).
@@ -360,10 +356,7 @@ mod tests {
     // previous one (the draft's column gap, a 14 space plus the layout's 2 spacing).
     #[test]
     fn the_legend_lays_swatches_names_and_columns_out_as_the_draft() {
-        let mut window = Headless::new();
-        let drawn = window.frame(Vec::new(), |ui| {
-            legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
-        });
+        let drawn = legend_drawn(LegendContent::States(&COLUMNS));
         let visuals = crate::testing::dark();
         let unchecked = swatch(&drawn, look(CellState::Unchecked, None, &visuals).fill);
         let checking = swatch(&drawn, look(CellState::Checking, None, &visuals).fill);
@@ -402,9 +395,7 @@ mod tests {
 
     #[test]
     fn a_line_runs_under_the_bar_across_the_legends_width() {
-        let drawn = Headless::new().frame(Vec::new(), |ui| {
-            legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
-        });
+        let drawn = legend_drawn(LegendContent::States(&COLUMNS));
         let stroke = crate::testing::dark().widgets.noninteractive.bg_stroke;
         let lines: Vec<[egui::Pos2; 2]> = crate::testing::lines(&drawn, stroke)
             .into_iter()
@@ -420,9 +411,7 @@ mod tests {
     // A name's node is no proof it is painted: the name is a text run beside its swatch.
     #[test]
     fn each_entrys_name_is_painted_beside_its_swatch() {
-        let drawn = Headless::new().frame(Vec::new(), |ui| {
-            legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
-        });
+        let drawn = legend_drawn(LegendContent::States(&COLUMNS));
         let visuals = crate::testing::dark();
         for (fill, name) in [
             (look(CellState::Unchecked, None, &visuals).fill, "Unchecked"),
@@ -443,7 +432,7 @@ mod tests {
     // columns 16 apart.
     #[test]
     fn the_sizes_legend_lays_each_kinds_column_out_as_the_draft() {
-        let drawn = sizes_legend();
+        let drawn = legend_drawn(LegendContent::Sizes);
         let runs = text_runs(&drawn);
         let title = runs
             .iter()
@@ -537,7 +526,7 @@ mod tests {
     // rows, right of the Export column's end.
     #[test]
     fn the_sizes_legend_centres_a_cell_not_measured_over_both_rows() {
-        let drawn = sizes_legend();
+        let drawn = legend_drawn(LegendContent::Sizes);
         let visuals = crate::testing::dark();
         let unmeasured = swatch(&drawn, look(CellState::Unchecked, None, &visuals).fill);
         let export_last = text_rect(text_shape(&drawn, "500 MB"));
@@ -558,33 +547,16 @@ mod tests {
             unmeasured.center().y,
             "the name centred on its swatch"
         );
+        // Its node covers the name's text alone, as every other name's does.
         let node = drawn.one("Not measured yet");
-        assert_eq!(
-            node.left(),
-            unmeasured.left(),
-            "the node starts at the swatch"
-        );
-        assert_eq!(
-            node.right(),
-            name.right(),
-            "the node ends at the name's run"
-        );
-        assert_eq!(node.top(), 3.0, "the node starts at the frame's top margin");
-        assert_eq!(
-            node.size().y,
-            33.3125,
-            "the node spans both rows and their gap"
-        );
+        assert_eq!(node, name, "the node is the name's own bounds");
     }
 
     // A screen reader announces every legend name once, as enabled.
     #[test]
     fn every_name_in_either_legend_reads_as_enabled() {
-        let mut window = Headless::new();
-        let states = window.frame(Vec::new(), |ui| {
-            legend(ui, "states", LegendContent::States(&COLUMNS), |_| {})
-        });
-        let sizes = sizes_legend();
+        let states = legend_drawn(LegendContent::States(&COLUMNS));
+        let sizes = legend_drawn(LegendContent::Sizes);
         for (drawn, names) in [
             (&states, ["Unchecked", "Checking", "Warning"].as_slice()),
             (
@@ -602,39 +574,71 @@ mod tests {
                     })
                     .collect();
                 assert_eq!(nodes.len(), 1, "one node reads {name:?}");
+                assert_eq!(
+                    nodes[0].role(),
+                    egui::accesskit::Role::Label,
+                    "{name:?} reads as a label"
+                );
                 assert!(!nodes[0].is_disabled(), "{name:?} reads disabled");
             }
         }
     }
 
-    // The controls stand at the bar's right end whether the legend is open or folded to
-    // its title, as the draft's `.tc-modes` does.
-    #[test]
-    fn the_legends_controls_stay_at_the_right_end_open_and_folded() {
+    /// Two controls added in order to a legend showing `content`: the first added
+    /// right of the second, both at the bar's right end whether the legend is open
+    /// or folded, and each centred on the open bar's rows.
+    fn controls_at_the_right_end(content: LegendContent<'_>) {
         let mut window = Headless::new();
         let mut bar = |events| {
             window.frame(events, |ui| {
-                legend(ui, "legend", LegendContent::States(&COLUMNS), |ui| {
-                    ui.label("CTL");
+                legend(ui, "legend", content, |ui| {
+                    ui.label("CTL-A");
+                    ui.label("CTL-B");
                 })
             })
         };
         let drawn = bar(Vec::new());
-        let control = drawn.one("CTL");
+        let (first, second) = (drawn.one("CTL-A"), drawn.one("CTL-B"));
         assert!(
-            (control.right() - 1272.0).abs() < 2.0,
-            "at the bar's right end: {control:?}"
+            (first.right() - 1272.0).abs() < 2.0,
+            "the first added at the bar's right end: {first:?}"
         );
+        assert!(
+            first.left() > second.right(),
+            "the first added right of the second: {first:?} vs {second:?}"
+        );
+        // The rows' centre is what a lone entry is centred on: the States
+        // legend's Warning, the Sizes legend's unmeasured name.
+        let lone = match content {
+            LegendContent::States(_) => "Warning",
+            LegendContent::Sizes => "Not measured yet",
+        };
+        let centre = drawn.one(lone).center().y;
+        for control in [first, second] {
+            assert!(
+                (control.center().y - centre).abs() < 0.01,
+                "centred on the rows: {control:?} vs {centre}"
+            );
+        }
         let chevron = drawn.one("▾").center();
         bar(press(chevron));
         bar(release(chevron));
         let folded = bar(Vec::new());
-        assert!(folded.all("Unchecked").is_empty(), "folded to its title");
-        let folded_control = folded.one("CTL");
-        assert_eq!(
-            (folded_control.left(), folded_control.right()),
-            (control.left(), control.right()),
-            "the controls keep their place at the right end when the legend folds"
-        );
+        folded.one("▸");
+        for (was, now) in [(first, folded.one("CTL-A")), (second, folded.one("CTL-B"))] {
+            assert_eq!(
+                (now.left(), now.right()),
+                (was.left(), was.right()),
+                "the controls keep their place at the right end when the legend folds"
+            );
+        }
+    }
+
+    // The controls stand at the bar's right end whether the legend is open or folded to
+    // its title, as the draft's `.tc-modes` does, whichever the legend shows.
+    #[test]
+    fn the_legends_controls_stay_at_the_right_end_open_and_folded() {
+        controls_at_the_right_end(LegendContent::States(&COLUMNS));
+        controls_at_the_right_end(LegendContent::Sizes);
     }
 }

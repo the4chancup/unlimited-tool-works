@@ -8,15 +8,14 @@
 //! and what a failure drops is the task's unit: a folder.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::RangeInclusive;
 use std::sync::Arc;
 
-use aesthetics_export::{
-    FileDescriptor, KitToken, kit_path_token, variant_path, without_kit_token,
-};
+use aesthetics_export::{FileDescriptor, variant_path, without_kit_token};
 use dds_convert::{
-    BlockCodec, CachePolicy, ConvertError, SourceFormat, SourceHash, Target, TextureRole, decode,
-    encode_dds, probe, source_hash,
+    BlockCodec, CachePolicy, ConvertError, LevelFile, SourceFormat, SourceHash, Target,
+    TextureRole, VramSize, chain_len, decode, encode_dds, probe, source_hash,
 };
 use ftex::FtexError;
 use ftex::dds::{DdsPixel, read_layout};
@@ -26,10 +25,11 @@ use vtree::ScopePath;
 
 use super::{CompileContext, Entry, Finding, TaskFailure, TaskFiles, take};
 use crate::deep::relative;
-use crate::kit_variants::{self, member_kit};
+use crate::kit_variants;
 use crate::messages::Code;
+use crate::mip_levels;
 use crate::paths;
-use crate::plan::roles::{ModelPackage, PlayerFile, file_stem, texture_format};
+use crate::plan::roles::{ModelPackage, PlayerFile, file_stem, texture_conflict, texture_format};
 use crate::plan::{ENVIRONMENT_MAP_STEM, ModelFolder};
 
 /// Why a texture could not be converted.
@@ -74,6 +74,8 @@ pub(super) fn conversion_failure(name: &str, error: ConvertError) -> TextureErro
         | ConvertError::Truncated => TextureError::Other(
             anyhow::Error::from(error).context(format!("cannot convert {name}")),
         ),
+        // `name` is the level file's here: `convert_levels` passes it.
+        ConvertError::LevelFile { source, .. } => conversion_failure(name, *source),
     }
 }
 
@@ -143,19 +145,71 @@ pub(super) fn folder_textures(
         // `roles` yields the folder's own files first; a combined folder's copy carries its
         // export path for `shared_texture_overridden`'s `folder`.
         let combined = (source_path != &folder.path).then(|| source_path.as_str().to_owned());
-        for (file, role) in source_files {
+        // A file carrying a `_mip` suffix beside a texture of its stem gives that texture's
+        // hand-made levels (`mip_levels::level_files`), converted into them and never written
+        // as a texture of its own. The pairing is per source folder, so a level file in one
+        // never feeds a texture of another.
+        let positions: Vec<usize> = source_files
+            .iter()
+            .enumerate()
+            .filter_map(|(index, (_, role))| {
+                matches!(role, PlayerFile::Texture { .. }).then_some(index)
+            })
+            .collect();
+        let belows: Vec<&str> = positions
+            .iter()
+            .map(|&index| match &source_files[index].1 {
+                PlayerFile::Texture { below, .. } => below.as_str(),
+                _ => unreachable!("positions holds the Texture roles only"),
+            })
+            .collect();
+        let paired = mip_levels::level_files(&belows);
+        // Every paired level file with a valid suffix is left out of `copies`; an invalid
+        // one is no level file anywhere but its finding, and converts as an ordinary
+        // texture of its own stem.
+        let level_positions: BTreeSet<usize> = mip_levels::valid_level_files(&paired)
+            .into_iter()
+            .map(|index| positions[index])
+            .collect();
+        let index_of: BTreeMap<usize, usize> = positions
+            .iter()
+            .enumerate()
+            .map(|(index, &position)| (position, index))
+            .collect();
+        for index in 0..source_files.len() {
+            let (file, role) = &source_files[index];
             match role {
                 PlayerFile::Texture { below, format } => {
                     if ctx.budget.is_cancelled() {
                         return Ok(Vec::new());
                     }
-                    let bytes = convert(ctx, format, file.path.name(), &take(files, file), true)?;
+                    if level_positions.contains(&index) {
+                        continue;
+                    }
+                    let held = paired
+                        .get(&index_of[&index])
+                        .map(|levels| {
+                            take_level_files(files, levels, source_path, |level_index| {
+                                let (descriptor, role) = &source_files[positions[level_index]];
+                                match role {
+                                    PlayerFile::Texture { format, .. } => (*descriptor, *format),
+                                    _ => unreachable!("positions holds the Texture roles only"),
+                                }
+                            })
+                        })
+                        .unwrap_or_default();
+                    let level_files = level_views(&held);
+                    let name = file.path.name();
+                    let alpha = alpha_of(name);
+                    let source = take(files, file);
+                    let bytes =
+                        convert_levels(ctx, *format, name, &source, &level_files, &alpha, true)?;
                     copies
-                        .entry(vtree::fold_name(&below))
+                        .entry(vtree::fold_name(below))
                         .or_default()
                         .push(TextureCopy {
                             package,
-                            below,
+                            below: below.clone(),
                             bytes,
                             source: combined.clone(),
                         });
@@ -164,18 +218,20 @@ pub(super) fn folder_textures(
                     // A link of his stands at the path as the texture it names: it wins
                     // every copy there (`resolve_path`), and writes no entry of its own.
                     None => {
-                        own_links.entry(vtree::fold_name(&below)).or_insert(below);
+                        own_links
+                            .entry(vtree::fold_name(below))
+                            .or_insert_with(|| below.clone());
                     }
                     // A combined folder's link is a source with its folder's package, a
                     // claimant of the path like a copy (`resolve_path`).
                     Some(source) => {
                         combined_links
-                            .entry(vtree::fold_name(&below))
+                            .entry(vtree::fold_name(below))
                             .or_default()
                             .push(LinkCopy {
                                 package,
                                 folder: source.clone(),
-                                below,
+                                below: below.clone(),
                             });
                     }
                 },
@@ -203,7 +259,7 @@ pub(super) fn folder_textures(
             ctx.templates.environment_map().to_vec(),
         ));
     }
-    complete_kit_variants(&mut textures, kits, ctx.version.engine(), findings);
+    complete_kit_variants(&mut textures, kits, ctx.version.engine());
     let entries = textures
         .into_iter()
         .map(|(below, bytes)| {
@@ -220,63 +276,31 @@ pub(super) fn folder_textures(
 /// extension as spelled (a stem, for a texture directly in it) with its converted bytes,
 /// against `kits`, the export's kit numbers, for a target of `engine`
 /// (`spec/model_format.md` "Kit-dependent assets"). The members of one reference, compared
-/// case-folded, are a set: its `kit1` to `kit9` variants and its `kitF` fallback, which is
-/// never emitted under its own name. The set's fallback, its `kitF` member else
-/// its lowest variant, serves every kit number the set lacks: on PES 15-17 it is emitted
-/// under each missing number's spelling, and `kit_variant_missing` is noted in `findings`
-/// for each when the fallback is the lowest variant; on PES 18-21 it is written once under
-/// the reference's spelling (`pants_kitN`, `kitN/armor_bsm`), whatever `kits` holds, which
-/// FoxDen's kit swapper loads for a kit without a variant, with no per-number copies. A
-/// `kitF` fallback reports no finding. A variant of a number `kits` does not hold stays as
-/// it is. The token may be the file name's or a whole directory segment's
-/// (`kit1/armor_bsm` and `kit2/armor_bsm` are the set `kitN/armor_bsm`), spelled exactly:
-/// `old_kit2_hair/skin` is no variant. A name's token wins over a directory's
-/// (`kit1/pants_kit2` is `pants_kitN` in `kit1/`), and a set is one directory's: another
-/// subfolder's files form their own sets there.
-fn complete_kit_variants(
-    textures: &mut Vec<(String, Vec<u8>)>,
-    kits: &[u8],
-    engine: Engine,
-    findings: &mut Vec<Finding>,
-) {
-    // Every member as (kit number — `None` for the `kitF` fallback —, position in
-    // `textures`, folded reference, reference spelled), sorted so each set is a run with
-    // its fallback — its `kitF` member when it has one, else its lowest variant — first.
-    let mut members: Vec<(Option<u8>, usize, String, String)> = textures
-        .iter()
-        .enumerate()
-        // A set's key and reference are each member's path with its token respelled
-        // `kitN`, the file name's token winning over a directory segment's
-        // (`kit_path_token`).
-        .filter_map(|(index, (below, _))| match kit_path_token(below)? {
-            (token @ (KitToken::Variant(_) | KitToken::Fallback), reference) => Some((
-                member_kit(token),
-                index,
-                vtree::fold_name(&reference),
-                reference,
-            )),
-            (KitToken::Reference, _) => None,
-        })
-        .collect();
-    members.sort_by(|a, b| a.2.cmp(&b.2).then(a.0.cmp(&b.0)));
+/// case-folded, are a set (`kit_variants::texture_variant_sets`): its `kit1` to `kit9`
+/// variants and its `kitF` fallback, which is never emitted under its own name. The set's
+/// fallback, its `kitF` member else its lowest variant, serves every kit number the set
+/// lacks: on PES 15-17 it is emitted under each missing number's spelling, and on PES 18-21
+/// it is written once under the reference's spelling (`pants_kitN`, `kitN/armor_bsm`),
+/// whatever `kits` holds, which FoxDen's kit swapper loads for a kit without a variant, with
+/// no per-number copies. A variant of a number `kits` does not hold stays as it is. The
+/// `kit_variant_missing` each gap reports is validation's
+/// (`kit_variants::texture_variant_messages`), decided once for `check` and `compile`.
+fn complete_kit_variants(textures: &mut Vec<(String, Vec<u8>)>, kits: &[u8], engine: Engine) {
+    let sets = kit_variants::texture_variant_sets(textures.iter().map(|(below, _)| below.as_str()));
     // The entries to add, and the positions of the `kitF` members, which nothing emits.
     let mut added = Vec::new();
     let mut dropped = Vec::new();
-    for set in members.chunk_by(|a, b| a.2 == b.2) {
-        let fallback_index =
-            kit_variants::fallback(set, |member| member.0).expect("every set has a member");
-        let (fallback_kit, fallback, _, reference) = &set[fallback_index];
-        let copied = textures[*fallback].0.clone();
+    for set in sets {
+        let copied = textures[set.fallback].0.clone();
         // Each entry owns its bytes: every copy of the fallback's is one.
-        let bytes = || textures[*fallback].1.clone();
-        let held = |kit: u8| set.iter().any(|(number, ..)| *number == Some(kit));
+        let bytes = || textures[set.fallback].1.clone();
         match engine {
             Engine::Fox => {
-                added.push((reference.clone(), bytes()));
+                added.push((set.reference.clone(), bytes()));
             }
             Engine::PreFox => {
                 for &kit in kits {
-                    if held(kit) {
+                    if set.variants.contains(&kit) {
                         continue;
                     }
                     let variant = variant_path(&copied, kit)
@@ -285,22 +309,8 @@ fn complete_kit_variants(
                 }
             }
         }
-        if fallback_kit.is_none() {
-            dropped.push(*fallback);
-        } else {
-            for &kit in kits {
-                if held(kit) {
-                    continue;
-                }
-                findings.push((
-                    Code::KitVariantMissing,
-                    vec![
-                        ("texture", reference.clone()),
-                        ("kit", kit.to_string()),
-                        ("copied", copied.clone()),
-                    ],
-                ));
-            }
+        if set.kit_fallback {
+            dropped.push(set.fallback);
         }
     }
     // Highest position first, so each removal leaves the lower positions where they were.
@@ -327,13 +337,11 @@ fn complete_kit_variants(
 /// `path` is not noted, his link and it naming the one `Common/` file the path names.
 /// With neither, the combined folders'
 /// claims resolve in canonical order (`face` > `boots` > `gloves`), a link standing at the
-/// path as its folder's copy would and always differing from a file: a claim of another
-/// package that differs from the winner's is `shared_texture_conflict` naming the path and
-/// every package claiming it, which fails the player's textures task and so leaves his folder
-/// out; two links at one path name the one
-/// `Common/` file and deduplicate in silence. Two
-/// copies of one package cannot disagree here: the player's own would have won first, and a
-/// player combines one folder of each kind.
+/// path as its folder's copy would: two of different packages that differ are
+/// `shared_texture_conflict` (`texture_conflict`), which fails the player's textures task and so
+/// leaves his folder out, while two links at one path name the one `Common/` file. The deep pass
+/// reports the conflicts before planning, but for the one it cannot see
+/// (`spec/team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)").
 fn resolve_path(
     path: &str,
     copies: &[TextureCopy],
@@ -377,6 +385,27 @@ fn resolve_path(
         // copies differing or one of them a link").
         return Ok(None);
     }
+    let claims: Vec<(ModelPackage, &str, Option<&[u8]>)> = copies
+        .iter()
+        .map(|copy| {
+            (
+                copy.package,
+                copy.below.as_str(),
+                Some(copy.bytes.as_slice()),
+            )
+        })
+        .chain(
+            links
+                .iter()
+                .map(|link| (link.package, link.below.as_str(), None)),
+        )
+        .collect();
+    if let Some(context) = texture_conflict(&claims) {
+        return Err(TaskFailure {
+            code: Code::SharedTextureConflict,
+            context,
+        });
+    }
     // The winning claimant's package in canonical order, `face` first.
     let winner = ModelPackage::first_claimed(|package| {
         copies.iter().any(|copy| copy.package == package)
@@ -384,38 +413,6 @@ fn resolve_path(
     })
     .expect("the caller resolves a path a copy holds");
     let winner_copy = copies.iter().find(|copy| copy.package == winner);
-    // A copy conflicts with the winner on different bytes, and with a winner link always; a
-    // link conflicts only against a winner file — two links at one path stand for the one
-    // `Common/` file the path names.
-    let conflict = copies.iter().any(|copy| {
-        copy.package != winner && winner_copy.is_none_or(|winner| copy.bytes != winner.bytes)
-    }) || (winner_copy.is_some() && links.iter().any(|link| link.package != winner));
-    if conflict {
-        // Every package claiming the path is named, the winner's included: each conflicts
-        // with another claimant's as much as the winner does with the losers'.
-        let packages = ModelPackage::ALL
-            .into_iter()
-            .filter(|package| {
-                copies.iter().any(|copy| copy.package == *package)
-                    || links.iter().any(|link| link.package == *package)
-            })
-            .map(ModelPackage::name)
-            .collect::<Vec<_>>()
-            .join(",");
-        let texture = winner_copy
-            .map(|copy| copy.below.clone())
-            .or_else(|| {
-                links
-                    .iter()
-                    .find(|link| link.package == winner)
-                    .map(|link| link.below.clone())
-            })
-            .expect("the winning package has a claimant");
-        return Err(TaskFailure {
-            code: Code::SharedTextureConflict,
-            context: vec![("texture", texture), ("packages", packages)],
-        });
-    }
     Ok(winner_copy.map(|_| {
         copies
             .iter()
@@ -444,16 +441,41 @@ pub(super) fn common_textures(
     environment_map: bool,
     ctx: &CompileContext,
     files: &mut TaskFiles,
-    findings: &mut Vec<Finding>,
 ) -> Result<Vec<(String, Vec<u8>)>, TaskFailure> {
+    // A file carrying a `_mip` suffix beside a texture of its stem gives that texture's
+    // hand-made levels (`mip_levels::level_files`), converted into them and never written
+    // as a texture of its own; the pairing is per `Common/` texture directory.
+    let belows: Vec<String> = textures
+        .iter()
+        .map(|file| mip_levels::texture_stem(file_stem(&relative(&file.path, folder))).to_owned())
+        .collect();
+    let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
+    let paired = mip_levels::level_files(&below_refs);
+    let level_positions = mip_levels::valid_level_files(&paired);
     let mut converted = Vec::with_capacity(textures.len());
-    for file in textures {
+    for (index, file) in textures.iter().enumerate() {
         if ctx.budget.is_cancelled() {
             return Ok(Vec::new());
         }
+        if level_positions.contains(&index) {
+            continue;
+        }
         let name = relative(&file.path, folder);
-        let bytes = common_texture(file, &name, ctx, files)?;
-        converted.push((file_stem(&name).to_owned(), bytes));
+        let held = paired
+            .get(&index)
+            .map(|levels| {
+                take_level_files(files, levels, folder, |level_index| {
+                    let level_file = &textures[level_index];
+                    let format = texture_format(level_file.path.name()).expect(
+                        "planning lists a Common texture by an extension `dds_convert` accepts",
+                    );
+                    (level_file, format)
+                })
+            })
+            .unwrap_or_default();
+        let level_files = level_views(&held);
+        let bytes = common_texture(file, &name, &level_files, &alpha_of(&name), ctx, files)?;
+        converted.push((mip_levels::texture_stem(file_stem(&name)).to_owned(), bytes));
     }
     if environment_map {
         converted.push((
@@ -461,7 +483,7 @@ pub(super) fn common_textures(
             ctx.templates.environment_map().to_vec(),
         ));
     }
-    complete_kit_variants(&mut converted, kits, ctx.version.engine(), findings);
+    complete_kit_variants(&mut converted, kits, ctx.version.engine());
     Ok(converted)
 }
 
@@ -486,13 +508,16 @@ pub(super) fn common_texture_entries(
 }
 
 /// One texture of a team's Common output, `file`, converted from its bytes in `files` as any
-/// texture is (`convert`), in the format its extension names: a `Common/` texture, or the
-/// referees' marker. `name` is what the conversion's findings and failures name it by: a
-/// `Common/` texture's path below the task's folder (`kit2/armor_bsm.dds`), the marker's
-/// own file name.
+/// texture is (`convert_levels`, `level_files` and `alpha` empty for a texture with no
+/// hand-made levels or fade),
+/// in the format its extension names: a `Common/` texture, or the referees' marker. `name`
+/// is what the conversion's findings and failures name it by: a `Common/` texture's path
+/// below the task's folder (`kit2/armor_bsm.dds`), the marker's own file name.
 pub(super) fn common_texture(
     file: &FileDescriptor,
     name: &str,
+    level_files: &[LevelFile],
+    alpha: &[u8],
     ctx: &CompileContext,
     files: &mut TaskFiles,
 ) -> Result<Vec<u8>, TextureError> {
@@ -500,7 +525,15 @@ pub(super) fn common_texture(
         "planning lists a Common texture, the marker included, by an extension `dds_convert` \
          accepts",
     );
-    convert(ctx, format, name, &take(files, file), true)
+    convert_levels(
+        ctx,
+        format,
+        name,
+        &take(files, file),
+        level_files,
+        alpha,
+        true,
+    )
 }
 
 /// The texture file `name`, in `format`, converted for the run's version through its
@@ -521,13 +554,33 @@ pub(super) fn convert(
     bytes: &[u8],
     keep_uncompressed: bool,
 ) -> Result<Vec<u8>, TextureError> {
+    convert_levels(ctx, format, name, bytes, &[], &[], keep_uncompressed)
+}
+
+/// `convert` with hand-made level files (`dds_convert::LevelFile`) and an alpha fade
+/// (`_mips_alpha`'s values): `files` and `alpha` both empty is `convert`'s own path
+/// exactly, the pre-Fox pass-through included; otherwise `Converter::convert_levels`,
+/// which drops the texture's blocks, and its authored levels too when `files` is not
+/// empty. With files or alpha, the decode is charged as `decode_charge` of the texture
+/// and of each level file, plus the RGBA size of the texture's full chain, the most
+/// `with_levels` builds.
+pub(super) fn convert_levels(
+    ctx: &CompileContext,
+    format: SourceFormat,
+    name: &str,
+    bytes: &[u8],
+    files: &[LevelFile],
+    alpha: &[u8],
+    keep_uncompressed: bool,
+) -> Result<Vec<u8>, TextureError> {
     // The converter decodes into one 2D image and refuses a cube map, which the game takes on
     // both engines: on pre-Fox the DDS as it is, on Fox the FTEX cube map the container
     // conversion writes from the DDS's own blocks. Nothing is decoded, so no decode is charged:
     // the output is about the source's size, and the writer charges a task's entries. The
     // texture type is the normal-map one, the type every Fox texture the converter writes
     // carries, here with the cube bit. A WESYS-wrapped DDS's header is compressed, so a
-    // wrapped cube map is not recognized and fails in the converter.
+    // wrapped cube map is not recognized and fails in the converter. A cube map's level
+    // files are left unused: cube maps are environment maps, and nobody draws levels for them.
     if format == SourceFormat::Dds && ftex::dds::is_cube_map(bytes) {
         return match ctx.version.engine() {
             Engine::PreFox => Ok(bytes.to_vec()),
@@ -537,17 +590,38 @@ pub(super) fn convert(
     }
     let target = Target {
         version: ctx.version,
-        role: texture_role(file_stem(name)),
+        role: texture_role(mip_levels::texture_stem(file_stem(name))),
         keep_uncompressed,
     };
     // A WESYS-wrapped DDS is unwrapped once, here: the charge, the converter and the
     // pass-through test all read the plain DDS, and the converter's own unwrap of it is a
-    // borrow. The cache key stays the wrapped source's hash.
+    // borrow. The cache key stays the wrapped source's hash, except for a texture with level
+    // files or a fade, whose key the converter makes of the plain bytes and theirs.
     let plain = match format {
         SourceFormat::Dds => wezlib::decompress_if_wrapped(bytes)
             .map_err(|error| conversion_failure(name, ConvertError::Wesys(error)))?,
         _ => Cow::Borrowed(bytes),
     };
+    if !files.is_empty() || !alpha.is_empty() {
+        let charges = levels_charge(&ctx.budget, &plain, format, files)
+            .map_err(|error| conversion_failure(name, error))?;
+        let converted = ctx
+            .converter
+            .convert_levels(&plain, format, files, alpha, target, ctx.cache)
+            .map_err(|error| match error {
+                ConvertError::LevelFile { index, .. } => {
+                    conversion_failure(files[index].name, error)
+                }
+                error => conversion_failure(name, error),
+            })?;
+        drop(charges);
+        // Not a faded texture's: its DXT5 says nothing of the same picture unfaded.
+        if alpha.is_empty() {
+            keep_made_size(ctx, format, name, bytes, &converted);
+        }
+        // As `convert`'s: the converter hands out the cache's own buffer.
+        return Ok(converted.to_vec());
+    }
     // A decode may happen inside the converter, so one is charged before the call. Only the
     // converter knows whether it will decode (blocks the target keeps are rewrapped without
     // one), and a cache hit decodes nothing: both are charged all the same, an over-charge
@@ -574,9 +648,121 @@ pub(super) fn convert(
     if pass_through {
         return Ok(bytes.to_vec());
     }
+    keep_made_size(ctx, format, name, bytes, &converted);
     // The converter hands out the cache's own buffer, which it may hand out again for the same
     // source; the CPK entry owns its bytes, so the one copy of the texture is here.
     Ok(converted.to_vec())
+}
+
+/// A level file taken out of `files` for `convert_levels`: its bytes, the levels its
+/// suffix gives, its format, and the name a failure reports it by.
+struct HeldLevel {
+    name: String,
+    bytes: Vec<u8>,
+    levels: RangeInclusive<u32>,
+    format: SourceFormat,
+}
+
+/// The bytes of the level files `levels` names, taken out of `files`, each with the range
+/// its suffix gives (`_mipN+` as `N..=u32::MAX`); an invalid suffix feeds nothing, the deep
+/// pass reporting it. `file` resolves a belows index to its descriptor and format, and
+/// `folder` is what `name` is relative to, as the place names its files.
+fn take_level_files<'a>(
+    files: &mut TaskFiles,
+    levels: &[(usize, Result<mip_levels::Levels, ()>)],
+    folder: &ScopePath,
+    mut file: impl FnMut(usize) -> (&'a FileDescriptor, SourceFormat),
+) -> Vec<HeldLevel> {
+    levels
+        .iter()
+        .filter_map(|&(index, result)| {
+            let Ok(levels) = result else {
+                return None;
+            };
+            let (descriptor, format) = file(index);
+            Some(HeldLevel {
+                name: relative(&descriptor.path, folder),
+                bytes: take(files, descriptor),
+                levels: match levels.last {
+                    Some(last) => levels.first..=last,
+                    None => levels.first..=u32::MAX,
+                },
+                format,
+            })
+        })
+        .collect()
+}
+
+/// The `LevelFile`s viewing `held`, what `take_level_files` returned.
+fn level_views(held: &[HeldLevel]) -> Vec<LevelFile<'_>> {
+    held.iter()
+        .map(|level| LevelFile {
+            levels: level.levels.clone(),
+            bytes: &level.bytes,
+            format: level.format,
+            name: level.name.as_str(),
+        })
+        .collect()
+}
+
+/// The alpha values `name`'s `_mips_alpha` list gives (`mip_levels::alpha_name`), empty
+/// for any other name.
+fn alpha_of(name: &str) -> Vec<u8> {
+    mip_levels::alpha_name(file_stem(name))
+        .map(|(_, values)| values)
+        .unwrap_or_default()
+}
+
+/// The charge of converting `bytes` with the level files `files`: the sum of
+/// `decode_charge` of the texture and of each level file, plus the RGBA size of the
+/// texture's full chain, which `with_levels` builds. The permits are held as long as the
+/// decoded images are.
+fn levels_charge(
+    budget: &Arc<MemoryBudget>,
+    bytes: &[u8],
+    format: SourceFormat,
+    files: &[LevelFile],
+) -> Result<Vec<Permit>, ConvertError> {
+    let mut charges = Vec::with_capacity(files.len() + 2);
+    charges.push(decode_charge(budget, bytes, format)?);
+    for file in files {
+        charges.push(decode_charge(budget, file.bytes, file.format)?);
+    }
+    let size = probe(bytes, format)?;
+    let width = u64::from(size.width);
+    let height = u64::from(size.height);
+    let pixels: u64 = (0..chain_len(size.width, size.height))
+        .map(|level| (width >> level).max(1) * (height >> level).max(1))
+        .sum();
+    charges.push(budget.charge(usize::try_from(pixels.saturating_mul(4)).unwrap_or(usize::MAX)));
+    Ok(charges)
+}
+
+/// Keeps the size of `made`, the texture made for the run's version of the texture file `name`,
+/// in `format`, holding `bytes`, when a check can only assume it: a picture whose header shows
+/// alpha and which is no normal map ([`dds_convert::vram_size`]).
+pub(super) fn keep_made_size(
+    ctx: &CompileContext,
+    format: SourceFormat,
+    name: &str,
+    bytes: &[u8],
+    made: &[u8],
+) {
+    let always_dxt5 = texture_role(file_stem(name)) == TextureRole::Normal;
+    let Ok(VramSize {
+        assumed_dxt5: Some(picture),
+        ..
+    }) = dds_convert::vram_size(bytes, format, always_dxt5)
+    else {
+        return;
+    };
+    let made_format = match ctx.version.engine() {
+        Engine::PreFox => SourceFormat::Dds,
+        Engine::Fox => SourceFormat::Ftex,
+    };
+    let size = dds_convert::vram_size(made, made_format, false)
+        .expect("a conversion writes a texture whose levels can be measured");
+    ctx.made_sizes.keep(picture, size.bytes);
 }
 
 /// Whether `converted`, the DDS the converter made of `source`, holds the source's blocks
@@ -760,6 +946,7 @@ mod tests {
             },
             budget: MemoryBudget::new(usize::MAX),
             compress_dds: false,
+            made_sizes: Arc::default(),
         }
     }
 
@@ -1258,6 +1445,86 @@ mod tests {
     }
 
     #[test]
+    fn level_files_are_charged_their_decodes_and_the_full_chain() {
+        let budget = MemoryBudget::new(usize::MAX);
+        // `odd.png` is 300x300: its full chain's RGBA size is the level sum of the decode
+        // charge test above. A level file adds its own decode charge on top.
+        let texture = texture_fixture("odd.png");
+        let level = texture_fixture("tiny.png");
+        let files = [LevelFile {
+            levels: 2..=4,
+            bytes: &level,
+            format: SourceFormat::Png,
+            name: "level",
+        }];
+        let charges = levels_charge(&budget, &texture, SourceFormat::Png, &files).unwrap();
+        let total: usize = charges.iter().map(Permit::size).sum();
+        let chain = 300 * 300 + 150 * 150 + 75 * 75 + 37 * 37 + 18 * 18 + 9 * 9 + 4 * 4 + 2 * 2 + 1;
+        let expected = decode_charge(&budget, &texture, SourceFormat::Png)
+            .unwrap()
+            .size()
+            + decode_charge(&budget, &level, SourceFormat::Png)
+                .unwrap()
+                .size()
+            + 4 * chain;
+        assert_eq!(total, expected);
+    }
+
+    #[test]
+    fn a_converted_picture_s_size_is_the_texture_s_made_of_it_on_both_engines() {
+        let picture =
+            |alpha| dds_convert::encode_png(&[200, 30, 40, alpha].repeat(64), 8, 8).unwrap();
+        let level = picture(255);
+        let level_file = LevelFile {
+            levels: 1..=1,
+            bytes: &level,
+            format: SourceFormat::Png,
+            name: "skin_mip1.png",
+        };
+        let hand_made = std::slice::from_ref(&level_file);
+        // An 8x8 chain is 7 blocks, of 8 bytes each in a DXT1 and of 16 in a DXT5.
+        for version in [PesVersion::Pes17, PesVersion::Pes21] {
+            for (name, alpha, level_files, expected, known) in [
+                ("skin.png", 255, &[][..], 56, true),
+                ("skin.png", 128, &[], 112, true),
+                ("skin.png", 255, hand_made, 56, true),
+                // A normal map's DXT5 says nothing of a colour texture with the same content,
+                // nor does a faded texture's.
+                ("skin_nrm.png", 255, &[], 112, false),
+                ("skin_mips_alpha255-0.png", 255, &[], 112, false),
+            ] {
+                let ctx = context(version);
+                let png = picture(alpha);
+                let fade = alpha_of(name);
+                convert_levels(
+                    &ctx,
+                    SourceFormat::Png,
+                    name,
+                    &png,
+                    level_files,
+                    &fade,
+                    true,
+                )
+                .unwrap();
+                let checked = dds_convert::vram_size(&png, SourceFormat::Png, false).unwrap();
+                assert!(
+                    checked.bytes == 112 && checked.assumed_dxt5.is_some(),
+                    "premise: a check counts the picture as DXT5"
+                );
+                let path = ScopePath::new("Players/05 - A/skin.png").unwrap();
+                let sizes = BTreeMap::from([(path.clone(), checked)]);
+                let settled = ctx.made_sizes.settled(sizes)[&path];
+                assert_eq!(
+                    (settled.bytes, settled.assumed_dxt5.is_none()),
+                    (expected, known),
+                    "{version}: {name}, alpha {alpha}, {} level files",
+                    level_files.len()
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_stem_ending_in_nrm_in_any_case_is_a_normal_map() {
         // A per-kit normal map carries its kit token after the role suffix.
         for normal in [
@@ -1294,10 +1561,9 @@ mod tests {
             ]
         };
         // On PES 18-21 the fallback, the lowest variant, is written once under the
-        // reference, `kit_variant_missing` naming the kit numbers the set lacks.
+        // reference; `kit_variant_missing` is validation's, tested in `kit_variants`.
         let mut textures = set();
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::Fox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::Fox);
         assert_eq!(
             textures,
             [
@@ -1306,21 +1572,9 @@ mod tests {
                 ("kitN/armor_bsm".to_owned(), b"one".to_vec()),
             ]
         );
-        assert_eq!(
-            findings,
-            [(
-                Code::KitVariantMissing,
-                vec![
-                    ("texture", "kitN/armor_bsm".to_owned()),
-                    ("kit", "3".to_owned()),
-                    ("copied", "kit1/armor_bsm".to_owned()),
-                ]
-            )]
-        );
         // On PES 15-17 the copy goes into the missing number's folder.
         let mut textures = set();
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::PreFox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::PreFox);
         assert_eq!(
             textures,
             [
@@ -1329,25 +1583,12 @@ mod tests {
                 ("kit3/armor_bsm".to_owned(), b"one".to_vec()),
             ]
         );
-        assert_eq!(
-            findings,
-            [(
-                Code::KitVariantMissing,
-                vec![
-                    ("texture", "kitN/armor_bsm".to_owned()),
-                    ("kit", "3".to_owned()),
-                    ("copied", "kit1/armor_bsm".to_owned()),
-                ]
-            )]
-        );
-        // The `kitF` member serves and is never emitted: `kitN/a` holds its bytes, no
-        // finding.
+        // The `kitF` member serves and is never emitted: `kitN/a` holds its bytes.
         let mut textures = vec![
             ("kit1/a".to_owned(), b"one".to_vec()),
             ("kitF/a".to_owned(), b"fallback".to_vec()),
         ];
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox);
         assert_eq!(
             textures,
             [
@@ -1355,7 +1596,6 @@ mod tests {
                 ("kitN/a".to_owned(), b"fallback".to_vec()),
             ]
         );
-        assert!(findings.is_empty(), "{findings:?}");
     }
 
     #[test]
@@ -1367,8 +1607,7 @@ mod tests {
             ("kit1/b".to_owned(), b"other".to_vec()),
             ("kit2/a".to_owned(), b"two".to_vec()),
         ];
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::Fox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::Fox);
         assert_eq!(
             textures,
             [
@@ -1377,35 +1616,6 @@ mod tests {
                 ("kit2/a".to_owned(), b"two".to_vec()),
                 ("kitN/a".to_owned(), b"one".to_vec()),
                 ("kitN/b".to_owned(), b"other".to_vec()),
-            ]
-        );
-        assert_eq!(
-            findings,
-            [
-                (
-                    Code::KitVariantMissing,
-                    vec![
-                        ("texture", "kitN/a".to_owned()),
-                        ("kit", "3".to_owned()),
-                        ("copied", "kit1/a".to_owned()),
-                    ]
-                ),
-                (
-                    Code::KitVariantMissing,
-                    vec![
-                        ("texture", "kitN/b".to_owned()),
-                        ("kit", "2".to_owned()),
-                        ("copied", "kit1/b".to_owned()),
-                    ]
-                ),
-                (
-                    Code::KitVariantMissing,
-                    vec![
-                        ("texture", "kitN/b".to_owned()),
-                        ("kit", "3".to_owned()),
-                        ("copied", "kit1/b".to_owned()),
-                    ]
-                ),
             ]
         );
     }
@@ -1419,8 +1629,7 @@ mod tests {
             ("z_kitF".to_owned(), b"two".to_vec()),
             ("plain".to_owned(), b"kept".to_vec()),
         ];
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox);
         assert_eq!(
             textures,
             [
@@ -1429,7 +1638,6 @@ mod tests {
                 ("z_kitN".to_owned(), b"two".to_vec()),
             ]
         );
-        assert!(findings.is_empty(), "{findings:?}");
     }
 
     #[test]
@@ -1478,16 +1686,8 @@ mod tests {
             let fail = |failure: TaskFailure| panic!("{:?}", failure.code);
             let own = folder_textures(&player, &[], 792, &ctx, &mut files(), &mut findings)
                 .unwrap_or_else(fail);
-            let common = common_textures(
-                &folder,
-                &textures,
-                &[],
-                false,
-                &ctx,
-                &mut files(),
-                &mut findings,
-            )
-            .unwrap_or_else(fail);
+            let common = common_textures(&folder, &textures, &[], false, &ctx, &mut files())
+                .unwrap_or_else(fail);
             (own.len(), common.len(), findings)
         };
         assert_eq!(run_both(), (2, 2, Vec::new()), "premise: both convert both");

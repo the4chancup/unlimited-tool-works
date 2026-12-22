@@ -5,11 +5,11 @@
 //! The portrait path is `pes_savefile::portrait::portrait_path`'s, shared with the
 //! Save editor.
 
-use std::fs;
 use std::path::{Path, PathBuf};
+use std::{fs, io};
 
 use aesthetics_export::RefSlot;
-use anyhow::Context;
+use anyhow::{Context, bail};
 use pes_version::{Engine, PesVersion};
 use vtree::ScopePath;
 
@@ -22,11 +22,11 @@ use crate::user_face_xml::{COMMON_FOLDER, TEAM_COMMON_FOLDER, TEAM_FOLDER};
 /// written to a team record under it.
 pub(crate) const REFEREE_TEAM_ID: u16 = 999;
 
-/// The stock collar the referees' marker takes: on Fox the marker model is written as this
-/// collar and the referee kit configs name it. A stock collar of every target version that no
-/// kit config on the maintainer's machine uses, so no team's players wear the marker by
-/// accident; a team kit naming it is `kit_collar_reserved`, on both engines.
-pub(crate) const REFEREE_MARKER_COLLAR: u8 = 77;
+/// The collar the referees' marker takes: on Fox the marker model is written as this collar of
+/// the referees' own (`referee_marker`) and the referee kit configs name it. It is past every
+/// stock collar a kit config's byte can name: the stock 9xx collars lie past it, but no byte
+/// can hold them.
+pub(crate) const REFEREE_MARKER_COLLAR: u8 = 255;
 
 /// The game path of the pre-Fox referee template tree's prop texture, the one the game draws
 /// under the referee on PES 2015 to 2017, which the marker replaces.
@@ -139,16 +139,6 @@ impl TextureDirectory {
     /// The directory a model names a texture at `subdirectory` below the home's root by.
     pub(crate) fn of(&self, subdirectory: &str) -> String {
         format!("{}{subdirectory}{}", self.prefix, self.suffix)
-    }
-
-    /// The subdirectory below this home's root that `directory` is `of`'s spelling for,
-    /// `""` for the root's own directory, folded as texture directories compare; `None` when
-    /// `directory` is no `of` spelling of this home (another home's, the game's own).
-    pub(crate) fn subdirectory(&self, directory: &str) -> Option<String> {
-        vtree::fold_name(directory)
-            .strip_prefix(&vtree::fold_name(&self.prefix))
-            .and_then(|rest| rest.strip_suffix(self.suffix))
-            .map(str::to_owned)
     }
 }
 
@@ -326,9 +316,9 @@ pub(crate) fn common_subpath(folder: &ScopePath) -> String {
         .collect()
 }
 
-/// The CPK path of stock collar `id`'s model for a target of `engine`, which a model at that
-/// path replaces: the Collars row of "Game paths reference", the id zero-padded to three
-/// digits, an FMDL on Fox (`collar_105.fmdl`), a `.model` on pre-Fox (`collar_105.model`).
+/// The CPK path of collar `id`'s model for a target of `engine`, which replaces the game's own
+/// where `id` is a stock collar: the Collars row of "Game paths reference", the id zero-padded
+/// to three digits, an FMDL on Fox (`collar_105.fmdl`), a `.model` on pre-Fox (`collar_105.model`).
 pub(crate) fn collar(engine: Engine, id: u8) -> String {
     match engine {
         Engine::Fox => format!("Asset/model/character/uniform/nocloth/#Win/collar_{id:03}.fmdl"),
@@ -338,12 +328,21 @@ pub(crate) fn collar(engine: Engine, id: u8) -> String {
     }
 }
 
+/// The CPK path of the texture of the referees' kit `number`, from 1, on Fox.
+pub(crate) fn referee_kit_texture(number: u8) -> String {
+    kit_texture(Engine::Fox, &format!("referee_{number}"))
+}
+
 /// The CPK path of the entry that is the referees' marker for a target of `engine`: the marker
-/// collar's model on Fox, the template prop's texture (`REFEREE_PROP_TEXTURE`) on pre-Fox.
+/// collar's model on Fox, where a referee's kit loads its collar from `referee_collar_<ID>.fmdl`
+/// and not from the teams' `collar_<ID>.fmdl`, and the template prop's texture
+/// (`REFEREE_PROP_TEXTURE`) on pre-Fox.
 /// Only the marker task writes it.
 pub(crate) fn referee_marker(engine: Engine) -> String {
     match engine {
-        Engine::Fox => collar(Engine::Fox, REFEREE_MARKER_COLLAR),
+        Engine::Fox => format!(
+            "Asset/model/character/uniform/nocloth/#Win/referee_collar_{REFEREE_MARKER_COLLAR:03}.fmdl"
+        ),
         Engine::PreFox => REFEREE_PROP_TEXTURE.to_owned(),
     }
 }
@@ -380,6 +379,12 @@ pub(crate) fn export_fmdl_directory(directory: &str) -> String {
         return format!("{FOX_COMMON_DIRECTORY}sourceimages/");
     }
     directory.to_owned()
+}
+
+/// Whether `directory`, a texture path's directory, is the game's kit texture folder
+/// (`KIT_TEXTURE_DIRECTORY`) or below it, folded as texture directories compare.
+pub(crate) fn is_kit_texture_directory(directory: &str) -> bool {
+    vtree::fold_name(directory).starts_with(&vtree::fold_name(KIT_TEXTURE_DIRECTORY))
 }
 
 /// The kit stand-in's prefixes, the Studio spelling and the game's the modded exes
@@ -522,6 +527,41 @@ pub(crate) fn replace_file(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Renames the file or folder at `source` to the path `target`, in its own folder or another
+/// one, unless something is already there: `fs::rename` alone would replace a file.
+pub(crate) fn rename_entry(source: &Path, target: &Path) -> anyhow::Result<()> {
+    let taken = target
+        .try_exists()
+        .with_context(|| format!("cannot tell whether {} exists", target.display()))?;
+    if taken {
+        let from = source.file_name().unwrap_or_default().to_string_lossy();
+        bail!(
+            "cannot rename {from} to {}, because that name is already taken",
+            target.display()
+        );
+    }
+    fs::rename(source, target).map_err(|error| {
+        let refusal = format!(
+            "cannot rename {} to {}, {}",
+            source.display(),
+            target.display(),
+            rename_refused_because(error.kind())
+        );
+        anyhow::Error::new(error).context(refusal)
+    })
+}
+
+/// Why the system refused a rename, as far as the `kind` of its error says, with what to do
+/// about it where waiting does not help.
+fn rename_refused_because(kind: io::ErrorKind) -> &'static str {
+    match kind {
+        io::ErrorKind::CrossesDevices => {
+            "because the two are on different drives, so move it there yourself"
+        }
+        _ => "perhaps because another program has it open",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -579,6 +619,68 @@ mod tests {
         );
         assert!(path.join("kept").is_dir());
         assert_eq!(names(root), ["the-file.txt"], "no temporary left");
+    }
+
+    #[test]
+    fn a_rename_onto_a_taken_name_is_refused_and_one_onto_a_free_name_is_made() {
+        let temp = scratch("paths_rename_entry");
+        let root = temp.path();
+        let (faces, teams) = (root.join("4cc_40_faces.cpk"), root.join("4cc_41_teams.cpk"));
+        fs::write(&faces, b"faces").unwrap();
+        fs::write(&teams, b"teams").unwrap();
+
+        let error = rename_entry(&faces, &teams).unwrap_err();
+
+        assert_eq!(
+            format!("{error:#}"),
+            format!(
+                "cannot rename 4cc_40_faces.cpk to {}, because that name is already taken",
+                teams.display()
+            )
+        );
+        assert_eq!(fs::read(&faces).unwrap(), b"faces");
+        assert_eq!(fs::read(&teams).unwrap(), b"teams");
+
+        fs::remove_file(&teams).unwrap();
+        rename_entry(&faces, &teams).unwrap();
+        assert_eq!(fs::read(&teams).unwrap(), b"faces");
+        assert_eq!(names(root), ["4cc_41_teams.cpk"]);
+    }
+
+    #[test]
+    fn a_rename_across_drives_blames_the_drives_and_says_what_to_do() {
+        for (kind, because) in [
+            (
+                io::ErrorKind::CrossesDevices,
+                "because the two are on different drives, so move it there yourself",
+            ),
+            (
+                io::ErrorKind::PermissionDenied,
+                "perhaps because another program has it open",
+            ),
+        ] {
+            assert_eq!(rename_refused_because(kind), because);
+        }
+    }
+
+    #[test]
+    fn a_rename_the_system_refuses_gives_the_likely_cause_and_the_system_s() {
+        let temp = scratch("paths_rename_entry_refused");
+        // Nothing at the source: a refusal every system gives.
+        let source = temp.path().join("4cc_40_faces.cpk");
+        let target = temp.path().join("4cc_41_teams.cpk");
+
+        let error = rename_entry(&source, &target).unwrap_err();
+
+        let system = error.root_cause().to_string();
+        assert_eq!(
+            format!("{error:#}"),
+            format!(
+                "cannot rename {} to {}, perhaps because another program has it open: {system}",
+                source.display(),
+                target.display()
+            )
+        );
     }
 
     #[test]
@@ -801,36 +903,6 @@ mod tests {
     }
 
     #[test]
-    fn a_texture_directory_reads_the_subdirectory_its_of_writes() {
-        let common = common_home(Engine::Fox, 714);
-        assert_eq!(
-            common.subdirectory("/Assets/pes16/model/character/common/714/sourceimages/"),
-            Some("".to_owned())
-        );
-        assert_eq!(
-            common.subdirectory(
-                "/Assets/pes16/model/character/common/714/jessie/shorts/sourceimages/"
-            ),
-            Some("jessie/shorts/".to_owned())
-        );
-        // Folded, as directories compare; a player's own home reads as a subdirectory too.
-        assert_eq!(
-            common.subdirectory("/Assets/pes16/model/character/common/714/05 - A/sourceimages/"),
-            Some("05 - a/".to_owned())
-        );
-        for directory in [
-            // The game's own, another team's, the folder's own directory without
-            // `sourceimages`.
-            "/Assets/pes16/model/character/common/sourceimages/",
-            "/Assets/pes16/model/character/common/702/sourceimages/",
-            "/Assets/pes16/model/character/common/714/jessie/",
-            "./textures/",
-        ] {
-            assert_eq!(common.subdirectory(directory), None, "{directory}");
-        }
-    }
-
-    #[test]
     fn an_export_fmdl_s_short_common_directories_read_as_their_long_forms() {
         let common = FOX_COMMON_DIRECTORY;
         for (short, long) in [
@@ -948,10 +1020,6 @@ mod tests {
             "Asset/model/character/uniform/nocloth/#Win/collar_105.fmdl"
         );
         assert_eq!(
-            collar(Engine::Fox, REFEREE_MARKER_COLLAR),
-            "Asset/model/character/uniform/nocloth/#Win/collar_077.fmdl"
-        );
-        assert_eq!(
             collar(Engine::Fox, 1),
             "Asset/model/character/uniform/nocloth/#Win/collar_001.fmdl"
         );
@@ -970,10 +1038,10 @@ mod tests {
     }
 
     #[test]
-    fn the_marker_is_collar_77_s_model_on_fox_and_the_template_prop_s_texture_on_pre_fox() {
+    fn the_marker_is_the_referees_collar_255_on_fox_and_the_template_prop_s_texture_on_pre_fox() {
         assert_eq!(
             referee_marker(Engine::Fox),
-            "Asset/model/character/uniform/nocloth/#Win/collar_077.fmdl"
+            "Asset/model/character/uniform/nocloth/#Win/referee_collar_255.fmdl"
         );
         assert_eq!(
             referee_marker(Engine::PreFox),

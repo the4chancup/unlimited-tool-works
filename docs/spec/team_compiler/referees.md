@@ -105,10 +105,9 @@ replaced a texture of the referee template (`parts/referee/incom_bsm.dds` in the
 on Fox it wrote `cup_logo.ftex` into the system file `Data/dt00_x64.cpk` after an interactive
 prompt.
 
-Fox shows the marker through a **reserved collar** instead, which keeps everything inside the
-refs CPK: writing a system CPK needs a consent setting, a backup and a way back. Whether a copy
-of `cup_logo.ftex` in a `download/` CPK would show in place of `dt00_x64.cpk`'s own was never
-tested.
+Fox shows the marker through a **collar model** instead, so that no game file is written: writing
+a system CPK needs a consent setting, a backup and a way back. Whether a copy of `cup_logo.ftex`
+in a `download/` CPK would show in place of `dt00_x64.cpk`'s own was never tested.
 
 Pre-Fox keeps Red's route, the template prop's texture replaced. In game on PES 17
 (2026-10-09), a `.mtl` beside a nocloth `.model` is read, and the collar model then stops
@@ -116,19 +115,18 @@ drawing, so a collar cannot carry a texture of its own there. Apart from that te
 own material has no alpha test, so a collar drawn with it could not show a logo with
 transparency anyway.
 
-Either way nothing outside the refs CPK is ever written and no consent, backup or rollback is
-needed:
+Either way the compile writes only the cup's own CPKs, never a game file such as
+`dt00_x64.cpk` (on Fox the team side's CPK also takes the referee kit configs, as entries of
+its `UniformParameter.bin`), so no consent, backup or rollback is needed:
 
-- stock collar **77** is reserved for the referees, as 105 is for FPC (a stock collar of every
-  target version, and one that none of the 4,635 kit configs on the maintainer's machine uses,
-  Konami's and the cup's alike, surveyed 2026-10-03). A regular team may not use it: a
-  `Collars/` file claiming it reports `collar_id_conflict`, and a team kit whose effective
-  collar or winter collar (after FPC reconciliation and custom-collar rewriting) is the reserved
-  one reports `kit_collar_reserved` and is dropped, since its players would wear the referees'
-  marker;
-- on Fox the refs CPK carries the marker model as that collar, at the collar's `nocloth` path
-  ("Game paths reference" in `pipeline.md`): `collar_077.fmdl`, the file a Fox referee loads,
-  bundled with the compiler like the other referee templates.
+- on Fox the marker is the referees' collar **255**, an ID past every stock collar a kit
+  config's byte can name (the 9xx collars are stock too, but no byte holds one). The
+  games draw a model under such an ID (in game, 255 on PES 2017 and PES 2019, 200 on PES 2021);
+- on Fox the refs CPK carries the marker model as that collar, bundled with the compiler like the
+  other referee templates. Its file is `referee_collar_255.fmdl`, the prefix the games' own referee
+  collars have, so it takes no collar from the teams. With a different model in each file, the
+  referees of PES 2019 and PES 2021 drew that one and not `collar_255.fmdl` (in game, 2026-12-04
+  and 2026-12-05).
 
   On pre-Fox the refs CPK carries the marker texture as the template tree's
   `parts/referee/incom_bsm.dds`, in place of the tree's file. That is the texture of the prop
@@ -136,14 +134,13 @@ needed:
   `judge_incom`). There is no collar pair, and the template configs keep their collar 26. A
   pre-Fox referee draws `referee_collar_<ID>.model` and needs `collar_<ID>.model` to exist (in
   game, 2026-10-08), but a `.mtl` beside that model stops it drawing (in game, 2026-10-09, with
-  the prop's material set and with the kit's), so a collar cannot carry the marker there.
-
-  The 77 reservation holds on both engines all the same, as one rule: on pre-Fox it costs a team
-  one stock collar ID for nothing, which is cheaper than an engine case in two findings;
-- the model's texture path names the marker texture in the referees' Common output, which is
-  `ref_marker.dds` converted like any Common texture (the bundled Fox model's base texture,
-  `common/000/sourceimages/cup_logo.dds`, is pointed at `common/999/sourceimages/ref_marker.dds`;
-  its normal and specular maps stay the game's dummies);
+  the prop's material set and with the kit's), so a collar cannot carry the marker there;
+- on Fox the marker's picture, `ref_marker.dds` converted like any Common texture, is the texture
+  of all five referee kits, in place of the template tree's files. The game paints a collar with the
+  kit's texture, whatever picture its model names (in game on PES 2019, 2026-12-04). The referees'
+  models are full-body, so the kit shows nowhere else. The model's base texture is pointed at
+  the first kit's, a file every install then has, and its normal and specular maps stay the
+  game's dummies;
 - the referee template kit configs name that collar, as collar and winter collar, a
   replacement from the data directory's `templates/referees_fox/` included (nothing else in
   them changes). They are loose files under
@@ -158,13 +155,15 @@ needed:
   entry, as it does for a team's kit configs (in-game tests: a collar changed in an entry was
   worn). Loose files alone leave the referees on the entries' collar 105.
 
-Without `ref_marker.dds` the collar model and the texture are not emitted, and the template
-configs keep the collar they had. A marker that its texture checks drop or whose conversion
-fails counts as absent, reported by its texture code: the collar and the texture stand or fall
-together, so the referees never wear a collar that names a texture the CPK lacks.
+Without `ref_marker.dds` the collar model is not emitted, and the template's kit textures and
+configs stay as they are. A marker that its texture checks drop or whose conversion
+fails counts as absent, reported by its texture code: the collar and the textures stand or fall
+together, so the template's kit never shows on the ground.
 
 The marker model is the one the legacy tools ship as a referee prop: a square about 1.5 m
-wide lying on the ground, slightly tilted, under the referee.
+wide lying on the ground, slightly tilted, under the referee. On Fox it keeps its own material,
+which leaves the picture's transparent parts transparent. The game's collar materials draw a
+filled square, or a black one (in game on PES 2019, 2026-12-04).
 
 - On Fox it is the 4cc's `referee_prop.fmdl` (one mesh, 4 vertices, material `judge_watch`,
   base texture `cup_logo.dds`).
@@ -172,8 +171,8 @@ wide lying on the ground, slightly tilted, under the referee.
   its `.mtl` naming `./incom_bsm.dds`), which the pre-Fox template tree carries under
   `parts/referee/` and the game draws by itself. The marker texture goes out as that
   `incom_bsm.dds`, converted like a Common texture, and nothing else changes. The tree's own
-  file is WESYS-compressed, 907 KB for a 5.6 MB DDS; the compiler writes a plain DDS in its
-  place, as it writes every pre-Fox texture and as Red did there.
+  file is WESYS-compressed, 907 KB for a 5.6 MB DDS; the compiler writes it converted like
+  every pre-Fox texture, WESYS-wrapped when `dds_compression` resolves on, as Red did there.
 
 Drawn as a Fox collar, the marker model stays on the ground instead of following the neck by
 **static painting**, the cup community's trick: its vertices are weighted to a dummy vertex

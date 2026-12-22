@@ -82,6 +82,8 @@ mod tests {
         let cases = [
             ("pes3dfw_glass2", MaterialFamily::Glass, false),
             ("fox3ddf_ggx", MaterialFamily::Metal, false),
+            // A shader name typed as its technique is, in mixed case.
+            ("fox3DDF_GGX", MaterialFamily::Metal, false),
             (
                 "fox3dfw_constant_srgb_ndr_solid",
                 MaterialFamily::Shadeless,

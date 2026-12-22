@@ -80,15 +80,62 @@ fn target_running(running: &[RunningPes], version: PesVersion, path: &Path) -> b
         && pes_savefile::discovery::is_game_save(path, version)
 }
 
-/// The savefile failure that ends the deployment transaction: `update` reports every other
-/// outcome itself and returns this one for the caller to emit, `AbortRun` after a
-/// deployment it rolls back, an Error in sideload mode.
+/// The savefile failure that stops the run before any export is read (`check`) or ends the
+/// deployment transaction: `update` reports every other outcome itself and returns this one for
+/// the caller to emit, `AbortRun` after a deployment it rolls back, an Error in sideload mode.
 #[derive(Debug)]
 pub(crate) struct SavefileFailure {
     /// The finding to emit: `SavefileInvalid` or `SavefileWriteFailed`.
     pub(crate) code: Code,
     /// Its context entries (`path`, then `error` or `version`).
     pub(crate) context: Vec<(&'static str, String)>,
+}
+
+/// The save at `path`, or `savefile_invalid`: it cannot be read, or its version is not
+/// `version`.
+fn open(path: &Path, version: PesVersion) -> Result<EditFile, SavefileFailure> {
+    let invalid = |(key, value)| SavefileFailure {
+        code: Code::SavefileInvalid,
+        context: vec![("path", path.display().to_string()), (key, value)],
+    };
+    let file = EditFile::load(path).map_err(|error| invalid(("error", format!("{error:#}"))))?;
+    if file.version() != version {
+        return Err(invalid(("version", file.version().to_string())));
+    }
+    Ok(file)
+}
+
+/// Whether `update` could open the save `located` names, asked before any export is read: a
+/// save it would refuse is refused before the compile rather than after it. `update` opens the
+/// save again, since it can change in between. A save that is missing is `update`'s to report.
+/// A refused save that `auto` chose is reported as `update` would have (`report_detected`), since
+/// the run ends before it.
+pub(crate) fn check(
+    events: &mut RunEvents,
+    located: &Located,
+    version: PesVersion,
+) -> Result<(), SavefileFailure> {
+    match located {
+        Located::Configured(path) | Located::Detected { path, .. } => open(path, version)
+            .map(|_| ())
+            .inspect_err(|_| report_detected(events, located)),
+        Located::Missing(_) => Ok(()),
+    }
+}
+
+/// Reports `savefile_autodetected` for a save that `auto` chose.
+fn report_detected(events: &mut RunEvents, located: &Located) {
+    if let Located::Detected { path, candidates } = located {
+        events.message(tool_message(
+            Code::SavefileAutodetected,
+            Scope::Run,
+            Disposition::Keep,
+            vec![
+                ("path", path.display().to_string()),
+                ("candidates", candidates.to_string()),
+            ],
+        ));
+    }
 }
 
 /// Applies `patch` (the `aesthetics_patch.toml` at `patch_path` the run just wrote) to the
@@ -122,19 +169,9 @@ pub(crate) fn update(
             report(events, Code::SavefileMissing, context);
             return Ok(());
         }
-        Located::Configured(path) => path.clone(),
-        Located::Detected { path, candidates } => {
-            report(
-                events,
-                Code::SavefileAutodetected,
-                vec![
-                    ("path", path.display().to_string()),
-                    ("candidates", candidates.to_string()),
-                ],
-            );
-            path.clone()
-        }
+        Located::Configured(path) | Located::Detected { path, .. } => path.clone(),
     };
+    report_detected(events, &located);
     if !edit_mode_closed && target_running(running, patch.pes_version, &path) {
         report(
             events,
@@ -147,27 +184,7 @@ pub(crate) fn update(
         );
         return Ok(());
     }
-    let mut file = match EditFile::load(&path) {
-        Ok(file) => file,
-        Err(error) => {
-            return Err(SavefileFailure {
-                code: Code::SavefileInvalid,
-                context: vec![
-                    ("path", path.display().to_string()),
-                    ("error", format!("{error:#}")),
-                ],
-            });
-        }
-    };
-    if file.version() != patch.pes_version {
-        return Err(SavefileFailure {
-            code: Code::SavefileInvalid,
-            context: vec![
-                ("path", path.display().to_string()),
-                ("version", file.version().to_string()),
-            ],
-        });
-    }
+    let mut file = open(&path, patch.pes_version)?;
     let summary = match patch.apply(&mut file) {
         Ok(summary) => summary,
         Err(error) => {
@@ -325,6 +342,57 @@ mod tests {
             locate(&SavefilePath::Auto, Vec::new),
             Located::Missing(None)
         );
+    }
+
+    #[test]
+    fn check_refuses_a_found_save_of_another_version_and_a_file_that_is_no_save() {
+        let temp = scratch("savefile_check");
+        let older = temp.path().join("older");
+        fs::write(&older, pes_savefile::fixture_save(PesVersion::Pes19)).unwrap();
+        let no_save = temp.path().join("no_save");
+        fs::write(&no_save, b"no save").unwrap();
+        let (mut events, rx) = run_events(false);
+        let path = older.display().to_string();
+        for (located, cause, reported) in [
+            (
+                Located::Detected {
+                    path: older,
+                    candidates: 2,
+                },
+                "version",
+                vec![(
+                    "savefile_autodetected".to_owned(),
+                    vec![
+                        ("path".to_owned(), path),
+                        ("candidates".to_owned(), "2".to_owned()),
+                    ],
+                )],
+            ),
+            (Located::Configured(no_save), "error", Vec::new()),
+        ] {
+            let failure = check(&mut events, &located, PesVersion::Pes21).unwrap_err();
+            assert_eq!(failure.code, Code::SavefileInvalid);
+            assert_eq!(failure.context[1].0, cause);
+            assert_eq!(messages(&rx), reported);
+        }
+    }
+
+    #[test]
+    fn check_leaves_a_good_save_and_a_missing_one_for_update_to_report() {
+        let temp = scratch("savefile_check_good");
+        let good = temp.path().join("good");
+        fs::write(&good, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+        let (mut events, rx) = run_events(false);
+        for located in [
+            Located::Detected {
+                path: good,
+                candidates: 2,
+            },
+            Located::Missing(None),
+        ] {
+            check(&mut events, &located, PesVersion::Pes21).unwrap();
+            assert_eq!(messages(&rx), Vec::new(), "{located:?}");
+        }
     }
 
     #[test]

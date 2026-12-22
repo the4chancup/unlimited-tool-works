@@ -1,12 +1,13 @@
 //! The window's close during a run: the prompt a run in flight raises, the
-//! close the tool asks for once the run has ended, and the prompt an
-//! unanswered run's end closes. A run is `released_run`'s or `scripted_run`'s,
-//! released by the sender it returns, so a cancelled test run still ends only
-//! when released.
+//! close the tool asks for once the run has ended, the silent wait for a
+//! cancelled run, and the prompt an unanswered run's end closes. A run is
+//! `released_run`'s or `scripted_run`'s, released by the sender it returns, so a
+//! cancelled test run still ends only when released.
 
 use crossbeam_channel::Receiver;
 use egui::accesskit;
 use pes_version::PesVersion;
+use studio_core::widgets::RunClose;
 use studio_core::{ShellRequest, StudioTool};
 
 use super::{
@@ -49,6 +50,10 @@ fn close_requests(requests: &Receiver<ShellRequest>) -> usize {
 fn a_run_holds_the_close_with_its_prompt() {
     let mut w = open("close_hold", PesVersion::Pes21);
     assert!(
+        !StudioTool::holds_close(&w.tool),
+        "no run in flight would hold nothing"
+    );
+    assert!(
         !StudioTool::hold_close(&mut w.tool),
         "no run in flight holds nothing"
     );
@@ -56,6 +61,15 @@ fn a_run_holds_the_close_with_its_prompt() {
     assert_eq!(prompt_titles(&nodes), 0, "no prompt with no run in flight");
 
     let release = released_run(&mut w);
+    assert!(
+        StudioTool::holds_close(&w.tool),
+        "a run in flight would hold a close"
+    );
+    assert_eq!(
+        w.tool.run_close,
+        RunClose::Unasked,
+        "asking that opens no prompt"
+    );
     assert!(
         StudioTool::hold_close(&mut w.tool),
         "premise: a run in flight holds the close"
@@ -205,6 +219,37 @@ fn cancel_and_close_after_the_run_s_last_check_still_closes_once_it_ends() {
 
 // EU-GUI-08
 #[test]
+fn a_close_after_cancel_waits_for_the_run_s_end_asking_nothing() {
+    let mut w = open("close_after_cancel", PesVersion::Pes21);
+    let release = released_run(&mut w);
+    let nodes = draw_empty(&mut w);
+    click(&mut w, button(&nodes, "Cancel"));
+    assert!(w.tool.cancel.is_cancelled(), "premise: Cancel was clicked");
+
+    assert!(
+        StudioTool::hold_close(&mut w.tool),
+        "the run still holds the close"
+    );
+    let nodes = frames(&mut w, 3);
+    assert_eq!(prompt_titles(&nodes), 0, "no prompt: nothing left to keep");
+    tick(&mut w);
+    assert_eq!(
+        close_requests(&w.requests),
+        0,
+        "nothing asked while it runs"
+    );
+
+    release.send(()).unwrap();
+    tick_until_done(&mut w);
+    assert_eq!(
+        close_requests(&w.requests),
+        1,
+        "the run's end asked the shell to close, once"
+    );
+}
+
+// EU-GUI-08
+#[test]
 fn a_run_alone_draws_no_close_prompt() {
     let mut w = open("close_unasked", PesVersion::Pes21);
     let release = released_run(&mut w);
@@ -242,4 +287,11 @@ fn a_run_ending_with_the_prompt_unanswered_closes_it_and_asks_nothing() {
         !StudioTool::hold_close(&mut w.tool),
         "no run in flight holds nothing"
     );
+
+    let release_second = released_run(&mut w);
+    let nodes = frames(&mut w, 3);
+    assert!(w.tool.run.is_some(), "premise: a second run goes");
+    assert_eq!(prompt_titles(&nodes), 0, "the prompt does not come back");
+    release_second.send(()).unwrap();
+    tick_until_done(&mut w);
 }

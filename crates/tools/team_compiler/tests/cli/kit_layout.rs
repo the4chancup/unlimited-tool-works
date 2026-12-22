@@ -343,13 +343,13 @@ fn a_placeholder_kit_marked_pre_fox_compiles_as_without_the_marker() {
     let findings = [
         "Warning kit_all_file_ignored [DropFile] at Kits/all/fox ()",
         IDENTIFIED,
+        "Warning kit_colors_missing [Keep] at Kits/p3 ()",
+        "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         TEAM_COLORS_MISSING,
         "Info kit_config_generated [Keep] at Kits/p3 ()",
         "Info kit_placeholder [Keep] at Kits/p3 ()",
         "Info kit_config_generated [Keep] at Kits/g1 ()",
         "Info kit_placeholder [Keep] at Kits/g1 ()",
-        "Warning kit_colors_missing [Keep] at Kits/p3 ()",
-        "Warning kit_colors_missing [Keep] at Kits/g1 ()",
     ];
     assert_eq!(
         findings_of(&marked_run.messages(), "co Full Layout"),

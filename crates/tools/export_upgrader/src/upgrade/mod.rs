@@ -5,11 +5,12 @@
 //! identity, what would be written, its findings returned for the write to send —
 //! then the write: the staging folder claimed, the files written, the
 //! migration report and the shared validation's findings on what was
-//! written. A run of several exports upgrades them one after the other,
-//! each as if it ran alone.
+//! written. A run of several exports writes them one after the other, each
+//! as if it ran alone, while it reads the next ones (`ahead.rs`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -27,6 +28,7 @@ use studio_core::{
 use teams_list::TeamName;
 
 pub(crate) use self::read::{ExportRead, ReadOutcome, read_export};
+use crate::ahead::read_ahead;
 use crate::cancel::RunCancel;
 use crate::cli::{ABORTED, CLEAN, ERRORS, INVALID, UpgradeArgs};
 use crate::messages::{Code, INPUT, OUTPUT, extract_failed, issue_message, tool_message};
@@ -74,15 +76,37 @@ pub(crate) fn resolve_input(path: &Path) -> Result<PathBuf, CliError> {
 }
 
 /// The run's verdict: `migration_clean` and
-/// exit 0 when no finding is an Error or Fatal and no finding drops anything
-/// but a leftover; `migration_not_clean` and exit 1 otherwise, a Warning that
-/// drops a folder included, since the compile would lose it.
+/// exit 0 when no finding is an Error or Fatal and none dropped what a clean
+/// upgrade keeps ([`drops_content`]); `migration_not_clean` and exit 1 otherwise,
+/// a Warning that drops a folder included, since the compile would lose it.
 pub(crate) fn verdict(worst: Option<Severity>, dropped: bool) -> (Code, u8) {
     if worst.is_none_or(|worst| worst < Severity::Error) && !dropped {
         (Code::MigrationClean, CLEAN)
     } else {
         (Code::MigrationNotClean, ERRORS)
     }
+}
+
+/// Whether `message` drops something a clean upgrade keeps. A leftover is none: the Studio export
+/// is complete without it, and the Warning tells the author what was left behind. Nor is the
+/// `.ftex` of a resolved `.dds`/`.ftex` pair, whose `.dds` stays, nor a far-hidden model, which
+/// never drew anything in game.
+fn drops_content(message: &Message) -> bool {
+    message.disposition != Disposition::Keep
+        && message.code.code.as_ref() != Code::LeftoverDropped.as_str()
+        && message.code.code.as_ref() != Code::TextureDuplicateDropped.as_str()
+        && message.code.code.as_ref() != Code::ModelFarDropped.as_str()
+}
+
+/// `message` as a member is shown it, by the run and by the window's read alike: one that keeps
+/// an upgrade from being clean drops the export, since the upgrade then writes nothing.
+pub(crate) fn as_reported(mut message: Message) -> Message {
+    if message.scope.export_id().is_some()
+        && (drops_content(&message) || message.severity >= Severity::Error)
+    {
+        message.disposition = Disposition::DropExport;
+    }
+    message
 }
 
 /// What the run upgrades: a team's export or the referee package. The
@@ -200,18 +224,11 @@ impl RunEvents {
         );
     }
 
-    /// One finding, addressed to the export its scope names.
+    /// One finding, addressed to the export its scope names ([`as_reported`]).
     pub(crate) fn message(&mut self, message: Message) {
         self.worst = self.worst.max(Some(message.severity));
-        // A leftover is the one drop that keeps the run clean (step 10):
-        // the Studio export is complete without it and the Warning tells
-        // the author what was left behind. A dropped `.ftex` of a resolved
-        // `.dds`/`.ftex` pair is the same: the `.dds` it duplicated stayed.
-        // So is a far-hidden model: it never drew anything in game either.
-        self.dropped |= message.disposition != Disposition::Keep
-            && message.code.code.as_ref() != Code::LeftoverDropped.as_str()
-            && message.code.code.as_ref() != Code::TextureDuplicateDropped.as_str()
-            && message.code.code.as_ref() != Code::ModelFarDropped.as_str();
+        self.dropped |= drops_content(&message);
+        let message = as_reported(message);
         self.emit(message.scope.export_id(), PipelineEvent::Message(message));
     }
 
@@ -422,11 +439,15 @@ fn naming_line_name(path: &Path) -> String {
 }
 
 /// Runs `upgrade`: the exports listed and the save loaded once, then each
-/// export upgraded as if it ran alone. A run of one named export prints what
-/// that export's upgrade prints. A run of several, or of `--all`, prints a
-/// line naming each export before its findings, a refused or aborted
-/// export's error as the last line of its block, and the tally of exports
-/// upgraded at the end. The exit code is the highest any export gave.
+/// export upgraded as if it ran alone. The exports are read a few at a time
+/// and written one by one in their order, so of two that write one output
+/// folder the later is always the one refused.
+///
+/// A run of one named export prints what that export's upgrade prints. A run
+/// of several, or of `--all`, prints a line naming each export before its
+/// findings, a refused or aborted export's error as the last line of its
+/// block, and the tally of exports upgraded at the end. The exit code is the
+/// highest any export gave.
 pub(crate) fn run(
     args: &UpgradeArgs,
     ctx: &ToolContext,
@@ -439,30 +460,40 @@ pub(crate) fn run(
         let invocation = check_export(path, args)?;
         let save = load_save(args)?;
         let mut events = RunEvents::new(ctx, FIRST_RUN).cancelled_by(cancel);
-        return upgrade_export(&invocation, args, save.as_ref(), &mut events);
+        events.started(INPUT, &invocation.name);
+        let read = read_export(&invocation, args, save.as_ref())?;
+        return finish_export(read, &mut events);
     }
     let save = load_save(args)?;
     let mut events = RunEvents::new(ctx, FIRST_RUN).cancelled_by(cancel);
     events.exports_expected(paths.len());
     let mut worst = CLEAN;
     let mut upgraded = 0;
-    for (index, path) in paths.iter().enumerate() {
+    let mut first = true;
+    let read = |path: &Path| {
+        let invocation = check_export(path, args)?;
+        let read = read_export(&invocation, args, save.as_ref())?;
+        Ok((invocation.name, read))
+    };
+    read_ahead(&paths, read, |path, read: Result<_, CliError>| {
         if events.stop_here() {
-            return Ok(worst);
+            return ControlFlow::Break(());
         }
-        if index > 0 {
+        if !std::mem::take(&mut first) {
             events = events.next_run();
             events.output(String::new());
         }
         let name = naming_line_name(path);
         events.output(format!("Upgrading {name}"));
-        let outcome = check_export(path, args)
-            .and_then(|invocation| upgrade_export(&invocation, args, save.as_ref(), &mut events));
+        let outcome = read.and_then(|(export_name, read)| {
+            events.started(INPUT, &export_name);
+            finish_export(read, &mut events)
+        });
         let exit_code = match outcome {
             Ok(exit_code) => exit_code,
             Err(error) => {
                 if events.stopped_run() {
-                    return Ok(worst);
+                    return ControlFlow::Break(());
                 }
                 // The progress line counts every export done once, whatever
                 // its outcome.
@@ -475,6 +506,10 @@ pub(crate) fn run(
         if exit_code == CLEAN {
             upgraded += 1;
         }
+        ControlFlow::Continue(())
+    });
+    if events.stopped_run() {
+        return Ok(worst);
     }
     events.output(String::new());
     events.output(format!(
@@ -484,19 +519,11 @@ pub(crate) fn run(
     Ok(worst)
 }
 
-/// Upgrades one export, which `check_export` approved, with the run's save:
-/// the export opened and resolved, written and reported, validated and
-/// judged. A refusal or an abort is the `Err`, the export's verdict the exit
-/// code.
-fn upgrade_export(
-    invocation: &Invocation,
-    args: &UpgradeArgs,
-    save: Option<&EditFile>,
-    events: &mut RunEvents,
-) -> Result<u8, CliError> {
-    // Step 1: the export itself.
-    events.started(INPUT, &invocation.name);
-    match read_export(invocation, args, save)? {
+/// Ends one export's upgrade from what its `read` found: the finding that
+/// stopped the read reported, or the export written, validated and judged.
+/// An abort is the `Err`, the export's verdict the exit code.
+fn finish_export(read: ReadOutcome, events: &mut RunEvents) -> Result<u8, CliError> {
+    match read {
         ReadOutcome::Stopped(finding) => {
             events.message(finding);
             events.processed(INPUT);
@@ -506,10 +533,10 @@ fn upgrade_export(
     }
 }
 
-/// The write half of `upgrade_export`: `read`'s findings sent in the order
-/// the read returns them, the output's place claimed before anything is
-/// written, the root files, the planned writes and the empty folders put
-/// into the staging folder, then the output validated and published.
+/// Writes one export: `read`'s findings sent in the order the read returns
+/// them, the output's place claimed before anything is written, the root
+/// files, the planned writes and the empty folders put into the staging
+/// folder, then the output validated and published.
 fn write_export(mut read: ExportRead, events: &mut RunEvents) -> Result<u8, CliError> {
     // "CLI": the staging folder beside the output, claimed before anything
     // is written; an earlier run's leftover is removed and reported.

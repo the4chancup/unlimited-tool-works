@@ -8,7 +8,9 @@ use pes_savefile::schema::schema_for;
 use studio_core::theme::palette;
 use team_widgets::cards::playing_style_text;
 
+use super::prompt::click_prompt_x;
 use crate::session::cup::cup_teams;
+use crate::view::prompt::{self, Pending};
 
 /// The PES 2021 fixture with /gd/'s players named `P<id>` (the fixture
 /// names every player alike) and its first two roster slots swapped, so
@@ -486,6 +488,44 @@ fn a_save_opened_on_squad_opens_on_the_player_list() {
     );
 }
 
+// 72210 moved, the unsaved-changes prompt asked by another save's opening and
+// the move put back there by its X, which moves the closing save's cells and
+// opens the other save: Squad entered on it draws one cell, in the selected
+// player's row and the table's first column, none of the closed save's.
+#[test]
+fn the_closed_saves_cells_do_not_reach_the_next_save() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_cells_closed", 1600.0, DEFAULT_PANE.y);
+    let other = gd_named("squad_cells_opened");
+    view.session.as_mut().unwrap().move_player(722, 9, 3);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Age", false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Speed", true);
+    assert_eq!(view.squad_cell.slot, 3, "premise: 72210's cell is active");
+    assert_eq!(cells_apart(&view).len(), 1, "premise: with 72203's apart");
+
+    prompt::open(&mut view, Pending::Open(other.clone()));
+    click_prompt_x(&mut window, &mut view, "/gd/ · Player order");
+    assert_eq!(
+        view.session.as_ref().unwrap().path(),
+        other.as_path(),
+        "premise: the other save is open"
+    );
+
+    view.selected = Some(Selection::Player(722, 5));
+    press_squad(&mut window, &mut view);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (washed, edged) = selection_paint(&shapes, &window.ctx.global_style().visuals);
+    let cell = table_cell_bounds(&nodes, "P72206", "Pos");
+    assert_eq!(washed.len(), 1, "one cell is selected");
+    assert_eq!(edged.len(), 1, "and it is active");
+    assert!(
+        painted_cell(washed[0], cell) && painted_cell(edged[0], cell),
+        "72206's Pos: washed {washed:?}, edged {edged:?}, expected {cell:?}"
+    );
+}
+
 // The Squad selector's wheel steps through its teams alone: a notch up
 // on the save's first cup team stays there, where the list's selector
 // steps up to All teams.
@@ -575,10 +615,13 @@ fn a_category_pick_on_squad_moves_to_its_first_listed_team() {
 /// label's row (the rows are 20 apart, so nothing of a neighbour's
 /// joins).
 fn row_cells<'a>(nodes: &'a [accesskit::Node], name: &str) -> Vec<&'a accesskit::Node> {
-    let name_node = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(name))
-        .unwrap_or_else(|| panic!("no row for {name:?}"));
+    let name_node = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(name))
+            .collect(),
+        &format!("row for {name:?}"),
+    );
     let centre = {
         let bounds = name_node.bounds().expect("the name's bounds");
         (bounds.y0 + bounds.y1) / 2.0
@@ -619,14 +662,17 @@ fn headings_y(nodes: &[accesskit::Node]) -> f64 {
 /// Pos cells too.
 fn heading_node<'a>(nodes: &'a [accesskit::Node], text: &str) -> &'a accesskit::Node {
     let row = headings_y(nodes);
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Label
-                && node.value() == Some(text)
-                && node.bounds().is_some_and(|b| (b.y0 - row).abs() < 1.0)
-        })
-        .unwrap_or_else(|| panic!("no column heading {text:?}"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value() == Some(text)
+                    && node.bounds().is_some_and(|b| (b.y0 - row).abs() < 1.0)
+            })
+            .collect(),
+        &format!("column heading {text:?}"),
+    )
 }
 
 /// The bounds of the column heading `text`.
@@ -713,19 +759,22 @@ fn cell_in_row<'a>(
         let bounds = label_bounds(nodes, name);
         (bounds.y0 + bounds.y1) / 2.0
     };
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == role
-                && node.bounds().is_some_and(|b| {
-                    let (x, y) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0);
-                    (y - row_y).abs() < 10.0
-                        && columns
-                            .iter()
-                            .any(|(text, at)| text == heading && x >= at.x0 && x < at.x1)
-                })
-        })
-        .unwrap_or_else(|| panic!("no {role:?} under {heading:?} on {name:?}'s row"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == role
+                    && node.bounds().is_some_and(|b| {
+                        let (x, y) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0);
+                        (y - row_y).abs() < 10.0
+                            && columns
+                                .iter()
+                                .any(|(text, at)| text == heading && x >= at.x0 && x < at.x1)
+                    })
+            })
+            .collect(),
+        &format!("{role:?} under {heading:?} on {name:?}'s row"),
+    )
 }
 
 /// The table's frame rect: the biggest `extreme_bg` fill among the
@@ -739,6 +788,20 @@ fn table_rect(shapes: &[egui::epaint::ClippedShape], extreme: egui::Color32) -> 
         })
         .max_by(|a, b| a.area().partial_cmp(&b.area()).expect("ordered areas"))
         .expect("the table's frame fill")
+}
+
+/// A point 10 under /gd/'s last row and 300 in from the table's left: the
+/// empty space below the rows, in a window tall enough to show some.
+fn empty_below(window: &mut Headless, view: &mut SaveView) -> egui::Pos2 {
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+    let table = table_rect(&shapes, window.ctx.global_style().visuals.extreme_bg_color);
+    let last_bottom = heading_bounds(&nodes, "#").y1 + 23.0 * 20.0;
+    let at = egui::pos2(table.min.x + 300.0, (last_bottom + 10.0) as f32);
+    assert!(
+        at.y + 20.0 <= table.max.y,
+        "premise: room below the rows, over the scroll bar"
+    );
+    at
 }
 
 /// The title row's separator's right end: the lowest horizontal line
@@ -1644,6 +1707,86 @@ fn the_frozen_columns_and_headings_stay_put() {
     );
 }
 
+// A cell is the same node to Windows' accessibility before and after a
+// scroll takes a column out of view. With ids counted from the first
+// column drawn, every cell on screen would be another node, which took
+// Windows about two frames' time as each scroll began.
+#[test]
+fn a_cell_keeps_its_node_when_a_column_leaves_the_view() {
+    let (mut view, mut window) = squad_selection_window("squad_cell_node", 1282.0, 700.0);
+    let wheel = |points: f32| egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(-points, 0.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let mut cell_nodes = |events: Vec<egui::Event>| {
+        for event in events {
+            window.frame(vec![event], |ui| show(ui, &mut view, &|| Vec::new()));
+        }
+        for _ in 0..20 {
+            drain_frame(&mut window, &mut view);
+        }
+        let (_, ids, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let nodes: Vec<accesskit::Node> = ids.iter().map(|(_, node)| node.clone()).collect();
+        let cells = [("Low Pass", Role::Label), ("Captain", Role::RadioButton)];
+        let found = cells.map(|(heading, role)| {
+            let cell = cell_in_row(&nodes, "P72209", heading, role);
+            let (id, _) = ids
+                .iter()
+                .find(|(_, node)| node.role() == role && node.bounds() == cell.bounds())
+                .expect("the cell's node is the frame's");
+            *id
+        });
+        (found, has_heading(&nodes, "Age"))
+    };
+    let (before, age_shown) = cell_nodes(Vec::new());
+    assert!(age_shown, "premise: the Age column is in view");
+    let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+    let (after, age_shown) = cell_nodes(vec![over, wheel(70.0)]);
+    assert!(
+        !age_shown,
+        "premise: the scroll took the Age column out of view"
+    );
+    assert_eq!(after, before);
+}
+
+// Scrolled by steps that are no whole number of pixels, a heading keeps
+// its place over its column's cells at every frame.
+// SE-GUI-95
+#[test]
+fn a_heading_scrolls_with_its_column() {
+    let (mut view, mut window) = squad_selection_window("squad_heading_scroll", 1282.0, 700.0);
+    let middle = |bounds: accesskit::Rect| (bounds.x0 + bounds.x1) / 2.0;
+    let mut placed = Vec::new();
+    for _ in 0..40 {
+        let wheel = egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(-3.3, 0.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+        let (_, nodes, _) = window.frame(vec![over, wheel], |ui| {
+            show(ui, &mut view, &|| Vec::new());
+        });
+        let heading = middle(heading_bounds(&nodes, "Low Pass"));
+        let cell = cell_in_row(&nodes, "P72209", "Low Pass", Role::Label);
+        let cell = middle(cell.bounds().expect("a drawn cell has bounds"));
+        placed.push((heading, heading - cell));
+    }
+    let (first, last) = (placed[0].0, placed[placed.len() - 1].0);
+    assert!(first - last > 50.0, "premise: the table scrolled");
+    for (heading, from_cell) in placed {
+        assert!(
+            from_cell.abs() < 0.05,
+            "at {heading}, {from_cell} points from its cell"
+        );
+    }
+}
+
 // A window wider and taller than the default: the table's left and
 // right edges each move out by half the extra width past the head's,
 // and its bottom down by the extra height, while the Team selector and
@@ -2447,7 +2590,15 @@ fn squad_selection_window(test: &str, width: f32, height: f32) -> (SaveView, Hea
     let path = gd_named(test);
     let mut view = SaveView::new();
     view.open(&path);
-    for (slot, id) in [(2, 72203), (5, 72206), (9, 72210), (11, 72212), (14, 72215)] {
+    for (slot, id) in [
+        (2, 72203),
+        (5, 72206),
+        (7, 72208),
+        (8, 72209),
+        (9, 72210),
+        (11, 72212),
+        (14, 72215),
+    ] {
         assert_eq!(
             view.session.as_ref().unwrap().slot_player(722, slot),
             Some(id),
@@ -2458,6 +2609,62 @@ fn squad_selection_window(test: &str, width: f32, height: f32) -> (SaveView, Hea
     let mut window = Headless::sized(width, height);
     press_squad(&mut window, &mut view);
     (view, window)
+}
+
+/// `player_id`'s roster slot on `team`.
+fn slot_of(view: &SaveView, team: u32, player_id: u32) -> u8 {
+    view.session
+        .as_ref()
+        .unwrap()
+        .file()
+        .team(team)
+        .unwrap()
+        .roster
+        .iter()
+        .position(|slot| slot.player_id == player_id)
+        .expect("rostered") as u8
+}
+
+/// The wheel turned `points` down over the table and the scroll run to its end: the last
+/// frame's nodes.
+fn wheel_down(window: &mut Headless, view: &mut SaveView, points: f32) -> Vec<accesskit::Node> {
+    let wheel = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -points),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+    window.frame(vec![over, wheel], |ui| show(ui, view, &|| Vec::new()));
+    let mut nodes = Vec::new();
+    for _ in 0..20 {
+        nodes = drain_frame(window, view);
+    }
+    nodes
+}
+
+/// Each cell selected apart, as its roster slot and its column's key.
+fn cells_apart(view: &SaveView) -> Vec<(u8, String)> {
+    view.squad_cell
+        .apart
+        .iter()
+        .map(|cell| (cell.slot, cell.key.clone()))
+        .collect()
+}
+
+/// 72203's `heading` cell clicked, 72206's and 72210's names
+/// Ctrl+clicked: the cells-apart scene the tests share.
+fn pick_apart_names(window: &mut Headless, view: &mut SaveView, heading: &str) {
+    typing::pick_cells(
+        window,
+        view,
+        &[
+            ("P72203", heading, false),
+            ("P72206", "Name", true),
+            ("P72210", "Name", true),
+        ],
+    );
 }
 
 /// A click, or a Ctrl+click with `ctrl`, on `name`'s row's Label cell
@@ -2644,26 +2851,7 @@ fn a_click_picks_the_active_cell_and_its_player() {
         "premise: the last row is out of view at first"
     );
     let before = label_bounds(&nodes, "P72203").y0;
-    window.frame(
-        vec![
-            egui::Event::PointerMoved(egui::pos2(800.0, 300.0)),
-            egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Point,
-                delta: egui::vec2(0.0, -40.0),
-                phase: egui::TouchPhase::Move,
-                source: egui::MouseWheelSource::Wheel,
-                modifiers: egui::Modifiers::NONE,
-            },
-        ],
-        |ui| show(ui, &mut view, &|| Vec::new()),
-    );
-    let mut nodes = Vec::new();
-    for _ in 0..20 {
-        nodes = drain_frame(&mut window, &mut view);
-        if (before - label_bounds(&nodes, "P72203").y0 - 40.0).abs() < 0.5 {
-            break;
-        }
-    }
+    let nodes = wheel_down(&mut window, &mut view, 40.0);
     assert!(
         (before - label_bounds(&nodes, "P72203").y0 - 40.0).abs() < 0.5,
         "premise: the table scrolled down two rows"
@@ -2693,15 +2881,7 @@ fn a_click_picks_the_active_cell_and_its_player() {
 fn ctrl_click_selects_players_together_in_the_active_column() {
     let (mut view, mut window) =
         squad_selection_window("squad_ctrl_selection", 1600.0, DEFAULT_PANE.y);
-    typing::pick_cells(
-        &mut window,
-        &mut view,
-        &[
-            ("P72203", "Offensive Awareness", false),
-            ("P72206", "Name", true),
-            ("P72210", "Name", true),
-        ],
-    );
+    pick_apart_names(&mut window, &mut view, "Offensive Awareness");
     assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
     assert_eq!(view.selected, Some(Selection::Player(722, 9)));
 
@@ -3019,6 +3199,9 @@ fn enter_writes_each_cell_apart_in_its_own_column() {
     let oa = |view: &SaveView| typing::player(view, 72203).stats.attacking_prowess;
     let oa_was = oa(&view);
     assert_ne!(oa_was, 47, "premise: 72203's Offensive Awareness is not 47");
+    let column = view.squad_cell.column;
+    let anchor = (view.squad_cell.anchor.slot, view.squad_cell.anchor.column);
+    let apart = cells_apart(&view);
     typing::type_text(&mut window, &mut view, "47");
     typing::press(&mut window, &mut view, egui::Key::Enter);
     assert_eq!(
@@ -3036,6 +3219,17 @@ fn enter_writes_each_cell_apart_in_its_own_column() {
     );
     assert_eq!(oa(&view), oa_was, "and the Offensive Awareness");
     assert_eq!(age(&view, 72206), 55, "and the Age");
+    assert_eq!(view.squad_cell.column, column, "the active column kept");
+    assert_eq!(
+        (view.squad_cell.anchor.slot, view.squad_cell.anchor.column),
+        anchor,
+        "the anchor kept"
+    );
+    assert_eq!(
+        cells_apart(&view),
+        apart,
+        "each apart cell kept its slot and key"
+    );
 }
 
 // Two cells apart in one row: 72203's Speed and Age wash together, his
@@ -3078,12 +3272,21 @@ fn two_cells_apart_in_one_row_fill_its_row_and_keep_the_selection() {
     );
 
     let age = |view: &SaveView| typing::player(view, 72203).basic.age;
+    let column = view.squad_cell.column;
+    let apart_key = view.squad_cell.apart[0].key.clone();
+    assert_ne!(typing::speed(&view, 72203), 55, "premise");
+    assert_ne!(age(&view), 55, "premise");
     typing::type_text(&mut window, &mut view, "55");
     typing::press(&mut window, &mut view, egui::Key::Enter);
     assert_eq!(typing::speed(&view, 72203), 55, "his Speed took the text");
     assert_eq!(age(&view), 55, "his Age took the text");
     assert_eq!(view.squad_cell.apart.len(), 1, "Enter kept the cells apart");
     assert_eq!(view.squad_cell.slot, 2, "and the active cell did not move");
+    assert_eq!(view.squad_cell.column, column, "the active column stayed");
+    assert_eq!(
+        view.squad_cell.apart[0].key, apart_key,
+        "the apart key stayed"
+    );
 }
 
 // A press during the draw shows from the next frame: with the active
@@ -3400,6 +3603,7 @@ fn a_cell_past_the_table_comes_back_inside_it() {
 mod block;
 mod boxes;
 mod clear;
+mod clipboard;
 mod lists;
 mod marks;
 mod medals;

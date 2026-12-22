@@ -18,6 +18,7 @@ use crate::view::{
 };
 
 mod block;
+pub(super) mod clipboard;
 mod columns;
 mod filters;
 mod grid;
@@ -73,28 +74,32 @@ pub(super) struct Cell {
     pub(super) column: usize,
     /// The block's other corner.
     pub(super) anchor: Anchor,
+    /// The roster slots, in order, of the rows the block covered when the
+    /// table was last drawn. A draw that finds others between the two corners ends the
+    /// block with the active cell alone.
+    pub(super) covered: Vec<u8>,
     /// The cells selected apart, as the draft's `SQ.apart`: a Ctrl+press
     /// that adds a cell makes it the active one, its own block, and the
     /// cells selected before it the cells apart; a plain press or move
     /// ends them — but a plain press on a selected card's box while more
     /// than one cell is selected keeps them, flipping the cards instead.
     pub(super) apart: Vec<Apart>,
-    /// Set when Squad is entered or a player is selected outside the
-    /// table; the next draw puts `slot` on the selected player's, scrolls
-    /// it into view and clears this.
+    /// Set when Squad is entered, the selection changed outside the
+    /// table, or the selected player moved; the next draw puts `slot` on
+    /// the selected player's, scrolls it into view and clears this.
     pub(super) follow: bool,
     /// The draft's `SQ.none`: a click on the table's empty space cleared
     /// the selection. No cell is drawn selected or active until a cell's
-    /// press, or a key that moves (which brings the active cell back
-    /// where it was), ends it.
+    /// press, a key that moves (which brings the active cell back where
+    /// it was) or `follow` ends it.
     pub(super) none: bool,
     /// The team the cells' slots are roster slots of: the table sets it
     /// each draw, so a roster trade can remap them; `None` before the
     /// first draw.
     pub(super) team: Option<u32>,
-    /// Set when an undo or redo made while the table shows already moved
-    /// the cell's slots through the roster trade: the next draw keeps the
-    /// cells as they are —
+    /// Set when an undo or redo made while the table shows cells selected
+    /// already moved their slots through the roster trade: the next draw
+    /// keeps the cells as they are —
     /// `follow`'s rebuild is for a selection made outside the table —
     /// and clears this.
     pub(super) traded: bool,
@@ -113,7 +118,8 @@ pub(super) struct Cells {
 
 /// Text being typed over the Squad table's selected cells (the draft's
 /// `SQ.typed`), with the cells it goes to: the press that ends the typing
-/// has already selected others when the text is written.
+/// has already selected others when the text is written. A pick from a
+/// cell's list and a pasted text are written as one too.
 pub(super) struct Typing {
     /// The text so far.
     text: String,
@@ -324,27 +330,42 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
 }
 
 /// Has `apply` write each of `cells` into its row's roster place and player
-/// (`None` where the save lacks the player), as one undo step.
+/// (`None` where the save lacks the player), as one undo step. `apply`
+/// answers `None` where a cell does not take the value; the return counts
+/// the cells that took it, those that held it already among them.
 fn write_cells(
     session: &mut Session,
     cells: &Cells,
-    apply: impl Fn(&columns::Column, &mut RosterSlot, Option<&mut PlayerEntry>),
-) {
+    apply: impl Fn(&columns::Column, &mut RosterSlot, Option<&mut PlayerEntry>) -> Option<()>,
+) -> usize {
     let file = session.file();
     let Some(mut team) = file.team(cells.team_id).cloned() else {
-        return;
+        return 0;
     };
+    let mut taken = 0;
     let mut players = Vec::new();
     for run in cells.cells.chunk_by(|a, b| a.0 == b.0) {
         let slot = run[0].0;
         let place = &mut team.roster[usize::from(slot)];
         let mut player = file.player(place.player_id).cloned();
         for (_, column) in run {
-            apply(column, place, player.as_mut());
+            if apply(column, place, player.as_mut()).is_some() {
+                taken += 1;
+            }
         }
         players.extend(player);
     }
     session.edit_entries(players, vec![team]);
+    taken
+}
+
+/// Writes the text typed over cells, or pasted into them, into each cell
+/// that takes it, as one undo step. Returns how many cells took it.
+fn write_typed(session: &mut Session, typing: &Typing) -> usize {
+    let version = session.file().version();
+    write_cells(session, &typing.cells, |column, place, player| {
+        column.write_typed(version, &typing.text, place, player)
+    })
 }
 
 /// Writes `edit` into the save, as one undo step.
@@ -354,14 +375,11 @@ pub(super) fn write(view: &mut SaveView, edit: &Edit) {
     };
     match edit {
         Edit::Typed(typing) => {
-            let version = session.file().version();
-            write_cells(session, &typing.cells, |column, place, player| {
-                column.write_typed(version, &typing.text, place, player);
-            });
+            write_typed(session, typing);
         }
         Edit::Cards { cells, on } => {
             write_cells(session, cells, |column, _, player| {
-                column.write_card(*on, player);
+                column.write_card(*on, player)
             });
         }
         Edit::Captain { team_id, slot } => {

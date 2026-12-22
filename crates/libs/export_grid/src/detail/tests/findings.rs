@@ -12,7 +12,7 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
     // A window whose findings fit keeps its size and shows no scroll bar.
     let at = spots(&scene.idle());
     let (_, drawn) = scene.click(at.three);
-    assert_eq!(window_rect(&drawn).height(), 477.0, "a window that fits");
+    assert_eq!(window_rect(&drawn).height(), 457.0, "a window that fits");
 
     // Thirty findings on the label: the window and its buttons stay on screen.
     scene.rows[0].label.messages = (1..=30)
@@ -27,12 +27,14 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
         .collect();
     let (_, mut drawn) = scene.click(at.label);
     // The window grows into its findings' height a frame at a time: draw until its
-    // rect stops changing, bounded so a window that never settles fails.
-    let mut previous = window_rect(&drawn);
+    // rect stops changing, bounded so a window that never settles fails. The theme's
+    // fill is read once: `dark()` builds a context per call.
+    let panel = dark().panel_fill;
+    let mut previous = window_rect_filled(&drawn, panel);
     let mut settled = false;
     for _ in 0..30 {
         let next = scene.idle();
-        let rect = window_rect(&next);
+        let rect = window_rect_filled(&next, panel);
         if rect == previous {
             drawn = next;
             settled = true;
@@ -112,6 +114,37 @@ fn two_findings_of_one_severity_stand_by_code() {
     let used = drawn.one("file_not_used");
     let orphaned = drawn.one("shared_folder_orphaned");
     assert!(used.top() < orphaned.top(), "{used:?} over {orphaned:?}");
+}
+
+// TC-GUI-09
+#[test]
+fn a_passed_through_finding_s_window_says_kept_anyway() {
+    let mut scene = Scene::new();
+    scene.rows[0].label.messages = vec![
+        disposed(
+            finding(
+                "file_not_used",
+                Severity::Warning,
+                folder("Boots/Solo"),
+                &[],
+            ),
+            Disposition::PassedThrough,
+        ),
+        disposed(
+            finding(
+                "fpc_conflict",
+                Severity::Error,
+                folder("Players/03 - B"),
+                &[],
+            ),
+            Disposition::DropFolder,
+        ),
+    ];
+    let at = spots(&scene.idle());
+    let (_, drawn) = scene.click(at.label);
+    drawn.one("Kept anyway.");
+    drawn.one("The folder is left out. Keep one marker.");
+    assert!(drawn.all("The file is left out.").is_empty());
 }
 
 // TC-GUI-09

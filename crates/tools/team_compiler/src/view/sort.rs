@@ -47,7 +47,8 @@ impl Sort {
 
 /// Sorts `rows` into `sort`'s order, a stable sort on one key a row: rows equal
 /// under it keep the order they came in, the folder's. `FolderOrder` leaves them.
-/// The two size orders compare each cell's size in `unit`.
+/// `LargestExport` compares each row's export size in `unit`, `LargestPlayer` its
+/// largest player's.
 pub(crate) fn order(rows: &mut [Row], sort: Sort, unit: Unit) {
     match sort {
         Sort::FolderOrder => {}
@@ -63,12 +64,12 @@ fn error_tier(severity: Option<Severity>) -> u8 {
     match severity {
         Some(Severity::Error | Severity::Fatal) => 0,
         Some(Severity::Warning) => 1,
-        _ => 2,
+        Some(Severity::Info) | None => 2,
     }
 }
 
 /// `row`'s export size in `unit`, `None` for a row never measured in it.
-fn export_size(row: &Row, unit: Unit) -> Option<u64> {
+pub(super) fn export_size(row: &Row, unit: Unit) -> Option<u64> {
     row.label.size.and_then(|size| size.bytes(unit))
 }
 

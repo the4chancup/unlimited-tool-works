@@ -567,7 +567,11 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   (`Copies /f/'s preset 1`), and Paste the copy's kind and the target (`Pastes the copied
   stats onto Y`, `Pastes the copied preset onto /f/'s preset 1`). Paste names the one kind
   the target takes (stats, Gameplan, preset, formation), not the copy itself, since the
-  window cannot read the clipboard before the paste.
+  window cannot read the clipboard before the paste. With several players selected, Copy's
+  tooltip says why it is dead, in the Player menu's words: "Acts on one player: select one row".
+  On the Squad screen the two act on cells: Copy reads `Copies X's Speed`, and Paste `Pastes into
+  the selected cells` (`cell` with one). While no cell is selected both are dead (`No cell is
+  selected`), and Copy is dead on an empty cell of Cards held (`The active cell is empty`).
 
   The picker starts in the folder the last save was opened from, by whichever of the opens,
   remembered in the tool's settings (`last_folder`) across starts: a member who keeps his
@@ -1406,11 +1410,15 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   Enter or a double-click on Registered position or Playing style opens its list under the
   cell, which keeps its look, and the pick goes into the selected cells of that column.
 - **Copy and paste.** On Squad, Ctrl+C copies the active cell's value, not the player's
-  stats: the text the cell shows (88, A, L, a position's code), a card's as 1 or 0, as plain
-  text, so it pastes into a spreadsheet too. Ctrl+V writes the clipboard's text into every
-  selected cell that takes it, as typing it with Enter does, as one undo step; a text no
+  stats: the text the cell shows (88, A, L, a position's code), and 1 or 0 for a card's box
+  and for the captain's mark, as plain text, so it pastes into a spreadsheet too. An empty cell of
+  Cards held copies nothing. Ctrl+V writes the clipboard's text into every
+  selected cell that takes it, as typing it with Enter does, as one undo step, without the
+  spaces and line ends around it, since a cell copied in a spreadsheet comes with a line end; a text no
   selected cell takes changes nothing, a stats copy's among them. Each publishes its notice:
-  `X's Speed copied.`, `88 pasted into 3 cells.`
+  `X's Speed copied.`, `88 pasted into 3 cells.` The number counts the selected cells that take
+  the text, those already holding it included: a paste that changed nothing would otherwise
+  look like a key that did not work.
 - **Cells selected apart.** Ctrl+click on a cell adds it to the selected cells, or takes it
   out, as in a spreadsheet, and makes it the active cell, so cells in different rows and
   columns can be selected together. Ctrl+click on a row's number or name adds that row's
@@ -1429,17 +1437,18 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 - **Clearing the selection.** A click on the table's empty space, below or beside the rows,
   writes what was typed and clears the selection: no cell is selected or active, and players
   selected together go back to one, the selected player staying the one whose row held the
-  active cell. Until a cell is clicked, typing, Space, Enter, Ctrl+C and Ctrl+V do nothing;
-  an arrow, Tab, Page Up or Page Down brings the active cell back where it was. A cell's
-  click then selects that cell alone, with Ctrl or Shift held too, since nothing is selected to
-  add to or widen. Switching to Squad, picking another team in the Team selector or selecting a
-  player outside the table shows the active cell again, on the selected player's row.
+  active cell. While nothing is selected, typing, Space, Enter, Ctrl+C and Ctrl+V do nothing;
+  a cell's click selects that cell alone, with Ctrl or Shift held too, since there is nothing to
+  add to or widen; and an arrow, Tab, Page Up or Page Down brings the active cell back where it
+  was. Switching to Squad, picking another team in the Team selector or selecting a player
+  outside the table ("The selected player", below) shows the active cell again, on the selected
+  player's row.
 - **The selected player.** Without players selected together, the active cell's row is the
   selected player: switching to Squad puts the active cell on his row (with several
   selected together, on the first one's), in the column it was in, and switching back
   shows the player whose row it was on. A player selected outside the table while it shows,
-  by a Live AATF row's click or an undo that moves the roster, takes the active cell to his
-  row, which scrolls into view.
+  by a click on a Live AATF row, or by an undo or a redo that moves him, takes the active cell
+  to his row, which scrolls into view.
 - **Sorting.** A heading's click sorts the rows by its column, greatest first (▼); a second
   click sorts smallest first (▲), a third goes back to the roster's order. Cards held sorts
   by how many. Ties keep the roster's order, and the sort moves no record. The registered
@@ -1447,6 +1456,10 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   defenders with forwards. The sorted column is faintly lighter from its heading down, its
   triangle upright under the heading, where every heading keeps room for it: a row of
   headings that grew with the click would move the table under the pointer.
+  In a sorted table an edit or an undo can move the rows too. The active cell stays on its
+  player, and so does each cell selected apart. A block is only the rows between its two
+  corners, so when it would now cover other players it ends at the active cell, as it does
+  at a heading's click: otherwise a second paste would write over players nobody selected.
 - **Live AATF.** A cell whose value breaks the ruleset carries the rule's mark (error,
   warning or suggestion) faint behind its value, so the table keeps its size, and hovering
   the cell lists the rules. A rule on a whole group marks the cells that break it: the A and
@@ -1762,7 +1775,9 @@ Win32 original hurt the most):
   keeps it), and drawn at two thirds as the screen draws it. That is PES 2017 to 2021: PES
   2015's and PES 2016's textures come with their own screens, since under PES 2017's
   markers their other shapes would put the markers off their lines. The painted pitch stays
-  for every other case, as the placeholder's drawing does. A formation picture
+  for every other case, as the placeholder's drawing does. The texture is read once per PES
+  folder and version, not each time the window comes back as the portraits are, since no
+  export replaces it. A formation picture
   carries the game's pixels too, as the screenshots members already post of their
   formations do. A picture saved without the pitch's grain is painted in flat bands, since
   the game's texture has its grain.
@@ -1845,10 +1860,11 @@ Win32 original hurt the most):
     CPKs' tables are read, and the shown team's portraits decoded, off the UI thread.
 
     They follow the game's CPKs through the session: each time UTW's window comes back into
-    focus, the list and the tables are read again, so a member who compiles a portrait (or
-    copies in a facepack) and comes back sees the new one. Iterating on a portrait this way
-    is one of the reasons the editor shows them; read once per PES folder, the old ones
-    stayed until UTW restarted.
+    focus, or the Save editor is shown again after another tool, the list and the tables are
+    read again, so a member who compiles a portrait (or copies in a facepack) and comes back
+    sees the new one. The old one stays shown until the new one is read. Iterating on a
+    portrait this way is one of the reasons the editor shows them; read once per PES folder,
+    the old ones stayed until UTW restarted.
 
     A folder, list or CPK that cannot be read leaves every marker with the placeholder, the
     reason logged. A listed CPK that is missing counts as one that cannot be read: the game
@@ -2150,7 +2166,8 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
 - **The goalkeeper's slot is fixed**: its marker is not dragged and its position, X and Y are
   not edited, as 4ccEditor locks them (the game's Edit mode does not move the keeper). Make GK
   swaps the selected starter with the keeper in the starting eleven only; the formation's
-  slots stay.
+  slots stay. On the keeper himself Make GK is disabled, its tooltip "He is the goalkeeper
+  already".
 - **A preset copy or swap moves the whole preset**, man marking included (4ccEditor's preset
   holds no man marking, so its copy leaves the target's): the game's own copy preset is how
   members bring a match's man marking into a team (DECISIONS 2026-10-12), so the copy carries
@@ -2386,11 +2403,10 @@ Contents:
   `violationSentence` (`plans/aatf_rules.md` "The interpreter", its paragraph on violations in
   words).
 
-  A `check-aatf` line is the `aatf_violation` finding with the context `team`, `player` (for a
-  player's row), `rule` (the name in words) and `problem` (the sentence), where it printed the
-  kind and each field. A height row's players (a bracket's, the pool's draws) are lines under
-  it, wrapping in the plain text colour (`plans/aatf_rules.md` "The height findings name their
-  players").
+  A `check-aatf` line is the `aatf_violation` finding (`spec/save_editor.md` "Messages"), its `rule` the name in
+  words and its `problem` the sentence. A height row's
+  players (a bracket's, the pool's draws) are lines under it, wrapping in the plain text colour
+  (`plans/aatf_rules.md` "The height findings name their players").
 - `names`: a savefile name drawn with its colour codes applied as text colours, the in-game
   look, for the player list, the view titles and the lineup rows alike.
 - `event_logo`: a ruleset's event logo decoded into a texture (through `dds_convert`'s PNG
@@ -2765,8 +2781,10 @@ the editor exposes them as:
   The warning list draws one heading per note code, saying what happened to what is listed
   under it, with the save's version: `Skipped: the team has no player in these places`,
   `Left out: PES 2020 has no place for these`, `Turned off: PES 2020 lacks these`,
-  `Shortened to fit PES 2020` and `Lowered to fit PES 2020`, in that order, from a whole
-  player skipped to a value lowered. The code's text from the catalog (its when and its
+  `Shortened to fit PES 2020` and `Changed to fit PES 2020`, in that order, from a whole
+  player skipped to a value changed. The last says Changed, not Lowered, because a value the
+  version lacks can be replaced by a higher one: on PES 2021, the skin White (0) becomes Light (1).
+  The code's text from the catalog (its when and its
   effect, the Messages topic's words, written for any team file rather than for
   `import-toml`) is the heading's tooltip, not a paragraph: drawn above each code's groups,
   it read as a note on the group before it, and repeated what the heading and its groups
@@ -2776,7 +2794,7 @@ the editor exposes them as:
   version, a skill by its card name, a motion, an edit flag and a preset's instructions with
   what they belong to: `Manager ID`, `Tight Possession`, `Dribbling motion`,
   `Preset 1 attacking instructions`) with its number of players. It lists each player's place,
-  name and what the note carries (an instruction's or a style's name, a lowered value's
+  name and what the note carries (an instruction's or a style's name, a changed value's
   `19 → 0`, a text value as the views spell it, `Custom → Light`, never with its TOML
   quotes, and a shortened name as the game will show it, `→ PARTY HA`). A team key's group lists nothing, its notes' details following its subject on
   its one line (`Preset 1 attacking instructions: Wing-Back`, spelled as the tactics picker
@@ -2865,7 +2883,8 @@ the editor exposes them as:
   Both are Player-menu items on the selected player, each a dialog with the folder (typed or
   picked, never guessed: the save does not know which export or folder name a player has), the
   file's text as it will be written, and Write. A `settings.toml` already in the folder is
-  updated in place (`update_toml`: its comments and layout kept, the values the record's),
+  updated in place (`update_toml`: its comments and layout kept, the values the record's, a
+  `star_rating` with a minus kept when the record holds its number),
   since user-facing TOML is edited, never regenerated. `ingame_face.toml` is written whole,
   its values all the record's and its comments the template's, so there is nothing of the
   member's to keep. A `settings.toml` there that does not parse is shown as the error and
@@ -3803,6 +3822,11 @@ SE-GUI-81  GIVEN a team's Tactics page, a starter's name wider than his badge
                 that badge THEN the drop's brackets frame the badge, and WHEN released
                 there THEN it swaps with the upper starter;
                 GIVEN the editor restarted THEN Portraits is still unticked
+SE-GUI-111 GIVEN a team's Tactics page showing a starter's portrait, then a CPK holding another
+                one for him copied into the PES folder's download/ and listed
+           WHEN UTW's window comes back into focus, or the Save editor is shown again after
+                another tool
+           THEN the new portrait replaces the old one, which stays shown until the new one is read
 SE-GUI-82  GIVEN the save open on team 718's player 05
            WHEN the detail is drawn
            THEN its title row starts at the pane's left with a three-way toggle, Stats on,
@@ -3916,6 +3940,15 @@ SE-GUI-88  GIVEN the PES 2021 save, a team whose presets hold an advanced instru
                 after `↳`; a value wider than the column ends in `…`; under the grid one
                 line holds `Automatic settings` and its four pairs; GIVEN the PES 2016 save
                 THEN no `Advanced instructions` and three Automatic pairs
+SE-GUI-110 GIVEN the PES 2021 save open on a team, the PES folder's `dt11_x64.cpk` holding the
+                game's pitch texture
+           WHEN the Tactics screen is shown
+           THEN once the texture is read the pitch is the game's, with its own lines and none
+                painted over them; GIVEN a `download` CPK holding another copy THEN that one is
+                drawn; GIVEN no PES folder, a folder without the texture, or a PES 2016 save
+                THEN the pitch is the painted one; WHEN the team's picture is written THEN its
+                pitches are the game's too; GIVEN the grain box ticked THEN they are painted in
+                flat bands; WHEN a range of pictures is written THEN the texture is read once
 SE-GUI-89  GIVEN a cup save open
            WHEN Savefile, `Save formation pictures for a range of teams…` is pressed
            THEN its dialog holds `Teams`, a combo with the save's first cup team, `to`, a
@@ -4011,11 +4044,11 @@ SE-GUI-68  GIVEN a PES 17 save open on team 714 (/co/)
                 third's notes are one group, `Empty roster slot · 2 players`; each group stands
                 under its code's heading, the headings but Skipped's naming the save's version,
                 coming in the order `Skipped: …`, `Left out: …`, `Turned off: …`, `Shortened to fit …`,
-                `Lowered to fit …`, whatever order the file gives them, each heading's hover
+                `Changed to fit …`, whatever order the file gives them, each heading's hover
                 the catalog's text for its code; a note wider than the panel wraps, the panel
                 keeping its width; GIVEN a PES 19 save
                 and a PES 21 file whose player has a custom skin colour and cheek type 6, over
-                PES 19's 5 THEN the lowered values read as the views spell them, `Custom →
+                PES 19's 5 THEN the changed values read as the views spell them, `Custom →
                 Light` and `6 → 0`
 SE-GUI-17  GIVEN a `.4ccs` or `.4cct` file, or a Texport
            WHEN it is opened through the import dialog
@@ -4184,7 +4217,8 @@ SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
                 WHEN the Edit menu is opened over a stats copy THEN Paste's hover reads
                 `Pastes the copied stats onto 4 players`; WHEN Ctrl+V pastes a stats copy
                 THEN all four hold the copied stats, the notice ending `pasted onto 4
-                players.`, one Undo; WHEN Ctrl+C is pressed THEN nothing is copied
+                players.`, one Undo; WHEN Ctrl+C is pressed THEN nothing is copied, and the Edit
+                menu's Copy is disabled, its hover saying to select one row
 SE-GUI-93  GIVEN /gd/'s player 10 selected
            WHEN player 12's row is Ctrl+clicked
            THEN rows 10 and 12 are filled and the view is titled `2 players`; WHEN row 10 is
@@ -4216,7 +4250,8 @@ SE-GUI-95  GIVEN the save open on /gd/, the official ruleset picked
                 alone; WHEN the table is scrolled to its right
                 and bottom ends THEN the slot, name and Pos columns and both heading rows are
                 drawn where they were, and the headings' row stays as tall as the tallest
-                upward heading of the whole table, whichever part is in view; the names
+                upward heading of the whole table, whichever part is in view; at every frame
+                of a scroll a heading keeps its place over its column's cells; the names
                 stand at the Name column's left padding, one wider than the cell cut at its
                 right padding; Weak Foot Accuracy's column, its heading upwards, is as narrow
                 as its values with their padding, not as wide as its heading across; the
@@ -4309,7 +4344,7 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 is typed and Enter pressed THEN the three read 88 and 72204's and 72205's still
                 77, one Undo putting the three back to 77, and the three stay selected; WHEN Up
                 is pressed THEN 72209's Offensive Awareness alone is selected; GIVEN 72203's
-                Offensive Awareness clicked, WHEN 72206's Speed and then 72201's Heading are
+                Offensive Awareness clicked, WHEN 72206's Speed and then 72201's Heading (the ability) are
                 Ctrl+clicked THEN those three cells are the selected ones and no other, 72201's
                 Heading the active one, and WHEN 72206's Speed is Ctrl+clicked again THEN it is
                 no longer selected and 72206's row not filled; GIVEN 72203's, 72206's and
@@ -4342,6 +4377,36 @@ SE-GUI-114 GIVEN Squad on /gd/
                 text in its own column and each row's other column keeps its value; WHEN a
                 third cell, on a row already holding one, is Ctrl+clicked and a value entered
                 THEN all three take it, and one Undo takes all three back
+SE-GUI-115 GIVEN Squad on /gd/, 72203's Finishing alone set to 88 and its cell clicked
+           WHEN Ctrl+C is pressed
+           THEN the system clipboard holds `88` alone and a notice says that his Finishing was
+                copied; WHEN 72205's Finishing is clicked, 72207's Speed and 72208's CB rating
+                Ctrl+clicked and Ctrl+V pressed THEN the two stats read 88, the rating keeps
+                its letter, the notice reads `88 pasted into 2 cells.` and one Undo takes both
+                back; WHEN Ctrl+V is pressed twice THEN the second paste gives the same notice
+                and no undo step; WHEN the text handed back is `88` and a line end THEN it is
+                pasted as `88`; WHEN it is a player's stats copied on the Stats screen, or
+                `120`, THEN nothing changes and no notice shows; GIVEN 72203 holding Heading, his
+                Heading cell clicked and copied THEN the text is `1`, and pasted onto 72204's
+                Heading it gives him the card; GIVEN the Cards toggle on Short THEN a card's
+                cell copies its short name, a paste onto it changes nothing, and an empty cell
+                copies nothing, the Edit menu's Copy dead on it (`The active cell is empty`);
+                GIVEN 72203's Finishing clicked THEN the Edit menu's Copy and Paste do what the
+                two keys do, Copy's tooltip naming his Finishing and Paste's reading `Pastes
+                into the selected cell`, or `cells` with two selected; GIVEN the empty space
+                clicked THEN Ctrl+C and Ctrl+V do nothing and both entries are dead, their
+                tooltips reading `No cell is selected`
+SE-GUI-116 GIVEN Squad on /gd/, 72206's Finishing 80, 72203's 75 and 72209's 70, more than any
+                other's but 72210's, the table sorted by Finishing and the three cells selected
+                as a block from 72206's to 72209's
+           WHEN 60 is pasted
+           THEN the three read 60 and 72209's cell alone is selected, so a second paste reaches
+                him alone; GIVEN his 61 and a block from his Speed to 72203's, in the row
+                below, WHEN an undo gives him 60 again, which puts 72206 between the two, THEN
+                72203's Speed alone is selected; GIVEN 72203's Finishing 80, 72207's 76, 72205's
+                75 and 72209's 70 selected as a block WHEN 90 is pasted, which changes the order
+                of the two in the middle, THEN the block stays and a second paste reaches the
+                same four
 SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
            WHEN Down is pressed
            THEN 72204's Finishing is the active cell and 72204 the selected player; WHEN Right
@@ -4355,17 +4420,24 @@ SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
                 selected; WHEN PageDown is pressed THEN another player is selected and the
                 active cell is in his row; GIVEN 72203's Finishing clicked and 72206's and
                 72210's names Ctrl+clicked, WHEN the table's horizontal scroll bar is pressed
-                THEN the three rows stay filled; WHEN 7 is typed and the empty space below the
-                rows clicked THEN the three Finishing cells read 7, no cell is drawn selected or
-                active, no row is filled and 72210 is the selected player; WHEN 8 is typed or
-                Enter pressed THEN nothing changes; WHEN Down is pressed THEN 72210's Finishing
-                is the active cell again, alone selected; GIVEN 72203's Heading card clicked and
+                THEN the three rows stay filled; WHEN 88 is typed and the empty space below the
+                rows clicked THEN the three Finishing cells read 88, no cell is drawn selected or
+                active, no row is filled and 72210 is the selected player; WHEN 99 is typed,
+                or Enter or Shift+Enter pressed, THEN nothing changes; WHEN Down is pressed THEN
+                72210's Finishing is the active cell again, alone selected; GIVEN 72203's Heading card clicked and
                 the empty space clicked, WHEN Space is pressed THEN his Heading is unchanged,
                 and WHEN Tab is pressed THEN his Heading is the active cell again; GIVEN the
                 empty space clicked, WHEN Stats and then Squad are clicked THEN the active cell
-                is drawn again; GIVEN the empty space clicked, WHEN 72206's Finishing is
-                Ctrl+clicked, or Shift+clicked, THEN it alone is selected; GIVEN every group hidden by the Show row's None and 72203's Pos
-                clicked, WHEN the space right of Pos is clicked THEN no cell is drawn selected
+                is drawn again; GIVEN 72210 moved to another row, his Finishing clicked and the
+                empty space clicked, WHEN the move is undone THEN his Finishing is the active
+                cell again, on the row he went back to; GIVEN the empty space clicked, WHEN
+                72206's Finishing is Ctrl+clicked, or Shift+clicked, THEN it alone is selected;
+                GIVEN the empty space clicked, WHEN 72206's Heading box is Ctrl+clicked, or
+                Shift+clicked, THEN its cell alone is selected and the card unchanged; GIVEN the
+                last row's Pos list open over the empty space, WHEN LB is clicked in it THEN LB is
+                written and the Pos cell stays active; GIVEN every group hidden by the Show
+                row's None and 72203's Pos clicked, WHEN the space right of Pos is clicked THEN
+                no cell is drawn selected
 SE-GUI-113 GIVEN the PES 17 save open on team 734 under the official rules, on Squad
            WHEN the table is drawn once the players' medal tiers are read
            THEN the Pos cell of each player the rules read as gold, silver or bronze is

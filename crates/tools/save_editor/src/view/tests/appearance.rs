@@ -6,12 +6,15 @@ use super::*;
 
 /// The node of the Appearance section's "Edit aesthetics anyway" switch.
 fn edit_anyway(nodes: &[accesskit::Node]) -> &accesskit::Node {
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::CheckBox && node.label() == Some("Edit aesthetics anyway")
-        })
-        .expect("the Edit aesthetics anyway switch")
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::CheckBox && node.label() == Some("Edit aesthetics anyway")
+            })
+            .collect(),
+        "the Edit aesthetics anyway switch",
+    )
 }
 
 /// The locked section drawn on `version` under "Aesthetics from exports": a

@@ -3,7 +3,7 @@
 import unittest
 
 from corner_radius import (THEME, is_test_file, numbered_radius, page_files, page_radius,
-                           product_files)
+                           painter_radii, product_files)
 
 
 class NumberedRadiusTest(unittest.TestCase):
@@ -24,6 +24,35 @@ class NumberedRadiusTest(unittest.TestCase):
             "let corner_radius = 2;",
         ]:
             self.assertFalse(numbered_radius(line), line)
+
+
+class PainterRadiusTest(unittest.TestCase):
+    def test_a_number_as_a_painter_s_radius_is_listed_where_its_arguments_break(self):
+        for text in [
+            "ui.painter().rect_filled(grip, 1.0, color);",
+            "painter.rect_stroke(\n    egui::Rect::from_min_max(\n        a + v(1.0, 1.0),\n"
+            "        b - v(1.0, 2.0),\n    ),\n    2.0,\n    stroke,\n    kind,\n);",
+            'p.rect(label(")"), 3, fill, stroke, kind);',
+            "egui::Shape::rect_filled(r, 2.0, c)",
+            "egui::epaint::RectShape::filled(r, 4, c)",
+        ]:
+            self.assertEqual(len(painter_radii(text)), 1, text)
+
+    def test_a_painter_s_radius_offset_is_its_argument_s(self):
+        text = "p.rect_stroke(\n    r,\n    2.0,\n    s,\n);"
+        self.assertEqual(painter_radii(text), [text.index("2.0")])
+
+    def test_zero_a_style_radius_and_other_calls_pass(self):
+        for text in [
+            "painter.rect_filled(cell, 0.0, tint);",
+            "painter.rect_filled(cover, 0, fill);",
+            "p.rect_filled(r, ui.visuals().widgets.noninteractive.corner_radius, c);",
+            "p.rect_filled(bar, SWEEP_HEIGHT / 2.0, c);",
+            'p.rect_filled(r, radius(","), c);',
+            "paint_rect_filled(r, 2.0, c); let x = response.rect;",
+            "egui::Rect::from_min_size(p, 2.0)",
+        ]:
+            self.assertEqual(painter_radii(text), [], text)
 
 
 class PageRadiusTest(unittest.TestCase):

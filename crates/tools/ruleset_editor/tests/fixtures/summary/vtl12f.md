@@ -24,15 +24,15 @@ Every player is rated A at his registered position; no B ratings; GK is never a 
 - **A goalkeeper's form is 8**: Regular, registered GK: +4 form.
 - **A goalkeeper has no second A position**: Registered GK: at most 1 A position.
 - **Medals playing Goal Poacher, Box-to-Box or Anchor Man are 2/2 weak foot**: Gold or Silver, playing as Goal Poacher, Box to Box or Anchor Man: weak foot 2/2.
-- **A medal's A at CB is free within his colour**: Gold or Silver, registered LB or RB, rated A at CB: +1 A position.
-- **A medal's A at LB is free within his colour**: Gold or Silver, registered CB or RB, rated A at LB: +1 A position.
-- **A medal's A at RB is free within his colour**: Gold or Silver, registered CB or LB, rated A at RB: +1 A position.
-- **A medal's A at DMF is free within his colour**: Gold or Silver, registered CMF, LMF, RMF or AMF, rated A at DMF: +1 A position.
-- **A medal's A at CMF is free within his colour**: Gold or Silver, registered DMF, LMF, RMF or AMF, rated A at CMF: +1 A position.
-- **A medal's A at LMF is free within his colour**: Gold or Silver, registered DMF, CMF, RMF or AMF, rated A at LMF: +1 A position.
-- **A medal's A at RMF is free within his colour**: Gold or Silver, registered DMF, CMF, LMF or AMF, rated A at RMF: +1 A position.
-- **A medal's A at AMF is free within his colour**: Gold or Silver, registered DMF, CMF, LMF or RMF, rated A at AMF: +1 A position.
-- **A medal's A at LWF is free within his colour**: Gold or Silver, registered RWF, SS or CF, rated A at LWF: +1 A position.
-- **A medal's A at RWF is free within his colour**: Gold or Silver, registered LWF, SS or CF, rated A at RWF: +1 A position.
-- **A medal's A at SS is free within his colour**: Gold or Silver, registered LWF, RWF or CF, rated A at SS: +1 A position.
-- **A medal's A at CF is free within his colour**: Gold or Silver, registered LWF, RWF or SS, rated A at CF: +1 A position.
+- **A medal's A at CB is free within his colour**: Gold or Silver, registered LB or RB, rated A at CB: +1 non-free card.
+- **A medal's A at LB is free within his colour**: Gold or Silver, registered CB or RB, rated A at LB: +1 non-free card.
+- **A medal's A at RB is free within his colour**: Gold or Silver, registered CB or LB, rated A at RB: +1 non-free card.
+- **A medal's A at DMF is free within his colour**: Gold or Silver, registered CMF, LMF, RMF or AMF, rated A at DMF: +1 non-free card.
+- **A medal's A at CMF is free within his colour**: Gold or Silver, registered DMF, LMF, RMF or AMF, rated A at CMF: +1 non-free card.
+- **A medal's A at LMF is free within his colour**: Gold or Silver, registered DMF, CMF, RMF or AMF, rated A at LMF: +1 non-free card.
+- **A medal's A at RMF is free within his colour**: Gold or Silver, registered DMF, CMF, LMF or AMF, rated A at RMF: +1 non-free card.
+- **A medal's A at AMF is free within his colour**: Gold or Silver, registered DMF, CMF, LMF or RMF, rated A at AMF: +1 non-free card.
+- **A medal's A at LWF is free within his colour**: Gold or Silver, registered RWF, SS or CF, rated A at LWF: +1 non-free card.
+- **A medal's A at RWF is free within his colour**: Gold or Silver, registered LWF, SS or CF, rated A at RWF: +1 non-free card.
+- **A medal's A at SS is free within his colour**: Gold or Silver, registered LWF, RWF or CF, rated A at SS: +1 non-free card.
+- **A medal's A at CF is free within his colour**: Gold or Silver, registered LWF, RWF or SS, rated A at CF: +1 non-free card.

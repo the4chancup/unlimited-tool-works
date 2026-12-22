@@ -145,7 +145,7 @@ fn a_zero_weight_lane_s_index_does_not_split_a_vertex() {
 
 #[test]
 fn each_class_key_part_splits_its_own_pair() {
-    // Six vertex pairs over the group [sk_forearm_l, skh_index_l], each
+    // Vertex pairs over the group [sk_forearm_l, skh_index_l], each
     // pair's entries identical but for one `class_key` part — position,
     // bone-index row, weights. In each pair one entry is selected (a seed,
     // or grown through the seed triangle's face) and its twin's own face
@@ -173,6 +173,8 @@ fn each_class_key_part_splits_its_own_pair() {
                 [50.0, 0.0, 0.0],
                 [60.0, 0.0, 0.0],
                 [60.0, 0.0, 0.0],
+                [70.0, 0.0, 0.0],
+                [70.0, 0.0, 0.0],
             ],
             // 4, 5: a seam pair differing only in the bone-index row —
             // 5's row weights the forearm where 4's weights the hand.
@@ -186,6 +188,8 @@ fn each_class_key_part_splits_its_own_pair() {
             // seeds; 13 the same but for a hand lane over zero and under
             // MIN_CARRIED_WEIGHT, so no seed itself: every positive lane is
             // part of the key, not only the lanes selection counts.
+            // 14, 15: differing only in slot 0's bone index, before a lane
+            // they share: 15's names the forearm where 14's names the hand.
             bone_indices: Some(vec![
                 arm,
                 hand,
@@ -201,6 +205,8 @@ fn each_class_key_part_splits_its_own_pair() {
                 [0, 0, 0, 0],
                 arm,
                 [0, 1, 0, 0],
+                [1, 0, 0, 0],
+                [0, 0, 0, 0],
             ]),
             bone_weights: Some(vec![
                 unit,
@@ -217,6 +223,8 @@ fn each_class_key_part_splits_its_own_pair() {
                 [0.5, 0.5, 0.0, 0.0],
                 unit,
                 [1.0, 0.0009, 0.0, 0.0],
+                [0.5, 0.5, 0.0, 0.0],
+                [0.5, 0.5, 0.0, 0.0],
             ]),
             bone_weight_width: Some(4),
             ..Vertices::default()
@@ -235,6 +243,8 @@ fn each_class_key_part_splits_its_own_pair() {
             [12, 1, 2],
             [12, 12, 12],
             [13, 13, 13],
+            [14, 14, 14],
+            [15, 15, 15],
         ],
         bone_group: vec![0, 1],
         material: 0,
@@ -270,6 +280,9 @@ fn each_class_key_part_splits_its_own_pair() {
     // And the under-threshold-lane twin's likewise.
     assert_eq!(faces_at(&split.body, [60.0, 0.0, 0.0]), 1);
     assert_eq!(faces_at(&glove, [60.0, 0.0, 0.0]), 1);
+    // And the slot-0-index twin's likewise.
+    assert_eq!(faces_at(&split.body, [70.0, 0.0, 0.0]), 1);
+    assert_eq!(faces_at(&glove, [70.0, 0.0, 0.0]), 1);
 }
 
 #[test]

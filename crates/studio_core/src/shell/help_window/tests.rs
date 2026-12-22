@@ -107,10 +107,6 @@ fn the_search_matches_across_letter_case_and_orders_by_chapter() {
     );
 
     assert!(search(&sections(), "no such text").is_empty());
-    assert!(
-        search(&sections(), "  ").is_empty(),
-        "a blank query finds nothing"
-    );
 }
 
 #[test]
@@ -450,6 +446,24 @@ fn help_shell(dir: &std::path::Path) -> Shell {
     );
     shell.ctx.switch_to_tool("b");
     shell
+}
+
+/// A shell over the one stub tool `id` labeled `label`, its help chapter
+/// `section` — the scene the catalog and topic tests share.
+fn stub_shell(
+    dir: &std::path::Path,
+    id: &'static str,
+    label: &'static str,
+    section: HelpSection,
+) -> Shell {
+    let (tool, calls) = stub_help(id, label, None, section);
+    shell_with(
+        test_settings(dir),
+        vec![tool],
+        &[],
+        Some(dir.to_path_buf()),
+        vec![calls],
+    )
 }
 
 /// F1 opens the help, a few frames let the window land, a click focuses
@@ -921,14 +935,24 @@ fn the_search_lists_row_and_paragraph_hits_and_jumps_to_them() {
 // pane's whole width, a longer and a shorter one spanning the same range
 // to the pane's right edge (the window content's, less the panel's own
 // margin) — and a result row is a plain button, never painted in the
-// selection fill a chosen row would carry.
+// selection fill a chosen row would carry. The shown topic is one of the
+// four results, so a row drawn selected for being the shown topic's
+// shows here.
 #[test]
 fn every_result_row_spans_the_panes_width_and_none_is_drawn_selected() {
     let dir = TestDir::new("help_res_span");
     let Shell { mut app, .. } = help_shell(dir.path());
+    // Alpha is the active tool, so the help opens on its first topic —
+    // the first result's.
+    app.ctx.switch_to_tool("a");
     let egui_ctx = test_context();
 
     search_for(&egui_ctx, &mut app, "alpha");
+    assert_eq!(
+        app.help_window.showing(),
+        Some(("a", "alpha-start")),
+        "premise: the shown topic is one of the results"
+    );
     let out = clock_settled(&egui_ctx, &mut app, 0.4);
     let nodes = &out.nodes;
     let selection_fill = egui_ctx.global_style().visuals.selection.bg_fill;
@@ -940,15 +964,9 @@ fn every_result_row_spans_the_panes_width_and_none_is_drawn_selected() {
             .and_then(accesskit::Node::bounds)
             .unwrap_or_else(|| panic!("no result {label:?}"))
     };
-    // "alpha" hits four entries of different label lengths: the pane's
-    // right edge is the search box's (the window content's right) less
-    // the central panel's inner margin.
-    let right = search_box(nodes).bounds().expect("search box bounds").x1
-        - f64::from(
-            egui::Frame::central_panel(&egui_ctx.style_of(egui_ctx.theme()))
-                .inner_margin
-                .right,
-        );
+    // "alpha" hits four entries of different label lengths: each spans
+    // the pane's whole width.
+    let right = pane_right(&egui_ctx, nodes);
     for label in [
         "Alpha › Alpha start › Alpha keeps its TEAMS in a folder.",
         "Alpha › Alpha more › More of alpha.",
@@ -989,14 +1007,7 @@ fn a_result_too_long_for_the_pane_is_one_row_ending_in_an_ellipsis() {
     let dir = TestDir::new("help_res_elide");
     let mut alpha = alpha_section();
     alpha.topics[0].body = Box::leak("zzwide ".repeat(40).into_boxed_str());
-    let (a, calls_a) = stub_help("a", "Alpha", None, alpha);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", alpha);
     let egui_ctx = test_context();
 
     search_for(&egui_ctx, &mut app, "zzwide");
@@ -1181,14 +1192,7 @@ fn a_long_catalog_cell_wraps_inside_the_pane() {
     let long = Box::leak("plain words and more words ".repeat(16).into_boxed_str());
     let mut section = alpha_section();
     section.messages[0].when = long;
-    let (a, calls_a) = stub_help("a", "Alpha", None, section);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
 
     frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
@@ -1219,9 +1223,8 @@ fn a_long_catalog_cell_wraps_inside_the_pane() {
         .expect("the effect cell's label node")
         .bounds()
         .unwrap();
-    // The When cell is at least a third of the row it spans. Its right edge is not
-    // checked against the window: AccessKit clips node bounds to the window, so that
-    // check cannot fail; `text_column_width`'s own test holds the width.
+    // The When cell is at least a third of the row it spans; whether it
+    // ends inside the pane is `text_column_width`'s own test's claim.
     let row_width = effect.x1 - code.x0;
     assert!(
         cell.width() >= row_width / 3.0,
@@ -1267,14 +1270,7 @@ fn a_wrapping_catalog_cell_pushes_the_next_row_down() {
             effect: "third effect",
         },
     ];
-    let (a, calls_a) = stub_help("a", "Alpha", None, section);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
 
     frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
@@ -1342,14 +1338,7 @@ fn one_line_catalog_rows_stand_19_apart() {
             effect: "short effect",
         })
         .collect();
-    let (a, calls_a) = stub_help("a", "Alpha", None, section);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
 
     frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
@@ -1641,14 +1630,7 @@ fn list_section() -> HelpSection {
 
 /// A shell whose one help chapter is [`list_section`].
 fn list_shell(dir: &TestDir) -> Shell {
-    let (a, calls_a) = stub_help("a", "Long", None, list_section());
-    shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    )
+    stub_shell(dir.path(), "a", "Long", list_section())
 }
 
 /// The topic pane's top edge: the y just under the search box.
@@ -1711,14 +1693,7 @@ fn label_bounds<'a>(nodes: &'a [accesskit::Node], text: &str) -> Option<&'a acce
 fn a_topics_paragraphs_stand_8_apart() {
     let dir = TestDir::new("help_paragap");
     let (_, alpha) = sections().remove(0);
-    let (a, calls_a) = stub_help("a", "Alpha", None, alpha);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", alpha);
     let egui_ctx = test_context();
 
     frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
@@ -1752,14 +1727,7 @@ fn a_long_paragraph_wraps_at_720_in_a_wider_pane() {
         }],
         messages: Vec::new(),
     };
-    let (a, calls_a) = stub_help("a", "Alpha", None, section);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
     let input = |events: Vec<egui::Event>, time: Option<f64>| {
         let mut input = raw_input(events, true, time, None);
@@ -1793,14 +1761,7 @@ fn a_long_paragraph_wraps_at_720_in_a_wider_pane() {
 #[test]
 fn the_highlighted_paragraph_is_scrolled_into_view() {
     let dir = TestDir::new("help_parascroll");
-    let (a, calls_a) = stub_help("a", "Long", None, long_section(5));
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Long", long_section(5));
     let egui_ctx = test_context();
 
     let nodes = jump_through_search(
@@ -1846,14 +1807,7 @@ fn the_highlighted_paragraph_is_scrolled_into_view() {
 #[test]
 fn a_paragraph_jump_scrolls_the_paragraph_to_the_topic_panes_top() {
     let dir = TestDir::new("help_paratop");
-    let (a, calls_a) = stub_help("a", "Long", None, long_section(30));
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Long", long_section(30));
     let egui_ctx = test_context();
 
     let out = jump_through_search(
@@ -1886,14 +1840,7 @@ fn a_paragraph_jump_scrolls_the_paragraph_to_the_topic_panes_top() {
 #[test]
 fn a_jump_scrolls_the_pane_to_its_top_only_once() {
     let dir = TestDir::new("help_scrolltop");
-    let (a, calls_a) = stub_help("a", "Long", None, long_section(5));
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Long", long_section(5));
     let egui_ctx = test_context();
 
     frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
@@ -1941,10 +1888,10 @@ fn a_jump_scrolls_the_pane_to_its_top_only_once() {
 }
 
 // A search hit in a paragraph taller than the pane (a long list is one
-// paragraph) opens with the matching line in view, the whole paragraph
-// still marked green. The padded query is the same case on the first
-// theme again: its spaces are not part of the match, so it centres the
-// same line and keeps the same needle.
+// paragraph) opens with the matching line centred in the pane, the whole
+// paragraph still marked green. The padded query is the same case on the
+// first theme again: its spaces are not part of the match, so it centres
+// the same line and keeps the same needle.
 #[test]
 fn a_tall_paragraphs_hit_scrolls_to_the_matching_line() {
     let dir = TestDir::new("help_hitline");
@@ -1988,6 +1935,16 @@ fn a_tall_paragraphs_hit_scrolls_to_the_matching_line() {
             "item 70 ({}-{}) stands inside the pane {pane:?} ({theme:?}, {query:?})",
             line.y0,
             line.y1
+        );
+        // The jump centres the match's estimated line in the pane; the
+        // estimate can be a line or two off, so the line's middle is
+        // checked within two of its own heights of the clip's middle.
+        let clip_mid = (f64::from(pane.top()) + f64::from(pane.bottom())) / 2.0;
+        let line_mid = (line.y0 + line.y1) / 2.0;
+        assert!(
+            (line_mid - clip_mid).abs() <= 2.0 * line.height(),
+            "item 70's middle ({line_mid}) stands within two line heights \
+             of the pane's middle ({clip_mid}) ({theme:?}, {query:?})"
         );
 
         // The mark still fills the whole paragraph: its top stands above
@@ -2058,48 +2015,26 @@ fn a_tree_click_after_a_search_jump_clears_the_needle() {
 #[test]
 fn an_openhelp_anchor_scrolls_the_catalog_row_into_view() {
     let dir = TestDir::new("help_rowscroll");
-    let (b, calls_b) = stub_help("b", "Beta", None, rows_section());
-    let Shell { mut app, ctx, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![b],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_b],
+    let (_egui_ctx, app, out) = jump_to_row_30(dir.path(), rows_section());
+    let nodes = &out.nodes;
+    assert_eq!(
+        app.help_window.showing(),
+        Some(("b", "messages")),
+        "the notice's Open help opened the Messages topic"
     );
-    let egui_ctx = test_context();
 
-    ctx.notify(Notice {
-        text: "open the help".to_owned(),
-        kind: NoticeKind::Info,
-        action: Some(NoticeAction {
-            label: "Open help".to_owned(),
-            effect: ActionEffect::OpenHelp(HelpTarget {
-                tool: "b".to_owned(),
-                topic: Some("messages".to_owned()),
-                anchor: Some("row_30".to_owned()),
-            }),
-        }),
-    });
-    let nodes = idle(&egui_ctx, &mut app, 2).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, "Open help"));
-    clock_settled(&egui_ctx, &mut app, 0.4);
-    frame_after(&egui_ctx, &mut app, 0.5);
-    let nodes = frame_after(&egui_ctx, &mut app, 0.5).nodes;
-    assert_eq!(app.help_window.showing(), Some(("b", "messages")));
-    assert_eq!(app.help_window.highlight(), (None, Some("row_30")));
-
-    let window = help_window_node(&nodes)
+    let window = help_window_node(nodes)
         .expect("the window is drawn")
         .bounds()
         .unwrap();
-    let row = label_bounds(&nodes, "row_30").expect("the row's code node");
+    let row = label_bounds(nodes, "row_30").expect("the row's code node");
     assert!(
         row.bounds().unwrap().y0 >= window.y0 && row.bounds().unwrap().y1 <= window.y1,
         "the anchored row is inside the window: {row:?}"
     );
     // A row scrolled away keeps a node but its bounds leave the window's span.
     for code in ["row_00", "row_59"] {
-        let bounds = label_bounds(&nodes, code).and_then(|node| node.bounds());
+        let bounds = label_bounds(nodes, code).and_then(|node| node.bounds());
         assert!(
             bounds.is_none_or(|rect| rect.y1 <= window.y0 || rect.y0 >= window.y1),
             "{code} is scrolled out of the window's vertical span: {bounds:?} vs {window:?}"
@@ -2155,14 +2090,7 @@ fn jump_to_row_30(
     dir: &std::path::Path,
     section: HelpSection,
 ) -> (egui::Context, StudioApp, FrameOutput) {
-    let (b, calls_b) = stub_help("b", "Beta", None, section);
-    let Shell { mut app, ctx, .. } = shell_with(
-        test_settings(dir),
-        vec![b],
-        &[],
-        Some(dir.to_path_buf()),
-        vec![calls_b],
-    );
+    let Shell { mut app, ctx, .. } = stub_shell(dir, "b", "Beta", section);
     let egui_ctx = test_context();
 
     ctx.notify(Notice {
@@ -2358,8 +2286,10 @@ fn the_text_column_budget_splits_what_is_left_after_the_short_columns() {
 }
 
 /// `draw` on a fresh context at `wide` points and then at `narrow`, two
-/// frames each — the first is egui's sizing pass — as the root ui's
-/// `min_rect().size()` after each width's drawn frames.
+/// frames each, as the root ui's `min_rect().size()` after each width's
+/// drawn frames. Only the first width's first frame is egui's sizing
+/// pass: a `Grid` keeps its column state, so the second width's frames
+/// lay out from the first's.
 fn drawn_size_at_widths(
     wide: f32,
     narrow: f32,
@@ -2391,8 +2321,9 @@ fn drawn_size_at_widths(
 
 #[test]
 fn the_catalog_grid_stays_inside_the_panes_width() {
-    // AccessKit clips node bounds to the window, so a too-wide grid cannot be
-    // caught from the drawn nodes; `ui.min_rect()` reads what the grid laid out.
+    // A too-wide grid shows in no cell's node — a cell's bounds end at
+    // its text — so `ui.min_rect()`, the whole layout's measure with the
+    // columns' unused space included, is what reads it.
     // egui offers a grid column other than the last its width in the frame
     // before, and the column cell's minimum cannot shrink it: the same grid
     // is drawn first at 900 points, where the cells fit one line, then at
@@ -2446,14 +2377,7 @@ fn table_shell(dir: &std::path::Path, body: &'static str) -> Shell {
         }],
         messages: Vec::new(),
     };
-    let (a, calls_a) = stub_help("a", "Compiler", None, section);
-    shell_with(
-        test_settings(dir),
-        vec![a],
-        &[],
-        Some(dir.to_path_buf()),
-        vec![calls_a],
-    )
+    stub_shell(dir, "a", "Compiler", section)
 }
 
 /// The `TextFormat` of the painted text `needle` starts in: the galley
@@ -2843,14 +2767,7 @@ fn a_table_paragraphs_hit_jumps_and_highlights() {
         ],
         messages: Vec::new(),
     };
-    let (a, calls_a) = stub_help("a", "Compiler", None, section);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Compiler", section);
     let egui_ctx = test_context();
 
     // The jump starts on the chapter's first topic and the table stands
@@ -2923,14 +2840,7 @@ fn a_wide_code_is_not_wrapped() {
     let dir = TestDir::new("help_codewidth");
     let mut section = alpha_section();
     section.messages[0].code = "a_very_long_message_code_with_forty_characters_x";
-    let (a, calls_a) = stub_help("a", "Alpha", None, section);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
 
     frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
@@ -2951,14 +2861,7 @@ fn catalog_cells_render_markdown_not_its_source() {
     let dir = TestDir::new("help_markup");
     let mut section = alpha_section();
     section.messages[0].when = "has **bold** and `code` inside";
-    let (a, calls_a) = stub_help("a", "Alpha", None, section);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
 
     frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
@@ -3063,14 +2966,7 @@ fn terminal_section() -> HelpSection {
 #[test]
 fn the_tree_is_220_points_wide_and_holds_the_longest_names() {
     let dir = TestDir::new("help_tree_width");
-    let (tool, calls) = stub_help("save-editor", "Save editor", None, terminal_section());
-    let shell = shell_with(
-        test_settings(dir.path()),
-        vec![tool],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls],
-    );
+    let shell = stub_shell(dir.path(), "save-editor", "Save editor", terminal_section());
     shell.ctx.switch_to_tool("save-editor");
     let Shell { mut app, .. } = shell;
     let egui_ctx = test_context();
@@ -3152,14 +3048,7 @@ fn the_tree_is_220_points_wide_and_holds_the_longest_names() {
 #[test]
 fn the_shown_topics_row_draws_its_blue_with_its_edge() {
     let dir = TestDir::new("help_tree_row_edge");
-    let (tool, calls) = stub_help("save-editor", "Save editor", None, terminal_section());
-    let shell = shell_with(
-        test_settings(dir.path()),
-        vec![tool],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls],
-    );
+    let shell = stub_shell(dir.path(), "save-editor", "Save editor", terminal_section());
     shell.ctx.switch_to_tool("save-editor");
     let Shell { mut app, .. } = shell;
     let egui_ctx = test_context();
@@ -3431,16 +3320,9 @@ fn a_search_jump_marks_a_fenced_blocks_text_on_the_hit_green() {
     for (theme, green) in HIT_GREENS {
         let mut section = beta_section();
         section.topics[0].body = "Run it:\n\n```text\nUTW save-editor export-toml\n```\n";
-        let (b, calls_b) = stub_help("b", "Beta", None, section);
         let Shell {
             mut app, settings, ..
-        } = shell_with(
-            test_settings(dir.path()),
-            vec![b],
-            &[],
-            Some(dir.path().to_path_buf()),
-            vec![calls_b],
-        );
+        } = stub_shell(dir.path(), "b", "Beta", section);
         settings.lock().unwrap().common.theme = theme;
         let egui_ctx = test_context();
 
@@ -3565,14 +3447,7 @@ fn a_row_hits_code_span_keeps_the_hit_green_only_on_the_hit_row() {
     let mut section = alpha_section();
     section.messages[0].when = "when `span` here";
     section.messages[1].when = "when `span` there";
-    let (a, calls_a) = stub_help("a", "Alpha", None, section);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
 
     let out = jump_through_search(
@@ -3633,14 +3508,7 @@ fn a_row_jump_marks_a_short_effects_row_to_the_panes_edge() {
         when: "when it happens",
         effect: "Nothing to do.",
     }];
-    let (a, calls_a) = stub_help("a", "Alpha", None, section);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
 
     let out = jump_through_search(

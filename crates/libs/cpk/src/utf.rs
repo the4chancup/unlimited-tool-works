@@ -364,18 +364,11 @@ impl UtfTable {
 
         // Storage is decided per column from the data: Null only for a
         // single-row table whose one cell is null, Variable otherwise.
-        let single_row = self.rows.len() == 1;
         let mut variable = Vec::with_capacity(self.columns.len());
         for (index, column) in self.columns.iter().enumerate() {
-            let is_null = single_row
-                && matches!(
-                    self.rows.first().and_then(|row| row.get(index)),
-                    Some(UtfValue::Null) | None
-                );
-            let storage = if is_null {
-                UtfStorage::Null
-            } else {
-                UtfStorage::Variable
+            let storage = match self.rows.as_slice() {
+                [row] if row[index] == UtfValue::Null => UtfStorage::Null,
+                _ => UtfStorage::Variable,
             };
             variable.push(matches!(storage, UtfStorage::Variable));
             column_bytes.push(storage.nibble() << 4 | column.kind.nibble());
@@ -392,7 +385,7 @@ impl UtfTable {
                     &mut string_pool,
                     &mut data_pool,
                     column.kind,
-                    row.get(index).unwrap_or(&UtfValue::Null),
+                    &row[index],
                 );
             }
         }
@@ -593,8 +586,8 @@ mod tests {
 
     #[test]
     fn a_null_cell_in_a_variable_column_writes_the_zero_equivalent() {
-        // A `Null` cell (or one missing off a short row) in a Variable
-        // column stores the kind's zero: "" for String, nothing for Bytes.
+        // A `Null` cell in a Variable column stores the kind's zero: ""
+        // for String, nothing for Bytes.
         let table = UtfTable {
             name: "Sparse".to_owned(),
             columns: vec![
@@ -614,7 +607,7 @@ mod tests {
                     UtfValue::String("one".to_owned()),
                     UtfValue::Bytes(vec![1, 2, 3]),
                 ],
-                vec![UtfValue::Null],
+                vec![UtfValue::Null, UtfValue::Null],
             ],
         };
         let bytes = table.write(b"TEST");

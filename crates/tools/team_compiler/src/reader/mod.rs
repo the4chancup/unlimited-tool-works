@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 use aesthetics_export::{CanonicalListing, ListedKind};
 use anyhow::Context;
+use pipeline::COPYING;
 use rayon::prelude::*;
 use studio_core::ExportId;
 use teams_list::TeamName;
@@ -17,8 +18,14 @@ use teams_list::TeamName;
 pub(crate) use source::{ContentSource, SourceFailure, SourceRevision};
 use source::{Listed, list};
 
+/// The marker file that disables the export whose root it is in.
+pub(crate) const NO_USE: &str = "NO_USE";
+/// The folder of the exports root that holds the archives set aside, which discovery
+/// skips.
+pub(crate) const UNUSED_FOLDER: &str = "unused";
+
 /// One export source found by discovery: a folder or an archive.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct ExportSource {
     /// The source's id for this run, sequential in discovery order.
     pub(crate) export_id: ExportId,
@@ -76,25 +83,53 @@ pub(crate) enum SourceKind {
 pub(crate) enum Route {
     /// The source could not be listed: `export_extract_failed`.
     Unreadable(SourceFailure),
-    /// A `NO_USE` marker at its root: `export_disabled`, and nothing else.
-    Disabled,
+    /// A `NO_USE` marker at its root: `export_disabled`, and nothing else. Its listing, every
+    /// file and folder in the source, gives the grid its cells.
+    Disabled(CanonicalListing),
     /// A `/balls/` export, the Balls compiler's: `export_balls_skipped`.
     Balls,
-    /// One of several non-disabled `/refs/` exports: `multiple_ref_exports`.
-    ConflictingRefs,
+    /// One of several non-disabled `/refs/` exports: `multiple_ref_exports`. It carries its
+    /// listing as `Disabled` does.
+    ConflictingRefs(CanonicalListing),
     /// To be validated, from this listing.
     Validate {
         /// Every file and folder in the source.
         listing: CanonicalListing,
-        /// What the source looked like when it was listed, which `compile` checks its reads
-        /// against.
-        revision: SourceRevision,
         /// The bytes a `.7z`'s first read decompresses and charges to the budget (the sum of
         /// its entries' sizes, every entry the archive holds); 0 for a folder or a `.zip`.
         /// `compile`'s keep rule reads it for every `.7z` before any is checked
         /// (`validation::keeps_archive`).
         decompressed: usize,
     },
+}
+
+/// One source with what the reader decided for it.
+#[derive(Debug)]
+pub(crate) struct Routed {
+    /// The source.
+    pub(crate) source: ExportSource,
+    /// What the reader decided for it.
+    pub(crate) route: Route,
+    /// What the source looked like when it was listed, whatever its route; `None` when it
+    /// could not be listed.
+    pub(crate) revision: Option<SourceRevision>,
+}
+
+impl Routed {
+    /// Whether the export is headed for validation and has a file directly in a folder named
+    /// `Collars`: it may replace a stock collar, which another export may replace too. The
+    /// folder counts wherever it sits, since validation takes a wrapper folder around the
+    /// export's own folders away (`parse_listing`).
+    pub(crate) fn holds_collar(&self) -> bool {
+        let Route::Validate { listing, .. } = &self.route else {
+            return false;
+        };
+        listing.entries.iter().any(|entry| {
+            let folder = entry.path.rsplit('/').nth(1);
+            matches!(entry.kind, ListedKind::File { .. })
+                && folder.is_some_and(|name| name.eq_ignore_ascii_case("Collars"))
+        })
+    }
 }
 
 /// Whether `path` names a `.zip` or `.7z` archive.
@@ -116,7 +151,7 @@ fn archive_kind(path: &Path) -> Option<SourceKind> {
 }
 
 /// What `path` is as an export source: a folder, or an archive by its extension.
-fn source_kind(path: &Path) -> Option<SourceKind> {
+pub(crate) fn source_kind(path: &Path) -> Option<SourceKind> {
     if path.is_dir() {
         Some(SourceKind::Folder)
     } else {
@@ -137,12 +172,12 @@ pub(crate) struct Discovery {
 }
 
 /// The export sources of a run: exactly the `exports` paths when any are given (the root is then
-/// not scanned — a named path is taken as it is, `.upgrading` ending or not), else every folder
-/// and `.zip`/`.7z` file directly in `exports_root`, other files ignored, a folder whose name
-/// ends in `.upgrading` skipped aside (`skipped`), sorted by folded file name, then by the name
-/// itself, so the order is the same on every file system, names differing only in case included,
-/// and numbered in that order. An exports root that cannot be listed is an error naming it, and
-/// so is a named path that is no longer a folder or an archive.
+/// not scanned — a named path is taken as it is, one the scan would skip too), else every folder
+/// and `.zip`/`.7z` file directly in `exports_root` but those [`scan_root`] leaves out, other
+/// files ignored. They are sorted by folded file name, then by the name itself, so the order is
+/// the same on every file system, names differing only in case included, and numbered in that
+/// order. An exports root that cannot be listed is an error naming it, and so is a named path
+/// that is no longer a folder or an archive.
 pub(crate) fn discover(exports_root: &Path, exports: &[PathBuf]) -> anyhow::Result<Discovery> {
     let (mut paths, mut skipped) = if exports.is_empty() {
         let ScanRoot { paths, skipped } = scan_root(exports_root)?;
@@ -174,20 +209,26 @@ struct ScanRoot {
     skipped: Vec<PathBuf>,
 }
 
-/// The exports root's sources, and the `.upgrading` folders skipped beside them.
+/// The exports root's sources, and beside them the folders skipped because their names end in
+/// `.upgrading`. Two kinds of folder are in neither, since there is nothing to report about
+/// them, their names compared in any letter case: `unused`, which holds what the member set
+/// aside, and one whose name ends in [`COPYING`], an export being copied in. An archive being
+/// copied in is no source either, because of its extension.
 fn scan_root(exports_root: &Path) -> anyhow::Result<ScanRoot> {
     let cannot_read = || format!("cannot read the exports folder {}", exports_root.display());
     let mut paths = Vec::new();
     let mut skipped = Vec::new();
     for entry in fs::read_dir(exports_root).with_context(cannot_read)? {
         let path = entry.with_context(cannot_read)?.path();
-        if path.is_dir()
-            && file_name(&path)
-                .to_ascii_lowercase()
-                .ends_with(".upgrading")
-        {
-            skipped.push(path);
-            continue;
+        if path.is_dir() {
+            let name = file_name(&path).to_ascii_lowercase();
+            if name == UNUSED_FOLDER || name.ends_with(COPYING) {
+                continue;
+            }
+            if name.ends_with(".upgrading") {
+                skipped.push(path);
+                continue;
+            }
         }
         if let Some(kind) = source_kind(&path) {
             paths.push((path, kind));
@@ -253,66 +294,85 @@ fn source(path: PathBuf, kind: SourceKind, export_id: ExportId) -> ExportSource 
     }
 }
 
-/// Each source's route, in the order given; the sources are listed in parallel, on the rayon
-/// pool the caller runs this in. The duplicate-refs rule counts only the `/refs/` exports still
-/// headed for validation, so a disabled or unreadable one never conflicts.
-pub(crate) fn route(sources: &[ExportSource]) -> Vec<Route> {
+/// Each source with its route, in the order given; the sources are listed in parallel, on the
+/// rayon pool the caller runs this in. The duplicate-refs rule counts only the `/refs/` exports
+/// still headed for validation, so a disabled or unreadable one never conflicts.
+pub(crate) fn route(sources: Vec<ExportSource>) -> Vec<Routed> {
     // A source is only listed here, nothing read that waits for memory. The indexed `collect`
     // keeps the source order.
-    let mut routes: Vec<Route> = sources.par_iter().map(route_source).collect();
-    let refs: Vec<usize> = sources
+    let routed: Vec<Routed> = sources.into_par_iter().map(route_source).collect();
+    let refs = routed
         .iter()
-        .zip(&routes)
-        .enumerate()
-        .filter(|(_, (source, route))| {
-            matches!(route, Route::Validate { .. }) && source.is_referees()
+        .filter(|routed| {
+            matches!(routed.route, Route::Validate { .. }) && routed.source.is_referees()
         })
-        .map(|(index, _)| index)
-        .collect();
-    if refs.len() > 1 {
-        for index in refs {
-            routes[index] = Route::ConflictingRefs;
-        }
+        .count();
+    if refs < 2 {
+        return routed;
     }
-    routes
+    routed
+        .into_iter()
+        .map(|routed| match routed.route {
+            Route::Validate { listing, .. } if routed.source.is_referees() => Routed {
+                route: Route::ConflictingRefs(listing),
+                ..routed
+            },
+            route => Routed { route, ..routed },
+        })
+        .collect()
 }
 
-/// One source's route before the duplicate-refs rule, from its listing alone: a disabled export
-/// is recognized by its root's files, a balls export by its team name. No source is read
-/// beyond its listing, so no `.7z` is decompressed by routing, and a disabled, balls or
+/// `source` with its route before the duplicate-refs rule, from its listing alone: a disabled
+/// export is recognized by its root's files, a balls export by its team name. No source is
+/// read beyond its listing, so no `.7z` is decompressed by routing, and a disabled, balls or
 /// conflicting-refs one never is.
-fn route_source(source: &ExportSource) -> Route {
+fn route_source(source: ExportSource) -> Routed {
     let Listed {
         listing,
         revision,
         decompressed,
-    } = match list(source) {
+    } = match list(&source) {
         Ok(listed) => listed,
-        Err(failure) => return Route::Unreadable(failure),
+        Err(failure) => {
+            return Routed {
+                source,
+                route: Route::Unreadable(failure),
+                revision: None,
+            };
+        }
     };
-    if is_disabled(&listing) {
-        return Route::Disabled;
-    }
-    if source.team_name.as_ref().is_some_and(TeamName::is_balls) {
-        return Route::Balls;
-    }
-    Route::Validate {
-        listing,
-        revision,
-        decompressed,
+    let route = if is_disabled(&listing) {
+        Route::Disabled(listing)
+    } else if source.team_name.as_ref().is_some_and(TeamName::is_balls) {
+        Route::Balls
+    } else {
+        Route::Validate {
+            listing,
+            decompressed,
+        }
+    };
+    Routed {
+        source,
+        route,
+        revision: Some(revision),
     }
 }
 
-/// A `NO_USE` or `NO_USE.txt` file directly in the source's own root. Compared folded, as
-/// Windows does; a marker below a wrapper folder is the nested root's content, not the
-/// source's, and is reported as an unexpected root file instead.
+/// Whether the source holds a marker file ([`is_marker`]).
 fn is_disabled(listing: &CanonicalListing) -> bool {
-    let markers = [vtree::fold_name("NO_USE"), vtree::fold_name("NO_USE.txt")];
-    listing.entries.iter().any(|entry| {
-        matches!(entry.kind, ListedKind::File { .. })
-            && !entry.path.contains('/')
-            && markers.contains(&vtree::fold_name(&entry.path))
-    })
+    listing
+        .entries
+        .iter()
+        .any(|entry| matches!(entry.kind, ListedKind::File { .. }) && is_marker(&entry.path))
+}
+
+/// Whether a file at `path` in an export disables it: a `NO_USE` or `NO_USE.txt` directly in
+/// the export's own root. Compared folded, as Windows does; a marker below a wrapper folder is
+/// the nested root's content, not the export's, and is reported as an unexpected root file
+/// instead.
+pub(crate) fn is_marker(path: &str) -> bool {
+    let markers = [vtree::fold_name(NO_USE), vtree::fold_name("NO_USE.txt")];
+    !path.contains('/') && markers.contains(&vtree::fold_name(path))
 }
 
 #[cfg(test)]
@@ -406,6 +466,31 @@ mod tests {
             ]
         );
         assert_eq!(sources[0].path, root.join("A Midcup One"));
+    }
+
+    #[test]
+    fn an_export_being_copied_in_is_passed_over_without_a_word() {
+        let temp = scratch("reader_copying");
+        let root = temp.path();
+        for folder in [
+            "co Full Spring",
+            "co Full Autumn.copying",
+            "a Full Autumn.COPYING",
+        ] {
+            fs::create_dir(root.join(folder)).unwrap();
+        }
+        for archive in ["egg Full.7z.copying", "egg Full.zip.COPYING"] {
+            fs::write(root.join(archive), "").unwrap();
+        }
+
+        let Discovery { sources, skipped } = discover(root, &[]).unwrap();
+
+        let names: Vec<&str> = sources
+            .iter()
+            .map(|source| source.file_name.as_str())
+            .collect();
+        assert_eq!(names, ["co Full Spring"]);
+        assert_eq!(skipped, Vec::<PathBuf>::new());
     }
 
     #[test]
@@ -537,13 +622,21 @@ mod tests {
         write("refs d.zip");
 
         let sources = discover(root, &[]).unwrap().sources;
-        let routes: Vec<String> = route(&sources)
+        let routed = route(sources);
+        // Every source that could be listed has a revision, whatever its route.
+        let unlisted: Vec<&str> = routed
+            .iter()
+            .filter(|routed| routed.revision.is_none())
+            .map(|routed| routed.source.file_name.as_str())
+            .collect();
+        assert_eq!(unlisted, ["refs d.zip"]);
+        let routes: Vec<String> = routed
             .into_iter()
-            .map(|route| match route {
+            .map(|routed| match routed.route {
                 Route::Unreadable(failure) => format!("unreadable: {}", failure.error),
-                Route::Disabled => "disabled".to_owned(),
+                Route::Disabled(_) => "disabled".to_owned(),
                 Route::Balls => "balls".to_owned(),
-                Route::ConflictingRefs => "conflicting refs".to_owned(),
+                Route::ConflictingRefs(_) => "conflicting refs".to_owned(),
                 Route::Validate { listing, .. } => format!("validate {}", listing.display_name),
             })
             .collect();
@@ -573,9 +666,38 @@ mod tests {
         fs::create_dir_all(root.join("refs b")).unwrap();
         fs::write(root.join("refs b/NO_USE"), "").unwrap();
         let sources = discover(root, &[]).unwrap().sources;
-        let routes = route(&sources);
-        assert!(matches!(routes[0], Route::Validate { .. }), "{routes:?}");
-        assert_eq!(routes[1], Route::Disabled);
+        let routed = route(sources);
+        assert!(
+            matches!(routed[0].route, Route::Validate { .. }),
+            "{routed:?}"
+        );
+        assert!(matches!(routed[1].route, Route::Disabled(_)), "{routed:?}");
+    }
+
+    #[test]
+    fn an_export_holds_a_collar_with_a_file_directly_in_a_collars_folder() {
+        for (path, holds) in [
+            ("Collars/collar_13.fmdl", true),
+            ("collars/collar_13.fmdl", true),
+            // Validation takes a wrapper folder away.
+            ("co export/Collars/collar_13.fmdl", true),
+            // The folder counts wherever it sits.
+            ("Collars/Collars/collar_13.fmdl", true),
+            ("Collars/old/collar_13.fmdl", false),
+            ("Common/collar_13.fmdl", false),
+            ("Collars", false),
+        ] {
+            let temp = scratch("reader_holds_collar");
+            let file = temp.path().join("co Midcup Team").join(path);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, "").unwrap();
+            let mut routed = route(discover(temp.path(), &[]).unwrap().sources);
+            assert_eq!(routed[0].holds_collar(), holds, "{path}");
+
+            fs::write(temp.path().join("co Midcup Team/NO_USE"), "").unwrap();
+            routed = route(discover(temp.path(), &[]).unwrap().sources);
+            assert!(!routed[0].holds_collar(), "{path}, disabled");
+        }
     }
 
     #[test]
@@ -623,14 +745,14 @@ mod tests {
         }
         let sources = discover(root, &[]).unwrap().sources;
 
-        let sizes: Vec<(&str, usize)> = sources
+        let routed = route(sources);
+        let sizes: Vec<(&str, usize)> = routed
             .iter()
-            .zip(route(&sources))
-            .map(|(source, route)| {
-                let Route::Validate { decompressed, .. } = route else {
-                    panic!("{route:?}");
+            .map(|routed| {
+                let Route::Validate { decompressed, .. } = routed.route else {
+                    panic!("{routed:?}");
                 };
-                (source.file_name.as_str(), decompressed)
+                (routed.source.file_name.as_str(), decompressed)
             })
             .collect();
 

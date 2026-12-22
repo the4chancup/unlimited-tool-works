@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use aesthetics_export::test_exports::Requirement;
@@ -20,7 +20,7 @@ use studio_core::{
 
 use super::*;
 use crate::Tool;
-use crate::check::live::LiveCheck;
+use crate::check::live::{LiveCheck, Reach};
 use crate::settings::default_table;
 use crate::test_files::complete;
 use crate::testing::{
@@ -38,6 +38,10 @@ struct Headless {
     /// The clipboard: the text the latest `CopyText` command put on it, kept until
     /// another copy replaces it, as a real clipboard's contents are.
     copied: Option<String>,
+    /// What the next frame's input drops on the window.
+    dropped: Vec<egui::DroppedFileHandle>,
+    /// What each frame's input holds dragged over the window.
+    hovered: Vec<egui::HoveredFile>,
 }
 
 impl Headless {
@@ -53,6 +57,8 @@ impl Headless {
             repaint_delay: Duration::MAX,
             shapes: Vec::new(),
             copied: None,
+            dropped: Vec::new(),
+            hovered: Vec::new(),
         }
     }
 
@@ -70,10 +76,16 @@ impl Headless {
                 egui::vec2(1280.0, 780.0),
             )),
             events,
+            dropped_files: std::mem::take(&mut self.dropped),
+            hovered_files: self.hovered.clone(),
             ..Default::default()
         };
         let mut result = None;
-        let mut output = self.ctx.run_ui(input, |ui| result = Some(contents(ui)));
+        // The shell draws a tool's view in a `CentralPanel`, whose margins the view
+        // takes back.
+        let mut output = self.ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| result = Some(contents(ui)));
+        });
         let update = output
             .platform_output
             .accesskit_update
@@ -247,11 +259,82 @@ fn add_file(root: &Path, path: &str, bytes: &[u8]) {
     fs::write(path, bytes).unwrap();
 }
 
+/// `root`'s export `name`, with a roster of one player.
+fn add_rostered(root: &Path, name: &str) {
+    add_file(root, &format!("{name}/players.txt"), b"01 Hibiki\n");
+    add_player(root, name, "Hibiki");
+}
+
+/// The archive `fixture` in `root`'s exports, named `name`.
+fn add_archive(root: &Path, fixture: &str, name: &str) {
+    let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources");
+    fs::copy(sources.join(fixture), root.join("exports").join(name)).unwrap();
+}
+
+/// The finding a line of `players.txt` that cannot be read leaves on its export's label.
+const UNREADABLE_LINE: &str = "players_txt_line_invalid";
+
+/// Makes the roster of `root`'s export `name`, an `add_rostered` one, unreadable, its size and
+/// modified time as they were: a check that reads the export finds [`UNREADABLE_LINE`], and one
+/// that compares it with the last check sees no change.
+fn break_unseen(root: &Path, name: &str) {
+    let path = root.join("exports").join(name).join("players.txt");
+    let modified = fs::metadata(&path).unwrap().modified().unwrap();
+    fs::write(&path, b"xx Hibiki\n").unwrap();
+    let file = fs::File::options().write(true).open(&path).unwrap();
+    file.set_modified(modified).unwrap();
+}
+
+/// Whether the grid shows `UNREADABLE_LINE` on the label of `team`'s row.
+fn line_unreadable(tool: &mut Tool, team: &str) -> bool {
+    grid::codes(&row(tool.rows(), team).label).contains(&UNREADABLE_LINE)
+}
+
+/// Ticks `tool` until its grid's rows have been replaced `version` times since it was made, and
+/// no further: a tick takes one step of a check at most.
+fn steps_up_to(tool: &mut Tool, ctx: &ToolContext, version: u64) {
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.live_check.rows_version() < version
+    });
+}
+
+/// Ticks `tool` until its grid's check has handed over one more step.
+fn next_step(tool: &mut Tool, ctx: &ToolContext) {
+    let version = tool.live_check.rows_version() + 1;
+    steps_up_to(tool, ctx, version);
+}
+
+/// The next frame once the first step of the check just started is taken: the frame knows which
+/// rows the check reads, and shows none of its results yet.
+fn compared_frame(
+    window: &mut Headless,
+    tool: &mut Tool,
+    ctx: &ToolContext,
+) -> Vec<accesskit::Node> {
+    next_step(tool, ctx);
+    window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1
+}
+
+/// Whether the last frame, whose nodes are `nodes`, drew the row labelled `label` as being
+/// checked.
+fn drawn_as_checked(window: &Headless, nodes: &[accesskit::Node], label: &str) -> bool {
+    let checking = window.ctx.global_style().visuals.strong_text_color();
+    painted_fill(window, cell_rect(nodes, label)) == checking
+}
+
+/// The file `path` in `root`'s exports, `megabytes` long and sparse. Under a name of no
+/// format the check reads, such as `big.bin`, it is listed and never opened.
+fn add_sparse_file(root: &Path, path: &str, megabytes: u64) {
+    let file = fs::File::create(root.join("exports").join(path)).unwrap();
+    file.set_len(megabytes * 1_048_576).unwrap();
+}
+
 /// The rows the tool's grid check makes of `root`'s exports.
 fn checked_rows(root: &Path) -> Vec<Row> {
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     tool.live_check.rows().to_vec()
 }
@@ -261,6 +344,23 @@ fn row<'a>(rows: &'a [Row], name: &str) -> &'a Row {
     rows.iter()
         .find(|row| row.label.text == name)
         .unwrap_or_else(|| panic!("no row {name:?}"))
+}
+
+/// The row of the export whose folder or archive is named `name`.
+fn keyed<'a>(rows: &'a [Row], name: &str) -> &'a Row {
+    rows.iter()
+        .find(|row| row.key == name)
+        .unwrap_or_else(|| panic!("no row {name:?}"))
+}
+
+/// Whether `row` has cells: an export no check has read yet has its label and its ID alone.
+fn has_cells(row: &Row) -> bool {
+    matches!(&row.body, RowBody::Lines(lines) if !lines.is_empty())
+}
+
+/// Whether `row` shows a deep check: a `.7z`'s cells come from its entry table before that.
+fn deep_checked(row: &Row) -> bool {
+    row.label.state == CellState::FullOk
 }
 
 /// The cell at `position` of `row`'s line `line`, column group `group`.
@@ -377,6 +477,37 @@ fn node_rect(node: &accesskit::Node) -> Option<egui::Rect> {
     })
 }
 
+/// The id egui gives the view's own `Ui` in `Headless`'s frame, from which every id a view
+/// widget keeps its state under is built: the central panel's child, its frame's, then the one
+/// `edge_to_edge` makes.
+fn view_id() -> egui::Id {
+    let child = egui::IdSalt::new("child");
+    egui::ViewportId::ROOT
+        .root_ui_id()
+        .with(child)
+        .with(child)
+        .with(child)
+}
+
+/// The lines `window`'s last frame painted in the panels' stroke, each its two ends.
+fn panel_lines(window: &Headless) -> Vec<[egui::Pos2; 2]> {
+    let stroke = window
+        .ctx
+        .global_style()
+        .visuals
+        .widgets
+        .noninteractive
+        .bg_stroke;
+    window
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, stroke: s } if *s == stroke => Some(*points),
+            _ => None,
+        })
+        .collect()
+}
+
 /// The fill painted over `cell` in `window`'s last frame.
 fn painted_fill(window: &Headless, cell: egui::Rect) -> egui::Color32 {
     window
@@ -424,7 +555,9 @@ fn view_frame<'a>(
 ) -> impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node> + 'a {
     move |window, events| {
         window
-            .frame(events, |ui| show(ui, ctx, log, panel, &[], false, detail))
+            .frame(events, |ui| {
+                show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
+            })
             .1
     }
 }
@@ -500,6 +633,80 @@ fn first_check(tool: &mut Tool, ctx: &ToolContext, window: &mut Headless) -> Vec
     window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1
 }
 
+/// The Compiler's whole view over a sandbox, drawn a frame at a time, its file manager
+/// replaced by a recorder.
+struct ToolScene {
+    temp: ScratchFolder,
+    ctx: ToolContext,
+    tool: Tool,
+    window: Headless,
+    /// What the view handed the file manager, in order.
+    opened: Arc<Mutex<Vec<Open>>>,
+}
+
+impl ToolScene {
+    /// The view over the sandbox `name`, once `exports` has added its exports to the
+    /// sandbox's folder and the first check has ended: the scene and that frame's nodes.
+    fn new(name: &str, exports: impl FnOnce(&Path)) -> (ToolScene, Vec<accesskit::Node>) {
+        let temp = sandbox(name);
+        list_teams(temp.path());
+        exports(temp.path());
+        let ctx = tool_context(temp.path(), "");
+        let mut tool = Tool::new();
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let record = opened.clone();
+        tool.detail.file_manager =
+            Box::new(move |open: &Open| record.lock().unwrap().push(open.clone()));
+        let mut window = Headless::new();
+        let nodes = first_check(&mut tool, &ctx, &mut window);
+        let scene = ToolScene {
+            temp,
+            ctx,
+            tool,
+            window,
+            opened,
+        };
+        (scene, nodes)
+    }
+
+    /// One frame with `events`; its nodes.
+    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<accesskit::Node> {
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        window.frame(events, |ui| tool.view(ui, ctx)).1
+    }
+
+    /// A right-click at `at`: the secondary button pressed and released there, then the
+    /// frame after, whose nodes it returns.
+    fn right_click(&mut self, at: egui::Pos2) -> Vec<accesskit::Node> {
+        let secondary = egui::PointerButton::Secondary;
+        self.frame(vec![
+            egui::Event::PointerMoved(at),
+            pointer_button(at, secondary, true),
+        ]);
+        self.frame(vec![pointer_button(at, secondary, false)]);
+        self.frame(Vec::new())
+    }
+
+    /// A click on the widget `nodes` holds labelled `label`; the frame after's nodes.
+    fn click_labeled(&mut self, nodes: &[accesskit::Node], label: &str) -> Vec<accesskit::Node> {
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        click_labeled(window, nodes, label, tool, ctx)
+    }
+
+    /// What the file manager was handed, each as `opened` gives it.
+    fn opened(&self) -> Vec<Option<(&'static str, PathBuf)>> {
+        let opened_all = self.opened.lock().unwrap();
+        opened_all
+            .iter()
+            .map(|open| grid::opened(Some(open)))
+            .collect()
+    }
+}
+
 /// The log after a normal compile of `root`'s sandbox, deployed into `install_pes`'s
 /// install, and the check that follows the run: the check's lines, then the run's, each of
 /// the export's run lines headed by `run_head` (the row's label `/egg/` when the check had
@@ -560,8 +767,55 @@ fn label_only_row() -> Row {
         label: Cell::new("/egg/", CellState::FullOk),
         id: Some(IdCell::Known("792".to_owned())),
         body: RowBody::Lines(Vec::new()),
+        actions: Vec::new(),
+        tick: None,
+        off: false,
         log_lines: Vec::new(),
     }
+}
+
+/// The flat-colour 2048x2048 RGBA PNG the sizes and sort tests share, encoded once
+/// for the whole run: a few KB on disk, 5,592,432 bytes in VRAM as the DXT5 the
+/// compile makes of it.
+fn flat_png() -> &'static [u8] {
+    static PNG: OnceLock<Vec<u8>> = OnceLock::new();
+    PNG.get_or_init(|| {
+        let pixel = [200u8, 30, 40, 128];
+        let mut pixels = Vec::with_capacity(2048 * 2048 * 4);
+        pixels.extend(std::iter::repeat_n(pixel, 2048 * 2048).flatten());
+        dds_convert::encode_png(&pixels, 2048, 2048).unwrap()
+    })
+}
+
+/// `root`'s export `export`'s player `folder` holding `copies` of [`flat_png`], named
+/// `prefix01.png` on.
+fn add_png_copies(root: &Path, export: &str, folder: &str, prefix: &str, copies: usize) {
+    for index in 1..=copies {
+        add_file(
+            root,
+            &format!("{export}/Players/{folder}/{prefix}{index:02}.png"),
+            flat_png(),
+        );
+    }
+}
+
+/// The colour the last frame painted the text run `text` in.
+fn colour_of(window: &Headless, text: &str) -> egui::Color32 {
+    window
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.text() == text => {
+                let colour = shape.galley.job.sections[0].format.color;
+                Some(if colour == egui::Color32::PLACEHOLDER {
+                    shape.fallback_color
+                } else {
+                    colour
+                })
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no text run of {text:?}"))
 }
 
 mod autorun;
@@ -569,12 +823,17 @@ mod close;
 mod compile;
 mod compile_menu;
 mod detail;
+mod exports_drop;
+mod fixes;
 mod grid;
 mod id_cell;
 mod launch_pes;
 mod live_check;
 mod log_panel;
+mod pick;
 mod pictures;
+mod rights;
+mod row_actions;
 mod run_cells;
 mod run_compile;
 mod settings_form;

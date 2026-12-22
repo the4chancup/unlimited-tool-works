@@ -23,13 +23,17 @@ pub enum Requirement {
     /// root gets the default player, `Players/03 - A/` (`Players/Ref A/` and a `players.txt`
     /// of `01 Ref A` for a referee export) — but nothing beside a root roster (`players.txt`,
     /// or a referee export's `refs.txt`), whose lines decide the folders instead, nor a root
-    /// `logo*` texture, which alone satisfies the check. That texture is `Logo`'s fill, so
-    /// `without(Content)` alone stays clean on a `Full` export; a test of `export_empty`
-    /// there turns `Logo` off too.
+    /// `logo*` texture, which alone satisfies the check. That texture is `Logo`'s fill and
+    /// `Kits` adds a kit folder, so `without(Content)` alone stays clean on a `Full` export;
+    /// a test of `export_empty` there turns `Logo` and `Kits` off too.
     Content,
     /// A `Full` team export's root logo (`logo_missing`): `logo.png` when no root file's stem
     /// starts with `logo`.
     Logo,
+    /// A `Full` team export's `Kits/p1` layout marker (`kits_folder_missing`), an empty
+    /// `Kits/p1/fox` on a Fox target and `Kits/p1/pre-fox` on a pre-Fox one, when no file or
+    /// empty folder sits below `Kits/` in any letter case.
+    Kits,
     /// On PES 2017 to 2021, a `portrait.dds` in each player folder of a team export, `Full` or
     /// `Midcup`, that has no portrait of its own and no `Portraits/NN` texture for its folder's
     /// number (`portrait_missing`). A `Midcup` player is reported only when the installed CPKs
@@ -119,6 +123,19 @@ pub fn missing(
     if full_team && !without.contains(&Requirement::Logo) && !has_logo {
         added.push(("logo.png".to_owned(), clean.logo.clone()));
     }
+    if full_team
+        && !without.contains(&Requirement::Kits)
+        && !files
+            .iter()
+            .chain(folders.iter())
+            .any(|path| under_kits(path))
+    {
+        let marker = match version.engine() {
+            Engine::Fox => "fox",
+            Engine::PreFox => "pre-fox",
+        };
+        added.push((format!("Kits/p1/{marker}"), Vec::new()));
+    }
     if team && version >= PesVersion::Pes17 && !without.contains(&Requirement::Portraits) {
         let all: Vec<&str> = files
             .iter()
@@ -143,6 +160,15 @@ pub fn missing(
 /// Whether `path` sits at the export's root: a root file, or a root folder with nothing in it.
 fn at_root(path: &str) -> bool {
     !path.contains('/')
+}
+
+/// Whether `path` sits below the export's `Kits/` folder, in any letter case.
+fn under_kits(path: &str) -> bool {
+    let mut segments = path.split('/');
+    segments
+        .next()
+        .is_some_and(|root| root.eq_ignore_ascii_case("kits"))
+        && segments.next().is_some()
 }
 
 /// Whether `name`, a root file's, is a roster file name: `players.txt`, or `refs.txt` on a
@@ -406,14 +432,26 @@ mod tests {
         let cases: [(&str, PesVersion, &[&str]); 8] = [
             ("co Midcup Spring", Pes15, &[model, mtl, skin]),
             ("co Midcup Spring", Pes21, &[fmdl, portrait]),
-            ("co Full Spring", Pes15, &[model, mtl, skin, "logo.png"]),
-            ("co Full Spring", Pes16, &[model, mtl, skin, "logo.png"]),
+            (
+                "co Full Spring",
+                Pes15,
+                &["Kits/p1/pre-fox", model, mtl, skin, "logo.png"],
+            ),
+            (
+                "co Full Spring",
+                Pes16,
+                &["Kits/p1/pre-fox", model, mtl, skin, "logo.png"],
+            ),
             (
                 "co Full Spring",
                 Pes17,
-                &[model, mtl, portrait, skin, "logo.png"],
+                &["Kits/p1/pre-fox", model, mtl, portrait, skin, "logo.png"],
             ),
-            ("co Full Spring", Pes21, &[fmdl, portrait, "logo.png"]),
+            (
+                "co Full Spring",
+                Pes21,
+                &["Kits/p1/fox", fmdl, portrait, "logo.png"],
+            ),
             (
                 "refs Cup",
                 Pes16,
@@ -444,6 +482,7 @@ mod tests {
         let cases = [
             ("co Midcup Spring", Requirement::Content, "export_empty"),
             ("co Full Spring", Requirement::Logo, "logo_missing"),
+            ("co Full Spring", Requirement::Kits, "kits_folder_missing"),
             ("co Full Spring", Requirement::Portraits, "portrait_missing"),
         ];
         for (name, requirement, code) in cases {
@@ -464,6 +503,7 @@ mod tests {
         assert_eq!(
             added(&export),
             [
+                "Kits/p1/fox",
                 "Players/05 - A/portrait.dds",
                 "Players/07 - B/portrait.dds",
                 "logo.png"
@@ -472,7 +512,10 @@ mod tests {
         assert_eq!(issue_codes(&export), Vec::<&str>::new());
 
         let export = export.sized("Portraits/05.dds", 4);
-        assert_eq!(added(&export), ["Players/07 - B/portrait.dds", "logo.png"]);
+        assert_eq!(
+            added(&export),
+            ["Kits/p1/fox", "Players/07 - B/portrait.dds", "logo.png"]
+        );
         assert_eq!(issue_codes(&export), Vec::<&str>::new());
     }
 
@@ -502,7 +545,10 @@ mod tests {
             .sized("Players/notes.txt", 5)
             .sized("Players/05 - A/face_high.fmdl", 4);
         // `Players/notes.txt` is a stray file, not a folder: no `portrait.dds` beneath it.
-        assert_eq!(added(&export), ["Players/05 - A/portrait.dds", "logo.png"]);
+        assert_eq!(
+            added(&export),
+            ["Kits/p1/fox", "Players/05 - A/portrait.dds", "logo.png"]
+        );
         // The stray itself is the one finding the pass reports.
         assert_eq!(issue_codes(&export), ["root_file_unexpected"]);
     }
@@ -510,7 +556,10 @@ mod tests {
     #[test]
     fn an_empty_player_folder_is_a_player_folder() {
         let export = TestExport::new("co Full Spring", Pes21).folder("Players/05 - A");
-        assert_eq!(added(&export), ["Players/05 - A/portrait.dds", "logo.png"]);
+        assert_eq!(
+            added(&export),
+            ["Kits/p1/fox", "Players/05 - A/portrait.dds", "logo.png"]
+        );
         assert_eq!(issue_codes(&export), Vec::<&str>::new());
     }
 
@@ -577,7 +626,10 @@ mod tests {
         let export = TestExport::new("co Full Spring", Pes21)
             .sized("Players/05 - A/face_high.fmdl", 4)
             .sized("Portraits/05.txt", 3);
-        assert_eq!(added(&export), ["Players/05 - A/portrait.dds", "logo.png"]);
+        assert_eq!(
+            added(&export),
+            ["Kits/p1/fox", "Players/05 - A/portrait.dds", "logo.png"]
+        );
         // `Portraits/05.txt` counts for no slot; the pass reports it alone.
         assert_eq!(issue_codes(&export), ["portrait_name_invalid"]);
     }
@@ -592,7 +644,10 @@ mod tests {
             .sized("Players/07 - B/face_high.fmdl", 4)
             .sized("Players/07 - B/portrait.txt", 4);
         // B's `portrait.txt` is no texture, so his folder still gets one.
-        assert_eq!(added(&export), ["Players/07 - B/portrait.dds", "logo.png"]);
+        assert_eq!(
+            added(&export),
+            ["Kits/p1/fox", "Players/07 - B/portrait.dds", "logo.png"]
+        );
     }
 
     #[test]
@@ -600,7 +655,10 @@ mod tests {
         let export = TestExport::new("co Full Spring", Pes21)
             .sized("Players/05 - A/face_high.fmdl", 4)
             .sized("Common/05.dds", 4);
-        assert_eq!(added(&export), ["Players/05 - A/portrait.dds", "logo.png"]);
+        assert_eq!(
+            added(&export),
+            ["Kits/p1/fox", "Players/05 - A/portrait.dds", "logo.png"]
+        );
     }
 
     #[test]
@@ -634,9 +692,9 @@ mod tests {
     fn a_full_export_without_content_stays_clean_thanks_to_its_logo() {
         let export = TestExport::new("co Full Spring", Pes21).without(Requirement::Content);
         assert_eq!(issue_codes(&export), Vec::<&str>::new());
-        // With the logo fill off too, nothing satisfies `export_empty`.
+        // With the logo and kit fills off too, nothing satisfies `export_empty`.
         assert_eq!(
-            issue_codes(&export.without(Requirement::Logo)),
+            issue_codes(&export.without(Requirement::Logo).without(Requirement::Kits)),
             ["export_empty"]
         );
     }

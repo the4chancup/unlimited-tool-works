@@ -1207,8 +1207,8 @@ fn randomize(
 
 /// The Colors group's two swatch rows (the draft's Colours group): skin
 /// and iris, each its palette's entries as swatches, the two rows' first
-/// squares at one x. The skin palette drops the Custom entry on Fox (PES
-/// 15 to 17 alone have it, the three pre-Fox versions).
+/// squares at one x. The skin palette draws the skin colours the version
+/// has: no Custom after PES 17, no White on PES 21.
 fn colour_rows(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -1312,8 +1312,8 @@ fn combo_box(
 }
 
 /// One palette row (the draft's `paletteRow`): a framed swatch per palette
-/// entry 0 to `palette.top`, the entry's name or index in its widget label
-/// and hover; a stored value past `top` draws its number after the
+/// entry `palette.first` to `palette.top`, the entry's name in its widget
+/// label and hover; a stored value outside them draws its number after the
 /// swatches. A click writes the swatch's index through `edit_player`.
 fn palette_row(
     ui: &mut egui::Ui,
@@ -1323,31 +1323,30 @@ fn palette_row(
     stored: u8,
     set: impl Fn(&mut PlayerEntry, u8),
 ) {
-    // The swatch names once per row (each is `option_name`'s entry: a
-    // palette key's values start at 0, so `combo_options` holds one entry
-    // per index up to the key's top, and every drawn index has one).
+    // The swatch names once per row: `combo_options` reads the key table's
+    // list, which starts at 0, so its entry at a drawn index is that stored
+    // value's name.
     let names = combo_options(palette.key);
     ui.push_id(("appearance palette", palette.label), |ui| {
         let item_gap = ui.spacing().item_spacing.x;
         ui.spacing_mut().item_spacing.x = SWATCH_GAP;
-        for (index, rgb) in palette.colors[..=usize::from(palette.top)]
-            .iter()
-            .enumerate()
-        {
-            let name = &names[index];
+        for index in palette.first..=palette.top {
+            let name = &names[usize::from(index)];
             let widget_label = format!("{} {name}", palette.label);
-            let response =
-                swatch(ui, *rgb, index == usize::from(stored), &widget_label).on_hover_text(name);
+            let response = swatch(
+                ui,
+                palette.colors[usize::from(index)],
+                index == stored,
+                &widget_label,
+            )
+            .on_hover_text(name);
             if response.clicked() {
                 edit_player(session, player_id, response.id.value(), |player| {
-                    set(
-                        player,
-                        u8::try_from(index).expect("a palette has at most eleven entries"),
-                    );
+                    set(player, index);
                 });
             }
         }
-        if stored > palette.top {
+        if !(palette.first..=palette.top).contains(&stored) {
             ui.add_space(item_gap - SWATCH_GAP);
             ui.weak(stored.to_string());
         }

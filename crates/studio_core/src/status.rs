@@ -119,6 +119,12 @@ pub fn elapsed_text(elapsed: Duration) -> String {
     format!("{:02}:{:02}", seconds / 60, seconds % 60)
 }
 
+/// How long after `elapsed` its next whole second comes, when [`elapsed_text`] changes: a
+/// whole second, never zero, when `elapsed` is one.
+pub fn until_next_second(elapsed: Duration) -> Duration {
+    Duration::from_secs(1) - Duration::from_nanos(u64::from(elapsed.subsec_nanos()))
+}
+
 /// A one-off event (middle slot): text plus at most one action. Only the most recent is shown;
 /// an event worth keeping is also a finding in a log.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -192,6 +198,17 @@ pub enum ActionEffect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_clock_asks_for_a_frame_at_the_next_whole_second_never_at_once() {
+        for (elapsed, delay) in [(72_300, 700), (72_000, 1000)] {
+            assert_eq!(
+                until_next_second(Duration::from_millis(elapsed)),
+                Duration::from_millis(delay),
+                "{elapsed} ms"
+            );
+        }
+    }
 
     #[test]
     fn an_installed_update_reads_as_ready_with_the_offers_icon_and_details() {

@@ -318,7 +318,13 @@ fn a_dummy_map_is_the_game_s_by_directory_and_stem_whatever_the_case_and_extensi
             texture("./", "dummy_srm.dds"),
         ),
     ];
-    let imported = fmdl_to_ir(&fmdl_model(fmdl_mesh(0, 0), vec![inst]), None).expect("import");
+    let mut specular = instance("specular");
+    specular.textures = vec![(
+        "SpecularMap_Tex_LIN".to_string(),
+        texture(game, "Dummy_SRM.tga"),
+    )];
+    let model = fmdl_model(fmdl_mesh(0, 0), vec![inst, specular]);
+    let imported = fmdl_to_ir(&model, None).expect("import");
     let material = &imported.model.materials[0];
     // A member's own `dummy_srm` beside the model is a real texture.
     assert_eq!(
@@ -328,6 +334,12 @@ fn a_dummy_map_is_the_game_s_by_directory_and_stem_whatever_the_case_and_extensi
     assert_eq!(
         material.fox.as_ref().expect("fox").textures,
         vec![("NormalMap_Tex_NRM".to_string(), 1)]
+    );
+    let material = &imported.model.materials[1];
+    assert_eq!(material.textures, vec![]);
+    assert_eq!(
+        material.fox.as_ref().expect("fox").textures,
+        vec![("SpecularMap_Tex_LIN".to_string(), 3)]
     );
 }
 

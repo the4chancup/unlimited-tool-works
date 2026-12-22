@@ -3,22 +3,27 @@
 
 mod file_types;
 mod kit_token;
+mod mips_alpha;
 mod player_folder;
 
 use crate::slots::PlayerSlot;
 
 pub use file_types::{
     FileKind, Marker, MetadataFile, ModelFormat, SharedKind, classify, common_link_name,
-    common_link_target, is_txt_note,
+    common_link_target, is_txt_note, texture_extensions,
 };
-pub(crate) use file_types::{icon_number, is_logo_texture, shared_link_name, strip_prefix_ci};
+pub(crate) use file_types::{
+    disallowed_case, icon_number, is_logo_texture, shared_link_name, strip_prefix_ci,
+};
 pub(crate) use kit_token::names_kit_fallback;
 pub use kit_token::{
     KitToken, LegacyKitToken, kit_folder, kit_path_token, kit_set_member, kit_token,
     kit_token_starts, legacy_kit_tokens, variant_path, variant_stem, without_kit_token,
 };
+pub use mips_alpha::mips_alpha;
 pub use player_folder::{
-    ModelSuffix, ends_with_name, is_player_singleton, model_suffix, without_platform,
+    ModelSuffix, ends_with_name, is_player_singleton, misplaced_type, model_suffix,
+    without_platform,
 };
 pub(crate) use player_folder::{is_boots, is_explicit_face, is_gloves};
 
@@ -175,6 +180,7 @@ mod tests {
             (" p2", ("p2", None)),
             ("p1 Lakers", ("p1", Some("Lakers"))),
             ("15_Snuffy", ("15_Snuffy", None)),
+            ("15_Snuffy ", ("15_Snuffy", None)),
         ] {
             assert_eq!(split_folder_name(name), expected, "{name}");
         }

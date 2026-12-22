@@ -8,8 +8,8 @@
 //! output folder: in multi-CPK mode, the bins CPK and the teams parts; with a refs export that
 //! is not disabled, the refs CPK too; in test and sideload mode, the loose tree promoted to
 //! its place. The staging is discarded instead when writing or promoting it fails, when a
-//! team does not fit the teams parts, or when an export's file changes while it is read, so
-//! the previous CPK stays as it was.
+//! team does not fit the teams parts, or when an export's file changes while it is read, or
+//! when the run is cancelled, so the previous CPK stays as it was.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -33,7 +33,8 @@ use crate::bins::WorkingBins;
 use crate::bins::installed::{self, InstalledPaths};
 use crate::cancel::RunCancel;
 use crate::cli::{self, RunInputs};
-use crate::events::{RunEvents, Stage, TaskStarts, task_outcome};
+use crate::events::{RunEvents, Stage, TaskReports, task_outcome};
+use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::{self, DeployFailure, Download, Installed, Staging};
 use crate::output::parts::{self, TeamsParts, Unplaced};
@@ -53,7 +54,7 @@ use crate::processing::{
 use crate::reader::{self, ContentSource, ExportSource, SourceFailure, SourceKind, SourceRevision};
 use crate::settings::SavefilePath;
 use crate::templates::{self, Templates};
-use crate::validation::{run_budget, run_pool, validation_pass};
+use crate::validation::{AfterCheck, run_budget, run_pool, validation_pass};
 
 /// Where a compile puts what it writes, decided on the command line before the run starts.
 #[derive(Debug, PartialEq, Eq)]
@@ -103,8 +104,8 @@ pub(crate) struct RunningGame {
 
 /// The two destinations a run's outputs go to, resolved on the command line: the output
 /// folder, and the local save the `aesthetics_patch.toml` is applied to when the game loads the
-/// run's output. Also how the savefile step treats the compile target's game running, and the
-/// window's Cancel.
+/// run's output. It also says how the savefile step treats the compile target's game running,
+/// and carries the window's Cancel.
 pub(crate) struct RunPaths {
     pub(crate) output_folder: PathBuf,
     pub(crate) savefile_path: SavefilePath,
@@ -184,12 +185,14 @@ impl CpkLayout {
 /// disable, whether or not it writes one, and in multi-CPK mode on those of the bins CPK
 /// itself before them (`bins::installed`). Returns
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
-/// installed `DpFileList.bin` that does not list the run's CPKs, an output that cannot be written
-/// or put in place, a team the parts cannot take, or an export file that changes while the run
-/// reads it, is a Fatal finding, after which the previous output is all that is left. An exports
-/// folder or an `overrides/` folder that cannot be read is an error. A run of several CPKs installs
-/// all of them or none. A run cancelled (`paths`' [`RunCancel`]) before its tasks and its writer
-/// are done puts nothing in place. The `aesthetics_patch.toml` written beside the output is applied to the
+/// installed `DpFileList.bin` that does not list the run's CPKs, a save that a deploying run
+/// would have to refuse (`savefile::check`), an output that cannot be written or put in place, a
+/// team the parts cannot take, or an export file that changes while the run reads it, is a Fatal
+/// finding, after which the previous output is all that is left, unless it was a loose tree whose
+/// replacement stopped partway ([`deploy::promote_tree`]). An exports folder or an `overrides/`
+/// folder that cannot be read is an error. A run of several CPKs installs all of them or none. A
+/// run cancelled (`paths`' [`RunCancel`]) before its tasks and its writer are done puts nothing in
+/// place. The `aesthetics_patch.toml` written beside the output is applied to the
 /// save `savefile_path` resolves to when the game loads the run's output
 /// (`spec/team_compiler/pipeline.md` "6. Post-processing").
 pub(crate) fn run(
@@ -239,6 +242,20 @@ pub(crate) fn run(
         if aborted {
             return Ok(events.worst());
         }
+        // Only a run the game will load writes the save.
+        if download.as_ref().is_some_and(|download| download.loaded) {
+            let version = inputs.common.pes_version;
+            let located = locate_save(&paths.savefile_path, version);
+            if let Err(failure) = savefile::check(&mut events, &located, version) {
+                events.message(tool_message(
+                    failure.code,
+                    Scope::Run,
+                    Disposition::AbortRun,
+                    failure.context,
+                ));
+                return Ok(events.worst());
+            }
+        }
         download
     } else {
         None
@@ -268,6 +285,13 @@ pub(crate) fn run(
         ctx,
     )?;
     build(planned, bins, templates, layout, refs, paths, mode)
+}
+
+/// The save `setting` resolves to for `version`, looked for under Documents\KONAMI at `auto`.
+fn locate_save(setting: &SavefilePath, version: PesVersion) -> savefile::Located {
+    savefile::locate(setting, || {
+        pes_savefile::discovery::discover_savefiles(version)
+    })
 }
 
 /// The findings about the game's `DpFileList.bin` that a normal compile, installing (no
@@ -395,6 +419,8 @@ struct PlannedRun {
     manifest: BuildManifest,
     /// Whether the tasks WESYS-zlib every DDS they emit (`CompileContext::compress_dds`).
     compress_dds: bool,
+    /// Where the tasks keep the sizes of the textures they make (`CompileContext::made_sizes`).
+    made_sizes: Arc<MadeSizes>,
 }
 
 /// What the run's output mode means for `plan`: whether the `overrides/` folder applies,
@@ -426,7 +452,14 @@ fn plan(
         (BTreeMap::new(), None)
     };
     let pool = run_pool(inputs)?;
-    let pass = validation_pass(inputs, sources, &installed, &budget, &pool, true)?;
+    let pass = validation_pass(
+        inputs,
+        sources,
+        &installed,
+        &budget,
+        &pool,
+        AfterCheck::KeepForTasks,
+    )?;
     for message in pass.run_messages {
         events.message(message);
     }
@@ -450,8 +483,10 @@ fn plan(
                 shared_ids,
                 hand_weighted: checked.hand_weighted,
                 metal_models: checked.metal_models,
+                shows_kit: checked.shows_kit,
                 settings: checked.settings,
                 settings_refused: checked.settings_refused,
+                collar: checked.collar,
             });
         }
         sources.push(CompileSource {
@@ -476,6 +511,7 @@ fn plan(
         installed,
         manifest: report.manifest,
         compress_dds: inputs.settings.compresses_dds(version),
+        made_sizes: Arc::clone(&inputs.made_sizes),
     })
 }
 
@@ -511,6 +547,7 @@ fn build(
         installed,
         manifest,
         compress_dds,
+        made_sizes,
     } = planned;
     let tasks = manifest.tasks;
     let task_count = tasks.len();
@@ -603,16 +640,19 @@ fn build(
     if let Some(referees) = referees {
         output = output.with_referees(referees);
     }
-    let context = CompileContext::new(
-        version,
-        last_tasks.len(),
-        templates,
-        installed,
-        entry_target,
-        Arc::clone(&budget),
-        compress_dds,
-    );
-    let task_starts = events.task_starts();
+    let context = CompileContext {
+        made_sizes,
+        ..CompileContext::new(
+            version,
+            last_tasks.len(),
+            templates,
+            installed,
+            entry_target,
+            Arc::clone(&budget),
+            compress_dds,
+        )
+    };
+    let task_reports = events.task_reports();
     let (coordinated, (mut events, written)) = std::thread::scope(|scope| {
         let (batches_tx, batches_rx) = unbounded();
         let last_tasks = &last_tasks;
@@ -638,6 +678,11 @@ fn build(
                 budget,
             )
             .and_then(|()| {
+                // A cancelled run, or one a changed source aborts, throws its staged output
+                // away, so it finishes none.
+                if budget.is_cancelled() {
+                    return Err(Cancelled.into());
+                }
                 // Only a normal compile writes CPKs: the loose-file modes have none to pack.
                 match mode {
                     OutputMode::Normal { .. } => events.stage(Stage::Packing),
@@ -658,14 +703,20 @@ fn build(
             (events, written)
         });
         let coordinated = pool.in_place_scope(|pool_scope| {
-            coordinate(
+            let change = coordinate(
                 sources,
                 tasks,
                 &context,
-                &task_starts,
+                &task_reports,
                 &batches_tx,
                 pool_scope,
-            )
+            );
+            // The run is aborted, its output thrown away: the textures still converting stop,
+            // and the writer finishes no CPK.
+            if change.is_some() {
+                budget.cancel();
+            }
+            change
         });
         drop(batches_tx);
         let written = writer.join().expect("the writer thread does not panic");
@@ -680,9 +731,9 @@ fn build(
         return Ok(end_run(&events, OutputCounts::default()));
     }
     if let Some(change) = coordinated {
-        // The staged CPK holds only the batches spawned before the change, and its writer may
-        // have failed on the ones that never came: the change is reported alone, never also
-        // as a write failure, and the staging goes either way.
+        // The writer stopped on the cancelled budget, or had failed before the change: the
+        // change is reported alone, never also as a write failure, and the staging goes either
+        // way.
         if let Err(error) = written {
             log::debug!("the aborted run's staged CPK: {error:#}");
         }
@@ -768,9 +819,7 @@ fn build(
                             events.stage(Stage::UpdatingSave);
                             savefile::update(
                                 &mut events,
-                                savefile::locate(savefile_path, || {
-                                    pes_savefile::discovery::discover_savefiles(version)
-                                }),
+                                locate_save(savefile_path, version),
                                 &(paths.game.probe)(),
                                 paths.game.edit_mode_closed,
                                 &output_folder.join(patch::FILE_NAME),
@@ -855,9 +904,9 @@ fn build(
 }
 
 /// The run's `Complete` (sent once, here at each way out of `build`, where the compile ran),
-/// then the worst severity `build` returns. `written` counts the entries of the CPKs the run
-/// put in place and their bytes: the output folder, or the game's `download/` when it
-/// deploys; none when it put nothing in place.
+/// then the worst severity `build` returns. `written` counts what the run put in place, the
+/// entries of its CPKs or, in the loose-file modes, its files, and their bytes; none when it
+/// put nothing in place.
 fn end_run(events: &RunEvents, written: OutputCounts) -> Option<Severity> {
     events.complete(written);
     events.worst()
@@ -1115,9 +1164,11 @@ fn write_teamnotes(events: &mut RunEvents, output_folder: &Path, notes: &[(Strin
     }
 }
 
-/// A failure writing the output or putting it in place, reported as `code`, Fatal on the run,
-/// naming `target` (the CPK, or `livecpk/`) and the whole error chain: the run's staging goes
-/// when it is dropped, so the previous output at `target` is all that is left.
+/// A failure writing the output or the patch, or putting the output in place, reported as
+/// `code`, Fatal on the run, naming `target` (the CPK, the output folder for several, a loose
+/// tree's folder or the patch) and the whole error chain. The run's staging goes when it is
+/// dropped, and the previous CPKs stay as they were; a loose tree that failed to replace the
+/// previous one may leave part of either ([`deploy::promote_tree`]).
 fn abort_output(events: &mut RunEvents, target: &Path, code: Code, error: anyhow::Error) {
     events.message(tool_message(
         code,
@@ -1142,19 +1193,22 @@ struct SourceChange {
 /// The coordinator: every task's files read from its export's source, in manifest order, and
 /// the task handed to `pool` with its permit, acquired from the run's budget (`context`'s),
 /// each finished batch sent to `batches` with its entries' bytes charged to that budget. A
-/// task's worker reports its `Processing` through `task_starts` as it starts, so a task
-/// still queued in the pool is not reported as processing. Each export's source is opened
+/// task's worker reports through `task_reports` when it starts, so a task still queued in the
+/// pool is not reported as processing, and when its work ends, before the batch waits its
+/// turn at the writer. Each export's source is opened
 /// once for all its tasks, which the manifest keeps together, or read through the `.7z`
 /// validation kept open for them. After each read the files read are checked against the
-/// source's revision; on a change no further task is read or spawned, the spawned ones
-/// finish, and the change is returned. A cancelled budget stops the coordinator before the
-/// next task's read and at a waiting acquire, with no change to report: the window's Cancel
-/// cancels it, and so does the writer's `cpk_write_failed`, which the writer reports itself.
+/// source's revision; on a change no further task is read or spawned, and the change is
+/// returned. A cancelled budget stops the coordinator before the
+/// next task's read and at a waiting acquire, with no change to report; a `.7z` that was
+/// waiting for memory is still read before the stop ([`ContentSource`]). A task still queued
+/// in the pool then does nothing and sends no batch. The window's Cancel cancels the budget,
+/// and so does a write that fails, which the writer reports itself.
 fn coordinate<'scope>(
     sources: Vec<CompileSource>,
     tasks: Vec<BuildTask>,
     context: &'scope CompileContext,
-    task_starts: &'scope TaskStarts,
+    task_reports: &'scope TaskReports,
     batches: &'scope Sender<TaskBatch>,
     pool: &rayon::Scope<'scope>,
 ) -> Option<SourceChange> {
@@ -1164,8 +1218,15 @@ fn coordinate<'scope>(
                       files: Result<TaskFiles, SourceFailure>,
                       permit: Option<Arc<Permit>>| {
         pool.spawn(move |_| {
-            task_starts.started(task.export_id, task.kind.folder_path());
+            // The run can stop while the task waits for a worker, and its batch would only be
+            // thrown away.
+            if context.budget.is_cancelled() {
+                return;
+            }
+            let (export_id, path) = (task.export_id, task.kind.folder_path());
+            task_reports.started(export_id, path.clone());
             let mut batch = task_batch(index, task, files, context);
+            task_reports.worked(export_id, path);
             // The findings' `made` time is the task's own finish, before the batch waits
             // on the writer behind a slower task.
             batch.finished = Instant::now();
@@ -1469,13 +1530,11 @@ mod tests {
 
     /// `source` with the revision its listing gives now, as validation hands it on.
     fn listed(source: ExportSource) -> CompileSource {
-        let route = crate::reader::route(std::slice::from_ref(&source)).remove(0);
-        let Route::Validate { revision, .. } = route else {
-            panic!("{route:?}");
-        };
+        let routed = crate::reader::route(vec![source]).remove(0);
+        assert!(matches!(routed.route, Route::Validate { .. }), "{routed:?}");
         CompileSource {
-            source,
-            revision: Some(revision),
+            source: routed.source,
+            revision: routed.revision,
             content: None,
         }
     }
@@ -1553,9 +1612,9 @@ mod tests {
         )
     }
 
-    /// A `TaskStarts` for `coordinate` tests: its events go to a receiver no test reads.
-    fn task_starts() -> TaskStarts {
-        run_events(false).0.task_starts()
+    /// A `TaskReports` for `coordinate` tests: its events go to a receiver no test reads.
+    fn task_reports() -> TaskReports {
+        run_events(false).0.task_reports()
     }
 
     /// `coordinate` over the tracer's source and `tasks` on a spawned thread with a budget of
@@ -1571,7 +1630,7 @@ mod tests {
             let budget = MemoryBudget::new(cap);
             let sources = vec![listed(tracer_source())];
             let context = context_with(&budget);
-            let starts = task_starts();
+            let reports = task_reports();
             let pool = rayon::ThreadPoolBuilder::new()
                 .num_threads(2)
                 .build()
@@ -1587,7 +1646,7 @@ mod tests {
                 sent_tx.send(sent).unwrap();
             });
             let change = pool.in_place_scope(|scope| {
-                coordinate(sources, tasks, &context, &starts, &batches_tx, scope)
+                coordinate(sources, tasks, &context, &reports, &batches_tx, scope)
             });
             drop(batches_tx);
             let sent = sent_rx.recv().unwrap();
@@ -1604,7 +1663,7 @@ mod tests {
         tasks: Vec<BuildTask>,
     ) -> (Option<SourceChange>, Vec<TaskBatch>) {
         let context = context_with(budget);
-        let starts = task_starts();
+        let reports = task_reports();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(2)
             .build()
@@ -1612,7 +1671,7 @@ mod tests {
         let (batches_tx, batches_rx) = unbounded();
 
         let change = pool.in_place_scope(|scope| {
-            coordinate(sources, tasks, &context, &starts, &batches_tx, scope)
+            coordinate(sources, tasks, &context, &reports, &batches_tx, scope)
         });
         drop(batches_tx);
 
@@ -1824,7 +1883,7 @@ mod tests {
         let budget = MemoryBudget::new(1 << 30);
         budget.cancel();
         let context = context_with(&budget);
-        let starts = task_starts();
+        let reports = task_reports();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(2)
             .build()
@@ -1837,7 +1896,7 @@ mod tests {
                 sources,
                 grouped_tasks(&[], &[10, 20, 30]),
                 &context,
-                &starts,
+                &reports,
                 &batches_tx,
                 scope,
             )
@@ -1859,7 +1918,7 @@ mod tests {
         let budget = MemoryBudget::new(1 << 30);
         budget.cancel();
         let context = context_with(&budget);
-        let starts = task_starts();
+        let reports = task_reports();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(2)
             .build()
@@ -1872,7 +1931,7 @@ mod tests {
                 sources,
                 grouped_tasks(&[], &[10, 20, 30]),
                 &context,
-                &starts,
+                &reports,
                 &batches_tx,
                 scope,
             )
@@ -2057,12 +2116,12 @@ mod tests {
     }
 
     #[test]
-    fn a_task_is_reported_processing_only_once_a_worker_takes_it() {
+    fn a_task_is_reported_as_its_worker_takes_it_and_as_the_worker_ends_it() {
         let budget = MemoryBudget::new(1 << 30);
         let context = context_with(&budget);
         let (events, rx) = run_events(false);
-        let starts = events.task_starts();
-        let marker = events.task_starts();
+        let reports = events.task_reports();
+        let marker = events.task_reports();
         let tasks = tracer_tasks();
         let task_count = tasks.len();
         // One worker, and a blocker spawned ahead of the tasks that holds it until the
@@ -2075,6 +2134,9 @@ mod tests {
         let (batches_tx, batches_rx) = unbounded();
         let (release, blocked) = unbounded::<()>();
         pool.in_place_scope(|scope| {
+            // Owned by this closure, not the test: a panic in `coordinate` drops it,
+            // so the blocker's `recv` ends the task instead of waiting forever.
+            let release = release;
             scope.spawn(move |_| {
                 blocked.recv().expect("the test releases the blocker");
                 marker.started(ExportId(99), ScopePath::new("Players/99 - Marker").unwrap());
@@ -2083,7 +2145,7 @@ mod tests {
                 vec![listed(tracer_source())],
                 tasks,
                 &context,
-                &starts,
+                &reports,
                 &batches_tx,
                 scope,
             );
@@ -2093,37 +2155,28 @@ mod tests {
         drop(batches_tx);
         drop(batches_rx);
 
-        let sent: Vec<PipelineEvent> = rx.try_iter().map(|envelope| envelope.event).collect();
-        let marker_at = sent
-            .iter()
-            .position(|event| {
-                matches!(
-                    event,
-                    PipelineEvent::FolderStatus { export_id, .. } if *export_id == ExportId(99)
-                )
-            })
-            .expect("the blocker's marker was sent");
-        let processing: Vec<usize> = sent
-            .iter()
-            .enumerate()
-            .filter_map(|(index, event)| match event {
+        let sent: Vec<(ExportId, ScopePath, FolderStatus)> = rx
+            .try_iter()
+            .map(|envelope| match envelope.event {
                 PipelineEvent::FolderStatus {
                     export_id,
-                    status: FolderStatus::Processing,
-                    ..
-                } if *export_id == ExportId(4) => Some(index),
-                _ => None,
+                    path,
+                    status,
+                } => (export_id, path, status),
+                other => panic!("a worker reports its tasks alone: {other:?}"),
             })
             .collect();
-        assert_eq!(
-            processing.len(),
-            task_count,
-            "each task sent one Processing"
-        );
-        assert!(
-            processing.iter().all(|index| *index > marker_at),
-            "every task's Processing came after the marker: {sent:?}"
-        );
+        let (first, tasks) = sent.split_first().expect("the blocker's marker was sent");
+        assert_eq!(first.0, ExportId(99), "a task before the marker: {sent:?}");
+        assert_eq!(tasks.len(), 2 * task_count, "two of each task: {sent:?}");
+        // No writer ran: a task's work is reported ended all the same.
+        for reports in tasks.chunks(2) {
+            let (export_id, path, _) = &reports[0];
+            let worked = [FolderStatus::Processing, FolderStatus::AwaitingWrite]
+                .map(|status| (*export_id, path.clone(), status));
+            assert_eq!(*export_id, ExportId(4));
+            assert_eq!(reports, worked, "one worker's reports, in its order");
+        }
     }
 
     /// A batch of player 05's folder group at `group`, `entries` its paths or empty for a
@@ -2163,8 +2216,13 @@ mod tests {
         }
     }
 
-    /// The `FolderStatus`es `write_batches` reports for `batches`, in manifest order.
-    fn folder_statuses(scratch_name: &str, batches: Vec<TaskBatch>) -> Vec<FolderStatus> {
+    /// The events `write_batches` sends for `batches`, received in the order given, with the
+    /// run's `budget`.
+    fn writer_events(
+        scratch_name: &str,
+        batches: Vec<TaskBatch>,
+        budget: &Arc<MemoryBudget>,
+    ) -> Vec<PipelineEvent> {
         let temp = scratch(scratch_name);
         let mut output = CpkOutput::new(
             OutputSink::cpk(temp.path().join("cup.cpk")),
@@ -2193,15 +2251,68 @@ mod tests {
             &BTreeMap::new(),
             &task_folders,
             4,
-            &MemoryBudget::new(1 << 30),
+            budget,
         )
         .unwrap();
-        rx.try_iter()
-            .filter_map(|envelope| match envelope.event {
+        rx.try_iter().map(|envelope| envelope.event).collect()
+    }
+
+    /// The `FolderStatus`es `write_batches` reports for `batches`, in manifest order.
+    fn folder_statuses(scratch_name: &str, batches: Vec<TaskBatch>) -> Vec<FolderStatus> {
+        writer_events(scratch_name, batches, &MemoryBudget::new(1 << 30))
+            .into_iter()
+            .filter_map(|event| match event {
                 PipelineEvent::FolderStatus { status, .. } => Some(status),
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn each_commit_s_figures_are_what_is_written_and_what_the_budget_still_holds() {
+        let budget = MemoryBudget::new(1 << 30);
+        let _held = budget.acquire(100).unwrap();
+        // The third task's batch comes before the second's, and waits for it: that arrival
+        // commits nothing, and the next one commits both.
+        let batches = [
+            (0, "face/face.fpk", 10),
+            (2, "glove/glove.fpk", 40),
+            (1, "boots/boots.fpk", 5),
+        ]
+        .into_iter()
+        .map(|(index, path, charge)| TaskBatch {
+            group: None,
+            permit: Some(Arc::new(budget.acquire(charge).unwrap())),
+            ..group_batch(index, 0..4, &[path], false)
+        })
+        .collect();
+
+        let figures: Vec<String> = writer_events("writer_figures", batches, &budget)
+            .into_iter()
+            .filter_map(|event| match event {
+                PipelineEvent::Progress { processed, .. } => Some(format!("task {processed}")),
+                PipelineEvent::MetricsUpdated {
+                    files_written,
+                    bytes_written,
+                    memory_in_use,
+                } => Some(format!(
+                    "{files_written} files, {bytes_written} bytes, {memory_in_use} held"
+                )),
+                _ => None,
+            })
+            .collect();
+        // Each entry's bytes are its path's: 13, then 15 and 15. The batches still to come
+        // hold 45 beside the test's 100.
+        assert_eq!(
+            figures,
+            [
+                "task 1",
+                "1 files, 13 bytes, 145 held",
+                "task 2",
+                "task 3",
+                "3 files, 43 bytes, 100 held",
+            ]
+        );
     }
 
     #[test]
@@ -2279,7 +2390,7 @@ mod tests {
         assert_eq!(message.code.code, "source_read_failed");
         assert_eq!(
             (message.severity, message.disposition),
-            (Severity::Error, Disposition::DropFolder)
+            (Severity::Error, Disposition::DropPart)
         );
         assert_eq!(
             message.scope,
@@ -2421,7 +2532,31 @@ mod tests {
             exports_root: root.join("exports"),
             exports: Vec::new(),
             timestamps: false,
+            made_sizes: Arc::default(),
         }
+    }
+
+    /// The run `run` plans over `inputs`' exports for `mode`, with no game to deploy to, its
+    /// tasks charging `budget` and its events going to `ctx`.
+    fn planned(
+        inputs: &RunInputs,
+        mode: &OutputMode,
+        budget: Arc<MemoryBudget>,
+        ctx: &ToolContext,
+    ) -> PlannedRun {
+        plan(
+            inputs,
+            reader::discover(&inputs.exports_root, &[]).unwrap().sources,
+            InstalledPaths::Unknown,
+            RunOutput {
+                applies_overrides: mode.applies_overrides(),
+                download: None,
+            },
+            budget,
+            RunEvents::new(ctx, false),
+            ctx,
+        )
+        .unwrap()
     }
 
     #[test]
@@ -2439,25 +2574,12 @@ mod tests {
         .unwrap();
         let ctx = tool_context(root, "");
         let inputs = sandbox_inputs(root, &ctx);
-        let sources = reader::discover(&inputs.exports_root, &[]).unwrap().sources;
         // A fixed cap, so the keep does not depend on the machine's free memory: the
         // fixture's archive decompresses to 365,975 bytes, under an eighth of the 2 GiB cap
         // and under the 1 GiB the cap leaves beside MIN_FREE_BUDGET.
         let budget = MemoryBudget::new(2 << 30);
 
-        let planned = plan(
-            &inputs,
-            sources,
-            InstalledPaths::Unknown,
-            RunOutput {
-                applies_overrides: OutputMode::Test.applies_overrides(),
-                download: None,
-            },
-            budget,
-            RunEvents::new(&ctx, false),
-            &ctx,
-        )
-        .unwrap();
+        let planned = planned(&inputs, &OutputMode::Test, budget, &ctx);
 
         let [source] = planned.sources.as_slice() else {
             panic!("{} sources", planned.sources.len());
@@ -2494,8 +2616,9 @@ mod tests {
         names
     }
 
-    /// The findings of `messages` at Error or above, as `<code> (<severity>)`: what a
-    /// cancelled run must not report, a failed read or a texture task's failure among them.
+    /// The findings of `messages` at Error or above, as `<code> (<severity>)`: what the
+    /// cancel must not add to these clean exports' run, a failed read or a texture task's
+    /// failure among them.
     fn errors(messages: &[Message]) -> Vec<String> {
         messages
             .iter()
@@ -2537,6 +2660,7 @@ mod tests {
         });
 
         let mut messages = Vec::new();
+        let mut stages = Vec::new();
         let mut progress = None;
         loop {
             let envelope = match events.recv_timeout(Duration::from_secs(120)) {
@@ -2552,6 +2676,7 @@ mod tests {
                     progress = Some((processed, total));
                 }
                 PipelineEvent::Message(message) => messages.push(message),
+                PipelineEvent::StageChanged { stage } => stages.push(stage),
                 _ => {}
             }
         }
@@ -2562,6 +2687,7 @@ mod tests {
             processed < total,
             "the cancel stopped the tasks: {processed} of {total}"
         );
+        assert_eq!(stages, ["Processing"], "a cancelled run packs nothing");
         assert_eq!(fs::read(&cpk).unwrap(), b"the previous output");
         assert_eq!(
             names_in(&root.join("output")),
@@ -2620,7 +2746,7 @@ mod tests {
     #[test]
     fn a_file_replaced_after_planning_aborts_the_run_and_keeps_the_previous_cpk() {
         // The boots are read before any batch is committed, so nothing is staged yet; the kit
-        // is read after the player's group and the portrait are, so a staged CPK exists and
+        // is read after the player's group and the portrait are, so a staged CPK may exist and
         // must be discarded.
         for (scratch_name, replaced) in [
             ("compile_boots_changed", format!("{PLAYER}/boots.fmdl")),
@@ -2652,20 +2778,7 @@ mod tests {
 
             let (events_tx, events) = unbounded();
             let ctx = ctx.with_events(events_tx);
-            let sources = reader::discover(&inputs.exports_root, &[]).unwrap().sources;
-            let planned = plan(
-                &inputs,
-                sources,
-                InstalledPaths::Unknown,
-                RunOutput {
-                    applies_overrides: normal.applies_overrides(),
-                    download: None,
-                },
-                run_budget(&inputs),
-                RunEvents::new(&ctx, false),
-                &ctx,
-            )
-            .unwrap();
+            let planned = planned(&inputs, &normal, run_budget(&inputs), &ctx);
             let file = root
                 .join("exports")
                 .join("egg Midcup Tracer")
@@ -2685,15 +2798,22 @@ mod tests {
 
             // Fatal is exit code 3: `cli.rs`'s `the_worst_severity_decides_the_exit_code`.
             assert_eq!(worst, Some(Severity::Fatal), "{replaced}");
-            let fatal: Vec<Message> = events
-                .try_iter()
-                .filter_map(|envelope| {
-                    let PipelineEvent::Message(message) = envelope.event else {
-                        return None;
-                    };
-                    (message.severity == Severity::Fatal).then_some(message)
-                })
-                .collect();
+            let mut fatal = Vec::new();
+            let mut stages = Vec::new();
+            for envelope in events.try_iter() {
+                match envelope.event {
+                    PipelineEvent::Message(message) if message.severity == Severity::Fatal => {
+                        fatal.push(message);
+                    }
+                    PipelineEvent::StageChanged { stage } => stages.push(stage),
+                    _ => {}
+                }
+            }
+            assert_eq!(
+                stages,
+                Vec::<String>::new(),
+                "{replaced}: no CPK is packed to be thrown away"
+            );
             let [message] = fatal.as_slice() else {
                 panic!("{replaced}: {fatal:?}");
             };
@@ -2715,6 +2835,61 @@ mod tests {
             );
             assert!(!output.join(".staging").exists(), "{replaced}");
         }
+    }
+
+    #[test]
+    fn the_tasks_still_queued_when_the_run_stops_are_never_processed() {
+        let temp = sandbox("compile_queued_tasks");
+        let root = temp.path();
+        let (events_tx, events) = unbounded();
+        let ctx = tool_context(root, "").with_events(events_tx);
+        let mut inputs = sandbox_inputs(root, &ctx);
+        inputs.common.thread_count = 1;
+        let mode = OutputMode::Normal { no_deploy: true };
+        let budget = MemoryBudget::new(2 << 30);
+        let planned = planned(&inputs, &mode, Arc::clone(&budget), &ctx);
+        assert!(
+            planned.manifest.tasks.len() > 1,
+            "premise: tasks are read before the kit's"
+        );
+        fs::write(
+            root.join("exports/egg Midcup Tracer/Kits/g1/kit.dds"),
+            b"saved over",
+        )
+        .unwrap();
+        // The pool's one worker is busy until the changed kit has stopped the run, so every
+        // task read before it is still queued then.
+        let (release, busy) = unbounded::<()>();
+        planned.pool.spawn(move || while busy.recv().is_ok() {});
+        let stopped = thread::spawn(move || {
+            let _release = release;
+            crate::testing::poll_until_done(|| !budget.is_cancelled());
+        });
+
+        let worst = build(
+            planned,
+            WorkingBins::bundled(PesVersion::Pes21, &Templates::embedded()),
+            Templates::embedded(),
+            &CpkLayout::Single {
+                name: CpkStem::new("4cc_99_test").unwrap(),
+                cap: 3 << 30,
+            },
+            None,
+            &cancellable_paths(root, &Arc::default()),
+            &mode,
+        )
+        .unwrap();
+
+        stopped
+            .join()
+            .expect("the changed kit stops the run while the worker is busy");
+        assert_eq!(worst, Some(Severity::Fatal), "source_changed_during_run");
+        let processed: Vec<PipelineEvent> = events
+            .try_iter()
+            .map(|envelope| envelope.event)
+            .filter(|event| matches!(event, PipelineEvent::FolderStatus { .. }))
+            .collect();
+        assert_eq!(processed, Vec::new());
     }
 
     #[test]

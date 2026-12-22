@@ -24,8 +24,8 @@ pub struct AestheticsExportDraft {
     pub coverage: Option<ExportCoverage>,
     /// Files directly at the root.
     pub root_files: Vec<FileDescriptor>,
-    /// Root folders that are no content folder (`wrapper/`).
-    pub root_folders: Vec<ScopePath>,
+    /// Root folders that are no content folder (`wrapper/`), with every file below each.
+    pub root_folders: Vec<FolderDraft>,
     /// Files directly inside `Players/`, `Kits/`, `Faces/`, `Boots/`,
     /// `Gloves/` — those folders hold only folders.
     pub stray_files: Vec<FileDescriptor>,
@@ -58,11 +58,11 @@ impl AestheticsExportDraft {
     }
 }
 
-/// One child folder of a content folder, structure only: its files are every
-/// file below it, its subfolders' included.
+/// One folder of the export, structure only: its files are every file below
+/// it, its subfolders' included.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FolderDraft {
-    /// The folder's canonical path (`Players/03 - A`, `Kits/p1 - Lakers`).
+    /// The folder's canonical path (`Players/03 - A`, `Kits/p1 - Lakers`, `wrapper`).
     pub path: ScopePath,
     /// Every file below it.
     pub files: Vec<FileDescriptor>,

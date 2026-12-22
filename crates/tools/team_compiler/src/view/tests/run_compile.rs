@@ -2,6 +2,8 @@
 //! run's events placed on the grid's cells once the check after the run delivers
 //! its rows.
 
+use super::detail::pin_cell;
+use super::grid::codes;
 use super::run_cells::{label_look, look};
 use super::*;
 
@@ -283,6 +285,10 @@ fn an_export_copied_in_after_the_last_check_keeps_its_outcomes() {
             !rows.iter().any(|row| row.label.text == "/co/"),
             "premise: the check has no /co/ row before the late export"
         );
+        assert!(
+            !tool.live_check.layouts().is_empty(),
+            "premise: the last check's layouts are what the run's events are placed through"
+        );
     }
     add_player(root, "co Midcup Late", "05 - A");
     add_kit(root, "co Midcup Late", "g1");
@@ -301,5 +307,231 @@ fn an_export_copied_in_after_the_last_check_keeps_its_outcomes() {
         look(kit(co, 0).unwrap()),
         (CellState::Done, None),
         "the late export's kit cell shows its compile's outcome"
+    );
+    assert_eq!(
+        label_look(co),
+        (CellState::Done, None),
+        "the late export's label shows its compile's outcome"
+    );
+}
+
+// TC-GUI-12
+#[test]
+fn a_player_folder_added_or_re_slotted_after_the_last_check_shows_its_outcome() {
+    let (temp, ctx, mut tool, mut window, nodes) =
+        checked_window("run_compile_new_slots", |root| {
+            add_player(root, "egg Midcup Tracer", "07 - B");
+        });
+    {
+        let rows = tool.rows();
+        let egg = row(rows, "/egg/");
+        assert!(player(egg, 7).is_some(), "premise: 07 has a cell");
+        assert!(
+            player(egg, 8).is_none() && player(egg, 9).is_none(),
+            "premise: 08 and 09 have none"
+        );
+    }
+    // The folder the last check saw moves to another slot, and a new one joins, after it.
+    let players = temp.path().join("exports/egg Midcup Tracer/Players");
+    fs::rename(players.join("07 - B"), players.join("08 - D")).unwrap();
+    add_player(temp.path(), "egg Midcup Tracer", "09 - C");
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    let rows = tool.rows();
+    let egg = row(rows, "/egg/");
+    for slot in [5, 8, 9] {
+        assert_eq!(
+            look(player(egg, slot).unwrap()),
+            (CellState::Done, None),
+            "player {slot}'s cell shows its compile's outcome"
+        );
+    }
+    assert_eq!(
+        label_look(egg),
+        (CellState::Done, None),
+        "the label takes the export's outcome"
+    );
+}
+
+// TC-GUI-12
+#[test]
+fn a_packed_exports_cell_shows_its_compile_s_outcome() {
+    let (_temp, ctx, mut tool, mut window, nodes) =
+        checked_window("run_compile_packed_export", |root| {
+            list_teams(root);
+            fs::copy(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("tests/fixtures/sources/egg Midcup Tracer.zip"),
+                root.join("exports/co Midcup Tracer.zip"),
+            )
+            .unwrap();
+        });
+    {
+        let rows = tool.rows();
+        assert_ne!(
+            look(player(row(rows, "/co/"), 5).unwrap()),
+            (CellState::Done, None),
+            "premise: /co/'s player 05 is not Done before the compile"
+        );
+    }
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    let rows = tool.rows();
+    assert_eq!(
+        look(player(row(rows, "/co/"), 5).unwrap()),
+        (CellState::Done, None),
+        "the packed export's player cell shows its compile's outcome"
+    );
+}
+
+/// A PNG of one colour with an alpha channel, `alpha` in every pixel of it.
+fn picture(width: u32, height: u32, alpha: u8) -> Vec<u8> {
+    let pixels = [200, 30, 40, alpha].repeat((width * height) as usize);
+    dds_convert::encode_png(&pixels, width, height).unwrap()
+}
+
+/// The size in VRAM of the cell `cell` of the row labelled `/co/`, and how many textures it
+/// counts as DXT5 without knowing.
+fn in_vram(tool: &mut Tool, cell: impl Fn(&Row) -> Option<&Cell>) -> (u64, usize) {
+    let cell = cell(row(tool.rows(), "/co/")).unwrap();
+    let vram = cell.size.unwrap().vram.unwrap();
+    (vram, cell.size_detail.assumed_dxt5)
+}
+
+// The chain of a 1024 x 1024 texture takes 1,398,128 bytes as DXT5 and half that as DXT1; a
+// 512 x 512 one's 349,552 as DXT5.
+// TC-GUI-29
+#[test]
+fn a_compile_gives_each_picture_the_size_of_the_texture_it_made() {
+    let opaque = "co Midcup Sizes/Players/06 - A/skin.png";
+    let (temp, ctx, mut tool, mut window, nodes) = checked_window("run_compile_sizes", |root| {
+        list_teams(root);
+        add_file(root, opaque, &picture(1024, 1024, 255));
+        add_file(
+            root,
+            "co Midcup Sizes/Players/07 - B/skin.png",
+            &picture(1024, 1024, 128),
+        );
+    });
+    for slot in [6, 7] {
+        assert_eq!(
+            in_vram(&mut tool, |row| player(row, slot)),
+            (1_398_128, 1),
+            "premise: before a compile player {slot}'s picture counts as DXT5"
+        );
+    }
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    assert_eq!(in_vram(&mut tool, |row| player(row, 6)), (699_064, 0));
+    assert_eq!(in_vram(&mut tool, |row| player(row, 7)), (1_398_128, 0));
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+    let nodes = pin_cell(&mut window, &nodes, "06", &mut tool, &ctx);
+    assert!(shows_text(&nodes, "In VRAM: 0.7 MB"));
+
+    add_file(temp.path(), opaque, &picture(512, 512, 255));
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(
+        in_vram(&mut tool, |row| player(row, 6)),
+        (349_552, 1),
+        "a picture changed since the compile counts as DXT5 again"
+    );
+    assert_eq!(
+        in_vram(&mut tool, |row| player(row, 7)),
+        (1_398_128, 0),
+        "the unchanged one keeps its size, read again with its export"
+    );
+
+    let exports = temp.path().join("exports");
+    let renamed = exports.join("co Midcup Renamed");
+    fs::rename(exports.join("co Midcup Sizes"), &renamed).unwrap();
+    let players = renamed.join("Players");
+    fs::rename(players.join("07 - B"), players.join("07 - C")).unwrap();
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(row(tool.rows(), "/co/").key, "co Midcup Renamed", "premise");
+    assert_eq!(
+        in_vram(&mut tool, |row| player(row, 7)),
+        (1_398_128, 0),
+        "a picture under another path keeps its size"
+    );
+}
+
+// The kit is drawn for the other engine and its number atlas is a column, so the compile
+// converts a re-laid copy of each. The atlas becomes a row of 2048 x 256, whose chain is 43,697
+// blocks; the main texture's is 5,463. A DXT1's block takes 8 bytes.
+// TC-GUI-29
+#[test]
+fn a_compile_gives_a_re_laid_kit_picture_the_size_of_the_texture_it_made() {
+    let (_temp, ctx, mut tool, mut window, nodes) =
+        checked_window("run_compile_kit_sizes", |root| {
+            list_teams(root);
+            for (file, bytes) in [
+                ("kit.png", picture(256, 256, 255)),
+                ("kit_back.png", picture(128, 2048, 255)),
+                ("pre-fox", Vec::new()),
+            ] {
+                add_file(root, &format!("co Midcup Sizes/Kits/p1/{file}"), &bytes);
+            }
+        });
+    assert_eq!(
+        in_vram(&mut tool, |row| kit(row, 1)).1,
+        2,
+        "premise: before a compile both pictures count as DXT5"
+    );
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    assert_eq!(
+        in_vram(&mut tool, |row| kit(row, 1)),
+        ((5_463 + 43_697) * 8, 0)
+    );
+}
+
+// TC-GUI-12
+#[test]
+fn a_finding_only_the_compile_gives_joins_its_cell() {
+    let (_temp, ctx, mut tool, mut window, nodes) =
+        checked_window("run_compile_kit_config", |root| {
+            list_teams(root);
+            add_player(root, "co Full Kits", "05 - A");
+            add_kit(root, "co Full Kits", "g1");
+            // The p1 kit holds a main texture, menu colors and icon but no
+            // `config.toml`, so only the compile can give it one.
+            for file in ["kit.dds", "colors.txt", "icon_11"] {
+                let bytes = fs::read(tracer().join("Kits/g1").join(file)).unwrap();
+                add_file(root, &format!("co Full Kits/Kits/p1 - Home/{file}"), &bytes);
+            }
+            complete(&root.join("exports/co Full Kits"), PesVersion::Pes21, &[]);
+        });
+    {
+        let rows = tool.rows();
+        let cell = kit(row(rows, "/co/"), 1).unwrap();
+        assert!(
+            !codes(cell).contains(&"kit_config_generated"),
+            "premise: the check gives the K1 cell no kit_config_generated"
+        );
+    }
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    let rows = tool.rows();
+    let codes = codes(kit(row(rows, "/co/"), 1).unwrap());
+    assert_eq!(
+        codes.last(),
+        Some(&"kit_config_generated"),
+        "the compile's finding is the cell's last message"
+    );
+    assert_eq!(
+        codes
+            .iter()
+            .filter(|code| **code == "kit_config_generated")
+            .count(),
+        1,
+        "the compile's finding is listed once: {codes:?}"
     );
 }

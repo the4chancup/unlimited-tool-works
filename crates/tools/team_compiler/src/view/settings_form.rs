@@ -144,9 +144,9 @@ const ROWS: [Row; 14] = [
         key: "run_pes",
         label: "Launch PES after compiling",
         kind: Kind::Bool,
-        tip: "PES starts from its game folder once a compile ends with no error. It does \
-              not start after a cancel, a test compile or CPKs that could not be \
-              installed in the game, nor when it is already running.",
+        tip: "PES starts from its game folder once a compile in the window ends with no \
+              error. It does not start after a cancel, a test compile or CPKs that could \
+              not be installed in the game, nor when it is already running.",
     },
 ];
 

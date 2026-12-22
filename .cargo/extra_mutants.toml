@@ -18,6 +18,36 @@ description = "in validate: validation_pass arg 6: false becomes true | removed:
 why = "memory only: check never reads the decompressed content"
 
 [[exclude]]
+path = "crates/tools/team_compiler/src/check.rs"
+kind = "bool"
+description = "in installed_bins: no_deploy: false becomes true | removed: false"
+why = "the mode goes to compile_settings alone, which matches Normal { .. }"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/check.rs"
+kind = "bool"
+description = "in installed_bins: installed::working_bins arg 6: false becomes true | removed: false"
+why = "deploys sets only the severity of dpfilelist_missing, and installed_bins drops the messages"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/kit_variants.rs"
+kind = "bool"
+description = "in texture_variant_messages: texture_claims arg 4: false becomes true | removed: false"
+why = "a shared boots or gloves folder's flag: texture_claims keeps only textures and texture links, whose roles fox_file and pre_fox_file give without reading ingame_face (pre-Fox gives a shared folder's links none)"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/model_textures.rs"
+kind = "bool"
+description = "in of: held.textures.insert arg 1: true becomes false | removed: true"
+why = "feeds only supply, an .any over places: which map holds a texture sets the places' order and home, and neither is read"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/model_textures.rs"
+kind = "bool"
+description = "in of: held.textures.insert_link arg 1: true becomes false | removed: true"
+why = "as the insert above: supply reads neither the places' order nor their home"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/cli.rs"
 kind = "bool"
 description = "in check_inputs: timestamps: false becomes true | removed: false"
@@ -334,6 +364,36 @@ description = "in popup_body: the memory_mut() statement is deleted | removed: u
 why = "both hosts surrender focus on presses every frame, so egui already surrendered it on this press before the call"
 
 [[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: dragging: false becomes true | removed: false"
+why = "read once before it is overwritten, as the popup's first frame ends, where it commits the working color: still the color held, since every 24-bit color comes back from its hsv unchanged"
+
+[[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: open: false becomes true | removed: false"
+why = "field overwrites it at the end of every frame; a new state read before that holds no focus and an opened_on equal to the color, so nothing commits and nothing joins the recent colors"
+
+[[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: hex_focused: false becomes true | removed: false"
+why = "popup_body's first read also asks for a text_rect, None in a new state, and the body then overwrites it; with the popup closed, field makes a new state each frame"
+
+[[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: rgb_focused: false becomes true | removed: false"
+why = "as hex_focused above: first read beside a text_rect of None, then overwritten by the same popup_body"
+
+[[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: committed: false becomes true | removed: false"
+why = "read only when the color differs from shown, which a new state sets to that same color; field overwrites it at the end of the frame"
+
+[[exclude]]
 path = "crates/libs/ftex/src/to_dds.rs"
 kind = "call"
 description = "in take: the set_position() statement is deleted | removed: cursor.set_position(end as u64);"
@@ -415,13 +475,13 @@ why = "every .ftex is converted to .dds, so no Kits/ output ends .ftex, no pair 
 path = "crates/studio/src/main.rs"
 kind = "literal"
 description = "in main: the matches! pattern loses an alternative | removed: LaunchMode::Gui |"
-why = "only a launch that opens the window installs the window's logger after this line, and no test opens one: with the console logger set first, install_gui_logger's set_boxed_logger fails and the session keeps no utw.log; ST-RUN-07's tests call install_gui_logger itself"
+why = "only a launch that opens the window installs the window's logger after this line, and no test opens one: with the console logger set first, install_gui_logger's set_boxed_logger fails and the session's utw.log keeps its version line alone; ST-RUN-07's tests call install_gui_logger itself"
 
 [[exclude]]
 path = "crates/studio/src/main.rs"
 kind = "literal"
 description = "in main: the matches! pattern loses an alternative | removed: | LaunchMode::GuiAutorun { .. }"
-why = "a --gui launch a test makes is refused (gui_launch.rs), and the console logger set first logs nothing on that path; one that goes on opens the window, which no test opens: there install_gui_logger's set_boxed_logger fails and the session keeps no utw.log; ST-RUN-07's tests call install_gui_logger itself"
+why = "a --gui launch a test makes is refused (gui_launch.rs), and the console logger set first logs nothing on that path; one that goes on opens the window, which no test opens: there install_gui_logger's set_boxed_logger fails and the session's utw.log keeps its version line alone; ST-RUN-07's tests call install_gui_logger itself"
 
 [[exclude]]
 path = "crates/tools/export_upgrader/src/grid_rows.rs"
@@ -454,6 +514,18 @@ path = "crates/libs/export_grid/src/grid.rs"
 kind = "bool"
 description = "in show: saw_sweep: false becomes true | removed: false"
 why = "the title row's Grid: titles() takes &self and draws no cell, and nothing reads its saw_sweep"
+
+[[exclude]]
+path = "crates/libs/export_grid/src/grid.rs"
+kind = "bool"
+description = "in show: off: false becomes true | removed: false"
+why = "the title row's Grid: titles() and title() alone are called on it, and neither reads off, which greys a row's cells (look_of, cell, id_cell); a row's own Grid takes its off from the row"
+
+[[exclude]]
+path = "crates/libs/export_grid/src/grid.rs"
+kind = "bool"
+description = "in show: checking: false becomes true | removed: false"
+why = "the title row's Grid: titles() and title() alone are called on it, and neither reads checking, which colours a row's cells and holds its ID cell and buttons; a row's own Grid takes its checking from the painting"
 
 [[exclude]]
 path = "crates/studio_core/src/files.rs"
@@ -505,12 +577,6 @@ why = "the release is dropped in one place, after the dialog has closed itself, 
 
 [[exclude]]
 path = "crates/studio_core/src/shell/mod.rs"
-kind = "call"
-description = "in run_gui: the set_wake() statement is deleted | removed: app.ctx .set_wake(move |delay| egui_ctx.request_repaint_after(delay));"
-why = "run_gui opens a native window, which no test does, and only that window's event loop sees the wake; the manual ST-TTL-04 covers it"
-
-[[exclude]]
-path = "crates/studio_core/src/shell/mod.rs"
 kind = "bool"
 description = "in new: window_maximized: false becomes true | removed: false"
 why = "every frame of a window not minimized sets it; a minimized one reports no rectangles (egui-winit 0.37, update_viewport_info), so a window minimized from its first frame records no place, and the close writes nothing"
@@ -540,12 +606,6 @@ description = "in new: include_earlier: false becomes true | removed: false"
 why = "Report::open resets it before any read"
 
 [[exclude]]
-path = "crates/studio_core/src/shell/settings_menu/mod.rs"
-kind = "call"
-description = "in common_grid: the clone_from() statement is deleted | removed: self.pes_folder.clone_from(&common.pes_folder_path);"
-why = "it runs only on PathCommit::Picked, which only the system's folder dialog gives: under test the picker's stand-in panics, so no test reaches it; the manual ST-SET-06 covers it"
-
-[[exclude]]
 path = "crates/studio_core/src/shell/sidebar/mod.rs"
 kind = "bool"
 description = "in default: was_focused: false becomes true | removed: false"
@@ -556,6 +616,14 @@ path = "crates/studio_core/src/shell/sidebar/mod.rs"
 kind = "bool"
 description = "in show_overlay: interactable: true becomes false | removed: true"
 why = "egui's Area::begin overwrites the seeded state's interactable with the area's own (egui 0.37, area.rs)"
+
+# Also drops the same flag's mutants on the settings, help and report rows, which share this
+# description: the tests catch those, but no run measures them any more (accepted loss).
+[[exclude]]
+path = "crates/studio_core/src/shell/sidebar/mod.rs"
+kind = "bool"
+description = "in contents: entry_row arg 6: false becomes true | removed: false"
+why = "a planned entry is drawn disabled, where active paints nothing: in_use_frame answers None (in_use_frame.rs:22), at_rest is false so no edge is stroked (widgets/mod.rs:101), and the text takes the weak colour either way"
 
 [[exclude]]
 path = "crates/tools/team_compiler/src/lib.rs"
@@ -570,13 +638,61 @@ description = "in check_settings: check_for_updates: false becomes true | remove
 why = "both sides of recheck_settings' one comparison come from check_settings, so the field holds the same constant on both"
 
 [[exclude]]
+path = "crates/tools/team_compiler/src/lib.rs"
+kind = "bool"
+description = "in start: self.launch_pes arg 3: false becomes true | removed: false"
+why = "launch_pes reads the flag only when Windows refuses the exe for want of administrator rights, and start gets a game only from a launch that carries on after the restart as administrator, whose window has them"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/compile.rs"
 kind = "bool"
 description = "in list_findings: no_deploy: false becomes true | removed: false"
 why = "cli::compile_settings matches OutputMode::Normal { .. } and reads no field of it, and nothing else in list_findings reads the mode"
 
 [[exclude]]
+path = "crates/tools/team_compiler/src/check/live.rs"
+kind = "bool"
+description = "in new: download_refused: false becomes true | removed: false"
+why = "tick alone reads it, at a check's step, whose own verdict has replaced it by then"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/check/live.rs"
+kind = "bool"
+description = "in read_teams: check_routed arg 6: false becomes true | removed: false"
+why = "it keeps a .7z decompressed for the tasks of a compile, and a check makes none: the rows are the same, the content dropped with them"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/plan/ids.rs"
 kind = "call"
 description = "in shared_folders_taking_ids: the sort_by_cached_key() statement is deleted | removed: taking.sort_by_cached_key(|folder| { ( vtree::fold_name(&folder.folder_name), folder.folder_name.clone(), ) });"
 why = "the folders arrive sorted: the parse lists an export's folders by folded name, one per folded name (CanonicalTree::children), and validation and plainly_linked_folders keep that order"
+
+[[exclude]]
+path = "crates/libs/aesthetics_export/src/test_exports.rs"
+kind = "normalize"
+description = "in missing: eq_ignore_ascii_case becomes == | removed: given.eq_ignore_ascii_case(path)"
+why = "in the retain excluded above, for the same reason: each requirement's own files check already blocks the paths it would remove, whatever their case"
+
+[[exclude]]
+path = "crates/studio_core/src/repro/session.rs"
+kind = "order"
+description = "in earlier_sessions: the sort() statement is deleted | removed: folders.sort();"
+why = "killable only where a folder is listed out of name order (Linux, the test of the three earlier sessions, newest first); Windows lists by name, so a run there cannot kill it"
+
+[[exclude]]
+path = "crates/studio/src/instance.rs"
+kind = "bool"
+description = "in claim: OpenOptions::new() .write(true) .create(true).truncate arg 1: false becomes true | removed: false"
+why = "nothing is ever written to the lock file, so there is nothing to truncate; an open the system refused for another copy's lock would try the next slot, as the refused lock does"
+
+[[exclude]]
+path = "crates/libs/pes_savefile/src/settings_toml/document.rs"
+kind = "bool"
+description = "in to_toml: emit_appearance arg 5: false becomes true | removed: false"
+why = "ingame_face.toml's writer: the flag is read for the star rating alone (emit_appearance), a key that file does not hold (holds, IngameFace)"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/processing/texture.rs"
+kind = "bool"
+description = "in keep_made_size: dds_convert::vram_size arg 3: false becomes true | removed: false"
+why = "the made texture is a DDS or an FTEX, whose arms in vram_size measure the file as it is; only the picture formats' arms read the flag"

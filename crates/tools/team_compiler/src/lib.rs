@@ -14,18 +14,25 @@ mod cli;
 mod compile;
 mod deep;
 mod events;
+mod exports_drop;
 mod face_diff;
 mod face_xml;
+mod fixes;
 mod gui_run;
 mod id_cell;
 mod kit_variants;
+mod made_sizes;
 mod messages;
+mod mip_levels;
+mod model_textures;
 mod mtl_search;
 mod output;
 mod paths;
+mod picture;
 mod plan;
 mod processing;
 mod reader;
+mod row_actions;
 mod run_cells;
 mod settings;
 mod templates;
@@ -47,51 +54,57 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use export_grid::{EnteredId, Row, RowButton, Unit};
-use studio_core::widgets::CloseChoice;
+use elevation::ElevationError;
+use export_grid::{EnteredId, FixClick, Row, RowButton, Unit};
+use pes_version::PesVersion;
+use pipeline::FolderChange;
 use studio_core::{
-    CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RunningPes, StudioTool, Theme,
-    ToolActivity, ToolContext,
+    CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, Message, RestartRefusal,
+    RunningPes, StudioTool, Theme, ToolActivity, ToolContext, until_next_second,
 };
 use teams_list::TeamId;
 
-use crate::check::live::{LiveCheck, Polled};
-use crate::gui_run::RunLog;
+use crate::check::live::{LiveCheck, MakeWatch, Polled, Reach};
+use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
-use crate::messages::TOOL_ID;
+use crate::messages::{Code, TOOL_ID};
+use crate::row_actions::RowAction;
+use crate::view::picks::picked_exports;
 use crate::view::sort::Sort;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
-/// How often `tick` re-reads the running-PES probe for the Launch PES button's
-/// disabled state and the Compile button's writability badge: the state may lag a
-/// launch or an exit by this much, and a frame asks nothing of the system.
+/// How often `tick` re-reads the running-PES probe into `detail.running_versions`, which may
+/// lag a launch or an exit by this much: a frame asks nothing of the system.
 const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
 
-/// What starts a game's exe for the Launch PES button: `Tool::launcher`.
+/// What starts a game's exe: `Tool::launcher`.
 type Launcher = Box<dyn FnMut(&Path) -> io::Result<()>>;
 
+/// What starts a game's exe as administrator: `Tool::elevated_launcher`.
+type ElevatedLauncher = Box<dyn FnMut(&Path) -> Result<(), ElevationError>>;
+
 /// The rows the grid draws, kept across frames and rebuilt only when the check's
-/// rows, the ID notes, the run's cells or the picked sort changed since the last
-/// build.
+/// rows, the ID notes, the run's cells, the compile column, the picked sort or the
+/// Sizes unit changed since the last build.
 #[derive(Default)]
 struct ShownRows {
     /// The last build's rows.
     rows: Vec<Row>,
-    /// What `rows` was built from: the check's, the notes' and the run cells'
-    /// versions, the sort they were ordered by, and the unit the size orders
-    /// compared in.
-    built_from: (u64, u64, u64, Sort, Unit),
+    /// What `rows` was built from: the check's, the notes', the run cells' and the
+    /// compile column's versions, the sort they were ordered by, and the unit the
+    /// size orders compared in.
+    built_from: (u64, u64, u64, u64, Sort, Unit),
 }
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
-/// the run log — the `compile` the Compile button started, and its lines — the
+/// the run log — the `compile` a click or a launch started, and its lines — the
 /// grid's check and its rows, the grid's detail window, and the log panel's own
 /// view state.
 pub struct Tool {
     run_log: RunLog,
     live_check: LiveCheck,
     detail: GridDetail,
-    /// What the last Enter in each ID cell left there, and the rows the grid draws with it.
+    /// What the last Enter in each ID cell left there.
     id_notes: IdNotes,
     /// The rows `view` draws, rebuilt by `refresh_rows` when a source changed.
     shown_rows: ShownRows,
@@ -102,31 +115,29 @@ pub struct Tool {
     checked_settings: Option<(CommonSettings, toml::Table)>,
     /// The edit buffers of the tool's section of the settings menu.
     settings_form: SettingsForm,
-    /// The compile a `UTW --gui compiler compile` launch asked for, from `gui_run` until
-    /// its run ends or it is dropped: when the check ends with the Compile button disabled,
-    /// or when another run ends while it waits.
+    /// What a `UTW --gui compiler` launch asked this window to start with.
     autorun: Autorun,
-    /// The member chose to close once the run in flight ends: the close prompt's
-    /// "Cancel and close", or a close asked during the DpFileList upgrade, which has
-    /// no prompt. `tick` asks the shell to close on the run's end, once.
-    close_when_run_ends: bool,
+    /// What waits for the shell's answer to `ask_restart`. Only a refusal reads it
+    /// (`restart_refused`): a restart that goes through closes the window.
+    asked: Option<Asked>,
     /// The running-PES probe the savefile step asks: the real process list in
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
     /// the in-process command-line tests' probe through `with_running_probe`.
     running: fn() -> Vec<RunningPes>,
-    /// Whether the process runs with administrator rights, read once when the tool is built;
-    /// a test sets it, since the badge's elevation reason is `download_refused` only while
-    /// this is `false`.
+    /// Whether the process runs with administrator rights, read once when the tool is built.
+    /// While it does, a folder that refuses writes never sets `detail.elevation_needed`: a
+    /// restart would give the app nothing more. A test sets it.
     elevated: bool,
     /// When `detail.running_versions` was last read from `running`: `tick` reads
     /// the probe at most once every `RUNNING_PROBE_EVERY`, and only while the
     /// Compile or the sideload mode is picked.
     running_read: Option<Instant>,
-    /// What the Launch PES button's click starts the selected version's game
-    /// through: the exe spawned with the game folder as its working folder in
-    /// production; a test replaces it with a recorder, since a test cannot start
-    /// the game.
+    /// What `launch_pes` starts a game's exe through: `spawn_pes` in production; a
+    /// test replaces it with a recorder, since a test cannot start the game.
     launcher: Launcher,
+    /// What `launch_alone` starts a game's exe through: `prompt_pes`. A test that reaches it
+    /// replaces it, since a test cannot answer Windows' permission prompt.
+    elevated_launcher: ElevatedLauncher,
 }
 
 impl Tool {
@@ -141,7 +152,7 @@ impl Tool {
     pub fn with_running_probe(running: fn() -> Vec<RunningPes>) -> Tool {
         Tool {
             run_log: RunLog::default(),
-            live_check: LiveCheck::default(),
+            live_check: LiveCheck::new(exports_watch()),
             detail: GridDetail::new(),
             id_notes: IdNotes::default(),
             shown_rows: ShownRows::default(),
@@ -149,31 +160,91 @@ impl Tool {
             checked_settings: None,
             settings_form: SettingsForm::default(),
             autorun: Autorun::Idle,
-            close_when_run_ends: false,
+            asked: None,
             running,
             elevated: elevation::is_elevated(),
             running_read: None,
             launcher: Box::new(spawn_pes),
+            elevated_launcher: Box::new(prompt_pes),
         }
     }
 
-    /// Starts a queued autorun's compile, called when the grid's check ends. The Compile
-    /// button takes the autorun's mode, and the run starts through the click's own path when
-    /// the button would take a click in that mode ([`view::compile_state`]). When it would
-    /// not, the autorun is dropped, and the button's disabled tooltip says why.
+    /// Carries out a queued autorun through the click's own path (`ask_or_start`), called
+    /// when the grid's check ends. For a compile, the Compile button takes the autorun's mode
+    /// first; when the button would not take a click in that mode
+    /// ([`view::compile_state`]), the autorun is dropped, and the button's disabled tooltip
+    /// says why. A compile with no exports of its own takes those the compile column picks,
+    /// as the button does; a restart's own are kept.
     fn fire_autorun(&mut self, ctx: &ToolContext) {
-        let Autorun::Queued(mode) = self.autorun else {
+        let Autorun::Queued(asked) = &self.autorun else {
             return;
         };
-        self.detail.mode = mode;
-        let served = cli::sideload_served(ctx.common().pes_version);
-        self.autorun = if view::compile_state(&self.run_log, mode, served) == CompileState::Enabled
-        {
-            self.run_log.start_compile(ctx, mode, self.running);
-            Autorun::Running
-        } else {
-            Autorun::Idle
+        let mut asked = asked.clone();
+        self.autorun = Autorun::Idle;
+        if let Asked::Compile { mode, exports, .. } = &mut asked {
+            let mode = *mode;
+            self.detail.mode = mode;
+            // Drawn last before the check's end, the shown rows may lack its last steps.
+            self.refresh_rows();
+            let rows = &self.shown_rows.rows;
+            let served = cli::sideload_served(ctx.common().pes_version);
+            if view::compile_state(&self.run_log, mode, served, rows) != CompileState::Enabled {
+                return;
+            }
+            if exports.is_empty() {
+                *exports = picked_exports(rows);
+            }
+        }
+        self.ask_or_start(ctx, asked);
+    }
+
+    /// Starts `asked`, or first asks for the app to restart as administrator when `asked`
+    /// writes to the game folder and the last check found that this needs the rights
+    /// (`detail.elevation_needed`). The ask comes before anything is read or started, since a
+    /// restart loses what this window has done.
+    fn ask_or_start(&mut self, ctx: &ToolContext, asked: Asked) {
+        let writes_to_game = match asked {
+            Asked::Compile { mode, .. } => {
+                matches!(mode, cli::Mode::Normal | cli::Mode::Sideload)
+            }
+            Asked::Upgrade => true,
+            // Only the start itself tells whether a game needs the rights (`launch_pes`).
+            Asked::Game(_) => false,
         };
+        if writes_to_game && self.detail.elevation_needed {
+            self.ask_restart(ctx, asked);
+        } else {
+            self.start(ctx, asked);
+        }
+    }
+
+    /// Asks the shell to restart the app as administrator, the new window starting with
+    /// `asked`, which is kept for `restart_refused`.
+    fn ask_restart(&mut self, ctx: &ToolContext, asked: Asked) {
+        ctx.restart_elevated(TOOL_ID, cli::gui_args(&asked));
+        self.asked = Some(asked);
+    }
+
+    /// Starts `asked` in this window with the rights it has.
+    fn start(&mut self, ctx: &ToolContext, asked: Asked) {
+        match asked {
+            Asked::Compile {
+                mode,
+                quick,
+                exports,
+            } => {
+                let made_sizes = self.live_check.made_sizes();
+                self.run_log
+                    .start_compile(ctx, mode, &exports, self.running, made_sizes);
+                if quick {
+                    self.autorun = Autorun::Running;
+                }
+            }
+            Asked::Upgrade => self.open_upgrade(ctx),
+            Asked::Game(version) => {
+                self.launch_pes(ctx, &installed_game(ctx, version), false);
+            }
+        }
     }
 
     /// The Upgrade DpFileList button's click: `upgrade`'s preview of `download/` (found as the
@@ -204,14 +275,22 @@ impl Tool {
         }
     }
 
-    /// Starts the grid's check and keeps the settings it started with (`checked_settings`).
-    fn start_check(&mut self, ctx: &ToolContext) {
+    /// Starts the grid's check, of `reach`, and keeps the settings it started with
+    /// (`checked_settings`).
+    fn start_check(&mut self, ctx: &ToolContext, reach: Reach) {
         self.checked_settings = Some(check_settings(ctx));
-        self.live_check.start(ctx);
+        self.live_check.start(ctx, reach);
+    }
+
+    /// Starts the check of what the member just changed from the row keyed `row`, which is
+    /// drawn as being checked from the next frame.
+    fn check_from_row(&mut self, ctx: &ToolContext, row: &str) {
+        self.live_check.mark_row(row);
+        self.start_check(ctx, Reach::Changed);
     }
 
     /// What a change to the settings the grid's check started with asks of the window:
-    /// an open dialog's preview is stale, so it closes, and the check runs again.
+    /// an open dialog's preview is stale, so it closes, and every export is checked again.
     /// Called in `tick` and again at the start of `view`, since the shell may change
     /// the settings between the two (the sidebar's switch to a game that started
     /// running): the dialog and buttons drawn would describe the old install.
@@ -223,34 +302,37 @@ impl Tool {
             && *checked != settings
         {
             self.detail.dpfl_dialog = None;
-            self.id_notes.close_questions(self.live_check.rows());
-            self.start_check(ctx);
+            self.id_notes.close_questions();
+            self.start_check(ctx, Reach::Every);
         }
     }
 
-    /// Enter in the ID cell `entered` names, answered against the teams list the last check
-    /// read: an entry that is no team ID leaves its note; an ID another team holds is asked
-    /// about in the row's place, but only once [`id_cell::test_write`] finds the data folder
-    /// takes a file — a refusal leaves the read-only note at once, no question asked; and
-    /// any other ID is written.
+    /// The verdict on `text`, typed into an ID cell ([`id_cell::judge`]); `None` before a check's
+    /// first step, when there is no row to type into.
+    fn judge_id(&self, text: &str) -> Option<Verdict> {
+        let checked = self.live_check.teams_list()?;
+        let path = self.live_check.teams_list_file();
+        Some(id_cell::judge(text, path, checked))
+    }
+
+    /// Enter in the ID cell `entered` names, answered by [`Tool::judge_id`]: an entry that is
+    /// no team ID leaves its note; an ID another team holds is asked about in the row's place,
+    /// but only once [`id_cell::test_write`] finds the data folder takes a file — a refusal
+    /// leaves the read-only note at once, no question asked; and any other ID is written.
     fn enter_id(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, entered: EnteredId) {
-        let Some(list) = self.live_check.teams_list() else {
+        let Some(verdict) = self.judge_id(&entered.text) else {
             return;
         };
-        match id_cell::verdict(&entered.text, list) {
+        match verdict {
             Verdict::NotAnId => {
-                self.id_notes
-                    .set(&entered.row, Some(Note::NotAnId), self.live_check.rows());
+                self.id_notes.set(&entered.row, Some(Note::NotAnId));
             }
             Verdict::InUse { id, holder } => {
                 let path = self.live_check.teams_list_file();
                 match id_cell::test_write(path) {
                     Ok(()) => {
-                        self.id_notes.set(
-                            &entered.row,
-                            Some(Note::InUse { id, holder }),
-                            self.live_check.rows(),
-                        );
+                        self.id_notes
+                            .set(&entered.row, Some(Note::InUse { id, holder }));
                     }
                     Err(error) => {
                         export_grid::clear_typed_id(egui_ctx, &entered.row);
@@ -262,27 +344,63 @@ impl Tool {
         }
     }
 
-    /// A click on a row's question: No takes the question away, the typed text kept. Yes
-    /// answers from the ID cell's current text, as the draft's `confirmId(r, true)` does:
-    /// a text that is no team ID leaves the `NotAnId` note in the question's place, and any
-    /// other is written — Yes being the answer to "reassign?".
+    /// A click on a button of the row keyed `row` that changes the exports folder: `action` is
+    /// done to the row's export, at the path the row was read from, whatever folder the
+    /// settings name by now, and ends as `end_change` says. An upgrade that was not refused then
+    /// goes on in the Export upgrader.
+    fn act_on_export(&mut self, ctx: &ToolContext, row: &str, action: RowAction) {
+        let Some(path) = row_actions::export_path(self.live_check.rows(), row) else {
+            return;
+        };
+        let changed = action.run(path, row, &ctx.paths().exe_dir);
+        if self.end_change(ctx, row, changed) && action == RowAction::Upgrade {
+            ctx.switch_to_tool("export-upgrader");
+        }
+    }
+
+    /// A click on the button under a finding: its rename is made in the export its row was read
+    /// from, and ends as `end_change` says.
+    fn fix_finding(&mut self, ctx: &ToolContext, click: &FixClick) {
+        if let Some(renamed) = fixes::run(self.live_check.rows(), click) {
+            self.end_change(ctx, &click.row, renamed);
+        }
+    }
+
+    /// Ends a change a click made to the export of the row keyed `row`. Once made, the exports it
+    /// changed are checked again, which brings the row back as the export now is, or takes it
+    /// away; refused, its error is a line in the log and no check starts. Returns whether it was
+    /// made.
+    fn end_change(&mut self, ctx: &ToolContext, row: &str, change: anyhow::Result<()>) -> bool {
+        match change {
+            Ok(()) => {
+                self.check_from_row(ctx, row);
+                true
+            }
+            Err(error) => {
+                self.run_log.append_refusal(&format!("{error:#}"));
+                false
+            }
+        }
+    }
+
+    /// A click on Yes or No, the reassign question's buttons. No takes the question away, the
+    /// typed text kept. Yes answers from the ID cell's current text, as the draft's
+    /// `confirmId(r, true)` does: a text that is no team ID leaves the `NotAnId` note in the
+    /// question's place, and any other is written — Yes being the answer to "reassign?".
     fn answer_question(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, button: RowButton) {
         if !matches!(self.id_notes.get(&button.row), Some(Note::InUse { .. })) {
             return;
         }
         if button.label != id_cell::YES {
-            self.id_notes.set(&button.row, None, self.live_check.rows());
+            self.id_notes.set(&button.row, None);
             return;
         }
-        let Some(list) = self.live_check.teams_list() else {
+        let text = export_grid::typed_id(egui_ctx, &button.row).unwrap_or_default();
+        let Some(verdict) = self.judge_id(&text) else {
             return;
         };
-        let text = export_grid::typed_id(egui_ctx, &button.row).unwrap_or_default();
-        match id_cell::verdict(&text, list) {
-            Verdict::NotAnId => {
-                self.id_notes
-                    .set(&button.row, Some(Note::NotAnId), self.live_check.rows())
-            }
+        match verdict {
+            Verdict::NotAnId => self.id_notes.set(&button.row, Some(Note::NotAnId)),
             Verdict::InUse { id, .. } | Verdict::Free(id) => {
                 self.write_id(ctx, egui_ctx, &button.row, id);
             }
@@ -290,8 +408,9 @@ impl Tool {
     }
 
     /// Writes `id` for the team of the row keyed `row` to the teams list, and empties the
-    /// row's ID cell. Written, every export is checked again, which shows the row's ID and
-    /// any team that lost it; refused, the cell's note is `teams_list_read_only`.
+    /// row's ID cell. Written, the exports of that team and of any team that lost the ID are
+    /// checked again, with those checked together with them, which shows both; refused, the cell's
+    /// note is `teams_list_read_only`.
     fn write_id(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, row: &str, id: TeamId) {
         let Some(team) = id_cell::team_of(self.live_check.rows(), row) else {
             return;
@@ -299,8 +418,8 @@ impl Tool {
         export_grid::clear_typed_id(egui_ctx, row);
         match id_cell::write(self.live_check.teams_list_file(), id, team) {
             Ok(()) => {
-                self.id_notes.set(row, None, self.live_check.rows());
-                self.start_check(ctx);
+                self.id_notes.set(row, None);
+                self.check_from_row(ctx, row);
             }
             Err(error) => self.write_refused(row, &error),
         }
@@ -310,8 +429,7 @@ impl Tool {
     /// `teams_list_read_only`, shared by `write_id`'s failed write and `enter_id`'s test.
     fn write_refused(&mut self, row: &str, error: &anyhow::Error) {
         log::warn!("the teams list was not changed: {error:#}");
-        self.id_notes
-            .set(row, Some(Note::ReadOnly), self.live_check.rows());
+        self.id_notes.set(row, Some(Note::ReadOnly));
     }
 
     /// The Compile menu's Open output folder: `create_output_folder`'s folder opened in
@@ -324,47 +442,77 @@ impl Tool {
         }
     }
 
-    /// The Launch PES button's click: the selected version's exe in its game folder
-    /// started through `launcher`, not waited for. A version it started joins
-    /// `detail.running_versions` at once, so a second click before the probe's next
-    /// read starts nothing; a start that fails is a line in the log, as a refused
-    /// run's is.
-    fn launch_pes(&mut self, ctx: &ToolContext) {
-        let version = ctx.common().pes_version;
-        let exe = ctx
-            .common()
-            .pes_folder()
-            .join(output::deploy::pes_exe(version));
-        match (self.launcher)(&exe) {
-            Ok(()) => {
-                if !self.detail.running_versions.contains(&version) {
-                    self.detail.running_versions.push(version);
+    /// Starts `game`'s exe through `launcher`, not waited for, and answers whether it was
+    /// started. The Launch PES button's click passes the selected version's game, a
+    /// compile's end with `run_pes` on the game the compile was for, and a launch that
+    /// resumes a game's start that version's (`installed_game`).
+    ///
+    /// Windows refuses an exe that runs only as administrator with
+    /// `ERROR_ELEVATION_REQUIRED`. The app then asks to restart with the rights, and the new
+    /// window starts the game, so later starts prompt for nothing. A window that is `closing`
+    /// has no later start: there the game alone is started through the prompt.
+    fn launch_pes(&mut self, ctx: &ToolContext, game: &Game, closing: bool) -> bool {
+        match (self.launcher)(&exe_of(game)) {
+            Err(error) if error.raw_os_error() == Some(ERROR_ELEVATION_REQUIRED) => {
+                if closing {
+                    return self.launch_alone(game);
                 }
+                self.ask_restart(ctx, Asked::Game(game.version));
+                false
             }
-            Err(error) => self
-                .run_log
-                .append_refusal(&format!("cannot start {}: {error}", exe.display())),
+            answer => self.launched(game, answer.map_err(|error| error.to_string())),
         }
     }
 
-    /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells
-    /// or the picked sort changed since it was built: the check's rows with the
-    /// notes, the run's outcomes over them, then the sort's order. A frame with
-    /// nothing new copies no row.
+    /// Starts `game`'s exe alone as administrator, through Windows' permission prompt, the
+    /// app staying as it is. Answers whether it was started.
+    fn launch_alone(&mut self, game: &Game) -> bool {
+        let answer = (self.elevated_launcher)(&exe_of(game));
+        self.launched(game, answer.map_err(|error| error.to_string()))
+    }
+
+    /// Takes the `answer` to `game`'s start, and answers whether it was started. A started
+    /// version joins `detail.running_versions` at once, so a second ask before the probe's
+    /// next read starts nothing. A failed start is a line in the log, as a refused run's is.
+    fn launched(&mut self, game: &Game, answer: Result<(), String>) -> bool {
+        match answer {
+            Ok(()) => {
+                if !self.detail.running_versions.contains(&game.version) {
+                    self.detail.running_versions.push(game.version);
+                }
+                true
+            }
+            Err(error) => {
+                self.run_log
+                    .append_refusal(&format!("cannot start {}: {error}", exe_of(game).display()));
+                false
+            }
+        }
+    }
+
+    /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells, the
+    /// compile column, the picked sort or the Sizes unit changed since it was built: the
+    /// check's rows with the run's outcomes over them, in the sort's order, then the
+    /// column's boxes, then the notes.
+    /// A frame with nothing new copies no row.
     fn refresh_rows(&mut self) {
         let built_from = (
             self.live_check.rows_version(),
             self.id_notes.version(),
             self.run_log.run_cells().version(),
+            self.detail.picks.version(),
             self.detail.sort,
             self.detail.unit,
         );
         if self.shown_rows.built_from == built_from {
             return;
         }
-        let noted = self.id_notes.rows(self.live_check.rows());
-        let mut rows = run_cells::with_outcomes(noted, self.run_log.run_cells());
+        let mut rows = run_cells::with_outcomes(self.live_check.rows(), self.run_log.run_cells());
         view::sort::order(&mut rows, self.detail.sort, self.detail.unit);
+        // Before the notes: a question would take away a row's box with its cells.
+        self.detail.picks.show_on(&mut rows);
+        // After the sort: a question takes the place of the cells the sort reads.
+        self.id_notes.show_on(&mut rows);
         self.shown_rows.rows = rows;
         self.shown_rows.built_from = built_from;
     }
@@ -414,17 +562,62 @@ fn check_settings(ctx: &ToolContext) -> (CommonSettings, toml::Table) {
     (common, ctx.tool_settings(TOOL_ID))
 }
 
-/// Where the compile a `UTW --gui compiler compile` launch asked for stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The exports folder in which a check found no export, from its `findings` about the run; `None`
+/// when it found some.
+fn empty_folder(findings: &[Message]) -> Option<PathBuf> {
+    let finding = findings
+        .iter()
+        .find(|finding| finding.code.code == Code::NoExportsFound.as_str())?;
+    let (_, folder) = finding.context.iter().find(|(key, _)| key == "folder")?;
+    Some(PathBuf::from(folder))
+}
+
+/// Something the window does that may need administrator rights: what a click or a compile's
+/// end asks for, and what a `UTW --gui compiler` launch starts its window with. A restart as
+/// administrator carries it to the new window as that launch's arguments ([`cli::gui_args`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Asked {
+    /// A compile.
+    Compile {
+        /// The output mode it compiles in.
+        mode: cli::Mode,
+        /// Set when it is `quick_compile.bat`'s, whose window may close at its end.
+        quick: bool,
+        /// The exports it compiles, as `--export` names them: empty for every export of the
+        /// exports folder. A quick compile a launch queues has none, and takes those the
+        /// compile column picks when it starts.
+        exports: Vec<PathBuf>,
+    },
+    /// The Upgrade DpFileList button's click.
+    Upgrade,
+    /// The start of this version's game.
+    Game(PesVersion),
+}
+
+/// Where what a `UTW --gui compiler` launch asked for stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Autorun {
-    /// No launch asked for one, or its run has ended or was dropped.
+    /// No launch asked for anything, or it was carried out or dropped.
     Idle,
-    /// Waiting for the grid's first check to end, then compiling in this mode. It is dropped
-    /// when the Compile button would be disabled at the check's end, or when another run ends
-    /// while it waits.
-    Queued(cli::Mode),
-    /// Its run is in flight: when the run ends, the window may close.
+    /// Waiting: a game's start for the first tick, a compile or the upgrade for the grid's
+    /// first check to end. Those two are dropped when another run ends while they wait, and a
+    /// compile also when the Compile button would be disabled at the check's end.
+    Queued(Asked),
+    /// A quick compile's run is in flight: when it ends, the window may close.
     Running,
+}
+
+/// `version`'s game, in the folder `ctx`'s settings give for that version.
+fn installed_game(ctx: &ToolContext, version: PesVersion) -> Game {
+    Game {
+        version,
+        folder: ctx.common().pes_folder_for(version),
+    }
+}
+
+/// The path of `game`'s exe.
+fn exe_of(game: &Game) -> PathBuf {
+    game.folder.join(output::deploy::pes_exe(game.version))
 }
 
 /// Whether `quick_compile_close_on_success` reads true in `ctx`'s `[compiler]` table now. A
@@ -447,12 +640,6 @@ impl Default for Tool {
     }
 }
 
-/// How long after `elapsed` its next whole second comes: a whole second, never zero, when
-/// `elapsed` is one.
-fn until_next_second(elapsed: Duration) -> Duration {
-    Duration::from_secs(1) - Duration::from_nanos(u64::from(elapsed.subsec_nanos()))
-}
-
 /// The running-PES probe: the real process list (`studio_core::running_pes`).
 #[cfg(not(test))]
 fn running_probe() -> fn() -> Vec<RunningPes> {
@@ -467,12 +654,45 @@ fn running_probe() -> fn() -> Vec<RunningPes> {
     || Vec::new()
 }
 
-/// The Launch PES button's launcher: `exe`, the selected version's `PES20xx.exe`,
-/// spawned and not waited for, its working folder the game folder it sits in.
+/// What makes the watch over the grid's exports folder: the system's.
+#[cfg(not(test))]
+fn exports_watch() -> MakeWatch {
+    check::live::watch_exports
+}
+
+/// `exports_watch` under `cargo test`: no watch, or a test that writes an export and then
+/// takes over a second on a loaded machine would meet a check it never asked for. A test of
+/// the watch gives its tool the real one.
+#[cfg(test)]
+fn exports_watch() -> MakeWatch {
+    |_, _| None
+}
+
+/// Windows' error 740, "The requested operation requires elevation": what starting a
+/// program answers when it asks for administrator rights (its manifest or compatibility
+/// flags) and the caller has none. No other platform's error numbers collide with it.
+const ERROR_ELEVATION_REQUIRED: i32 = 740;
+
+/// `Tool::launcher` in production: `exe`, a game's `PES20xx.exe`, started and not
+/// waited for, its working folder the game folder it sits in.
 fn spawn_pes(exe: &Path) -> io::Result<()> {
     let folder = exe.parent().unwrap_or_else(|| Path::new("."));
     Command::new(exe).current_dir(folder).spawn()?;
     Ok(())
+}
+
+/// `Tool::elevated_launcher`: `exe` started as `spawn_pes` starts it, but as administrator,
+/// through Windows' permission prompt.
+#[cfg(not(test))]
+fn prompt_pes(exe: &Path) -> Result<(), ElevationError> {
+    elevation::relaunch_elevated(exe, &[], exe.parent())
+}
+
+/// `prompt_pes` under `cargo test`: a panic, so that no test, a failing one included, opens
+/// the permission prompt on the screen of whoever runs it.
+#[cfg(test)]
+fn prompt_pes(exe: &Path) -> Result<(), ElevationError> {
+    panic!("a test must never ask Windows to start {}", exe.display());
 }
 
 impl StudioTool for Tool {
@@ -488,19 +708,24 @@ impl StudioTool for Tool {
         studio_core::icons::TEAM_COMPILER
     }
 
-    /// The window; the first time it is shown, it starts the grid's check.
+    /// The window; the first time it is shown, it starts the grid's check. A click on Compile,
+    /// a row's Compile only this export or Upgrade DpFileList goes through `ask_or_start`, which
+    /// may ask for a restart as administrator in place of starting anything. What is dropped on
+    /// the app's window while the view is shown is copied into the exports folder.
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         if !self.run_log.is_running() {
             self.recheck_settings(ctx);
         }
         if !self.live_check.has_started() && !self.run_log.is_running() {
-            self.start_check(ctx);
+            self.start_check(ctx, Reach::Every);
         }
         self.run_log
             .stamp_processing(ui.ctx().input(|input| input.time));
         self.refresh_rows();
+        let dropped = ui.input(|input| input.raw.dropped_files.clone());
+        self.detail.exports_drop.take(ctx, &dropped);
         let rows = &self.shown_rows.rows;
-        let checking = self.live_check.is_running();
+        let checking = self.live_check.checking();
         let panel = &mut self.log_panel;
         match view::show(
             ui,
@@ -511,63 +736,127 @@ impl StudioTool for Tool {
             checking,
             &mut self.detail,
         ) {
-            Some(Intent::Compile(mode)) => self.run_log.start_compile(ctx, mode, self.running),
+            Some(Intent::Compile(mode, exports)) => self.ask_or_start(
+                ctx,
+                Asked::Compile {
+                    mode,
+                    quick: false,
+                    exports,
+                },
+            ),
             Some(Intent::Cancel) => self.run_log.cancel(),
-            Some(Intent::LaunchPes) => self.launch_pes(ctx),
+            Some(Intent::LaunchPes) => {
+                self.launch_pes(ctx, &Game::of(ctx), false);
+            }
             Some(Intent::OpenOutputFolder) => self.open_output_folder(ctx),
-            Some(Intent::UpgradeDpfl) => self.open_upgrade(ctx),
+            Some(Intent::UpgradeDpfl) => self.ask_or_start(ctx, Asked::Upgrade),
             Some(Intent::Upgrade(download, delete)) => {
                 self.run_log.start_upgrade(download, delete, ctx)
             }
             Some(Intent::EnterId(entered)) => self.enter_id(ctx, ui.ctx(), entered),
-            Some(Intent::AnswerRow(button)) => self.answer_question(ctx, ui.ctx(), button),
-            Some(Intent::ClosePrompt(choice)) => match choice {
-                CloseChoice::CancelAndClose => {
-                    self.run_log.cancel();
-                    self.close_when_run_ends = true;
-                }
-                CloseChoice::Keep => {}
+            Some(Intent::AnswerRow(button)) => match RowAction::of_label(button.label) {
+                Some(action) => self.act_on_export(ctx, &button.row, action),
+                None => self.answer_question(ctx, ui.ctx(), button),
             },
+            Some(Intent::FixFinding(click)) => self.fix_finding(ctx, &click),
             None => {}
         }
     }
 
     /// A run in flight holds the window's close. A compile's asks first with the
     /// prompt the view draws: Cancel and close cancels the compile and closes the
-    /// window once the run has ended, Keep compiling leaves both. The DpFileList
-    /// upgrade takes moments and has no Cancel, so its close waits for the run's
-    /// end and asks nothing. A close already chosen is not asked again.
+    /// window once the run has ended, Keep compiling leaves both. A compile already
+    /// cancelled has nothing left to keep, and the DpFileList upgrade takes moments
+    /// and has no Cancel: their close waits for the run's end and asks nothing.
     fn hold_close(&mut self) -> bool {
-        if !self.run_log.is_running() {
+        if !self.holds_close() {
             return false;
         }
-        if !self.run_log.can_cancel() {
-            self.close_when_run_ends = true;
-        } else if !self.close_when_run_ends {
-            self.detail.close_prompt = true;
-        }
+        let can_keep = self.run_log.can_cancel() && !self.run_log.cancelled();
+        self.detail.run_close.hold(can_keep);
         true
     }
 
-    /// The run's events into the log; the grid checked again once a run ends. A
-    /// check's rows reach the grid only while no run is in flight, since the run may
-    /// change what they describe; its detail window then reads its pictures again, and the
-    /// check's findings replace the last check's at the top of the log. A refused check is
-    /// the check's one `Error - ` line there. A queued autorun fires when a check ends
-    /// (`fire_autorun`); a run that ends while it waits drops it: that run was the member's,
-    /// so the command's place is taken. Once the autorun's run ends with exit code 0, and with
-    /// no Cancel clicked, the window is asked to close when `quick_compile_close_on_success`
-    /// is on. With `run_pes` on, a compile in the normal or sideload mode ending the same
-    /// way starts the selected version's game through the Launch PES button's launcher,
-    /// unless that version is already running; a test compile and the DpFileList upgrade
-    /// start nothing. A close the member chose while the run was in flight
-    /// (`close_when_run_ends`) is asked on the run's end as well, its last line already
-    /// in the log.
+    /// Whether a run is in flight, a compile or the DpFileList upgrade.
+    fn holds_close(&self) -> bool {
+        self.run_log.is_running()
+    }
+
+    /// What a restart as administrator that did not happen leaves to do here. A compile in the
+    /// normal mode starts all the same: it degrades to the output folder. A sideload compile
+    /// and the upgrade have nowhere else to write, so they start nothing: a No needs no
+    /// words, and a restart that failed is a line in the log. When a tool would hold the
+    /// window's close, none of them starts, the normal compile included: the line says what to
+    /// do first. A game's start that was refused is a line as any failed start is, but where a
+    /// tool holds the close, the game alone is started through the prompt.
+    fn restart_refused(&mut self, refusal: RestartRefusal, ctx: &ToolContext) {
+        let Some(asked) = self.asked.take() else {
+            return;
+        };
+        let has_other_place = match asked {
+            Asked::Game(version) => {
+                let game = installed_game(ctx, version);
+                match refusal {
+                    RestartRefusal::Held(_) => self.launch_alone(&game),
+                    RestartRefusal::Declined => {
+                        self.launched(&game, Err(ElevationError::Declined.to_string()))
+                    }
+                    RestartRefusal::Failed(error) => self.launched(&game, Err(error)),
+                };
+                return;
+            }
+            Asked::Compile { mode, .. } => mode == cli::Mode::Normal,
+            Asked::Upgrade => false,
+        };
+        match refusal {
+            RestartRefusal::Held(tool) => self.run_log.append_refusal(&format!(
+                "Writing to the game folder needs the app restarted as administrator. Save or \
+                 finish your work in the {tool} first, then try again"
+            )),
+            RestartRefusal::Declined | RestartRefusal::Failed(_) if has_other_place => {
+                self.start(ctx, asked)
+            }
+            RestartRefusal::Declined => {}
+            RestartRefusal::Failed(error) => self
+                .run_log
+                .append_refusal(&format!("cannot restart the app as administrator: {error}")),
+        }
+    }
+
+    /// The run's events into the log; every export checked again once a run ends.
+    ///
+    /// A check's rows reach the grid step by step ([`LiveCheck::poll`]), and only while no run
+    /// is in flight, since the run may change what they describe. At each step the findings of
+    /// the grid's rows replace the check's lines at the top of the log, and the last run's
+    /// outcomes are placed in the rows as they now are. A refused check is the check's one
+    /// `Error - ` line there.
+    ///
+    /// The exports that changed are checked again once the exports folder has changed and then
+    /// been quiet for a second ([`LiveCheck::folder_change`]); until then a frame is asked for
+    /// at that second's end. During a run the change waits for the check at the run's end.
+    ///
+    /// A queued game's start is made on the first tick, unless that version already runs. Any
+    /// other queued autorun fires when a check ends, never at a step before (`fire_autorun`);
+    /// a run that ends while it waits drops it: that run was the member's, so the command's
+    /// place is taken. Once a quick compile's run ends with exit code 0, and with no Cancel
+    /// clicked, the window is asked to close when `quick_compile_close_on_success` is on.
+    ///
+    /// With `run_pes` on, a compile in the normal or sideload mode ending the same way starts
+    /// the game the compile was for, its own PES version and folder rather than the
+    /// selector's, through `launch_pes`, unless that version is already running; a test
+    /// compile and the DpFileList upgrade start nothing. A start that fails keeps a window
+    /// about to close open for its error line.
+    ///
+    /// A close waiting for the run's end goes to the shell however the run ended, its last
+    /// line already in the log (`RunClose::run_ended`).
+    ///
+    /// The copy of an export dropped on the window is reported once it ends, during a run too.
+    ///
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
     /// which the run strip, the status bar and the window title show. While the Compile or
     /// the sideload mode is picked, the running-PES probe is read at most once every
     /// `RUNNING_PROBE_EVERY`, ahead of the run-in-flight return so it goes on during a
-    /// compile, for the Launch PES button's disabled state and the Compile button's badge.
+    /// compile.
     fn tick(&mut self, ctx: &ToolContext) {
         let now = Instant::now();
         if matches!(self.detail.mode, cli::Mode::Normal | cli::Mode::Sideload)
@@ -581,6 +870,13 @@ impl StudioTool for Tool {
                 .collect();
             self.running_read = Some(now);
         }
+        if let Autorun::Queued(Asked::Game(version)) = self.autorun {
+            self.autorun = Autorun::Idle;
+            if !self.detail.running_versions.contains(&version) {
+                self.start(ctx, Asked::Game(version));
+            }
+        }
+        self.detail.exports_drop.poll(ctx);
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll(now);
         self.run_log.place_cells(&self.live_check);
@@ -592,59 +888,60 @@ impl StudioTool for Tool {
             return;
         }
         if compiling {
-            // `run_pes` starts the game once a compile in the normal or sideload mode
-            // ends with no error, before the autorun's close: a quick compile's run
-            // ends here too.
-            if matches!(
-                self.run_log.ended_compile_mode(),
-                Some(cli::Mode::Normal | cli::Mode::Sideload)
-            ) && exit_code == Some(0)
-                && !self.run_log.cancelled()
+            let clean = exit_code == Some(0) && !self.run_log.cancelled();
+            let mut closing = clean && self.autorun == Autorun::Running && close_on_success(ctx);
+            self.autorun = Autorun::Idle;
+            // The game starts before the close is asked: a start that fails keeps the window
+            // open for its error line.
+            if let Some((mode, game)) = self.run_log.ended_compile()
+                && matches!(mode, cli::Mode::Normal | cli::Mode::Sideload)
+                && clean
                 && run_pes(ctx)
-                && !self
-                    .detail
-                    .running_versions
-                    .contains(&ctx.common().pes_version)
+                && !self.detail.running_versions.contains(&game.version)
             {
-                self.launch_pes(ctx);
+                closing &= self.launch_pes(ctx, &game, closing);
             }
-            match self.autorun {
-                Autorun::Running => {
-                    self.autorun = Autorun::Idle;
-                    if exit_code == Some(0) && !self.run_log.cancelled() && close_on_success(ctx) {
-                        ctx.request_close();
-                    }
-                }
-                Autorun::Queued(_) => self.autorun = Autorun::Idle,
-                Autorun::Idle => {}
-            }
-            if self.close_when_run_ends {
-                self.close_when_run_ends = false;
+            if closing {
                 ctx.request_close();
             }
+            self.detail.run_close.run_ended(ctx);
             // A run that wrote nothing leaves no outcome: a done cell would say
             // its files were written.
             if !self.run_log.cells_kept() {
                 self.run_log.clear_cells();
             }
-            self.start_check(ctx);
+            self.start_check(ctx, Reach::Every);
         }
         self.recheck_settings(ctx);
         match self.live_check.poll(ctx) {
             Polled::Nothing => {}
-            Polled::Rows => {
-                self.detail.rows_replaced();
+            Polled::Step(read) => {
+                self.detail.rows_replaced(&read);
                 self.detail.elevation_needed = self.live_check.download_refused() && !self.elevated;
+                self.detail.empty_folder = empty_folder(self.live_check.list_findings());
                 self.id_notes.rows_replaced(self.live_check.rows());
                 self.run_log
                     .set_check(self.live_check.rows(), self.live_check.list_findings());
                 self.run_log.place_cells_again(&self.live_check);
+            }
+            Polled::Ended => {
+                self.run_log.drop_cell_events();
                 self.fire_autorun(ctx);
             }
             Polled::Refused(refusal) => {
                 self.run_log.set_check_refusal(&refusal);
                 self.fire_autorun(ctx);
             }
+        }
+        // The queued compile may have started just above.
+        if self.run_log.is_running() {
+            return;
+        }
+        // Asked after the poll: a check's end brings the changes made while it ran.
+        match self.live_check.folder_change(now) {
+            FolderChange::None => {}
+            FolderChange::Settling(left) => ctx.request_repaint_after(left),
+            FolderChange::Settled => self.start_check(ctx, Reach::Changed),
         }
     }
 
@@ -700,13 +997,19 @@ impl StudioTool for Tool {
     }
 
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError> {
-        cli::run(matches, ctx, self.running, &Arc::default())
+        cli::run(matches, ctx, self.running, &Arc::default(), &Arc::default())
     }
 
-    /// `compile` with `--mode` alone ([`cli::gui_compile_mode`]): queued until the grid's
-    /// first check ends; `Autorun::Queued` says when it is dropped instead.
+    /// A quick compile, or what a restart as administrator was asked for ([`cli::gui_asked`]),
+    /// queued: `Autorun::Queued` says until when, and when it is dropped instead. The Compile
+    /// button takes a compile's mode at once, since it can be clicked before the queued compile
+    /// starts.
     fn gui_run(&mut self, matches: &clap::ArgMatches, _ctx: &ToolContext) -> anyhow::Result<()> {
-        self.autorun = Autorun::Queued(cli::gui_compile_mode(matches)?);
+        let asked = cli::gui_asked(matches)?;
+        if let Asked::Compile { mode, .. } = asked {
+            self.detail.mode = mode;
+        }
+        self.autorun = Autorun::Queued(asked);
         Ok(())
     }
 
@@ -758,14 +1061,15 @@ mod tests {
             (activity.tool_label, activity.progress),
             ("The Compiler", None)
         );
-        tool.run_log
-            .append_test_events([studio_core::PipelineEvent::Progress {
-                processed: 3,
+        tool.run_log.append_test_events([3, 4].map(|processed| {
+            studio_core::PipelineEvent::Progress {
+                processed,
                 total: 10,
-            }]);
+            }
+        }));
         let since = started.elapsed();
         let activity = tool.activity().unwrap();
-        assert_eq!(activity.progress, Some((3, 10)));
+        assert_eq!(activity.progress, Some((4, 10)), "the latest");
         assert!(activity.elapsed >= since, "{activity:?}, {since:?}");
         drop(release);
         testing::poll_until_done(|| {
@@ -783,17 +1087,6 @@ mod tests {
             tool.run_log.poll(Instant::now());
             tool.run_log.is_running()
         });
-    }
-
-    #[test]
-    fn the_clock_asks_for_a_frame_at_the_next_whole_second_never_at_once() {
-        for (elapsed, delay) in [(72_300, 700), (72_000, 1000)] {
-            assert_eq!(
-                until_next_second(Duration::from_millis(elapsed)),
-                Duration::from_millis(delay),
-                "{elapsed} ms"
-            );
-        }
     }
 
     #[test]

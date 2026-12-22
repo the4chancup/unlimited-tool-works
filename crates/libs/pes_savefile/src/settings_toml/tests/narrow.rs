@@ -96,11 +96,39 @@ fn a_celebration_over_the_target_s_top_resets() {
     assert_eq!(settings.get(SettingKey::GoalCelebration1), Some(0));
 }
 
-/// A custom skin exists on PES 15 to 17 only: kept on 17, reset to the
-/// default `"light"` on 18 and reported with the file's own text — the name
-/// it wrote and the seven names the version keeps.
+/// Each version keeps the skins it has at their stored numbers and resets the
+/// others to `"light"`: PES 18 and later lack the custom skin, PES 21 White too.
 #[test]
-fn a_custom_skin_resets_only_where_the_target_lacks_one() {
+fn each_version_keeps_its_own_skins() {
+    for version in PesVersion::ALL {
+        let lacks: &[&str] = match version {
+            PesVersion::Pes15 | PesVersion::Pes16 | PesVersion::Pes17 => &[],
+            PesVersion::Pes18 | PesVersion::Pes19 | PesVersion::Pes20 => &["custom"],
+            PesVersion::Pes21 => &["white", "custom"],
+        };
+        for (name, stored) in [("white", 0), ("light", 1), ("black", 6), ("custom", 7)] {
+            let mut settings =
+                PlayerSettings::parse(&format!("[appearance]\nskin_color = \"{name}\"\n"))
+                    .expect("inside the widest range");
+            let resets = lacks.contains(&name);
+            assert_eq!(
+                settings.narrow_to(version).len(),
+                usize::from(resets),
+                "{version:?} {name}"
+            );
+            assert_eq!(
+                settings.get(SettingKey::SkinColor),
+                Some(if resets { 1 } else { stored }),
+                "{version:?} {name}"
+            );
+        }
+    }
+}
+
+/// A custom skin the target lacks is reported with the file's own text: the
+/// name it wrote and the seven names the version keeps.
+#[test]
+fn a_custom_skin_the_target_lacks_is_reported_with_the_names_it_has() {
     let mut settings = PlayerSettings::parse("[appearance]\nskin_color = \"custom\"\n")
         .expect("inside the widest range");
     let narrowed = settings.narrow_to(PesVersion::Pes18);
@@ -113,12 +141,23 @@ fn a_custom_skin_resets_only_where_the_target_lacks_one() {
                 .to_string(),
         }]
     );
-    assert_eq!(settings.get(SettingKey::SkinColor), Some(1));
+}
 
-    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = \"custom\"\n")
+/// White is no skin of PES 21's, which draws it as Light: reported there with
+/// the file's own text, the name it wrote and the six names the version keeps.
+#[test]
+fn a_white_skin_on_pes_21_is_reported_with_the_names_it_has() {
+    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = \"white\"\n")
         .expect("inside the widest range");
-    assert_eq!(settings.narrow_to(PesVersion::Pes17), []);
-    assert_eq!(settings.get(SettingKey::SkinColor), Some(7));
+    let narrowed = settings.narrow_to(PesVersion::Pes21);
+    assert_eq!(
+        narrowed,
+        [NarrowedValue {
+            key: "appearance.skin_color".to_string(),
+            value: "\"white\"".to_string(),
+            range: "\"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\"".to_string(),
+        }]
+    );
 }
 
 /// A value at the target's cap is inside its range: left alone and

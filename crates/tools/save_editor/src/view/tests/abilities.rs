@@ -62,11 +62,15 @@ fn settled_player_view(
 /// The bounds of the Skills column's header (`ui.strong("Skills")`):
 /// what the Cards used row's tests scope to.
 fn skills_header(nodes: &[accesskit::Node]) -> accesskit::Rect {
-    nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some("Skills"))
-        .and_then(accesskit::Node::bounds)
-        .expect("the Skills heading")
+    only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some("Skills"))
+            .collect(),
+        "the Skills heading",
+    )
+    .bounds()
+    .expect("the Skills heading")
 }
 
 /// Whether the Skills column draws a Label with `value` (the column's x
@@ -86,11 +90,13 @@ fn in_skills_column(nodes: &[accesskit::Node], value: &str) -> bool {
 /// (labels of another shape must not pass). None while another player's
 /// or ruleset's run is up: the row draws nothing then.
 fn cards_used_badges(nodes: &[accesskit::Node]) -> Vec<String> {
-    let Some(heading_y) = nodes
+    let matches: Vec<&accesskit::Node> = nodes
         .iter()
-        .find(|node| {
+        .filter(|node| {
             node.role() == Role::Label && node.value().is_some_and(|v| v.starts_with("Cards used"))
         })
+        .collect();
+    let Some(heading_y) = at_most_one(matches, "the Cards used heading")
         .and_then(accesskit::Node::bounds)
         .map(|bounds| bounds.y0)
     else {
@@ -293,7 +299,9 @@ fn an_ability_edit_marks_the_row_until_ctrl_s_writes_the_save() {
         show(ui, &mut view, &|| Vec::new())
     });
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    row(&nodes, "01 CB PLACEHOLDER");
+    // 70101 is rostered on 702 too: his row under 701's section is the one.
+    let under = team_row(&nodes, &view, 701).bounds().expect("bounds").y0;
+    row_under(&nodes, "01 CB PLACEHOLDER", under);
     assert_eq!(
         std::fs::read(&bak).unwrap(),
         original,
@@ -784,13 +792,16 @@ fn min_gap<S: AsRef<str>>(nodes: &[accesskit::Node], pairs: &[(S, Role)]) -> f64
 
 /// `label`'s label-node top, a shorthand for the row checks below.
 fn y_of(nodes: &[accesskit::Node], label: &str) -> f64 {
-    nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(label))
-        .unwrap_or_else(|| panic!("no label {label:?}"))
-        .bounds()
-        .expect("bounds")
-        .y0
+    only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(label))
+            .collect(),
+        &format!("label {label:?}"),
+    )
+    .bounds()
+    .expect("bounds")
+    .y0
 }
 
 // The positions grid, the draft's `POS_ROWS` and `#pos-grid`: the 13

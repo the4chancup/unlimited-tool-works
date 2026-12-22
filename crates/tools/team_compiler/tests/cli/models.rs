@@ -899,7 +899,7 @@ fn a_subfolder_s_marker_and_settings_are_file_type_disallowed_and_count_for_noth
             .iter()
             .map(|name| {
                 format!(
-                    "{severity} file_type_disallowed [{disposition}] at Players/05 - A (file=jessie/{name})"
+                    "{severity} file_type_disallowed [{disposition}] at Players/05 - A (file=jessie/{name}, case=place)"
                 )
             })
             .collect()
@@ -1563,8 +1563,7 @@ fn a_gloves_link_combines_with_the_hands_split_from_the_player_s_face_model() {
     sandbox.write(&format!("{export}/Players/05 - A/body.fmdl"), &body);
     sandbox.write(&format!("{export}/Players/05 - A/Crocs.gloves"), b"");
     // Crocs's gloves are the same strip under each glove's name, which is never split: their
-    // bones are the split hands' own, so the two merge. An authored glove's hand bone has a
-    // parent, which the strip's has not, and would not merge with them (the README).
+    // bones are the split hands' own, so the two merge.
     for name in ["glove_l.fmdl", "glove_r.fmdl"] {
         sandbox.write(&format!("{export}/Gloves/Crocs/{name}"), &body);
     }
@@ -1910,8 +1909,8 @@ fn parts_with_a_skeleton_mismatch_or_a_material_defined_twice_leave_their_boots_
             "Info fmdl_weights_not_normalized [Keep] at Players/09 - C (file=boots.fmdl, count=1662)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
-            "Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs)",
-            "Error merge_material_conflict [DropFolder] at Players/07 - B (material=shirt)"
+            "Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)",
+            "Error merge_material_conflict [DropPart] at Players/07 - B (material=shirt, parts=boots.fmdl, x_boots.fmdl)"
         ]
     );
     assert_eq!(run.exit_code(), 1);
@@ -1939,6 +1938,11 @@ fn parts_with_a_skeleton_mismatch_or_a_material_defined_twice_leave_their_boots_
         "no k0625 or k0627: the failed boots are left out; each folder's blank face commits \
          with the folder's textures"
     );
+    assert_eq!(
+        run.complete().skipped_folders,
+        0,
+        "each player has his face"
+    );
     // Each surviving face is the blank one: neither folder held a face model, slot 09
     // included.
     for player in [71405, 71407, 71409] {
@@ -1956,17 +1960,19 @@ fn same_named_boots_and_skeletons_in_two_directories_of_one_folder_conflict() {
     let export = "exports/co Midcup SubSkeletons";
     let player = format!("{export}/Players/05 - A");
     // Two `boots` parts, each paired with the `.skl` of its own directory: two different
-    // valid body skeletons, so the merged boots cannot pick one.
+    // valid body skeletons, so the merged boots cannot pick one. The subfolder's is the
+    // target's own, the one a part with no `.skl` counts as bringing: were the root's part
+    // given it instead of its own, both would agree and no conflict would show.
     sandbox.write(
         &format!("{player}/boots.fmdl"),
         &tracer_player_file("boots.fmdl"),
     );
-    sandbox.write(&format!("{player}/boots.skl"), &body_skl("pes21"));
+    sandbox.write(&format!("{player}/boots.skl"), &body_skl("pes19"));
     sandbox.write(
         &format!("{player}/jessie/boots.fmdl"),
         &tracer_player_file("boots.fmdl"),
     );
-    sandbox.write(&format!("{player}/jessie/boots.skl"), &body_skl("pes19"));
+    sandbox.write(&format!("{player}/jessie/boots.skl"), &body_skl("pes21"));
     sandbox.write(
         &format!("{player}/shirt.dds"),
         &tracer_player_file("shirt.dds"),
@@ -1978,7 +1984,7 @@ fn same_named_boots_and_skeletons_in_two_directories_of_one_folder_conflict() {
     let lines = run.messages();
     assert!(
         findings_of(&lines, "co Midcup SubSkeletons").contains(
-            &"Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs)"
+            &"Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, jessie/boots.fmdl)"
         ),
         "{lines:#?}"
     );
@@ -2030,7 +2036,7 @@ fn fox_merge_parts_sharing_a_bone_posed_differently_is_a_skl_merge_conflict() {
         .clone();
     assert!(
         findings.contains(&format!(
-            "Error skl_merge_conflict [DropFolder] at Players/05 - A (bone={bone})"
+            "Error skl_merge_conflict [DropPart] at Players/05 - A (bone={bone}, parts=boots.fmdl, x_boots.fmdl)"
         )),
         "{findings:#?}"
     );
@@ -2055,7 +2061,7 @@ fn fox_merge_parts_with_a_bone_named_twice_is_a_skl_merge_conflict() {
     );
     assert!(
         findings.contains(&format!(
-            "Error skl_merge_conflict [DropFolder] at Players/05 - A (bone={bone})"
+            "Error skl_merge_conflict [DropPart] at Players/05 - A (bone={bone}, parts=x_boots.fmdl)"
         )),
         "{findings:#?}"
     );

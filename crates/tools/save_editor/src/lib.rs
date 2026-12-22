@@ -126,6 +126,12 @@ impl StudioTool for Tool {
         }
     }
 
+    /// Whether the open save has unsaved changes, text being typed into the Squad table
+    /// included.
+    fn holds_close(&self) -> bool {
+        self.view.is_dirty() || self.view.is_typing()
+    }
+
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         // A settings error counts as the defaults (the first built-in
         // ruleset, Live AATF off, the aesthetics lock off).

@@ -28,22 +28,67 @@ fn menu_items(nodes: &[accesskit::Node]) -> Vec<String> {
         .collect()
 }
 
-/// The `index`th "Copy/swap" menu button, left to right (both bars carry
-/// one: the preset bar's first, the formation bar's second).
-fn copy_swap_button(nodes: &[accesskit::Node], index: usize) -> &accesskit::Node {
+/// The "Copy/swap ⏷" menu button nearest `anchor` on its row, on the
+/// named side: both bars carry one under the same label on the same
+/// row, so each is found beside the bar's own widget — the preset
+/// bar's right of Fluid formation, the formation bar's left of Scroll.
+fn copy_swap_on_row<'a>(
+    nodes: &'a [accesskit::Node],
+    anchor: &accesskit::Node,
+    left: bool,
+) -> &'a accesskit::Node {
+    let at = anchor.bounds().expect("the anchor's bounds");
+    let centre = (at.y0 + at.y1) / 2.0;
     let label = menu_label("Copy/swap");
     let mut menus: Vec<&accesskit::Node> = nodes
         .iter()
-        .filter(|node| node.role() == Role::Button && node.label() == Some(label.as_str()))
+        .filter(|node| {
+            node.role() == Role::Button
+                && node.label() == Some(label.as_str())
+                && node
+                    .bounds()
+                    .is_some_and(|b| ((b.y0 + b.y1) / 2.0 - centre).abs() < 8.0)
+        })
         .collect();
-    menus.sort_by(|a, b| {
-        let x = |node: &&accesskit::Node| node.bounds().expect("menu bounds").x0;
-        x(a).partial_cmp(&x(b)).expect("ordered bounds")
+    menus.retain(|node| {
+        let bounds = node.bounds().expect("menu bounds");
+        if left {
+            bounds.x1 <= at.x0
+        } else {
+            bounds.x0 >= at.x1
+        }
     });
-    menus
-        .get(index)
-        .copied()
-        .unwrap_or_else(|| panic!("no Copy/swap button {index}"))
+    let pick = if left {
+        menus.iter().max_by(|a, b| {
+            a.bounds()
+                .expect("menu bounds")
+                .x1
+                .total_cmp(&b.bounds().expect("menu bounds").x1)
+        })
+    } else {
+        menus.iter().min_by(|a, b| {
+            a.bounds()
+                .expect("menu bounds")
+                .x0
+                .total_cmp(&b.bounds().expect("menu bounds").x0)
+        })
+    };
+    pick.copied()
+        .unwrap_or_else(|| panic!("no Copy/swap menu by the anchor ({at:?})"))
+}
+
+/// The preset bar's Copy/swap menu (the draft's `presetMenu`).
+fn preset_copy_swap(nodes: &[accesskit::Node]) -> &accesskit::Node {
+    copy_swap_on_row(
+        nodes,
+        node_labeled(nodes, Role::CheckBox, "Fluid formation"),
+        false,
+    )
+}
+
+/// The formation bar's Copy/swap menu (the draft's `formationMenu`).
+fn formation_copy_swap(nodes: &[accesskit::Node]) -> &accesskit::Node {
+    copy_swap_on_row(nodes, node_labeled(nodes, Role::CheckBox, "Scroll"), true)
 }
 
 // SE-GUI-25
@@ -79,7 +124,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     // The preset bar's Copy/swap (the first menu button): the other two
     // presets ascending, a copy to then a swap with each.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 0), &mut view);
+    click(&mut window, preset_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(
         menu_items(&nodes),
@@ -100,7 +145,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     // The formation bar's Copy/swap, on Kick-off: the other two
     // formations in order.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(
         menu_items(&nodes),
@@ -136,7 +181,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     // The formation menu's "Copy to" kind: out-of-possession takes the
     // shown formation's slots.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
@@ -159,7 +204,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     );
     assert_eq!(view.tactics.formation, 1, "in-possession is on screen");
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(
         menu_items(&nodes),
@@ -191,7 +236,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     let preset3_before = team_entry(&view, 701).tactics.presets[2].clone();
     let preset1_now = team_entry(&view, 701).tactics.presets[0].clone();
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 0), &mut view);
+    click(&mut window, preset_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
@@ -313,7 +358,7 @@ fn the_formation_bar_copies_and_swaps_in_the_shown_preset() {
     assert_eq!(view.tactics.formation, 0, "on its Kick-off");
 
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
@@ -321,7 +366,7 @@ fn the_formation_bar_copies_and_swaps_in_the_shown_preset() {
         &mut view,
     );
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
@@ -414,7 +459,7 @@ fn the_preset_bars_menu_and_fluid_checkbox() {
 
     // The preset menu on preset 2: the other two ascending.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 0), &mut view);
+    click(&mut window, preset_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(
         menu_items(&nodes),
@@ -818,11 +863,15 @@ fn popover_arrow(
     label: &str,
     glyph: &str,
 ) -> (accesskit::NodeId, accesskit::Node) {
-    let bounds = ids
-        .iter()
-        .find(|(_, node)| node.role() == Role::Label && node.value() == Some(label))
-        .and_then(|(_, node)| node.bounds())
-        .unwrap_or_else(|| panic!("no label {label:?}"));
+    let bounds = only(
+        ids.iter()
+            .filter(|(_, node)| node.role() == Role::Label && node.value() == Some(label))
+            .map(|(_, node)| node)
+            .collect(),
+        &format!("label {label:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("no label {label:?}"));
     ids.iter()
         .filter(|(_, node)| {
             node.role() == Role::Button
@@ -1616,7 +1665,7 @@ fn the_tactics_editor_is_one_grid_at_the_default_pane() {
     // The bar's tail order: the formations' Copy/swap, then Scroll, then
     // Portraits.
     let (copy_swap, scroll_b, portraits_b) = (
-        copy_swap_button(&nodes, 1).bounds().expect("bounds"),
+        formation_copy_swap(&nodes).bounds().expect("bounds"),
         scroll.bounds().expect("bounds"),
         portraits.bounds().expect("bounds"),
     );
@@ -2162,7 +2211,7 @@ fn the_tactics_bars_items_stand_where_the_drafts_do() {
         ),
         (
             "the formations' Copy/swap",
-            copy_swap_bounds(&nodes)[1],
+            formation_copy_swap(&nodes).bounds().expect("bounds"),
             1022.19,
             None,
         ),
@@ -2209,24 +2258,6 @@ fn check_bounds(nodes: &[accesskit::Node], label: &str) -> accesskit::Rect {
     node_labeled(nodes, Role::CheckBox, label)
         .bounds()
         .expect("bounds")
-}
-
-/// The two Copy/swap menu buttons' bounds, the preset bar's then the
-/// formation bar's.
-fn copy_swap_bounds(nodes: &[accesskit::Node]) -> Vec<accesskit::Rect> {
-    let mut menus: Vec<accesskit::Rect> = nodes
-        .iter()
-        .filter(|node| {
-            node.role() == Role::Button
-                && node
-                    .label()
-                    .is_some_and(|label| label.starts_with("Copy/swap"))
-        })
-        .filter_map(accesskit::Node::bounds)
-        .collect();
-    menus.sort_by(|a, b| a.x0.total_cmp(&b.x0));
-    assert_eq!(menus.len(), 2, "the two bars' Copy/swap menus ({menus:?})");
-    menus
 }
 
 // The draft's `.rate` toggles write their field, one undo entry: a
@@ -3070,6 +3101,119 @@ fn the_pitch_draws_a_starter_s_portrait_from_the_open_saves_game() {
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let spot = portrait_spot(&view, canvas_of(&nodes), 701, 4);
     portrait_drawn(&mut window, &mut view, spot);
+
+    // With the Portraits checkbox off, an outdated source is not read again until it is ticked.
+    for (ticked, outdated) in [(false, true), (true, false)] {
+        view.tactics.portraits = ticked;
+        view.portraits.outdated = true;
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        assert_eq!(view.portraits.outdated, outdated, "ticked: {ticked}");
+    }
+}
+
+// The portraits are read again once the window comes back into focus, or the
+// editor is shown again after another tool, and on no other frame.
+#[test]
+fn the_window_or_the_editor_coming_back_outdates_the_portraits() {
+    let folder = crate::test_support::scratch("portraits_back");
+    let mut view = SaveView::new();
+    let mut window = Headless::new();
+    let mut outdated = |shown: bool, events: Vec<egui::Event>| {
+        window.frame(events, |ui| {
+            if shown {
+                view.select_portraits(ui.ctx(), &folder, PesVersion::Pes21);
+            }
+        });
+        std::mem::take(&mut view.portraits.outdated)
+    };
+    outdated(true, Vec::new());
+    assert!(!outdated(true, Vec::new()), "the next frame");
+    assert!(outdated(true, vec![egui::Event::WindowFocused(true)]));
+    assert!(!outdated(true, vec![egui::Event::WindowFocused(false)]));
+    outdated(false, vec![egui::Event::WindowFocused(true)]);
+    assert!(outdated(true, Vec::new()), "shown again");
+
+    for events in [vec![egui::Event::WindowFocused(true)], Vec::new()] {
+        window.frame(events, |ui| {
+            view.select_portraits(ui.ctx(), &folder, PesVersion::Pes21);
+        });
+    }
+    assert!(
+        view.portraits.outdated,
+        "still, after a frame that read no portrait"
+    );
+}
+
+/// Frames of the whole tool until the marker whose portrait stands at `spot` draws another one than
+/// `old` (`None`: the placeholder every marker shares), which it draws until then.
+fn next_portrait(
+    window: &mut Headless,
+    tool: &mut crate::Tool,
+    ctx: &studio_core::ToolContext,
+    spot: egui::Pos2,
+    old: Option<egui::TextureId>,
+) -> egui::TextureId {
+    let deadline = Instant::now() + Duration::from_secs(120);
+    loop {
+        let (nodes, shapes) = tool_frame(window, tool, ctx);
+        let shown = lone_portrait_at(&nodes, &shapes, spot);
+        if shown != old {
+            return shown.expect("the old portrait stays until the new one is read");
+        }
+        assert!(Instant::now() < deadline, "no other portrait in 120 s");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+// SE-GUI-111
+#[test]
+fn a_new_portrait_replaces_the_shown_one_once_the_editor_comes_back() {
+    use studio_core::StudioTool;
+
+    let dir = crate::test_support::scratch("tactics_portrait_back");
+    let folder = dir.join("PES 2017");
+    game_portraits(&folder, 71808);
+    let mut settings = studio_core::Settings::default();
+    settings
+        .common
+        .pes_folders
+        .insert(PesVersion::Pes17, folder.display().to_string());
+    let (ctx, _events_rx, _requests_rx) = tool_context(&dir, settings);
+    let mut tool = crate::Tool::new();
+    tool.view
+        .open(&fixture(PesVersion::Pes17, "tactics_portrait_back_save"));
+    tool.view.selected = Some(Selection::Team(718));
+    let mut window = Headless::sized(1600.0, 1400.0);
+    let position = starter_position(&tool.view, 718, 71808);
+    let (nodes, _) = tool_frame(&mut window, &mut tool, &ctx);
+    let spot = portrait_spot(&tool.view, canvas_of(&nodes), 718, position);
+    let mut shown = next_portrait(&mut window, &mut tool, &ctx, spot, None);
+    let image = |tool: &crate::Tool| tool.view.portraits.decoded_image(71808).cloned();
+    let first = image(&tool);
+
+    let entry = pes_savefile::portrait::portrait_path(PesVersion::Pes17, 71808);
+    let other: &[u8] = include_bytes!("../../../tests/fixtures/portraits/75823_midcup66.dds");
+    let download = folder.join("download");
+    crate::test_support::write_cpk(
+        &download.join("4cc_66_midcup.cpk"),
+        &[(entry.as_str(), other)],
+    );
+    std::fs::write(
+        download.join("DpFileList.bin"),
+        crate::test_support::dp_file_list(&["4cc_40_faces.cpk", "4cc_66_midcup.cpk"]),
+    )
+    .unwrap();
+
+    // The window comes back into focus.
+    window.frame(vec![egui::Event::WindowFocused(true)], |ui| {
+        tool.view(ui, &ctx);
+    });
+    shown = next_portrait(&mut window, &mut tool, &ctx, spot, Some(shown));
+    assert_ne!(image(&tool), first, "the new CPK's portrait");
+
+    // Another tool is shown for a frame, then the editor again.
+    window.frame(Vec::new(), |_| ());
+    next_portrait(&mut window, &mut tool, &ctx, spot, Some(shown));
 }
 
 /// The pitch's portrait meshes in `shapes`: each 50-point image mesh drawn
@@ -3096,9 +3240,16 @@ fn portrait_meshes(
 /// the pitch's portraits carries it: `None` while every marker shares the
 /// placeholder or the spot has none (the worker's answer has not landed).
 fn lone_portrait_at(
-    portraits: &[(egui::Rect, egui::TextureId)],
+    nodes: &[accesskit::Node],
+    shapes: &[egui::epaint::ClippedShape],
     expected: egui::Pos2,
 ) -> Option<egui::TextureId> {
+    let canvas = canvas_of(nodes);
+    let canvas = egui::Rect::from_min_max(
+        egui::pos2(canvas.x0 as f32, canvas.y0 as f32),
+        egui::pos2(canvas.x1 as f32, canvas.y1 as f32),
+    );
+    let portraits = portrait_meshes(canvas, shapes);
     let at: Vec<egui::TextureId> = portraits
         .iter()
         .filter(|(rect, _)| (rect.center() - expected).length() < 1.0)
@@ -3141,10 +3292,11 @@ fn portrait_spot(
 
 /// The Set PES path button's bounds, if the frame drew it.
 fn set_path_button(nodes: &[accesskit::Node]) -> Option<accesskit::Rect> {
-    nodes
+    let matches: Vec<&accesskit::Node> = nodes
         .iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some("Set PES path"))
-        .and_then(accesskit::Node::bounds)
+        .filter(|node| node.role() == Role::Button && node.label() == Some("Set PES path"))
+        .collect();
+    at_most_one(matches, "the Set PES path button")?.bounds()
 }
 
 /// Asserts the Set PES path button stands in the corner beside the bottom
@@ -3529,12 +3681,7 @@ fn portrait_drawn(window: &mut Headless, view: &mut SaveView, canvas_spot: egui:
     let deadline = Instant::now() + Duration::from_secs(120);
     loop {
         let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-        let canvas = canvas_of(&nodes);
-        let canvas_rect = egui::Rect::from_min_max(
-            egui::pos2(canvas.x0 as f32, canvas.y0 as f32),
-            egui::pos2(canvas.x1 as f32, canvas.y1 as f32),
-        );
-        if lone_portrait_at(&portrait_meshes(canvas_rect, &shapes), canvas_spot).is_some() {
+        if lone_portrait_at(&nodes, &shapes, canvas_spot).is_some() {
             return;
         }
         assert!(
@@ -4063,7 +4210,7 @@ pub(super) fn medal_colour(medal: team_widgets::tactics::Medal) -> egui::Color32
 
 /// The `MedalKey` a frame of `view` asks the medals for: the session's
 /// revision, the selected team and the active ruleset.
-pub(super) fn current_medal_key(view: &SaveView) -> MedalKey {
+fn current_medal_key(view: &SaveView) -> MedalKey {
     let team = match view.selected {
         Some(Selection::Team(id)) | Some(Selection::Player(id, _)) => id,
         None => panic!("a team is selected"),
@@ -4558,4 +4705,46 @@ fn an_instruction_picked_back_to_its_opened_one_leaves_nothing_unsaved() {
         .unsaved_changes()
         .expect("the changes read");
     assert!(changes.teams.is_empty(), "no team row: {:?}", changes.teams);
+}
+
+// SE-GUI-110
+#[test]
+fn the_pitch_draws_the_install_s_own_pitch_texture() {
+    let dir = crate::test_support::scratch("tactics_pitch_texture");
+    let path = dir.join("EDIT00000000");
+    std::fs::write(&path, fixture_save(PesVersion::Pes21)).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let folder = crate::test_support::pes_folder("tactics_pitch_pes", &[]);
+    crate::test_support::game_pitch(&folder);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 900.0);
+    open_team_view(&mut window, &mut view, 701);
+    view.select_portraits(&window.ctx, &folder, PesVersion::Pes21);
+
+    // The worker's answer lands: `tactics.turf` is the served texture.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    let (_, nodes, shapes) = loop {
+        let frame = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        if view.tactics.turf.is_some() {
+            break frame;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "no pitch texture in 120 s"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    let turf = view.tactics.turf.expect("the served texture");
+    let canvas = canvas_of(&nodes);
+    let canvas_rect = egui::Rect::from_min_max(
+        egui::pos2(canvas.x0 as f32, canvas.y0 as f32),
+        egui::pos2(canvas.x1 as f32, canvas.y1 as f32),
+    );
+    // The served texture paints the canvas whole, under the markers.
+    assert!(
+        shapes.iter().any(|clipped| matches!(&clipped.shape,
+            egui::Shape::Rect(shape)
+                if shape.fill_texture_id() == turf && shape.rect == canvas_rect)),
+        "the install's pitch texture over the canvas"
+    );
 }

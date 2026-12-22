@@ -13,55 +13,24 @@ What exists of this is in `spec/team_compiler/messages.md` "Message structure".
   stay complete.
 - **No blocking console prompts**: unknown team ID becomes the grid's inline-editable ID cell
   (including its reassignment confirmation; see the GUI section).
-- **A failed name lookup names the nearest existing name**: `link_target_missing`,
-  `players_txt_target_missing`, `common_link_missing`, `kit_folder_invalid`, and
-  `file_type_disallowed` on a misspelled marker (`fpc-on`, `ingameface`), carry a `closest`
-  context field. The field holds the nearest name of the right kind (a shared folder for a
-  link, a kit name for a kit folder, a marker for a marker), by edit distance over case-folded
-  names, under a small threshold, and is absent when none is near. The text can then say "no
-  shared boots folder `Crocs`; `crocs new` exists".
-
-  Nothing is resolved by the guess: the finding and its drop stay, since a wrong guess compiled
-  silently would be worse than the miss. There is one distance function, in
-  `aesthetics_export`, never one per code.
+- **A failed name lookup names the nearest existing name**, in its text too when the finding
+  carries one (its `closest` field): "no shared boots folder `Croc`; `Crocs` exists".
 - **A finding carries the context its text needs.** The texts Phase 8 writes must say the fix,
-  and some codes' context leaves the member unable to act. Each gains what its text names:
-  - `players_txt_invalid`: which of its two causes it is, both roster-wide and so with no line
-    (the file is not UTF-8; a referee roster has no valid line). `notes_encoding_invalid`,
-    whose one cause is the file's encoding, gains nothing (both encoding texts say how to
-    re-save as UTF-8 in Notepad).
+  so each finding's context holds what its text names. What exists of this is in
+  `spec/team_compiler/messages.md` "Catalog": the context of `players_txt_invalid`, `player_number_duplicate`,
+  `file_type_disallowed`, `common_file_disallowed`, `texture_type_mismatch` and `export_tag_missing`. These need no more than they have:
+  - `notes_encoding_invalid` gains no field, its one cause being the file's encoding. Its text and
+    `players_txt_invalid`'s say how to save again as UTF-8 in Notepad.
   - `player_folder_number_invalid` gains no field, its text naming the rule, which never
     varies: the folder's name starts with a number from 1 to 23 (`05` and `5` alike), then
     optionally a space or a `-` and a name (`05 Bob`, `05 - Bob`, `05-Bob`), or the team uses
     a `players.txt`. A
     form alone such as `NN - Name` would not do: `24 - Alice` has it and is refused.
-  - `player_number_duplicate`: the other folders claiming the slot (one, unless three or more
-    claim it).
-  - `kit_folder_invalid` gains no field, its text naming the allowed names (`p1`-`p9`, `g1`,
-    `all`), which never vary.
-  - `file_type_disallowed`: which case it is (an unknown extension, a hidden `.txt`, a known
-    file in the wrong place).
-  - `skl_merge_conflict`, `merge_material_conflict` and `model_merge_flags_conflict`: the two
-    parts that disagree.
-  - `model_conversion_failed`: which stage failed, one of:
-    - reading or converting the source, or writing the converted model (both naming the cause,
-      the error chain as today: a member's file can be at fault, such as a material path
-      holding a character XML cannot carry);
-    - the converted model breaking a check of its target form (the conversion's fault, not the
-      member's file).
-  - `texture_type_mismatch`: the format the bytes are.
-  - `export_tag_missing`: the two exact names to rename to.
+  - `kit_folder_invalid` gains no field beside its `closest`, its text naming the allowed names
+    (`p1`-`p9`, `g1`, `all`), which never vary.
 
-  The same holds for the other tools' catalogs:
-  - The Export upgrader's `custom_model_missing` and `settings_not_generated` gain no field,
-    their text alone naming the ways to a clean upgrade.
-  - `check-aatf`'s `aatf_violation` (`spec/save_editor.md`'s catalog): the player's name and
-    shirt number beside his id in its `player` context field. The rule's own fields stay as
-    the rules file spells them. `RosterOrder`, whose rule field is itself named `player` and
-    holds the same id, prints it once, as that context field with the name and number (today
-    the context field is skipped for it as the duplicate). Its `expected` gains the expected
-    player's name and number the same way: it is the one violation whose fix is finding two
-    players.
+  The same holds for the other tools' catalogs. The Export upgrader's `custom_model_missing` and
+  `settings_not_generated` gain no field, their text alone naming the ways to a clean upgrade.
 
 ### Catalog
 
@@ -86,7 +55,6 @@ paragraph), three rows join "Player folders and shared model folders", beside
 | `export_tag_missing` | E | as the spec's row | GUI: the row offers the two tags as buttons |
 | `team_name_unknown` | E | as the spec's row | GUI: ID cell becomes editable for inline assignment |
 | `logo_missing` | E | a `Full` team export with no root file whose stem starts with `logo` (`plans/aesthetics_export/object_model.md` "Validation semantics"); not a `Midcup` one, which keeps the installed logo, nor a referee export. The text names the two ways out: add a logo, or rename the export `Midcup` when it only adds to what is installed | kept: the export compiles without a logo (`Keep`) |
-| `kits_folder_missing` | W | a `Full` team export with no `Kits/` folder at all, which compiles to placeholder `p1` and `g1` kits and so resets the team's kits in game (`spec/aesthetics_export/object_model.md` "Coverage tag"); not a full-body team, which writes `Kits/p1/` itself. The text names the two ways out: add the kits, or rename the export `Midcup` | kept: the placeholders are written as today (`kit_placeholder`) |
 
 **Player folders and shared model folders**
 
@@ -106,7 +74,6 @@ paragraph), three rows join "Player folders and shared model folders", beside
 | `material_link_layered` | I | a `.common` material link and a local material file share a stem; the Common file layers below the local one | none |
 | `gltf_embedded_image_ignored` | I | a glTF embeds texture bytes (stock Blender's default); textures are only ever read from the folder's files | embedded images ignored (once per model) |
 | `gltf_bone_unknown` | E | a glTF skin joint has neither `PES_bone` metadata nor a name in the template skeleton | folder discarded |
-| `model_name_type_misplaced` | W | a model name with no recognized suffix (routed as face content, `spec/aesthetics_export/player_folders.md` "Model names"; on Fox merged into `fcl_hair.fmdl`) whose name holds a type word of the suffix table elsewhere than at its end (`boots2.fmdl`, `boots - Copy.fmdl`, `glove_l (1).fmdl`): the game shows such a model skinned as hair. Context: the file and the intended rename (`boots2.fmdl` → `new_boots.fmdl`, a name the suffix table routes) | kept: the routing is unchanged (`fmdl_fcl_hair_fallback` still reports it) |
 | `model_source_ambiguous` | E | duplicate model sources within the selected representation (target-native > glTF > convertible opposite); its input is two glTF files of one stem (`boots.glb` beside `boots.gltf`), so it is first reachable in Phase 7 | folder discarded (`DropFolder`) |
 
 **XML/MTL content checks** (pre-Fox, plus `face_diff.xml` in Fox)
@@ -129,4 +96,7 @@ states one-to-one; a glTF material with states absent just gets its family's sta
 | `dpfilelist_cpk_missing` | W | as the spec's row | GUI offers Upgrade DpFileList |
 | `dpfilelist_cpk_deleted` | I | the GUI's DpFileList upgrade deleted a CPK the official list drops, its delete box ticked in the dialog (context: `cpk`, `size`); the CLI deletes none | none; the CPK's `dpfilelist_cpk_dropped` line is not written |
 | `old_cpk_locked` | E | as the spec's row | GUI offers Retry (deployment only) and Open output folder |
-| `deploy_target_unwritable` | E | as the spec's row | GUI offers Relaunch as administrator. Normally pre-empted by the live writability preflight (see `pipeline.md` "6. Post-processing") |
+| `deploy_target_unwritable` | E | as the spec's row | Normally pre-empted in the GUI, which asks for administrator rights before the compile starts (see `pipeline.md` "6. Post-processing") |
+| `texture_mip_invalid` | E | a `_mip` level file names level 0 or a range ending before it starts, or a texture's name ends in a malformed `_mips_alpha` list or a well-formed one on a normal map (context: `file`; reported by the deep pass, `pipeline.md` "3. Per-model-folder parallel steps (rayon)") | it is left out, as for `texture_too_small` |
+| `texture_mip_overlap` | E | two level files give one level of a texture (context: `file`, the texture; `levels`, the two files' names; reported by the deep pass, `pipeline.md` "3. Per-model-folder parallel steps (rayon)") | the texture is left out, as for `texture_too_small` |
+| `texture_mip_level_missing` | W | a level file names a level past the texture's smallest, or a `_mips_alpha` list holds more values than the texture has levels (context: `file`; `smallest`; reported by the deep pass, `pipeline.md` "3. Per-model-folder parallel steps (rayon)") | kept: the levels or values past the texture's smallest level are ignored, and the rest are used |

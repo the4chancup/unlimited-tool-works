@@ -262,6 +262,7 @@ pub const ISSUE_CODES: &[&str] = &[
     "fmdl_name_invalid",
     "model_name_invalid",
     "edithair_unsupported",
+    "kits_folder_missing",
     "kit_folder_invalid",
     "kit_slot_duplicate",
     "kit_texture_name_invalid",
