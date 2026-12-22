@@ -16,6 +16,7 @@ use crate::rows::{Columns, IdCell, Line, OpenButton, WindowLook};
 use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, wheel};
 
 mod findings;
+mod sizes;
 mod title_row;
 mod window;
 
@@ -282,6 +283,8 @@ struct Scene {
     pointing: Option<CellKey>,
     /// The rows being checked, handed to `show` each frame.
     checking: Checking<'static>,
+    /// What the cells are coloured by, handed to `show` each frame.
+    colouring: Colouring,
     /// A modal drawn over the grid (a tool's dialog). `modal_closed` holds whether its
     /// `should_close` has fired.
     modal: bool,
@@ -325,6 +328,7 @@ impl Scene {
             asked: Vec::new(),
             pointing: None,
             checking: Checking::NoRow,
+            colouring: Colouring::Status,
             modal: false,
             modal_closed: false,
             menu: false,
@@ -347,6 +351,7 @@ impl Scene {
             asked,
             pointing,
             checking,
+            colouring,
             modal,
             modal_closed,
             menu,
@@ -385,6 +390,7 @@ impl Scene {
                         rows,
                         crate::Painting {
                             checking: *checking,
+                            colouring: *colouring,
                             ..Default::default()
                         },
                         detail,

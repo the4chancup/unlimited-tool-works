@@ -75,6 +75,26 @@ impl CellSize {
     }
 }
 
+/// What a cell's window says of its size beside the totals ([`CellSize`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SizeDetail {
+    /// How many textures its size in video memory counts as DXT5 without knowing.
+    pub assumed_dxt5: usize,
+    /// The shared folders its size takes in.
+    pub shared: Vec<NamedSize>,
+    /// The largest files in it or, for a team label, the largest players, largest first.
+    pub largest: Vec<NamedSize>,
+}
+
+/// A file or a folder with its size on disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamedSize {
+    /// The name its line shows.
+    pub name: String,
+    /// Its size on disk, in bytes.
+    pub disk: u64,
+}
+
 /// The unit a cell's size is measured in.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Unit {
@@ -92,7 +112,8 @@ pub enum Colouring {
     /// Each cell's check and compile state (the default).
     #[default]
     Status,
-    /// Each cell's size in the painting's unit against its kind's thresholds, green to red.
+    /// Each cell's size in the painting's unit against its kind's thresholds, green to red. A
+    /// cell's detail window then gives its sizes too.
     Sizes,
 }
 
@@ -212,6 +233,8 @@ pub struct Cell {
     /// The cell's size on disk and in video memory, which the Sizes colouring paints
     /// in the painting's unit; `None` for a cell never measured.
     pub size: Option<CellSize>,
+    /// What its detail window says of `size` in the Sizes colouring.
+    pub size_detail: SizeDetail,
     /// Its ring is a run's, not the check's: a task of its folder failed, or the run found
     /// something in it. A check after the run draws that ring as it is.
     pub run_ring: bool,
@@ -238,6 +261,7 @@ impl Cell {
             text_size: TextSize::Usual,
             processing_since: None,
             size: None,
+            size_detail: SizeDetail::default(),
             run_ring: false,
         }
     }
@@ -455,6 +479,24 @@ pub(crate) fn shown(cell: &Cell, checking: bool) -> (CellState, Option<Outline>)
 /// A megabyte in bytes: the unit the Sizes thresholds are counted in, the one
 /// members' file managers show.
 const MB: u64 = 1_048_576;
+
+/// `bytes` as the Sizes colouring writes a size (`5.2 MB`, `54 MB`, `2.5 GB`): one decimal under
+/// 9.95 MB, whole megabytes from there, and gigabytes with one decimal from 1023.5 MB. A size
+/// that would round to 0.0 MB is `under 0.1 MB`. A MB is 1,048,576 bytes.
+pub fn megabytes(bytes: u64) -> String {
+    // Halves round up, where a format precision alone writes 0.25 as 0.2.
+    let tenths = |value: f64| (value * 10.0).round() / 10.0;
+    let mb = bytes as f64 / MB as f64;
+    if mb < 0.05 {
+        "under 0.1 MB".to_owned()
+    } else if mb < 9.95 {
+        format!("{:.1} MB", tenths(mb))
+    } else if mb < 1023.5 {
+        format!("{} MB", mb.round())
+    } else {
+        format!("{:.1} GB", tenths(mb / 1024.0))
+    }
+}
 
 /// The Sizes thresholds in MB, one const per kind: green up to the first,
 /// amber at the second, red from the third.
@@ -772,6 +814,27 @@ mod tests {
             size_fill(SizeKind::Player, 10_000_000, colours),
             colours.grid_size_small
         );
+    }
+
+    // Each bound of the text from both sides, a MB being 1,048,576 bytes: 0.05 MB is 52,428.8
+    // bytes, 9.95 MB 10,433,331.2 and 1023.5 MB 1,073,217,536. A half rounds up.
+    #[test]
+    fn megabytes_changes_its_form_at_each_bound() {
+        for (bytes, text) in [
+            (0, "under 0.1 MB"),
+            (52_428, "under 0.1 MB"),
+            (52_429, "0.1 MB"),
+            (262_144, "0.3 MB"),
+            (1_048_576, "1.0 MB"),
+            (10_433_331, "9.9 MB"),
+            (10_433_332, "10 MB"),
+            (629_145_600, "600 MB"),
+            (1_073_217_535, "1023 MB"),
+            (1_073_217_536, "1.0 GB"),
+            (2_684_354_560, "2.5 GB"),
+        ] {
+            assert_eq!(megabytes(bytes), text, "{bytes} bytes");
+        }
     }
 
     // In a row being checked, only a run's outcome keeps its look: a done state, or a ring the
