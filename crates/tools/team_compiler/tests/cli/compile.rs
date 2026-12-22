@@ -1010,9 +1010,9 @@ pub(crate) fn strip_events(run: &Run) -> Vec<String> {
 }
 
 /// A normal compile, `--no-deploy`, of the tracer beside the staging folder an interrupted
-/// upgrade left, which the run reports as it lists the exports, before any preflight. Its
-/// memory cap is a few hundred bytes, so each task waits for the one before it to be
-/// written, and the writer commits them one arrival at a time.
+/// upgrade left, which the run reports as it lists the exports. Its memory cap is a few
+/// hundred bytes, so a folder's tasks, which share one permit, wait for the tasks before
+/// them to be written: the writer commits more than once.
 fn tracer_beside_a_leftover(name: &str) -> Run {
     let sandbox = Sandbox::new(name);
     sandbox.copy_tracer("egg Midcup Tracer");
@@ -1027,14 +1027,14 @@ fn tracer_beside_a_leftover(name: &str) -> Run {
 
 // ST-CLI-03
 #[test]
-fn a_normal_compile_starts_processing_and_packs_its_cpk_after_its_last_task() {
-    let run = tracer_beside_a_leftover("stages_normal");
+fn a_normal_compile_reports_its_stages_and_its_figures_after_each_commit() {
+    let run = tracer_beside_a_leftover("strip_events_normal");
 
     assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
     let events = strip_events(&run);
     assert!(
         events.contains(&"message export_upgrade_unfinished".to_owned()),
-        "premise: the listing's finding, which comes before any preflight"
+        "premise: the listing's finding"
     );
     assert_eq!(events[0], "stage Processing", "the run's first event");
     let stages: Vec<&String> = events
@@ -1056,15 +1056,7 @@ fn a_normal_compile_starts_processing_and_packs_its_cpk_after_its_last_task() {
         last_progress < packing && packing < complete,
         "packing after the last task, before the end: {events:#?}"
     );
-}
 
-// ST-CLI-03
-#[test]
-fn a_compile_reports_its_figures_after_each_commit_and_holds_no_memory_at_the_end() {
-    let run = tracer_beside_a_leftover("metrics_normal");
-
-    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
-    let events = strip_events(&run);
     let mut metrics = Vec::new();
     for (index, event) in events.iter().enumerate() {
         let Some(figures) = event.strip_prefix("metrics ") else {
@@ -1082,7 +1074,7 @@ fn a_compile_reports_its_figures_after_each_commit_and_holds_no_memory_at_the_en
     }
     assert!(
         metrics.len() >= 2,
-        "premise: the tasks commit one after the other: {metrics:?}"
+        "premise: the writer commits more than once: {metrics:?}"
     );
     assert!(
         metrics

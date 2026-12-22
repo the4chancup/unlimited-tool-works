@@ -140,14 +140,14 @@ fn strip_parts(log: &RunLog, rows: &[Row], now: Instant) -> Vec<StripPart> {
             .into_iter()
             .collect();
     }
-    let summary = counts(&strip(&summary(rows)));
+    let row_counts = counts(&strip(&summary(rows)));
     let Some(line) = log.run_line() else {
-        return summary;
+        return row_counts;
     };
     let mut parts = vec![StripPart::plain(line)];
-    if !summary.is_empty() {
+    if !row_counts.is_empty() {
         parts.push(StripPart::plain(" — ".to_owned()));
-        parts.extend(summary);
+        parts.extend(row_counts);
     }
     parts
 }

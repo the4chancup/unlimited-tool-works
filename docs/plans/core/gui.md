@@ -2213,15 +2213,16 @@ ST-CLI-03   GIVEN the tracer export; then a Midcup export whose player folders A
                  of parts followed by the files and bytes written so far, which never
                  decrease, and the memory the run's budget holds, 0 after the last commit, then
                  the stage Packing the
-                 CPKs, and its summary, the run's last event, counts the entries of every CPK
-                 the run put in place, the overrides' and the refs CPK's included, as files
-                 written with their bytes, and 0 exports skipped, folders skipped and folders
-                 with errors; the second reports model_broken three times and player_unlisted
-                 for C, and its summary counts 3 folders skipped and 2 folders with errors: a
-                 folder counts once whatever its findings, and C's Warning skips it with no
-                 error; without C, 2 and 2; GIVEN the test mode THEN no Packing the CPKs;
-                 GIVEN a deploying compile with a save THEN Updating the save before the
-                 savefile step's finding
+                 CPKs, and its summary, the run's last event, counts the entries of the CPK the
+                 run put in place as files written with their bytes, and 0 exports skipped,
+                 folders skipped and folders with errors; the second reports model_broken three
+                 times and player_unlisted for C, and its summary counts 3 folders skipped and 2
+                 folders with errors: a folder counts once whatever its findings, and C's Warning
+                 skips it with no error; without C, 2 and 2; GIVEN a team export, a refs export
+                 and an override THEN the summary counts both CPKs' entries, the override's among
+                 them; GIVEN the test mode THEN no Packing the CPKs, and the summary counts the
+                 files under test_output; GIVEN a deploying compile with a save THEN Updating the
+                 save before the savefile step's finding
 ```
 
 **The wheel over a value** ("The wheel over a value")

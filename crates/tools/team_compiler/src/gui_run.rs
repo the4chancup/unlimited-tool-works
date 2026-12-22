@@ -110,12 +110,8 @@ impl CompileStrip {
         }
     }
 
-    /// Keeps what `event` reports for the strip, while the compile runs: once it has ended,
-    /// the events of the DpFileList upgrade that may follow are not its.
+    /// Keeps what `event` reports for the strip.
     fn take(&mut self, event: &PipelineEvent) {
-        if self.end.is_some() {
-            return;
-        }
         match event {
             PipelineEvent::StageChanged { stage } => self.stage = Some(stage.clone()),
             PipelineEvent::MetricsUpdated {
@@ -947,6 +943,12 @@ mod tests {
             }],
         );
         assert_eq!(log.live_line(at(3)).unwrap(), "Processing · 00:03");
+        drain(
+            &mut log,
+            [PipelineEvent::StageChanged {
+                stage: "Packing the CPKs".to_owned(),
+            }],
+        );
 
         drain(
             &mut log,
@@ -958,11 +960,11 @@ mod tests {
         );
         assert_eq!(
             log.live_line(at(72)).unwrap(),
-            "Processing · 01:12 · 592 files written (307 MB) · 310 MB of system memory in use"
+            "Packing the CPKs · 01:12 · 592 files written (307 MB) · 310 MB of system memory in use"
         );
         assert_eq!(
             log.live_line(at(3725)).unwrap(),
-            "Processing · 62:05 · 592 files written (307 MB) · 310 MB of system memory in use"
+            "Packing the CPKs · 62:05 · 592 files written (307 MB) · 310 MB of system memory in use"
         );
 
         // One file, and half a MB rounded up.
@@ -976,8 +978,9 @@ mod tests {
         );
         assert_eq!(
             log.live_line(at(3)).unwrap(),
-            "Processing · 00:03 · 1 file written (1 MB) · 0 MB of system memory in use"
+            "Packing the CPKs · 00:03 · 1 file written (1 MB) · 0 MB of system memory in use"
         );
+        assert_eq!(files_written(0, 0), "0 files written (0 MB)");
     }
 
     /// The `Complete` of a compile that wrote 1184 files holding 641,728,512 bytes (612 MB).
@@ -1078,9 +1081,10 @@ mod tests {
             ],
         );
         log.compile.as_mut().unwrap().end = Some(CompileEnd::Finished(Duration::from_secs(42)));
-        assert!(
-            log.run_line().is_some(),
-            "premise: the first compile's line"
+        assert_eq!(
+            log.run_line().as_deref(),
+            Some("Compile finished in 00:42 · 1184 files written (612 MB)"),
+            "the first compile's line, from its `Complete` alone"
         );
 
         // A compile the command line refuses before it compiles: it sends nothing.
@@ -1113,24 +1117,10 @@ mod tests {
         let line = "Compile finished in 00:42 · 1184 files written (612 MB)";
         assert_eq!(log.run_line().as_deref(), Some(line), "premise");
 
-        // The upgrade's own events, then its end: neither is the compile's.
-        drain(
-            &mut log,
-            [
-                PipelineEvent::StageChanged {
-                    stage: "Processing".to_owned(),
-                },
-                PipelineEvent::Complete {
-                    success: true,
-                    files_written: 1,
-                    bytes_written: 2,
-                    skipped_exports: 0,
-                    skipped_folders: 0,
-                    duplicates: 0,
-                    folders_with_errors: 0,
-                },
-            ],
-        );
+        // The upgrade in flight is no compile, whatever the strip keeps of the last one.
+        let now = Instant::now();
+        assert_eq!(log.live_line(now), None);
+        assert_eq!(log.compile_activity(now), None);
         release.send(()).unwrap();
         finish(&mut log);
         assert_eq!(log.run_line().as_deref(), Some(line));

@@ -855,9 +855,9 @@ fn build(
 }
 
 /// The run's `Complete` (sent once, here at each way out of `build`, where the compile ran),
-/// then the worst severity `build` returns. `written` counts the entries of the CPKs the run
-/// put in place and their bytes: the output folder, or the game's `download/` when it
-/// deploys; none when it put nothing in place.
+/// then the worst severity `build` returns. `written` counts what the run put in place, the
+/// entries of its CPKs or, in the loose-file modes, its files, and their bytes; none when it
+/// put nothing in place.
 fn end_run(events: &RunEvents, written: OutputCounts) -> Option<Severity> {
     events.complete(written);
     events.worst()
@@ -2166,8 +2166,13 @@ mod tests {
         }
     }
 
-    /// The `FolderStatus`es `write_batches` reports for `batches`, in manifest order.
-    fn folder_statuses(scratch_name: &str, batches: Vec<TaskBatch>) -> Vec<FolderStatus> {
+    /// The events `write_batches` sends for `batches`, received in the order given, with the
+    /// run's `budget`.
+    fn writer_events(
+        scratch_name: &str,
+        batches: Vec<TaskBatch>,
+        budget: &Arc<MemoryBudget>,
+    ) -> Vec<PipelineEvent> {
         let temp = scratch(scratch_name);
         let mut output = CpkOutput::new(
             OutputSink::cpk(temp.path().join("cup.cpk")),
@@ -2196,15 +2201,68 @@ mod tests {
             &BTreeMap::new(),
             &task_folders,
             4,
-            &MemoryBudget::new(1 << 30),
+            budget,
         )
         .unwrap();
-        rx.try_iter()
-            .filter_map(|envelope| match envelope.event {
+        rx.try_iter().map(|envelope| envelope.event).collect()
+    }
+
+    /// The `FolderStatus`es `write_batches` reports for `batches`, in manifest order.
+    fn folder_statuses(scratch_name: &str, batches: Vec<TaskBatch>) -> Vec<FolderStatus> {
+        writer_events(scratch_name, batches, &MemoryBudget::new(1 << 30))
+            .into_iter()
+            .filter_map(|event| match event {
                 PipelineEvent::FolderStatus { status, .. } => Some(status),
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn each_commit_s_figures_are_what_is_written_and_what_the_budget_still_holds() {
+        let budget = MemoryBudget::new(1 << 30);
+        let _held = budget.acquire(100).unwrap();
+        // The third task's batch comes before the second's, and waits for it: that arrival
+        // commits nothing, and the next one commits both.
+        let batches = [
+            (0, "face/face.fpk", 10),
+            (2, "glove/glove.fpk", 40),
+            (1, "boots/boots.fpk", 5),
+        ]
+        .into_iter()
+        .map(|(index, path, charge)| TaskBatch {
+            group: None,
+            permit: Some(Arc::new(budget.acquire(charge).unwrap())),
+            ..group_batch(index, 0..4, &[path], false)
+        })
+        .collect();
+
+        let figures: Vec<String> = writer_events("writer_figures", batches, &budget)
+            .into_iter()
+            .filter_map(|event| match event {
+                PipelineEvent::Progress { processed, .. } => Some(format!("task {processed}")),
+                PipelineEvent::MetricsUpdated {
+                    files_written,
+                    bytes_written,
+                    memory_in_use,
+                } => Some(format!(
+                    "{files_written} files, {bytes_written} bytes, {memory_in_use} held"
+                )),
+                _ => None,
+            })
+            .collect();
+        // Each entry's bytes are its path's: 13, then 15 and 15. The batches still to come
+        // hold 45 beside the test's 100.
+        assert_eq!(
+            figures,
+            [
+                "task 1",
+                "1 files, 13 bytes, 145 held",
+                "task 2",
+                "task 3",
+                "3 files, 43 bytes, 100 held",
+            ]
+        );
     }
 
     #[test]
