@@ -728,8 +728,8 @@ impl EffectiveTeamKitFpc {
 }
 
 impl TaskKind {
-    /// The folder the task compiles, as the export spells it (a portrait's is its file, the
-    /// logo's its main file): the scope its findings name.
+    /// The folder the task compiles, as the export spells it, or its file for a task of one
+    /// file ([`Self::is_one_file`]; the logo's main file): the scope its findings name.
     pub(crate) fn folder_path(&self) -> ScopePath {
         match self {
             TaskKind::Models { folder, .. } | TaskKind::Textures { folder, .. } => {
@@ -743,6 +743,22 @@ impl TaskKind {
             TaskKind::Logo { logo } => logo.main.file.path.clone(),
             TaskKind::RefereeMarker { marker } => marker.path.clone(),
             TaskKind::Collar { file, .. } => file.path.clone(),
+        }
+    }
+
+    /// Whether `folder_path` is a file, not a folder: the task's findings then name a file and
+    /// its failure drops one.
+    pub(crate) fn is_one_file(&self) -> bool {
+        match self {
+            TaskKind::Portrait { .. }
+            | TaskKind::Logo { .. }
+            | TaskKind::RefereeMarker { .. }
+            | TaskKind::Collar { .. } => true,
+            TaskKind::Models { .. }
+            | TaskKind::Textures { .. }
+            | TaskKind::CommonTextures { .. }
+            | TaskKind::CommonModels { .. }
+            | TaskKind::Kit { .. } => false,
         }
     }
 

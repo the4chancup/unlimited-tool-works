@@ -787,9 +787,9 @@ const BUILD_HELP = {
         },
         {
           "code": "folder_pack_failed",
-          "effect": "An Error leaves the folder out, while a Fatal stops the compile and nothing is written.",
+          "effect": "An Error leaves that folder or file out, while a Fatal stops the compile and nothing is written.",
           "severity": "Error or Fatal",
-          "when": "A folder's or `Common/`'s files could not be packed for the output, or the run's output could not be written."
+          "when": "A folder's files, `Common/`'s, or a single file such as a portrait or the logo could not be packed for the output, or the run's output could not be written."
         },
         {
           "code": "dpfilelist_missing",
@@ -1237,7 +1237,7 @@ const BUILD_HELP = {
         },
         {
           "code": "source_read_failed",
-          "effect": "An optional root file that cannot be read is left out. When a folder's file cannot be read, the folder is left out, and when required metadata cannot be read or the source is unusable, the export is left out. A failure of the run's own output stops the compile.",
+          "effect": "An optional root file that cannot be read is left out. A portrait, logo, collar or referee marker that cannot be read is left out alone, while a file its folder cannot do without takes the folder with it. When required metadata cannot be read or the source is unusable, the export is left out. A failure of the run's own output stops the compile.",
           "severity": "Error or Fatal",
           "when": "A file of the export could not be read when it was needed."
         },
