@@ -551,10 +551,13 @@ pub(crate) fn rename_entry(source: &Path, target: &Path) -> anyhow::Result<()> {
     })
 }
 
-/// Why the system refused a rename, as far as the `kind` of its error says.
+/// Why the system refused a rename, as far as the `kind` of its error says, with what to do
+/// about it where waiting does not help.
 fn rename_refused_because(kind: io::ErrorKind) -> &'static str {
     match kind {
-        io::ErrorKind::CrossesDevices => "because the two are on different drives",
+        io::ErrorKind::CrossesDevices => {
+            "because the two are on different drives, so move it there yourself"
+        }
         _ => "perhaps because another program has it open",
     }
 }
@@ -645,11 +648,11 @@ mod tests {
     }
 
     #[test]
-    fn a_rename_across_drives_blames_the_drives_and_no_other_program() {
+    fn a_rename_across_drives_blames_the_drives_and_says_what_to_do() {
         for (kind, because) in [
             (
                 io::ErrorKind::CrossesDevices,
-                "because the two are on different drives",
+                "because the two are on different drives, so move it there yourself",
             ),
             (
                 io::ErrorKind::PermissionDenied,
