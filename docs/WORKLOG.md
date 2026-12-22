@@ -1224,9 +1224,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`.tmp/lead/verify_pickcolumn.log`). With the boxes shown, a clashing archive's Move to unused ends 13 points past
            the default window, in the draft too: the grid scrolls sideways to it
            - [/] **S1pickcolumn** its SWE-2 round (Tier 2), in two parts, both ruled 2026-12-22
-             (`.tmp/lead/lowswe_rulings/S1pickcolumn_duck_rulings.md`): 3 of 14 accepted, none on a real input, two wrong
-             wordings (fixed in `76f25538d`) and one test that looked for less than its scenario says (fixed on
-             `sk/pickcolfix`). It closes once what the resumed SWE-2.1 run adds is ruled (`PICKRESUME`); until then
+             (`.tmp/lead/lowswe_rulings/S1pickcolumn_duck_rulings.md`): 7 of 19 accepted so far, none on a real input: four
+             wrong wordings and three tests that let a wrong version through (`76f25538d`, `2bc938aeb`, `b412256d8`, all
+             merged). It closes once the resumed SWE-2.1 run has ended (`PICKRESUME`); until then
              `4cc-studio-temp/held_music` is not moved
            - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2), with `S1findsyncsurv`'s tests
            - [/] **pickcolumnlook** the column in the built window beside the draft: seen on 2026-12-22 (`0.1.0-test.6`), as
@@ -1238,12 +1238,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          (`.tmp/lead/verify_upgrade2.log`). Its card is `old-export-upgrade-button` on the UI decisions page
          - [x] **S1rowupgrade** its SWE-2 round (Tier 2), ruled 2026-12-22
            (`.tmp/lead/lowswe_rulings/S1rowupgrade_duck_rulings.md`): 4 of 10 accepted, one on a real input, ending the loop
-         - [ ] **refslayout** S1rowupgrade's fixes, the lead's, on `sk/pickcolfix` (`4cc-studio-temp/fix_postruncheck`): a referee
-           export with a `Refs list.txt` at its root and no `Players/`, as four of the eleven real ones, gives the old
-           layout's finding and so Upgrade, where today it is refused as having several export folders in it (seen on
-           "refs for Winter 25 Day 2"); the help says to start the upgrade in the Export upgrader; the button is tested on a
-           referee export in a `.zip`
-         - [ ] **A1rowupgrade** [after refslayout] Astra's one round (Tier 2)
+         - [x] **refslayout** 2026-12-22 (`b412256d8`, merge `c4546660f`), S1rowupgrade's fixes, the lead's: a referee export with a
+           `Refs list.txt` at its root and no folder in `Players/`, as four of the eleven real ones, gives the old layout's finding
+           and so Upgrade, where it was refused as having several export folders in it (checked on "refs for Winter 25 Day
+           2", `4cc-studio-temp/fix_postruncheck/.tmp/real_refs.log`); the help says to start the upgrade in the Export
+           upgrader; the button is tested on a referee export in a `.zip`. Seven wrong versions red
+           (`.tmp/perturb_refslayout.log` and `perturb_refszip.log` there), its full checks passed
+           (`.tmp/lead/verify_refslayout.log`)
+         - [ ] **A1rowupgrade** [after refslayout] Astra's one round (Tier 2), `refslayout` with it
          - [/] **rowupgradelook** the button in the built window beside the draft: seen on 2026-12-22 (`0.1.0-test.6`). On
            one drive the export moved and the upgrader opened, listing it; from another drive the move was refused, the
            export left in place and the reason written in the log. Its cold run is left, in one run with
@@ -1270,7 +1272,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          lead's two (`4cc-studio-temp/sk_mips/.tmp/perturb_renames_lead.log`); the full checks passed with main merged in
          (`.tmp/lead/verify_renames.log`). Not run on Linux, nor seen in a built window: `droplook`'s run looks at it. No real
          export on this PC holds such a name: all of them came out of the upgrader
-         - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s
+         - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s, in two
+           parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_mips` (don't move it)
          - [ ] **A1renames** [after S1renames] Astra's one round (Tier 2), with the same two
        - [x] **waitbar** 2026-12-22 (`383eac50b`, merge `02bbac282`), a cell's moving bar stops when its work ends, and its colour
          still comes with the write (TC-GUI-12). The maintainer had seen about 40 cells moving on 15 threads. The lead's own: six
@@ -12487,7 +12490,8 @@ points there.
   rule); whether review loops go before the PES 2021 read-back is a question no longer open
 - [/] **PICKRESUME** the SWE-2.1 run of `S1pickcolumn`'s first part ended without its pass over the tests and texts: it was resumed by
   hand on 2026-12-22 (`4cc-studio-temp/held_music/.tmp/S1pickcolumn_a_swe21.resumed.log`, its concerns in
-  `S1pickcolumn_a_swe21.resumed.findings.md` beside it), and what it adds is ruled before the round closes. If it cannot be, the gap goes into `A1pickcolumn`'s entry in
+  `S1pickcolumn_a_swe21.resumed.findings.md` beside it), and what it adds is ruled before the round closes. Its first five
+  concerns are ruled, four accepted and fixed (`b412256d8`). If the rest cannot be, the gap goes into `A1pickcolumn`'s entry in
   `.tmp/lead/astra_queue.md`
 - [/] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
