@@ -120,9 +120,10 @@ each line saying what it waits on.
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
   Its fixes are merged (`s2sizesfix`), and so are those of Neon's two rounds (`n1sizesfix`,
-  `n2sizesfix`), the second of which ended the reviews (`N2sizes`). The last slice but one, the sizes in the detail
-  window and the strip (`sizes4`), is merged and seen in the built window (`sizes4look`), and the one difference found is
-  fixed (`detailgaps`); its SWE-2 round comes next (`S1sizes4`).
+  `n2sizesfix`), the second of which ended the reviews (`N2sizes`). The sizes in the detail
+  window and the strip (`sizes4`) are merged and seen in the built window (`sizes4look`), and the one difference found is
+  fixed (`detailgaps`). The last slice, a picture's real size after a compile (`sizes2`, `sizes2b`), is merged too. Both
+  slices' first SWE-2 rounds are queued (`S1sizes4`, `S1sizes2b`).
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -1525,7 +1526,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          plan and TC-GUI-28 have them, between Player and Kit as the grid's columns stand. Done 2026-12-14
          06:35; captured at both default sizes (`.tmp/draft_shots/20261214-063441-…`): the four kinds and
          Not measured yet fit on one line at the smallest, the controls still at the right end
-       - [ ] **sizes2** [after sizes1] Disk | VRAM: the VRAM size read from headers (a DDS's payload, a WESYS
+       - [~] **sizes2** [after sizes1] Disk | VRAM: the VRAM size read from headers (a DDS's payload, a WESYS
          file's unpacked length, a texture in a picture format as DXT1 or DXT5 from its header's
          alpha), and the compile's real sizes after. In two slices:
          - [x] **sizes2a** the VRAM sizes the check's deep pass reads from the texture bytes it already holds
@@ -1551,10 +1552,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [x] **S1sizes2a** its SWE-2 round (shipped code), four parts run in the `LOWSWE` queue, ruled
              2026-12-21 (`.tmp/lead/lowswe_rulings/S1sizes2a_duck_rulings.md`): 22 of 33 accepted, one on a real input. While
              Status is picked, Disk and VRAM are greyed and show no tooltip to say why
-         - [ ] **sizes2b** [after sizes2a] the compile's real sizes: once a compile has run, each
-           converted picture's VRAM size is the DDS it made, and the VRAM tooltip and the detail window's note take the
-           draft's wording. TC-GUI-29 already states both ("until a compile", the opaque PNG as DXT1 after one), and its
-           citing tests hold neither yet
+         - [x] **sizes2b** 2026-12-22, a picture's real size once a compile from the window has converted it, remembered by its
+           content, with the draft's words in the VRAM tooltip and the detail window's note. By the lead (`c4666c59b`, merge
+           `0081247e6`): the design came down to a small change, so it needed no sidekick. Ten wrong versions red, the full
+           checks passed (`.tmp/lead/verify_sizes2b.log`)
+           - [~] **S1sizes2b** its SWE-2 loop's first round (Tier 2), queued (`LOWSWE`), its brief `.tmp/S1sizes2b.md` in
+             `4cc-studio-temp/fix_postruncheck`
+           - [ ] **sizes2blook** the detail window's note in the built window, now longer, beside the draft's
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
          player, stable. "Errors first" ranks rows by the strip's own count of rows with errors, through
          one helper. Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:47 to 09:15
@@ -1592,8 +1596,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [~] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does.
          By an Opus sidekick, 2026-12-22 (`475986ee5`, merge `4b3852fc5`; its report and every wrong version's red run in
-         `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first time. Until `sizes2b` the window says a texture is "counted as DXT5",
-         without the draft's "until a compile". A balls export, or an archive that cannot be read, is never measured, so the
+         `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first time. A balls export, or an archive that cannot be read, is never measured, so the
          total says "at least" while one is in the folder
          - [x] **sizes4look** 2026-12-22, the built window over 23 real exports beside the draft's (`.tmp/lead/sizes4look/`): the
            sizes, the lists, the DXT5 note, "not measured" and the strip's total all as drawn, and one difference, `detailgaps`. The
@@ -1602,6 +1605,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            the draft stacks them, in the Compiler and the Export upgrader. By the lead; eight wrong versions red, the full
            checks passed (`.tmp/lead/verify_detailgaps.log`), seen in the built window. `S1sizes4` reviews it too
          - [~] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2), over `sizes4` and `detailgaps`
+         - [ ] **A1sizes4** [after S1sizes4, GRID/rest/sizes/sizes2/sizes2b/S1sizes2b] Astra's one round (Tier 2), over
+           this slice and `sizes2b` together
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
        Compile menu lists. Its code map: a SWE-2 Flash search 2026-12-14 07:24 to 07:29 in
