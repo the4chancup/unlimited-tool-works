@@ -118,7 +118,8 @@ each line saying what it waits on.
   merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and the second being
   built, Enable, Disable and Move to unused (`onoff`).
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
-  slices, the first being built, the folder watch itself (`folderwatch`).
+  slices, the first merged, the folder watch itself (`folderwatch`); the next waits for the row actions
+  being built (`onoff`), which change the same files.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1270,12 +1271,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          tests; the help hit line's nine (`help_window.rs` `draw_topic`'s guards and clip, `hit_line_rect`,
          the search's trim and lowercase, `table_paragraph`'s width) to `S1hitline`'s; the settings rows'
          two and `has_settings_view` to `S1gridsettings`'s (ruled there, in `s1gridsettingsfix`); `grid.rs` `typed_id`'s three to `S2gridids`'s (tested in `s2grididsfix`)
-     - [~] **watcher** the exports folder watched, unchanged exports keeping their rows, and a `.7z`
+     - [/] **watcher** the exports folder watched, unchanged exports keeping their rows, and a `.7z`
        checked shallowly first (`plans/team_compiler/gui.md` "Live validation"; DECISIONS 2026-12-22),
        sliced on 2026-12-22 after timing the check on 23 real exports
-       - [~] **folderwatch** `FolderWatch` in `libs/pipeline`, on `notify` 9.0.0: whether anything under a
-         folder changed, and whether it has been quiet for a second since. Made by the lead
-       - [ ] **recheck** [after folderwatch, GRID/rest/rows/onoff] the Compiler's window checks again when its exports folder
+       - [x] **folderwatch** 2026-12-22, `FolderWatch` in `libs/pipeline`, on `notify` 9.0.0: whether anything under a
+         folder changed, and whether it has been quiet for a second since (`spec/libs/pipeline.md` "Folder watch").
+         Made by the lead (`e8ac3d106`, merge `18e314b2e`), nine wrong versions red, one of them on Linux. Its first
+         run found that Windows reports a folder written moments before as changed when it is listed, which would
+         have had each check start another
+       - [ ] **recheck** [after GRID/rest/rows/onoff] the Compiler's window checks again when its exports folder
          has changed (TC-GUI-05). Its brief is drafted (`.tmp/lead/brief_recheck.md`), to read against
          `onoff`'s merged code before it goes out
        - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`; after
@@ -1284,7 +1288,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          unchanged exports theirs (TC-GUI-06), so an archive dropped in no longer has every `.7z` read again
        - [ ] **shallow** [after keptrows] a `.7z`'s entry table first, its cells blue, then its deep check in
          its turn, its pictures kept with its row (TC-GUI-04)
-       - [ ] **euwatch** [after folderwatch] the Export upgrader's list watches `old_exports` the same way
+       - [ ] **euwatch** [after GRID/rest/rows/onoff] the Export upgrader's list watches `old_exports` the same way
      - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
        `4cc-studio-temp/search_tcrun` at `80b58f71f` (brief `.tmp/tcrun_search.md` there, findings
