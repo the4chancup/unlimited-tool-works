@@ -104,8 +104,8 @@ would drift apart.
   extraction fallback picked before anything ships.
 - **Task-to-cell mapping**: player model and portrait tasks update every mapped player/referee
   slot cell. Kit tasks update their kit cell. Logo/Common/Collar/RefMarker/root-artifact work
-  updates the team/ref row label. Run/output failures appear in the run strip and log, with
-  run-abort state propagated to pending cells as described below.
+  updates the team/ref row label. Run/output failures appear in the run strip and log, and
+  every cell returns to its check state ("Cell states" below).
 - **The detail window** shows one cell (a player, the portraits, a kit, or a team label for its
   export's own messages): its folder, its state (`Checking` while a check runs, unless the cell
   holds a compile's outcome), and each message with the file, folder or roster line it is about when it names one, and the catalog's When and Effect texts (their
@@ -471,8 +471,9 @@ describing the install the window opened on.
 ```
         (folder watcher)
 unchecked (background) → checking (inverse background) → partial-ok (blue)/full-ok (purple), outlined in amber for a warning, in red for an error
-        (Compile pressed — eligible cells are pending; effective DropFolder/DropExport scopes are blocked)
-processing (color kept, a light bar sweeping the cell's bottom edge) → done (green)/done with warning (amber)/done with errors (red, pass-through or DropFile only)
+blocked (dashed, no fill): the export will not compile
+        (Compile pressed)
+processing (color kept, a light bar sweeping the cell's bottom edge) → done (green)/done with warning (amber)/done with errors (red), or its check color outlined in red when nothing of it was written
 ```
 
 Processing eligibility follows the effective disposition, not severity alone:
@@ -486,13 +487,12 @@ Processing eligibility follows the effective disposition, not severity alone:
 - `AbortRun` terminates the run.
 
 An effective `DropExport` gives every player, portraits and kit cell in that row a derived
-blocked state (not pending or processing), and each one's detail window names the export-level
+blocked state, and each one's detail window names the export-level
 cause. A skipped
 scope otherwise keeps its error status when Compile is pressed.
 
-Planning messages are applied before manifest tasks become pending: rows dropped by planning become
-derived blocked rows, valid tasks proceed, and a run-fatal planning failure turns all
-otherwise-pending cells into a run-aborted outcome. A plan with no eligible tasks is a no-op
+The planner's findings land in their cells as a task's do. One that is fatal to the run ends it with
+nothing written, so every cell keeps its check state. A plan with no eligible tasks is a no-op
 compile: it writes no artifacts and never replaces installed CPKs.
 
 A run's task lands in a cell as a finding about its folder or file does: a player folder's
@@ -506,94 +506,34 @@ leaves the cell in its check colour with an Error ring, as a scope the run skipp
 
 The label turns done, done with warning or done with errors once its export has left the run.
 Its outcome is the worst of its cells' outcomes and its own tasks', a cell the run skipped
-for its error counting as an error. A row the run reached no cell of keeps its label.
+for its error counting as an error. A row no task of the run belongs to keeps its label.
 
 The outcomes stay until the next compile starts. A check, the one the compile's end starts
 among them, draws them as they are rather than in the Checking colours. While the compile
 runs, its tasks are placed by the rows of the last check. The check after it places them again
 by its own, so an export copied in since, or a player folder added or given another slot, has its
-outcomes in its own cells once that check ends. A run that puts
+outcomes in its own cells once that check has read it. A run that puts
 nothing in place (cancelled, or stopped by a failure) leaves none: every cell returns to its
 check state, since a done cell would say its files were written.
 
-What set an export aside, its `NO_USE` marker or a clash with another export, is shown by the
-check alone. The check always finds it as well, and the row's button settles it without a
-compile: the run's own finding would then stay on a row that has nothing left to settle.
+An export the compile dropped whole takes none of the run's findings, on its label or its cells: the
+check shows each of them already, since they come from the same validation, and nothing of the export
+was written. A button of the row, or an ID typed into it, settles such a finding without a compile, and
+the run's own copy would then stay on a row that has nothing left to settle.
 
-The debugging invariant **a red final compile outcome means nothing from that scope was written**
-applies to final outcomes, not check-phase colors. During checking, a deep Error with `DropFile`
-disposition is red because the offending file will be dropped; after compilation, the folder is
-`DoneWithErrors` because its remaining content was written. Under `pass_through`, eligible
-content-level `DropFile`/`DropFolder` findings are overridden to keep, so written errored content
-likewise ends as `DoneWithErrors`. `studio_core::FolderStatus` includes that distinct state, and
-the completion summary reports it separately from skipped folders.
+After a compile, **an Error ring on the check color means nothing of the folder was written, and a red
+cell means the rest of it was**. A file that a `DropFile` Error leaves out ends its folder as
+`DoneWithErrors`, and so does content written in spite of its Error under `pass_through`, which
+overrides the eligible `DropFile` and `DropFolder` findings to keep. The completion summary counts such
+folders apart from the skipped ones.
 
 Packed archives receive their deferred deep check at compile start (see "Live validation"), so by
 the time the process-or-skip decision is made their error list is complete rather than
 first-error-only.
 
-egui renders cells with `painter.rect_filled` (direct GPU drawing, no DOM):
-
-```rust
-// Check-phase and compile-outcome colors. Processing reuses the retained
-// check-phase status; the sweeping bar (below) is its only extra presentation.
-fn cell_color(
-    status: FolderStatus,
-    check_status: FolderStatus,
-    bg: Color32,
-    fg: Color32,
-) -> Color32 {
-    let displayed = if status == FolderStatus::Processing {
-        check_status
-    } else {
-        status
-    };
-    match displayed {
-        FolderStatus::Unchecked       => bg,
-        FolderStatus::Checking        => fg,
-        FolderStatus::PartialOk       => Color32::from_rgb(0x32, 0x78, 0xDC),
-        FolderStatus::FullOk          => Color32::from_rgb(0x9B, 0x59, 0xB6),
-        FolderStatus::Warning         => Color32::from_rgb(0x8F, 0x82, 0x21),
-        FolderStatus::PartialError    => Color32::from_rgb(0x8C, 0x2A, 0x2A),
-        FolderStatus::Error           => Color32::from_rgb(0xDC, 0x3C, 0x3C),
-        FolderStatus::Done            => Color32::from_rgb(0x32, 0xB4, 0x50),
-        FolderStatus::DoneWithWarning => Color32::from_rgb(0xDC, 0xC8, 0x32),
-        FolderStatus::DoneWithErrors  => Color32::from_rgb(0xB4, 0x64, 0x32),
-        FolderStatus::Processing      => unreachable!("check status is never Processing"),
-    }
-}
-
-let bg = ui.visuals().extreme_bg_color;
-let fg = ui.visuals().extreme_fg_color;
-let slot_count = if row.is_referee { 35 } else { 23 };
-
-// Allocate every slot position even when it is empty, so 01-23 remain fixed
-// columns across rows (a referee row's 24-35 take a second line under 01-12).
-// An empty slot gets a faint square with no number (left out of this sketch).
-for slot in 1..=slot_count {
-    let (rect, response) = ui.allocate_exact_size(
-        egui::vec2(26.0, 26.0),
-        egui::Sense::click(),
-    );
-    let Some(cell) = row.cell_for_slot(slot) else { continue };
-
-    let actual_color = cell_color(cell.status, cell.check_status, bg, fg);
-    ui.painter().rect_filled(rect, 3.0, actual_color);
-
-    ui.painter().text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        format!("{slot:02}"),
-        egui::FontId::monospace(11.0),
-        label_color(actual_color), // contrast derives from the painted color
-    );
-
-    // The detail window (above): hover shows it, a click pins it, a
-    // double-click opens the folder. Its messages are sorted by severity
-    // (Fatal > Error > Warning > Info), then by code for stable ordering.
-    detail.track(row.scope_for_slot(slot), &response);
-}
-```
+Every slot position is there even when it is empty, so 01 to 23 are the same columns in every row (a
+referee row's 24 to 35 take a second line under 01 to 12). An empty slot is a faint square with no number.
+A cell's detail window lists its messages by severity, the worst first, then by code.
 
 **Label contrast is derived from the cell, not the theme.** The number/kit label color is chosen by
 the luminance of the cell's background color at all times: dark backgrounds get a light-grey label,
@@ -611,9 +551,6 @@ Processing), so a short task still shows the bar setting off and the cells do no
 step. It is clipped to the cell and painted after the Warning or Error ring, so it shows over
 them. While any cell processes the view requests a repaint each frame; it stops when none
 does.
-
-Color transitions (blue→green fade) are not built-in as with CSS. If desired, interpolate
-between the old and new color over a few frames in the update loop (~10 lines).
 
 ---
 

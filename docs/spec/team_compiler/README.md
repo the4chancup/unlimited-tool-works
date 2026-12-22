@@ -3062,6 +3062,13 @@ TC-SAV-22  GIVEN an output folder holding a previous <cpk_name>.cpk and aestheti
            WHEN it is compiled for PES 21
            THEN no patch is written, no .bak is made, the previous CPK and patch are
                 byte-identical to before, and the exit code is 1
+TC-SAV-24  GIVEN multicpk_mode on, a PES 19 savefile for a PES 21 compile, and a previous CPK
+                 at each path the run writes in download/ and in the output folder, except
+                 that one of the output folder's is a folder
+           WHEN the root is compiled
+           THEN savefile_invalid then output_commit_failed are reported, the exit code is 3,
+                no file is counted as written, and every previous CPK is byte-identical to
+                before
 TC-BIN-50  GIVEN a savefile whose 71405 record holds boots 7, and a /co/ export whose slot 05
                  holds a boots.fmdl whose task fails and a settings.toml setting an appearance
                  key and a motion key, and whose slot 06 holds a face model that compiles

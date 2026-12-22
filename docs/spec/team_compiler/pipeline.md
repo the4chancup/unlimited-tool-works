@@ -1860,36 +1860,41 @@ not a serial scheduling requirement.
 - **Deploy CPKs**: deployment is **always attempted**; there is no `move_cpks` switch (see "Why
   no `move_cpks`" below). Each staged CPK is copied to
   `{pes_folder_path}/download/{name}.cpk.partial` (the download folder is normally on another
-  volume, so this is a copy, not a rename) and then renamed over the old CPK. The rename is the
-  only step that needs the old CPK unlocked, and it is atomic on the same volume.
+  volume, so this is a copy, not a rename). The old CPK is then moved aside to
+  `{name}.cpk.old`, and the `.partial` renamed into its place. Moving the old CPK is the only
+  step that needs it unlocked, and each rename is atomic, being on the same volume. The old CPK
+  is not replaced directly, so that it can come back when a later step of the run fails ("One
+  transaction" below).
 
   So a failure is named by its step, not by the OS error: the copy failing is
-  `deploy_target_unwritable`, the rename failing `old_cpk_locked` (Windows reports a file held
+  `deploy_target_unwritable`, a rename failing `old_cpk_locked` (Windows reports a file held
   open without delete sharing as access denied, the same error as a folder needing
   elevation). Either removes the `.partial` and degrades the run (below). After the deployment
   transaction commits, the staging folder is deleted, so nothing is left in `output/`. Nothing
   else is written in `download/`, and no record of the installed CPKs is kept: Red's list of
   them (`patches_output/these_cpks_were_moved_to_download_folder.txt`) has no reader.
 
-  A run that writes several CPKs (multi-CPK mode) installs all or none:
+  A run that writes several CPKs (multi-CPK mode, or a refs export beside the teams) installs
+  all or none:
   1. every CPK is copied to its `.partial` first;
   2. then each old CPK is moved aside to `{name}.cpk.old`, which is the step a locked CPK fails
      (`old_cpk_locked`: the ones already moved go back, the `.partial`s are removed, and every
      CPK of the run is promoted to `output/`);
-  3. then each `.partial` is renamed into place and the `.old` files are removed.
+  3. then each `.partial` is renamed into place. The `.old` files stay until the run commits.
 
-  A `.partial` that cannot be renamed into place (nothing should hold a name just freed)
-  undoes the same way, the new CPKs already in place removed before their `.old` files go back,
-  and is `old_cpk_locked` naming that CPK. Preflight findings about several CPKs are one
-  finding each, naming them together: a list lacking every teams slot is one
-  `dpfilelist_outdated`, not five. One rename per CPK cannot be undone once the next fails, so
-  the old CPKs are moved first, when moving them back is still possible.
+  A `.partial` that cannot be renamed into place (a folder is at the CPK's path: it is no old
+  CPK, so it is not moved aside) undoes the same way, the new CPKs already in place removed
+  before their `.old` files go back, and is `old_cpk_locked` naming that CPK. Preflight findings
+  about several CPKs are one finding each, naming them together: a list lacking every teams slot
+  is one `dpfilelist_outdated`, not five. Renaming each new CPK over its old one could not be
+  undone once the next fails, so the old CPKs are moved first, when moving them back is still
+  possible.
 - **Degraded run: promotion to `output/`**: if deployment cannot happen (`pes_folder_not_found`,
   `old_cpk_locked`, `deploy_target_unwritable`, `dpfilelist_missing`, ...), the staged CPKs are
-  **promoted** to `output/{name}.cpk` (same volume, atomic rename, replacing any previous one)
-  instead of discarded. The message says so, and the CLI reports the error and the promoted
-  path. `output/` is thus Red's `patches_output/` in its new place, reached by degradation or
-  by `--no-deploy` rather than by a setting.
+  **promoted** to `output/{name}.cpk` instead of discarded: renames on the same volume, all of
+  them or none, any previous CPK moved aside first as in `download/`. The message says so, and
+  the CLI reports the error and the promoted path. `output/` is thus Red's `patches_output/` in
+  its new place, reached by degradation or by `--no-deploy` rather than by a setting.
 
   A machine without PES installed compiles this way automatically: the CPK lands in `output/`,
   the bins are built from the bundled fallback bases, and the run says why. The savefile step
@@ -2727,11 +2732,12 @@ phase that owns them):
   in manifest order from a reorder buffer, a failed task's batch holding no entry, and holds a
   model folder's packages until its textures batch arrives, deciding the group as one
   (`output/writer.rs` `CpkOutput`; "Admission" above).
-- **Cancellation and fatal-output cleanup.** Partial CPKs must be discarded and prior
-  published/installed outputs must remain untouched on failure or cancellation, as required by the
-  runtime catalog. The mechanism is fixed in "Post-processing" (run-scoped `output/.staging/`,
-  `.partial` copy + atomic rename in `download/`, promotion to `output/` on deployment failure);
-  across multiple CPKs a run installs all or none ("Deploy CPKs"; `output/deploy.rs`
+- **Cancellation and fatal-output cleanup.** Partial CPKs must be discarded and the previous
+  CPKs, published or installed, must remain untouched on failure or cancellation, as required by
+  the runtime catalog (a loose tree remains untouched until its replacement starts). The
+  mechanism is fixed in "Post-processing" (run-scoped `output/.staging/`; in `download/` a
+  `.partial` copy, the old CPK moved aside, then a rename; promotion to `output/` on deployment
+  failure); across multiple CPKs a run installs all or none ("Deploy CPKs"; `output/deploy.rs`
   `install_all` and `undo`), and the savefile's half is "Post-processing" above (a dead
   run's `.staging/` folder is removed when the next compile starts, TC-DEP-07).
 - **Complete memory accounting.** Resolved: a task acquires its source bytes before loading

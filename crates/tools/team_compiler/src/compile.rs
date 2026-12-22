@@ -186,7 +186,8 @@ impl CpkLayout {
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
 /// installed `DpFileList.bin` that does not list the run's CPKs, an output that cannot be written
 /// or put in place, a team the parts cannot take, or an export file that changes while the run
-/// reads it, is a Fatal finding, after which the previous output is all that is left. An exports
+/// reads it, is a Fatal finding, after which the previous output is all that is left, unless it
+/// was a loose tree whose replacement stopped partway ([`deploy::promote_tree`]). An exports
 /// folder or an `overrides/` folder that cannot be read is an error. A run of several CPKs installs
 /// all of them or none. A run cancelled (`paths`' [`RunCancel`]) before its tasks and its writer
 /// are done puts nothing in place. The `aesthetics_patch.toml` written beside the output is applied to the
@@ -1126,9 +1127,11 @@ fn write_teamnotes(events: &mut RunEvents, output_folder: &Path, notes: &[(Strin
     }
 }
 
-/// A failure writing the output or putting it in place, reported as `code`, Fatal on the run,
-/// naming `target` (the CPK, or `livecpk/`) and the whole error chain: the run's staging goes
-/// when it is dropped, so the previous output at `target` is all that is left.
+/// A failure writing the output or the patch, or putting the output in place, reported as
+/// `code`, Fatal on the run, naming `target` (the CPK, the output folder for several, a loose
+/// tree's folder or the patch) and the whole error chain. The run's staging goes when it is
+/// dropped, and the previous CPKs stay as they were; a loose tree that failed to replace the
+/// previous one may leave part of either ([`deploy::promote_tree`]).
 fn abort_output(events: &mut RunEvents, target: &Path, code: Code, error: anyhow::Error) {
     events.message(tool_message(
         code,
