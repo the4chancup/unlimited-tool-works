@@ -33,6 +33,7 @@ mod outcome;
 mod rows;
 mod run;
 mod strip;
+mod watch;
 
 /// The Note the kit cells' tests write as `co Note.txt`: `/co/` with kit
 /// colour entries for the first and second player kits and the goalkeeper.
@@ -974,22 +975,6 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
             "{skipped} is no export and paints nothing"
         );
     }
-    // The listing is read once: an export added after the first frame is not
-    // in the rows.
-    fs::create_dir_all(w.root.join("old_exports/c export")).unwrap();
-    draw_empty(&mut w);
-    let labels: Vec<&str> = w
-        .tool
-        .reads
-        .rows()
-        .iter()
-        .map(|row| row.label.text.as_str())
-        .collect();
-    assert_eq!(
-        labels,
-        ["/a/", "/b/"],
-        "the rows are still the first frame's listing"
-    );
 
     let mut w = open("view_list_none", PesVersion::Pes21);
     let nodes = draw_empty(&mut w);
