@@ -465,7 +465,10 @@ Its outcome is the worst of its cells' outcomes and its own tasks', a cell the r
 for its error counting as an error. A row the run reached no cell of keeps its label.
 
 The outcomes stay until the next compile starts. A check, the one the compile's end starts
-among them, draws them as they are rather than in the Checking colours. A run that puts
+among them, draws them as they are rather than in the Checking colours. While the compile
+runs, its tasks are placed by the rows of the last check. The check after it places them again
+by its own, so an export copied in since, or a player folder added or given another slot, has its
+outcomes in its own cells once that check ends. A run that puts
 nothing in place (cancelled, or stopped by a failure) leaves none: every cell returns to its
 check state, since a done cell would say its files were written.
 

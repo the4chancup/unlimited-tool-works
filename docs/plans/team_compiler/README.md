@@ -298,7 +298,8 @@ TC-GUI-12  GIVEN a run in flight
                 so far and the memory in use; the Compile button reads Cancel; once the run
                 ends the strip reads `Compile finished in mm:ss · N files written (S MB)`, S
                 the written files' total size; GIVEN Compile clicked before the grid's first
-                check ends, or an export copied into the exports folder after the last check,
+                check ends, or an export copied into the exports folder after the last check, or
+                a player folder added to an export or given another slot since,
                 THEN its outcomes show once the next check delivers rows; a finding the run
                 reports joins its cell's messages after the check's, or the label's for a
                 finding about the whole export, and a finding the check and the run both

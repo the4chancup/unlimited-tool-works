@@ -2075,6 +2075,9 @@ mod tests {
         let (batches_tx, batches_rx) = unbounded();
         let (release, blocked) = unbounded::<()>();
         pool.in_place_scope(|scope| {
+            // Owned by this closure, not the test: a panic in `coordinate` drops it,
+            // so the blocker's `recv` ends the task instead of waiting forever.
+            let release = release;
             scope.spawn(move |_| {
                 blocked.recv().expect("the test releases the blocker");
                 marker.started(ExportId(99), ScopePath::new("Players/99 - Marker").unwrap());

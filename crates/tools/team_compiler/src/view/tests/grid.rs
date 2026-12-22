@@ -7,7 +7,7 @@ use export_grid::KitIcon;
 use super::*;
 
 /// The codes of `cell`'s findings.
-fn codes(cell: &Cell) -> Vec<&str> {
+pub(super) fn codes(cell: &Cell) -> Vec<&str> {
     cell.messages
         .iter()
         .map(|message| message.code.code.as_ref())
