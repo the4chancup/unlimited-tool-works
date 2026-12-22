@@ -22949,6 +22949,29 @@ a read that had not begun. The new ones hold during the copy and during the read
 
 Plan: `plans/export_upgrader.md` "GUI" (Upgrade, in the toolbar's list) and EU-GUI-01.
 
+## 2026-12-22 — save_editor — what a paste on Squad counts, and the Edit menu with no cell to act on
+
+Decision: on Squad, a paste's notice counts the selected cells that take the text, those already holding it included. An empty
+Cards held cell copies nothing. The Edit menu's Copy and Paste say what they act on (`Copies X's Speed`, `Pastes into the selected
+cells`), and when they are dead their tooltips say why: `No cell is selected`, `The active cell is empty`.
+
+Why: the draft counted the cells that changed, so a paste of a value the cells already held showed no notice, as if the key had
+not worked. The draft's two entries stayed clickable with no cell selected and did nothing.
+
+Plan: `plans/save_editor.md`, the Edit menu's paragraph, the Squad screen's "Copy and paste" and SE-GUI-115; the draft follows.
+
+## 2026-12-22 — save_editor — a block of Squad cells when an edit moves a sorted table's rows
+
+Decision: when an edit, an undo or a redo moves the rows of a sorted table, and the block of selected cells would then cover other
+players than before, the block ends and the active cell alone stays selected. A block that still covers the same players stays, and
+so do cells selected apart.
+
+Why: a block is kept as its two corners. Three players selected in a table sorted by Finishing and given 60 take new places, and
+the rows between the corners can then be other players', whom a second paste would overwrite. Turning the block into cells selected
+apart would have kept all three selected, but cells selected apart also select their players together, so the member's next edit on
+another screen would have reached all three without being asked to. A click on a heading already ends a block this way.
+
+Plan: `plans/save_editor.md`, the Squad screen's "Sorting" and SE-GUI-116; the draft follows.
 ## 2026-12-22 — reviews — no paid review runs through Devin, so Neon's rounds stop until further notice (maintainer)
 Decision: no Neon round starts until the maintainer says so. A surface's paid round goes to Astra
 through the Codex CLI, under an `A<round><surface>` ID, as between 2026-12-10 and 2026-12-21: a

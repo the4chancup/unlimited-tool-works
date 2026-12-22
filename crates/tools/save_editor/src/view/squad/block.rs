@@ -3,12 +3,36 @@
 //! block's other corner.
 
 use std::collections::HashSet;
+use std::ops::RangeInclusive;
 
 use crate::view::{Selection, player_list};
 
 use super::columns::{Column, RowRead};
 use super::grid::{BOX_SIDE, FROZEN, FROZEN_WIDTHS, ROW_HEIGHT, SelectionState, TableModel};
 use super::{Apart, Cell as ActiveCell, Cells};
+
+/// The rows of the active cell's block, `active_row` the active cell's in
+/// the table's order.
+fn block_rows(rows: &[RowRead], cell: &ActiveCell, active_row: usize) -> RangeInclusive<usize> {
+    let anchor_row = rows
+        .iter()
+        .position(|row| row.slot == cell.anchor.slot)
+        .unwrap_or(active_row);
+    anchor_row.min(active_row)..=anchor_row.max(active_row)
+}
+
+/// The roster slots of the block's rows, in slot order whatever the sort,
+/// for [`ActiveCell::covered`].
+pub(super) fn covered_slots(rows: &[RowRead], cell: &ActiveCell, active_row: usize) -> Vec<u8> {
+    let mut slots: Vec<u8> = rows
+        .get(block_rows(rows, cell, active_row))
+        .unwrap_or_default()
+        .iter()
+        .map(|row| row.slot)
+        .collect();
+    slots.sort_unstable();
+    slots
+}
 
 /// The selected cells as `(row, column)` pairs, each once, in the
 /// draft's `squadCells` order: the block between the anchor and the
@@ -24,12 +48,8 @@ pub(super) fn selected_cells(
     active_row: usize,
     columns: &[Column],
 ) -> Vec<(usize, usize)> {
-    let anchor_row = rows
-        .iter()
-        .position(|row| row.slot == cell.anchor.slot)
-        .unwrap_or(active_row);
     let mut cells = Vec::new();
-    for row in anchor_row.min(active_row)..=anchor_row.max(active_row) {
+    for row in block_rows(rows, cell, active_row) {
         for column in cell.anchor.column.min(cell.column)..=cell.anchor.column.max(cell.column) {
             cells.push((row, column));
         }

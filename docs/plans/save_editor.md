@@ -569,6 +569,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   the target takes (stats, Gameplan, preset, formation), not the copy itself, since the
   window cannot read the clipboard before the paste. With several players selected, Copy's
   tooltip says why it is dead, in the Player menu's words: "Acts on one player: select one row".
+  On the Squad screen the two act on cells: Copy reads `Copies X's Speed`, and Paste `Pastes into
+  the selected cells` (`cell` with one). While no cell is selected both are dead (`No cell is
+  selected`), and Copy is dead on an empty cell of Cards held (`The active cell is empty`).
 
   The picker starts in the folder the last save was opened from, by whichever of the opens,
   remembered in the tool's settings (`last_folder`) across starts: a member who keeps his
@@ -1407,11 +1410,15 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   Enter or a double-click on Registered position or Playing style opens its list under the
   cell, which keeps its look, and the pick goes into the selected cells of that column.
 - **Copy and paste.** On Squad, Ctrl+C copies the active cell's value, not the player's
-  stats: the text the cell shows (88, A, L, a position's code), a card's as 1 or 0, as plain
-  text, so it pastes into a spreadsheet too. Ctrl+V writes the clipboard's text into every
-  selected cell that takes it, as typing it with Enter does, as one undo step; a text no
+  stats: the text the cell shows (88, A, L, a position's code), and 1 or 0 for a card and for
+  the captain's mark, as plain text, so it pastes into a spreadsheet too. An empty cell of
+  Cards held copies nothing. Ctrl+V writes the clipboard's text into every
+  selected cell that takes it, as typing it with Enter does, as one undo step, without the
+  spaces and line ends around it, since a cell copied in a spreadsheet comes with a line end; a text no
   selected cell takes changes nothing, a stats copy's among them. Each publishes its notice:
-  `X's Speed copied.`, `88 pasted into 3 cells.`
+  `X's Speed copied.`, `88 pasted into 3 cells.` The number counts the selected cells that take
+  the text, those already holding it included: a paste that changed nothing would otherwise
+  look like a key that did not work.
 - **Cells selected apart.** Ctrl+click on a cell adds it to the selected cells, or takes it
   out, as in a spreadsheet, and makes it the active cell, so cells in different rows and
   columns can be selected together. Ctrl+click on a row's number or name adds that row's
@@ -1449,6 +1456,10 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   defenders with forwards. The sorted column is faintly lighter from its heading down, its
   triangle upright under the heading, where every heading keeps room for it: a row of
   headings that grew with the click would move the table under the pointer.
+  In a sorted table an edit or an undo can move the rows too. The active cell stays on its
+  player, and so does each cell selected apart. A block is only the rows between its two
+  corners, so when it would now cover other players it ends at the active cell, as it does
+  at a heading's click: otherwise a second paste would write over players nobody selected.
 - **Live AATF.** A cell whose value breaks the ruleset carries the rule's mark (error,
   warning or suggestion) faint behind its value, so the table keeps its size, and hovering
   the cell lists the rules. A rule on a whole group marks the cells that break it: the A and
@@ -4365,6 +4376,36 @@ SE-GUI-114 GIVEN Squad on /gd/
                 text in its own column and each row's other column keeps its value; WHEN a
                 third cell, on a row already holding one, is Ctrl+clicked and a value entered
                 THEN all three take it, and one Undo takes all three back
+SE-GUI-115 GIVEN Squad on /gd/, 72203's Finishing alone set to 88 and its cell clicked
+           WHEN Ctrl+C is pressed
+           THEN the system clipboard holds `88` alone and a notice says that his Finishing was
+                copied; WHEN 72205's Finishing is clicked, 72207's Speed and 72208's CB rating
+                Ctrl+clicked and Ctrl+V pressed THEN the two stats read 88, the rating keeps
+                its letter, the notice reads `88 pasted into 2 cells.` and one Undo takes both
+                back; WHEN Ctrl+V is pressed twice THEN the second paste gives the same notice
+                and no undo step; WHEN the text handed back is `88` and a line end THEN it is
+                pasted as `88`; WHEN it is a player's stats copied on the Stats screen, or
+                `120`, THEN nothing changes and no notice shows; GIVEN 72203 holding Heading, his
+                Heading cell clicked and copied THEN the text is `1`, and pasted onto 72204's
+                Heading it gives him the card; GIVEN the Cards toggle on Short THEN a card's
+                cell copies its short name, a paste onto it changes nothing, and an empty cell
+                copies nothing, the Edit menu's Copy dead on it (`The active cell is empty`);
+                GIVEN 72203's Finishing clicked THEN the Edit menu's Copy and Paste do what the
+                two keys do, Copy's tooltip naming his Finishing and Paste's reading `Pastes
+                into the selected cell`, or `cells` with two selected; GIVEN the empty space
+                clicked THEN Ctrl+C and Ctrl+V do nothing and both entries are dead, their
+                tooltips reading `No cell is selected`
+SE-GUI-116 GIVEN Squad on /gd/, 72206's Finishing 80, 72203's 75 and 72209's 70, more than any
+                other's but 72210's, the table sorted by Finishing and the three cells selected
+                as a block from 72206's to 72209's
+           WHEN 60 is pasted
+           THEN the three read 60 and 72209's cell alone is selected, so a second paste reaches
+                him alone; GIVEN his 61 and a block from his Speed to 72203's, in the row
+                below, WHEN an undo gives him 60 again, which puts 72206 between the two, THEN
+                72203's Speed alone is selected; GIVEN 72203's Finishing 80, 72207's 76, 72205's
+                75 and 72209's 70 selected as a block WHEN 90 is pasted, which changes the order
+                of the two in the middle, THEN the block stays and a second paste reaches the
+                same four
 SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
            WHEN Down is pressed
            THEN 72204's Finishing is the active cell and 72204 the selected player; WHEN Right
