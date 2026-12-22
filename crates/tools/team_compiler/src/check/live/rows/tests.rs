@@ -331,11 +331,12 @@ fn an_old_layout_exports_label_counts_its_root_folders_files() {
         },
         context: Vec::new(),
     });
-    let row = export_row(checked, &teams).0;
+    let (row, layout) = export_row(checked, &teams);
     assert!(
         matches!(row.body, RowBody::Messages(_)),
         "the row shows its message in place of its cells"
     );
+    assert!(layout.is_none(), "no cell for a compile's results");
     // kit.dds under `Kit Textures/` plus face.dds under `Faces/`.
     assert_eq!(row.label.size.map(|size| size.disk), Some(5 * mb));
 }

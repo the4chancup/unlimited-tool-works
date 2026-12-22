@@ -242,7 +242,7 @@ fn a_separator_parts_the_legends_control_groups() {
         let drawn = between(left, right);
         assert_eq!(drawn.len(), 1, "the lines at {lines:?}");
         for (measured, expected) in drawn[0].into_iter().zip([14.0, 8.5, 8.5]) {
-            assert!((measured - expected).abs() <= 1.0, "{drawn:?}");
+            assert!((measured - expected).abs() <= 0.25, "{drawn:?}");
         }
     }
     let list = nodes
