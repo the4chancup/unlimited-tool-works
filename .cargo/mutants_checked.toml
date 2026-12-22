@@ -5,9 +5,11 @@
 [checked]
 aatf = "cfd42f921c0a8beb2f600903ba0eacfe8f980c3b"
 aesthetics_export = "4535fea07b7ce45a273175db9ed325b532a29188"
+apk = "8363cb071da2afeab1fa9e1133f82a1e650e5ce6"
 archives = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
 color_tools = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
 cpk = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
+dds_convert = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
 elevation = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
 epaint_raster = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
 export_grid = "a6e58a9075866d3e6d5d652e69f0c77b1413464d"

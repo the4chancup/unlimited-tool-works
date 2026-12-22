@@ -43,8 +43,8 @@ each line saying what it waits on.
 
 **Being worked on now**
 
-- The whole-crate mutation runs never answered (`UNTRIAGED`): twenty-one crates' survivors are answered. Those of
-  `dds_convert` and `apk` are with a sidekick (`untriaged5`); `ruleset_editor` and `save_editor` follow.
+- The whole-crate mutation runs never answered (`UNTRIAGED`): twenty-three crates' survivors are answered. Those of
+  `ruleset_editor` are with a sidekick (`untriaged6`); `save_editor` follows.
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
   mode, which has ended, are being ruled; the rest run as full rounds, two at a time, stopped for now by a
   limit on the free models (`FREELIMIT`).
@@ -109,9 +109,9 @@ each line saying what it waits on.
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
-  the loop; its fixes are merged (`a1tcsurvfix`). The latest checkpoint passed at `b35e1c05f` on 2026-12-22
+  the loop; its fixes are merged (`a1tcsurvfix`). The next checkpoint passed at `b35e1c05f` on 2026-12-22
   (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the one over the slices merged since passed too, with no
-  mutant left alive (`CK37B6`). The next one runs (`CK018A`).
+  mutant left alive (`CK37B6`). The latest passed at `018a1be67` and left fourteen alive, now answered (`CK018A`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -10407,9 +10407,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK018A** the checkpoint pipeline over main past `37b632ace`, started 2026-12-22 21:35 at `018a1be67`
+                    - [x] **CK018A** the checkpoint pipeline over main past `37b632ace`, 2026-12-22 21:35 to 23:47 at `018a1be67`
                       (`.tmp/lead/pipeline_018a1be6.log`): a `.7z`'s pictures, the empty exports folder and the drop, the
-                      hand-made mip levels
+                      hand-made mip levels. Its gates passed here and on the VPS, and fourteen mutants were left alive
+                      - [x] **018ASURV** 2026-12-23, those fourteen, by the lead (`23fe5b64a`, merge `b510e36a4`). Eight get a test, two
+                        are excluded, two exclusions had lost their code, and two were parts of the conversion cache's hash that no
+                        texture file can make a difference with, now gone. Nine wrong versions red
+                        (`4cc-studio-temp/sk_vtl12ffix2/.tmp/perturb_ck018asurv.log`), the full checks passed
+                        (`.tmp/lead/verify_ck018asurv.log`), and the test with an arm for Linux passed there
+                        (`4cc-studio-temp/sk_vtl12ffix2/.tmp/linux_copy_in.log`)
+                        - [ ] **S1018asurv** its SWE-2 round, owed, with `S1untriaged`
                     - [x] **CK37B6** the checkpoint pipeline over main past `b35e1c05f`, 2026-12-22 20:24 to 21:31 at
                       `37b632ace` (`.tmp/lead/pipeline_37b632ac.log`): the column that picks what a compile takes, the
                       Upgrade button on an old export's row, a `.7z`'s cells before its turn, and the answers to the
@@ -12546,9 +12553,15 @@ points there.
       window's, which is why it looked like a false alarm. The test now takes the link inside the window: red with the window's link
       dead, green with the log's (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_windowlink.log`), the full checks passed
       (`.tmp/lead/verify_windowlink.log`). A survivor that looks caught is planted at the run's own commit first
-  - [~] **untriaged5** dds_convert and apk, by an Opus sidekick since 2026-12-22 23:13, in `4cc-studio-temp/sk_vtl12ffix2`
-    (`sk/untriaged5`, its brief `.tmp/brief_untriaged5.md` there); then ruleset_editor, then save_editor, each a
-    sidekick's
+  - [x] **untriaged5** 2026-12-22 (`3be0f1c6a`, merge `c563d8a88`): dds_convert and apk, by an Opus sidekick, 23:13 to 23:44,
+    landed first time. Of 115 survivors, 38 answered by tests, 2 in code now gone, 56 by exclusions and 19 by loops that
+    never end or a test that fails alone. Most exclusions are the GPU encoder's: a mutation run skips the tests that need a
+    graphics card, and each was seen to fail one of them on this PC. Its wrong versions are in its report
+    (`4cc-studio-temp/sk_vtl12ffix2/.tmp/sidekick/sk_untriaged5.report.md`), the lead's four are red too
+    (`.tmp/perturb_untriaged5_lead.log` there), the full checks passed (`.tmp/lead/verify_untriaged5.log`), and both crates are
+    recorded
+  - [~] **untriaged6** ruleset_editor, by an Opus sidekick since 2026-12-22 23:44, in `4cc-studio-temp/held_music`
+    (`sk/untriaged6`, its brief `.tmp/brief_untriaged6.md` there); save_editor follows, a sidekick's too
   - [ ] **S1untriaged** the SWE-2 loop over these answers, once every crate has its own, then the paid rounds of
     their tiers (cpk and pes_savefile are Tier 1)
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
