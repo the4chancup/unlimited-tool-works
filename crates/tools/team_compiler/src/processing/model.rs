@@ -19,7 +19,7 @@ use model_convert::skeletons::skeletons;
 use pes_version::Engine;
 use vtree::ScopePath;
 
-use super::conversion::{ConvertedMaterials, fmdl_for_fox, model_for_fox};
+use super::conversion::{ConvertedMaterials, failed, fmdl_for_fox, model_for_fox};
 use super::materialize::PackageFiles;
 use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, take};
 use crate::deep::named_on_folder;
@@ -735,14 +735,7 @@ fn parts_of(
         // The split's model, its IR and its written parts, charged at the source's size, an
         // estimate of each form, while they are built.
         let _split_charge = ctx.budget.charge(part.bytes.len());
-        split_fmdl(&part.bytes).map_err(|error| TaskFailure {
-            code: Code::ModelConversionFailed,
-            context: vec![
-                ("model", model.to_owned()),
-                ("error", format!("{error:#}")),
-                ("stage", "conversion".to_owned()),
-            ],
-        })?
+        split_fmdl(&part.bytes).map_err(|error| failed(model, error))?
     };
     let gloves = [("glove_l", split.glove_l), ("glove_r", split.glove_r)];
     match package {

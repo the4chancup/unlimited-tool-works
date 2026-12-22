@@ -32,7 +32,7 @@ use vtree::ScopePath;
 use crate::bins::KitColorEntry;
 use crate::bins::installed::InstalledPaths;
 use crate::messages::{Code, tool_message};
-use crate::paths;
+use crate::paths::{self, TextureHome};
 use crate::plan::roles::{ModelPackage, texture_format};
 use crate::plan::{BuildTask, TaskKind, keeps_installed};
 use crate::templates::Templates;
@@ -428,16 +428,18 @@ pub(crate) fn task_scope(task: &BuildTask) -> Scope {
 
 /// What a failed task drops, whichever step failed (its sources' read or its processing):
 /// its file for a task of one file (`TaskKind::is_one_file`; the logo's small files go with
-/// its main one), its part for a models task (the folder's others still compile), its folder
-/// for any other.
+/// its main one), its part for a player's models task (the folder's others still compile), its
+/// folder for any other: a shared folder has one models task, and its textures go with it.
 pub(crate) fn dropped_unit(kind: &TaskKind) -> Disposition {
     if kind.is_one_file() {
-        Disposition::DropFile
-    } else if matches!(kind, TaskKind::Models { .. }) {
-        Disposition::DropPart
-    } else {
-        Disposition::DropFolder
+        return Disposition::DropFile;
     }
+    if let TaskKind::Models { folder, .. } = kind
+        && let TextureHome::PlayerCommon { .. } = folder.textures
+    {
+        return Disposition::DropPart;
+    }
+    Disposition::DropFolder
 }
 
 /// Replaces each `.dds` entry of `entries` (the extension in any case) by its bytes
@@ -489,7 +491,7 @@ mod tests {
     use studio_core::{ExportId, Severity};
 
     use super::*;
-    use crate::paths::{PackageKey, TextureHome};
+    use crate::paths::PackageKey;
     use crate::plan::{
         CombinedFolder, CommonModel, EffectiveTeamKitFpc, ModelFolder, TaskGroup, TeamKitEdits,
     };
@@ -1414,6 +1416,36 @@ mod tests {
                     ("stage".to_owned(), "conversion".to_owned())
                 ]
             );
+        }
+    }
+
+    #[test]
+    fn a_failed_models_task_drops_a_player_s_part_and_a_shared_folder_whole() {
+        for (textures, dropped) in [
+            (
+                TextureHome::PlayerCommon {
+                    folder_name: "05 - A".to_owned(),
+                },
+                Disposition::DropPart,
+            ),
+            (
+                TextureHome::SharedOutput {
+                    package: ModelPackage::Boots,
+                    id: 644,
+                },
+                Disposition::DropFolder,
+            ),
+        ] {
+            let kind = TaskKind::Models {
+                folder: ModelFolder {
+                    textures,
+                    ..player(&["boots.fmdl"])
+                },
+                package: ModelPackage::Boots,
+                ids: vec![PackageKey::Id(644)],
+                kits: Vec::new(),
+            };
+            assert_eq!(dropped_unit(&kind), dropped);
         }
     }
 

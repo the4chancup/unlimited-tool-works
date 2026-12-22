@@ -787,7 +787,7 @@ const BUILD_HELP = {
         },
         {
           "code": "folder_pack_failed",
-          "effect": "An Error leaves that folder or file out, while a Fatal stops the compile and nothing is written.",
+          "effect": "An Error leaves that out: a file, a folder, or one part of a player (face, boots or gloves). A Fatal stops the compile and nothing is written.",
           "severity": "Error or Fatal",
           "when": "A folder's files, `Common/`'s, or a single file such as a portrait or the logo could not be packed for the output, or the run's output could not be written."
         },
@@ -1237,7 +1237,7 @@ const BUILD_HELP = {
         },
         {
           "code": "source_read_failed",
-          "effect": "An optional root file that cannot be read is left out. A portrait, logo, collar or referee marker that cannot be read is left out alone, while a file its folder cannot do without takes the folder with it. When required metadata cannot be read or the source is unusable, the export is left out. A failure of the run's own output stops the compile.",
+          "effect": "An optional root file that cannot be read is left out. A portrait, logo, collar or referee marker that cannot be read is left out alone, while a file its folder cannot do without takes the folder with it. If a player's model passes the check and cannot be read by the compile, only its part (face, boots or gloves) is left out. When required metadata cannot be read or the source is unusable, the export is left out. A failure of the run's own output stops the compile.",
           "severity": "Error or Fatal",
           "when": "A file of the export could not be read when it was needed."
         },

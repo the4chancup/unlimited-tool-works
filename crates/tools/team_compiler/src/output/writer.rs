@@ -150,9 +150,8 @@ pub(crate) struct Referees {
     /// The paths of the tasks' entries that went in, wherever they went: the tree's file at
     /// one of them is left out, the member's file laying over the template's.
     entry_paths: BTreeSet<String>,
-    /// Whether the referees' marker went in: the tree's file at `marker_path` is then left
-    /// out, and on PES 18-21 the referee kit configs of the tree are written wearing its
-    /// collar.
+    /// Whether the referees' marker went in: on PES 18-21 the referee kit configs of the tree
+    /// are then written wearing its collar.
     marker: bool,
     /// The game path of the entry that is the marker for the run's engine
     /// (`paths::referee_marker`): the collar's model on Fox, the prop texture on pre-Fox. The
@@ -382,8 +381,7 @@ impl CpkOutput {
     /// export went in at that path (left out with no finding: the member's file lays over the
     /// template's) or an override holds it (`overridden`,
     /// its `duplicate_path` going to `messages`): into the refs CPK, or without one into the
-    /// team side's sink, which it then starts. When the referees' marker went in, the tree's
-    /// file at the marker's path is left out (pre-Fox: the prop texture), and on PES 18-21
+    /// team side's sink, which it then starts. When the referees' marker went in, on PES 18-21
     /// each referee kit config of the tree is written wearing its collar, encoded for
     /// `version` (`wearing_marker`); a config that does not decode is the error. On PES 18-21
     /// each kit config written is also staged as the `UniformParameter.bin` entry of its file
