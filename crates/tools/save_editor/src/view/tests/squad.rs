@@ -1777,13 +1777,12 @@ fn a_heading_scrolls_with_its_column() {
         let cell = middle(cell.bounds().expect("a drawn cell has bounds"));
         placed.push((heading, heading - cell));
     }
-    let (first, last) = (placed[0], placed[placed.len() - 1]);
-    assert!(first.0 - last.0 > 50.0, "premise: the table scrolled");
-    for (heading, over_cell) in placed {
+    let (first, last) = (placed[0].0, placed[placed.len() - 1].0);
+    assert!(first - last > 50.0, "premise: the table scrolled");
+    for (heading, from_cell) in placed {
         assert!(
-            (over_cell - first.1).abs() < 0.05,
-            "at {heading}, {over_cell} from its cell and not {}",
-            first.1
+            from_cell.abs() < 0.05,
+            "at {heading}, {from_cell} points from its cell"
         );
     }
 }
