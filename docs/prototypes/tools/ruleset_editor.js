@@ -1435,7 +1435,7 @@ function drawView(center) {
         h("div", { class: "data hidden", id: "data", "data-panel": "data-preview" },
           h("div", { class: "row", style: "padding:4px 8px; margin:0" },
             h("span", { class: "strong" }, "Rules file: data block"),
-            h("span", { class: "weak", title: "The editor writes this block; you can also edit it by hand. Changed lines are highlighted." }, "(read-only)")),
+            h("span", { class: "weak", title: "The editor writes this block; you can also edit it by hand in the file. Changed lines are highlighted." }, "(read-only)")),
           h("pre", { id: "block" }))),
       h("div", { class: "bottom", id: "rs-bottom", "data-panel": "bottom-bar" }));
   }
@@ -1586,7 +1586,7 @@ const VIEWS = {
     });
     d.append(g, row(button("+ Add tier", () => { const n = R.tiers.length + 1; R.tiers.push(tier("tier" + n, "Tier " + n, 1, 80, 4, 1, 2, 3, {})); structural(); })));
     d.append(h("div", { class: "sep" }), strong("Medal systems"), h("div", { class: "weak" },
-      "Alternative medal counts: the team's counts of the ticked tiers must equal one system's. Unticked tiers keep their own count, one of them the rest of the squad."));
+      "Alternative medal counts: the team's counts of the ticked tiers must equal one system's. Unticked tiers keep their own count, and one of them can be the rest of the squad."));
     const ms = R.medal_systems;
     const mg = named(h("table", { class: "grid" }, h("tr", {}, h("th", {}), R.tiers.map(t => h("th", {},
       h("label", { class: "cb", title: ms.length ? "The medal systems count this tier" : "Add a medal system first" },
@@ -1737,7 +1737,7 @@ const VIEWS = {
   },
   custom() {
     return h("div", {}, h("h2", {}, "Custom checks"), h("div", { class: "weak" },
-      "Hand-written Rhai, run after the ruleset's own checks; the editor keeps it as it is."),
+      "This code runs after the ruleset's own checks, and is kept as it is when you save."),
       h("pre", { class: "mono", style: "background:var(--extreme); padding:6px; color:#b4b4b4", "data-panel": "custom-checks" }, R.custom_checks));
   },
   summary() {

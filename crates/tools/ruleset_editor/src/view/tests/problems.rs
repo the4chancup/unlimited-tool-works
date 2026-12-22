@@ -3,6 +3,7 @@
 //! bottom bar's fills at the view's left edge; and the rail's rows,
 //! selected entry and a problem's mark at the row's right end.
 
+use super::tiers::{hovered, painted};
 use super::*;
 
 #[test]
@@ -128,6 +129,14 @@ fn a_problem_marks_only_its_section_in_the_rail() {
         rail[2..].iter().all(|label| !label.contains('⚠')),
         "no other entry marked: {rail:?}"
     );
+
+    // Under the pointer, the marked entry says what its mark means.
+    const TIP: &str = "This section has a problem";
+    for (label, tip) in [("Tiers ⚠", true), ("Heights", false)] {
+        let entry = node(&frame.nodes, label);
+        let frame = hovered(&mut window, &mut view, &ctx, entry);
+        assert_eq!(painted(&frame, TIP), tip, "{label} under the pointer");
+    }
 }
 
 // With a document open the layout runs to the view's edges (the draft's

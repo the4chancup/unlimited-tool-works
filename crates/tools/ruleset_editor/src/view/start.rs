@@ -36,14 +36,21 @@ pub(crate) fn page(
         egui::Id::unique("ruleset_start"),
         "Ruleset editor",
         |ui| {
-            // The body scrolls when the window is too short, the bound
-            // `view::modal` gives the dialog form's: the frame's margins
-            // and the title's row off the rect's height.
+            // The body scrolls only when the window is too short for it: its
+            // room is the rect's height less the frame's margins and the
+            // title's row. The room is a child ui's because egui lays the
+            // card out at its last frame's size, which a scroll area on its
+            // own would never outgrow: a refused file's lines would stand
+            // below the edge of a card already drawn.
             let frame = modal_frame(ui.style()).total_margin().sum().y;
             let title = ui.cursor().top() - ui.min_rect().top();
-            egui::ScrollArea::vertical()
-                .max_height(rect.height() - frame - title)
-                .show(ui, |ui| body(ui, view, ctx, settings));
+            let room = egui::Rect::from_min_size(
+                ui.cursor().min,
+                egui::vec2(ui.available_width(), rect.height() - frame - title),
+            );
+            ui.scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| body(ui, view, ctx, settings));
+            });
         },
     );
 }

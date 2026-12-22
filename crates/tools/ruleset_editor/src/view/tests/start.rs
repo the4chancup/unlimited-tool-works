@@ -941,9 +941,9 @@ fn the_start_modal_stays_on_a_shrunk_screen() {
     }
 }
 
-// A pane shrunk under the start page shrinks its card too: the card ends at the
-// pane's bottom margin, and a scroll brings its last line, a refused file's,
-// inside it.
+// The start page's card is as tall as its entries while the pane has the room.
+// A pane shrunk under it shrinks the card too: the card ends at the pane's bottom
+// margin, and a scroll brings its last line, a refused file's, inside it.
 #[test]
 fn the_start_pages_card_shrinks_with_its_pane() {
     let dir = crate::test_support::scratch("start_page_shrink");
@@ -955,10 +955,21 @@ fn the_start_pages_card_shrinks_with_its_pane() {
     let (ctx, _events, _window, mut view) = fresh();
     seed_settings(&ctx, &dir, ten_recent_files(&dir));
     open_path(&mut view, &ctx, &broken);
-    let mut window = Headless::sized(1037.0, 648.0);
-    settled(&mut window, &mut view, &ctx);
+    let last_bottom = |frame: &Frame| {
+        drawn_line(&frame.nodes, "Line 12, column 39")
+            .and_then(accesskit::Node::bounds)
+            .expect("the refused file's line")
+            .y1
+    };
+    let mut window = Headless::sized(1037.0, 900.0);
+    let frame = settled(&mut window, &mut view, &ctx);
+    let card = start_card(&window.ctx);
     assert!(
-        start_card(&window.ctx).height() > 300.0,
+        last_bottom(&frame) < f64::from(card.bottom()),
+        "the card holds its last line unscrolled: {card:?}"
+    );
+    assert!(
+        card.height() > 300.0,
         "premise: the card is taller than the shrunk pane"
     );
 
@@ -972,12 +983,6 @@ fn the_start_pages_card_shrinks_with_its_pane() {
         "the card ends at the pane's bottom margin, {bottom}: {card:?}"
     );
 
-    let last_bottom = |frame: &Frame| {
-        drawn_line(&frame.nodes, "Line 12, column 39")
-            .and_then(accesskit::Node::bounds)
-            .expect("the refused file's line")
-            .y1
-    };
     let frame = window.draw(&mut view, &ctx);
     assert!(
         last_bottom(&frame) > f64::from(card.bottom()),

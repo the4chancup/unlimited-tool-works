@@ -59,7 +59,10 @@ fn scroll_bars() -> egui::style::ScrollStyle {
 pub(crate) fn show(ui: &mut egui::Ui, view: &RulesetView) {
     ui.horizontal(|ui| {
         ui.strong("Rules file: data block");
-        ui.weak("(read-only)");
+        ui.weak("(read-only)").on_hover_text(
+            "The editor writes this block; you can also edit it by hand in the file. Changed lines \
+             are highlighted.",
+        );
     });
     ui.spacing_mut().scroll = scroll_bars();
     egui::ScrollArea::both()
