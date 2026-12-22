@@ -31,6 +31,7 @@ use crate::compile_exports::{
 use crate::deploy::{install_pes, templates_folder, tracer_copy};
 use crate::patch_written;
 use crate::referees::{REFEREE_CONFIGS, REFS, write_refs_with_marker};
+use crate::savefile::install_save;
 use crate::snapshot;
 use crate::upgrade::pes17_list;
 
@@ -954,12 +955,9 @@ fn a_failing_copy_of_one_cpk_is_deploy_target_unwritable_and_installs_none() {
     assert!(blocking.is_dir(), "the folder that was there stays");
 }
 
-// TC-OUT-05
-#[test]
-fn a_folder_where_a_later_cpk_goes_fails_the_run_and_every_cpk_keeps_its_old_bytes() {
-    let sandbox = sandbox_with("multicpk_promotion_blocked", &EXPORTS[..1]);
-    // Every CPK the run writes already in output/, `4cc_42_teams.cpk`'s path a folder: the
-    // run promotes the bins CPK and `4cc_41_teams.cpk` before it.
+/// Puts an old CPK at the path of every CPK the run promotes to `output/`, but a folder at
+/// `4cc_42_teams.cpk`'s, which fails the promotion after the bins CPK and `4cc_41_teams.cpk`.
+fn block_a_later_promotion(sandbox: &Sandbox) {
     for name in run_cpks() {
         if name == "4cc_42_teams.cpk" {
             sandbox.write(&format!("output/{name}/kept.txt"), b"kept");
@@ -967,9 +965,12 @@ fn a_folder_where_a_later_cpk_goes_fails_the_run_and_every_cpk_keeps_its_old_byt
             sandbox.write(&format!("output/{name}"), format!("old {name}").as_bytes());
         }
     }
+}
 
-    let run = compile(&sandbox, &multicpk_settings(&sandbox, ""));
-
+/// Asserts `run`, which met the folder of `block_a_later_promotion`, ended on
+/// `output_commit_failed` naming it with exit code 3, and left in `output/` every old CPK, the
+/// folder and the files `others`, nothing else.
+fn assert_promotion_blocked(sandbox: &Sandbox, run: &Run, others: &[&str]) {
     let output = sandbox.root.join("output");
     let lines = run.messages();
     let last = lines.last().unwrap();
@@ -995,11 +996,48 @@ fn a_folder_where_a_later_cpk_goes_fails_the_run_and_every_cpk_keeps_its_old_byt
         );
     }
     assert!(output.join("4cc_42_teams.cpk/kept.txt").is_file());
+    let mut expected: BTreeSet<String> = run_cpks().into_iter().collect();
+    expected.extend(others.iter().map(|name| (*name).to_owned()));
     assert_eq!(
-        output_files(&sandbox),
-        run_cpks().into_iter().collect::<BTreeSet<_>>(),
-        "the CPKs' names alone: no .old, no .staging"
+        output_files(sandbox),
+        expected,
+        "no .old and no .staging beside them"
     );
+}
+
+// TC-OUT-05
+#[test]
+fn a_folder_where_a_later_cpk_goes_fails_the_run_and_every_cpk_keeps_its_old_bytes() {
+    let sandbox = sandbox_with("multicpk_promotion_blocked", &EXPORTS[..1]);
+    block_a_later_promotion(&sandbox);
+
+    let run = compile(&sandbox, &multicpk_settings(&sandbox, ""));
+
+    assert_promotion_blocked(&sandbox, &run, &[]);
+}
+
+// TC-SAV-24
+#[test]
+fn a_savefile_failure_whose_promotion_fails_keeps_every_old_cpk_in_both_folders() {
+    let sandbox = deploying_sandbox("multicpk_savefile_promotion_blocked", install_pes);
+    let save = install_save(&sandbox, PesVersion::Pes19);
+    // The one CPK `install_pes` leaves out: a listed CPK missing would skip the savefile step.
+    sandbox.write("PES/download/4cc_99_test.cpk", &placeholder());
+    let download = snapshot(&sandbox.root.join("PES/download"));
+    block_a_later_promotion(&sandbox);
+
+    let run = compile_deploying(&sandbox);
+
+    let lines = run.messages();
+    let invalid = format!(
+        "Fatal savefile_invalid [AbortRun] (path={}, version=PES 2019, output={})",
+        save.display(),
+        sandbox.display("output")
+    );
+    assert_eq!(lines[lines.len() - 2], invalid, "{lines:#?}");
+    assert_promotion_blocked(&sandbox, &run, &["aesthetics_patch.toml"]);
+    assert_eq!(run.complete().files_written, 0);
+    assert_eq!(snapshot(&sandbox.root.join("PES/download")), download);
 }
 
 // TC-OUT-07
