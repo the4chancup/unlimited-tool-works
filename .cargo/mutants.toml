@@ -102,6 +102,9 @@ exclude_re = [
     # arm, which compiles on no tested OS either.
     "elevation/src/windows\\.rs:\\d+:\\d+: .*relaunch_elevated",
     "elevation/src/lib\\.rs:\\d+:\\d+: replace relaunch_elevated ->",
+    # The shell's `start_elevated`, which only calls `relaunch_elevated` on the running program:
+    # the shell's tests put a stand-in in its place, since the real one opens the same prompt.
+    "studio_core/src/shell/mod\\.rs:\\d+:\\d+: replace start_elevated -> Result<\\(\\), ElevationError> with",
     # `is_elevated` answering `false` always: a test run on Windows gets administrator rights
     # only through that same prompt, so there `false` is its answer. The `true` replacements stay
     # measured, and so does the Unix body, `posix.rs`.
