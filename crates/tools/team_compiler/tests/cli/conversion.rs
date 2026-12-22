@@ -2219,6 +2219,25 @@ fn a_common_env_dds_is_the_environment_map_a_common_fmdl_s_metal_material_names(
     assert!(environment == small_dds(), "env.dds is the Common one");
 }
 
+/// Slot 05's packed `fcl_hair.fmdl`, once it is seen to hold a material of each of
+/// `merged_models`' two parts: `rat` of `parts_rat.model`, `uni_shirts` of
+/// `uniform_rat.model`.
+fn both_rat_parts_merged(entries: &BTreeMap<String, Vec<u8>>) -> fmdl::Model {
+    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
+    let package = fpk::FpkFile::read(&entries[face]).unwrap();
+    let file = fmdl::FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
+    let model = fmdl::Model::from_file(&file).unwrap();
+    let materials: Vec<&str> = model
+        .materials
+        .iter()
+        .map(|material| material.name.as_str())
+        .collect();
+    for name in ["rat", "uni_shirts"] {
+        assert!(materials.contains(&name), "{name} in {materials:?}");
+    }
+    model
+}
+
 // TC-MOD-110
 #[test]
 fn a_pre_fox_face_s_model_parts_merge_after_their_conversion_for_pes_21() {
@@ -2263,10 +2282,7 @@ fn a_pre_fox_face_s_model_parts_merge_after_their_conversion_for_pes_21() {
         !lines.iter().any(|line| line.contains("skl_merge_conflict")),
         "{lines:#?}"
     );
-    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
-    let package = fpk::FpkFile::read(&entries[face]).unwrap();
-    let file = fmdl::FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
-    let model = fmdl::Model::from_file(&file).unwrap();
+    let model = both_rat_parts_merged(&entries);
     let chest = model
         .bones
         .iter()
@@ -2328,7 +2344,5 @@ fn a_pre_fox_face_s_model_parts_merge_across_their_material_files_folders() {
         .collect();
     assert_eq!(merged.len(), 1, "{lines:#?}");
     assert!(merged[0].contains("fcl_hair.fmdl"), "{lines:#?}");
-    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
-    let package = fpk::FpkFile::read(&entries[face]).unwrap();
-    assert!(package.get("fcl_hair.fmdl").is_some());
+    both_rat_parts_merged(&entries);
 }

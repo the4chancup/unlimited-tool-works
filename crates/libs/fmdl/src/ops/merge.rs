@@ -21,8 +21,8 @@ use crate::model::{Bone, Mesh, MeshGroup, Model};
 /// bone as unmoved (`model_convert`'s `MOVED_TOLERANCE`), so parts converted
 /// from different versions whose shared bones differ by less merge — PES
 /// 16-17's right leg sits `1.855e-4` off PES 21's. Parts sharing a bone
-/// that two versions place further apart (the deltoids `0.008` to `0.25`,
-/// PES 19's toe tips `0.12`) are still refused.
+/// that two versions place further apart (PES 18's deltoids sit `0.008` off
+/// PES 21's) are still refused.
 pub const POSITION_TOLERANCE: f32 = 3e-3;
 
 /// Whether every component of `a` and `b` differs by less than [`POSITION_TOLERANCE`].
@@ -258,7 +258,7 @@ mod tests {
     fn merge_two_parts() {
         let highneck = model(HIGHNECK);
         let mouth = model(MOUTH);
-        // mouth's `sk_head` is a root; highneck's parents `sk_neck`.
+        // The two models place `sk_head` `0.377` apart.
         assert_eq!(
             merge(&[highneck.clone(), mouth]),
             Err(MergeError::SkeletonConflict {
