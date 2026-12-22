@@ -378,6 +378,24 @@ mod tests {
     }
 
     #[test]
+    fn check_leaves_a_good_save_and_a_missing_one_for_update_to_report() {
+        let temp = scratch("savefile_check_good");
+        let good = temp.path().join("good");
+        fs::write(&good, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+        let (mut events, rx) = run_events(false);
+        for located in [
+            Located::Detected {
+                path: good,
+                candidates: 2,
+            },
+            Located::Missing(None),
+        ] {
+            check(&mut events, &located, PesVersion::Pes21).unwrap();
+            assert_eq!(messages(&rx), Vec::new(), "{located:?}");
+        }
+    }
+
+    #[test]
     fn target_running_counts_only_a_write_to_the_running_games_own_save() {
         let running = |version| vec![RunningPes { version, exe: None }];
         let own = Path::new(

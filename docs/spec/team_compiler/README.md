@@ -2738,10 +2738,10 @@ TC-DEP-02  GIVEN the same with the old CPK held open without delete sharing
            WHEN it is compiled
            THEN old_cpk_locked is reported, output/4cc_99_test.cpk holds the run's CPK, the old
                 download CPK is byte-identical, and the exit code is 1
-TC-DEP-03  GIVEN pes_folder_path naming a folder that does not exist
-           WHEN it is compiled
-           THEN pes_folder_not_found is reported, the CPK is promoted to output/, the bins come from
-                the bundled bases, and the exit code is 1
+TC-DEP-03  GIVEN pes_folder_path naming a folder that does not exist, and a PES 19 savefile
+           WHEN the tracer is compiled for PES 21
+           THEN pes_folder_not_found is reported and no savefile_ finding is, the CPK is promoted to
+                output/, the bins come from the bundled bases, and the exit code is 1
 TC-DEP-04  GIVEN a PES folder whose download/ denies writes
            WHEN compile starts
            THEN deploy_target_unwritable is reported before any export is read, the run still

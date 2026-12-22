@@ -2035,9 +2035,11 @@ not a serial scheduling requirement.
   5. and then how it differs from the official list (`dpfilelist_not_official`,
      `dpfilelist_cpk_missing`, both Warnings).
 
-  After the probe it opens the savefile the run would update, when the game will load the run's
-  CPKs (TC-SAV-05). One that cannot be read, or is of another version, is `savefile_invalid`
-  here, rather than at the end of a compile whose deployment it would roll back.
+  After the probe it opens the savefile that `savefile_path` resolves to, when the game will load
+  the run's CPKs (TC-SAV-05). One that cannot be read, or is of another version, is
+  `savefile_invalid` here, rather than at the end of a compile whose deployment it would roll
+  back. It stops the run even while PES runs, and even if nothing would have been written to the
+  save, which is known only once the exports are compiled.
 
   The first Error or Fatal ends the checks. After an Error the run compiles to `output/`; after
   a Fatal (`dpfilelist_outdated`, `cpk_name_unlisted`, `savefile_invalid`) it stops there,

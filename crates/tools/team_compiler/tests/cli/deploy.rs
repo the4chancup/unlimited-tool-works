@@ -6,10 +6,13 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use pes_version::PesVersion;
+
 use crate::bins::install_names;
 use crate::common::{Run, Sandbox};
 use crate::compile::{cpk_entries, pes21_settings, tracer_export};
 use crate::referees::{REFS, write_refs_with_marker};
+use crate::savefile::install_save;
 use crate::{bundled_bins_then, patch_written, savefile_missing, snapshot};
 
 /// The findings of a PES 21 `compile` of the tracer with bundled bins, after the bins' own.
@@ -237,6 +240,8 @@ fn an_old_cpk_held_open_is_old_cpk_locked_and_the_cpk_is_promoted() {
 fn without_a_pes_folder_the_run_is_pes_folder_not_found_and_the_cpk_is_promoted() {
     let twin = twin_cpk("deploy_no_pes_twin");
     let sandbox = Sandbox::new("deploy_no_pes");
+    // A save the compile would refuse if it installed: it is not opened.
+    install_save(&sandbox, PesVersion::Pes19);
 
     let run = compile_tracer(&sandbox);
 
