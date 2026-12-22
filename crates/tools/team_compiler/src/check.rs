@@ -19,7 +19,9 @@ use crate::messages::{Code, tool_message};
 use crate::plan::{EffectiveTeamKitFpc, TeamKitEdits, TeamKits};
 use crate::reader::{self, ExportSource};
 use crate::templates::Templates;
-use crate::validation::{CheckedSource, ValidationPass, run_budget, run_pool, validation_pass};
+use crate::validation::{
+    AfterCheck, CheckedSource, ValidationPass, run_budget, run_pool, validation_pass,
+};
 
 /// The `check` command: validation, each export reported between its start and its end.
 /// Textures for links and installed portraits are looked up in the installed CPKs `compile`
@@ -68,7 +70,7 @@ fn validate(
         &installed,
         &run_budget(inputs),
         &pool,
-        false,
+        AfterCheck::LetGo,
     )?;
     InstalledKits::new(inputs, referees, data_dir).check(&mut pass.sources);
     Ok(pass)
