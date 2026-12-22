@@ -568,3 +568,9 @@ path = "crates/tools/team_compiler/src/plan/ids.rs"
 kind = "call"
 description = "in shared_folders_taking_ids: the sort_by_cached_key() statement is deleted | removed: taking.sort_by_cached_key(|folder| { ( vtree::fold_name(&folder.folder_name), folder.folder_name.clone(), ) });"
 why = "the folders arrive sorted: the parse lists an export's folders by folded name, one per folded name (CanonicalTree::children), and validation and plainly_linked_folders keep that order"
+
+[[exclude]]
+path = "crates/studio/src/instance.rs"
+kind = "bool"
+description = "in claim: OpenOptions::new() .write(true) .create(true).truncate arg 1: false becomes true | removed: false"
+why = "nothing is ever written to the lock file, so there is nothing to truncate; an open the system refused for another copy's lock would try the next slot, as the refused lock does"

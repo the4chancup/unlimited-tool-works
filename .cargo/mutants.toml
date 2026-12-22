@@ -99,6 +99,10 @@ exclude_re = [
     # arm, which compiles on no tested OS either.
     "elevation/src/windows\\.rs:\\d+:\\d+: .*relaunch_elevated",
     "elevation/src/lib\\.rs:\\d+:\\d+: replace relaunch_elevated ->",
+    # `is_elevated` answering `false` always: a test run on Windows gets administrator rights
+    # only through that same prompt, so there `false` is its answer. The `true` replacements stay
+    # measured, and so does the Unix body, `posix.rs`.
+    "elevation/src/(lib|windows)\\.rs:\\d+:\\d+: replace is_elevated -> bool with false",
     # `studio_core::run_gui` and `studio`'s `run_gui_mode` open a native window and return
     # when it closes, which no test can do (the suite runs without a display, and a test that
     # opened one would wait for a person to close it). Everything the window shows is tested
@@ -324,7 +328,15 @@ exclude_re = [
     # STATUS_STACK_OVERFLOW). Pinned by column: `depth + 1` -> `-` wraps 0 to `u64::MAX`,
     # returns, and stays measured (caught).
     "studio/src/crash_dump\\.rs:\\d+:30: replace \\+ with \\* in overflow_the_stack",
-    "studio/src/crash_dump\\.rs:\\d+:35: replace \\+ with - in overflow_the_stack",
+    "studio/src/crash_dump\\.rs:\\d+:35: replace \\+ with [-*] in overflow_the_stack",
+    # studio: `show_dialog` shows the system's blocking dialog, which no test can answer; its
+    # text goes through `guard_gui`'s `show` callback, which the tests drive.
+    "studio/src/gui_log\\.rs:\\d+:\\d+: replace show_dialog with \\(\\)",
+    # studio: `install_panic_hook` gives `panic_hook` the process's own logger, which only a
+    # launch that opens the window installs. The tests drive the hook with a logger of their
+    # own; that the window installs it is ST-RUN-08's manual run, whose THEN is the panic's line
+    # and backtrace in `utw.log`.
+    "studio/src/gui_log\\.rs:\\d+:\\d+: replace install_panic_hook with \\(\\)",
     # studio: `session_test`'s deadline (`Instant::now() > deadline`) is reached only when
     # ST-REP-11's real-process test fails, which then exits 3. `>=` differs from `>` only at
     # the one nanosecond the clock equals the deadline; `==` never matches, so the failing

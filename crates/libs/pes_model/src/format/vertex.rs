@@ -851,6 +851,19 @@ mod tests {
     }
 
     #[test]
+    fn encode_vertices_writes_all_four_uv_maps() {
+        let mut geometry = PreFoxModel::read(CAP).unwrap().geometries[0].clone();
+        let mut vertices = geometry.decode_vertices().unwrap();
+        vertices.uvs = vec![vec![[0.0; 2]; vertices.len()]; 4];
+        geometry.vertex_fields = vertices.to_fields().unwrap();
+        for (map, uvs) in vertices.uvs.iter_mut().enumerate() {
+            uvs[0] = [1.0 + map as f32, 0.5];
+        }
+        geometry.encode_vertices(&vertices).unwrap();
+        assert_eq!(geometry.decode_vertices().unwrap(), vertices);
+    }
+
+    #[test]
     fn lod_ranges_must_partition_the_stream() {
         let stream = |lod_ranges: Vec<(u32, u32)>| FaceStream {
             indices: vec![0, 1, 2, 3, 4, 5],

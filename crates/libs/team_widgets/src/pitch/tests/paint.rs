@@ -124,6 +124,12 @@ fn the_marker_box_centres_on_the_badge_and_stays_inside() {
     let rect = marker_rect(badge_centre(origin, outfield(52, 24)), canvas, true);
     near(rect.min, origin + egui::vec2(134.8, 143.8), 0.05);
     near(rect.max, origin + egui::vec2(184.8, 220.8), 0.05);
+    let bare = marker_rect(badge_centre(origin, outfield(52, 24)), canvas, false);
+    near(bare.min, origin + egui::vec2(134.8, 193.8), 0.05);
+    assert_eq!(
+        bare.max, rect.max,
+        "with the portraits off only the top differs, at the badge's"
+    );
     assert_eq!(
         marker_rect(origin + egui::vec2(-30.0, 200.0), canvas, true).left(),
         canvas.left(),
@@ -555,6 +561,14 @@ fn each_version_paints_its_own_cached_turf() {
         pes_2017,
         "PES 2017's turf is the one loaded for its first frame"
     );
+    let textures = window.ctx.tex_manager();
+    let textures = textures.read();
+    let loaded = |id| textures.meta(id).expect("the turf is loaded").name.as_str();
+    assert_eq!(
+        [loaded(pes_2017), loaded(pes_2021)],
+        [PesVersion::Pes17, PesVersion::Pes21].map(|version| pitch_look(version).name),
+        "each is the grained one"
+    );
 }
 
 // PES 2018's Formation screen is PES 2017's, so its pitch draws PES
@@ -815,6 +829,117 @@ fn the_still_pitch_paints_each_badge_where_the_pitch_does() {
             "marker {index}'s badge"
         );
     }
+}
+
+// The still pitch is a picture: a view with a popover open, a role armed and names
+// scrolling paints as one with none of these, even for a name so long that its scroll
+// has begun by the clock's first moment.
+#[test]
+fn the_still_pitch_paints_none_of_the_pitch_s_states() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let tactics = fixture_tactics(PesVersion::Pes21);
+    let mut rows = fixture_rows(PesVersion::Pes21);
+    let long = "W".repeat(61);
+    rows[usize::from(tactics.starting_eleven[4])].1 = long.clone();
+    let roster = roster_rows(&rows);
+    let canvas = egui::Rect::from_min_size(egui::pos2(40.0, 20.0), PITCH);
+    let mut paint = |view: &TacticsView| {
+        let (_, shapes) = window.frame(vec![], |ui| {
+            crate::pitch::still_pitch(
+                ui.painter(),
+                canvas,
+                PesVersion::Pes21,
+                &tactics,
+                view,
+                &roster,
+                false,
+            );
+        });
+        shapes
+    };
+    let plain = TacticsView {
+        scroll_names: false,
+        ..TacticsView::default()
+    };
+    let still = paint(&plain);
+    let name = name_galleys(&still, &long)[0];
+    assert!(
+        name_scroll(name.galley.size().x, 0.0) > 1.0,
+        "premise: a scrolling name has moved by then"
+    );
+    let centres = centres_of(canvas, &tactics.presets[0].formations[0].players);
+    assert!(
+        (name.pos.x - (centres[4].x - 25.0)).abs() <= 0.5,
+        "the name rests at its badge's left edge"
+    );
+    let open = OpenSlot {
+        scope: egui::Id::unique("the open slot's"),
+        preset: 0,
+        formation: 0,
+        slot: 3,
+        at: egui::Vec2::ZERO,
+    };
+    for (state, view) in [
+        (
+            "a popover open",
+            TacticsView {
+                popover: Some(open),
+                ..plain
+            },
+        ),
+        (
+            "a role armed",
+            TacticsView {
+                assign: Some(Assign::Role(0)),
+                ..plain
+            },
+        ),
+        (
+            "names scrolling",
+            TacticsView {
+                scroll_names: true,
+                ..plain
+            },
+        ),
+    ] {
+        assert!(paint(&view) == still, "{state} paints as the plain view");
+    }
+}
+
+// Live AATF's cross is painted over the marked starter alone, and the turf's corners are
+// one point tighter than a panel's.
+#[test]
+fn the_still_pitch_paints_the_marked_starter_s_cross_and_tighter_corners() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let tactics = fixture_tactics(PesVersion::Pes21);
+    let rows = fixture_rows(PesVersion::Pes21);
+    let mut roster = roster_rows(&rows);
+    let position = tactics.presets[0].formations[0].players[4].position;
+    let marks = [fielded(0, position, true, "FieldedNotA")];
+    roster[usize::from(tactics.starting_eleven[4])].fielded = &marks;
+    let canvas = egui::Rect::from_min_size(egui::pos2(40.0, 20.0), PITCH);
+    let (_, shapes) = window.frame(vec![], |ui| {
+        crate::pitch::still_pitch(
+            ui.painter(),
+            canvas,
+            PesVersion::Pes21,
+            &tactics,
+            &TacticsView::default(),
+            &roster,
+            false,
+        );
+    });
+    assert_eq!(crosses(&shapes), [Palette::DARK.pitch_error]);
+    let turf_radius = shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape) if shape.rect == canvas => Some(shape.corner_radius),
+            _ => None,
+        })
+        .expect("the turf over the canvas");
+    let style = window.ctx.style_of(egui::Theme::Dark);
+    let panel_radius = style.visuals.widgets.noninteractive.corner_radius;
+    assert_eq!(turf_radius, panel_radius - 1);
 }
 
 // The name below the badge is drawn in its colour codes' colours, white
