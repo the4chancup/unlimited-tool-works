@@ -1,8 +1,9 @@
 //! The window's grid check: `check`'s own validation, run on a thread of its own, each export's
 //! result turned there into the row the grid paints (`rows`). The thread hands the rows over in
-//! steps: first every export of the folder, then the results of each group of exports checked
-//! together (`seen::Tie`) as soon as they are. The check also watches the exports folder, so that
-//! the window checks again once it has changed: then only the exports that changed are read, with
+//! steps: first every export of the folder, then the shallow checks of the `.7z` exports
+//! (`validation::shallow_check`), then the results of each group of exports checked together
+//! (`seen::Tie`) as soon as they are. The check also watches the exports folder, so that the
+//! window checks again once it has changed: then only the exports that changed are read, with
 //! those whose rows depend on them, and the others keep their rows.
 
 pub(crate) mod rows;
@@ -17,10 +18,11 @@ use std::time::{Duration, Instant};
 use crossbeam_channel::{Receiver, Sender, TryRecvError, unbounded};
 use export_grid::{Checking, Row};
 use pipeline::{FolderChange, FolderWatch};
+use rayon::prelude::*;
 use studio_core::{Disposition, Message, Scope, ToolContext};
 use teams_list::TeamsList;
 
-use self::rows::{Layout, export_row, unread_row};
+use self::rows::{Layout, export_row, shows_deep, shows_shallow, unread_row};
 use self::seen::{Seen, exports_to_read, tied_groups};
 use crate::bins::installed::InstalledPaths;
 use crate::check::{InstalledKits, installed_paths};
@@ -28,8 +30,10 @@ use crate::cli::{self, RunInputs};
 use crate::compile;
 use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
-use crate::reader::{self, Routed, SourceKind};
-use crate::validation::{CheckedSource, check_routed, run_budget, run_findings, run_pool};
+use crate::reader::{self, Route, Routed, SourceKind};
+use crate::validation::{
+    CheckedSource, check_routed, run_budget, run_findings, run_pool, shallow_check,
+};
 
 /// What a check's thread gives at its end: the watch over the exports folder, made just before
 /// the check listed it, or the text of the refusal's `Error - ` line. A refusal has no watch: no
@@ -41,7 +45,7 @@ type Outcome = Result<Option<FolderWatch>, String>;
 struct Step {
     /// Every export of the folder, in discovery order.
     exports: Vec<StepExport>,
-    /// The paths of the exports read in this step.
+    /// The paths of the exports read in this step; a shallow check reads none.
     read: Vec<PathBuf>,
     /// [`LiveCheck::list_findings`].
     list: Vec<Message>,
@@ -60,6 +64,9 @@ enum StepExport {
     /// Its row in the grid stays, with its layout: the check has nothing new to read in it, or
     /// an earlier step brought the row. The string is the row's key.
     Kept(String),
+    /// Still to read: its shallow check's row, and the row's layout when it has cells. They take
+    /// the place of its row and layout in the grid, unless that row shows a deep check.
+    Shallow(Box<Row>, Option<Layout>),
     /// Still to read. Its row in the grid stays too, with its layout; an export with none gets
     /// this one, which shows its label and its ID alone.
     ToRead(Box<Row>),
@@ -133,7 +140,8 @@ pub(crate) struct LiveCheck {
     /// starts at every export.
     reach: Reach,
     /// The keys of the rows drawn as being checked while `reach` is `Changed`: those the last
-    /// step still had to read, and the row whose button or ID field asked for a check since.
+    /// step still had to read, but for the ones showing a shallow check, and the row whose
+    /// button or ID field asked for a check since.
     reading: BTreeSet<String>,
     started: bool,
     /// The sizes the window's compiles leave its checks (`RunInputs::made_sizes`).
@@ -205,7 +213,7 @@ impl LiveCheck {
         self.reading.insert(row.to_owned());
     }
 
-    /// The rows being checked, as far as the steps taken have said.
+    /// The rows drawn as being checked, as far as the steps taken have said.
     pub(crate) fn checking(&self) -> Checking<'_> {
         if self.running.is_none() {
             return Checking::NoRow;
@@ -277,7 +285,7 @@ impl LiveCheck {
     }
 
     /// Makes `rows` and `layouts` those of `exports`, in their order, and `reading` the ones
-    /// still to read.
+    /// still to read whose row shows no shallow check.
     fn take_exports(&mut self, exports: Vec<StepExport>) {
         let mut last_rows: BTreeMap<String, Row> = std::mem::take(&mut self.rows)
             .into_iter()
@@ -294,10 +302,20 @@ impl LiveCheck {
                         .expect("an export kept is one `seen` holds, whose row is in `rows`");
                     (row, last_layouts.remove(&key))
                 }
+                StepExport::Shallow(row, layout) => match last_rows.remove(&row.key) {
+                    Some(last) if shows_deep(&last) => {
+                        self.reading.insert(row.key.clone());
+                        (last, last_layouts.remove(&row.key))
+                    }
+                    _ => (*row, layout),
+                },
                 StepExport::ToRead(unread) => {
-                    self.reading.insert(unread.key.clone());
                     let layout = last_layouts.remove(&unread.key);
-                    (last_rows.remove(&unread.key).unwrap_or(*unread), layout)
+                    let row = last_rows.remove(&unread.key).unwrap_or(*unread);
+                    if !shows_shallow(&row) {
+                        self.reading.insert(row.key.clone());
+                    }
+                    (row, layout)
                 }
             };
             if let Some(layout) = layout {
@@ -392,8 +410,9 @@ pub(crate) fn watch_exports(exports_root: &Path, ctx: &ToolContext) -> Option<Fo
 
 /// The check a thread runs: `check` with no arguments, its preflight included, but over the
 /// exports [`exports_to_read`] picks alone, their results sent to `steps`. The first step goes
-/// out before any of them is read; `read_teams` sends the others. `last` is what the last check
-/// saw, `None` to read every export.
+/// out before any of them is read, and so does the one holding the `.7z` exports' shallow checks
+/// (`shallow_check`), which is not sent when there is none; `read_teams` sends the others.
+/// `last` is what the last check saw, `None` to read every export.
 ///
 /// The findings about the run rather than one export are made at each check: the
 /// `.upgrading` staging folders' and `run_findings`', as `check` reports them, then the
@@ -454,15 +473,25 @@ fn check_rows(
     };
     if found.send(Vec::new()) {
         let installed = installed_paths(&inputs, referees);
-        read_teams(&inputs, &installed, routed, &pool, &mut found);
+        let shallow: Vec<CheckedSource> = pool.install(|| {
+            routed
+                .par_iter()
+                .filter(|routed| routed.source.kind == SourceKind::SevenZ)
+                .filter_map(|routed| shallow_check(&inputs, &installed, routed))
+                .collect()
+        });
+        if shallow.is_empty() || found.send_shallow(shallow) {
+            read_teams(&inputs, &installed, routed, &pool, &mut found);
+        }
     }
     Ok(watch)
 }
 
 /// Checks `routed` group by group ([`tied_groups`]: a team, or several joined by their collars),
-/// each group's results a step of `found`: first the groups with no `.7z`, all at once on `pool`,
-/// then the others one after another. Stops once `found` is no longer listened to; the groups
-/// checked at once are finished all the same.
+/// each group's results a step of `found`: first the groups with no `.7z` to validate, all at
+/// once on `pool`, then the others one after another. A `.7z` set aside (a disabled one) is not
+/// decompressed, so it waits for no turn. Stops once `found` is no longer listened to; the
+/// groups checked at once are finished all the same.
 fn read_teams(
     inputs: &RunInputs,
     installed: &InstalledPaths,
@@ -476,9 +505,10 @@ fn read_teams(
     // A `.7z`'s check waits for memory, and one waiting on a worker of the pool could wait for
     // a `.7z` suspended below it on the same worker, which never resumes.
     let (in_turn, at_once): (Vec<_>, Vec<_>) = tied_groups(routed).into_iter().partition(|group| {
-        group
-            .iter()
-            .any(|routed| routed.source.kind == SourceKind::SevenZ)
+        group.iter().any(|routed| {
+            routed.source.kind == SourceKind::SevenZ
+                && matches!(routed.route, Route::Validate { .. })
+        })
     });
     let (done, checked) = unbounded();
     let heard = pool.in_place_scope(|scope| {
@@ -508,8 +538,8 @@ struct Found<'a> {
     ctx: &'a ToolContext,
     steps: &'a Sender<Step>,
     installed_kits: InstalledKits<'a>,
-    /// The exports still to read, by row key, each with the row an export new to the grid shows
-    /// until then.
+    /// The exports still to read, by row key, those with a shallow check included, each with its
+    /// [`StepExport::ToRead`] row.
     unread: BTreeMap<String, Row>,
     /// What the check saw of every export.
     seen: Seen,
@@ -519,9 +549,8 @@ struct Found<'a> {
 }
 
 impl Found<'_> {
-    /// Sends the step that `read`, the exports just checked, makes, and asks for a frame to take
-    /// it in. The findings on the installed kits are added to them first. Gives whether the step
-    /// was heard: it is not once the window is closed or has asked for another check.
+    /// Sends the step that `read`, the exports just checked, makes (`send_step`). The findings on
+    /// the installed kits are added to them first.
     fn send(&mut self, mut read: Vec<CheckedSource>) -> bool {
         self.installed_kits.check(&mut read);
 
@@ -529,20 +558,38 @@ impl Found<'_> {
             .iter()
             .map(|checked| checked.source.path.clone())
             .collect();
-        let mut rows: BTreeMap<String, (Row, Option<Layout>)> = read
+        let rows: BTreeMap<String, StepExport> = read
             .into_iter()
-            .map(|checked| export_row(checked, &self.seen.teams_list))
-            .map(|(row, layout)| (row.key.clone(), (row, layout)))
+            .map(|checked| export_row(checked, &self.seen.teams_list, false))
+            .map(|(row, layout)| (row.key.clone(), StepExport::Read(Box::new(row), layout)))
             .collect();
         self.unread.retain(|key, _| !rows.contains_key(key));
+        self.send_step(paths, rows)
+    }
+
+    /// Sends the step that `shallow`, the exports' shallow checks, makes (`send_step`): they are
+    /// all still to read.
+    fn send_shallow(&self, shallow: Vec<CheckedSource>) -> bool {
+        let rows = shallow
+            .into_iter()
+            .map(|checked| export_row(checked, &self.seen.teams_list, true))
+            .map(|(row, layout)| (row.key.clone(), StepExport::Shallow(Box::new(row), layout)))
+            .collect();
+        self.send_step(Vec::new(), rows)
+    }
+
+    /// Sends a step and asks for a frame to take it in: `rows`, by row key, are the exports it has
+    /// something new for, and `read` the paths of those read. Gives whether the step was heard: it
+    /// is not once the window is closed or has asked for another check.
+    fn send_step(&self, read: Vec<PathBuf>, mut rows: BTreeMap<String, StepExport>) -> bool {
         let exports = self
             .seen
             .exports
             .iter()
             .map(|export| {
                 let key = &export.file_name;
-                if let Some((row, layout)) = rows.remove(key) {
-                    StepExport::Read(Box::new(row), layout)
+                if let Some(new) = rows.remove(key) {
+                    new
                 } else if let Some(row) = self.unread.get(key) {
                     StepExport::ToRead(Box::new(row.clone()))
                 } else {
@@ -552,7 +599,7 @@ impl Found<'_> {
             .collect();
         let step = Step {
             exports,
-            read: paths,
+            read,
             list: self.list.clone(),
             download_refused: self.download_refused,
             seen: self

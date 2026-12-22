@@ -238,9 +238,10 @@ TC-GUI-06  GIVEN the view open on two checked exports
                 refused, or another is asked for before it has listed the folder, THEN the next
                 one checks every export too; WHEN a check has some exports left to check THEN the
                 rows it has checked show their results, the others staying in the Checking
-                colours; WHEN a file of an export changes at that point THEN the next check reads
-                it and the ones left, the other rows staying; WHEN a check finds no export changed
-                THEN every row stays as it is
+                colours, or a .7z in the blue of its shallow check (TC-GUI-04); WHEN a file of an
+                export changes at that point THEN the next check reads it and the ones left, the
+                other rows staying; WHEN a check finds no export changed THEN every row stays as
+                it is
 TC-GUI-07  GIVEN an export whose team is not on the teams list
            WHEN the view draws its row
            THEN the ID cell is red and editable; typing an ID in 701-920 and Enter writes it to

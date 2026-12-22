@@ -29,3 +29,11 @@ tracer's stand-in became `team_kit`, and at slice 0.0.2-logo a, gaining the trac
 | `egg Midcup Tracer.zip` | the tracer export's face and kit files, deflate | compile from a zip (TC-ID-01 copies it under another name) |
 | `egg Midcup Tracer.7z` | the tracer export's face and kit files, solid LZMA2 | compile from a `.7z`: its tasks share one permit, and one over the memory cap still compiles |
 | `egg Midcup Tracer bad notes.zip` | the tracer export's face and kit files plus a stored `notes.txt` whose CRC-32 is wrong in its local header and the central directory | TC-ROOT-05: that one read fails its checksum, the listing and every other entry read fine |
+
+Added for the grid's shallow check of a `.7z`, with `py7zr` 1.0.0, LZMA2, by a script not part of the
+repository. In both, `glove_l.fmdl` is the tracer player's, in the same folder as there:
+
+| File | Contents | For |
+|---|---|---|
+| `co Midcup Notes.7z` | `notes.txt` with text, `todo.doc` and `glove_l.fmdl` | TC-GUI-04: what a `.7z`'s names alone report |
+| `co Midcup Disabled.7z` | `NO_USE` and `glove_l.fmdl` | TC-GUI-04: a disabled `.7z` does not wait for another's deep check |

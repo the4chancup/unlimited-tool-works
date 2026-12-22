@@ -38,12 +38,13 @@ fn an_export_copied_in_after_the_last_check_shows_its_outcomes_at_the_step_that_
     let before = tool.live_check.rows_version();
     end_run_alone(&mut tool, &ctx, &release);
 
-    // The first step, /co/'s and /a/'s: the last two in either order.
-    steps_up_to(&mut tool, &ctx, before + 3);
+    // The first step, the shallow check's, then /co/'s and /a/'s in either order.
+    steps_up_to(&mut tool, &ctx, before + 4);
     let done = (CellState::Done, None);
     let shown = look(player(keyed(tool.rows(), folder), 1).unwrap());
     assert_eq!(shown, done, "the folder's");
-    assert!(!has_cells(keyed(tool.rows(), archive)), "premise: not read");
+    let read = deep_checked(keyed(tool.live_check.rows(), archive));
+    assert!(!read, "premise: not read");
     next_step(&mut tool, &ctx);
     let shown = look(player(keyed(tool.rows(), archive), 5).unwrap());
     assert_eq!(shown, done, "the archive's");

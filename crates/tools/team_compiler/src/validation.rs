@@ -12,8 +12,9 @@ use aesthetics_export::{
     CanonicalListing, ExportCoverage, ExportIdentity, FileDescriptor, FileKind, FpcDirective,
     ModelFormat, ModelSuffix, ParsedAestheticsExport, PlayerIndex, PlayerSlot,
     ResolvedAestheticsExport, SharedKind, SmallMetadata, SourceError, ValidatedAestheticsExport,
-    ValidatedRoster, ValidationContext, common_link_name, common_link_target, is_txt_note,
-    misplaced_type, model_suffix, parse_listing, read_colors_txt,
+    ValidatedRoster, ValidationContext, ValidationIssue, ValidationReport, common_link_name,
+    common_link_target, is_small_metadata, is_txt_note, misplaced_type, model_suffix,
+    parse_listing, read_colors_txt,
 };
 use anyhow::Context;
 use dds_convert::VramSize;
@@ -59,7 +60,8 @@ pub(crate) struct ValidationPass {
     pub(crate) sources: Vec<CheckedSource>,
 }
 
-/// One source after validation.
+/// One source after validation. [`shallow_check`] fills `source`, `messages`, `resolved` and
+/// `parsed` alone.
 pub(crate) struct CheckedSource {
     /// The source.
     pub(crate) source: ExportSource,
@@ -71,7 +73,8 @@ pub(crate) struct CheckedSource {
     /// The export as its listing parsed, before any finding dropped a part of it: the
     /// window's grid draws a dropped export's player and kit folders from it, a disabled
     /// export's and a conflicting referee export's included ([`set_aside`]). `None` for a
-    /// balls export, and for a source that could not be listed or parsed.
+    /// balls export, and for a source that could not be listed or parsed. Its `metadata` holds
+    /// no file's contents for a `.7z` set aside, nor after a [`shallow_check`].
     pub(crate) parsed: Option<ParsedAestheticsExport>,
     /// The valid colors of the export's root `colors.txt`, at most four (empty when no line
     /// gives one); `None` when the export has no such file, is a referee export, or a
@@ -112,8 +115,8 @@ pub(crate) struct CheckedSource {
     /// Each file the deep pass read whose bytes give a size in the game's video memory,
     /// by its export path, with that size (`deep::ContentPass::vram`), a picture's the one
     /// of the texture a compile made of it once one has (`RunInputs::made_sizes`); `None`
-    /// when the deep pass did not run. Read for a dropped export too: its row's label
-    /// and cells still carry their VRAM sizes.
+    /// when the deep pass did not run, as in a [`shallow_check`]. Read for a dropped export
+    /// too: its row's label and cells still carry their VRAM sizes.
     pub(crate) vram: Option<BTreeMap<ScopePath, VramSize>>,
     /// What the source looked like when it was listed, which `compile` checks its tasks'
     /// reads against; `None` when routing or the listing's parse set the source aside.
@@ -430,19 +433,11 @@ fn check_source(
             );
         }
     };
-    let strict = inputs.settings.strict_file_type_check;
-    let team_id = team_id(inputs, &parsed);
-    // Computed once: the structure pass's texture links, the deep pass's `.mtl` paths and the
-    // FMDL texture check all look in them.
-    let installed_stems = installed_common_stems(inputs, installed, team_id);
-    let context = ValidationContext {
-        version: inputs.common.pes_version,
-        strict_file_type_check: strict,
-        pass_through: inputs.settings.pass_through,
-        installed_common_textures: installed_link_textures(inputs, installed_stems.as_ref()),
-        installed_portrait_slots: installed_portrait_slots(inputs, installed, team_id),
-    };
-    let mut report = parsed.validate(&context);
+    let StructurePass {
+        mut report,
+        context,
+        installed_stems,
+    } = structure_pass(inputs, installed, parsed);
     // The deep pass reads only what the structure pass kept; its findings derive the report
     // again, so they drop, cascade and pass through as the structure pass's own do.
     let mut hand_weighted = BTreeSet::new();
@@ -491,92 +486,74 @@ fn check_source(
         SourceKind::SevenZ => Some(content),
         SourceKind::Folder | SourceKind::Zip => None,
     };
-    let mut messages: Vec<Message> = report
-        .issues
-        .iter()
-        .map(|issue| issue_message(issue, source.export_id, strict))
-        .collect();
+    let (mut messages, identified) =
+        issues_and_identity(inputs, &report.issues, report.validated, source.export_id);
     let (version, export_id) = (inputs.common.pes_version, source.export_id);
-    // `None` means an issue dropped the export, and that issue is already among the messages.
-    let resolved = report.validated.and_then(|validated| {
-        match validated.resolve_identity(&inputs.teams_list) {
-            Ok(resolved) => {
-                messages.push(identified_message(export.clone(), &resolved.identity));
-                messages.extend(kit_colors_messages(&resolved, &kit_menus, export_id));
-                messages.extend(model_name_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &hand_weighted,
-                ));
-                messages.extend(model_texture_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &hand_weighted,
-                    &used_textures,
-                    installed_stems.as_ref(),
-                ));
-                messages.extend(texture_variant_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &hand_weighted,
-                ));
-                messages.extend(no_model_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &hand_weighted,
-                ));
-                messages.extend(settings_id_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &settings,
-                    &hand_weighted,
-                ));
-                messages.extend(fpc_settings_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &mut settings,
-                    &hand_weighted,
-                    inputs.hide_ids,
-                ));
-                messages.extend(settings_name_messages(
-                    &resolved, version, export_id, &settings,
-                ));
-                // The team's shared-IDs record the installed CPKs hold, which a `Midcup`
-                // export's folders keep their IDs from and its `shared_ids_unrecorded` reads.
-                let record = match &resolved.identity {
-                    ExportIdentity::Team { id, .. } => installed.shared_ids(id.get()),
-                    ExportIdentity::Referees => None,
-                };
-                let exhausted = pool_messages(&resolved, version, &export, &hand_weighted, record);
-                if exhausted.is_empty() {
-                    messages.extend(unrecorded_message(
-                        &resolved,
-                        version,
-                        &export,
-                        &hand_weighted,
-                        record,
-                    ));
-                    Some(resolved)
-                } else {
-                    messages.extend(exhausted);
-                    None
-                }
-            }
-            Err(error) => {
-                messages.push(tool_message(
-                    Code::TeamNameUnknown,
-                    export.clone(),
-                    Disposition::DropExport,
-                    vec![("team_name", error.team_name.as_str().to_owned())],
-                ));
-                None
-            }
+    let resolved = identified.and_then(|resolved| {
+        messages.extend(kit_colors_messages(&resolved, &kit_menus, export_id));
+        messages.extend(model_name_messages(
+            &resolved,
+            version,
+            export_id,
+            &hand_weighted,
+        ));
+        messages.extend(model_texture_messages(
+            &resolved,
+            version,
+            export_id,
+            &hand_weighted,
+            &used_textures,
+            installed_stems.as_ref(),
+        ));
+        messages.extend(texture_variant_messages(
+            &resolved,
+            version,
+            export_id,
+            &hand_weighted,
+        ));
+        messages.extend(no_model_messages(
+            &resolved,
+            version,
+            export_id,
+            &hand_weighted,
+        ));
+        messages.extend(settings_id_messages(
+            &resolved,
+            version,
+            export_id,
+            &settings,
+            &hand_weighted,
+        ));
+        messages.extend(fpc_settings_messages(
+            &resolved,
+            version,
+            export_id,
+            &mut settings,
+            &hand_weighted,
+            inputs.hide_ids,
+        ));
+        messages.extend(settings_name_messages(
+            &resolved, version, export_id, &settings,
+        ));
+        // The team's shared-IDs record the installed CPKs hold, which a `Midcup`
+        // export's folders keep their IDs from and its `shared_ids_unrecorded` reads.
+        let record = match &resolved.identity {
+            ExportIdentity::Team { id, .. } => installed.shared_ids(id.get()),
+            ExportIdentity::Referees => None,
+        };
+        let exhausted = pool_messages(&resolved, version, &export, &hand_weighted, record);
+        if exhausted.is_empty() {
+            messages.extend(unrecorded_message(
+                &resolved,
+                version,
+                &export,
+                &hand_weighted,
+                record,
+            ));
+            Some(resolved)
+        } else {
+            messages.extend(exhausted);
+            None
         }
     });
     CheckedSource {
@@ -599,6 +576,110 @@ fn check_source(
     }
 }
 
+/// What the structure pass gives.
+struct StructurePass {
+    report: ValidationReport,
+    /// What the pass was run with, to derive the report again from the deep pass's findings.
+    context: ValidationContext,
+    /// `installed_common_stems` for the export's team: computed once, since the pass's texture
+    /// links, the deep pass's `.mtl` paths and the FMDL texture check all look in them.
+    installed_stems: Option<BTreeSet<String>>,
+}
+
+/// The structure pass over `parsed`, which reads no file of the export.
+fn structure_pass(
+    inputs: &RunInputs,
+    installed: &InstalledPaths,
+    parsed: ParsedAestheticsExport,
+) -> StructurePass {
+    let team_id = team_id(inputs, &parsed);
+    let installed_stems = installed_common_stems(inputs, installed, team_id);
+    let context = ValidationContext {
+        version: inputs.common.pes_version,
+        strict_file_type_check: inputs.settings.strict_file_type_check,
+        pass_through: inputs.settings.pass_through,
+        installed_common_textures: installed_link_textures(inputs, installed_stems.as_ref()),
+        installed_portrait_slots: installed_portrait_slots(inputs, installed, team_id),
+    };
+    StructurePass {
+        report: parsed.validate(&context),
+        context,
+        installed_stems,
+    }
+}
+
+/// The messages of `issues`, then the one the identity of `validated` gives:
+/// `export_identified`, with the export resolved, or `team_name_unknown`. There is neither when
+/// an issue dropped the export (`validated` is `None`), and that issue is among the messages.
+fn issues_and_identity(
+    inputs: &RunInputs,
+    issues: &[ValidationIssue],
+    validated: Option<ValidatedAestheticsExport>,
+    export_id: ExportId,
+) -> (Vec<Message>, Option<ResolvedAestheticsExport>) {
+    let strict = inputs.settings.strict_file_type_check;
+    let export = Scope::Export { export_id };
+    let mut messages: Vec<Message> = issues
+        .iter()
+        .map(|issue| issue_message(issue, export_id, strict))
+        .collect();
+    let Some(validated) = validated else {
+        return (messages, None);
+    };
+    match validated.resolve_identity(&inputs.teams_list) {
+        Ok(resolved) => {
+            messages.push(identified_message(export, &resolved.identity));
+            (messages, Some(resolved))
+        }
+        Err(error) => {
+            messages.push(tool_message(
+                Code::TeamNameUnknown,
+                export,
+                Disposition::DropExport,
+                vec![("team_name", error.team_name.as_str().to_owned())],
+            ));
+            (messages, None)
+        }
+    }
+}
+
+/// The check of `routed` from its listing alone: the structure pass and the identity, with no
+/// file of the export opened. The window shows it for a `.7z` until `check_routed` has
+/// decompressed the archive. `None` for an export not headed for validation, for a listing that
+/// does not parse, and for an export with a roster file, since only that file says which player
+/// each folder is.
+pub(crate) fn shallow_check(
+    inputs: &RunInputs,
+    installed: &InstalledPaths,
+    routed: &Routed,
+) -> Option<CheckedSource> {
+    let Route::Validate { listing, .. } = &routed.route else {
+        return None;
+    };
+    // Given as empty files, not left out: a file left out is reported as one that cannot be
+    // read, and an empty `notes.txt` is not reported.
+    let files = listing
+        .entries
+        .iter()
+        .filter(|entry| is_small_metadata(&entry.path))
+        .map(|entry| (entry.path.clone(), Ok(Vec::new())))
+        .collect();
+    let parsed = parse_listing(listing.clone(), SmallMetadata { files }).ok()?;
+    if parsed.raw_roster.is_some() {
+        return None;
+    }
+    let report = structure_pass(inputs, installed, parsed).report;
+    let export_id = routed.source.export_id;
+    let (messages, resolved) =
+        issues_and_identity(inputs, &report.issues, report.validated, export_id);
+    Some(CheckedSource {
+        messages,
+        resolved,
+        parsed: Some(report.parsed),
+        ..unfilled(routed.source.clone())
+    })
+}
+
 /// `source` skipped whole, with `code` and its `context` as its one finding: the catalog
 /// consequence of every route but `Validate`, and of a listing that does not parse.
 fn skipped(
@@ -610,8 +691,16 @@ fn skipped(
         export_id: source.export_id,
     };
     CheckedSource {
-        source,
         messages: vec![tool_message(code, export, Disposition::DropExport, context)],
+        ..unfilled(source)
+    }
+}
+
+/// `source` with no finding and nothing read of it.
+fn unfilled(source: ExportSource) -> CheckedSource {
+    CheckedSource {
+        source,
+        messages: Vec::new(),
         resolved: None,
         parsed: None,
         team_colors: None,

@@ -48,7 +48,7 @@ fn sizes_vram() -> BTreeMap<ScopePath, VramSize> {
 /// The row of the sizes tests' export, checked with the deep pass's VRAM map `vram`.
 fn sizes_row(vram: Option<BTreeMap<ScopePath, VramSize>>) -> Row {
     let (checked, teams) = sizes_checked(vram);
-    export_row(checked, &teams).0
+    export_row(checked, &teams, false).0
 }
 
 /// The sizes tests' export and its teams list, the export checked with the deep pass's
@@ -276,7 +276,7 @@ fn a_labels_largest_players_are_five_folders_each_once() {
         export = export.sized(&format!("Players/{folder}/face.dds"), size);
     }
     let (checked, teams) = checked_source(&export, None, false);
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -296,7 +296,7 @@ fn a_portraits_cell_with_no_folder_names_its_files_by_their_paths() {
         .sized("Players/05 - A/face.dds", 100)
         .sized("Players/05 - A/portrait.png", 40);
     let (checked, teams) = checked_source(&export, None, true);
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -311,7 +311,7 @@ fn a_refused_exports_cells_carry_their_own_folders_sizes() {
     let mb = 1_048_576;
     let (mut checked, teams) = sizes_checked(Some(sizes_vram()));
     checked.resolved = None;
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -401,7 +401,7 @@ fn an_empty_kit_folder_s_cell_opens_that_folder() {
         .folder("Kits/p1")
         .sized("Players/03 - A/face.dds", 100);
     let (checked, teams) = checked_source(&export, None, false);
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -437,7 +437,7 @@ fn a_finding_in_a_portraits_folder_named_in_capitals_lands_on_the_portraits_cell
         },
         context: Vec::new(),
     });
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -475,7 +475,7 @@ fn an_old_layout_exports_label_counts_its_root_folders_files() {
         },
         context: Vec::new(),
     });
-    let (row, layout) = export_row(checked, &teams);
+    let (row, layout) = export_row(checked, &teams, false);
     assert!(
         matches!(row.body, RowBody::Messages(_)),
         "the row shows its message in place of its cells"
@@ -503,7 +503,7 @@ fn a_dropped_player_folders_cell_takes_its_files_size_on_disk() {
     };
     vram.insert(ScopePath::new("Players/01 - A/face.dds").unwrap(), measured);
     let (checked, teams) = checked_source(&export, Some(vram), true);
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -532,7 +532,7 @@ fn a_dropped_export_keeps_its_vram_sizes() {
     let mb = 1_048_576;
     let (mut checked, teams) = sizes_checked(Some(sizes_vram()));
     checked.resolved = None;
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     assert_eq!(
         row.label
             .size
