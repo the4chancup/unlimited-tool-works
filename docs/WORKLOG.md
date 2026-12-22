@@ -44,7 +44,7 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
-  mode, which has ended, are being ruled; the rest run as full rounds, one after the other.
+  mode, which has ended, are being ruled; the rest run as full rounds, two at a time.
 - The development cycle's move out of this repository (`ATTACH`) is done: everything has left but
   the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
   pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
@@ -1162,9 +1162,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first time. It found that a clash settled after a
          compile left the other export's label red. Fixed by the lead: a compile's own finding of a marker or a
          clash is no longer drawn on a row (DECISIONS 2026-12-22), seven more wrong versions red
-       - [ ] **onofflook** [after onoff] the two slices' rows in the built window, beside the draft's: the untagged
-         row's buttons, a disabled row in both themes and in Sizes, a clash before and after each click. On the
-         same build, `TIPSOFF`'s two tooltips in the Save editor: the greyed Copy's and Make GK's
+       - [x] **onofflook** 2026-12-22, the two slices' rows in the built window (`look_grid` at `f4f404343`), beside
+         the draft's (`.tmp/lead/onofflook/`): the untagged row's buttons, a disabled row in both themes and in
+         Sizes, Enable, Disable and Move to unused each clicked, the clash settled every time. The
+         differences found are `viewedge`'s. The tooltip of the greyed Copy (`TIPSOFF`) was not seen, another window covering the
+         spot, nor that of Make GK: their tests read both
+       - [ ] **viewedge** [after GRID/rest/watcher/rowbyrow] the Compiler's and the Export upgrader's views take
+         the shell's panel edge to edge, as their draft does. The shell's 8 points at each side come on top of the
+         views' own, so at the default window "Move to unused" is cut off at the right edge. With it, the
+         Sort label's gap to its list (2 points, the draft's 6) and the two lines between the controls, which
+         run the bar's whole height where the draft's are 14 high
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in three parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b.md`, `_c.md`) for the review queue (`LOWSWE`);
          after the loop, Neon's one round (Tier 2)
@@ -1296,7 +1303,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [x] **recheck** 2026-12-22, the Compiler's window checks again when its exports folder has changed
          (TC-GUI-05): an Opus sidekick's, landed first time (`3cb8f8001`, merge `7cfa0ac1f`). The lead's six wrong
          versions over it and `n1runpesfix` red, the full checks passed, and the window's tests on Linux too
-       - [ ] **recheckwin** its look in the built window, on the build of `onofflook`
+       - [x] **recheckwin** 2026-12-22, the grid following its folder, on the build of `onofflook`: a `.7z` whose
+         date changed was checked again, its row alone in the Checking colours for about two seconds
+         (`keptrows`); an old export copied into `old_exports` appeared in the Export upgrader's list (`euwatch`)
        - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`; after
          the loop, Neon's one round (Tier 2). In the `LOWSWE` queue
        - [x] **keptrows** 2026-12-22, a check leaves the unchanged exports their rows (TC-GUI-06), so an
@@ -9083,11 +9092,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             citing no scenario; the report's claim that its neighbours cite none was wrong). Its wrong version,
             the promotion called CPK by CPK, red by `perturb_check.py` on its assertion (the bins CPK replaced);
             `team_compiler` 1,038 + 682 and `studio` tests, clippy and fmt passed
-      - [ ] **coB2** [after N1runcells] a second paid round over `cofix`'s diff, owed since the maintainer's answer
-        made coB-7 real (5 accepted, two of reach (a)); on Neon, back since 2026-12-21. `cobfix2`'s half, which it
-        was to read too, has had Astra's two rounds since (`A1cobfix2`, `A2cobfix2`). Briefed 2026-12-22
-        (`4cc-studio-temp/review_a2cobfix2/.tmp/n2compileout.md`, at `ce1e1cd86`): every way a compile can end once
-        its CPKs are staged
+      - [x] **coB2** 2026-12-22, Neon's second round over `cofix`'s diff, owed since the maintainer's answer made
+        coB-7 real: every way a compile can end once its CPKs are staged (at `ce1e1cd86`). Ruled
+        (`.tmp/lead/rulings_cob2.md`): 6 of 12 accepted, none on a real input, which ends the loop. Five are texts: the
+        help says the previous output stays as it was after a failed sideload, whose old folder is already
+        gone. `cobfix2`'s half had Astra's two rounds (`A1cobfix2`, `A2cobfix2`)
+        - [ ] **cob2fix** its fixes, by the lead, owing no round: the texts, a test of the move to the output
+          folder after a savefile failure with several CPKs, and `install_all`'s narrower error
     - [/] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
       files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
       Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `3c7844e14`; brief `.tmp/tx.md`,
@@ -10174,7 +10185,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         drawn and is excluded (`.cargo/extra_mutants.toml`). The one a member would have met: Enable
                         deleting every file at an export's root, and not its `NO_USE` marker alone. The code was right;
                         no test held it
-                        - [ ] **S1ba56surv** its SWE-2 round, in one brief with `S1ck29surv` and `untriaged4`'s
+                        - [ ] **S1ba56surv** its SWE-2 round, in `S1tipsoff`'s brief
                     - [x] **CK1222B** the checkpoint pipeline over main past `de47da08b`, 2026-12-22 02:31 to 02:58 at
                       `735efff01` (`.tmp/pipeline_735efff0.log`), the first run of the tests over the merges of that
                       night together: its gates passed here and on the VPS, and no mutant was left alive
@@ -10725,7 +10736,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 - [x] **n1skin0fixfix** 2026-12-22, its fixes, by the lead (`ca26d4eb5`, merge `a0f679062`), owing no
                   round: that row, the spec's, and the draft's import
               - [ ] **A1skin0fix** Astra's loop over the same surface (Tier 1: it changes what a save and a patch
-                hold), in Astra's queue
+                hold), briefed (`4cc-studio-temp/review_s2skin0fix/.tmp/a1skin0fix.md`) and in Astra's queue
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
@@ -11246,7 +11257,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `relaunch_elevated` does (`.cargo/mutants.toml`). In the Compiler's `start`, `launch_pes`'s `closing` flag
     matters only when the game's start needs rights the window lacks, and `resume launch-pes` only ever starts
     in a window restarted with them (`.cargo/extra_mutants.toml`). Each list then dropped its own mutant alone
-    - [ ] **S1ck29surv** its SWE-2 round (two exclusions), in one brief with `untriaged4`'s
+    - [ ] **S1ck29surv** its SWE-2 round (two exclusions), in `S1tipsoff`'s brief
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
@@ -11998,6 +12009,12 @@ points there.
   the same merge then passed (`e83e4e1d9`). Cause not found yet: no lock file was left, the drive had
   99 GB free, and a second git process writing main's index at that moment is the likeliest. Looked
   into again only if it comes back
+- [ ] **PROBEHANG** open: the lead's check that the VPS's mutation service has not restarted (`ssh bonfire
+  "systemctl show studio-driver -p NRestarts"`, run by hand before each start of the watcher) hung twice on
+  2026-12-22, about two minutes each. The second time its answer was already printed and Git Bash's
+  `timeout`, wrapped around it, was what did not end; the first had no wrapper, so its cause is not found.
+  It now runs with `ssh -n`, which gives it no input to wait for, and no wrapper, and has not hung since.
+  Looked into again only if that form hangs too
 - [ ] **CLONESDEL** open: `tend clones --diff <base>` fails on a diff that deletes a tracked file,
   in the cycle's version this project is on. Its fix is in the cycle's main, not yet in a version.
   Until this project moves to a version that holds it, a slice's emptied file is deleted only after
@@ -12057,7 +12074,8 @@ points there.
   Save editor's Copy with several players selected now says to select one row, and the pitch popover's "Make GK"
   on the keeper says he is the goalkeeper already. Its two tests failed on the old code. The third control the
   search named, the Ruleset editor's medal checkbox, already showed its tooltip, seen in a test
-  - [ ] **S1tipsoff** its SWE-2 round (Tier 2), a small one: it rides with the next round over the Save editor's view
+  - [ ] **S1tipsoff** its SWE-2 round (Tier 2), a small one, in one brief with `S1ck29surv` and `S1ba56surv`
+    (`4cc-studio-temp/review_s4runcells/.tmp/S1tipsoff.md`), in the `LOWSWE` queue
 - [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
