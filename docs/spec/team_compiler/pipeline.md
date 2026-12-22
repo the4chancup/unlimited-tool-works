@@ -2470,8 +2470,9 @@ Resolved decisions:
   packed or converted as they are, so theirs fail where the embedded one would be used.
 - **Teams list: embedded upstream, one working copy in the data directory.** The current cup's
   `teams_list.txt` ships *inside* the binary like the templates (upstream), and the only copy on
-  disk is `data/teams_list.txt` (working), created from the embedded one on first run by
-  `compile` or by the grid's first ID written (`check` never writes it). **Writes are best-effort, never elevated**, detected by
+  disk is `data/teams_list.txt` (working). It is made from the embedded one by whichever of three
+  comes first: a `compile`, an ID typed into the grid's ID cell, or the Save editor's **Export
+  teams list** (`check` never writes it). **Writes are best-effort, never elevated**, detected by
   attempting them: a data directory that cannot take the file leaves the embedded list to be
   read, with a warning naming the path, never a failure. The file keeps Red's name and `.txt`
   extension: it is the file cup organizers already pass around, and `.txt` opens in a text

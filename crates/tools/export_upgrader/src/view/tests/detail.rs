@@ -1068,7 +1068,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
         "Kit Textures/u0XXXp2_back.dds",
         "Kit Textures/u0XXXg1_back.dds",
     ];
-    for (cell, input) in [("K1", backs[0]), ("K2", backs[1])] {
+    for (cell, input) in [("K1", backs[0]), ("K2", backs[1]), ("GK", backs[2])] {
         escape(&mut w);
         rest(&mut w);
         let nodes = click_cell(&mut w, cell);
@@ -1081,7 +1081,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
         );
         for other in backs.iter().filter(|back| **back != input) {
             assert!(
-                !from.iter().any(|line| line == other),
+                !from.iter().any(|line| line.as_str() == *other),
                 "{cell}'s From leaves out {other}: {from:?}"
             );
         }

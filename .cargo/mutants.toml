@@ -627,8 +627,9 @@ exclude_re = [
     # cannot hold where `hashes == 0`. `plain_text`'s only `>`.
     "studio_core/src/shell/help_window\\.rs:\\d+:\\d+: replace > with >= in plain_text",
     # studio_core: `draw_topic`'s `rect.height() > ui.clip_rect().height()` -> `>=` differs only
-    # for a paragraph whose height equals the pane's to the last bit of an f32, which no window
-    # size a person drags to gives.
+    # at the one window height that makes the pane exactly as tall as the paragraph (egui rounds
+    # both to 1/32 of a point). The search then centres the match instead of putting the
+    # paragraph's top first, and the match is on screen either way.
     "studio_core/src/shell/help_window\\.rs:358:55: replace > with >= in HelpWindow::draw_topic",
     # studio_core: `messages`' `scroll && !ui.is_sizing_pass()` -> `||` differs only when no scroll
     # is pending, where clearing it changes nothing, and on a jump's sizing pass. There the table is

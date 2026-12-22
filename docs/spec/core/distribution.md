@@ -48,10 +48,9 @@ question for the maintainer.
 
 ### Distribution: portable .7z bundle
 
-The current teams list is not a bundle file: it is embedded in the binary and materialized as
-`data/teams_list.txt` by the first `compile` that has a data directory (a `check` never writes it;
-see the [Compiler spec](../team_compiler/README.md), "Resolved
-decisions", "Teams list").
+The current teams list is not a bundle file: it is embedded in the binary, and
+`data/teams_list.txt` is made from it the first time something writes the list. What does is in
+the [Compiler spec](../team_compiler/pipeline.md), "Resolved decisions", "Teams list".
 
 **Size budget:** the release binary stays under about 30 MB, and up to 50 MB is acceptable where
 a feature truly needs it. A new dependency is weighed against this, measured on an optimized

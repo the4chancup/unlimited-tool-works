@@ -286,11 +286,11 @@ What exists of this is in `spec/team_compiler/pipeline.md` "Resolved decisions a
 Resolved decisions:
 
 - **Teams list: embedded upstream, one working copy in the data directory.** `data/teams_list.txt`
-  is edited by the grid's ID cell and by the updater's merge (see the core plan's
-  "Self-update"). We do this, not Red's loose file beside the exe, because the grid writes into
-  the list, which makes it user data: it must follow the settings file into the user config
-  directory when that mode is chosen, or a replaced program folder loses the user's ID
-  assignments. And a single on-disk file leaves nothing for a user to edit by mistake.
+  is edited by the grid's ID cell, the Save editor's Export teams list and the updater's merge
+  (see the core plan's "Self-update"). We do this, not Red's loose file beside the exe, because
+  the grid writes into the list, which makes it user data: it must follow the settings file into
+  the user config directory when that mode is chosen, or a replaced program folder loses the
+  user's ID assignments. And a single on-disk file leaves nothing for a user to edit by mistake.
 
   **Writes are best-effort, never elevated**: when the data directory is not writable (the
   typical case is a portable install unpacked under Program Files), an ID typed into the ID
@@ -319,10 +319,10 @@ phase that owns them):
   player task reads and converts its parts itself today; the ordering of Fox's Common textures is
   settled above).
 - **`teams_list.txt` contract.** Still open: atomic writes and concurrency between the grid's
-  ID-cell write, the updater merge and the savefile import. Callers own I/O. Two write the file
-  so far: `compile` only creates a missing one, and the grid's ID cell replaces it whole
-  through a temporary file beside it. The question opens with the update merge of Release
-  0.1.0.
+  ID-cell write, the updater merge and the Save editor's Export teams list. Callers own I/O.
+  Three write the file so far: `compile` only creates a missing one, and the ID cell and the Save
+  editor each replace it whole through a temporary file beside it. The question opens with the
+  update merge of Release 0.1.0.
 - **Run-result semantics.** Define separate compile and deployment outcome types so scoped errors,
   `pass_through`, failed moves, and failed savefile writes map predictably to GUI state and CLI exit
   codes. The exit codes are fixed (`spec/team_compiler/settings.md` "CLI"): deployment adds
