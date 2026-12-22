@@ -136,9 +136,10 @@ each line saying what it waits on.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
-  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first five ruled and their
-  fixes on the branch, the sixth launched (`N1fphrase`), the last briefed. The compile's early look at the
+  main on their branch, which passed its full checks. Six Neon rounds over it are ruled and their fixes are on the
+  branch; a SWE-2 round over its last part comes before it merges (`S1fheld`), Neon being stopped. The compile's early look at the
   savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
+- Copying and pasting a cell on the Save editor's Squad screen (`cellcopy`): planned, drafted and with its sidekick.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -273,9 +274,9 @@ each line saying what it waits on.
 
 - The paid rounds owed to Neon (`NEON`) ran on Astra one by one while Neon was set aside: the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
-  merged (`a1warnmenufix`). Neon is back (DECISIONS 2026-12-21), so a paid round whose loop has not begun goes
-  back to its tier, while the two Astra loops under way (`A2seruleds1b`, `A3seruleds1ac`) finish on Astra
-  (`NEON/reroute`). Neon's pass over the older code (`extra`) has no round left. Next are the finished branches
+  merged (`a1warnmenufix`). Neon came back on 2026-12-21 and is stopped again since 2026-12-22 (DECISIONS), so
+  every paid round goes to Astra on Codex until the maintainer says otherwise.
+  Neon's pass over the older code (`extra`) has no round left. Next are the finished branches
   that waited for a release and never merged (`HELDA1`): each is brought up to main, then reviewed.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
@@ -1191,7 +1192,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`4cc-studio-temp/review_viewedge/.tmp/S1viewedge.md`) for the review queue (`LOWSWE`)
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in three parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b.md`, `_c.md`) for the review queue (`LOWSWE`);
-         after the loop, Neon's one round (Tier 2)
+         after the loop, Astra's one round (Tier 2)
        - [ ] **pick** [after onoff] Compile only this export in a row's menu, and the compile column with its
          toggle in the Compile button's menu
        - [ ] **upgrade** [after tag] Upgrade on an old export's row: the shell switches to the Export upgrader with
@@ -1324,7 +1325,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          date changed was checked again, its row alone in the Checking colours for about two seconds
          (`keptrows`); an old export copied into `old_exports` appeared in the Export upgrader's list (`euwatch`)
        - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`; after
-         the loop, Neon's one round (Tier 2). In the `LOWSWE` queue
+         the loop, Astra's one round (Tier 2). In the `LOWSWE` queue
        - [x] **keptrows** 2026-12-22, a check leaves the unchanged exports their rows (TC-GUI-06), so an
          archive dropped in no longer has every `.7z` read again: an Opus sidekick's (`405e0f1ab`, merge `29c15b053`),
          with one short rework, since the slice's design let an ID typed during another row's check take that
@@ -1342,7 +1343,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          Compiler's tests again on the tree merged with main. Seen in the built window on 23 real exports on 2026-12-22 (`viewedge`'s look
          takes it in)
          - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
-           parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Neon's one round
+           parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Astra's one round
        - [ ] **shallow** [after rowbyrow] a `.7z`'s entry table first, its cells blue, then its deep check in
          its turn, its pictures kept with its row (TC-GUI-04). It also settles the cells of a `.7z` whose
          `players.txt` is not read: a disabled one shows no player cell today, and `0/0` portraits
@@ -1637,7 +1638,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            2026-12-21 (`.tmp/lead/lowswe_rulings/S1toolbar2_duck_rulings.md`): 10 of 19 accepted, tests and docs, none on a
            real input, so the loop ends
        - [ ] **s1toolbarfix** [after toolbar1/S1toolbar1] the fixes of `S1toolbar1` and `S1toolbar2`, one slice
-       - [ ] **N1toolbar** [after s1toolbarfix] Neon's one round over Launch PES and the badge (Tier 2), once
+       - [ ] **A1toolbar** [after s1toolbarfix] Astra's one round over Launch PES and the badge (Tier 2), once
          `S1toolbar1`'s loop has ended too
        - [x] **runpes** [after toolbar1] the `run_pes` setting (`spec/team_compiler/settings.md`,
          `spec/team_compiler/pipeline.md` "Run PES"): the game started through Launch PES's launcher
@@ -1696,7 +1697,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            Error. The lead corrected the badge's text off Windows, which was false in the sideload mode, and the
            spec's sentence on the game's start. Its full checks passed (`.tmp/lead/relaunchuse_verify.log`)
          - [ ] **S1relaunch** [after relaunchuse] the restart's SWE-2 loop, both slices together (Tier 2), then
-           Neon's one round. Queued 2026-12-22 in three parts (`4cc-studio-temp/review_n1n1cic/.tmp/S1relaunch_*.md`:
+           Astra's one round. Queued 2026-12-22 in three parts (`4cc-studio-temp/review_n1n1cic/.tmp/S1relaunch_*.md`:
            the shell, the Compiler's code, its tests), after the Squad's
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
@@ -2963,8 +2964,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         the tasks page asking for the small changes they had in mind. Answered 2026-12-12, the card taken off the page;
         the four answers are the items below. A code map of what they touch, a SWE-2 Flash search, running since
         17:05 in `4cc-studio-temp/search_squadtry` (findings `.tmp/squadtry.findings.md` there)
-        - [ ] **smooth** scrolling sideways is not smooth: find what the table draws each frame that it need not,
-          measured in the built window before and after
+        - [/] **smooth** scrolling sideways is not smooth: find what the table draws each frame that it need not,
+          measured in the built window before and after. First figures 2026-12-22, a release build's frames with no window
+          (`4cc-studio-temp/look_grid`, the uncommitted test `squad_timing.rs`; log `.tmp_squad_timing.log`): at full screen the
+          view takes 4.4 ms at the least and 7.4 at the median, and egui's shapes 1 and 3.2, for 2195 shapes. Other builds
+          ran beside it, so it is to be run again on a quiet PC. Each visible cell is a label widget of its own, the first
+          thing to try drawing as plain text. The build waits for `cellcopy`'s merge, which changes `grid.rs`
         - [x] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 showed column 4, row 4
           selected for one frame first: every row now paints the selection as the frame began. Built with `sparse`,
           one slice: SWE-2 Flash Medium from 2026-12-12 20:18 in `4cc-studio-temp/sk_sqsparse` (brief
@@ -3158,15 +3163,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           (`a_box_clicked_in_a_dragged_block_flips_every_card_of_it`). Drafted: the same probe
           drags over three rows of the first card column and clicks the middle box, all three flipping, the old
           condition flipping the middle one alone; SE-GUI-99 extended
-        - [/] **cellcopy** Ctrl+C and Ctrl+V on Squad copy a cell's value, not the player's stats (the maintainer,
+        - [~] **cellcopy** Ctrl+C and Ctrl+V on Squad copy a cell's value, not the player's stats (the maintainer,
           2026-12-12): the plan's "Copy and paste" bullet, DECISIONS 2026-12-12; drafted (`squadCopy`,
           `squadPaste`, the Edit menu's entries on Squad), the same probe: a shirt number copied, "PEPSI MAN's
           Shirt number copied.", then pasted into two cells selected apart, "3 pasted into 2 cells." With the
           selection cleared (`sqclear`), both do nothing. Briefed 2026-12-22 for an Opus sidekick
           (`4cc-studio-temp/sk_squad_s3b/.tmp/brief_cellcopy.md`), on `sk/cellcopy` at `b31448de0`, which holds SE-GUI-115
           and the two choices the plan had left open: what the paste's notice counts, and why the Edit menu's entries
-          are greyed (`.tmp/lead/cellcopy_probe2.py` drives them in the draft)
-          - [ ] **S1cellcopy** [after cellcopy] its SWE-2 round (Tier 2, a view), then one Neon round
+          are greyed (`.tmp/lead/cellcopy_probe2.py` drives them in the draft). Its sidekick was launched at 14:24
+          - [ ] **S1cellcopy** [after cellcopy] its SWE-2 round (Tier 2, a view), then one Astra round
         - [x] **allteams** every player of the save shown by default, not one team (the maintainer: "let's try", and
           to push back if it complicates too much). Pushed back 2026-12-12: team rows between teams for every key,
           block and sort to step over, and a team named on its captain and Live AATF's team-wide issues, while
@@ -8764,9 +8769,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   ... duck.py --reviewer neon <brief>`, after `git add -A` in the run's folder: since 2026-12-06 Neon runs commands as the
   SWE-2.1 rounds do (the `duck` skill, section 2d). **Back since 2026-12-21** (DECISIONS), after it was set aside
   from 2026-12-10: the rounds below that had not started went to Astra under `A<round><surface>` IDs, all but
-  `extra`, which waited for Neon. In order, the cost of a wrong
+  `extra`, which waited for Neon. **Stopped again since 2026-12-22, until the maintainer says otherwise**
+  (DECISIONS): every round below, and any other owed to Neon, goes to Astra on Codex meanwhile. In order, the cost of a wrong
   result first:
-  - [ ] **reroute** the open Astra rounds that have not started, each weighed by its tier as on 2026-12-05: a
+  - [ ] **reroute** (held while Neon is stopped) the open Astra rounds that have not started, each weighed by its tier: a
     Tier 2 surface's one paid round goes to Neon, a Tier 1 surface's loop starts on Neon. Astra loops under
     way finish on Astra with no Neon loop added, and the routes the maintainer chose (the `unread` rounds on
     Codex) stay
@@ -10604,7 +10610,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **A1ftextures** [after N1ftextures] the textures a Fox model names
       - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, for what the merge changed in the files of
         `marker`, `collars` and `conflict`, which had their round before it
-      - [ ] **A1fshirt** [after N1fheld] the shirt number imported into the save, which no Astra round has read
+      - [ ] **A1fshirt** [after S1fheld] the four squad branches, which no paid round has read, the shirt number imported
+        into the save first (Tier 1)
+      - [ ] **A2fphrase** [after N1fphrase] a second paid round over what a finding's line says was left out (Tier 2), owed by
+        the round rule since two of `N1fphrase`'s concerns were on real inputs
     - [x] **N1ftextures** 2026-12-22 (Tier 1), the textures a Fox model names, found missing by `check` before a compile. Ten of
       16 concerns accepted (`.tmp/lead/rulings_n1ftextures.md`), none that changes a file or a finding of a real export, which ends
       Neon's loop. Fixed on the branch (`ba67fc0d9`): TC-MOD-88 and `pipeline.md` named the wrong finding for a converted
@@ -10630,11 +10639,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the surface's one paid round. Fixed on the branch (`0ce32dc47`): a link that spells `kitN` in small letters is told
       the set's name, two catalog rows, the spec and the plan say what the code does, and four gaps in the tests are closed.
       Six wrong versions red, the full checks passed (`.tmp/lead/verify_n1fexports.log`)
-    - [~] **N1fphrase** (Tier 2; briefed as the one after it is, in `4cc-studio-temp/review_n2runcells/.tmp/`, each file named
-      after its round; they run one at a time) what a finding's line says was left out, in the two windows, the logs
-      and the parity scripts. Launched 2026-12-22 14:13, starting as soon as a Devin session is free
-    - [/] **N1fheld** (Tier 1 for the imported shirt number, Tier 2 for the rest) the four squad branches: the shirt
-      number, the first run's PES version, the Ruleset editor's undo, the player `check-aatf` names
+    - [x] **N1fphrase** 2026-12-22 (Tier 2), what a finding's line says was left out, in the two windows, the logs and the
+      parity scripts. Nine of 16 concerns accepted (`.tmp/lead/rulings_n1fphrase.md`), two on real inputs, so the surface owes a
+      second paid round (`A2fphrase`). Fixed on the branch (`8c80a46a0`): the windows of an export the upgrader did not write
+      give the reason once, as the draft does; five messages no longer say of a shared folder that the rest of it builds; three
+      parity scripts read a code with nothing after it; and the lists of what a finding can do are whole again. Four wrong
+      versions red, the full checks passed (`.tmp/lead/verify_n1fphrase.log`)
+    - [/] **S1fheld** (was `N1fheld`; Neon is stopped, DECISIONS 2026-12-22) a SWE-2 round over the four squad branches as
+      merged: the shirt number, the first run's PES version, the Ruleset editor's undo, the player `check-aatf` names. Its
+      brief is Neon's, `4cc-studio-temp/review_n2runcells/.tmp/n1fheld.md`; `findsync` merges into main once it is ruled
   - [/] **A1findings** [after findsync] its open rounds are `findsync`'s Neon rounds since 2026-12-22. `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
     `7715f74e2` but `4dc549ffc`), `collars` (`ed0109941`, `0ed696aec`, `88fa85aab`), `kitconfigs` (`e5d8a9035`,
     `c6d705b58`), `conflict` (`f09c5e7f8`, `5613446a8`), `fmdl` (`82872d440`, `87226755e`), `variants` (`e37fa2a42`), `kits`
@@ -10691,7 +10704,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         whole findings list, TC-TEX-18's second export checked), two orientations made rows of one test, three
         texts (the spec's exception and memory bound, the catalog row with the help's copy and the doc), and
         the nit's early return. Brief `sk_squad_s3b/.tmp/brief_a1conflictfix.md`
-  - [/] **A1held** (all but `sk/aatflist` read in `N1fheld` since 2026-12-22) the held branches with no item of their own above, one round each: `sk/shirtnum`, `sk/firstrun`,
+  - [/] **A1held** (all but `sk/aatflist` read in `S1fheld`, then `A1fshirt`, since 2026-12-22) the held branches with no item of their own above, one round each: `sk/shirtnum`, `sk/firstrun`,
     `sk/rulesundo`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines)
   - [x] **HELDA1/one** 2026-12-11, ruled by the maintainer (`ANSWERS1211`): the four stay merged in
     `sk/findings` and the six keep their own branches. The squad slices' five worktrees made one (the maintainer, 2026-12-06): `sk/firstrun`,
@@ -11021,6 +11034,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           exports are being read while one is still being copied in, and three gaps in two of the window's tests are closed.
           Rejected as an edge case: an `old_exports` folder made while the window is open, after it was missing or deleted, is
           seen only after a restart. Five wrong versions red, the full checks passed (`.tmp/lead/verify_n2euviewfix.log`)
+        - [/] **upgradegreylook** in the built window: Upgrade greyed with each of its tooltips, and the upgrader's detail window
+          with the lines spaced by `detailgaps`. Seen 2026-12-22 on main at `55424d03d` (`.tmp/lead/greylook/`): the three tooltips
+          read as planned (`none_ready_01.png`, `waiting_02.png`, `no_save_02.png`), and a kit cell's window (`detail_kit.png`).
+          Left: that window beside the draft's
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
