@@ -98,8 +98,9 @@ pub trait StudioTool {
     /// prompt in its view, which the shell makes the active one; the tools after it are not
     /// asked. The prompt answers by calling `ToolContext::request_close` once the work is
     /// saved or discarded, or once the run has ended after the member chose to close when it
-    /// ends. Or it does nothing, which keeps the window and ends the close. Default: nothing
-    /// holds the close.
+    /// ends. Or it does nothing, which keeps the window and ends the close. A short run that
+    /// cannot be cancelled may hold the close with no prompt: the tool then asks for the close
+    /// itself once the run has ended. Default: nothing holds the close.
     fn hold_close(&mut self) -> bool {
         false
     }

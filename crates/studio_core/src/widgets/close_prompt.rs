@@ -100,6 +100,16 @@ mod tests {
     }
 
     #[test]
+    fn the_keep_button_is_the_rightmost() {
+        let ctx = accessible_context();
+        let _ = frame(&ctx, Vec::new());
+        let (_, nodes) = frame(&ctx, Vec::new());
+        let cancel = button_bounds(&nodes, "Cancel and close");
+        let keep = button_bounds(&nodes, "Keep upgrading");
+        assert!(cancel.x1 < keep.x0, "{cancel:?}, {keep:?}");
+    }
+
+    #[test]
     fn the_second_button_answers_keep() {
         let ctx = accessible_context();
         assert!(
