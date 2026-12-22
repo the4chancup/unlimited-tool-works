@@ -4250,7 +4250,8 @@ SE-GUI-95  GIVEN the save open on /gd/, the official ruleset picked
                 alone; WHEN the table is scrolled to its right
                 and bottom ends THEN the slot, name and Pos columns and both heading rows are
                 drawn where they were, and the headings' row stays as tall as the tallest
-                upward heading of the whole table, whichever part is in view; the names
+                upward heading of the whole table, whichever part is in view; at every frame
+                of a scroll a heading keeps its place over its column's cells; the names
                 stand at the Name column's left padding, one wider than the cell cut at its
                 right padding; Weak Foot Accuracy's column, its heading upwards, is as narrow
                 as its values with their padding, not as wide as its heading across; the

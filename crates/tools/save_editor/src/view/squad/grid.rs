@@ -532,10 +532,11 @@ pub(super) fn show(
     let radius = ui.visuals().widgets.noninteractive.corner_radius;
     ui.painter()
         .rect_filled(table, radius, ui.visuals().extreme_bg_color);
-    // The offset the scroll area draws at — a wheel landing this frame
-    // lands in the area's state after its content — and the rows it
-    // shows, for the bands' own draw.
-    let mut shown_offset = egui::Vec2::ZERO;
+    // Where the scroll area puts its content's top left, and the rows it
+    // shows, for the bands' own draw. Not the area's offset: egui moves the
+    // content by whole pixels, so bands drawn at an offset with a fraction
+    // would shift against the cells while the table scrolls.
+    let mut content_min = egui::Pos2::ZERO;
     let mut shown_rows = 0..0usize;
     let table_model = TableModel {
         team,
@@ -675,7 +676,7 @@ pub(super) fn show(
             .auto_shrink([false, false])
             .show_viewport(&mut table_ui, |ui, viewport| {
                 ui.set_min_size(content);
-                shown_offset = viewport.min.to_vec2();
+                content_min = ui.max_rect().min;
                 if let Some((x0, x1)) = sorted_span {
                     let origin = ui.max_rect().min;
                     let rect = egui::Rect::from_min_max(
@@ -732,6 +733,7 @@ pub(super) fn show(
         edits.extend(flip(&cols[column - 1], &rows[row], cells));
     }
     let inner = output.inner_rect;
+    let shown_offset = inner.min - content_min;
     let visuals = ui.visuals().clone();
     // The bands over the scrolled cells (the draft's sticky cells' own
     // backgrounds): the heading rows' panel fill, the frozen columns'
@@ -1305,7 +1307,15 @@ fn cells(
                 paint_cell_mark(ui, rect, mark, false);
                 continue;
             }
-            match placed.column.cell(row) {
+            // An id of the cell's own. Ids counted from the first column drawn
+            // change on every cell once a scroll takes a column out of view, and
+            // Windows' accessibility then reads the whole table as new, which
+            // took about two frames' time as each scroll began. `push_id`
+            // counts too. The scope has the cell's rect: without one it would
+            // take room of its own and the table would scroll past its end.
+            let cell_id = ui.scope_id().with(("squad cell", row.slot, at));
+            let cell_scope = egui::UiBuilder::new().scope_id(cell_id).max_rect(rect);
+            ui.scope_builder(cell_scope, |ui| match placed.column.cell(row) {
                 Cell::Text(text) => {
                     paint_selection(ui, rect, washed, active);
                     paint_cell_mark(ui, rect, mark, false);
@@ -1386,7 +1396,7 @@ fn cells(
                         );
                     }
                 }
-            }
+            });
         }
         // One hit region per row over the scrollable columns, not one
         // widget per cell; the pointer's x names the column. It is made
