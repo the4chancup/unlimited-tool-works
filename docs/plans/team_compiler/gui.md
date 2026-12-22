@@ -678,7 +678,8 @@ A single primary action:
 
   While nothing runs, the strip also sums up the grid after the last run's line: `14 exports ·
   6 skipped · 3 with errors · 1 with warnings`. Each count is of exports, not of messages, and
-  a count of zero is left out. This answers an organizer's first question, whether anything is wrong at all. A click
+  a count of zero is left out. While a check runs, an export it has not read yet counts among the
+  exports alone. This answers an organizer's first question, whether anything is wrong at all. A click
   on the error or warning count sets the log's filter to Errors or Warnings, and expands the
   log if it is collapsed. The two counts are in the link blue, never underlined, only while
   the log is collapsed. While it is open they are in the strip's own grey, still clickable,

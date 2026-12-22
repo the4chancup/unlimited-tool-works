@@ -134,6 +134,17 @@ pub fn row_log_lines(row: &Row) -> (Vec<LogLine>, Vec<CellKey>) {
     (lines, cells)
 }
 
+/// What the label's Copy messages copies of an export whose log lines are `lines`
+/// ([`Row::log_lines`]): each one's text when one of them is a Warning or worse, else none,
+/// since a clean export's lines hold nothing for its member to fix.
+pub fn lines_to_send(lines: &[LogLine]) -> Vec<String> {
+    if lines.iter().any(|line| line.severity >= Severity::Warning) {
+        lines.iter().map(LogLine::text).collect()
+    } else {
+        Vec::new()
+    }
+}
+
 /// What the detail window keeps from one frame to the next: which cell is pinned, which one
 /// the pointer is on, which one a log line outlined, where the window stands. A tool keeps
 /// one per grid, for the session.

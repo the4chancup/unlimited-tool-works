@@ -49,17 +49,19 @@ pub(crate) struct Summary {
 /// `rows` summed up. A row is skipped when the check dropped its export whole: it has no cell past
 /// its label (its listing was not parsed, or it shows a message in place of the cells), or one of
 /// its cells is blocked, as a disabled export's are under their grey. It then counts in no other
-/// way, since a Compile compiles none of it. The others count by the colour each cell shows, its
+/// way, since a Compile compiles none of it. A row the check has not read yet has no cell either,
+/// and counts among the exports alone. The others count by the colour each cell shows, its
 /// worst finding's (the draft's cell status): a row is with errors when its label or one of its
 /// cells shows an Error or a Fatal, and with warnings when one shows a Warning, so a row can count
 /// in both. A cell holding both an Error and a Warning shows the Error alone, and counts only
 /// there.
 pub(crate) fn summary(rows: &[Row]) -> Summary {
     let skipped = |row: &&Row| {
-        cells(row).nth(1).is_none()
-            || cells(row)
-                .skip(1)
-                .any(|cell| cell.state == CellState::Blocked)
+        row.label.state != CellState::Unchecked
+            && (cells(row).nth(1).is_none()
+                || cells(row)
+                    .skip(1)
+                    .any(|cell| cell.state == CellState::Blocked))
     };
     let having = |wanted: fn(Severity) -> bool| {
         rows.iter()

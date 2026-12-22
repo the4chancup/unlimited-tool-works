@@ -702,12 +702,8 @@ fn a_button_that_settles_a_row_clears_what_the_compile_said_of_it() {
         }
     });
     for (id, (name, code)) in (1..).zip(set_aside) {
-        let export_id = ExportId(id);
-        tool.run_log.append_test_events([
-            started(id, name),
-            finding(code, Severity::Error, Scope::Export { export_id }),
-            processed(id),
-        ]);
+        tool.run_log
+            .append_test_events([started(id, name), dropped(code, id), processed(id)]);
     }
     tool.run_log.append_test_events([written(1)]);
     end_run(&mut tool, &ctx, release);
@@ -743,6 +739,57 @@ fn a_button_that_settles_a_row_clears_what_the_compile_said_of_it() {
         finish_check(&mut tool, &ctx);
         assert!(!holds(&mut tool, settled, code), "{settled}, {code}");
     }
+}
+
+// The team of `3 Midcup Grid` is on no list, so the compile dropped the export. What the run
+// said of it, before that finding or after, leaves its label and its cells as the check has
+// them, and the row is clean once the team is listed and the file it named deleted.
+// TC-GUI-12
+#[test]
+fn an_export_the_compile_dropped_keeps_the_check_s_row() {
+    let unlisted = "3 Midcup Grid";
+    let extra = "3 Midcup Grid/Players/03 - B/notes.exe";
+    let (temp, ctx, mut tool, release) = compiling("run_cells_dropped", |root| {
+        ringless_export(root, unlisted, &["03 - B"]);
+        add_file(root, extra, b"");
+    });
+    let root = temp.path();
+    let disallowed = || {
+        finding(
+            "file_type_disallowed",
+            Severity::Error,
+            Scope::Folder {
+                export_id: ExportId(1),
+                path: ScopePath::new("Players/03 - B").unwrap(),
+            },
+        )
+    };
+    let of = |rows: &[Row]| keyed(rows, unlisted).clone();
+    let checked = of(tool.live_check.rows());
+    assert_eq!(codes(&checked.label), ["team_name_unknown"], "premise");
+    assert!(
+        player(&checked, 3).is_some_and(|cell| !cell.messages.is_empty()),
+        "premise: the check named the file too"
+    );
+    tool.run_log.append_test_events([
+        started(1, unlisted),
+        disallowed(),
+        dropped("team_name_unknown", 1),
+        disallowed(),
+        processed(1),
+        written(1),
+    ]);
+    tool.tick(&ctx);
+    assert_eq!(of(tool.rows()), checked, "while the run goes");
+    end_run(&mut tool, &ctx, release);
+
+    write_teams_list(root, "792\t/egg/\n701\t/3/\n");
+    fs::remove_file(root.join("exports").join(extra)).unwrap();
+    tool.start_check(&ctx, Reach::Every);
+    finish_check(&mut tool, &ctx);
+    let settled = of(tool.rows());
+    assert!(ringless(&settled), "{settled:?}");
+    assert_eq!(settled.label.state, CellState::FullOk);
 }
 
 // Errors first sorts the rows with the run's outcomes on them: `/a/`, which the check found

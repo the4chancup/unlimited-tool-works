@@ -240,6 +240,41 @@ fn a_run_s_finding_lands_last_in_its_cell_s_messages() {
     end_run(&mut tool, &ctx, release);
 }
 
+// Copy messages copies the row's log lines, so an export the check found clean offers it once
+// the compile finds an Error in it, and the label's lines hold what the run said of it after
+// the check's own. An Info of the run's alone offers nothing.
+// TC-GUI-25
+#[test]
+fn copy_messages_takes_what_only_the_compile_found() {
+    let (_temp, ctx, mut tool, release) = compiling("run_cells_copied", |root| {
+        ringless_export(root, "a Midcup Grid", &["01 - A"]);
+    });
+    let found = |code, severity| {
+        let export_id = ExportId(1);
+        finding(code, severity, Scope::Export { export_id })
+    };
+    let lines = |tool: &mut Tool| row(tool.rows(), "/a/").log_lines.clone();
+    tool.run_log.append_test_events([
+        started(1, "a Midcup Grid"),
+        found("kit_repacked", Severity::Info),
+    ]);
+    tool.tick(&ctx);
+    assert_eq!(lines(&mut tool), Vec::<String>::new(), "Infos alone");
+    tool.run_log
+        .append_test_events([found("pack_failed", Severity::Error)]);
+    tool.tick(&ctx);
+    let copied = lines(&mut tool);
+    assert!(
+        copied[0].starts_with("Info - /a/ - export_identified"),
+        "{copied:?}"
+    );
+    assert_eq!(
+        copied[1..3],
+        ["Info - /a/ - kit_repacked", "Error - /a/ - pack_failed"]
+    );
+    end_run(&mut tool, &ctx, release);
+}
+
 // TC-GUI-12
 #[test]
 fn a_run_s_finding_raises_a_ring_and_never_lowers_one() {
