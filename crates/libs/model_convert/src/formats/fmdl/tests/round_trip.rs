@@ -114,6 +114,7 @@ fn every_mesh_hidden_is_the_pre_fox_export_s_every_mesh_hidden() {
         (read_fmdl(HIGHNECK), None, false),
         (read_fmdl(AU), Some(&skl), false),
         (flagged(AU, &au_meshes[1..]), Some(&skl), false),
+        (flagged(AU, &au_meshes[..1]), Some(&skl), false),
         (flagged(AU, &au_meshes), Some(&skl), true),
     ] {
         assert_eq!(every_mesh_hidden(&model), hidden);

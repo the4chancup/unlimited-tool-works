@@ -686,4 +686,15 @@ exclude_re = [
     # Reset button remembers a tried window by. The pair is only ever compared with another
     # made the same way, and both forms tell the same windows apart. Its only `==`.
     "studio_core/src/shell/status_bar\\.rs:\\d+:\\d+: replace == with != in StatusBar::left_slot",
+    # epaint_raster: `owns_its_centres`'s `d.x > 0.0` -> `>=` differs only for an edge whose two
+    # ends are one point. That triangle has no area, and `fill_triangle` returns on an area of 0
+    # before it asks about any edge.
+    "epaint_raster/src/lib\\.rs:\\d+:\\d+: replace > with >= in owns_its_centres",
+    # epaint_raster: `fill_triangle`'s `area < 0.0` -> `<=`: an area of 0 returned just above.
+    "epaint_raster/src/lib\\.rs:\\d+:\\d+: replace < with <= in fill_triangle",
+    # model_convert: `blends_differing_deltas`'s `slot + 1` -> `slot * 1` also compares each
+    # bone's delta with itself, which never differs: a delta times its own inverse is the
+    # identity, far inside `MOVED_TOLERANCE`. A delta with no inverse never gets there, since
+    # `needs_conversion` returned on a source pose that has none.
+    "model_convert/src/convert/mod\\.rs:\\d+:\\d+: replace \\+ with \\* in blends_differing_deltas",
 ]

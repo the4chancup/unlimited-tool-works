@@ -41,6 +41,26 @@ fn a_name_the_mtl_cannot_carry_is_an_error() {
 }
 
 #[test]
+fn only_the_characters_xml_cannot_hold_are_refused_in_a_name() {
+    // The ends of each range XML 1.0 leaves out, then their neighbours it takes.
+    for (refused, characters) in [
+        (true, "\0\u{8}\u{b}\u{c}\u{e}\u{1f}\u{fffe}\u{ffff}"),
+        (false, "\t\n\r \u{fffd}\u{10000}"),
+    ] {
+        for character in characters.chars() {
+            let mut ir = ir_over(Vertices::default(), vec![]);
+            let name = format!("a{character}b");
+            ir.materials[0].name.clone_from(&name);
+            match ir_to_model(&ir) {
+                Err(ConvertError::MtlName(found)) if refused => assert_eq!(found, name),
+                Ok(_) if !refused => {}
+                other => panic!("{character:?}: {:?}", other.map(|exported| exported.mtl)),
+            }
+        }
+    }
+}
+
+#[test]
 fn fox_ir_exports_to_pre_fox() {
     let highneck = fmdl::fmdl_to_ir(
         &::fmdl::Model::from_file(&::fmdl::FmdlFile::read(HIGHNECK).expect("parse"))

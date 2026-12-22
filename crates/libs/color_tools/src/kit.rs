@@ -310,6 +310,31 @@ mod tests {
 
     const GREY: [u8; 4] = [128, 128, 128, 255];
 
+    /// The colors of a kit whose shirt is `columns`, left to right, each as
+    /// wide as the stride, so that each is one eighteenth of the samples.
+    fn striped_shirt(columns: [[u8; 3]; 18]) -> KitColors {
+        let (x0, _, x1, _) = shirt_px();
+        assert_eq!((x1 - x0).div_ceil(STRIDE), 18, "every sampled column");
+        let rgba = texture(SIZE, SIZE, |x, y| {
+            if in_shirt(x, y) {
+                let [r, g, b] = columns[((x - x0) / STRIDE) as usize];
+                [r, g, b, 255]
+            } else {
+                GREY
+            }
+        });
+        extract_kit_colors(&rgba, SIZE, SIZE).expect("colors")
+    }
+
+    /// The shirt's clusters, each color with how many of the shirt's
+    /// eighteen columns it holds.
+    fn ranked(kit: &KitColors) -> Vec<([u8; 3], u32)> {
+        kit.shirt
+            .iter()
+            .map(|cluster| (cluster.color, (cluster.share * 18.0).round() as u32))
+            .collect()
+    }
+
     #[test]
     fn plain_shirt_and_shorts() {
         let red = [200, 30, 30];
@@ -433,6 +458,69 @@ mod tests {
         assert!((200..=210).contains(&mean[0]), "{mean:?}");
         assert!((30..=35).contains(&mean[1]), "{mean:?}");
         assert!((30..=35).contains(&mean[2]), "{mean:?}");
+    }
+
+    #[test]
+    fn two_colors_apart_in_any_channel_are_two_clusters() {
+        // Pairs one channel apart, by a step that leaves its low bits alike,
+        // then pairs that swap two channels.
+        for (most, rest) in [
+            ([200, 30, 30], [40, 30, 30]),
+            ([30, 200, 30], [30, 40, 30]),
+            ([30, 30, 200], [30, 30, 40]),
+            ([200, 40, 30], [40, 200, 30]),
+            ([30, 200, 40], [30, 40, 200]),
+            ([200, 30, 40], [40, 30, 200]),
+        ] {
+            let kit = striped_shirt(std::array::from_fn(|x| if x < 11 { most } else { rest }));
+            assert_eq!(ranked(&kit), [(most, 11), (rest, 7)]);
+        }
+    }
+
+    #[test]
+    fn shades_gather_around_the_most_common_one() {
+        // Two shades, each near the shirt's color and too far from each other
+        // to merge: gathered from either of them, they would be two clusters.
+        let (main, shades) = ([40, 0, 0], [[32, 20, 0], [32, 0, 20]]);
+        assert!(distance(shades[0], shades[1]) >= MERGE_DISTANCE);
+        let kit = striped_shirt(std::array::from_fn(|x| match x {
+            0..3 => shades[0],
+            3..6 => shades[1],
+            _ => main,
+        }));
+        assert_eq!(ranked(&kit), [([37, 3, 3], 18)]);
+    }
+
+    #[test]
+    fn equally_common_shades_gather_from_the_darkest() {
+        // A gradient in steps of 8: each cluster takes a shade while it is
+        // less than 24 from the mean, so five of them, then the next starts.
+        for channel in 0..3 {
+            let shade = |value: u8| {
+                let mut color = [0; 3];
+                color[channel] = value;
+                color
+            };
+            let kit = striped_shirt(std::array::from_fn(|x| shade(8 * x as u8)));
+            let expected = [(16, 5), (56, 5), (96, 5), (128, 3)];
+            assert_eq!(
+                ranked(&kit),
+                expected.map(|(value, columns)| (shade(value), columns))
+            );
+        }
+    }
+
+    #[test]
+    fn a_color_in_two_shades_outranks_a_flat_one_it_covers_more_than() {
+        // The flat red is more common than either blue, not than both.
+        let red = [200, 30, 30];
+        let kit = striped_shirt(std::array::from_fn(|x| match x {
+            0..7 => red,
+            7..13 => [20, 20, 90],
+            _ => [28, 20, 90],
+        }));
+        assert_eq!(ranked(&kit), [([24, 20, 90], 11), (red, 7)]);
+        assert_eq!((kit.color1, kit.color2), ([24, 20, 90], red));
     }
 
     #[test]

@@ -334,6 +334,36 @@ description = "in popup_body: the memory_mut() statement is deleted | removed: u
 why = "both hosts surrender focus on presses every frame, so egui already surrendered it on this press before the call"
 
 [[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: dragging: false becomes true | removed: false"
+why = "read once before it is overwritten, as the popup's first frame ends, where it commits the working color: still the color held, since every 24-bit color comes back from its hsv unchanged"
+
+[[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: open: false becomes true | removed: false"
+why = "field overwrites it at the end of every frame; a new state read before that holds no focus and an opened_on equal to the color, so nothing commits and nothing joins the recent colors"
+
+[[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: hex_focused: false becomes true | removed: false"
+why = "popup_body's first read also asks for a text_rect, None in a new state, and the body then overwrites it; with the popup closed, field makes a new state each frame"
+
+[[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: rgb_focused: false becomes true | removed: false"
+why = "as hex_focused above: first read beside a text_rect of None, then overwritten by the same popup_body"
+
+[[exclude]]
+path = "crates/libs/color_tools/src/picker.rs"
+kind = "bool"
+description = "in new: committed: false becomes true | removed: false"
+why = "read only when the color differs from shown, which a new state sets to that same color; field overwrites it at the end of the frame"
+
+[[exclude]]
 path = "crates/libs/ftex/src/to_dds.rs"
 kind = "call"
 description = "in take: the set_position() statement is deleted | removed: cursor.set_position(end as u64);"

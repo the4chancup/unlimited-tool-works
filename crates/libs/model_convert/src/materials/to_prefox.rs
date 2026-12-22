@@ -180,9 +180,7 @@ fn merge(into: &mut Vec<(String, Vec<f32>)>, name: &str, value: Vec<f32>) {
 /// Resolves `material` for a `.model` export.
 pub fn resolve(material: &Material) -> ResolvedPreFox {
     let prefox = material.prefox.as_ref();
-    let mut roles: Vec<TextureRole> = material.textures.iter().map(|(role, _)| *role).collect();
-    roles.sort_unstable();
-    roles.dedup();
+    let roles: Vec<TextureRole> = material.textures.iter().map(|(role, _)| *role).collect();
 
     let mut states: Vec<(String, u32)> = match prefox {
         Some(prefox) => {

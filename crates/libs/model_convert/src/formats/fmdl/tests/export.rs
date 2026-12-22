@@ -60,6 +60,31 @@ fn a_vertexless_mesh_gets_an_empty_bone_group() {
 }
 
 #[test]
+fn only_a_lit_family_gets_the_game_dummies() {
+    for (family, lit) in [
+        (MaterialFamily::Shaded, true),
+        (MaterialFamily::Metal, true),
+        (MaterialFamily::Shadeless, false),
+        (MaterialFamily::Glass, false),
+    ] {
+        let mut ir = minimal_ir();
+        ir.materials[0].family = family;
+        let exported = ir_to_fmdl(&ir).expect("export");
+        let files: Vec<&str> = exported.model.materials[0]
+            .textures
+            .iter()
+            .map(|(_, texture)| texture.file_name.as_str())
+            .collect();
+        let expected: &[&str] = if lit {
+            &["dummy_nrm.dds", "dummy_srm.dds"]
+        } else {
+            &[]
+        };
+        assert_eq!(files, expected, "{family:?}");
+    }
+}
+
+#[test]
 fn missing_maps_get_the_game_dummies() {
     let mut ir = minimal_ir();
     ir.textures = vec![Texture {
