@@ -1926,15 +1926,18 @@ fn a_common_model_s_texture_a_nested_link_and_an_installed_cpk_satisfy_points_at
     install_cpk(&sandbox, "4cc_61_midcup.cpk", &[(installed, b"earlier")]);
 
     let settings = midcup_62_settings(&sandbox);
-    for command in ["check", "compile"] {
+    let checked = [
+        "Info fmdl_weights_not_normalized [Keep] at Common/jessie/hair_high.fmdl (file=hair_high.fmdl, count=1662)",
+        "Info export_identified [Keep] (team=/co/, id=714)",
+    ];
+    let compiled = [checked[0], checked[1], "Info team_colors_missing [Keep] ()"];
+    for (command, findings) in [("check", &checked[..]), ("compile", &compiled[..])] {
         let run = sandbox.run(&settings, &command_args(command));
         let messages = run.messages();
-        assert!(
-            messages
-                .iter()
-                .all(|line| !line.contains("common_link_missing")
-                    && !line.contains("fmdl_texture_not_found")),
-            "{command}: {messages:?}"
+        assert_eq!(
+            findings_of(&messages, "co Midcup Hair"),
+            findings,
+            "{command}"
         );
         assert_eq!(run.exit_code(), 0, "{command}: {messages:?}");
     }
