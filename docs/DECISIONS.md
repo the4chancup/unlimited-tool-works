@@ -23044,3 +23044,11 @@ matched to the findings by name, and many of them would leave no room for the fi
 also be read as a move into the player's folder; the draft always showed the name `05.dds`.
 Plan: `plans/team_compiler/gui.md` "The detail window" and "Row actions", "One-click fixes for the mechanical cases"; TC-GUI-48; the
 Compiler's draft (`detailPanel`).
+
+## 2026-12-22 — team_compiler — a cell's bar stops when its work ends, not when its files are written
+Decision: during a compile, a cell's moving bar stops once no thread works on it. The cell then stands still in its check's colour
+until its files are written, and only then turns green, amber or red.
+Why: the files are written in a fixed order, so many cells wait for a slower one before them. While those kept the bar, a compile
+on 15 threads showed about 40 cells moving, and the bar no longer told which were being compiled. Turning a cell green
+at the end of its work would be wrong: a compile that is cancelled or fails before the write leaves nothing of it.
+Plan: `plans/team_compiler/gui.md` "Cell states"; TC-GUI-12; the Compiler's draft (`startRun`).

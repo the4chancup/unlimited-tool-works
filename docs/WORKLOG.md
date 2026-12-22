@@ -132,7 +132,8 @@ each line saying what it waits on.
   few (`pick`) came in two slices, a menu on a row's label (`pickrow`) and a column of checkboxes
   (`pickcolumn`), both merged; their reviews and their look in the built window are left. So are those of
   the button that hands an old export to the Export upgrader (`upgrade`), merged too, and those of the empty
-  grid and an export dropped on the window (`drop`), merged as well.
+  grid and an export dropped on the window (`drop`), merged as well. The button that makes a finding's one obvious
+  rename (`renames`) is with a sidekick.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
@@ -1209,10 +1210,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
            menu on a row's label, the choice kept through the restart as administrator. A row's widgets now take
            their id from its key, so an open menu stays its own export's when the check moves the rows
-           - [ ] **S1pickrow** the SWE-2 loop's first round, with `S1ck243surv`'s three tests, briefed
-             (`4cc-studio-temp/review_pickrow/.tmp/S1pickrow.md`) for the review queue (`LOWSWE`)
-           - [ ] **A1pickrow** [after S1pickrow] Astra's one round (Tier 2), once the SWE-2 loop has ended, with `S1ck243surv`'s
-             tests
+           - [x] **S1pickrow** 2026-12-22, the SWE-2 loop's first round, with `S1ck243surv`'s three tests: 4 of 4 accepted, which
+             ends the loop. They are one defect, a click that compiled nothing on a row the check had not read yet, and
+             `pickcolumn` had already fixed and tested it (rulings in `.tmp/lead/lowswe_rulings/`)
+           - [ ] **A1pickrow** [after S1pickrow] Astra's one round (Tier 2), with `S1ck243surv`'s tests
            - [x] **pickrowlook** 2026-12-22, the menu in the built window (`0.1.0-test.6`, pictures in `.tmp/lead/look6/`), as
              the draft draws it: both themes, the entry greyed on an old export, and greyed with its tooltip while no
              export is ticked
@@ -1252,15 +1253,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [ ] **droplook** the empty grid, an export dropped on it, the outline and the strip in the built window beside
            the draft, with a cold run; one run with `sevenpicslook`'s. The look's copy of the app
            (`.tmp/onoff_look/app`) had `thread_count = 1` in its settings: 0 before the next look
-       - [/] **renames** the detail window's one-click fixes (TC-GUI-48): a hidden `.txt`, an old portrait name, a player folder's
+       - [~] **renames** the detail window's one-click fixes (TC-GUI-48): a hidden `.txt`, an old portrait name, a player folder's
          missing separator. Drafted 2026-12-22 with the button under its finding (card `fix-button-place` on the UI decisions
-         page). Briefed for an Opus sidekick (`4cc-studio-temp/sk_mips/.tmp/brief_renames.md`, branch `sk/renames`), not
-         launched yet. No real export on this PC holds such a name: all of them came out of the upgrader
-       - [ ] **waitbar** the moving bar stays on a cell whose work is done until its files are written, and they are
-         written in a fixed order: the maintainer saw about 40 cells moving with 15 threads (2026-12-22, `0.1.0-test.6`).
-         The plan means it for the cells being compiled. The bar has to stop when the last task of the cell ends its work;
-         the outcome's colour still comes with the write (`compile.rs`' `coordinate` and `write_batches`, `run_cells.rs`'
-         `folder_status`)
+         page). An Opus sidekick has it since 21:39 (`4cc-studio-temp/sk_mips/.tmp/brief_renames.md`, branch
+         `sk/renames`). No real export on this PC holds such a name: all of them came out of the upgrader
+         - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s
+         - [ ] **A1renames** [after S1renames] Astra's one round (Tier 2), with `waitbar`'s
+       - [x] **waitbar** 2026-12-22 (`383eac50b`, merge `02bbac282`), a cell's moving bar stops when its work ends, and its colour
+         still comes with the write (TC-GUI-12). The maintainer had seen about 40 cells moving on 15 threads. The lead's own: six
+         wrong versions red (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_waitbar.log`), its full checks passed
+         (`.tmp/lead/verify_waitbar.log`), the draft following. Not seen in a built window: `droplook`'s run looks at it
        - [ ] **save** the savefile step's findings: Apply in Save editor on `savefile_missing`, and the Edit mode
          question in place of the skip
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
@@ -11609,7 +11611,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     planted and seen to fail a test. Four, in what Copy messages copies, were already caught by a test added after that
     commit (`910aae498`). The other four had none: a check that stops after its first `.7z`, an unread export's detail window
     naming no file, a row showing a message that would still take a compile's results, a separator one point too narrow
-    - [ ] **S1ck243surv** its SWE-2 round (three tests), in `S1pickrow`'s brief
+    - [x] **S1ck243surv** 2026-12-22, its SWE-2 round (three tests), in `S1pickrow`'s brief: no concern
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
