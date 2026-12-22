@@ -301,6 +301,16 @@ TC-GUI-44  GIVEN the view open on two checked exports, Test output picked
                 its tooltip then the button's; GIVEN a game folder that needs administrator
                 rights and the Compile mode picked THEN the window the restart opens compiles that
                 export alone, and so does this one when the prompt is declined
+TC-GUI-47  GIVEN an exports folder with no export
+           WHEN the check has listed it
+           THEN the grid's place shows "No exports found", the folder's path, the drop's invitation and Open
+                exports folder, which opens it; WHEN a folder export and a .7z are dropped on the view THEN each
+                is copied into the exports folder, its files the same, the strip naming the one being copied, a
+                notice saying it was, and its row appears and is checked; the exports dropped are still where they
+                were; GIVEN exports in the grid THEN a drop does the same; WHEN a name the folder already holds is
+                dropped THEN nothing is copied and a notice names it, and the same for a .txt; WHEN the copy
+                fails THEN a notice says why and nothing of it is left; WHEN a compile runs or a check is made
+                while an export is being copied THEN neither takes it
 TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exports folder beside the app
            WHEN Upgrade on its row is clicked
            THEN the export is in old_exports, created for it, its row leaves the grid and the Export

@@ -1210,7 +1210,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            their id from its key, so an open menu stays its own export's when the check moves the rows
            - [ ] **S1pickrow** the SWE-2 loop's first round, with `S1ck243surv`'s three tests, briefed
              (`4cc-studio-temp/review_pickrow/.tmp/S1pickrow.md`) for the review queue (`LOWSWE`)
-           - [ ] **A1pickrow** [after S1pickrow] Astra's one round (Tier 2), once the SWE-2 loop has ended
+           - [ ] **A1pickrow** [after S1pickrow] Astra's one round (Tier 2), once the SWE-2 loop has ended, with `S1ck243surv`'s
+             tests
            - [ ] **pickrowlook** the menu in the built window beside the draft's, both themes, a greyed entry with its
              tooltip among the states; with `sizes2blook`
          - [x] **pickcolumn** [after pickrow] 2026-12-22, the compile column and its toggle in the Compile button's menu
@@ -1219,8 +1220,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`.tmp/lead/verify_pickcolumn.log`). With the boxes shown, a clashing archive's Move to unused ends 13 points past
            the default window, in the draft too: the grid scrolls sideways to it
            - [ ] **S1pickcolumn** its SWE-2 round (Tier 2), briefed in two parts, the second with `S1findsyncsurv`, in the
-             `LOWSWE` queue, in `4cc-studio-temp/held_music` at `c787600f6` (don't move it)
-           - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2)
+             `LOWSWE` queue, in `4cc-studio-temp/held_music` at `357750fb9` (don't move it)
+           - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2), with `S1findsyncsurv`'s tests
            - [ ] **pickcolumnlook** the column in the built window beside the draft, and a cold run; in one build with
              `pickrowlook` and `sizes2blook`
        - [x] **upgrade** 2026-12-22 (`7b447c423`, merge `9c5964660`), Upgrade on an old export's row moves the export to
@@ -12370,6 +12371,7 @@ points there.
   search named, the Ruleset editor's medal checkbox, already showed its tooltip, seen in a test
   - [ ] **S1tipsoff** its SWE-2 round (Tier 2), a small one, in one brief with `S1ck29surv` and `S1ba56surv`
     (`4cc-studio-temp/review_s4runcells/.tmp/S1tipsoff.md`), in the `LOWSWE` queue
+  - [ ] **A1tipsoff** [after S1tipsoff] Astra's one round (Tier 2), over what that brief covers
 - [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
