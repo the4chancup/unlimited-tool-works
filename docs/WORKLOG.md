@@ -130,7 +130,8 @@ each line saying what it waits on.
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
   last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
   few (`pick`) came in two slices, a menu on a row's label (`pickrow`) and a column of checkboxes
-  (`pickcolumn`), both merged; their reviews and their look in the built window are left.
+  (`pickcolumn`), both merged; their reviews and their look in the built window are left. So are those of
+  the button that hands an old export to the Export upgrader (`upgrade`), merged too.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
@@ -1221,10 +1222,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2)
            - [ ] **pickcolumnlook** the column in the built window beside the draft, and a cold run; in one build with
              `pickrowlook` and `sizes2blook`
-       - [ ] **upgrade** [after pick/pickcolumn] Upgrade on an old export's row moves the export to `old_exports` and
-         switches to the Export upgrader (TC-GUI-46). Designed 2026-12-22, a small slice for the lead: a sixth
-         `RowAction` in `row_actions.rs` beside Move to unused, the old layout's button in `row_message`, and
-         `ToolContext::switch_to_tool` once the move is made. It gets a card on the UI decisions page with its build
+       - [x] **upgrade** 2026-12-22 (`7b447c423`, merge `9c5964660`), Upgrade on an old export's row moves the export to
+         `old_exports` and switches to the Export upgrader (TC-GUI-46). The lead's own: seven wrong versions red
+         (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_upgrade.log`), its full checks passed
+         (`.tmp/lead/verify_upgrade2.log`). Its card is `old-export-upgrade-button` on the UI decisions page
+         - [ ] **S1rowupgrade** its SWE-2 round (Tier 2)
+         - [ ] **A1rowupgrade** [after S1rowupgrade] Astra's one round (Tier 2)
+         - [ ] **rowupgradelook** the button in the built window beside the draft, with a cold run and a move across two
+           drives, which no test can make; in one build with `pickcolumnlook`
        - [ ] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
          the grid copied into the exports folder
        - [ ] **renames** the detail window's one-click fixes: a hidden `.txt`, an old portrait name, a player folder's
