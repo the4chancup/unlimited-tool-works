@@ -21,8 +21,7 @@ use export_grid::{
 };
 use pes_version::PesVersion;
 use studio_core::widgets::{
-    CloseChoice, add_enabled_ui, close_prompt, combo_item, combo_width, context_menu,
-    lock_selection,
+    RunClose, add_enabled_ui, combo_item, combo_width, context_menu, lock_selection,
 };
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
@@ -41,7 +40,8 @@ use upgrade_dpfl::Outcome;
 pub(crate) enum Intent {
     /// Compile in `Mode`: the split button's main part, labelled by the same mode.
     Compile(Mode),
-    /// Cancel: the split button's main part while a compile runs.
+    /// Cancel: the split button's main part while a compile runs, or the close prompt's
+    /// Cancel and close.
     Cancel,
     /// Launch PES: the toolbar's button beside Compile while the sideload mode is
     /// picked, starting the selected version's game from its install folder.
@@ -60,8 +60,6 @@ pub(crate) enum Intent {
     EnterId(EnteredId),
     /// A click on a button of a row's message.
     AnswerRow(RowButton),
-    /// The close prompt's answer while a compile runs.
-    ClosePrompt(CloseChoice),
 }
 
 /// The grid's column groups: a player's 23 positions, the portraits, the 10 kits.
@@ -155,9 +153,9 @@ pub(crate) struct GridDetail {
     /// The Upgrade DpFileList dialog's state while it is open: the preview it was
     /// opened on and the member's delete ticks.
     pub(crate) dpfl_dialog: Option<DpflDialog>,
-    /// Whether the close prompt is open: the window's close was asked while a
-    /// compile ran. The run's end closes it unanswered, the window staying.
-    pub(crate) close_prompt: bool,
+    /// The window's close asked while a run is in flight, with its prompt
+    /// (`Tool::hold_close`).
+    pub(crate) run_close: RunClose,
     /// The PES versions the running-PES probe last reported: `Tool::tick` reads the
     /// probe at most once every 5 seconds, and only while the Compile or the sideload
     /// mode is picked, so the Launch PES button's disabled state and the Compile
@@ -193,7 +191,7 @@ impl GridDetail {
             log_start_decided: false,
             mode: Mode::Normal,
             dpfl_dialog: None,
-            close_prompt: false,
+            run_close: RunClose::default(),
             running_versions: Vec::new(),
             elevation_needed: false,
             colouring: Colouring::Status,
@@ -365,16 +363,11 @@ pub(crate) fn show(
             }
         }
     }
-    if detail.close_prompt {
-        if log.is_running() {
-            if let Some(choice) = close_prompt(ui, "A compile is running", "Keep compiling") {
-                detail.close_prompt = false;
-                intent = Some(Intent::ClosePrompt(choice));
-            }
-        } else {
-            // The run ended unanswered: the prompt closes, nothing is asked of the shell.
-            detail.close_prompt = false;
-        }
+    if detail
+        .run_close
+        .show(ui, "A compile is running", "Keep compiling")
+    {
+        intent = Some(Intent::Cancel);
     }
     if checking {
         // egui repaints only on input, and the check's rows arrive on their own: without

@@ -50,7 +50,6 @@ use std::time::{Duration, Instant};
 use elevation::ElevationError;
 use export_grid::{EnteredId, Row, RowButton, Unit};
 use pes_version::PesVersion;
-use studio_core::widgets::CloseChoice;
 use studio_core::{
     CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RestartRefusal, RunningPes,
     StudioTool, Theme, ToolActivity, ToolContext,
@@ -112,10 +111,6 @@ pub struct Tool {
     /// What waits for the shell's answer to `ask_restart`. Only a refusal reads it
     /// (`restart_refused`): a restart that goes through closes the window.
     asked: Option<Asked>,
-    /// The member chose to close once the run in flight ends: the close prompt's
-    /// "Cancel and close", or a close asked during the DpFileList upgrade, which has
-    /// no prompt. `tick` asks the shell to close on the run's end, once.
-    close_when_run_ends: bool,
     /// The running-PES probe the savefile step asks: the real process list in
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
     /// the in-process command-line tests' probe through `with_running_probe`.
@@ -157,7 +152,6 @@ impl Tool {
             settings_form: SettingsForm::default(),
             autorun: Autorun::Idle,
             asked: None,
-            close_when_run_ends: false,
             running,
             elevated: elevation::is_elevated(),
             running_read: None,
@@ -651,31 +645,21 @@ impl StudioTool for Tool {
             }
             Some(Intent::EnterId(entered)) => self.enter_id(ctx, ui.ctx(), entered),
             Some(Intent::AnswerRow(button)) => self.answer_question(ctx, ui.ctx(), button),
-            Some(Intent::ClosePrompt(choice)) => match choice {
-                CloseChoice::CancelAndClose => {
-                    self.run_log.cancel();
-                    self.close_when_run_ends = true;
-                }
-                CloseChoice::Keep => {}
-            },
             None => {}
         }
     }
 
     /// A run in flight holds the window's close. A compile's asks first with the
     /// prompt the view draws: Cancel and close cancels the compile and closes the
-    /// window once the run has ended, Keep compiling leaves both. The DpFileList
-    /// upgrade takes moments and has no Cancel, so its close waits for the run's
-    /// end and asks nothing. A close already chosen is not asked again.
+    /// window once the run has ended, Keep compiling leaves both. A compile already
+    /// cancelled has nothing left to keep, and the DpFileList upgrade takes moments
+    /// and has no Cancel: their close waits for the run's end and asks nothing.
     fn hold_close(&mut self) -> bool {
         if !self.holds_close() {
             return false;
         }
-        if !self.run_log.can_cancel() {
-            self.close_when_run_ends = true;
-        } else if !self.close_when_run_ends {
-            self.detail.close_prompt = true;
-        }
+        let can_keep = self.run_log.can_cancel() && !self.run_log.cancelled();
+        self.detail.run_close.hold(can_keep);
         true
     }
 
@@ -741,9 +725,10 @@ impl StudioTool for Tool {
     /// the game the compile was for, its own PES version and folder rather than the
     /// selector's, through `launch_pes`, unless that version is already running; a test
     /// compile and the DpFileList upgrade start nothing. A start that fails keeps a window
-    /// about to close open for its error line. A close the member chose while the run was in
-    /// flight (`close_when_run_ends`) is asked on the run's end as well, its last line already
-    /// in the log.
+    /// about to close open for its error line.
+    ///
+    /// A close waiting for the run's end goes to the shell however the run ended, its last
+    /// line already in the log (`RunClose::run_ended`).
     ///
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
     /// which the run strip, the status bar and the window title show. While the Compile or
@@ -796,10 +781,7 @@ impl StudioTool for Tool {
             if closing {
                 ctx.request_close();
             }
-            if self.close_when_run_ends {
-                self.close_when_run_ends = false;
-                ctx.request_close();
-            }
+            self.detail.run_close.run_ended(ctx);
             // A run that wrote nothing leaves no outcome: a done cell would say
             // its files were written.
             if !self.run_log.cells_kept() {
