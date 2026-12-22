@@ -73,7 +73,11 @@ impl Headless {
             ..Default::default()
         };
         let mut result = None;
-        let mut output = self.ctx.run_ui(input, |ui| result = Some(contents(ui)));
+        // The shell draws a tool's view in a `CentralPanel`, whose margins the view
+        // takes back.
+        let mut output = self.ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| result = Some(contents(ui)));
+        });
         let update = output
             .platform_output
             .accesskit_update
@@ -458,6 +462,37 @@ fn node_rect(node: &accesskit::Node) -> Option<egui::Rect> {
             egui::pos2(bounds.x1 as f32, bounds.y1 as f32),
         )
     })
+}
+
+/// The id egui gives the view's own `Ui` in `Headless`'s frame, from which every id a view
+/// widget keeps its state under is built: the central panel's child, its frame's, then the one
+/// `edge_to_edge` makes.
+fn view_id() -> egui::Id {
+    let child = egui::IdSalt::new("child");
+    egui::ViewportId::ROOT
+        .root_ui_id()
+        .with(child)
+        .with(child)
+        .with(child)
+}
+
+/// The lines `window`'s last frame painted in the panels' stroke, each its two ends.
+fn panel_lines(window: &Headless) -> Vec<[egui::Pos2; 2]> {
+    let stroke = window
+        .ctx
+        .global_style()
+        .visuals
+        .widgets
+        .noninteractive
+        .bg_stroke;
+    window
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, stroke: s } if *s == stroke => Some(*points),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The fill painted over `cell` in `window`'s last frame.

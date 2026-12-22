@@ -514,6 +514,36 @@ fn a_disabled_archive_s_row_is_off_with_its_cells_and_no_button() {
     assert!(!labeled(&nodes, "Enable"));
 }
 
+// At the default size the shell's panel is what the sidebar and the status bar leave of the
+// window, and the view is drawn inside its margins: the widest button of the last column is
+// whole there, and the line under the legend runs from the sidebar to the window's edge.
+#[test]
+fn the_default_window_shows_the_last_column_s_buttons_whole() {
+    let temp = clash("view_row_default_window");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    let panel = egui::Rect::from_min_max(egui::pos2(56.0, 0.0), egui::pos2(1280.0, 756.0));
+    let nodes = window
+        .frame(Vec::new(), |ui| {
+            let margins = egui::UiBuilder::new().max_rect(panel.shrink(8.0));
+            tool.view(&mut ui.new_child(margins), &ctx);
+        })
+        .1;
+    let button = node_rect(button(&nodes, "Move to unused")).expect("drawn");
+    assert!(
+        button.right() <= panel.right() - 8.0,
+        "{button} in {panel}, a margin before its edge"
+    );
+    let legend = panel_lines(&window)
+        .into_iter()
+        .filter(|[left, right]| left.y == right.y)
+        .min_by(|a, b| a[0].y.total_cmp(&b[0].y))
+        .expect("the line under the legend");
+    assert_eq!([legend[0].x, legend[1].x], [panel.left(), panel.right()]);
+}
+
 // TC-GUI-41
 #[test]
 fn two_exports_of_one_team_are_settled_from_either_row() {
