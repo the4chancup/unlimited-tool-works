@@ -60,8 +60,8 @@ each line saying what it waits on.
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round over them ruled, ending its reviews (`N2cancelstop`);
-  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`) and Neon's round running (`N1strip`); and its close prompt
-  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`), Neon's round ruled (`N1strip`), one on a real input, its fixes merged (`n1stripfix`) and a second round owed; and its close prompt
+  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round started (`N1close`); the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes merged (`s1a1sqsparsefixfix`). The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
@@ -104,8 +104,8 @@ each line saying what it waits on.
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
   the loop; its fixes are merged (`a1tcsurvfix`).
-- The checkpoint over everything merged up to 2026-12-22 01:34 passed, with no mutant left alive (`CKDE47`); the
-  one over what has merged since is running (`CK1222B`).
+- The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
+  `CK1222B`).
 - The Compiler's model and team tasks: the fixes of their third round are merged (`s3cicfix`), and Neon's
   second round is owed.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
@@ -941,8 +941,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [x] **s1stripfix** 2026-12-22, its fixes, by the lead, owing no round (`286efc41d`, merge `892c52fd0`): the
              live line's tests, a guard for events no upgrade sends removed, the docs, three CLI tests joined to
              the compile a neighbour runs, two cases added to ST-CLI-03. Nine wrong versions red
-           - [~] **N1strip** Neon's one round over the strip (Tier 2), running since 2026-12-22 02:44
-             (`4cc-studio-temp/review_n1cancelstop/.tmp/n1strip.md`)
+           - [x] **N1strip** Neon's round over the strip (Tier 2), 2026-12-22 02:44 to 02:55
+             (`4cc-studio-temp/review_n1cancelstop/.tmp/n1strip.md`), ruled in `.tmp/lead/rulings_n1strip.md`: 5 of 7
+             accepted, one on a real input. A file of an export saved over during a compile let the run show Packing
+             the CPKs and finish CPKs it then threw away
+             - [x] **n1stripfix** 2026-12-22, its fixes, by the lead (`16277f767`, merge `25b706673`): such a run stops
+               as a cancelled one does; a sideload compile's stages and counts tested, and the line over an empty
+               grid; two texts. Four wrong versions red
+             - [ ] **N2strip** Neon's second round, over the fixes
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
          waits for its end and asks nothing (DECISIONS 2026-12-13). Drafted 2026-12-13 (`tools/team_compiler.js`
@@ -982,8 +988,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [x] **s1closefix** 2026-12-22, its fixes, by the lead, owing no round (`b2f6ff83c`, merge `c5b89af2c`):
              four tests of the prompt, and the sentences that promised a prompt or a notice where none comes.
              Four wrong versions red
-           - [ ] **N1close** [after s1closefix] Neon's one round over the prompt and both tools' use of it
-             (Tier 2)
+           - [~] **N1close** Neon's one round over the prompt and both tools' use of it (Tier 2), sent out
+             2026-12-22 (`4cc-studio-temp/review_n1cancelstop/.tmp/n1close.md`)
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `1daa1688c`): Opus, landed first time;
@@ -10022,9 +10028,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK1222B** the checkpoint pipeline over main past `de47da08b` (`tend pipeline`), started
-                      2026-12-22 once `s2runpesfix` had merged: the first run of the tests over the merges of
-                      that night together
+                    - [x] **CK1222B** the checkpoint pipeline over main past `de47da08b`, 2026-12-22 02:31 to 02:58 at
+                      `735efff01` (`.tmp/pipeline_735efff0.log`), the first run of the tests over the merges of that
+                      night together: its gates passed here and on the VPS, and no mutant was left alive
                     - [x] **CKDE47** the checkpoint pipeline over main past `452024a5d`, 2026-12-22 01:34 to 02:22 at
                       `de47da08b` (`.tmp/pipeline_de47da08.log`): its gates passed here and on the VPS, and no mutant was
                       left alive
