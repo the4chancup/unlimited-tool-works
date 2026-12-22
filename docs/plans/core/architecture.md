@@ -254,9 +254,6 @@ UTW balls-compiler compile
 
 What exists of this is in `spec/core/architecture.md` "Event system".
 
-The GUI rejects events whose `run_id` or `export_revision` is older than the current grid state, so
-results from a stale filesystem snapshot cannot overwrite newer checks.
-
 **The console's progress line and run summary.** When stderr is a terminal
 (`std::io::IsTerminal`), the console printer draws one progress line on stderr
 (`[ 37/120 exports | 1,284/4,010 parts | 0:42 ]`, the stage once `Progress` carries it). The

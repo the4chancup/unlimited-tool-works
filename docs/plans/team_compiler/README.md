@@ -202,10 +202,10 @@ settings menu, status bar, help) is `ST`'s (`plans/core/gui.md` "Acceptance").
 TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01, 03 and kits p1,
                  g1, the same export as a .zip, and one as a .7z
            WHEN the view opens
-           THEN each export is a row with its team label and ID cell, the plain-folder row's
-                cells at the fixed positions 01 and 03 (02 empty, no cell) and GK and K1, each
-                cell checking then full-ok, warning or error as its scope's deep check ends, and
-                the .zip row's cells the same; the .7z's cells are partial-ok (blue) or
+           THEN each export is at once a row with its team label and ID cell in the Checking
+                colours; the plain-folder row's cells come once its team's exports are checked,
+                at the fixed positions 01 and 03 (02 empty, no cell) and GK and K1, each full-ok,
+                warning or error, and the .zip row's cells the same; the .7z's cells are partial-ok (blue) or
                 partial-error from its entry table alone, nothing decompressed, until the folder
                 and the .zip are checked, then end as their deep check ends, the .7z's buffer
                 released after it
@@ -228,8 +228,12 @@ TC-GUI-06  GIVEN the view open on two checked exports
                 as one of them is copied in or deleted THEN that one is checked again too; WHEN a
                 referee export that is not disabled appears or goes, a setting the check reads
                 changes, or a compile ends THEN every export is checked again; WHEN that check is
-                refused, or another is asked for before it ends, THEN the next one checks every
-                export too; WHEN a check finds no export changed THEN every row stays as it is
+                refused, or another is asked for before it has listed the folder, THEN the next
+                one checks every export too; WHEN a check has some exports left to check THEN the
+                rows it has checked show their results, the others staying in the Checking
+                colours; WHEN a file of an export changes at that point THEN the next check reads
+                it and the ones left, the other rows staying; WHEN a check finds no export changed
+                THEN every row stays as it is
 TC-GUI-07  GIVEN an export whose team is not on the teams list
            WHEN the view draws its row
            THEN the ID cell is red and editable; typing an ID in 701-920 and Enter writes it to

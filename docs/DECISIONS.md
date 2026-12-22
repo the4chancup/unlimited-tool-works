@@ -22879,3 +22879,16 @@ Why: two exports of a team refuse each other, so deleting one must clear the cla
 the clash out from kept results instead would mean keeping everything a check found about each export.
 Plan: `team_compiler/gui.md` "Live validation" (Kept results), TC-GUI-06 and TC-GUI-07 edited; worklog item
 `keptrows`.
+
+## 2026-12-22 — team_compiler — a check hands each export's row over as its team's exports are checked
+Decision: the grid no longer waits for the whole check. Once the check has listed the folder, the rows of deleted
+exports leave and new ones show their label. Each export's row then takes its results as soon as every export of
+its team has been checked, a whole row at a time and not cell by cell, as the plan had it. A check that another one
+replaces keeps the rows it has handed over, and the next check reads the rest.
+Why: `.7z` exports are checked one after another, one to two seconds each, and until now no result showed before
+the last one's check ended. A single cell's colour is not settled before its whole export is, since a finding on one
+folder can drop another or the whole export; two exports of one team refuse each other, so they come together.
+The plan's events with an export revision, which the grid would have compared with its own, are not needed: each
+step gives every row, so the rows and the record of what they were read from are replaced together.
+Plan: `team_compiler/gui.md` "Live validation" (Parallel checking), TC-GUI-04 and TC-GUI-06 edited, and the core
+plan's sentence on rejected events dropped; worklog item `rowbyrow`.

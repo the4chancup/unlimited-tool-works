@@ -965,12 +965,10 @@ for msg in messages {
 // requested), so a compile behind the Save editor's view keeps its grid current:
 impl StudioTool for team_compiler::Tool {
     fn tick(&mut self, _ctx: &ToolContext) {
-        // One receiver per live source: the compile in flight, the live checks.
+        // The compile in flight. The grid's check hands its rows over itself
+        // (`plans/team_compiler/gui.md` "Live validation").
         while let Ok(envelope) = self.run.events.try_recv() {
-            // Reject what an older run or an older export revision computed.
-            if self.rows.is_current(&envelope) {
-                self.rows.apply(envelope.event);
-            }
+            self.rows.apply(envelope.event);
         }
     }
 

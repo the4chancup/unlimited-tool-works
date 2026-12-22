@@ -72,7 +72,8 @@ each line saying what it waits on.
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The fixes of the third round over a compile's outcomes on the grid (`S3runcells`) are merged
   (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own
-  cell. The loop's fourth round is queued.
+  cell. The loop's fourth round ends it (`S4runcells`), and Neon's one round runs (`N1runcells`), over the
+  light bar and the first real compile's tests too.
   The Export upgrader window's SWE-2 loop has ended, and its Astra round is queued. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
@@ -87,9 +88,9 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes merged (`s2runcellsfix`) and a third round ruled (`S3runcells`), one on a real input, its fixes merged (`s3runcellsfix`) and a fourth round owed, and the
-  first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
-  the light bar on a cell in flight is merged (`runbar`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1runbar`), Astra's round owed. The thirteen mutants the last mutation run missed in
+  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes merged (`s2runcellsfix`) and a third round ruled (`S3runcells`), one on a real input, its fixes merged (`s3runcellsfix`), and the
+  first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`);
+  the light bar on a cell in flight is merged (`runbar`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1runbar`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `59791e99` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -121,8 +122,8 @@ each line saying what it waits on.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
-  watches its own folder too (`euwatch`). Their SWE-2 rounds are queued. Next, each export's row handed over
-  as its check ends.
+  watches its own folder too (`euwatch`). Their SWE-2 rounds are queued. Each export's row handed over
+  as its check ends (`rowbyrow`) is being built.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1302,11 +1303,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          with one short rework, since the slice's design let an ID typed during another row's check take that
          row's new ID with no question. The lead's three wrong versions red, the full checks passed, and
          the check's and the ID cell's tests on Linux too
-         - [ ] **S1keptrows** its SWE-2 loop's first round (Tier 2), in two parts, the check itself and what the
-           grid draws; after the loop, one Neon round with `S1watch`'s surface. In the `LOWSWE` queue, in
+         - [ ] **S1keptrows** its SWE-2 loop's first round (Tier 2), over what the grid draws while a check
+           runs; the check itself is read in `rowbyrow`'s first round, which rewrites much of it. After the
+           loop, one Neon round with `S1watch`'s surface. In the `LOWSWE` queue, in
            `4cc-studio-temp/review_s2skin0fix`
-       - [ ] **rowbyrow** [after keptrows] a check hands each export's row over as it ends, instead of all at
-         its own end. Designed by the lead on 2026-12-22 (`.tmp/lead/design_rowbyrow.md`), its brief still to write
+       - [~] **rowbyrow** [after keptrows] a check hands each export's row over as its team's exports are
+         checked, instead of all at its own end (`plans/team_compiler/gui.md` "Live validation", TC-GUI-04 and
+         TC-GUI-06; DECISIONS 2026-12-22). Built by an Opus sidekick from 2026-12-22 in
+         `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/rowbyrow`, brief `.tmp/brief_rowbyrow.md` there)
+         - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check
        - [ ] **shallow** [after rowbyrow] a `.7z`'s entry table first, its cells blue, then its deep check in
          its turn, its pictures kept with its row (TC-GUI-04). It also settles the cells of a `.7z` whose
          `players.txt` is not read: a disabled one shows no player cell today, and `0/0` portraits
@@ -1389,9 +1394,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                  Merged 2026-12-22 (`445422ebb`): SWE-2 Flash Medium, 31 minutes, landed first time. The lead's
                  review: `place` made plainer, and three checks added for the four wrong versions that passed
                  (`.tmp/lead/perturb_s3runcellsfix.out`, then `perturb_s3gaps.out`, all red)
-               - [ ] **S4runcells** [after s3runcellsfix] the loop's fourth round, briefed 2026-12-22
-                 (`4cc-studio-temp/review_s4runcells/.tmp/S4runcells.md`, at `068a8e12a`) and in the review
-                 queue (`LOWSWE`) after `S2skin0fix`; after the loop, Neon's one round (Tier 2)
+               - [x] **S4runcells** 2026-12-22, the loop's fourth round, over `s3runcellsfix` (at `068a8e12a`), ruled
+                 (`.tmp/lead/rulings_s4runcells.md`): none of its 3 accepted, which ends the loop. Two asked
+                 for a check that `rowbyrow` gets, where the code it guards changes
+               - [~] **N1runcells** [after S4runcells] Neon's one round (Tier 2) over the run's outcomes on the
+                 grid, `run_cells.rs` and what feeds and draws it, `runbar` and `rundrop` included, in place of a
+                 round each. Started 2026-12-22 08:02 (brief and findings in
+                 `4cc-studio-temp/review_s4runcells/.tmp/`, at `38cecba01`)
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `3b66d16ec`): SWE-2 Flash, 22
@@ -1406,7 +1415,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            the grid's test harness keeps each shape's clip, and the tests now assert the bar enters from
            outside its cell clipped to it, two cells in flight keep their own starts, and a frame with
            nothing new rebuilds no row; two docs reworded
-           - [ ] **A1runbar** Astra's round on the light bar, over `1024d8cee` and the fixes
+           - [x] **A1runbar** 2026-12-22, gone to Neon as a part of `N1runcells` (Tier 2, never started)
        - [x] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
          dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
          DropFile finding ends done with errors. The blocked cell's cause line is already built
@@ -1427,8 +1436,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            the dropped `/v/` given a kit and its player, portraits and kit cells asserted blocked throughout,
            `checked_window` calling `first_check`, the premises that could not fail and a spare frame dropped;
            each new assertion seen red on a wrong version, the crate's tests, clippy and fmt passing
-         - [ ] **A1rundrop** Astra's round over the two tests and their fixes (the crate's tier), once the
-           rounds queued before it allow
+         - [x] **A1rundrop** 2026-12-22, gone to Neon as a part of `N1runcells` (Tier 2, never started)
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
@@ -10151,8 +10159,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     - [x] **CKBA56** the checkpoint pipeline over main past `735efff01`, 2026-12-22 06:10 to 07:37 at
                       `ba5675659` (`.tmp/pipeline_ba56.log`): its gates passed here and on the VPS, and seven mutants
                       were left alive
-                      - [~] **BA56SURV** those seven, by the lead (branch `sk/ba56surv`): six get a test, and each planted
-                        again fails its test; the seventh, the grid's title row marked as an off row's, changes nothing
+                      - [x] **BA56SURV** 2026-12-22, those seven, by the lead (`4eb1ee987`, merge `38cecba01`): six get a
+                        test, and each planted again fails its test; the seventh, the grid's title row marked as an off row's, changes nothing
                         drawn and is excluded (`.cargo/extra_mutants.toml`). The one a member would have met: Enable
                         deleting every file at an export's root, and not its `NO_USE` marker alone. The code was right;
                         no test held it

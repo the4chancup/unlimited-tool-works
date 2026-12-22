@@ -378,15 +378,21 @@ describing the install the window opened on.
   The watch starts again with each check, before the check lists the folder. A change made
   during a check is therefore seen, while the member's own click on a row, which changes the
   folder and starts a check itself, does not start a second one.
-- **Parallel checking**: each triggered check is an independent task on the rayon pool (never on
-  the UI thread), and multiple exports check concurrently (e.g. on first launch over a full
-  exports folder, or when several exports are dropped in at once). Within an export, per-scope
-  checks fan out in parallel too.
+- **Parallel checking**: a check runs on a thread of its own, never on the UI thread, and checks
+  the folder and `.zip` exports at the same time on the rayon pool. Within an export, its parts
+  are checked in parallel too.
 
-  Results arrive as `Message`/`FolderStatus` events mapped to each scope's slot, kit, or
-  row-label cell. Cells flip from `checking` as each scope finishes, not per export. Events
-  carry the run and export revision they were computed from, and the receiver rejects results
-  older than the row's current revision, so a stale check can never overwrite newer state.
+  A check hands its results over in steps, and the window takes one step a frame. The first step
+  comes once the check has listed the folder and knows which exports it reads: the rows of the
+  exports that are gone leave, and a new export shows its label and its ID in the Checking
+  colours, with no cells yet. Then each export's row replaces its old one as soon as its team's
+  exports have all been checked, and not cell by cell: a finding on one folder can drop another,
+  or the whole export, so a cell's colour is not settled before its export is.
+
+  Each step gives every row, saying which ones the check has yet to read, so the rows and the
+  record of what they were read from are replaced together. An export not read yet counts as
+  changed for the next check. A check that another one replaces while it runs therefore keeps
+  the rows it has handed over, and the next check reads only the rest and what changed since.
 - **Deep check (plain-folder and `.zip` exports)**: full parse + validation of every file. Rust
   makes this near-instant for folders. A `.zip` is read the same way, one entry at a time from
   the file on disk, so it costs no more memory than a folder: a zip has no solid mode, and the
