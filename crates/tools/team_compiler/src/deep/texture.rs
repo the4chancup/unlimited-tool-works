@@ -20,6 +20,10 @@ pub(super) enum SizeRule {
     /// Any other texture on a Fox target, a kit's main texture included: `texture_not_pow2`
     /// when it carries a mip chain and neither side is a power of two.
     FoxMipmapped,
+    /// `FoxMipmapped` for a texture whose level files give it a chain its source does not
+    /// carry: the compile writes the full chain, so the source's own level count is not
+    /// asked.
+    FoxChain,
     /// Any other texture on a pre-Fox target: `texture_not_div4` on a side that is not a
     /// multiple of 4, the size a block-compressed texture cannot have there; a
     /// stored-uncompressed source in the color role is written as it is and skips the
@@ -28,6 +32,10 @@ pub(super) enum SizeRule {
     /// A portrait, a `Portraits/` file or a player folder's `portrait.*`, on any target:
     /// `texture_not_pow2` on a side that is not a power of two, whatever its level count.
     Portrait,
+    /// A hand-made mip level file (a `_mip` suffix beside a texture of its stem): it is
+    /// resized to every level it gives, so no size rule applies; its signature and header
+    /// are still checked.
+    MipLevel,
 }
 
 impl SizeRule {
@@ -94,6 +102,11 @@ pub(super) fn texture_finding(
         Ok(probe) => probe,
         Err(error) => return Some(probe_failure(&error)),
     };
+    // A level file is resized to every level it gives: `texture_too_small` and the size
+    // rules never fire on it.
+    if rule == SizeRule::MipLevel {
+        return None;
+    }
     if probe.width < 4 || probe.height < 4 {
         return Some(Code::TextureTooSmall);
     }
@@ -101,8 +114,9 @@ pub(super) fn texture_finding(
     match rule {
         SizeRule::MainKit => (probe.width > 2048 || probe.height > 2048 || !power_of_two)
             .then_some(Code::KitTextureTooBig),
-        SizeRule::FoxMipmapped => {
-            (probe.mipmaps > 1 && !probe.width.is_power_of_two() && !probe.height.is_power_of_two())
+        SizeRule::FoxMipmapped | SizeRule::FoxChain => {
+            let chained = rule == SizeRule::FoxChain || probe.mipmaps > 1;
+            (chained && !probe.width.is_power_of_two() && !probe.height.is_power_of_two())
                 .then_some(Code::TextureNotPow2)
         }
         SizeRule::PreFox => {
@@ -113,6 +127,7 @@ pub(super) fn texture_finding(
                 .then_some(Code::TextureNotDiv4)
         }
         SizeRule::Portrait => (!power_of_two).then_some(Code::TextureNotPow2),
+        SizeRule::MipLevel => None,
     }
 }
 
@@ -139,6 +154,7 @@ fn probe_failure(error: &ConvertError) -> Code {
         | ConvertError::Image(_)
         | ConvertError::InvalidDecoded(_)
         | ConvertError::Truncated => Code::TextureUnreadable,
+        ConvertError::LevelFile { source, .. } => probe_failure(source),
     }
 }
 

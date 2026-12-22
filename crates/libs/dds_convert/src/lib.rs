@@ -54,6 +54,7 @@ mod gpu {
     }
 }
 mod jpeg_xl;
+mod levels;
 mod mips;
 mod raster;
 mod resample;
@@ -61,7 +62,9 @@ mod resample;
 use pes_version::PesVersion;
 use sha2::{Digest, Sha256};
 
-pub use cache::Converter;
+pub use cache::{Converter, LevelFile};
+pub use levels::{LevelSource, with_levels};
+pub use mips::chain_len;
 pub use raster::encode_png;
 pub use resample::resize_straight_alpha;
 
@@ -517,6 +520,14 @@ pub enum ConvertError {
     /// The buffer ends before a structure that extends past it.
     #[error("buffer is truncated")]
     Truncated,
+    /// A level file given to [`Converter::convert_levels`] could not be decoded.
+    #[error("level file {index}: {source}")]
+    LevelFile {
+        /// The file's place in the `files` given.
+        index: usize,
+        /// The decode's own error.
+        source: Box<ConvertError>,
+    },
 }
 
 #[cfg(test)]
@@ -2354,6 +2365,228 @@ mod tests {
 
         converter.clear();
         assert_eq!(converter.retained_bytes(), 0);
+    }
+
+    #[test]
+    fn convert_levels_keys_the_cache_on_the_texture_and_its_level_files() {
+        let converter = Converter::new();
+        let target = Target {
+            version: PesVersion::Pes21,
+            role: TextureRole::Color,
+            keep_uncompressed: true,
+        };
+        let png = |color: [u8; 4]| encode_png(&color.repeat(16), 4, 4).unwrap();
+        let texture = png([255, 0, 0, 255]);
+        let green = png([0, 255, 0, 255]);
+        let blue = png([0, 0, 255, 255]);
+        fn level<'a>(bytes: &'a [u8]) -> LevelFile<'a> {
+            LevelFile {
+                levels: 2..=2,
+                bytes,
+                format: SourceFormat::Png,
+                name: "level",
+            }
+        }
+        let plain = converter
+            .convert(
+                source_hash(&texture),
+                &texture,
+                SourceFormat::Png,
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        let one = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[level(&green)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        let other = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[level(&blue)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert_ne!(&*plain, &*one);
+        assert_ne!(&*one, &*other);
+
+        let retained = converter.retained_bytes();
+        let again = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[level(&green)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert!(Arc::ptr_eq(&one, &again));
+        assert_eq!(converter.retained_bytes(), retained);
+
+        // The same bytes at another level are another texture, and cache under their
+        // own key: `levels` is part of it.
+        let at_one = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[LevelFile {
+                    levels: 1..=1,
+                    bytes: &green,
+                    format: SourceFormat::Png,
+                    name: "level",
+                }],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert_ne!(&*one, &*at_one);
+        let retained = converter.retained_bytes();
+        let at_one_again = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[LevelFile {
+                    levels: 1..=1,
+                    bytes: &green,
+                    format: SourceFormat::Png,
+                    name: "level",
+                }],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert!(Arc::ptr_eq(&at_one, &at_one_again));
+        assert_eq!(converter.retained_bytes(), retained);
+
+        // Each remaining part of the key on its own, against the same baseline:
+        // the texture's bytes, then a level file's range start and end.
+        let yellow = png([255, 255, 0, 255]);
+        let other_texture = converter
+            .convert_levels(
+                &yellow,
+                SourceFormat::Png,
+                &[level(&green)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert_ne!(&*one, &*other_texture);
+        let retained = converter.retained_bytes();
+        let other_texture_again = converter
+            .convert_levels(
+                &yellow,
+                SourceFormat::Png,
+                &[level(&green)],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert!(Arc::ptr_eq(&other_texture, &other_texture_again));
+        assert_eq!(converter.retained_bytes(), retained);
+
+        // The range's start and its end are each part of the key: `1..=2` against
+        // `2..=2` differs in the start alone, `1..=1` in the end alone.
+        let cyan = png([0, 255, 255, 255]);
+        let ranged = |levels: std::ops::RangeInclusive<u32>| {
+            converter
+                .convert_levels(
+                    &texture,
+                    SourceFormat::Png,
+                    &[LevelFile {
+                        levels,
+                        bytes: &cyan,
+                        format: SourceFormat::Png,
+                        name: "level",
+                    }],
+                    &[],
+                    target,
+                    CachePolicy::Use,
+                )
+                .unwrap()
+        };
+        let both = ranged(1..=2);
+        let start_only = ranged(2..=2);
+        let end_only = ranged(1..=1);
+        assert_ne!(&*both, &*start_only);
+        assert_ne!(&*both, &*end_only);
+        let retained = converter.retained_bytes();
+        assert!(Arc::ptr_eq(&start_only, &ranged(2..=2)));
+        assert!(Arc::ptr_eq(&end_only, &ranged(1..=1)));
+        assert_eq!(converter.retained_bytes(), retained);
+
+        // Two alpha lists, or a list and none, are other textures too: `alpha` is part
+        // of the key.
+        let faded = |alpha: &[u8]| {
+            converter
+                .convert_levels(
+                    &texture,
+                    SourceFormat::Png,
+                    &[],
+                    alpha,
+                    target,
+                    CachePolicy::Use,
+                )
+                .unwrap()
+        };
+        let half = faded(&[255, 127]);
+        let gone = faded(&[255, 0]);
+        assert_ne!(&*plain, &*half);
+        assert_ne!(&*half, &*gone);
+        let retained = converter.retained_bytes();
+        assert!(Arc::ptr_eq(&half, &faded(&[255, 127])));
+        assert_eq!(converter.retained_bytes(), retained);
+    }
+
+    #[test]
+    fn a_level_file_that_fails_to_decode_carries_its_index() {
+        let converter = Converter::new();
+        let target = Target {
+            version: PesVersion::Pes21,
+            role: TextureRole::Color,
+            keep_uncompressed: true,
+        };
+        // A DDS whose header reads but whose pixel data is cut in half.
+        let cut = &BC1[..BC1.len() / 2];
+        let good = LevelFile {
+            levels: 1..=1,
+            bytes: PNG,
+            format: SourceFormat::Png,
+            name: "body_mip1.png",
+        };
+        let bad = LevelFile {
+            levels: 2..=2,
+            bytes: cut,
+            format: SourceFormat::Dds,
+            name: "body_mip2.dds",
+        };
+        let error = converter
+            .convert_levels(
+                PNG,
+                SourceFormat::Png,
+                &[good, bad],
+                &[],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap_err();
+        assert!(
+            matches!(error, ConvertError::LevelFile { index: 1, .. }),
+            "the second level file failed: {error:?}"
+        );
     }
 
     #[test]

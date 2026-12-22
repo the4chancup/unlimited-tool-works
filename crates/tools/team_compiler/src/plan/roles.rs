@@ -19,6 +19,7 @@ use vtree::ScopePath;
 use crate::deep::relative;
 use crate::face_xml;
 use crate::kit_variants::model_variant_sets;
+use crate::mip_levels;
 
 /// The kit texture stems `compile` builds: first the five the kit config names, in the order
 /// of its texture-name fields, then the two maps the games read by name convention alone,
@@ -488,7 +489,7 @@ fn linked_model(link_name: &str) -> Option<String> {
 fn linked_texture_below(folder: &ScopePath, file: &FileDescriptor) -> Option<String> {
     let linked = common_link_target(&file.path, folder)?;
     texture_format(&linked)?;
-    Some(file_stem(&linked).to_owned())
+    Some(mip_levels::texture_stem(file_stem(&linked)).to_owned())
 }
 
 /// Whether `path`, a file of one of the export's root folders (`Common/`, `Collars/`), is
@@ -555,8 +556,10 @@ pub(crate) fn is_read_common_file(
 /// `.skl` of its stem, and every `.mtl`, since its `.mtl` search may land on any of them
 /// (`mtl_search::mtl_for`). It also reaches every texture directly in its directory and in each
 /// directory above it up to `Common/`, where its names resolve nearest first, and a link naming
-/// a `.mtl` brings those as well. The shared model keeps the textures beside it, as `Common/`'s
-/// own direct textures are packed whether a model names them or not.
+/// a `.mtl` brings those as well. A link naming a texture also reaches the `_mip` files
+/// beside it, which give the texture its hand-made levels. The shared model keeps the
+/// textures beside it, as `Common/`'s own direct textures are packed whether a model names
+/// them or not.
 pub(crate) fn linked_common_files(export: &ValidatedAestheticsExport) -> BTreeSet<ScopePath> {
     let mut linked = BTreeSet::new();
     for player in &export.players {
@@ -614,6 +617,26 @@ fn linked_common_of(
             }
             linked.insert(target.path.clone());
             let (directory, stem) = directory_stem(target);
+            // A texture link also reaches the `_mip` files beside each target, which give
+            // it hand-made levels, an invalid suffix included so its
+            // `texture_mip_invalid` reaches the member; paired as `mip_levels::level_files`
+            // pairs: the `_mip` file's stem without its suffix, case-folded, against the
+            // texture the target is (a `_mips_alpha` name's base).
+            if target.kind == FileKind::Texture {
+                let paired =
+                    vtree::fold_name(mip_levels::texture_stem(file_stem(target.path.name())));
+                linked.extend(
+                    common
+                        .iter()
+                        .filter(|other| {
+                            other.kind == FileKind::Texture
+                                && directory_stem(other).0 == directory
+                                && mip_levels::level_suffix(file_stem(other.path.name()))
+                                    .is_some_and(|(base, _)| vtree::fold_name(base) == paired)
+                        })
+                        .map(|other| other.path.clone()),
+                );
+            }
             // The directories above the target's own up to `Common/` (`Common/`'s own
             // direct textures are packed anyway): `Common/jessie` for
             // `Common/jessie/parts/body.fmdl`. A name resolves nearest first from the
@@ -686,18 +709,20 @@ pub(crate) fn common_file<'a>(
 /// `kitN`: `jessie/kitN/armor_bsm` for `Common/Jessie/kit1/Armor_Bsm.dds`.
 pub(crate) fn common_texture_below(common: &[FileDescriptor], below: &str) -> String {
     let key = vtree::fold_name(below);
-    if let Some(file) = common.iter().find(|file| {
-        file.kind == FileKind::Texture
-            && vtree::fold_name(file_stem(below_common(&file.path))) == key
-    }) {
-        return file_stem(below_common(&file.path)).to_owned();
+    // The texture each file is, without its extension and its alpha list.
+    let textures = || {
+        common
+            .iter()
+            .filter(|file| file.kind == FileKind::Texture)
+            .map(|file| mip_levels::texture_stem(file_stem(below_common(&file.path))))
+    };
+    if let Some(texture) = textures().find(|texture| vtree::fold_name(texture) == key) {
+        return texture.to_owned();
     }
-    if let Some(file) = common.iter().find(|file| {
-        file.kind == FileKind::Texture && kit_set_member(below, below_common(&file.path)).is_some()
-    }) {
-        let (_, spelled) = kit_path_token(below_common(&file.path))
+    if let Some(member) = textures().find(|texture| kit_set_member(below, texture).is_some()) {
+        let (_, spelled) = kit_path_token(member)
             .expect("a kit set's member holds a kit token: `kit_set_member` read it");
-        return file_stem(&spelled).to_owned();
+        return spelled;
     }
     below.to_owned()
 }
@@ -1562,7 +1587,7 @@ fn texture_or_face_diff(
     let name = file.path.name();
     match file.kind {
         FileKind::Texture => texture_format(name).map(|format| PlayerFile::Texture {
-            below: file_stem(&relative(&file.path, folder)).to_owned(),
+            below: mip_levels::texture_stem(file_stem(&relative(&file.path, folder))).to_owned(),
             format,
         }),
         FileKind::Bin if name.eq_ignore_ascii_case("face_diff.bin") => face_file(

@@ -10,7 +10,7 @@ use crate::FileKind;
 use crate::conventions::{
     Marker, MetadataFile, SharedKind, classify, common_link_name, disallowed_case,
     folder_player_name, is_boots, is_explicit_face, is_gloves, is_player_singleton, is_txt_note,
-    model_suffix, shared_link_name,
+    mips_alpha, model_suffix, shared_link_name,
 };
 use crate::listing::ValidationContext;
 use crate::parse::{AestheticsExportDraft, ExportKind, FileDescriptor, FolderDraft};
@@ -654,23 +654,38 @@ pub(crate) fn check_player(
 /// in the texture namespace of the folder holding it: a texture's own, or the linked name
 /// of a texture `.common` link at any depth; `None` for any other file.
 fn texture_claim(file: &FileDescriptor) -> Option<String> {
-    if file.kind == FileKind::Texture {
-        return Some(file.path.name().to_owned());
-    }
-    if file.kind != FileKind::CommonLink {
+    let name = if file.kind == FileKind::Texture {
+        file.path.name().to_owned()
+    } else if file.kind == FileKind::CommonLink {
+        common_link_name(file.path.name())
+            .filter(|name| classify(name) == FileKind::Texture)?
+            .to_owned()
+    } else {
         return None;
+    };
+    Some(alpha_claim(&name))
+}
+
+/// `name` as a texture claim: a well-formed `_mips_alpha` name claims its base's name
+/// (`body_mips_alpha255-0.png` claims `body.png`), the file being that texture; a
+/// malformed one claims its own whole stem.
+fn alpha_claim(name: &str) -> String {
+    let stem = stem(name);
+    if let Some((base, Ok(_))) = mips_alpha(stem) {
+        return format!("{base}{}", &name[stem.len()..]);
     }
-    common_link_name(file.path.name()).filter(|name| classify(name) == FileKind::Texture)
+    name.to_owned()
 }
 
 /// The claim function of a shared folder's files on a target of `engine`: `texture_claim`
-/// as a player's on PES 18-21, where the folder's links count; a texture's name alone on
-/// PES 15-17, where the links stay unread (`file_not_used`) and claim nothing.
+/// as a player's on PES 18-21, where the folder's links count; on PES 15-17 the links stay
+/// unread (`file_not_used`) and claim nothing, and a texture claims `alpha_claim` of its
+/// name, a well-formed `_mips_alpha` name its base's.
 fn shared_texture_claim(engine: pes_version::Engine) -> fn(&FileDescriptor) -> Option<String> {
     match engine {
         pes_version::Engine::Fox => texture_claim,
         pes_version::Engine::PreFox => {
-            |file| (file.kind == FileKind::Texture).then(|| file.path.name().to_owned())
+            |file| (file.kind == FileKind::Texture).then(|| alpha_claim(file.path.name()))
         }
     }
 }

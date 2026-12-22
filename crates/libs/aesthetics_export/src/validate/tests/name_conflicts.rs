@@ -169,3 +169,36 @@ fn two_collisions_on_one_loose_path_report_once() {
     );
     assert!(report.validated.is_none());
 }
+
+#[test]
+fn an_alpha_named_texture_claims_its_base_stem() {
+    // `body_mips_alpha255-0.png` is the texture `body`: beside `body.png` the two claim
+    // one stem.
+    let conflict = report(
+        "egg Midcup",
+        &[
+            ("Players/03 - A/body.png", 9),
+            ("Players/03 - A/body_mips_alpha255-0.png", 9),
+            ("Players/03 - A/face_high.fmdl", 10),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(
+        issue_codes(&conflict),
+        vec![("texture_stem_conflict", Disposition::DropFolder)]
+    );
+
+    // A malformed list is no alpha name: it claims its own whole stem, no conflict.
+    let malformed = report(
+        "egg Midcup",
+        &[
+            ("Players/03 - A/body.png", 9),
+            ("Players/03 - A/body_mips_alpha255-300.png", 9),
+            ("Players/03 - A/face_high.fmdl", 10),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(issue_codes(&malformed), vec![]);
+}

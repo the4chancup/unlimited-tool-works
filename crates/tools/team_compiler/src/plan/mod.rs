@@ -29,6 +29,7 @@ use crate::bins::Rgb;
 use crate::bins::shared_ids::SharedIds;
 use crate::kit_variants::{self, model_variant_sets};
 use crate::messages::{Code, tool_message};
+use crate::mip_levels;
 use crate::mtl_search::mtl_for;
 use crate::paths::{PackageKey, REFEREE_TEAM_ID, TextureHome};
 use ids::{PlannedModelIds, assigned_shared_ids, folder_ids};
@@ -1211,7 +1212,7 @@ pub(crate) fn plan_run(
             .filter(|file| {
                 is_direct_root_folder_file(&file.path) && texture_format(file.path.name()).is_some()
             })
-            .map(|file| file_stem(file.path.name()).to_owned())
+            .map(|file| mip_levels::texture_stem(file_stem(file.path.name())).to_owned())
             .collect();
         // Pre-Fox loads Common at run time: its `.model` and `.mtl` files, and its FMDLs
         // converted, are one more task of the export's per directory, and a player's face
@@ -1540,7 +1541,7 @@ pub(crate) fn plan_run(
             .common
             .iter()
             .filter(|file| texture_format(file.path.name()).is_some())
-            .map(|file| file_stem(below_common(&file.path)).to_owned())
+            .map(|file| mip_levels::texture_stem(file_stem(below_common(&file.path))).to_owned())
             .collect();
         for (directory, textures) in texture_directories.into_values() {
             // The template environment map goes into the team's Common output, by `Common/`'s

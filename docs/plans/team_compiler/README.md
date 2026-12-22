@@ -630,6 +630,13 @@ TC-TEX-28  GIVEN an opaque 1024x1024 body_mips_alpha255-255-127-0.png, which the
            THEN the written texture is BC3, its levels 0 and 1 opaque, level 2 at half alpha, level 3 and below
                 transparent; GIVEN body_mips_alpha255-300.png, or such a list on the model's normal map, THEN
                 texture_mip_invalid is reported
+TC-TEX-29  GIVEN a player whose `.common` link names Common/jessie/body.png, with a green body_mip2.png and an
+                arms_mip2.png beside the target
+           WHEN it is compiled for PES 21
+           THEN the written jessie/body texture's level 2 is green, arms_mip2.png is not packed, and no level file
+                is written as a texture of its own; GIVEN body_mip0.png beside the target, THEN texture_mip_invalid
+                is reported on it; GIVEN a link to body_mips_alpha255-0.png with a green body_mip1.png beside it,
+                THEN jessie/body's level 1 is green
 ```
 
 **8.48 scope.** The star rating of a player whose kit does not show
