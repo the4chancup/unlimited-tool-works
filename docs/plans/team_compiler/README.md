@@ -308,8 +308,9 @@ TC-GUI-47  GIVEN an exports folder with no export
                 is copied into the exports folder, its files the same, the strip naming the one being copied, a
                 notice saying it was, and its row appears and is checked; the exports dropped are still where they
                 were; GIVEN exports in the grid THEN a drop does the same; WHEN a name the folder already holds is
-                dropped THEN nothing is copied and a notice names it, and the same for a .txt; WHEN the copy
-                fails THEN a notice says why and nothing of it is left; WHEN a compile runs or a check is made
+                dropped THEN nothing is copied and a notice and a line in the log name it, and the same for
+                a .txt; WHEN the copy fails THEN both say why and nothing of it is left; WHEN another export is
+                then copied and checked THEN those lines stay; WHEN a compile runs or a check is made
                 while an export is being copied THEN neither takes it; WHILE files are dragged over the
                 window the grid's place is outlined
 TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/player_05.dds and a player

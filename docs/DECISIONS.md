@@ -23060,3 +23060,12 @@ Why: a wrong fixture passes instead of failing, so what it expects has to come f
 VTL12 Friendlies sample team legal took several rounds of builds, and the wrong versions show whether the code tests what it should.
 Golden files and measurements stay the lead's whole, since no wrong version checks them.
 Plan: no plan edit needed, it is how the work runs: `RUNBOOK.md` "Lead and sidekick".
+
+## 2026-12-22 — team_compiler — a dropped export that is refused is also named in the log
+Decision: when an export dropped on the Compiler's window is refused or its copy fails, the reason is a line in the log as well as a
+notice. An export copied has its notice alone, since its row appears.
+Why: the window shows one notice at a time. Of several exports dropped at once, a refusal's was replaced within a second by the next
+copy's. A member whose new version was refused, because the old one has the same name, saw only that something was copied, and
+would have compiled the old one. The buttons on a row already write their refusals to the log.
+Plan: `plans/team_compiler/gui.md` "Row actions", "The empty grid"; TC-GUI-47. The Compiler's draft writes no refusal to its log, these
+included.

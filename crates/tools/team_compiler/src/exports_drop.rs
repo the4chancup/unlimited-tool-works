@@ -11,6 +11,7 @@ use pipeline::{CopyInError, copy_in};
 use studio_core::{Notice, NoticeKind, ToolContext};
 
 use crate::cli::exports_root;
+use crate::gui_run::RunLog;
 use crate::reader::source_kind;
 
 /// The drops of one window.
@@ -35,13 +36,18 @@ struct Copier {
 impl ExportsDrop {
     /// Takes the files and folders dropped in a frame. A path that is no export is refused at
     /// once; the others are copied into the exports folder the settings name now.
-    pub(crate) fn take(&mut self, ctx: &ToolContext, dropped: &[egui::DroppedFileHandle]) {
+    pub(crate) fn take(
+        &mut self,
+        ctx: &ToolContext,
+        log: &mut RunLog,
+        dropped: &[egui::DroppedFileHandle],
+    ) {
         for file in dropped {
             let path = file.path();
             let name = name_of(path);
             if source_kind(path).is_none() {
                 let why = "an export is a folder, a .zip or a .7z";
-                notify(ctx, NoticeKind::Warning, not_copied(&name, why));
+                notify(ctx, log, NoticeKind::Warning, not_copied(&name, why));
                 continue;
             }
             let folder = exports_root(None, &ctx.common(), &ctx.paths().exe_dir);
@@ -56,7 +62,7 @@ impl ExportsDrop {
 
     /// Shows a notice of how the next copy that has ended went. It takes at most one a call, so
     /// that each is drawn. The notice asks for a frame, whose own call takes the next.
-    pub(crate) fn poll(&mut self, ctx: &ToolContext) {
+    pub(crate) fn poll(&mut self, ctx: &ToolContext, log: &mut RunLog) {
         let Some(copier) = &self.copier else {
             return;
         };
@@ -81,7 +87,7 @@ impl ExportsDrop {
                 (NoticeKind::Error, not_copied(&name, &error.to_string()))
             }
         };
-        notify(ctx, kind, text);
+        notify(ctx, log, kind, text);
     }
 
     /// The name of the export being copied; `None` when none is.
@@ -122,8 +128,12 @@ fn not_copied(name: &str, why: &str) -> String {
     format!("{name} not copied: {why}")
 }
 
-/// Shows `text` as a notice of `kind`.
-fn notify(ctx: &ToolContext, kind: NoticeKind, text: String) {
+/// Shows `text` as a notice of `kind`, and adds it to the log too when nothing was copied: of
+/// several exports dropped at once, only the last one's notice stays on screen.
+fn notify(ctx: &ToolContext, log: &mut RunLog, kind: NoticeKind, text: String) {
+    if kind != NoticeKind::Success {
+        log.append_refusal(&text);
+    }
     ctx.notify(Notice {
         text,
         kind,
