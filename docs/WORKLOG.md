@@ -149,10 +149,10 @@ each line saying what it waits on.
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`), and Neon's round ruled, ending its reviews (`N1runpes`), its fixes merged (`n1runpesfix`). The app
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`). Its real permission
-  prompt waits for the maintainer, who has a card for it, and its first SWE-2 round is ruled (`S1relaunch`), one on
-  a real input, its fixes next.
-- The star rating written as 0 for a player with FPC on whose models show nothing of the kit (`starzero`): a sidekick
-  builds it.
+  prompt waits for the maintainer, who has a card for it. Its first SWE-2 round is ruled (`S1relaunch`), its fixes
+  merged, and the second is queued (`S2relaunch`).
+- The star rating written as 0 for a player with FPC on whose models show nothing of the kit (`starzero`) is merged, and
+  its first SWE-2 round is queued (`S1star`).
 - The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
   (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' wait for the maintainer to say when.
 - A fifth build for the maintainer to try the Compiler's and the upgrader's windows and the Squad table's scroll
@@ -1699,14 +1699,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            not close its window after a No while the folder still refuses the CPK, since such a run ends with an
            Error. The lead corrected the badge's text off Windows, which was false in the sideload mode, and the
            spec's sentence on the game's start. Its full checks passed (`.tmp/lead/relaunchuse_verify.log`)
-         - [~] **S1relaunch** the restart's SWE-2 loop, both slices together (Tier 2), then Astra's one round. Its
-           first round, in three parts (`4cc-studio-temp/review_n1n1cic/.tmp/S1relaunch_*.md`: the shell, the
-           Compiler's code, its tests), is ruled (`.tmp/lead/lowswe_rulings/S1relaunch_duck_rulings.md`): 5 of 31 accepted, one
-           on a real input, so a second round follows the fixes. The shell's: 2 of 10, a test's scene and the
-           words on a sudo hint. The Compiler's code: 1 of 11, on a real input: after a restart for a sideload compile
-           the button reads Compile until the first check ends, and a click on it then starts a normal compile. Its
-           tests: 2 of 10, three helpers held twice and a helper's doc. Next: one fix slice from main (S1rla-3, S1rla-4,
-           S1rlb-6, S1rlc-4, S1rlc-5), by the lead in a worktree
+         - [x] **S1relaunch** 2026-12-22, the first round of the restart's SWE-2 loop, both slices together (Tier 2), in
+           three parts (`4cc-studio-temp/review_n1n1cic/.tmp/S1relaunch_*.md`: the shell, the Compiler's code, its tests),
+           ruled in `.tmp/lead/lowswe_rulings/S1relaunch_duck_rulings.md`: 5 of 31 accepted, one on a real input: after a
+           restart for a sideload compile the button read Compile until the first check ended, and a click on it
+           then started a normal compile. The lead's fixes (`db773d727`, merge `c52e8f001`) give the button that mode from
+           the window's first frame, and answer the other four: a test's scene, the words on a sudo hint, three helpers
+           held twice and a helper's doc. Their checks passed (`.tmp/lead/verify_relaunchfix.log`), five wrong versions red
+         - [~] **S2relaunch** the loop's second round, over those fixes (`4cc-studio-temp/sk_squad_s3b/.tmp/S2relaunch.md`),
+           queued in `LOWSWE`; then Astra's one round over the restart
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -2988,6 +2989,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             `squad-scroll-sideways` (tasks page, on `testbuild5`)
           - [ ] **S1smooth** its SWE-2 round (Tier 2, a view), at `d122d895d` in `4cc-studio-temp/review_n2runcells` (don't
             move it; brief `.tmp/S1smooth.md` there), waiting in `LOWSWE`
+          - [ ] **A1smooth** [after S1smooth] Astra's one round over the same change (Tier 2)
           - [x] **scrollids** 2026-12-22 the same renaming looked for in the other tables that scroll, by reading their code:
             none has it. The Compiler's and the upgrader's grid name a cell by its row and column, the player list by team
             and slot, egui keeps the comparator's rows, and the log draws all its lines
@@ -6182,13 +6184,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/verify_mips.log`). The citation audit's ten flags on the branch's tests widened TC-TEX-26 to 28 (`d80c087ec`)
     - [ ] **S4mips** the free round over what no review has read: Astra's fix slices `a1r` and `a2r`, the merge and
       `mainmeet`'s code (brief `sk_mips/.tmp/S4mips.md`, in the review queue, so don't move `sk_mips`). Then the merge
+    - [ ] **A3mips** [after S4mips] Astra's loop (Tier 1) over `mainmeet`'s code, which its earlier rounds came before. The
+      merge does not wait for it
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
   teammate whose kit shows; `star_rating = -7` keeps the 7, "only for special occasions"
   (`plans/aesthetics_export/settings_toml.md` "From 0.1.0, a pre-match screen that shows the
-  kit", scenario TC-SAV-23). An Opus 5.6 sidekick builds it since 2026-12-22 in
-  `4cc-studio-temp/held_music`, on `sk/star` (brief `.tmp/brief_star.md` there). Then the lead's
-  review, the merge, its line in the draft's `settings.toml` sample, and a SWE-2 round (Tier 1)
+  kit", scenario TC-SAV-23). Built 2026-12-22 by an Opus 5.6 sidekick on `sk/star`, 17:01 to 17:31, and landed
+  first time (brief `.tmp/brief_star.md` and report in `4cc-studio-temp/held_music`). The lead reviewed the whole diff, tidied
+  a doc comment and a test's name for a set, planted seven more wrong versions, all red
+  (`.tmp/perturb_lead_star.log` there), and gave the draft's `settings.toml` sample the key's new comment. Its full checks
+  passed (`.tmp/lead/verify_star.log`); `e2556ed64`, merge `684380c4a`
+  - Known: a player whose file says plain `7` and whose rating the compile made 0 has 0 in the save, so Generate settings.toml
+    over his file then writes 0
+  - [~] **S1star** its SWE-2 loop (Tier 1), first round queued in `LOWSWE` (`4cc-studio-temp/held_music/.tmp/S1star.md`: don't move
+    that worktree)
+  - [ ] **A1star** [after S1star] Astra's loop over it (Tier 1)
 - [ ] 8.49 the Save editor's Squad screen (the maintainer, 2026-11-14): one player per row,
   one stat or card per column, edited in place; it takes a larger window's extra width and
   height (`plans/save_editor.md` "The Squad screen"). Drafted with the maintainer
