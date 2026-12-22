@@ -1216,7 +1216,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            disabled while no box is ticked. By an Opus sidekick, 18:59 to 19:31, reviewed by the lead, its full checks passed
            (`.tmp/lead/verify_pickcolumn.log`). With the boxes shown, a clashing archive's Move to unused ends 13 points past
            the default window, in the draft too: the grid scrolls sideways to it
-           - [ ] **S1pickcolumn** its SWE-2 round (Tier 2)
+           - [ ] **S1pickcolumn** its SWE-2 round (Tier 2), briefed in two parts, the second with `S1findsyncsurv`, in the
+             `LOWSWE` queue, in `4cc-studio-temp/held_music` at `c787600f6` (don't move it)
            - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2)
            - [ ] **pickcolumnlook** the column in the built window beside the draft, and a cold run; in one build with
              `pickrowlook` and `sizes2blook`
@@ -10332,7 +10333,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         each planted again fails its test; one was code nothing reaches (a `\` looked for in a listing
                         that never holds one), now gone; the other seven change nothing anyone can see and are excluded,
                         each with its reason
-                        - [ ] **S1findsyncsurv** its SWE-2 round
+                        - [ ] **S1findsyncsurv** its SWE-2 round, in part b of `S1pickcolumn`'s
                     - [x] **CK29C1** the checkpoint pipeline over main past `ba5675659`, 2026-12-22 07:44 to 09:15 at
                       `29c15b053` (`.tmp/pipeline_29c1.log`): its gates passed here and on the VPS, and three mutants
                       were left alive
