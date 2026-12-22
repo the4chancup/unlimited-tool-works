@@ -333,7 +333,7 @@ pub enum Condition {
 }
 
 pub struct StartOffset { pub millis: u64 }   // `StartOffset::parse(text: &str) -> Option<StartOffset>`;
-                                             // `Display` writes the shortest form that reads back (`0:39.6`)
+                                             // `Display` writes a clock time that reads back (`0:39.6`)
 pub enum PauseAction { Continue, Restart }
 pub enum EndAction { Stop, Loop }            // `Loop` is the default, kept so the line round-trips
 
@@ -522,7 +522,7 @@ What the soundboard must do, distilled from Rigdio's behavior:
    a departure (DECISIONS 2026-10-18), since a horn that ends and restarts itself is what
    `advance` exists to avoid.
 4. **Warcry**: warcry entries play first and to completion, then selection re-runs
-   excluding warcries. Before the walk, when every warcry in the button's list (the
+   passing warcries over, their conditions unread. Before the walk, when every warcry in the button's list (the
    fallback's included, the skipped one excepted) carries `randomise`, one of them is drawn.
 5. **`advance` with nothing passing**: when the press follows an `advance` and the walk finds
    nothing, the first non-warcry entry other than the one that ended plays, conditions
