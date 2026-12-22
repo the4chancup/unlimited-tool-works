@@ -1,10 +1,11 @@
 //! The buttons on a row that change the exports folder: the rename Full and Midcup make on an
 //! untagged export's row, the marker Enable removes and Disable writes, the archive Move to
-//! unused moves; what each refuses, and when they wait.
+//! unused moves, the old export Upgrade hands over; what each refuses, and when they wait.
 
 use super::grid::codes;
 use super::id_cell::{enter_id, id_on_disk, list_text};
 use super::*;
+use crate::testing::tool_context_with_requests;
 
 /// The untagged folder export most scenes hold, and the name Full gives it.
 const FOLDER: (&str, &str) = ("asp Aesthetics", "asp Full Aesthetics");
@@ -746,23 +747,117 @@ fn an_action_the_system_refuses_gives_its_reason_in_the_log() {
     }
 }
 
-// TC-GUI-41
+/// `/3/`'s export, whose root folders are the old layout's.
+const OLD: &str = "3 Midcup Spring";
+
+/// `root`'s export `name` in an old layout: `OLD` as a folder or, for a name ending in `.zip`,
+/// an archive, and a referee export with a player folder of the old kind.
+fn add_old(root: &Path, name: &str) {
+    let config = "Kit Configs/3_DEF_1st_realUni.bin";
+    if name.starts_with("refs") {
+        add_file(root, &format!("{name}/players.txt"), b"02 Keeper\n");
+        add_player(root, name, "Keeper");
+        add_file(
+            root,
+            &format!("{name}/Players/Keeper/boots/boots.model"),
+            b"old",
+        );
+    } else if name.ends_with(".zip") {
+        write_zip(root, name, &[(config, b"old")]);
+    } else {
+        add_file(root, &format!("{name}/{config}"), b"old");
+    }
+}
+
+/// The tools the shell was asked to show, among the requests `requests` holds.
+fn tools_shown(requests: &Receiver<ShellRequest>) -> Vec<String> {
+    requests
+        .try_iter()
+        .filter_map(|request| match request {
+            ShellRequest::SwitchTool(id) => Some(id),
+            _ => None,
+        })
+        .collect()
+}
+
+// TC-GUI-46
 #[test]
-fn the_three_buttons_wait_for_a_compile_and_for_a_check() {
+fn upgrade_moves_an_old_export_to_old_exports_and_shows_the_upgrader() {
+    for (test, name) in [
+        ("view_row_upgrade_folder", OLD),
+        ("view_row_upgrade_zip", "3 Midcup Spring.zip"),
+        ("view_row_upgrade_referees", "refs Cup"),
+    ] {
+        let temp = sandbox(test);
+        let root = temp.path();
+        add_old(root, name);
+        let (ctx, requests) = tool_context_with_requests(root, "");
+        let mut tool = Tool::new();
+        let mut window = Headless::new();
+        let nodes = first_check(&mut tool, &ctx, &mut window);
+        let old_exports = root.join("old_exports");
+        assert!(!old_exports.exists(), "{name}: premise");
+        assert_eq!(tools_shown(&requests), Vec::<String>::new(), "{name}");
+
+        click_labeled(&mut window, &nodes, "Upgrade", &mut tool, &ctx);
+
+        assert_eq!(names_in(&old_exports), [name]);
+        assert_eq!(tools_shown(&requests), ["export-upgrader"], "{name}");
+        let (rows, _) = checked_again(&mut window, &mut tool, &ctx);
+        let keys: Vec<&str> = rows.iter().map(|row| row.key.as_str()).collect();
+        assert_eq!(keys, ["egg Midcup Tracer"]);
+    }
+}
+
+// TC-GUI-46
+#[test]
+fn an_upgrade_whose_name_old_exports_already_holds_moves_nothing_and_shows_no_tool() {
+    let temp = sandbox("view_row_upgrade_taken");
+    let root = temp.path();
+    add_old(root, OLD);
+    let twin = root.join("old_exports").join(OLD);
+    fs::create_dir_all(&twin).unwrap();
+    let (ctx, requests) = tool_context_with_requests(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+
+    click_labeled(&mut window, &nodes, "Upgrade", &mut tool, &ctx);
+
+    assert_eq!(exports(root), [OLD, "egg Midcup Tracer"]);
+    assert_eq!(names_in(&twin), Vec::<String>::new(), "left as it was");
+    assert_eq!(
+        tool.run_log.texts().pop(),
+        Some(format!(
+            "Error - cannot rename {OLD} to {}, because that name is already taken",
+            twin.display()
+        ))
+    );
+    assert_eq!(tools_shown(&requests), Vec::<String>::new());
+    assert!(!tool.live_check.is_running(), "no check started");
+}
+
+/// The buttons of the rows the scene of `the_buttons_wait_for_a_compile_and_for_a_check` holds.
+const WAITING: [&str; 4] = ["Enable", "Disable", "Move to unused", "Upgrade"];
+
+// TC-GUI-41, TC-GUI-46
+#[test]
+fn the_buttons_wait_for_a_compile_and_for_a_check() {
     let temp = clash("view_row_action_waits");
     let root = temp.path();
     let [folder, archive] = CLASH;
+    add_old(root, OLD);
     add_player(root, "a Midcup Off", "05 - B");
     add_file(root, "a Midcup Off/NO_USE", b"");
     let (ctx, mut tool, mut window, _) = open_any(root);
     let untouched = |root: &Path| {
-        let names = ["a Midcup Off", folder, archive, "egg Midcup Tracer"];
+        let names = [OLD, "a Midcup Off", folder, archive, "egg Midcup Tracer"];
         exports(root) == names && !root.join("exports").join(folder).join("NO_USE").exists()
     };
     let (release_run, until) = unbounded();
     tool.run_log = RunLog::in_flight(until);
     let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
-    for label in ["Enable", "Disable", "Move to unused"] {
+    for label in WAITING {
         assert!(button(&nodes, label).is_disabled(), "{label}, compiling");
         tooltip_is(
             &mut window,
@@ -783,7 +878,7 @@ fn the_three_buttons_wait_for_a_compile_and_for_a_check() {
     // A check of every export, in flight until the next `tick`.
     tool.start_check(&ctx, Reach::Every);
     let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
-    for label in ["Enable", "Disable", "Move to unused"] {
+    for label in WAITING {
         assert!(button(&nodes, label).is_disabled(), "{label}, checking");
         click_labeled(&mut window, &nodes, label, &mut tool, &ctx);
     }

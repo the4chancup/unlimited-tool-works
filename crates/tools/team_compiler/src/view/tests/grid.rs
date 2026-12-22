@@ -695,9 +695,9 @@ fn an_export_without_its_coverage_tag_shows_its_message() {
     assert_eq!(row(&rows, "/co/").body, message);
 }
 
-// An export in the old layout shows an error in place of its cells.
+// An export in the old layout shows an error in place of its cells, and its remedy.
 #[test]
-fn an_old_layout_export_shows_its_message() {
+fn an_old_layout_export_shows_its_message_and_upgrade() {
     let temp = sandbox("view_grid_layout_old");
     let root = temp.path();
     list_teams(root);
@@ -711,7 +711,14 @@ fn an_old_layout_export_shows_its_message() {
     let message = RowBody::Messages(vec![export_grid::RowMessage {
         text: "Old export format".to_owned(),
         tone: Tone::Error,
-        buttons: Vec::new(),
+        buttons: vec![export_grid::GridButton {
+            label: "Upgrade",
+            tooltip: Some(
+                "Moves the export to the old_exports folder and opens the Export upgrader"
+                    .to_owned(),
+            ),
+            waits: Some("Available once the check or compile ends"),
+        }],
     }]);
     assert_eq!(row(&rows, "/co/").body, message);
 }

@@ -214,6 +214,12 @@ The team colors, kit colors and kit configs build on those of the CPKs that `DpF
 lists before the one being compiled, and in multi-CPK mode on those of the bins CPK
 installed in the game, so the teams this compile does not touch keep theirs.
 
+**An export in the old format**
+
+An export in the old format is not compiled. In the window, click **Upgrade** on its row: the
+export moves to the `old_exports` folder beside the app, and the Export upgrader opens. The upgraded
+copy it writes goes into the exports folder, so it then has a row of its own here.
+
 **Two exports of one team**
 
 When two exports are for the same team, neither is compiled. In the window, click **Disable** or
