@@ -45,8 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), now the exports it
-  cannot upgrade (`refusedrow`).
+- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), the Files look last.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK0A38`).
@@ -10014,7 +10013,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       here and on the VPS. Of its five survivors, the four in `pipeline`'s `retry_while_locked` run on Windows alone, where the
                       tests catch each (`4cc-studio-temp/held_music/.tmp/perturb_locked.log`): they were not rerun there because the mutation driver
                       had read `.cargo/mutants_windows.toml` before their row came in, and it was started again. The fifth, the marker's
-                      cell in `grid_rows/referee.rs`, gets its test with `refusedrow`'s review
+                      cell in `grid_rows/referee.rs`, stood in a search that could give nothing but the marker itself: `refusedrow` took it out
                     - [x] **CK230A** the checkpoint pipeline over main past `bd6775862`, at `230a9bc16`, 2026-12-23 03:29 to 05:22
                       (`.tmp/lead/pipeline_230a9bc1.log`): the mesh split, the save question, the link to the Save editor.
                       `studio_core` left none. `save_editor` is answered: no mutant was missed, and the three lines it reported were exclusions whose
@@ -11217,9 +11216,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [ ] **S1saveargs** its free round (Tier 1: the switch decides what the upgrade writes), in the `LOWSWE` queue, in four parts
           (`4cc-studio-temp/review_upargs/.tmp/S1saveargs_a.md` to `_d.md`)
         - [ ] **A1saveargs** its paid round, after it
-      - [~] **refusedrow** with an Opus sidekick, in `4cc-studio-temp/sk_stripclose`. An export already in the UTW format, which the command too refuses by one finding, with Move
-        to exports beside it (EU-CLI-17, EU-GUI-18), and one whose upgraded folder is already in `exports`, with Open the existing
-        folder (EU-GUI-04). The window does not look for either yet
+      - [x] **refusedrow** 2026-12-23 (merge `1e7e2cda9`), the two exports the window cannot upgrade each say so on one line: one already in
+        the UTW format, which the command too refuses by one finding, with Move to exports beside it (EU-CLI-17, EU-GUI-18), and one
+        whose upgraded folder is already in `exports`, with Open the existing folder (EU-GUI-04). An Opus sidekick's, landed first
+        time; the lead made an upgraded export that holds `Kits` alone count as one, and added a test of a row with an Error that
+        comes back. The two crates' checks pass over the merge with main (`.tmp/lead/verify_refusedrow.log`), and the lead's wrong
+        versions are red (`4cc-studio-temp/sk_stripclose/.tmp/perturb_lead.log`, `perturb_lead_cli.log`). Not yet looked at in the built
+        window: that waits for the next test build. Its card is `upgrader-refused-rows` on the UI decisions page
+        - [ ] **S1refusedrow** its free round (Tier 1: it decides what is upgraded, and moves a member's export), its brief to write
+        - [ ] **A1refusedrow** its paid round, after it
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
         once, in a test. The lead's change; its tests pass and each wrong version is red (`.tmp/lead/droplock_full.log`)

@@ -111,10 +111,11 @@ Three additions to the built commands (the coverage tag and the staging folder's
 built: `spec/export_upgrader.md` "CLI"):
 
 - **An export already upgraded** stops at its read with one Error, `already_upgraded`, and nothing is
-  written. Today each of its player files is an `unmigrated_content` Error, hundreds of lines that never say what is
-  wrong.
+  written. Read as an old one, it would give an Error for each of its player files, hundreds of lines that never say
+  what is wrong.
   - A team's export is one when its root has a `Players` or `Kits` folder and none of the folders only
-    the old format has: `Faces`, `Kit Configs`, `Kit Textures`, `Collars`, `Logo`, `Other`.
+    the old format has: `Faces`, `Kit Configs`, `Kit Textures`, `Collars`, `Logo`, `Other`. A `Kits`
+    folder alone at the top is such an export, not a main folder with an export inside it.
   - A referee export is one when its root has a `players.txt` and neither `refs.txt` nor
     `refs list.txt`.
   - The Team Note says nothing here: the `notes.txt` an upgrade writes counts as one.
@@ -462,9 +463,10 @@ EU-CLI-15  GIVEN two exports named, the second of a team the save lacks
                 nothing an old export holds, a name that is no team, an archive that does not
                 open, an archive whose Note does not read, a referee export with no
                 `refs.txt` or an unreadable one) THEN each counts as done once
-EU-CLI-17  GIVEN the output of EU-CLI-01's upgrade, which holds a `notes.txt`, and EU-REF-01's
+EU-CLI-17  GIVEN the output of EU-CLI-01's upgrade, which holds a `notes.txt`, EU-REF-01's, and one
+                that holds `Kits` alone
            WHEN each is upgraded, as a folder and as a .zip
-           THEN `already_upgraded` is the only finding but the verdict, nothing is written, and the
+           THEN `already_upgraded` is the only finding, nothing is written, and the
                 exit code is 1; GIVEN an old export with a `Players` or `Kits` folder beside a folder
                 only the old format has, or an old referee export with its folders in `Players` and
                 its `refs.txt` THEN it is upgraded as any
@@ -535,7 +537,8 @@ EU-GUI-18  GIVEN an export already in the UTW format in old_exports
            THEN its row is one line in the error colour that says so, with Move to exports; WHEN
                 that is clicked THEN the export is in exports, unchanged, no longer in old_exports
                 nor in the grid, and a notice says it was moved; GIVEN exports holding one of its
-                name THEN nothing is moved, and a notice and a line in the log say why
+                name THEN nothing is moved, and a notice and a line in the log say why; WHILE a run
+                goes THEN Move to exports is disabled
 EU-GUI-05  GIVEN EU-GUI-01's folder, the loose switch ticked
            WHEN Upgrade is clicked
            THEN the loose dialog opens, saying what the players lose and how to keep it, and no
