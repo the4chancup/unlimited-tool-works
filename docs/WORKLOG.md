@@ -43,8 +43,8 @@ each line saying what it waits on.
 
 **Being worked on now**
 
-- The whole-crate mutation runs never answered (`UNTRIAGED`): twenty-four crates' survivors are answered, and
-  the first part of those of `save_editor`, the last. The second is with a sidekick (`untriaged7b`).
+- The whole-crate mutation runs never answered (`UNTRIAGED`): every crate's survivors are answered, `save_editor`'s
+  last. Their review rounds are left.
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
   mode, which has ended, are being ruled; the rest run as full rounds, one at a time since the free
   models' hourly limit stopped them again (`FREELIMIT`).
@@ -111,8 +111,8 @@ each line saying what it waits on.
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
   the loop; its fixes are merged (`a1tcsurvfix`). The next checkpoint passed at `b35e1c05f` on 2026-12-22
   (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the one over the slices merged since passed too, with no
-  mutant left alive (`CK37B6`). The latest passed at `018a1be67` and left fourteen alive, now answered (`CK018A`).
-  The next one runs (`CK2C89`).
+  mutant left alive (`CK37B6`). The one after passed at `018a1be67` and left fourteen alive, now answered (`CK018A`).
+  The latest passed at `2c89b8904` on 2026-12-23 and left one alive, now excluded (`CK2C89`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -10408,9 +10408,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK2C89** the checkpoint pipeline over main past `018a1be67`, started 2026-12-23 00:02 at `2c89b8904`
+                    - [x] **CK2C89** the checkpoint pipeline over main past `018a1be67`, 2026-12-23 00:02 to 01:17 at `2c89b8904`
                       (`.tmp/lead/pipeline_2c89b890.log`): the button that fixes a wrong name, the fixes from the looks at the
-                      seventh test build, the VTL12 Friendlies fixtures, and the mutants answered since
+                      seventh test build, the VTL12 Friendlies fixtures, and the mutants answered since. Its gates passed here
+                      and on the VPS. One mutant was left alive, in the title row of the Compiler's grid, where it can make no
+                      difference: excluded (`4e440527c`). Two in `apk` make a loop endless, which the run's time limit catches
                     - [x] **CK018A** the checkpoint pipeline over main past `37b632ace`, 2026-12-22 21:35 to 23:47 at `018a1be67`
                       (`.tmp/lead/pipeline_018a1be6.log`): a `.7z`'s pictures, the empty exports folder and the drop, the
                       hand-made mip levels. Its gates passed here and on the VPS, and fourteen mutants were left alive
@@ -12529,9 +12531,9 @@ points there.
 - [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
-  whose runs left no survivor were recorded. Left, to be done now (`ANSWERS1222`): apk, dds_convert,
-  ruleset_editor, and save_editor, whose run ended 2026-11-28 and which the status no
-  longer lists, being excluded from the runs (`bonsai.toml`, `[mutation]`). Many survivors repeat ones
+  whose runs left no survivor were recorded. Every crate's are answered since 2026-12-23, apk,
+  dds_convert, ruleset_editor and save_editor last (`ANSWERS1222`), and their review rounds are left. The status does not
+  list save_editor, which is excluded from the runs (`bonsai.toml`, `[mutation]`). Many survivors repeat ones
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
@@ -12597,8 +12599,18 @@ points there.
       (`perturb_lineleft.log`), the full checks passed (`.tmp/lead/verify_lineleft.log`). Not looked at in the built window yet: with
       the next test build
       - [ ] **S1lineleft** its SWE-2 round, owed, with `save_editor`'s parts of `S1untriaged`
-  - [~] **untriaged7b** save_editor's player screens, lists and settings, 80 survivors, by another since 2026-12-23 00:14, in
-    `4cc-studio-temp/fix_postruncheck` (`sk/untriaged7b`, `.tmp/brief_untriaged7b.md` there)
+  - [x] **untriaged7b** 2026-12-23 (`dd5140293`, merge `18c9edf0c`): save_editor's player screens, lists and settings, by another Opus
+    sidekick, 00:14 to 01:11, landed first time. Of 80 survivors, 41 answered by tests, three of them written since the run, 36 in
+    code now gone and 3 by exclusions. Its wrong versions are in its report
+    (`4cc-studio-temp/fix_postruncheck/.tmp/sidekick/sk_untriaged7b.report.md`), the lead's in `.tmp/perturb_untriaged7b_lead.log`
+    there, and the full checks passed (`.tmp/lead/verify_untriaged7b.log`). The crate is not recorded: its run of 2026-11-28 has no
+    pass over the extra mutants, which `--checked` asks for, and it stays out of the runs until they and its tests are faster
+    - [ ] **LISTSETTLE** open, found by that sidekick: with the Playable positions grid in List, a frame at a display scale of 125, 150, 175,
+      200, 225 or 300% is laid out three times over, every frame. `show` in `abilities.rs` halves the measured room, and egui rounds
+      the half to 1/32 of a point, so the room never settles. To try: round the half once, for the lead and for the bottom measured
+    - [ ] **MENUJUMP** open, found by that sidekick: a File menu that fits, but is over about 400 points tall, shows a scroll bar for its
+      first frames while egui grows it, so its top shortcuts jump 10 points right and it keeps the wider size. Its fix changes the
+      line that `.cargo/mutants.toml` excludes in `file_menu.rs`' `show`
   - [ ] **S1untriaged** the SWE-2 loop over these answers: the crates merged so far in eight parts, briefed, in the `LOWSWE`
     queue (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`). The citation audit before them found nothing new
     (`.tmp/lead/citation_audit_1223a.log`). `save_editor`'s are briefed once merged. Then the paid rounds of
