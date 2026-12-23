@@ -147,6 +147,36 @@ fn a_message_stands_in_the_head_in_place_of_the_map_and_wraps_short_of_its_butto
 }
 
 #[test]
+fn a_second_message_stands_under_the_first_one_s_last_line() {
+    let long = "The export holds folders of two teams, so it cannot be told which one it is for";
+    let second = "It holds no player either";
+    for first in ["exports/co Midcup Map already exists", long] {
+        let (mut row, map) = stopped(first);
+        let RowBody::Messages(messages) = &mut row.body else {
+            unreachable!("the row is messages")
+        };
+        messages.push(RowMessage {
+            text: second.to_owned(),
+            tone: Tone::Error,
+            buttons: vec![plain_button("Show the export")],
+        });
+        let drawn = View::new(vec![(row, map)]).idle();
+        let (above, under) = (drawn.one(first), drawn.one(second));
+        let lines = text_shape(&drawn, first).galley.rows.len();
+        assert_eq!(lines > 1, first == long, "premise: {lines} lines");
+        let line_height = above.height() / lines as f32;
+        let expected = 26.0 + line_height * (lines - 1) as f32;
+        let lower = under.top() - above.top();
+        assert!((lower - expected).abs() < 0.01, "{lower}, {expected}");
+        let button = drawn.one("Show the export");
+        assert!(
+            (button.center().y - under.center().y).abs() <= 1.0,
+            "{button:?} beside {under:?}"
+        );
+    }
+}
+
+#[test]
 fn a_waiting_button_and_a_choice_are_greyed_during_a_check_or_a_run() {
     for (checking, running) in [(false, false), (true, false), (false, true)] {
         let case = format!("checking {checking}, running {running}");

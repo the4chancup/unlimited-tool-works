@@ -9,10 +9,12 @@ fn line_between(drawn: &Drawn, from: &str, to: &str) -> (f32, Color32, Option<[f
     let start = drawn.one(from).right_center();
     let end = drawn.one(to).left_center();
     for shape in &drawn.shapes {
-        if let Shape::CubicBezier(CubicBezierShape { points, stroke, .. }) = shape
-            && points[0] == start
-            && points[3] == end
+        if let Shape::CubicBezier(curve) = shape
+            && curve.points[0] == start
+            && curve.points[3] == end
         {
+            let CubicBezierShape { points, stroke, .. } = curve;
+            assert!(!curve.closed, "nothing leads back to its start");
             let middle = (start.x + end.x) / 2.0;
             assert_eq!(points[1], pos2(middle, start.y), "it leaves level");
             assert_eq!(points[2], pos2(middle, end.y), "it arrives level");

@@ -736,7 +736,6 @@ impl Focus {
                 let last: Focus = ui.data(|data| data.get_temp(memory))?;
                 let ends_at = last.ends_at.unwrap_or(now + FOCUS_KEPT);
                 if ends_at <= now {
-                    ui.data_mut(|data| data.remove::<Focus>(memory));
                     return None;
                 }
                 ui.ctx().request_repaint_after_secs((ends_at - now) as f32);

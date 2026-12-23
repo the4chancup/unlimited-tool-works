@@ -627,6 +627,8 @@ fn the_boxes_stand_in_two_columns_a_section_s_end_leaving_more_room() {
     let mut view = View::new(vec![(co_row(), co_map()), one_player(A, "/a/", "03")]);
     view.colouring = Colouring::Sizes;
     let drawn = view.idle();
+    let titles = ["Old export", "Upgraded export"].map(|text| drawn.one(text).top());
+    assert_eq!(titles, [8.0; 2], "2 and 6 under the view's top");
     let head = drawn.one("/co/");
     assert_eq!((head.left(), head.size()), (8.0, vec2(52.0, 26.0)));
     let fill = drawn.fill_at(head);
@@ -725,6 +727,8 @@ fn a_box_s_note_gives_way_to_its_text_and_each_is_cut_with_an_ellipsis() {
         let room = rect.shrink2(vec2(6.0, 0.0));
         let (painted, shown) = run(&drawn, "P").expect("the text is painted");
         assert_eq!(painted.left(), rect.left() + 30.0, "{length}");
+        let off_middle = |text: Rect| (text.center().y - rect.center().y).abs();
+        assert!(off_middle(painted) < 0.01, "{length}: {painted:?}");
         assert!(painted.right() <= room.right(), "{length}: {painted:?}");
         assert_eq!(shown.ends_with('…'), text_cut, "{length}: {shown}");
         let side = run(&drawn, "face");
@@ -736,6 +740,7 @@ fn a_box_s_note_gives_way_to_its_text_and_each_is_cut_with_an_ellipsis() {
                 "{length}: {side:?}"
             );
             assert!(side.left() >= painted.right() + 6.0, "{length}: {side:?}");
+            assert!(off_middle(side) < 0.01, "{length}: {side:?}");
             assert_eq!(shown.ends_with('…'), whole_note == Some(false));
             let colour = text_shape(&drawn, note).galley.job.sections[0].format.color;
             assert_eq!(colour, dark().weak_text_color(), "the note is weak");
@@ -745,10 +750,12 @@ fn a_box_s_note_gives_way_to_its_text_and_each_is_cut_with_an_ellipsis() {
 
 #[test]
 fn the_legend_names_the_lines_on_one_row_each_after_a_sample_of_its_own() {
-    let drawn = Headless::new().frame(Vec::new(), |ui| map_legend(ui, "legend"));
+    let mut window = Headless::new();
+    let drawn = window.frame(Vec::new(), |ui| map_legend(ui, "legend"));
     let visuals = dark();
     let colours = palette(&visuals);
-    let mut before = 0.0;
+    // The first sample stands at the bar's margin of 8, each other one 16 after a name.
+    let mut sample_left = 8.0;
     let row = drawn.one("players").center().y;
     let under = lines(&drawn, visuals.widgets.noninteractive.bg_stroke);
     let [[left, right]] = under[..] else {
@@ -765,9 +772,9 @@ fn the_legend_names_the_lines_on_one_row_each_after_a_sample_of_its_own() {
         ("information read", colours.map_team_files, Some([6.0, 5.0])),
     ] {
         let text = drawn.one(name);
-        assert!(text.left() > before, "{name} in its order");
         assert_eq!(text.center().y, row, "{name} on the row");
         let sample = pos2(text.left() - 4.0 - 22.0, row);
+        assert!((sample.x - sample_left).abs() < 0.5, "{name}: {sample:?}");
         let solid = drawn.shapes.iter().any(|shape| {
             matches!(shape, Shape::CubicBezier(curve)
                 if curve.points[0].distance(sample) < 1.0
@@ -780,6 +787,11 @@ fn the_legend_names_the_lines_on_one_row_each_after_a_sample_of_its_own() {
             .position(|ends| ends[0].distance(sample) < 1.0);
         let measured = first.map(|first| first_dash(&dashes[first..]));
         assert_eq!(measured, dash, "{name}'s dash");
-        before = text.right();
+        sample_left = text.right() + 16.0;
     }
+
+    let over_a_name = vec![Event::PointerMoved(drawn.one("kits").center())];
+    window.frame(over_a_name, |ui| map_legend(ui, "legend"));
+    let drawn = window.frame(Vec::new(), |ui| map_legend(ui, "legend"));
+    assert_eq!(drawn.cursor, egui::CursorIcon::Default, "no text cursor");
 }
