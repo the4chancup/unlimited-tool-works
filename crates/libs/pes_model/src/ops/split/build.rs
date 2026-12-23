@@ -315,28 +315,13 @@ fn build_component(
                 vertex_count += sets[set].len();
             }
         }
-        // Guarantee progress: a single face bigger than the soft limits
-        // still goes out as its own component. The minimum index keeps
-        // the pick off HashSet iteration order.
+        // Nothing fits only when a face's distinct vertex sets together,
+        // or one loose set, pass the soft vertex limit: copy counts no
+        // exporter writes.
         if taken_faces.is_empty() && taken_loose.is_empty() {
-            let storable = &items_per_bone[&base_bone];
-            if let Some(&face) = storable.faces.iter().min() {
-                taken_faces.insert(face);
-                for &vertex in &face_vertices[face] {
-                    let set = set_of[vertex];
-                    if selected_sets.insert(set) {
-                        for &(bone, _) in &mappings[vertex] {
-                            selected_bones.insert(bone);
-                        }
-                    }
-                }
-            } else if let Some(&set) = storable.loose.iter().min() {
-                taken_loose.insert(set);
-                selected_sets.insert(set);
-                for &(bone, _) in &mappings[sets[set][0]] {
-                    selected_bones.insert(bone);
-                }
-            }
+            return Err(ModelError::InvalidModel(
+                "too many copies of one vertex to split the mesh",
+            ));
         }
         taken = StorableItems {
             faces: taken_faces,
@@ -964,81 +949,6 @@ mod tests {
             taken.iter().all(|items| items.loose == taken[0].loose),
             "the loose vertices taken differ from one time to the next"
         );
-    }
-
-    #[test]
-    fn build_component_emits_one_over_limit_face_for_progress() {
-        // A single face whose equipresent set exceeds the vertex limit
-        // cannot fit anywhere: it still goes out as its own component.
-        let pieces = pieces_of(
-            vec![[0, 1, 2]],
-            vec![(0..VERTEX_LIMIT_SOFT + 1).collect()],
-            vec![Vec::new(); VERTEX_LIMIT_SOFT + 1],
-            false,
-        );
-        let mesh = mesh_of(VERTEX_LIMIT_SOFT + 1);
-        let mut items: HashMap<Option<usize>, StorableItems> = HashMap::new();
-        items.insert(None, items_with([0]));
-        let model = model_with(vec![]);
-        let (component, taken) = build_component(&model, &mesh, &[], &items, &pieces).unwrap();
-        assert_eq!(taken.faces.len(), 1);
-        assert_eq!(component.faces, vec![[0, 1, 2]]);
-    }
-
-    /// `mesh_of(count)` with every vertex fully weighted to bone 0.
-    fn skinned_mesh_of(count: usize) -> Mesh {
-        let mut mesh = mesh_of(count);
-        mesh.bone_group = vec![0];
-        mesh.vertices.bone_indices = Some(vec![[0, 0, 0, 0]; count]);
-        mesh.vertices.bone_weights = Some(vec![[1.0, 0.0, 0.0, 0.0]; count]);
-        mesh
-    }
-
-    // The skinned variant: the progress branch must also select the
-    // face's bones, or `push_vertex` binds its vertices to slot 0.
-    #[test]
-    fn build_component_emits_one_skinned_over_limit_face_for_progress() {
-        let count = VERTEX_LIMIT_SOFT + 1;
-        let pieces = pieces_of(
-            vec![[0, 1, 2]],
-            vec![(0..count).collect()],
-            vec![vec![(0, 1.0)]; count],
-            true,
-        );
-        let mesh = skinned_mesh_of(count);
-        let mut items: HashMap<Option<usize>, StorableItems> = HashMap::new();
-        items.insert(None, items_with([0]));
-        items.insert(Some(0), items_with([0]));
-        let model = model_with(vec![bone("bone0")]);
-        let (component, taken) = build_component(&model, &mesh, &[None], &items, &pieces).unwrap();
-        assert_eq!(taken.faces.len(), 1);
-        assert_eq!(component.bone_group, vec![0]);
-    }
-
-    // A single loose set over the vertex limit and no faces: the loose
-    // progress branch takes the set whole and selects its bones.
-    #[test]
-    fn build_component_emits_one_over_limit_loose_set_for_progress() {
-        let count = VERTEX_LIMIT_SOFT + 1;
-        let pieces = pieces_of(
-            vec![],
-            vec![(0..count).collect()],
-            vec![vec![(0, 1.0)]; count],
-            true,
-        );
-        let mesh = skinned_mesh_of(count);
-        let loose = StorableItems {
-            faces: HashSet::new(),
-            loose: [0].into_iter().collect(),
-        };
-        let mut items: HashMap<Option<usize>, StorableItems> = HashMap::new();
-        items.insert(None, loose.clone());
-        items.insert(Some(0), loose);
-        let model = model_with(vec![bone("bone0")]);
-        let (component, taken) = build_component(&model, &mesh, &[None], &items, &pieces).unwrap();
-        assert_eq!(taken.loose, [0].into_iter().collect::<HashSet<usize>>());
-        assert_eq!(component.vertices.positions.len(), count);
-        assert_eq!(component.bone_group, vec![0]);
     }
 
     // Faces whose equipresent sets hold four members each: the vertex
