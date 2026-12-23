@@ -43,7 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- A player wearing another's face by a link file, in the Compiler and the Export upgrader (`copylink`, now `copycompile`).
+- A player wearing another's face by a link file, in the Compiler and the Export upgrader (`copylink`, now `copycompile`, with
+  its check in the game, `copy17`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The checkpoint over the kit strips (`CK1543`).
@@ -990,7 +991,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          out (a written ID not drawn while another row's note stands), `write_id`'s `set` left out (the question
          still up after Yes), the buttons' `+` as `-` and, checked 2026-12-12 23:21, as `*` (a button off its text's
          line either way), `still_pitch` painting nothing
-       - [ ] **mutccb771** the checkpoint at `f7b87574`'s 25 mutation survivors (its pipeline log
+       - [x] **mutccb771** (closed 2026-12-23: the four fix slices it names are done, and `export_upgrader`, `studio_core` and
+         `export_grid` have each had a whole mutation run since) the checkpoint at `f7b87574`'s 25 mutation survivors (its pipeline log
          `.tmp/process/pipeline_20261212b.log`, `mutants.diff/missed_all.txt`), passed 2026-12-13 with 5,218
          tests and the Linux gates; each goes to its surface's round's fix slice, given a test or ruled
          equivalent there: the upgrader window's ten (`view/mod.rs`: the list's two guards, the refused
@@ -5601,8 +5603,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [ ] **copyupgrade** [after copycompile] the upgrader's step 8: the link written from the save's record, and the Warning when his
           old face folder holds a model (EU-SET-12, EU-SET-13)
           - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), then Astra's loop, in one with `S1copycompile`'s
-        - [ ] **copylook** [after copyupgrade] in game, on PES 2021 and a pre-Fox version: a player with a link and a boots model shows
-          the copied face and his own boots
+        - [ ] **copylook** [after copyupgrade] in game, on PES 2021: a player with a link and a boots model shows the copied face and
+          his own boots
+          - [~] **copy17** the same on PES 2017, ahead of the code, since the rule rests on what PES 2021 showed: whether a copied face
+            covers a player's own face folder, and the boots packed in it. The compile's patch was given its copies by hand
+            (`.tmp/lead/ingame_copy_setup.py`). A SWE-2.1 run, waiting for a free session (`.tmp/lead/ingame_copy/run17.log`)
       - [ ] c4 the spec moved (the inventory's S22-S54 …), help and catalog texts (among them
         `messages/catalog.rs`'s "motions and names on PES 2018 to 2021, aesthetics on PES 2015
         to 2017", wrong since c1), the drafts' message rows, the library parity re-run and its
@@ -10036,8 +10041,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
                     - [~] **CK1543** the gates over main past `1803fbc58`, with the kit strips (`GRID/swatch/d`) and the row by row check's
-                      fixes: started 2026-12-23 with no mutants (`.tmp/process/pipeline_1223e.log`). The mutants of the lines that the strips
-                      changed run beside it (`.tmp/process/mutants_1223d.log`)
+                      fixes: passed 2026-12-23 at `37324348f`, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223e.log`). Left: the
+                      mutants of the lines that the strips changed (`.tmp/process/mutants_1223d.log`)
                       - [x] **CKC25F** the first try, at `c25fd609a`, 2026-12-23 (`.tmp/process/pipeline_1223d.log`): every gate passed here and on
                         the VPS but one test of `aatf`, stopped at the 180 seconds a test has. It checked eight teams in a row while the lead's
                         other test runs kept the processor full. Each legal team is now checked once, in tests at most half as long (`d1ec3175c`)
