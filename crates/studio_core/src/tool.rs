@@ -120,6 +120,11 @@ pub trait StudioTool {
     /// it. Default: no-op.
     fn restart_refused(&mut self, _refusal: RestartRefusal, _ctx: &ToolContext) {}
 
+    /// Opens the file at `path`, which another tool handed over with
+    /// [`ToolContext::open_in_tool`]. The shell has already made this tool the active view.
+    /// Default: no-op.
+    fn open_file(&mut self, _path: &Path, _ctx: &ToolContext) {}
+
     /// What the tool is doing in the background, for the status bar and the window title.
     /// Default: nothing.
     fn activity(&self) -> Option<ToolActivity> {
@@ -203,6 +208,14 @@ pub struct AppPaths {
 pub enum ShellRequest {
     /// Make the named tool the active view.
     SwitchTool(String),
+    /// Make the named tool the active view and hand it a file
+    /// ([`ToolContext::open_in_tool`]).
+    OpenInTool {
+        /// The tool's id.
+        tool: String,
+        /// The file it is to open.
+        path: PathBuf,
+    },
     /// Show a notice in the status bar.
     Notify(Notice),
     /// A tool changed its settings section; save the file (best-effort).
@@ -447,6 +460,16 @@ impl ToolContext {
     /// so tools can link to each other without depending on each other's crates.
     pub fn switch_to_tool(&self, tool_id: &str) {
         self.request(ShellRequest::SwitchTool(tool_id.to_owned()));
+    }
+
+    /// Asks the shell to make the named tool the active view, as
+    /// [`ToolContext::switch_to_tool`] does, and to hand it the file at `path`
+    /// ([`StudioTool::open_file`]).
+    pub fn open_in_tool(&self, tool_id: &str, path: &Path) {
+        self.request(ShellRequest::OpenInTool {
+            tool: tool_id.to_owned(),
+            path: path.to_owned(),
+        });
     }
 
     /// Publishes a notice to the status bar: the one way a tool puts something there. The send

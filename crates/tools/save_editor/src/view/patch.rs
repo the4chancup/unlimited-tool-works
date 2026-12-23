@@ -120,7 +120,7 @@ impl Patch {
     /// Reads and parses the file at `path`, dropping the last patch's
     /// preview and Applied line. A file that cannot be read or parsed is
     /// recorded with its bytes, like a save that fails to open.
-    fn load(&mut self, path: PathBuf, recorder: &studio_core::Recorder) {
+    pub(super) fn load(&mut self, path: PathBuf, recorder: &studio_core::Recorder) {
         let loaded = match std::fs::read_to_string(&path) {
             Ok(text) => match AestheticsPatch::parse(&text) {
                 Ok(patch) => {

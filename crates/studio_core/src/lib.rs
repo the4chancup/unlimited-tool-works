@@ -46,4 +46,4 @@ pub use tool::{
     AppPaths, CliError, ExeCheck, PlannedTool, RestartRefusal, ShellRequest, StudioTool,
     ToolContext,
 };
-pub use widgets::{BottomDock, LogFilter, LogLine, LogPanel, LogResponse};
+pub use widgets::{BottomDock, LogFilter, LogLine, LogLink, LogPanel, LogResponse};

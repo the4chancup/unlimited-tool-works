@@ -72,6 +72,8 @@ pub(super) struct Calls {
     pub(super) close_at_run_end: Mutex<bool>,
     /// How often the shell asked `hold_close`: the asks stop at the first tool that holds.
     pub(super) holds: AtomicUsize,
+    /// The files `open_file` was handed, in order.
+    opened: Mutex<Vec<PathBuf>>,
     /// What `restart_refused` was told, in order.
     pub(super) refusals: Mutex<Vec<RestartRefusal>>,
     /// The `Ui::max_rect` the last `view` ran against: where the tool's view sits
@@ -130,6 +132,10 @@ impl Calls {
         } else {
             None
         }
+    }
+    /// The files `open_file` was handed so far.
+    pub(super) fn opened(&self) -> Vec<PathBuf> {
+        self.opened.lock().unwrap().clone()
     }
     /// What `restart_refused` was told so far.
     pub(super) fn refusals(&self) -> Vec<RestartRefusal> {
@@ -227,6 +233,9 @@ impl StudioTool for StubTool {
                 ctx.request_close();
             }
         }
+    }
+    fn open_file(&mut self, path: &Path, _ctx: &ToolContext) {
+        self.calls.opened.lock().unwrap().push(path.to_owned());
     }
     fn settings_view(&mut self, ui: &mut egui::Ui, _ctx: &ToolContext) {
         ui.label(format!("{} settings body", self.label));

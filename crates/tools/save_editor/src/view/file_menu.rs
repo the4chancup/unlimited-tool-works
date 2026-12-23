@@ -213,7 +213,8 @@ fn opens(found: &Found) -> Opens {
 /// A group's heading, the draft's `.menu-heading`: a label, not a button —
 /// `text` carries its colour (weak in the File menu, strong on the welcome
 /// panel) — its text starting where the entries' text does, the button
-/// padding in from the row's left edge.
+/// padding in from the row's left edge. The welcome panel's line about a
+/// waiting patch starts there too.
 fn group_heading(ui: &mut egui::Ui, text: egui::RichText) {
     ui.horizontal(|ui| {
         ui.add_space(ui.spacing().button_padding.x);
@@ -380,6 +381,7 @@ pub(super) fn welcome_panel(ui: &mut egui::Ui, view: &mut SaveView) {
         view.welcome_discovered = Some(look(view));
     }
     let opens = opens(view.welcome_discovered.as_ref().expect("filled above"));
+    let patch = view.waiting_patch.as_deref();
     let rect = ui.max_rect();
     let chosen = studio_core::widgets::dialog_page(
         ui,
@@ -400,7 +402,7 @@ pub(super) fn welcome_panel(ui: &mut egui::Ui, view: &mut SaveView) {
             // The body's width is its widest entry's — never under the
             // frame's floor (`min_rect` after `dialog_page` set it) — the
             // solid bar's strip beside it when the list scrolls.
-            let (widest, height) = measure(ui, |ui| welcome_body(ui, &opens).0);
+            let (widest, height) = measure(ui, |ui| welcome_body(ui, &opens, patch).0);
             let scroll = egui::style::ScrollStyle::solid();
             let bar = if height > max_height {
                 scroll.allocated_width()
@@ -418,7 +420,7 @@ pub(super) fn welcome_panel(ui: &mut egui::Ui, view: &mut SaveView) {
             ui.scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
                 ui.spacing_mut().scroll = scroll;
                 egui::ScrollArea::vertical()
-                    .show(ui, |ui| welcome_body(ui, &opens).1)
+                    .show(ui, |ui| welcome_body(ui, &opens, patch).1)
                     .inner
             })
             .inner
@@ -430,13 +432,14 @@ pub(super) fn welcome_panel(ui: &mut egui::Ui, view: &mut SaveView) {
     }
 }
 
-/// The welcome panel's body, the File menu's opens in the menu's order:
+/// The welcome panel's body: with an aesthetics `patch` waiting for its save, the line
+/// asking for it; then the File menu's opens in the menu's order:
 /// `Open…` as wide as the entries under it; the `Open from Documents`
 /// heading over the discovered saves (the weak line with none found); the
 /// `Recent files` heading over the recent saves when there are any.
 /// Returns the widest entry's intrinsic width, which `welcome_panel`
 /// sizes the body by, and the clicked entry's `Pending`.
-fn welcome_body(ui: &mut egui::Ui, opens: &Opens) -> (f32, Option<Pending>) {
+fn welcome_body(ui: &mut egui::Ui, opens: &Opens, patch: Option<&Path>) -> (f32, Option<Pending>) {
     // Justified: every entry fills the body's width — `welcome_panel`
     // sets it to the widest entry's, which `Open::button`'s `Extend`
     // keeps to one line.
@@ -452,6 +455,10 @@ fn welcome_body(ui: &mut egui::Ui, opens: &Opens) -> (f32, Option<Pending>) {
     let layout = egui::Layout::top_down_justified(egui::Align::Min);
     let chosen = ui
         .with_layout(layout, |ui| {
+            if let Some(name) = patch.and_then(Path::file_name) {
+                let line = format!("Open the save to apply {} to", name.to_string_lossy());
+                group_heading(ui, egui::RichText::new(line));
+            }
             let mut chosen = entry(ui, &opens.picker);
             ui.separator();
             group_heading(ui, egui::RichText::new("Open from Documents").strong());

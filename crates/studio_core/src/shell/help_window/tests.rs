@@ -1082,6 +1082,7 @@ fn a_log_lines_message_code_opens_the_help_at_its_catalog_row() {
             }),
             head: "Error - /a/ - ".to_owned(),
             body: "alpha_error at Players/01 - T".to_owned(),
+            link: None,
         }],
     );
     let Shell { mut app, .. } = shell_with(

@@ -1070,6 +1070,7 @@ fn from_event_maps_a_message_to_its_severity_code_and_head() {
             code: Some(run_scoped.code.clone()),
             head: "Warning - ".to_owned(),
             body: "player_unlisted".to_owned(),
+            link: None,
         }),
         "a message about no export has no source"
     );
@@ -1110,6 +1111,7 @@ fn from_event_maps_a_message_to_its_severity_code_and_head() {
             code: None,
             head: "Info - ".to_owned(),
             body: "the report".to_owned(),
+            link: None,
         })
     );
 
@@ -1162,6 +1164,7 @@ fn an_empty_output_shows_no_line_and_a_refusal_is_an_error_line() {
             code: None,
             head: "Error - [trg Spring] - ".to_owned(),
             body: "R".to_owned(),
+            link: None,
         })
     );
 }
@@ -1403,6 +1406,93 @@ fn a_click_on_a_line_s_code_link_opens_the_help_and_is_not_the_line_s_click() {
     assert_eq!(help.code, "player_unlisted");
     assert_eq!(released.clicked, None);
     assert_eq!(released.hovered, Some(1), "the link is on the line");
+}
+
+#[test]
+fn a_line_s_own_link_ends_it_and_a_click_on_it_is_not_the_line_s_click() {
+    let link = LogLink {
+        label: "Open it there",
+        tip: "Opens the file in the other tool",
+        tool: "other",
+        file: PathBuf::from("out/patch.toml"),
+    };
+    let mut lines = three_lines();
+    lines[1].link = Some(link.clone());
+    assert!(
+        !lines[1].text().contains(link.label),
+        "a copy of the log leaves the link out"
+    );
+    let (mut panel, mut window) = test_log();
+    let nodes = window.idle(&mut panel, &lines);
+    let links = nodes
+        .iter()
+        .filter(|node| node.label() == Some(link.label))
+        .count();
+    assert_eq!(links, 1, "the other lines have none");
+    let drawn = entry(&nodes, link.label);
+    let (drawn_at, text) = (
+        drawn.bounds().expect("a drawn node has bounds"),
+        bounds(&nodes, " at Players/01 - T"),
+    );
+    assert!(drawn_at.x0 > text.x1, "a space after the line's text");
+    assert_eq!(drawn_at.y0, text.y0, "on the same row");
+
+    let at = centre(drawn);
+    let [pressed, released] = click_respond(&mut window, &mut panel, &lines, at);
+    assert_eq!(pressed.link, None, "a press is no click yet");
+    assert_eq!(released.link, Some(link));
+    assert_eq!(released.help, None);
+    assert_eq!(released.clicked, None);
+    assert_eq!(released.hovered, Some(1), "the link is on the line");
+
+    let code = centre(entry(&nodes, "player_unlisted"));
+    let [_, released] = click_respond(&mut window, &mut panel, &lines, code);
+    assert!(
+        released.help.is_some(),
+        "the code's link still opens the help"
+    );
+    assert_eq!(released.link, None);
+}
+
+#[test]
+fn a_line_s_own_link_stays_on_one_row() {
+    let link = LogLink {
+        label: "Open it there",
+        tip: "Opens the file in the other tool",
+        tool: "other",
+        file: PathBuf::from("out/patch.toml"),
+    };
+    let mut moved = 0;
+    for length in 80..130 {
+        let text = "x".repeat(length);
+        let mut line = LogLine::plain(Severity::Info, text.clone());
+        line.link = Some(link.clone());
+        let lines = [line, LogLine::plain(Severity::Info, "next")];
+        let (mut panel, mut window) = test_log();
+        let nodes = window.idle(&mut panel, &lines);
+        let row = bounds(&nodes, "next");
+        let height = row.y1 - row.y0;
+        let drawn = entry(&nodes, link.label);
+        let at = drawn.bounds().expect("a drawn node has bounds");
+        assert!(
+            (at.y1 - at.y0 - height).abs() < 0.5,
+            "after {length} characters the link takes one row: {at:?}, a row {height}"
+        );
+        assert!(at.x1 <= 800.0, "after {length} characters it ends inside");
+        assert!(at.y1 <= row.y0 + 0.5, "the next line stands below it");
+        let body = bounds(&nodes, &text);
+        if body.y1 - body.y0 < 1.5 * height && at.y0 > body.y0 + 0.5 {
+            moved += 1;
+            assert!(
+                (at.x0 - body.x0).abs() < 0.5,
+                "under the text, not the head"
+            );
+        }
+    }
+    assert!(
+        moved > 0,
+        "premise: some length leaves too little room for it"
+    );
 }
 
 /// One frame of `panel` over `lines` through `show_with_menu`, the line at index 1 alone

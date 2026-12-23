@@ -391,6 +391,10 @@ pub trait StudioTool {
     /// version change; a non-`None` result blocks the change.
     fn version_change_blocker(&self) -> Option<&str> { None }
 
+    /// Opens a file another tool handed over with `ctx.open_in_tool`, this tool being
+    /// the active view by then. Default no-op.
+    fn open_file(&mut self, path: &Path, ctx: &ToolContext) {}
+
     /// What this tool is doing in the background. Shown in the status bar's
     /// activity slot only while a *different* tool's view is on screen (the active
     /// tool's own run strip already shows it), and in the window title for every
@@ -411,7 +415,8 @@ pub trait StudioTool {
 - A **tool-switch request**: `ctx.switch_to_tool("compiler")` asks the shell to make the
   named tool the active view at the end of the frame. It is id-string based, so tools can link to
   each other (the Refs arranger's handoff to the Compiler) without depending on each other's
-  crates.
+  crates. `ctx.open_in_tool("save-editor", path)` does the same and hands the tool a file, through
+  its `StudioTool::open_file`: the Compiler's patch to the Save editor.
 - `ctx.notify(Notice)`, the one way a tool puts something in the status bar (see `gui.md` "Status
   bar"). `Notice` is a typed item, not a string, so the bar cannot become a free-text dumping
   ground.

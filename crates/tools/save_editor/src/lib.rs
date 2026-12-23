@@ -29,6 +29,8 @@ mod teams_list;
 mod test_support;
 mod view;
 
+use std::path::Path;
+
 use studio_core::widgets::{FIELD_SPACING, checkbox_without_text};
 use studio_core::{CliError, HelpSection, HelpTopic, RunningPes, StudioTool, ToolContext};
 
@@ -124,6 +126,12 @@ impl StudioTool for Tool {
         } else {
             false
         }
+    }
+
+    /// Opens the aesthetics patch at `path`, the only kind of file another tool hands over.
+    fn open_file(&mut self, path: &Path, ctx: &ToolContext) {
+        self.view.recorder = ctx.recorder().clone();
+        self.view.open_patch(path);
     }
 
     /// Whether the open save has unsaved changes, text being typed into the Squad table
