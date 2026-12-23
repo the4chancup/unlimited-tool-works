@@ -755,8 +755,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`4cc-studio-temp/review_viewedge/.tmp/S1viewedge.md`) for the review queue (`LOWSWE`)
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in six parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b1.md` to `_b3.md`, `_c1.md`, `_c2.md`) for the review queue (`LOWSWE`);
-         after the loop, Astra's one round (Tier 2). Parts a and b1 are ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): three
-         concerns accepted, one on a real input, a click on a greyed button that closes the pinned window. Their fixes wait for the other parts
+         after the loop, Astra's one round (Tier 2). Parts a, b1 and b2 are ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): five
+         concerns accepted, two on a real input. A click on a greyed button closes the pinned window, and a second export of a team,
+         copied in after a compile, leaves the first with the compile's green cells though the two clash. Their fixes wait for the
+         other parts
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
          - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
@@ -847,25 +849,36 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            another tool is shown (TC-GUI-49). The lead's own. The save is read after the answer, so what the game writes meanwhile
            stays. A notice whose button shows a tool now leaves once that tool is shown. 13 wrong versions red
            (`4cc-studio-temp/held_music/.tmp/perturb_saveask2.log` and `perturb_saveask_core.log`), its full checks passed
-           (`.tmp/lead/verify_saveask.log`). Not seen in the built window yet
+           (`.tmp/lead/verify_saveask.log`)
            - [ ] **S1saveask** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
              `4cc-studio-temp/fix_postruncheck` (don't move it)
            - [ ] **A1saveask** [after S1saveask] Astra's one round (Tier 2), `savelink`'s and `endnotice`'s with it
-           - [ ] **saveasklook** the question and its notice in the built window beside the draft, with the next test build
+           - [x] **saveasklook** 2026-12-23, the question and its notice in the built window (`0.1.0-test.9`, pictures in
+             `.tmp/lead/look9/shots`), a stand-in for the running game and a copy of a real save: Update save, Skip, Esc, a click
+             outside and the notice's Show each do what TC-GUI-49 says. One difference from the draft, `savegap`
+             - [x] **savegap** 2026-12-23 (`a8002f3fe`, merge `79c50f34f`), by the lead: the question's two sentences stood 3 points
+               apart, where the draft and the other dialogs have 8. Its test failed first, its full checks passed
+               (`.tmp/lead/verify_savegap.log`). Its review goes with `A1saveask`
          - [x] **savelink** a compile that finds no save says so in a log line that ends in Apply in Save editor, which opens the
            Save editor on the compile's patch, or on its start panel asking for a save first (TC-GUI-50). Merged 2026-12-23 (`7b8a7784d`),
            the lead's own. 14 wrong versions red (`4cc-studio-temp/held_music/.tmp/perturb_savelink.log`), its full checks
-           passed (`verify_savelink.log` beside it). Not seen in the built window yet
+           passed (`verify_savelink.log` beside it)
            - [ ] **S1savelink** its SWE-2 loop's first round (Tier 2), with `XMSORT`'s test, briefed in two parts, in the `LOWSWE`
              queue, in `4cc-studio-temp/sk_vtl12ffix2` (don't move it). Astra's is `A1saveask`
-           - [ ] **savelinklook** the line, its link and the Save editor's two answers to it, in the built window, with the next test build
+           - [x] **savelinklook** 2026-12-23, in the same build (pictures `missing_04`, `welcome_00`, `patch_02`, `listed_01` and
+             `refused_01`): the link opens the welcome panel, the patch's changes over an open save, or the refusal over a
+             save of another version, as TC-GUI-50 says
        - [x] **endnotice** the status bar's notice at a compile's end: `Compiled N exports`, with Open output, or that the log says why
          there are none (TC-GUI-51). Found 2026-12-23 while drafting `save`: the plans had it and no code published it. Merged the
          same day (`2f7a39de0`, merge `cbcbcb925`), the lead's own. 9 wrong versions red
          (`4cc-studio-temp/held_music/.tmp/perturb_endnotice.log`), its full checks passed (`verify_endnotice.log` beside it)
          - [ ] **S1endnotice** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_vtl12ffix2` (don't move it). Astra's is `A1saveask`
-         - [ ] **endnoticelook** the notice's three texts in the built window, with the next test build
+         - [x] **endnoticelook** 2026-12-23, the three texts in the same build (pictures `updated_02`, `endnone_01` and `failed_02`);
+           their card is `compile-end-notice` on the UI decisions page
+         - [ ] **NOTICESTAY** the two failures leave after 5 seconds, as any notice with no button does, even with the window behind
+           another or another tool shown. Whether they wait to be read is the maintainer's: proposal P88. The change and its
+           tests are on the branch `sk/noticestay` (`0b9171f55`), not merged; the plans and the wrong versions would follow a yes
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Merged 2026-12-12 (`sk/gridids`, `fe347d5bc`): Opus, landed first time; the lead's review
        found the row's cells skipped on Enter's frame (fixed, its test seen red), the window resolving the
@@ -12018,7 +12031,9 @@ points there.
   Save editor's dropdown is left as it is, since the row's own hover fill lies under it. Four new tests failed first
   (`4cc-studio-temp/held_music/.tmp/frame0_red.log`), five wrong versions red (`perturb_frame0.log`), the full checks passed
   (`.tmp/lead/verify_frame0.log`)
-  - [ ] **frame0look** the buttons under the pointer in the built window, with the next test build
+  - [x] **frame0look** 2026-12-23, in `0.1.0-test.9` (`.tmp/lead/look9/shots/hovers.png` and `hovers2.png`): the legend's, the log's and
+    Live AATF's chevrons, its pop-out icon, Reset window and the X of a change's Undo light up under the pointer. Live
+    AATF's own X brightens with no fill, as the X egui draws on a window. Not seen: a notice's X, whose notice had left
   - [ ] **S1frame0** its SWE-2 round, `S1noname`'s diff with it, briefed (`4cc-studio-temp/review_n2runcells/.tmp/S1frame0.md`), in
     the `LOWSWE` queue
 - [x] **NOSEANGLE** 2026-12-23, closed with no change, since nobody can meet it: `pes_savefile`'s `IngameFace::set_nose`
@@ -12058,7 +12073,7 @@ points there.
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines. Each thing it said was still owed has an open item of its own
     or a place in Astra's queue (`.tmp/lead/now_debts.txt`)
-- [x] **DRV081** 2026-12-23, the project moved to version 0.9.0 of the cycle, and the mutation driver restarted on it, on this
+- [x] **DRV081** 2026-12-23, the project moved to version 0.9.0 of the cycle (0.9.1 since, which changes only its documents), and the mutation driver restarted on it, on this
   PC and on the VPS. Since 0.8.2 the cycle runs a mutant again on this PC when the VPS counted it as caught only because its
   test was killed for memory
   - [/] **HOLDGONE** the maintainer's hold on the PC lane was gone at 02:51 on 2026-12-23, and who took it off is not known: no
@@ -12096,7 +12111,8 @@ points there.
   minutes after the other project's lead was asked, once, to leave two sessions free. Since 2026-12-22 the limit of
   seven sessions counts the free models' alone (the maintainer), so a Neon review neither takes a place nor waits for one
   A queued round's own item keeps its mark until the round is ruled
-  - [ ] **SWEFIRST** a trial of the queue's order, once `S1rowbuttons` has run, the cycle's lead's suggestion: one SWE-2.1 run on each
+  - [ ] **SWEFIRST** [after the maintainer's yes, proposal P89] a trial of the queue's order, once `S1rowbuttons` has run, the cycle's lead's
+    suggestion: one SWE-2.1 run on each
     brief not yet read, and the round's two Flash Max runs in a second pass, whose briefs name the first pass's faults and
     their fixes. Of 21 faults of reach (a) whose finder is known, SWE-2.1 reported 15, and 10 of those no other run did.
     Each brief still gets its three runs, and both passes count as one round. First a mark of its own for the second pass

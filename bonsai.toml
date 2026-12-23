@@ -156,7 +156,7 @@ honesty = [
 # where a frame draws it. The words from `\bRed\b` on are for comments: a legacy tool named
 # outside a parity test, or a claim that something is always so.
 design = [
-    'impl .* for', 'dyn ', '_ =>', '\.clone\(\)', '\.to_vec\(\)', ' as [a-z]',
+    'impl .* for', 'dyn ', '_ =>', '\.clone\(\)', '\.to_vec\(\)', ' as (?:[iuf]\d+|[iu]size)\b',
     '== Engine::', '!= Engine::', '^\+\s*pub\b','\.exists\(\)', 'metadata\(',
     '\bRed\b', '\bBlue\b', 'reference', 'add-on', 'Python', 'texconv', 'always',
 ]
