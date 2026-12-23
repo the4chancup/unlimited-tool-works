@@ -1296,7 +1296,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **savedraft** 2026-12-23, both drafted, and every state walked with no page error (captures in
            `.tmp/lead/savestep`). Its card is `save-step-question-and-link` on the UI decisions page. The draft's Save editor
            could open no save from its welcome panel, fixed with it
-         - [ ] **saveask** the question at the savefile step, and the notice while another tool is shown
+         - [x] **saveask** 2026-12-23 (`ade154422`, merge `644e1c11c`), the question at the savefile step, and the notice while
+           another tool is shown (TC-GUI-49). The lead's own. The save is read after the answer, so what the game writes meanwhile
+           stays. A notice whose button shows a tool now leaves once that tool is shown. 13 wrong versions red
+           (`4cc-studio-temp/held_music/.tmp/perturb_saveask2.log` and `perturb_saveask_core.log`), its full checks passed
+           (`.tmp/lead/verify_saveask.log`). Not seen in the built window yet
+           - [ ] **S1saveask** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
+             `4cc-studio-temp/fix_postruncheck` (don't move it)
+           - [ ] **A1saveask** [after S1saveask] Astra's one round (Tier 2), `savelink`'s with it
+           - [ ] **saveasklook** the question and its notice in the built window beside the draft, with the next test build
          - [ ] **savelink** the log line's link, the switch to a tool with a file, and the Save editor opening on the patch
        - [ ] **endnotice** the notice at a compile's end (`Compiled 48 teams`, with Open output), which `plans/core/gui.md` and the
          draft have and no code publishes: found 2026-12-23 while drafting `save`
@@ -12481,8 +12489,14 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
-- [ ] **DRV081** the mutation driver restarted, to run on the cycle's newest version, 0.8.2: `bonsai.version`
-  set to it, then both lanes restarted and the VPS's deployed. This project is on 0.8.1, and 0.8.2 runs a
+- [ ] **BONSAI090** what the cycle's lead asked of this project's texts with version 0.9.0 (2026-12-23):
+  - the runbook's search for a changed name covers the whole repository (scripts, settings, generated pages), not
+    `crates/` and `docs/` alone. With it `SWEEPLIT` is dropped, wherever an item names it;
+  - the runbook asks for the citation audit before every round over code, whatever the reviewer;
+  - the runbook points at the `helium` skill for the honesty and design sweeps' lists, in place of its copy;
+  - whether `save_editor` goes back into the mutation runs: read first why it was left out.
+- [ ] **DRV081** the mutation driver restarted, to run on the cycle's newest version, 0.9.0: `bonsai.version`
+  set to it, then both lanes restarted and the VPS's deployed. This project is on 0.8.1, and since 0.8.2 the cycle runs a
   mutant again on this PC when the VPS counted it as caught only because its test was killed for memory. It
   waits for the hold on the PC lane, the maintainer's own, to be taken off: whether it is still needed is
   asked on the questions page (`pc-lane-hold`). The first time the VPS kills a test so, the cycle's lead is told
