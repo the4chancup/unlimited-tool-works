@@ -48,7 +48,9 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK50D4`).
+- The survivors of the mutation runs (`MUTCORE`), and the checkpoint (`CK50D4`).
+- What only the Save editor's window writes, seen in PES 2021 (`PES21GAME/window`).
+- What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
@@ -64,8 +66,8 @@ below, and only there: a copy kept here fell behind.
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
   (`ruleslines`), Multi-team AATF's report (`aatflist`).
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
-  (`FMDLSURV`) and of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`).
-- What could still go wrong on the way to 1.0.0 (`lookahead1`).
+  (`FMDLSURV`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
+  (`UNTRIAGED`).
 - How the work runs: the hold on the PC's mutation runs (`HOLDGONE`), the shared rules' branch (`SHAREBRANCH`).
 
 The last commit to pass the checkpoint is `refs/checkpoints/gated`: `tend checkpoint status` prints it, with how far HEAD is
@@ -4191,7 +4193,7 @@ and no phase closes with one outstanding.
   Since Cargo refuses dependency cycles between crates, coupling can only show inside a
   crate or through shared data and texts kept in step by hand. Whether the other tools'
   level 3 follows depends on what the pilot finds.
-- [/] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
+- [~] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
   maintainer, 2026-11-28). It starts from the two outcomes that count as failure
   (DECISIONS 2026-11-28 "a look-ahead starts from two
   outcomes"): 1.0.0 late for the coming Winter Cup's end, and a crash or malformed output
@@ -4223,6 +4225,10 @@ and no phase closes with one outstanding.
     killed mid-write leaves a truncated file under its real name for the save editor's
     member files (team TOML, the differences, rosters, a generated `settings.toml`), and no
     `livecpk/` tree at all, since the old tree is removed before the new one is moved in
+  - [~] **attack** the round by a model of another family, which looks for the easiest way for a wrong file to reach a member past the
+    cycle, and for the likeliest reason 1.0.0 is late: SWE-2.1 High, one run a part, in four parts
+    (`4cc-studio-temp/review_attack/.tmp/attack/attack_a.md` to `_d.md`, their common file beside them), one after the other from
+    2026-12-23 (`.tmp/lead/attack_run.log`)
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -10016,6 +10022,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       one is an equal mutant (`21f80f89c`). The fourth is in Windows-only code, which this PC's lane reruns: the run waited
                       for the hold on that lane, so the lead tested it by hand, caught (`.tmp/lead/perturb_ck6afcore.log`), and stopped the
                       run (its results: `.tmp/lead/ck6af_results/`)
+                      - [ ] **S1ck6afsurv** the SWE-2 round over those answers (`21f80f89c`: a test's bound and an exclusion, in
+                        `export_upgrader`), in one brief with the answers to `CK50D4`'s survivors, once its mutants have run
                     - [x] **CK0A38** the checkpoint pipeline over main past `6de89adce`, at `0a38b7da5`, 2026-12-23 06:49 to 07:43
                       (`.tmp/lead/pipeline_0a38b7da.log`): the upgrader's `coveragepick`, `moremenu` and `saveargs`, and the Compiler's `rowfixes`.
                       Its gates passed here and on the VPS, but `export_upgrader`'s 185 mutants went untested, since one of its tests failed in
@@ -10742,9 +10750,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       PES 2021 lacks; the Switch Preset Tactics row beside it is another byte, `pes_savefile/model.md`).
       Formation 3's own positions show only with fluid formation on, so they went unseen. A control
       team's preset 1 differed, as it should. The live save was put back (`f23b28df…`)
-    - [ ] **window** [after readback] what only the window writes: a record moved in the player list
+    - [~] **window** [after readback] what only the window writes: a record moved in the player list
       (never seen in game), Reload and Save over the game's own write (P66, here on PES 2021), and
-      Fix database's flag clears
+      Fix database's flag clears. Since 2026-12-23, with `0.1.0-test.13`, on copies of the save `readback` showed in the game:
+      - Fix database needs no look: it cleared the four visual flags on the cup players that had them, and changed nothing else
+        (`.tmp/lead/pes21game/win/diff_flags_after.txt`). `readback`'s four players had them clear, and the game showed their looks
+      - the move writes what SE-GUI-08 says: slot 1's record on slot 3, the numbers, the captain, the faces and the hair where they
+        were, the other 219 teams unchanged (`check_moved.py` in `.tmp/lead/pes21game/`)
+      - in flight: the moved team, then Reload and Save, in the game, by SWE-2.1 High (`brief_win21.md` there)
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -11239,8 +11252,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **fileswords** 2026-12-23 (merge `ee78e0d54`), a fault of the looks: seven messages said that the upgraded export "is still
         written", beside the Error that kept it from being written. By the lead; the checks pass (`.tmp/lead/verify_fileswords.log`).
         Its review is `S1files`'
-      - [ ] **tasksbuild** the tasks page still has the maintainer try `0.1.0-test.5`, and lists as not built what is: a build of the
-        next commit a checkpoint passes, and the page's text with it
+      - [x] **tasksbuild** 2026-12-23, the tasks page has the maintainer try `0.1.0-test.13`, built from `50d4f37cc`, and its card on the
+        two windows says what they do now, in place of `0.1.0-test.5`'s. The lead opened that build once, with fresh settings
+        (`.tmp/lead/build13_check/`)
     - [x] **files** 2026-12-23 (merge `55972d0f9`, seen in `testbuild12`), the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-19, EU-GUI-03's Files clauses, and EU-GUI-22, the log's start)
       - [x] **splitreads** 2026-12-23 (merge `8425b6169`), the window's reads of the exports have a module of their own (`reads.rs`): a
@@ -12309,7 +12323,7 @@ points there.
   (`4cc-studio-temp/held_music/.tmp/oneline_red.log`, `perturb_oneline.log`), the full checks passed
   (`.tmp/lead/verify_oneline.log`). "1 line" seen in the built window (`0.1.0-test.8`, `.tmp/lead/look8/shots/20_crop.png`)
   - [ ] **S1oneline** its SWE-2 round, part k of `S1untriaged`'s, queued
-- [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
+- [/] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
   whose runs left no survivor were recorded. Every crate's are answered since 2026-12-23, apk,
