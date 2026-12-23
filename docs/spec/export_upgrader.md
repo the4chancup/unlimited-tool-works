@@ -1069,6 +1069,9 @@ to moving, flattening, or removing files describe that draft, not destructive ed
     - the second color of a team-color entry holding two (Red kept the first);
     - an item folder no save record names (VG Summer 20's misspelled second set
       `k2501`-`k2523`);
+    - a referee folder no line of the list names, which Red never read. Most real referee exports
+      since Spring 25 hold some: they keep more referees than one day needs, and the list picks.
+      It is reported once, as a folder, and no step reads what is in it;
     - a second or later goalkeeper kit (step 5: no version the cup plays shows one);
     - and two kinds of stray file, which the compile would otherwise refuse a folder for or
       misread:
@@ -1354,7 +1357,7 @@ validation's findings on what was written.
 | `unmigrated_content` | E | an entry inside the old format's folders that reached the game and that no step migrates, or that step 10's boundary keeps an Error (two candidates for one place, a misnamed whole folder), entry by entry; a Note entry whose colors do not read is one, its line in the context, and so is a kit config that does not decode (step 5), its error in the context | `reason` (the cause), `other` (the other candidate's input path, where two claim one place), then `line` (a Note entry) or `error` (a kit config, a texture, an `.mtl`) |
 | `migration_clean` | I | last line: no Error finding, and nothing dropped but what a clean upgrade may ("Verification"); exit 0 | - |
 | `migration_not_clean` | I | last line otherwise: nothing is written ("Verification"); exit 1 after any finding that drops anything else | - |
-| `leftover_dropped` | W | step 10: content that never reached a player in game, outside the old format's layout or inside it (a refused portrait, a stray file, a second goalkeeper kit, ...), not written; a Note entry's dropped part names its line; the run stays clean | `line` (a Note entry) |
+| `leftover_dropped` | W | step 10: content that never reached a player in game, outside the old format's layout or inside it (a refused portrait, a stray file, a second goalkeeper kit, a referee folder the list does not name, ...), not written; a Note entry's dropped part names its line; the run stays clean | `line` (a Note entry) |
 | `mtl_stray_text_dropped` | I | step 7: an old `.mtl` held text between its elements, dropped as the file is written back | - |
 | `coverage_tag_chosen` | I | `upgrade` of a team export: the coverage tag the output's name took ("CLI") | `tag`, `source` |
 | `staging_folder_removed` | I | an earlier run's staging folder for this output removed before the write ("CLI") | `path` |
@@ -2275,10 +2278,12 @@ EU-REP-05  GIVEN EU-PLY-10's export: face folders "XXX23 - Bahsaka" and "XXX23 -
                 slot_taken with `other` naming "Faces/XXX23 - Bahsaka", the second boots folder
                 id_taken with `other` "Boots/k0430 - A", the two misnamed slot_invalid and
                 id_invalid with no `other`
-EU-REP-06  GIVEN a referee export whose refs.txt lists one of its two referee folders
+EU-REP-06  GIVEN a referee export whose refs.txt lists one of its two referee folders, in
+                Players/ or at the root, the other holding face/face/ and a .model
            WHEN it is upgraded
-           THEN the Warning player_unlisted names the other folder, its line ending "export
-                skipped"; nothing is written, and the exit code is 1
+           THEN one leftover_dropped names the other folder, its line ending "folder left out", and
+                nothing else names it; the output holds the listed folder alone, and the exit
+                code is 0
 EU-REP-03  GIVEN an old export whose migration needs no manual attention
            WHEN it is upgraded
            THEN the report holds no finding above Info and says the migration is clean, and the

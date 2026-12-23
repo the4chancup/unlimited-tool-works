@@ -171,6 +171,8 @@
   picture of the export's own `ref_marker.dds`.
 - **Ruleset editor**: on the start page, the reason a rules file could not be opened now shows
   at once, where it could stay out of sight until you scrolled down.
+- **Export upgrader**: a referee export is no longer refused because some of its folders are not
+  in `refs.txt`. Those folders are left out with a warning.
 
 ### Minor fixes
 
@@ -180,6 +182,8 @@
   Save editor no longer offers it on a PES 2021 save, and a `"white"` skin in `settings.toml` or
   in a Team TOML file from another version is now written there as `"light"`, with a warning.
 - **All tools**: the window no longer flashes white as it closes.
+- **All tools**: a button that opens a folder no longer opens Documents instead when the folder's
+  path was typed with `/`.
 - **Help**: a table wider than the Help window now wraps its cells, where its last column ran
   past the window's edge and was cut off.
 - **Save editor**: when the unsaved changes list or the close prompt is scrolled sideways, the

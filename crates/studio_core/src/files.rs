@@ -50,9 +50,18 @@ fn folder_command(folder: &Path) -> std::process::Command {
     let program = "open";
     #[cfg(not(any(windows, target_os = "macos")))]
     let program = "xdg-open";
+    #[cfg(windows)]
+    let folder = explorer_path(folder);
     let mut command = std::process::Command::new(program);
     command.arg(folder);
     command
+}
+
+/// `path` spelled with `\` alone, the only separator explorer takes: given a path that holds a
+/// `/`, it opens another folder (Documents, or This PC) and reports nothing.
+#[cfg(windows)]
+fn explorer_path(path: &Path) -> PathBuf {
+    PathBuf::from(path.to_string_lossy().replace('/', "\\"))
 }
 
 /// Opens the folder holding `file` in the system's file manager, with `file` selected where
@@ -88,7 +97,7 @@ fn select_command(file: &Path) -> std::process::Command {
         // explorer reads the path only when the quotes come after `/select,`; the standard
         // quoting would wrap the whole argument once the path has a space.
         let mut argument = std::ffi::OsString::from("/select,\"");
-        argument.push(file);
+        argument.push(explorer_path(file));
         argument.push("\"");
         let mut command = std::process::Command::new("explorer");
         command.raw_arg(argument);
@@ -200,8 +209,13 @@ mod tests {
         let program = "open";
         #[cfg(not(any(windows, target_os = "macos")))]
         let program = "xdg-open";
+        // explorer opens another folder for a path holding a `/`.
+        #[cfg(windows)]
+        let argument = r"C:\Data\UTW\formations";
+        #[cfg(not(windows))]
+        let argument = "C:/Data/UTW/formations";
         assert_eq!(command.get_program(), program);
-        assert_eq!(command.get_args().collect::<Vec<_>>(), [folder.as_os_str()]);
+        assert_eq!(command.get_args().collect::<Vec<_>>(), [argument]);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -213,7 +227,7 @@ mod tests {
         #[cfg(windows)]
         {
             assert_eq!(command.get_program(), "explorer");
-            assert_eq!(args, ["/select,\"C:/Data/UTW/exports/co Midcup Map.zip\""]);
+            assert_eq!(args, [r#"/select,"C:\Data\UTW\exports\co Midcup Map.zip""#]);
         }
         #[cfg(target_os = "macos")]
         {

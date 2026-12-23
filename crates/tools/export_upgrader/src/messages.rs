@@ -481,7 +481,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "leftover_dropped",
         Severity::Warning,
-        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`)."#,
+        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a referee's folder that `refs.txt` does not list)."#,
         r#"It is not written, but the run stays clean."#,
     ),
     (

@@ -146,6 +146,29 @@ pub(crate) fn slot_folders(list: &str, files: &[String]) -> BTreeMap<u8, Option<
     slots
 }
 
+/// The files of every referee folder no line of `list`, the text
+/// [`players_txt`] makes, names, each with its folder's input path. Nothing
+/// in them reached the game: the old compile read only the folders the list
+/// names. A line that has a slot names its folder whatever that slot is, and
+/// in any letter case, as the output's validation counts them.
+pub(crate) fn unlisted_files(list: &str, files: &[String]) -> BTreeMap<String, String> {
+    let listed: BTreeSet<String> = roster_entries(list)
+        .into_iter()
+        .filter(|entry| entry.slot.is_some())
+        .filter_map(|entry| entry.folder_name)
+        .map(|name| vtree::fold_name(&name))
+        .collect();
+    let root_layout = is_root_layout(files);
+    files
+        .iter()
+        .filter_map(|file| {
+            let (folder, _) = split_referee_folder(file, root_layout)?;
+            (!listed.contains(&vtree::fold_name(folder_name(folder))))
+                .then(|| (file.clone(), folder.to_owned()))
+        })
+        .collect()
+}
+
 /// Step 9's root files and step 12's referee folders: the root roster file
 /// (`refs.txt` or `refs list.txt`, any letter case — both consumed when
 /// both exist) consumed (not copied: `run` writes `players.txt` from what
@@ -556,6 +579,32 @@ mod tests {
                 (5, None),
                 (35, arbiter())
             ]
+        );
+    }
+
+    #[test]
+    fn unlisted_files_are_those_of_the_folders_no_line_with_a_slot_names() {
+        // Slot 40 is no referee's and slot 1 is taken, but both lines name their
+        // folder; `x offside` has no slot. A file in `Players/` itself and the
+        // root's `Common/` are in no referee folder.
+        let list = "01 ARBITER\n40 eiki\n01 komachi\nx offside\n";
+        let files = [
+            "Common/a.dds",
+            "Players/Arbiter/b.fmdl",
+            "Players/eiki/b.fmdl",
+            "Players/komachi/b.fmdl",
+            "Players/offside/b.fmdl",
+            "Players/offside/face/a.fmdl",
+            "Players/readme.txt",
+        ]
+        .map(str::to_owned);
+        let unlisted: Vec<(String, String)> = unlisted_files(list, &files).into_iter().collect();
+        assert_eq!(
+            unlisted,
+            pairs(&[
+                ("Players/offside/b.fmdl", "Players/offside"),
+                ("Players/offside/face/a.fmdl", "Players/offside"),
+            ])
         );
     }
 
