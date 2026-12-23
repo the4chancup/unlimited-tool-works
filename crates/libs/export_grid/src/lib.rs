@@ -8,10 +8,11 @@
 //! open, the help at a code, an ID typed into a row's ID cell, an option picked in a row's
 //! choice, a click on a row's button, on its checkbox or on the button that fixes a finding).
 //! A tool whose log lines stand for cells names each by its [`CellKey`] and tells the [`Detail`]
-//! which cell the line under the pointer stands for and which the clicked line stands for. A
-//! tool whose folder holds nothing to list draws an [`empty_state`] in the grid's place. An
-//! export dropped on the window is copied into that folder by the tool's [`ExportsDrop`], and
-//! [`drop_outline`] shows where it can be dropped.
+//! which cell the line under the pointer stands for and which the clicked line stands for.
+//! [`show_maps`] draws the same rows another way, each as an [`ExportMap`] from its old folders
+//! to its upgraded ones, under a [`map_legend`]. A tool whose folder holds nothing to list draws
+//! an [`empty_state`] in their place. An export dropped on the window is copied into that folder
+//! by the tool's [`ExportsDrop`], and [`drop_outline`] shows where it can be dropped.
 
 mod cells;
 mod detail;
@@ -36,7 +37,7 @@ pub use detail::{
 pub use empty::{empty_state, path_label};
 #[cfg(not(target_arch = "wasm32"))]
 pub use exports_drop::{ExportsDrop, drop_outline};
-pub use grid::map::{ExportMap, MapBox, MapKind, MapLine};
+pub use grid::map::{ExportMap, MapBox, MapKind, MapLine, Maps, map_legend, show_maps};
 pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendContent, LegendEntry, legend};
 pub use rows::{

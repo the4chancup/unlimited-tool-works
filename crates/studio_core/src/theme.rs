@@ -196,6 +196,23 @@ pub struct Palette {
     /// The text on `grid_off`, and an off row's ID (`#6e6e6e`), as
     /// `grid_off`.
     pub grid_off_text: egui::Color32,
+    /// An export map's lines and stripes for the players' and the referees'
+    /// folders (the draft's `--players`, `#3987e5`). The map's five colours
+    /// tell its kinds apart and carry no text, so each is the same in both
+    /// themes.
+    pub map_players: egui::Color32,
+    /// An export map's boots and gloves folders (the draft's `--boots`,
+    /// `#d95926`), as `map_players`.
+    pub map_items: egui::Color32,
+    /// An export map's kits (the draft's `--kits`, `#199e70`), as
+    /// `map_players`.
+    pub map_kits: egui::Color32,
+    /// An export map's team files, the Note among them (the draft's
+    /// `--plain`, `#8a8a8a`), as `map_players`.
+    pub map_team_files: egui::Color32,
+    /// What an upgrade leaves out, in an export map (the draft's `--out`,
+    /// `#8c2a2a`), as `map_players`.
+    pub map_left_out: egui::Color32,
     /// The fill a search hit gets in the help window (the drafts' `.help-win
     /// .hl` and `tr.highlight` green): the jumped-to paragraph's frame and the
     /// marked catalog row. Not the selection blue, which marks a choice. Its
@@ -257,6 +274,11 @@ impl Palette {
         grid_blocked: egui::Color32::from_rgb(0x8c, 0x2a, 0x2a),
         grid_off: egui::Color32::from_gray(0x33),
         grid_off_text: egui::Color32::from_gray(0x6e),
+        map_players: egui::Color32::from_rgb(0x39, 0x87, 0xe5),
+        map_items: egui::Color32::from_rgb(0xd9, 0x59, 0x26),
+        map_kits: egui::Color32::from_rgb(0x19, 0x9e, 0x70),
+        map_team_files: egui::Color32::from_gray(0x8a),
+        map_left_out: egui::Color32::from_rgb(0x8c, 0x2a, 0x2a),
         search_hit: egui::Color32::from_rgb(0x2a, 0x3a, 0x1e),
     };
 
@@ -315,6 +337,11 @@ impl Palette {
         grid_blocked: egui::Color32::from_rgb(0x8c, 0x2a, 0x2a),
         grid_off: egui::Color32::from_gray(0xde),
         grid_off_text: egui::Color32::from_gray(0x8a),
+        map_players: egui::Color32::from_rgb(0x39, 0x87, 0xe5),
+        map_items: egui::Color32::from_rgb(0xd9, 0x59, 0x26),
+        map_kits: egui::Color32::from_rgb(0x19, 0x9e, 0x70),
+        map_team_files: egui::Color32::from_gray(0x8a),
+        map_left_out: egui::Color32::from_rgb(0x8c, 0x2a, 0x2a),
         search_hit: egui::Color32::from_rgb(0xa7, 0xdb, 0x80),
     };
 }
