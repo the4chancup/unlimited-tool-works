@@ -23,8 +23,9 @@ use studio_core::{HelpTarget, LogLine, Severity, ToolContext};
 use self::loose_question::LooseQuestion;
 use crate::Tool;
 use crate::grid_rows::{BROWSE, MOVE_TO_EXPORTS, OPEN_EXISTING};
-use crate::gui_run::{RowsRead, exports_folder, old_exports};
+use crate::gui_run::{exports_folder, old_exports};
 use crate::messages::TOOL_ID;
+use crate::reads::RowsRead;
 
 /// The switch that upgrades with no save, and the title of the dialog Upgrade
 /// then opens.
