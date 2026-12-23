@@ -2073,6 +2073,13 @@ fn every_x_stays_at_the_lists_right_edge_while_a_wide_row_scrolls() {
     // of the X's column: nothing is missing between the two.
     let whole_lines = |window: &mut Headless, view: &mut SaveView| {
         let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        for (clip, [a, b]) in separator_segments(window, &shapes, popup) {
+            let left = a.x.min(b.x).max(clip.left());
+            assert!(
+                left >= popup.left(),
+                "no line painted left of the box: from {left}, the list {popup:?}"
+            );
+        }
         let lines = separator_lines(window, &shapes, popup);
         assert_eq!(
             lines.len(),
