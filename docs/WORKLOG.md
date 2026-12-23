@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
-  during a run (`run`).
+  during a run (`run`), a kit cell's colours after a compile (`swatch`, slice `d`).
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -318,7 +318,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        the pane's top; the help tree's entries and search results span their pane, a long
        result cut with an ellipsis; the Save editor's selected row shows its edge on all four
        sides. Found in passing and fixed: a catalog row's search result showed its Markdown marks
-   - [ ] **swatch** The kit cells' swatch (TC-GUI-10), a strip along the cell's foot (DECISIONS 2026-11-23
+   - [~] **swatch** The kit cells' swatch (TC-GUI-10), a strip along the cell's foot (DECISIONS 2026-11-23
      "a kit's menu icon pattern is a strip along its cell's foot"), in slices:
      - [x] **a** `color_tools::icon`: the 24 menu icon patterns as shapes over any rectangle
        (2026-11-23, merge `0e9ba0e0`, SWE-2, landed first time; reviewed with c)
@@ -333,16 +333,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        rounds end here; among them, a referee export's kits no longer carry an icon (the
        compile writes none for them). The fixes merged `356e1591` (SWE-2, the lead moving
        two test samples off the edge they were to catch)
-     - [ ] **d** [after rest/run] a compile's colours worked out from the texture, and the base `UniColor.bin`
-       colours for a kit the check dropped or whose compile failed (a failed kit keeps its
-       listed pair today, though its entry is never written). Ready since `run`'s slices are done.
-       The lead's design, 2026-12-23, to brief. After a run, each compiled team's strips are read from
-       the `UniColor.bin` the run wrote (`output/writer.rs`, after `keep_kits` and `set_kit`). That one
-       source covers all the cases: a color taken from the texture, a listed one, a failed kit's (its old
-       entry stays in the record) and a `Midcup` kit's without `colors.txt` (the installed entry). Before
-       a run, a kit the check failed shows the installed entry: the check's walk of the installed CPKs,
-       which reads no bin today (`bins/installed.rs`), reads that one. With none, no strip. A kit that
-       passes the check keeps its present source, `kit_menus` (`validation.rs`)
+     - [~] **d** [after rest/run] a kit cell's colours after a compile (those taken from the texture, and the
+       entry a failed kit keeps), and the installed ones for a kit the check drops. Where each strip
+       comes from is in the plan (`team_compiler/gui.md`, "Kit cells"). Briefed 2026-12-23
+       (Opus 5.6, `sk/swatchd`)
    - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
      fixes are SWE-2 slices, then a SWE-2 round over them; a round with a real input whose

@@ -424,8 +424,13 @@ TC-GUI-25  GIVEN an export with a Warning or an Error in the log, on its label o
 TC-GUI-10  GIVEN a kit folder whose colors.txt parses and whose icon_<N> marker names pattern N
            WHEN its cell is drawn
            THEN the cell shows pattern N's two-color swatch in the kit's two menu colors under
-                its label; GIVEN the kit's check failed THEN the swatch shows the base
-                UniColor.bin colors instead
+                its label; GIVEN the check drops the kit from an export that still compiles THEN
+                the swatch shows the icon and colors of the kit's entry in the UniColor.bin a
+                compile would build on, and none without one; GIVEN a Full export's kit without colors.txt, compiled
+                THEN the swatch shows the icon and the pair the compile took from its texture,
+                until the next compile starts or its colors.txt lists two colors; GIVEN a kit
+                whose colors.txt lists two colors and whose compile failed THEN the swatch shows
+                the entry the UniColor.bin written still holds for it, and none without one
 TC-GUI-11  GIVEN the toolbar at rest
            WHEN the Compile button's arrow is clicked
            THEN the list opens above the arrow, its right edge at the arrow's, and offers

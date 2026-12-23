@@ -91,13 +91,24 @@ would drift apart.
   separated from the player group by a small gap. Color carries status; the label carries
   identity.
 
-  Once a kit's menu colors are known (its `colors.txt` parses at check time, or the compile
-  derives them from the texture), the cell additionally shows its **menu icon's pattern**,
+  Once a kit's menu colors are known, the cell additionally shows its **menu icon's pattern**,
   drawn as a strip along the cell's foot, under the label, which moves to the cell's top. That
   is the `icon_<N>` marker's pattern rendered by `color_tools` in pattern-only mode: a flat
   two-color swatch stretched over the strip, no shirt silhouette, which wouldn't read at cell
-  size. A failed kit keeps its error state and shows
-  the existing base-`UniColor.bin` colors rather than the unwritten pair.
+  size. The icon and the two colors come from:
+
+  - the kit's folder, when the check keeps the kit and its `colors.txt` lists two colors. A pair
+    listed after a compile therefore shows at once, before the next one;
+  - else the entry the last compile left for the kit in the team's `UniColor.bin` record, kept as
+    long as the compile's other outcomes. It holds the colors taken from the texture, or the
+    installed ones a `Midcup` kit without `colors.txt` keeps;
+  - for a kit the compile failed, that entry even when `colors.txt` lists two colors, since the
+    listed pair was not written;
+  - for a kit the check drops from an export that still compiles, the entry a compile would build
+    on, the installed one or the bundled one (`spec/team_compiler/pipeline.md` "Bins accumulation").
+
+  A kit with none of these has no strip. Neither has one whose entry holds an icon number past 23,
+  which an installed file can carry and no pattern stands for.
 
   This is the kit colors' proof-of-life: a row of identical all-black miniatures exposes a lazy
   set of `colors.txt` files at a glance, and a derived-color miniature shows exactly what the
