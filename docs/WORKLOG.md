@@ -49,7 +49,7 @@ below, and only there: a copy kept here fell behind.
   cannot upgrade (`refusedrow`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK6DE8`).
+- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK0A38`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
@@ -757,10 +757,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`4cc-studio-temp/review_viewedge/.tmp/S1viewedge.md`) for the review queue (`LOWSWE`)
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in six parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b1.md` to `_b3.md`, `_c1.md`, `_c2.md`) for the review queue (`LOWSWE`);
-         after the loop, Astra's one round (Tier 2). All parts but c2 are ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): five
-         concerns accepted, two on a real input. A click on a greyed button closes the pinned window, and a second export of a team,
-         copied in after a compile, leaves the first with the compile's green cells though the two clash. Their fixes are the lead's
-         next slice, which takes in what c2 adds
+         after the loop, Astra's one round (Tier 2). Its parts are ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`), c2 but
+         for what its last reviewer, still running, may add: eight causes accepted, two on a real input
+         - [x] **rowfixes** 2026-12-23 (merge `0a38b7da5`), their fixes, the lead's. After a compile, an export that a later check drops
+           shows that check's row, and its outcomes again once it is settled: a second export of a team left the first with green cells.
+           A click on a greyed button or choice no longer closes the pinned window, a press on Disable released on the Enable in its
+           place does nothing, and Disable's tooltip no longer promises that the other export compiles. The checks pass
+           (`.tmp/lead/verify_rowfixes.log`, `verify_rowfixes2.log`) and each wrong version is red (`perturb_grid.log`, `perturb_compiler.log`,
+           `perturb_c2.log` in `4cc-studio-temp/held_music/.tmp/`). Not yet looked at in the built window: that waits for the next test build
+         - [ ] **S1rowfixes** the loop's second round, over `rowfixes`, which the round rule asks for: its brief to be written, for the
+           `LOWSWE` queue
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
          - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
@@ -10001,8 +10007,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK6DE8** the checkpoint pipeline over main past `230a9bc16`, at `6de89adce`, since 2026-12-23 05:28
-                      (`.tmp/lead/pipeline_6de89adc.log`): the upgrader's `eachflags`, `updrop`, `droplock` and `refsrow`
+                    - [~] **CK0A38** the checkpoint pipeline over main past `6de89adce`, at `0a38b7da5`, since 2026-12-23
+                      (`.tmp/lead/pipeline_0a38b7da.log`): the upgrader's `coveragepick`, `moremenu` and `saveargs`, and the Compiler's `rowfixes`
+                    - [x] **CK6DE8** the checkpoint pipeline over main past `230a9bc16`, at `6de89adce`, 2026-12-23 05:28 to 06:43
+                      (`.tmp/lead/pipeline_6de89adc.log`): the upgrader's `eachflags`, `updrop`, `droplock` and `refsrow`. Its gates passed
+                      here and on the VPS. Of its five survivors, the four in `pipeline`'s `retry_while_locked` run on Windows alone, where the
+                      tests catch each (`4cc-studio-temp/held_music/.tmp/perturb_locked.log`): they were not rerun there because the mutation driver
+                      had read `.cargo/mutants_windows.toml` before their row came in, and it was started again. The fifth, the marker's
+                      cell in `grid_rows/referee.rs`, gets its test with `refusedrow`'s review
                     - [x] **CK230A** the checkpoint pipeline over main past `bd6775862`, at `230a9bc16`, 2026-12-23 03:29 to 05:22
                       (`.tmp/lead/pipeline_230a9bc1.log`): the mesh split, the save question, the link to the Save editor.
                       `studio_core` left none. `save_editor` is answered: no mutant was missed, and the three lines it reported were exclusions whose
