@@ -356,8 +356,15 @@ members use (`quick_upgrade.bat`) reads the same two.
   such run, because each run's loss is its own. The CLI asks nothing: `--loose` is already
   the opt-in step 11 requires, and a prompt would stall a script.
 - **A referee export** (its name's first word `refs`) takes no save: its row is read and
-  written whatever the save field holds, and has no Full or Midcup combo. The draft does
-  not show one yet (worklog 8.17b).
+  written whatever the save field holds, and has no Full or Midcup combo.
+  - In the Grid it has the two lines of the Compiler's referee row, a cell per referee slot: `01` to `23`,
+    then `24` to `35` under `01` to `12`. The first line is named `Refs`, since a referee's folder is moved whole
+    and not as a face, boots and gloves. Right of the slots stand `List` (`refs.txt`, or `Refs list.txt`, to `players.txt`),
+    `Marker` (`ref_marker.dds`) and `Common`, and on the second line the count of what is left out.
+  - Slots that share a folder have a cell each, and the window of each names them all. A slot the list
+    leaves out is an empty square, as a team's missing player is.
+  - In the Files look it has one box per referee folder, the upgraded one naming its slots, then the same
+    team files.
 - No settings section: the tool has no settings (step 6: it reads no teams list).
 
 ## Dependencies
@@ -485,6 +492,13 @@ EU-GUI-07  GIVEN a referee export in old_exports and no save picked
            THEN its row has no Full or Midcup combo, Upgrade is enabled, and the output is
                 EU-REF-01's (its players.txt from refs.txt); GIVEN the Save field holds a
                 path that does not load THEN the referee export is still read
+EU-GUI-17  GIVEN an old referee export whose refs.txt names 35 slots, one folder backing two of
+                 them, with a ref_marker.dds, a Common folder and a Note
+           WHEN the Grid is drawn
+           THEN its row has two lines, a cell for each of the 35 slots, List, Marker and Common, and
+                1 out; the window of each of the two slots names both; GIVEN a refs.txt that leaves a
+                slot out THEN that slot's place is an empty square; WHEN Files is picked THEN each
+                referee folder is one box on each side, the two slots named in one
 EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
            WHEN Cancel is clicked
            THEN the run stops, every export exports holds is whole (as its own `upgrade` writes

@@ -23097,3 +23097,12 @@ Why: the plans and the draft had the first for a finished compile, and nothing f
 window would wait for a notice that never came. The Export upgrader already says so when it upgraded
 nothing.
 Plan: `plans/team_compiler/gui.md`, the run strip in "Toolbar"; TC-GUI-51.
+
+## 2026-12-23 — export_upgrader — a referee export's row has the Compiler's two lines
+Decision: in the Grid, an old referee export has a cell for each of the 35 referee slots, on the two lines the Compiler's referee row has,
+then `List`, `Marker`, `Common` and the count of what is left out. In the Files look it has one box per referee folder, the upgraded one
+naming its slots.
+Why: the plan said only that the row has no save and no Full or Midcup. The upgraded export is checked next in the Compiler, and one
+row there and here lets a member compare them slot by slot. A cell per folder was passed over: it is shorter, and reads differently
+from the Compiler's.
+Plan: `plans/export_upgrader.md` "GUI" ("A referee export"), EU-GUI-17; the draft shows it.
