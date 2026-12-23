@@ -4,7 +4,6 @@
 use super::launch_pes::{RUN_PES_AND_CLOSE, recorder};
 use super::pick::{CO, add_co, click_box_during_the_first_check, patch_teams};
 use super::rights::run_to_end;
-use super::row_actions::names_in;
 use super::*;
 use crate::testing::tool_context_with_requests;
 use crate::{Asked, Autorun, cli};

@@ -48,7 +48,7 @@ pub(crate) struct Summary {
 /// cell past its label (its listing was not parsed, or it shows a message in place of the
 /// cells), or one of its cells is blocked. A row with no check yet, not even a `.7z`'s shallow
 /// one, has no cell either, and is not skipped unless it is off.
-pub(super) fn skipped(row: &Row) -> bool {
+pub(crate) fn skipped(row: &Row) -> bool {
     row.off
         || row.label.state != CellState::Unchecked
             && (cells(row).nth(1).is_none()

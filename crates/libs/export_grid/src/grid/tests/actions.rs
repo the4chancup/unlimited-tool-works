@@ -83,3 +83,19 @@ fn a_window_narrower_than_the_grid_scrolls_to_the_last_actions_right_edge() {
         "the widest row's last button ends the margin short of the window's edge: {after:?}"
     );
 }
+
+#[test]
+fn a_press_on_a_button_released_on_the_one_that_took_its_place_reports_nothing() {
+    let row = |label| Row {
+        actions: vec![plain_button(label)],
+        ..team_row()
+    };
+    let mut window = Headless::new();
+    let mut grid =
+        |events, label| window.frame_with(events, |ui| plain(ui, &COLUMNS, &[row(label)], false));
+    let at = grid(Vec::new(), "Disable").1.one("Disable").center();
+    grid(press(at), "Disable");
+    let (response, drawn) = grid(release(at), "Enable");
+    assert!(drawn.one("Enable").contains(at), "premise: in its place");
+    assert_eq!(response.row_button, None);
+}

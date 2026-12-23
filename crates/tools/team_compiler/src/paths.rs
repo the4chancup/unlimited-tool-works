@@ -565,17 +565,7 @@ fn rename_refused_because(kind: io::ErrorKind) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::scratch;
-
-    /// The names of the entries in `folder`, sorted.
-    fn names(folder: &Path) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(folder)
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        names.sort();
-        names
-    }
+    use crate::testing::{names_in, scratch};
 
     #[test]
     fn the_temporary_beside_is_a_dot_file_of_the_target_s_name_and_the_process_id() {
@@ -595,11 +585,11 @@ mod tests {
 
         replace_file(&path, b"first").unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"first");
-        assert_eq!(names(root), ["the-file.txt"], "no temporary left");
+        assert_eq!(names_in(root), ["the-file.txt"], "no temporary left");
 
         replace_file(&path, b"second").unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"second");
-        assert_eq!(names(root), ["the-file.txt"], "no temporary left");
+        assert_eq!(names_in(root), ["the-file.txt"], "no temporary left");
     }
 
     #[test]
@@ -618,7 +608,7 @@ mod tests {
             "{chain}"
         );
         assert!(path.join("kept").is_dir());
-        assert_eq!(names(root), ["the-file.txt"], "no temporary left");
+        assert_eq!(names_in(root), ["the-file.txt"], "no temporary left");
     }
 
     #[test]
@@ -644,7 +634,7 @@ mod tests {
         fs::remove_file(&teams).unwrap();
         rename_entry(&faces, &teams).unwrap();
         assert_eq!(fs::read(&teams).unwrap(), b"faces");
-        assert_eq!(names(root), ["4cc_41_teams.cpk"]);
+        assert_eq!(names_in(root), ["4cc_41_teams.cpk"]);
     }
 
     #[test]

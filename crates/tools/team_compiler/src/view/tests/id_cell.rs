@@ -170,7 +170,7 @@ fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
     let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_reassign");
     let root = temp.path();
     let before = list_text(root);
-    let entries = data_entries(root);
+    let entries = names_in(&root.join("data"));
     let question = "702 is in use by /a/; reassign?";
     let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
     assert!(shows_text(&nodes, question), "the row asks");
@@ -178,7 +178,11 @@ fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
         !shows_text(&nodes, "05"),
         "the question stands in place of the cells"
     );
-    assert_eq!(data_entries(root), entries, "the folder test left nothing");
+    assert_eq!(
+        names_in(&root.join("data")),
+        entries,
+        "the folder test left nothing"
+    );
     assert_eq!(list_text(root), before, "nothing written before Yes");
     id_tooltip_is(&mut window, &mut tool, &ctx, &nodes, "702 is in use by /a/");
 
@@ -590,16 +594,6 @@ fn an_id_entered_writes_the_file_the_setting_names() {
         sentinel,
         "teams_list.txt byte for byte as written"
     );
-}
-
-/// The names of the entries in `root`'s data folder, sorted.
-fn data_entries(root: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(root.join("data"))
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    names.sort();
-    names
 }
 
 // TC-GUI-07

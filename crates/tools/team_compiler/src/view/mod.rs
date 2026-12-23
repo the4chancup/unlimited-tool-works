@@ -39,7 +39,7 @@ use crate::view::picks::Picks;
 use crate::view::pictures::Pictures;
 
 pub(crate) use settings_form::SettingsForm;
-pub(crate) use toolbar::{CompileState, compile_state, mode_label};
+pub(crate) use toolbar::{CompileState, compile_state, mode_label, skipped};
 pub(crate) use upgrade_dpfl::DpflDialog;
 use upgrade_dpfl::Outcome;
 

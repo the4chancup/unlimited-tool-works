@@ -3,6 +3,7 @@
 use super::super::grid::codes;
 use super::*;
 use crate::row_actions::RowAction;
+use crate::view::toolbar::summary;
 
 // TC-GUI-12
 #[test]
@@ -831,4 +832,56 @@ fn errors_first_lifts_an_export_whose_error_only_the_run_found() {
     // `/a/` and `/co/` both hold an Error, so they keep the folder's order.
     assert_eq!(order(&mut tool), ["/a/", "/co/", "/3/"]);
     end_run(&mut tool, &ctx, release);
+}
+
+// The run compiled `/co/`'s export. What the check after it drops is drawn as that check has
+// it, whether its team got a second export or it was disabled, and takes its outcomes back once
+// that is settled.
+// TC-GUI-12
+#[test]
+fn an_export_a_later_check_drops_shows_that_check_s_row_until_it_is_settled() {
+    let compiled = "co Midcup Map";
+    let second = "co Midcup Map 2";
+    let (temp, ctx, mut tool, release) = compiling("run_cells_later_drop", |_| {});
+    let root = temp.path();
+    let place = player(keyed(tool.rows(), compiled), 1)
+        .unwrap()
+        .place
+        .clone();
+    tool.run_log.append_test_events([
+        started(1, compiled),
+        status(1, &place, FolderStatus::Processing),
+        status(1, &place, FolderStatus::Done),
+        processed(1),
+        written(1),
+    ]);
+    end_run(&mut tool, &ctx, release);
+    let check = |tool: &mut Tool| {
+        tool.start_check(&ctx, Reach::Every);
+        finish_check(tool, &ctx);
+    };
+    let first = |tool: &mut Tool| look(player(keyed(tool.rows(), compiled), 1).unwrap());
+    let skipped = |tool: &mut Tool| summary(tool.rows()).skipped;
+    let before = skipped(&mut tool);
+    assert_eq!(first(&mut tool), (CellState::Done, None), "premise");
+
+    add_player(root, second, "05 - E");
+    check(&mut tool);
+    for name in [compiled, second] {
+        let checked = keyed(tool.live_check.rows(), name).clone();
+        assert!(codes(&checked.label).contains(&"duplicate_aesthetics_export"));
+        assert_eq!(*keyed(tool.rows(), name), checked, "{name}");
+    }
+    assert_eq!(first(&mut tool), (CellState::Blocked, None));
+    assert_eq!(skipped(&mut tool), before + 2, "both count as skipped");
+
+    fs::remove_dir_all(root.join("exports").join(second)).unwrap();
+    check(&mut tool);
+    assert_eq!(first(&mut tool), (CellState::Done, None), "settled");
+
+    add_file(root, &format!("{compiled}/NO_USE"), b"");
+    check(&mut tool);
+    let checked = keyed(tool.live_check.rows(), compiled).clone();
+    assert!(checked.off, "premise: disabled");
+    assert_eq!(*keyed(tool.rows(), compiled), checked, "disabled");
 }
