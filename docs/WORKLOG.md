@@ -114,7 +114,7 @@ each line saying what it waits on.
   (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the one over the slices merged since passed too, with no
   mutant left alive (`CK37B6`). The one after passed at `018a1be67` and left fourteen alive, now answered (`CK018A`).
   The one at `2c89b8904` passed on 2026-12-23 and left one alive, now excluded (`CK2C89`); the two since passed with
-  none left alive, the latest at `588e89b2b` (`CK588E`), and the next one runs (`CKBD67`).
+  none left alive (`CK588E`), and so did the next one (`CKBD67`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -10429,8 +10429,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CKBD67** the checkpoint pipeline over main past `588e89b2b`, started 2026-12-23 02:12 at `bd6775862`
-                      (`.tmp/lead/pipeline_bd677586.log`): the frameless buttons (`FRAME0`)
+                    - [x] **CKBD67** the checkpoint pipeline over main past `588e89b2b`, 2026-12-23 02:12 to 02:47 at `bd6775862`
+                      (`.tmp/lead/pipeline_bd677586.log`): the frameless buttons (`FRAME0`). Its gates passed here and on the
+                      VPS, and no mutant was left alive
                     - [x] **CK588E** the checkpoint pipeline over main past `14efc9f43`, 2026-12-23 01:52 to 02:07 at `588e89b2b`
                       (`.tmp/lead/pipeline_588e89b2.log`): the positions' List layout, the long File menu and the prompt of a
                       ruleset with no name. Its gates passed here and on the VPS, and no mutant was left alive
@@ -12489,18 +12490,18 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
-- [ ] **BONSAI090** what the cycle's lead asked of this project's texts with version 0.9.0 (2026-12-23):
-  - the runbook's search for a changed name covers the whole repository (scripts, settings, generated pages), not
-    `crates/` and `docs/` alone. With it `SWEEPLIT` is dropped, wherever an item names it;
-  - the runbook asks for the citation audit before every round over code, whatever the reviewer;
-  - the runbook points at the `helium` skill for the honesty and design sweeps' lists, in place of its copy;
-  - whether `save_editor` goes back into the mutation runs: read first why it was left out.
-- [ ] **DRV081** the mutation driver restarted, to run on the cycle's newest version, 0.9.0: `bonsai.version`
-  set to it, then both lanes restarted and the VPS's deployed. This project is on 0.8.1, and since 0.8.2 the cycle runs a
-  mutant again on this PC when the VPS counted it as caught only because its test was killed for memory. It
-  waits for the hold on the PC lane, the maintainer's own, to be taken off: whether it is still needed is
-  asked on the questions page (`pc-lane-hold`). The first time the VPS kills a test so, the cycle's lead is told
-  what the driver printed and where it filed the mutant
+- [x] **BONSAI090** 2026-12-23, what the cycle's lead asked of this project's texts with version 0.9.0: the runbook
+  searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
+  `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
+  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself: its
+    survivors answered
+  - [ ] **STATUSLIST** "Current status" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
+    states and results left to the items' own lines
+- [x] **DRV081** 2026-12-23, the project moved to version 0.9.0 of the cycle, and the mutation driver restarted on it, on this
+  PC and on the VPS. The hold on the PC lane, the maintainer's own, had been taken off at 02:51. Since 0.8.2 the cycle runs a mutant again on this PC when
+  the VPS counted it as caught only because its test was killed for memory
+  - [ ] **killednote** the first time the VPS kills a test so, the cycle's lead is told what the driver printed and where it
+    filed the mutant
 - [x] **TIPSOFF** 2026-12-22, greyed controls whose tooltip never showed (`s1sizesfix`'s search), by the lead: the
   Save editor's Copy with several players selected now says to select one row, and the pitch popover's "Make GK"
   on the keeper says he is the goalkeeper already. Its two tests failed on the old code. The third control the

@@ -23080,3 +23080,11 @@ since dropped (2026-12-07, P66). That question's condition, "if you changed anyt
 Edit mode open to look at the players, and sees the new settings only once it is opened again. The question waits for the Compiler to be
 shown, because switching to it by itself would interrupt what the member is typing in another tool.
 Plan: `plans/team_compiler/gui.md` "Row actions"; TC-GUI-49, TC-GUI-50; `plans/save_editor.md`, the welcome panel.
+
+## 2026-12-23 — mutation runs — save_editor is back in the mutation runs
+Decision: `save_editor` leaves the `excluded` list of `bonsai.toml`, so the driver queues its whole run, and a checkpoint's run covers its
+changes again.
+Why: it was left out on 2026-11-27 until its tests were optimized and the driver could share a long run out between the two machines.
+Both are done. Its last whole run was on 2026-11-28, and everything merged into the Save editor since, which writes members' saves, has
+been measured by no run. The run is a long one, but nobody waits on it: a checkpoint's own jobs go before it.
+Plan: `RUNBOOK.md` "Mutation runs and the VPS", which no longer names an exception.

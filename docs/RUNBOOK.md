@@ -118,10 +118,6 @@ they were next needed.
 How the mutation runs are run, answered and shared out between this PC and the VPS is the
 development cycle's. This section holds what is true of this project alone.
 
-**`save_editor` is in no driver job**: its whole run takes hours, which held up the work on the
-runs themselves, and it comes back once they and its tests are optimized. `tend extra_mutants
-save_editor` still runs its extra mutants by hand.
-
 **The VPS is `bonfire`**, an alias in `~/.ssh/config`, which the user environment variable
 `STUDIO_MUTANTS_REMOTE=bonfire` names on the maintainer's PC. By hand from Git Bash, it is
 `/c/Windows/System32/OpenSSH/ssh.exe bonfire`.
@@ -525,9 +521,9 @@ behaviour a member sees there are two more, the Acceptance scenario and the draf
 that state it: a ruling that changes such a behaviour names both in a line of its own, or
 says why they stay. A change to a name the window shows (a stat's, a label's), or to a rule a
 message, a help topic or a catalog row states (which files a step packs, what a finding
-means), pastes, in its brief, the hits of a search for the old name or rule across `crates/`
-and `docs/`, each to update or keep: the tests that fail list only the lookups, never the
-comments and scenarios that state the old name.
+means), pastes, in its brief, the hits of a search for the old name or rule over every tracked
+file (`git grep`), scripts, settings and generated pages included, each to update or keep: the
+tests that fail list only the lookups, never the comments and scenarios that state the old name.
 
 **The special entries of an export shown in a view** are: a folder a validator makes up, a
 wrapper folder flattened away, items set aside before
@@ -551,29 +547,24 @@ corner-radius wait-bounds draft-save-layout acceptance` (`acceptance` last, sinc
 detached with its output logged. It stages the worktree's files first, since the text gates read
 only tracked files, and every step runs even after one fails.
 
-`tend review_sweep` searches a diff for the patterns in `bonsai.toml`'s `[sweep]` table. The
-lists below also name what no pattern finds.
+The honesty and design sweeps look for what the `helium` skill lists ("Reviewing the delegate's
+work"). `tend review_sweep` finds part of it, by the patterns in `bonsai.toml`'s `[sweep]` table,
+and `tend clones --diff <base>` lists each copy the diff makes. This project adds to the lists:
 
-- The **honesty sweep** searches the diff for `#[allow`, `#[expect`, `#[ignore`, `.ok();`,
-  `let _ =`, `drop(` on a `Result`, `unwrap_or_default`, `unwrap_or(`, and a `while` or
-  `loop` in a test with no bound (`CONTRIBUTING.md`: a test fails, it never hangs), an
-  `.expect(` outside tests whose message does not say why it holds (`CONTRIBUTING.md`), and a
-  script test's wait bounded other than by 120 seconds in a shape `just wait-bounds` does not
-  read (its docstring lists them). It also reads each test citing a GUI scenario for the call
-  that draws the window (a frame, a click): a test that only builds the view's model is a
-  unit test, so it loses the citation or gains the drive, and no gate can tell the two apart.
-- The **design sweep**, over the tests as over the production code, searches for: a test
-  that repeats another's scene or checks instead of sharing a helper (`tend clones
-  --diff <base>` lists each copy the diff makes); `impl .* for` (does
-  the trait have two real implementors?); `dyn `; `_ =>` on one of our enums; `== Engine::`
-  or `!= Engine::` (a test against one engine, which a third would pass silently);
-  `.clone()` or `.to_vec()` on bulk data; `as ` casts; two functions differing in a name and
-  a branch; `pub` items with no caller outside the crate; a module past roughly a thousand
-  lines that the diff grows, a test module included; a comment naming or alluding to a
-  legacy tool outside a parity test (`Red`, `Blue`, `reference`, `add-on`, `Python`,
-  `texconv`, `always`); a comment that does not stand on its own (`CONTRIBUTING.md` "A
-  comment stands on its own"; `just comment-refs` reads the pointer forms; a citation in other
-  words is this sweep's to find).
+- To the **honesty sweep**:
+  - an `.expect(` outside tests whose message does not say why it holds (`CONTRIBUTING.md`);
+  - a script test's wait bounded other than by 120 seconds, in a shape `just wait-bounds` does
+    not read (its docstring lists them);
+  - a test that cites a GUI scenario and never draws the window (a frame, a click). It is a unit
+    test, so it loses the citation or gains the drive, and no gate can tell the two apart.
+- To the **design sweep**, over the tests as over the production code:
+  - `== Engine::` or `!= Engine::`, a test against one engine, which a third would pass silently;
+  - a comment naming or alluding to a legacy tool outside a parity test;
+  - a comment that cites a plan or a review in words `just comment-refs` does not read
+    (`CONTRIBUTING.md` "A comment stands on its own").
+
+Two more checks run the tests on wrong code:
+
 - The **wrong versions** of each new test run through `tend perturb_check` (`COMMAND` `just
   cargo test -p <crate> ...`), every entry red, before the merge. For a ruleset's fixtures
   (`aatf`'s `rulesets/*.rhai`), the list is built from the data block itself, not from its
@@ -587,7 +578,7 @@ lists below also name what no pattern finds.
   per `CONTRIBUTING.md` "Mutation runs" before the surface closes, the missing tests going
   into the first round's fix slice.
 
-When a review finds slop neither list names, the fix is a new entry here or in
+When a review finds slop that no list names, the fix is a new entry here or in
 `CONTRIBUTING.md`, and a pattern in `[sweep]` where one can find it.
 
 ## Review rounds
@@ -610,7 +601,7 @@ build's `release.py`, `build_remapped.py` and `make_candidate.py`. Each change t
 reviewed. A test a change adds to one is shown to fail by `tend perturb_check`, on
 a list that holds the few wrong versions the change's main path needs.
 
-**The citation audit before every review round over code.** `just
+**The citation audit before every review round over code**, whichever model reviews. `just
 citation-audit` (`CONTRIBUTING.md` "Citation audit": cached, so a run pays for changed pairs
 only) runs first and its flags are ruled, so that no reviewer spends
 concerns on a test that does not prove the scenario it cites. It sees only cited pairs: a rule
