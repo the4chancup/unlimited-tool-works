@@ -46,7 +46,7 @@ below, and only there: a copy kept here fell behind.
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
 - The Export upgrader's window: its detail window (`detail`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
@@ -337,9 +337,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        merge `7b8466f13`, Opus 5.6, landed first time). Where each strip comes from is in the plan
        (`team_compiler/gui.md`, "Kit cells"). An installed icon number with no pattern, which would
        have crashed the window, shows no strip
-       - [ ] **swatchdlook** the built window beside the draft, before and after a compile: a kit with no
-         `colors.txt`, one whose compile fails, one the check drops
-       - [ ] **S1swatchd** its SWE-2 loop's first round (Tier 2), to brief and queue (`LOWSWE`)
+       - [x] **swatchdlook** 2026-12-23, seen in `0.1.0-test.16` on PES 2017, before and after a compile (`.tmp/lead/look16/shots/`): the
+         strips match the draft's in size and place, and each kit's come from where the plan says (the table in `.tmp/lead/r16/look16.md`).
+         What a dropped kit of a `Full` export shows, though its compile takes the kit out, is the `ui_decisions.html` card `dropped-kit-strip`
+       - [ ] **S1swatchd** its SWE-2 loop's first round (Tier 2), in three parts: what the check reads, what a compile keeps, which of the two
+         a cell shows. In the `LOWSWE` queue, in `4cc-studio-temp/review_r16` (don't move it)
    - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
      fixes are SWE-2 slices, then a SWE-2 round over them; a round with a real input whose
@@ -1028,12 +1030,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          the same time removed each other's test file, so the compile installed nothing. The full checks passed, and the
          Compiler's tests again on the tree merged with main. Seen in the built window on 23 real exports on 2026-12-22 (`viewedge`'s look
          takes it in)
-         - [~] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
-           parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Astra's one round. Part A ruled
-           2026-12-23 (`.tmp/lead/lowswe_rulings/S1rowbyrow_a_duck_rulings.md`): 3 of 5 accepted, none a real input whose outcome
-           changes. Part B runs since 11:59
-           - [ ] **rowbyrowfix** [after S1rowbyrow] the round's fixes, once `REL010/wiring`, which edits the same crate, is merged: when a referee export has every export checked again, said as
-             the code does it (the plan, TC-GUI-06), a comment on where a replaced check stops, a steps test on one thread
+         - [x] **S1rowbyrow** 2026-12-23, its SWE-2 loop's first round (Tier 2), with `keptrows`' own check, in two parts
+           (`.tmp/lead/lowswe_rulings/S1rowbyrow_a_duck_rulings.md` and `S1rowbyrow_b_duck_rulings.md`): 4 of 11 accepted, none a real input
+           whose outcome changes, so the loop ends here
+           - [ ] **rowbyrowfix** [after S1rowbyrow] the round's fixes: when a referee export has every export checked again, said as
+             the code does it (the plan, TC-GUI-06), a comment on where a replaced check stops, a steps test on one thread, one with the check after a compile replaced
+         - [ ] **A1rowbyrow** [after S1rowbyrow/rowbyrowfix] the paid round (Tier 2), with the Compiler window's other changes, before 1.0.0
        - [x] **shallow** 2026-12-22 (`c00310786`, merge `03c91f53f`), a `.7z`'s row drawn from its entry table first, its
          cells blue, then from its deep check in its turn, purple, as a folder's (TC-GUI-04): an Opus sidekick's, landed
          first time. An archive with a roster file still gets its cells from its deep check alone; none of the real
@@ -2500,6 +2502,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      `.tmp/lead/msg_tchelp.txt`)
    - [x] **tchelp2** [after GRID] the export topic's passages written for a terminal: most went with the
      rewrite of `31e2f5fae`; the rest now name the Compiler, not `compile`, and a setting by its label
+     - [ ] **S1tchelp2** its free round (Tier 3, a text), in one brief with the documents that `BONSAI093` changed, in the `LOWSWE` queue, in
+       `4cc-studio-temp/review_r16` (don't move it)
 18. [x] **CITFLAGS** The citation audit's 23 flags outside `0.0.2-similar` (at `985fad5b`),
     ruled 2026-12-01 into `scripts/gates/citation_rulings.md`. Widened, with the plan's
     prose where it stated none of it: `SE-GUI-05` (the prompt's table: its width, order,
@@ -11237,7 +11241,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `cancelRun` fixed to match, captures `.tmp/lead/canceldraft/`). SWE-2 Flash, 22:09 to about 22:29, in
         `4cc-studio-temp/sk_stripcancel` (brief `.tmp/brief_stripcancel.md`, my rulings `.tmp/lead_rulings.md`
         there). The crate's tests, clippy and fmt pass on my re-run (`.tmp/lead_verify.log` there)
-        - [ ] **S1stripcancel** its SWE-2 loop's first round (Tier 1: what a cancelled upgrade leaves on disk), then Astra's
+        - [~] **S1stripcancel** its SWE-2 loop's first round (Tier 1: what a cancelled upgrade leaves on disk), then Astra's
       - [x] **stripclose** 2026-12-13 `16c1d9fbf`, merged `0b756fbea`: the close prompt during a run, the
         Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`87dfd6f8e`; the Compiler's six
         close tests pass on it and three failed on its words swapped) and shared: the upgrader holds its close
@@ -12300,7 +12304,7 @@ points there.
 - [x] **BONSAI093** 2026-12-23, the project moved to version 0.9.3 of the cycle, whose new documents say how a project is started and kept
   in order. Read beside this project's own, nearly every point already held. Put right with this line's commit: who approves a dependency
   (`CONTRIBUTING.md` "Dependencies"), the build named in the proof of a check by hand, how the VPS's gates are stopped (`RUNBOOK.md`), and
-  `just` and `cargo-deny` pinned in CI, which only the next push shows working. Left: `DOCSPLIT`
+  `just` and `cargo-deny` pinned in CI, which only the next push shows working. Its review is `S1tchelp2`'s. Left: `DOCSPLIT`
 - [x] **BONSAI092** 2026-12-23, the project moved to version 0.9.2 of the cycle, which changes only its documents. The lead's own
   notes keep only what those documents do not say, and the queue of review rounds (`LOWSWE`) runs tier 1 first, as they now ask
 - [x] **BONSAI090** 2026-12-23, what the cycle's lead asked of this project's texts with version 0.9.0: the runbook
