@@ -27,6 +27,7 @@ use std::ops::RangeInclusive;
 use std::sync::Arc;
 
 use aatf::TeamView;
+use egui::emath::GuiRounding as _;
 use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::labels::{
     self, ABILITY_STATS, FOOT, PLAYABLE_POSITIONS, POSITIONS, stat_name, title_case,
@@ -315,6 +316,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             .ctx()
             .data(|data| data.get_temp(egui::Id::unique(GRID_ROOM_ID)))
             .unwrap_or(0.0);
+        // Rounded here as `add_space` rounds it, so that what is taken back
+        // below is what was drawn: an unrounded half never settles.
+        let grid_lead = (grid_room / 2.0).round_ui();
         // The columns' rects before any draws — General info's takes the
         // room the fixed columns leave (the draft's `1fr`).
         let second_width = saved[0].max(SECOND_COLUMN_MIN);
@@ -387,7 +391,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         &players,
                         &positions,
                         positions_layout,
-                        grid_room,
+                        grid_lead,
                         locks,
                     );
                 },
@@ -503,10 +507,10 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         }
         // The room the grid's next pass lays out over its rows: the
         // tallest column's bottom less the first column's own — the drawn
-        // bottom stands only half the stored room lower (its rows are
+        // bottom stands only the lead lower (its rows are
         // centred in it), which is all that is taken back; measured with
         // the whole room, the column could never shrink back.
-        let own_first_bottom = first.rect.max.y - grid_room / 2.0;
+        let own_first_bottom = first.rect.max.y - grid_lead;
         let row_bottom = own_first_bottom
             .max(second.rect.max.y)
             .max(third.rect.max.y);
@@ -969,18 +973,18 @@ fn layout_toggle(ui: &mut egui::Ui, layout: &mut PositionsLayout) {
 /// while one is on: a rating the players do not share draws blank — no
 /// square chosen — and live, and a registered position they do not
 /// share outlines no cell while the labels' clicks still register (the
-/// draft's `blank`, the cell's `reg` class removed). `room` is the
-/// height left under the rows when the panel stretches to the tallest
-/// column's bottom, as measured on the last pass (`GRID_ROOM_ID`). The
-/// rows stand half of it down, centred between the toggle and the
-/// panel's bottom (the draft's `#pos-grid` `justify-content: center`).
+/// draft's `blank`, the cell's `reg` class removed). `lead` is the
+/// height over the rows: half of what the panel's stretch to the
+/// tallest column's bottom leaves them (`GRID_ROOM_ID`), so they stand
+/// centred between the toggle and the panel's bottom (the draft's
+/// `#pos-grid` `justify-content: center`).
 fn playable_positions(
     ui: &mut egui::Ui,
     session: &mut Session,
     players: &[u32],
     positions: &PlayerPositions,
     layout: &mut PositionsLayout,
-    room: f32,
+    lead: f32,
     locks: Option<&GroupLocks>,
 ) {
     // `item_spacing.y` is consumed by the advance after each drawn row:
@@ -1000,11 +1004,8 @@ fn playable_positions(
         PositionsLayout::Pitch | PositionsLayout::Left => POS_ROW_GAP,
         PositionsLayout::List => LIST_ROW_GAP,
     };
-    // The rows stand centred in the grid's room (the draft's
-    // `justify-content: center`): `add_space` advances the cursor
-    // outright, no item spacing.
-    let lead = room / 2.0;
     ui.scope(|ui| {
+        // `add_space` advances the cursor outright, no item spacing.
         ui.add_space(lead);
         ui.spacing_mut().item_spacing.y = row_gap;
         match *layout {

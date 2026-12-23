@@ -469,13 +469,6 @@ exclude_re = [
     # Pinned by column, each guard's own.
     "save_editor/src/view/player_list\\.rs:\\d+:48: replace < with <= in show",
     "save_editor/src/view/player_list\\.rs:\\d+:51: replace > with >= in show",
-    # save_editor: the File menu takes the scroll bar's strip when its list is taller than its
-    # room. `>=` differs only in a window the menu fits to the point, and there on the opening
-    # frame alone: egui opens a popup 400 points tall (`spacing.default_area_size`) and draws the
-    # bar while it grows, so both settle at one width. `>` is the one whose shortcuts jump 10
-    # points on that frame, so no test should ask for it. Rule again when the opening of a tall
-    # menu that fits changes. Pinned by column; `<` and `==` stay measured.
-    "save_editor/src/view/file_menu\\.rs:\\d+:19: replace > with >= in show",
     # save_editor: the Set PES folder button's `2.0 * SET_FOLDER_SIDE_PADDING` -> `+` is the
     # same 4.0 while the padding is 2.0; re-check if the constant changes.
     "save_editor/src/view/tactics\\.rs:\\d+:35: replace \\* with \\+ in set_pes_folder_button",
