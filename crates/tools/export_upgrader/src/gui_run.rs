@@ -3,7 +3,10 @@
 //! `old_exports` is listed on the first frame, and again a second after the
 //! last change in it. The listed exports are read on a thread, each as the
 //! upgrade reads it up to the write, and shown as grid rows. Save discovery
-//! fills the Save field until the member edits it.
+//! fills the Save field until the member edits it or picks a save with Browse.
+//!
+//! With Upgrade without the save ticked, the reads and the run take no save
+//! (`--loose`), and the Save field's text waits for the switch to be unticked.
 //!
 //! Full or Midcup picked in a row's combo reads that row's export again, alone,
 //! and both the reads and the run pass it as the export's `--coverage`.
@@ -33,6 +36,7 @@ use studio_core::{
 };
 
 use export_grid::{CellKey, Open, Row, RowPick};
+use teams_list::TeamName;
 
 use crate::cancel::RunCancel;
 use crate::cli::{UpgradeArgs, upgrade_args};
@@ -41,9 +45,10 @@ use crate::messages::Code;
 use crate::source::{is_archive, source_name};
 use crate::{Tool, upgrade};
 
-/// Save discovery for the window's Save field: the saves of one version under
-/// Documents, newest first (`discover_savefiles` in the window, a folder of the
-/// test's own under `cargo test`, which must never list the developer's saves).
+/// Save discovery for the window's Save field and for the folder Browse starts
+/// in: the saves of one version under Documents, newest first
+/// (`discover_savefiles` in the window, a folder of the test's own under
+/// `cargo test`, which must never list the developer's saves).
 pub(crate) type Discover = Box<dyn Fn(PesVersion) -> Vec<SavefileCandidate>>;
 
 /// Discovery under the shell's Documents folder.
@@ -59,6 +64,29 @@ pub(crate) fn default_discover() -> Discover {
     Box::new(|_| {
         panic!("a test reached the real Documents folder: build the tool with with_documents")
     })
+}
+
+/// Browse's file picker: the folder it starts in, or `None` for the system's
+/// own choice, to the picked file, or `None` when it is cancelled.
+pub(crate) type PickSave = Box<dyn FnMut(Option<&Path>) -> Option<PathBuf>>;
+
+/// The system's file picker.
+#[cfg(not(test))]
+pub(crate) fn default_pick_save() -> PickSave {
+    Box::new(|start| {
+        let mut dialog = rfd::FileDialog::new();
+        if let Some(folder) = start {
+            dialog = dialog.set_directory(folder);
+        }
+        dialog.pick_file()
+    })
+}
+
+/// `default_pick_save` under `cargo test`: a test reaching the system's picker
+/// panics; the tests give the tool a picker of their own.
+#[cfg(test)]
+pub(crate) fn default_pick_save() -> PickSave {
+    Box::new(|_| panic!("a test reached the system's file picker: set the tool's pick_save"))
 }
 
 /// What makes the watch over `old_exports` just before it is listed; `None` when
@@ -129,8 +157,9 @@ struct ReadRequest {
     exports: Vec<ListedExport>,
     /// The rows the read of `exports` gives.
     rows: RowsRead,
-    /// The Save field's text: the save a team export is read with.
-    save_text: String,
+    /// The Save field's text, the save a team export is read with; `None` to
+    /// read it without a save.
+    save_text: Option<String>,
     /// The exports folder, `-o`.
     output: PathBuf,
 }
@@ -175,27 +204,33 @@ pub(crate) struct Reads {
     /// alone since then in its place. When there are none at a start, the
     /// listing's take their place until a read ends.
     rows: Vec<Row>,
-    /// Each row's readiness, in the same order: `rows` and `ready` are
-    /// written together and never apart.
+    /// Each row's readiness, in the same order: `rows`, `ready` and `missing`
+    /// are written together and never apart.
     ready: Vec<bool>,
+    /// Each row's team when the save does not hold it, in the same order.
+    missing: Vec<Option<TeamName>>,
     /// The read in flight.
     running: Option<RunningRead>,
     /// The read to start once the one in flight ends.
     queued: Option<ReadRequest>,
-    /// The Save text and the exports folder of the last start; `None` before
-    /// the first.
-    started_with: Option<(String, PathBuf)>,
+    /// The Save text, `None` without a save, and the exports folder of the last
+    /// start; `None` before the first.
+    started_with: Option<(Option<String>, PathBuf)>,
 }
 
 impl Reads {
-    /// Asks for a read of `exports`, every listed one, with `save_text` and
-    /// `output`. When the grid has no rows, before the first read or after a
-    /// read of no export, the listing's take their place until a read ends.
-    pub(crate) fn start(&mut self, exports: Vec<ListedExport>, save_text: String, output: PathBuf) {
+    /// Asks for a read of `exports`, every listed one, into `output` and with
+    /// the save `save_text` names, or without one when it is `None`. When the
+    /// grid has no rows, before the first read or after a read of no export, the
+    /// listing's take their place until a read ends.
+    pub(crate) fn start(
+        &mut self,
+        exports: Vec<ListedExport>,
+        save_text: Option<String>,
+        output: PathBuf,
+    ) {
         if self.rows.is_empty() {
-            let listing = grid_rows::listing_rows(&exports);
-            self.ready = vec![false; listing.len()];
-            self.rows = listing.into_iter().map(|read| read.row).collect();
+            self.replace_rows(grid_rows::listing_rows(&exports));
         }
         self.started_with = Some((save_text.clone(), output.clone()));
         self.ask(ReadRequest {
@@ -206,8 +241,16 @@ impl Reads {
         });
     }
 
-    /// Asks for a read of `export` alone, the row keyed `key`, with the Save
-    /// text and the exports folder of the last start.
+    /// Puts `read`'s rows in the place of the grid's.
+    fn replace_rows(&mut self, read: Vec<ReadRow>) {
+        let read = read.into_iter();
+        (self.rows, (self.ready, self.missing)) = read
+            .map(|read| (read.row, (read.ready, read.missing)))
+            .unzip();
+    }
+
+    /// Asks for a read of `export` alone, the row keyed `key`, with or without
+    /// a save as the last start, and with its exports folder.
     fn read_alone(&mut self, key: String, export: ListedExport) {
         if let Some(queued) = &mut self.queued
             && let RowsRead::Only(keys) = &mut queued.rows
@@ -238,11 +281,12 @@ impl Reads {
         }
     }
 
-    /// Whether the last start was made with `save_text` and `output`.
-    fn started_with(&self, save_text: &str, output: &Path) -> bool {
+    /// Whether the last start was made with `save_text`, or without a save when
+    /// it is `None`, and with `output`.
+    fn started_with(&self, save_text: Option<&str>, output: &Path) -> bool {
         self.started_with
             .as_ref()
-            .is_some_and(|(save, folder)| save == save_text && folder == output)
+            .is_some_and(|(save, folder)| save.as_deref() == save_text && folder == output)
     }
 
     /// Spawns the read `request` asks for.
@@ -278,15 +322,13 @@ impl Reads {
             return ReadPoll::Stopped;
         };
         match running.rows {
-            RowsRead::Every => {
-                (self.rows, self.ready) =
-                    read.into_iter().map(|read| (read.row, read.ready)).unzip();
-            }
+            RowsRead::Every => self.replace_rows(read),
             RowsRead::Only(_) => {
                 for read in read {
                     if let Some(at) = self.rows.iter().position(|row| row.key == read.row.key) {
                         self.rows[at] = read.row;
                         self.ready[at] = read.ready;
+                        self.missing[at] = read.missing;
                     }
                 }
             }
@@ -336,19 +378,32 @@ impl Reads {
     pub(crate) fn any_ready(&self) -> bool {
         self.ready.iter().any(|ready| *ready)
     }
+
+    /// The teams of `rows` the save does not hold, in the rows' order, each
+    /// once.
+    pub(crate) fn missing_teams(&self) -> Vec<&TeamName> {
+        let mut teams = Vec::new();
+        for team in self.missing.iter().flatten() {
+            if !teams.contains(&team) {
+                teams.push(team);
+            }
+        }
+        teams
+    }
 }
 
 impl Tool {
     /// What the window looks up before it draws: `old_exports`' listing, on the
     /// first frame and once the folder has changed (`folder_settled`), and save
-    /// discovery, once per selected version. While the member has not edited
-    /// the Save field it takes the newest save found; once edited, discovery
-    /// never changes it.
+    /// discovery, once per selected version. While the member has neither edited
+    /// the Save field nor picked a save it takes the newest save found, greyed
+    /// under the switch or not; after that, discovery never changes it.
     ///
     /// A changed folder's listing always starts a read, an empty one or one that
     /// failed too: a read of no export ends with no rows, which clears the last
-    /// read's. Otherwise a read starts when the listing holds an export and the
-    /// Save text or the exports folder differs from the last start's.
+    /// read's. Otherwise a read starts when the listing holds an export and what
+    /// the last start was made with differs: the exports folder, the switch, or
+    /// the Save text while the switch is off.
     ///
     /// During a run nothing is looked up, because a read's end takes the run's
     /// outcomes off the grid. What changes meanwhile (`old_exports`, the exports
@@ -366,10 +421,9 @@ impl Tool {
         if self.discovered_for != Some(version) {
             self.discovered_for = Some(version);
             if !self.save_edited {
-                self.save_text = (self.discover)(version)
-                    .into_iter()
-                    .next()
-                    .map(|candidate| candidate.path.display().to_string())
+                self.save_text = self
+                    .newest_save(version)
+                    .map(|path| path.display().to_string())
                     .unwrap_or_default();
             }
         }
@@ -378,10 +432,30 @@ impl Tool {
             Some(Err(_)) | None => &[],
         };
         let output = exports_folder(ctx);
-        let outdated = !self.reads.started_with(&self.save_text, &output);
+        let save_text = (!self.loose).then(|| self.save_text.clone());
+        let outdated = !self.reads.started_with(save_text.as_deref(), &output);
         if changed || (outdated && !listed.is_empty()) {
             let exports = listed.iter().map(|path| self.with_pick(path)).collect();
-            self.reads.start(exports, self.save_text.clone(), output);
+            self.reads.start(exports, save_text, output);
+        }
+    }
+
+    /// The newest save discovery finds for `version`.
+    fn newest_save(&self, version: PesVersion) -> Option<PathBuf> {
+        let found = (self.discover)(version).into_iter().next();
+        found.map(|candidate| candidate.path)
+    }
+
+    /// Browse's click, beside the Save field or on a row: the file picker, which
+    /// starts in the folder of the newest save found for the selected version.
+    /// The picked file fills the Save field as the member's edit; a cancelled
+    /// picker changes nothing.
+    pub(crate) fn browse(&mut self, ctx: &ToolContext) {
+        let newest = self.newest_save(ctx.common().pes_version);
+        let start = newest.as_deref().and_then(Path::parent);
+        if let Some(picked) = (self.pick_save)(start) {
+            self.save_text = picked.display().to_string();
+            self.save_edited = true;
         }
     }
 
@@ -506,7 +580,8 @@ impl Tool {
     /// ended: the run upgrades what the folder holds, and an export still being
     /// copied in would be upgraded by half. An empty Save field holds it back
     /// when a team export is listed, even beside a ready referee export: the
-    /// run would leave the team's out.
+    /// run would leave the team's out. It does not with the switch ticked, when
+    /// no export needs the save.
     pub(crate) fn upgrade_off(&self) -> Option<&'static str> {
         let changing = self
             .watch
@@ -519,7 +594,7 @@ impl Tool {
         };
         if changing || self.reads.is_running() {
             Some("Waiting for the old exports to be read")
-        } else if self.save_text.is_empty() && lists_team() {
+        } else if !self.loose && self.save_text.is_empty() && lists_team() {
             Some("Fill in the Save field first")
         } else if !self.reads.any_ready() {
             Some("No old export is ready to upgrade")
@@ -528,9 +603,10 @@ impl Tool {
         }
     }
 
-    /// Upgrade's click: the exports `old_exports` holds now, each upgraded by
-    /// its own command ([`Self::commands`]), so the button cannot upgrade
-    /// anything the command line would refuse. When the folder cannot be listed
+    /// Upgrade's click, the dialog's when the switch is ticked: the exports
+    /// `old_exports` holds now, each upgraded by its own command
+    /// ([`Self::commands`]), so the button cannot upgrade anything the command
+    /// line would refuse. When the folder cannot be listed
     /// or the parser refuses a command, no run starts and the log gets one
     /// `Error` line after what it holds; an earlier run's lines go only when a
     /// run starts (`start_run`).
@@ -565,15 +641,19 @@ impl Tool {
 
     /// Each export in `old_exports`, in the listing's order, with its command:
     /// `upgrade <the export> -o <the exports folder>`, for a team export
-    /// `--savefile` with the Save field's text, and for one with a pick its
-    /// `--coverage`.
+    /// `--savefile` with the Save field's text, or `--loose` with the switch
+    /// ticked, and for one with a pick its `--coverage`.
     fn commands(&self, ctx: &ToolContext) -> anyhow::Result<Vec<(PathBuf, UpgradeArgs)>> {
         let output = exports_folder(ctx);
         let mut commands = Vec::new();
         for path in upgrade::exports_in(&old_exports(ctx))? {
             let mut words = vec![path.as_os_str(), OsStr::new("-o"), output.as_os_str()];
             if !upgrade::is_referee_export(&source_name(&path)) {
-                words.extend([OsStr::new("--savefile"), OsStr::new(&self.save_text)]);
+                if self.loose {
+                    words.push(OsStr::new("--loose"));
+                } else {
+                    words.extend([OsStr::new("--savefile"), OsStr::new(&self.save_text)]);
+                }
             }
             if let Some(pick) = self.with_pick(&path).pick {
                 words.extend([OsStr::new("--coverage"), OsStr::new(pick.as_str())]);

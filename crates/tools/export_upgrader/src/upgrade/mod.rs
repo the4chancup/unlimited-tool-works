@@ -27,7 +27,7 @@ use studio_core::{
 };
 use teams_list::TeamName;
 
-pub(crate) use self::read::{ExportRead, ReadOutcome, read_export};
+pub(crate) use self::read::{ExportRead, ReadOutcome, TeamNotInSave, read_export};
 use crate::ahead::read_ahead;
 use crate::cancel::RunCancel;
 use crate::cli::{ABORTED, CLEAN, ERRORS, INVALID, UpgradeArgs};

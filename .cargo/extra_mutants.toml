@@ -521,12 +521,6 @@ description = "in load_save: loose: false becomes true | removed: false"
 why = "upgrade::load_save reads args.savefile alone; loose is read on the write path, never by the save's load, so both values load the same save"
 
 [[exclude]]
-path = "crates/tools/export_upgrader/src/grid_rows.rs"
-kind = "bool"
-description = "in unread_row: ready: false becomes true | removed: false"
-why = "ready is read only by Reads::any_ready, for Upgrade, which also needs a non-empty Save field; an unread row comes from a read with the field empty, and the field's change starts a read whose rows replace it before Upgrade is enabled. The loose switch (worklog finish) would make an empty field upgradable: drop this entry then"
-
-[[exclude]]
 path = "crates/tools/export_upgrader/src/gui_run.rs"
 kind = "call"
 description = "in tick_reads: the insert() statement is deleted | removed: self.lines.insert( self.read_len, LogLine::plain( Severity::Error, \"Reading the old exports stopped unexpectedly\".to_owned(), ), );"

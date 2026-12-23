@@ -37,6 +37,7 @@ mod outcome;
 mod referee;
 mod rows;
 mod run;
+mod save_args;
 mod strip;
 mod watch;
 
@@ -344,7 +345,8 @@ fn tree(folder: &Path) -> Vec<(String, Vec<u8>)> {
 }
 
 /// The files the `upgrade` command writes for `old_exports/<name>` alone,
-/// given `save` as its `--savefile` and `coverage` as its `--coverage`.
+/// given `save` as its `--savefile`, or `--loose` for a team export without one,
+/// and `coverage` as its `--coverage`.
 fn written_alone(
     w: &Window,
     name: &str,
@@ -356,7 +358,7 @@ fn written_alone(
         exports: vec![w.root.join("old_exports").join(name)],
         all: None,
         savefile: save.map(Path::to_path_buf),
-        loose: false,
+        loose: save.is_none() && !crate::upgrade::is_referee_export(name),
         coverage,
         output: Some(output.clone()),
     };
@@ -902,6 +904,17 @@ fn the_save_field_takes_the_row_s_free_width() {
         field.x1 - field.x0 > 140.0,
         "the field is wider than the 120-point floor: {field:?}"
     );
+    // Between the field and `into`: Browse, then the switch.
+    let left = |label: &str| labeled(&nodes, label).bounds().expect("drawn").x0;
+    let lefts = [
+        left("Save"),
+        field.x0,
+        left("Browse…"),
+        left("Upgrade without the save"),
+        left("into"),
+        bounds.x0,
+    ];
+    assert!(lefts.is_sorted(), "the row's order: {lefts:?}");
 
     // An absolute `exports_folder_path` long enough leaves under 120 points:
     // the field is the floor.
@@ -1890,11 +1903,7 @@ fn an_export_that_cannot_be_read_is_one_message_line() {
         panic!("one message: {messages:?}")
     };
     assert_eq!(message.tone, Tone::Error);
-    assert!(
-        message.text.contains("/trg/"),
-        "the refusal names the missing team: {}",
-        message.text
-    );
+    assert_eq!(message.text, "The save holds no team named /trg/");
     assert_eq!(refused.label.outline, Some(Outline::Error));
 
     let clean = grid_row(&w, "co Spring");
