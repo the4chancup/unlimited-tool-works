@@ -335,8 +335,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        two test samples off the edge they were to catch)
      - [ ] **d** [after rest/run] a compile's colours worked out from the texture, and the base `UniColor.bin`
        colours for a kit the check dropped or whose compile failed (a failed kit keeps its
-       listed pair today, though its entry is never written). Its compile half waits on a
-       run updating the cells (TC-GUI-12)
+       listed pair today, though its entry is never written). Ready since `run`'s slices are done.
+       The lead's design, 2026-12-23, to brief. After a run, each compiled team's strips are read from
+       the `UniColor.bin` the run wrote (`output/writer.rs`, after `keep_kits` and `set_kit`). That one
+       source covers all the cases: a color taken from the texture, a listed one, a failed kit's (its old
+       entry stays in the record) and a `Midcup` kit's without `colors.txt` (the installed entry). Before
+       a run, a kit the check failed shows the installed entry: the check's walk of the installed CPKs,
+       which reads no bin today (`bins/installed.rs`), reads that one. With none, no strip. A kit that
+       passes the check keeps its present source, `kit_menus` (`validation.rs`)
    - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
      fixes are SWE-2 slices, then a SWE-2 round over them; a round with a real input whose
