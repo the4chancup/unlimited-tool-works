@@ -19,6 +19,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::SystemTime;
 
 use anyhow::{Context, anyhow};
 use pes_savefile::EditFile;
@@ -159,6 +160,15 @@ pub(crate) fn trade(origins: &mut Origins, took: impl Iterator<Item = (u32, u32)
     }
 }
 
+/// A file's last write time and its length.
+type FileStamp = (SystemTime, u64);
+
+/// The stamp of the file at `path`; `None` when there is no such file.
+fn file_stamp(path: &Path) -> Option<FileStamp> {
+    let metadata = std::fs::metadata(path).ok()?;
+    Some((metadata.modified().ok()?, metadata.len()))
+}
+
 /// The open save: the file, the path it came from, the undo stack and the
 /// baseline the unsaved-changes marks compare against (the file's players
 /// and teams as opened or last saved).
@@ -166,6 +176,9 @@ pub(crate) struct Session {
     file: EditFile,
     /// The path `open` read, or the last `save_to` wrote: where Save writes.
     path: PathBuf,
+    /// `path`'s stamp when this editor read or wrote it, which any
+    /// other write changes.
+    stamp: Option<FileStamp>,
     /// Undo and redo, one entry per gesture and one per run of steps to
     /// one value.
     undo: UndoStack,
@@ -214,6 +227,9 @@ impl Session {
     /// `open`'s body, `suffix` on the open step's path (`""` for the
     /// session's own open).
     fn open_step(path: &Path, recorder: Recorder, suffix: &str) -> anyhow::Result<Session> {
+        // Taken before the read, so that a write between the two counts as one
+        // made after it.
+        let stamp = file_stamp(path);
         let bytes: Arc<[u8]> = match std::fs::read(path) {
             Ok(bytes) => bytes.into(),
             Err(error) => return Err(open_failed(path, &recorder, error.into(), None)),
@@ -243,6 +259,7 @@ impl Session {
         Ok(Session {
             file,
             path: path.to_path_buf(),
+            stamp,
             undo: UndoStack::new(),
             baseline_players,
             baseline_teams,
@@ -882,6 +899,14 @@ impl Session {
         moves
     }
 
+    /// Whether `target` is the open file and something else wrote it since
+    /// this editor last read or wrote it. A file that is gone is no such
+    /// write: there is nothing in it to keep.
+    pub(crate) fn changed_outside(&self, target: &Path) -> bool {
+        let stamp = file_stamp(target);
+        target == self.path && stamp.is_some() && stamp != self.stamp
+    }
+
     /// Writes the save to `path` (Save as; Save passes the session's own
     /// path), then makes `path` the session's file, where the next Save
     /// writes, and the current model the baseline. The open undo entry is
@@ -904,6 +929,7 @@ impl Session {
         refuse_while_running(running, self.version(), path, edit_mode_closed)?;
         self.write(path)?;
         self.path = path.to_path_buf();
+        self.stamp = file_stamp(path);
         (self.baseline_players, self.baseline_teams) = baselines(&self.file);
         self.origins.clear();
         self.undo.seal();
@@ -912,7 +938,8 @@ impl Session {
     }
 
     /// Reload and Save's write (the running-game dialog's button, which
-    /// asked first): `path`, the file it writes — under Save the session's
+    /// asked first), and a plain Save's onto a file changed outside it
+    /// (`changed_outside`): `path`, the file it writes — under Save the session's
     /// own, under Save as onto the game's save that save — is read again,
     /// holding whatever the save's game wrote when the member left its Edit mode.
     /// This editor's unsaved changes are written onto it
@@ -1090,6 +1117,7 @@ impl Session {
         self.changed(steps);
         self.write_model(&reread, path)?;
         self.path = path.to_path_buf();
+        self.stamp = file_stamp(path);
         self.file = reread;
         (self.baseline_players, self.baseline_teams) = baselines(&self.file);
         self.origins.clear();

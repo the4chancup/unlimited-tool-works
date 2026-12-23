@@ -23214,3 +23214,11 @@ own reader would have passed each of those files. A write that fails is already 
 A second case looked at is no weak spot: a CPK in use passes the check made before the compile on purpose, and the deployment
 then stops with `old_cpk_locked`.
 Plan: no plan edit needed, since nothing changes; `docs/WORKLOG.md`, `lookahead1`, has what follows from it.
+
+## 2026-12-23 — save_editor — Save keeps what a compile wrote into the open save
+Decision: when the open file was written since the editor read or wrote it, Save reads it again and adds the unsaved changes, as
+Reload and Save does and with the same notice. It asks nothing.
+Why: a compile writes the players' looks into the save, which can be open in the Save editor meanwhile. Save wrote the whole save as it
+had been opened, so the old looks came back without a word (a test showed it). A question was passed over, because every other answer
+loses either the compile's looks or the member's edits.
+Plan: `plans/save_editor.md` "Writing a save while its game runs", SE-GUI-117.

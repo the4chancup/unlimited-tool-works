@@ -153,10 +153,18 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
 7. `python scripts/ingame/install.py revert 17` puts the slot's own file back. The kept copy
    stays in `.tmp/ingame/pes17/` for the next check.
 
+## The game's saves
+
+- The game writes its save itself when Edit mode is left: PES 2021 even with nothing changed there
+  (2026-12-23), PES 2017 only after a change. So a look confirms no change, and a check that
+  compares a PES 2021 save compares its players and teams (`UTW save-editor diff`), not its hash.
+- `saves.py` does not keep the `EDIT00000000.bak` beside the live save, which every Save of the
+  Save editor over that save replaces. A check that saves there copies it aside first and puts it
+  back after.
+
 ## What it never touches
 
-- No save: nothing here reads or writes the game's save folder. Leaving Edit mode with a change
-  confirmed makes the game write its save itself, so look, do not confirm.
+- No save, but through `saves.py`, whose `restore` puts the user's own back.
 - No `DpFileList.bin`, and no CPK but the test slot. `install.py` writes the slot alone (through
   a `.partial` file beside it, renamed into place once its hash matches) and refuses when the
   game runs or the slot holds neither its original, the CPK it installed last nor the CPK

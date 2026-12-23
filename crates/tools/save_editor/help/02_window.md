@@ -28,6 +28,11 @@ Under Save as from another file it is still the game's save that is read: only t
 have not saved yet are added, not the rest of that file. Where you changed the same thing in both,
 your change here wins.
 
+**Saving after a compile**
+
+A compile writes the players' looks into a save, which may be the one you have open. Save then
+reads the file again and adds your changes, so the new looks stay.
+
 **Editing several players**
 
 Ctrl+click on a player row adds it to the selection or takes it out. An edit then reaches

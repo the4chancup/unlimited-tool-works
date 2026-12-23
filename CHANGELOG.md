@@ -61,6 +61,8 @@
   which reads the save again and writes your unsaved changes onto it, so what you changed in the
   game's Edit mode is kept. Where both changed one value, the Save editor's wins. Leave Edit mode
   before you click it. Any other file is saved at once.
+- **Save editor**: Save no longer brings back the players' old looks when a compile wrote new ones
+  into the save you have open. It reads the file again and adds your changes.
 - **Save editor**: Fix database now runs at once, with no question first, and the status bar
   says what it repaired. Ctrl+Z undoes it.
 - **Save editor**: Save a picture of the formations now shows, before you save, that its file

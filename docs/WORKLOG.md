@@ -46,9 +46,9 @@ below, and only there: a copy kept here fell behind.
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
 - The Export upgrader's window: its detail window (`detail`).
-- The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- What only the Save editor's window writes, seen in PES 2021 (`PES21GAME/window`).
+- Release 0.1.0's own steps: the Compiler's and the Export upgrader's windows in every build (`REL010/wiring`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
@@ -67,7 +67,7 @@ below, and only there: a copy kept here fell behind.
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
   (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
   (`UNTRIAGED`).
-- How the work runs: the hold on the PC's mutation runs (`HOLDGONE`), the shared rules' branch (`SHAREBRANCH`).
+- How the work runs: the hold on the PC's mutation runs (`HOLDGONE`).
 
 The last commit to pass the checkpoint is `refs/checkpoints/gated`: `tend checkpoint status` prints it, with how far HEAD is
 past it.
@@ -1025,8 +1025,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          the same time removed each other's test file, so the compile installed nothing. The full checks passed, and the
          Compiler's tests again on the tree merged with main. Seen in the built window on 23 real exports on 2026-12-22 (`viewedge`'s look
          takes it in)
-         - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
-           parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Astra's one round
+         - [~] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
+           parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Astra's one round. Part A ruled
+           2026-12-23 (`.tmp/lead/lowswe_rulings/S1rowbyrow_a_duck_rulings.md`): 3 of 5 accepted, none a real input whose outcome
+           changes. Part B runs since 11:59
+           - [ ] **rowbyrowfix** [after S1rowbyrow] the round's fixes, once `REL010/wiring`, which edits the same crate, is merged: when a referee export has every export checked again, said as
+             the code does it (the plan, TC-GUI-06), a comment on where a replaced check stops, a steps test on one thread
        - [x] **shallow** 2026-12-22 (`c00310786`, merge `03c91f53f`), a `.7z`'s row drawn from its entry table first, its
          cells blue, then from its deep check in its turn, purple, as a folder's (TC-GUI-04): an Opus sidekick's, landed
          first time. An archive with a roster file still gets its cells from its deep check alone; none of the real
@@ -10761,25 +10765,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       PES 2021 lacks; the Switch Preset Tactics row beside it is another byte, `pes_savefile/model.md`).
       Formation 3's own positions show only with fluid formation on, so they went unseen. A control
       team's preset 1 differed, as it should. The live save was put back (`f23b28df…`)
-    - [~] **window** [after readback] what only the window writes: a record moved in the player list
-      (never seen in game), Reload and Save over the game's own write (P66, here on PES 2021), and
-      Fix database's flag clears. Since 2026-12-23, with `0.1.0-test.13`, on copies of the save `readback` showed in the game:
-      - Fix database needs no look: it cleared the four visual flags on the cup players that had them, and changed nothing else
-        (`.tmp/lead/pes21game/win/diff_flags_after.txt`). `readback`'s four players had them clear, and the game showed their looks
-      - the move writes what SE-GUI-08 says: slot 1's record on slot 3, the numbers, the captain, the faces and the hair where they
-        were, the other 219 teams unchanged (`check_moved.py` in `.tmp/lead/pes21game/`)
-      - the game shows the moved team as the save has it: the four players' values, the numbers and the captain, by SWE-2.1 High on
-        2026-12-23, 10:12 to 10:55 (`brief_win21.md` there, its report `win/run/window.md`). It wrote its own changes by itself on leaving
-        Edit mode. Reload and Save was not reached: the PC's display went to 200% during the run, so the picture of the editor's
-        question showed no buttons, and the run stopped as its brief says
-      - a second run, 11:01 to 11:42 (`brief_win21b.md` there, its report `win/run2/window2.md`), showed the game's own change after a
-        restart and the editor's question whole, but the script's click on Reload and Save was lost, so nothing was saved
-      - in flight since 11:44: Reload and Save again (`brief_win21c.md` there), the script clicking until the save changes
-    - [ ] **leaveedit** [after window] PES 2021 writes its save on leaving Edit mode even with nothing changed there (`window`'s second
+    - [x] **window** 2026-12-23, what only the window writes, seen in the game on copies of the save `readback` showed there, four runs by
+      SWE-2.1 High (all in `.tmp/lead/pes21game/win/`, the last report `run4/window4.md`):
+      - a record moved in the player list (SE-GUI-08): the game shows the moved team as the save has it
+      - Reload and Save over the game's own write (P66, SE-GUI-21): the game shows its own change to one player, the editor's to
+        another, and the editor's value where both had changed a third. The file differs from the game's in the editor's two values
+        alone (`diff_after.txt`). The press itself was made with the game closed, because the script's clicks were lost beside the running
+        game in two runs
+      - Fix database needs no look: it changed nothing but four flags, which `readback`'s players had clear when the game showed them
+        (`diff_flags_after.txt`)
+    - [ ] **leaveedit** PES 2021 writes its save on leaving Edit mode even with nothing changed there (`window`'s second
       run: the file changed, its players' contents did not). The Save editor's question says to leave Edit mode only "If you changed
       anything" in it: with Edit mode open and untouched, leaving it after Reload and Save would then write the game's old copy
-      over what the editor saved (not seen yet). To check in the versions' earlier measurements, then the question's words in the build, its draft, the plan, the help
-      and the CHANGELOG
+      over what the editor saved (not seen yet). PES 2017 leaves the file alone then (DECISIONS, 2026-10-29); 2018 to 2020 are not measured.
+      The fix is one rule for every version, as the Compiler's question already has it: if Edit mode is open, leave it first. Where "after a
+      change there" stands: the question and its draft, `plans/save_editor.md` "Writing a save while its game runs", SE-GUI-21, both
+      command lines' texts and help, `savefile_skipped_pes_running`, `spec/save_editor.md`, `spec/team_compiler/pipeline.md`, `plans/team_compiler/gui.md`
+      (which says why the two questions differ), the CHANGELOG
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -11436,7 +11438,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     commit (`910aae498`). The other four had none: a check that stops after its first `.7z`, an unread export's detail window
     naming no file, a row showing a message that would still take a compile's results, a separator one point too narrow
     - [x] **S1ck243surv** 2026-12-22, its SWE-2 round (three tests), in `S1pickrow`'s brief: no concern
-  - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
+  - [~] **wiring** the release's own steps, since 2026-12-23: the code by an Opus sidekick (`4cc-studio-temp/sk_wiring`, brief
+    `.tmp/brief_wiring.md`), the texts by the lead (`4cc-studio-temp/wiring_text`: the bundle's readme, the help, the changelog, three
+    web pages, the plan), merged together. The steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
     readme's lines on it, `studio`'s `gui_launch` test's Compiler row (it expects today's CLI-only
@@ -11453,7 +11457,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       screen cannot show, such as what a red cell means after a compile, or which save an upgrade needs. Both crates' tests and
       `studio`'s pass (`winhelp_tests.log` in `4cc-studio-temp/held_music/.tmp/`, `.tmp/lead/winhelp_verify.log`), two wrong versions red.
       The Compiler's still lacks the `quick_compile.bat` launch, which `wiring` adds
-      - [ ] **S1winhelp** its free round (Tier 3, a text), to be briefed
+      - [ ] **S1winhelp** its free round (Tier 3, a text), briefed, in the `LOWSWE` queue, in `4cc-studio-temp/held_music`
+    - [ ] **S1wiring** its SWE-2 loop's first round (Tier 2), once merged
+  - [x] **savestale** 2026-12-23, by the lead: a compile's looks were lost when the save it wrote was open in the Save editor, whose
+    next Save put the old ones back (a test showed it). When the file has changed since the editor read or wrote it, Save now
+    reads it again and adds the unsaved changes (SE-GUI-117, DECISIONS that day). The crate's tests pass (`.tmp/lead/savestale_green.log`), six wrong
+    versions red (`perturb_savestale.log`)
+    - [ ] **S1savestale** its SWE-2 loop's first round (Tier 1: it writes a member's save), then Astra
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
@@ -12175,8 +12185,8 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
-- [/] **SHAREBRANCH** whether the leads' changes to claude-config-share go straight on its main branch or on a branch: waits
-  on the maintainer's card `config-share-branch`. Until then this project's lead commits there on a branch
+- [x] **SHAREBRANCH** 2026-12-23: claude-config-share has a lead of its own now, the cycle's, which merges its branches. A change this
+  project needs there is a request to that lead
 - [x] **CITFLAGS** 2026-12-19, last merge `39121aacd`: the citation audit's 80 new flags of
   2026-12-18, and the 7 its fixes raised, ruled (`scripts/gates/citation_rulings.md`) and fixed in
   four slices (`citfixeu`, `citfixrest`, `citfixtc`, `citfixeu11`) and `a1tcsurvfix`: scenarios
