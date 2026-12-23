@@ -553,6 +553,12 @@ description = "in show: checking: false becomes true | removed: false"
 why = "the title row's Grid: titles() and title() alone are called on it, and neither reads checking, which colours a row's cells and holds its ID cell and buttons; a row's own Grid takes its checking from the painting"
 
 [[exclude]]
+path = "crates/libs/export_grid/src/grid.rs"
+kind = "bool"
+description = "in show: in_flight: false becomes true | removed: false"
+why = "the title row's Grid: titles() and title() alone are called on it, and neither reads in_flight, which greys a row's waiting buttons (row_buttons); a row's own Grid takes its in_flight from the painting"
+
+[[exclude]]
 path = "crates/studio_core/src/files.rs"
 kind = "call"
 description = "in select_command: the arg() statement is deleted | removed: command.arg(\"-R\").arg(file);"
