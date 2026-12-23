@@ -755,18 +755,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          arguments. Ten wrong versions red. Seen in the built window at that commit (`.tmp/lead/viewedge/`), both tools
          - [ ] **S1viewedge** its SWE-2 round (shipped code), with the strip's count that `n1runcellsfix` corrected, briefed
            (`4cc-studio-temp/review_viewedge/.tmp/S1viewedge.md`) for the review queue (`LOWSWE`)
-       - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in six parts
-         (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b1.md` to `_b3.md`, `_c1.md`, `_c2.md`) for the review queue (`LOWSWE`);
-         after the loop, Astra's one round (Tier 2). Its parts are ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`), c2 but
-         for what its last reviewer, still running, may add: eight causes accepted, two on a real input
+       - [x] **S1rowbuttons** 2026-12-23, the SWE-2 loop's first round, over both slices, in six parts, all ruled
+         (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): eight causes accepted, two on a real input, so the loop runs again
          - [x] **rowfixes** 2026-12-23 (merge `0a38b7da5`), their fixes, the lead's. After a compile, an export that a later check drops
            shows that check's row, and its outcomes again once it is settled: a second export of a team left the first with green cells.
            A click on a greyed button or choice no longer closes the pinned window, a press on Disable released on the Enable in its
            place does nothing, and Disable's tooltip no longer promises that the other export compiles. The checks pass
            (`.tmp/lead/verify_rowfixes.log`, `verify_rowfixes2.log`) and each wrong version is red (`perturb_grid.log`, `perturb_compiler.log`,
            `perturb_c2.log` in `4cc-studio-temp/held_music/.tmp/`). Seen in the built window (`testbuild10`)
-         - [ ] **S1rowfixes** the loop's second round, over `rowfixes`, which the round rule asks for: its brief to be written, for the
-           `LOWSWE` queue
+         - [ ] **S1rowfixes** the loop's second round, over `rowfixes`, briefed (`4cc-studio-temp/review_ready/.tmp/S1rowfixes.md`) for
+           the review queue (`LOWSWE`); after the loop, Astra's one round (Tier 2)
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
          - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
@@ -11209,13 +11207,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         on a cell opened Documents, since the path given to Explorer held `/`. The two crates' checks pass
         (`.tmp/lead/verify_lookfixes.log`), and each wrong version is red (`perturb_lookfixes_core.log`, `perturb_lookfixes_up.log` in
         `4cc-studio-temp/held_music/.tmp/`). Its card is `upgrader-left-out-referees` on the UI decisions page
-        - [ ] **S1lookfixes** its free round (Tier 1: it decides what the upgrade writes), its brief to write
+        - [ ] **S1lookfixes** its free round (Tier 1: it decides what the upgrade writes), briefed
+          (`4cc-studio-temp/review_ready/.tmp/S1lookfixes.md`) for the review queue (`LOWSWE`)
         - [ ] **A1lookfixes** its paid round, after it
     - [x] **argspath** 2026-12-23 (merge `c6af9b874`), a long install path made the row over the grid wider than the window, which
       hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
       folder failed a test that measures the row. The checks pass (`.tmp/lead/verify_argspath.log`), and each wrong version a member
       could notice is red (`4cc-studio-temp/held_music/.tmp/perturb_argspath.log`). To be seen in the next test build
-      - [ ] **S1argspath** its free round (Tier 2), with `S1lookfixes`
+      - [ ] **S1argspath** its free round (Tier 2), briefed beside `S1lookfixes`' for the same queue
       - [ ] **A1argspath** its paid round, after it
     - [x] **readychecks** 2026-12-23 (merge `712701e96`), an export the window calls Ready is one the run writes: the read makes the run's
       checks of the finished output too, so a missing logo is red before the run (EU-GUI-21). By the lead. On 55 real old exports
@@ -11223,7 +11222,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/verify_readychecks.log`), and each wrong version is red (`perturb_ready.log`, `perturb_ready2.log` in
       `4cc-studio-temp/held_music/.tmp/`). To be seen in the next test build, then put on the UI decisions
       page
-      - [ ] **S1readychecks** its free round (Tier 2: the window's rows), with `S1lookfixes`
+      - [ ] **S1readychecks** its free round (Tier 2: the window's rows), in two parts, briefed beside `S1lookfixes`' for the same queue
       - [ ] **A1readychecks** its paid round, after it
     - [~] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-19, and EU-GUI-03's Files clauses)

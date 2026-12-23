@@ -552,7 +552,10 @@ EU-GUI-21  GIVEN two team exports with no tag in their names, one with no Logo f
            WHEN they have been read
            THEN logo_missing stands on the first's label and on the second's Logo cell, the strip counts
                 both with errors and Upgrade is disabled; WHEN Midcup is picked for the first THEN, once
-                it has been read again, it has no such finding and Upgrade writes it
+                it has been read again, it has no such finding and Upgrade writes it; GIVEN an export
+                whose player 05 has a file no player folder may hold THEN file_type_disallowed stands
+                on that player's cell; GIVEN a texture that two of its kits share THEN kit_textures_inherited
+                stands on the cell of each
 EU-GUI-05  GIVEN EU-GUI-01's folder, the loose switch ticked
            WHEN Upgrade is clicked
            THEN the loose dialog opens, saying what the players lose and how to keep it, and no
