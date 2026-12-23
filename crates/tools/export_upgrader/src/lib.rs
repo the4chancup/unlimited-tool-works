@@ -6,8 +6,9 @@
 //! made again when the folder changes, the Save field discovery fills until
 //! the member edits it or picks a save, the switch that upgrades without one,
 //! each listed export read on a thread as the upgrade reads it up to the write
-//! and shown as a grid row, the member's Full or Midcup for each, and the run
-//! Upgrade starts), its help chapter and its
+//! and shown as a grid row, the member's Full or Midcup for each, the upgraded
+//! folders that already exist, the move of an export that needs no upgrade, and
+//! the run Upgrade starts), its help chapter and its
 //! `export-upgrader` command line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
@@ -100,16 +101,21 @@ pub struct Tool {
     /// `cargo test`.
     discover: Discover,
     /// `old_exports`'s listing, made on the window's first frame, again once
-    /// the folder has changed, and when a drop or Open old_exports folder
-    /// creates it: `exports_in`'s exports in its order, or why the folder
-    /// cannot be read. `None` before the first.
+    /// the folder has changed or Move to exports has moved an export out of it,
+    /// and when a drop or Open old_exports folder creates it: `exports_in`'s
+    /// exports in its order, or why the folder cannot be read. `None` before the
+    /// first.
     exports: Option<io::Result<Vec<PathBuf>>>,
-    /// Makes each listing's watch: `gui_run::watch_old_exports` in the window,
-    /// none under `cargo test`.
+    /// Makes `watch` and `output_watch`: `gui_run::watch_folder` in the
+    /// window, none under `cargo test`.
     make_watch: MakeWatch,
     /// The watch over `old_exports`, made just before `exports` was listed;
     /// `None` before the first listing and when it could not be made.
     watch: Option<FolderWatch>,
+    /// The watch over the exports folder while a row says its upgraded folder
+    /// exists, made just before the folders were last looked for; `None`
+    /// otherwise and when it could not be made.
+    output_watch: Option<FolderWatch>,
     /// The old exports dropped on the window, being copied into `old_exports`.
     exports_drop: ExportsDrop,
     /// Full or Midcup as the member picked it, by row key, for each export
@@ -118,7 +124,8 @@ pub struct Tool {
     /// included.
     picks: BTreeMap<String, Coverage>,
     /// The read of the listed exports, each as the upgrade reads it up to
-    /// the write: its rows the grid's, its readiness Upgrade's enabling.
+    /// the write: its rows the grid's, its readiness Upgrade's enabling, and
+    /// which of their upgraded folders exist.
     reads: Reads,
     /// The grid's detail window state, kept across frames.
     detail: export_grid::Detail,
@@ -127,7 +134,8 @@ pub struct Tool {
     /// nothing. A click on the window's Open the old folder opens the
     /// export's folder, whichever cell the window is on. For an archive, both
     /// show the archive in its folder. The Upgrade button's menu opens
-    /// `old_exports` and the exports folder. It is
+    /// `old_exports` and the exports folder, and a row's Open the existing
+    /// folder the upgraded folder. It is
     /// [`export_grid::open_in_file_manager`]; a test replaces it with a
     /// recorder, since a test cannot open the file manager.
     file_manager: Box<dyn FnMut(&export_grid::Open)>,
@@ -148,8 +156,8 @@ pub struct Tool {
     formatter: EventLines,
     /// The log's lines: the read's lines first, then the run's events
     /// through the formatter and the closing lines `Ended` brings. A drop that
-    /// copied nothing and a folder that could not be opened each add a line at
-    /// the end.
+    /// copied nothing, an export that was not moved and a folder that could not
+    /// be opened each add a line at the end.
     lines: Vec<LogLine>,
     /// How many of `lines` are the read's: its cell lines, then each stopped
     /// read's `Error - ` line. A run start drops what follows.
@@ -171,7 +179,8 @@ pub struct Tool {
     /// marks are final.
     passed: usize,
     /// `reads.rows()` with the passed exports' outcomes applied, while a
-    /// run's outcomes show.
+    /// run's outcomes show; a row whose upgraded folder has gone since shows as
+    /// read.
     outcome_rows: Option<Vec<export_grid::Row>>,
     /// The ended run's strip line, `Upgrade finished in …` or `Cancelled after
     /// …`, until the next run starts or a read ends.
@@ -197,6 +206,7 @@ impl Tool {
             exports: None,
             make_watch: gui_run::default_watch(),
             watch: None,
+            output_watch: None,
             exports_drop: ExportsDrop::new("the old_exports folder", gui_run::is_export),
             picks: BTreeMap::new(),
             reads: Reads::default(),
@@ -267,6 +277,8 @@ impl StudioTool for Tool {
             Some(view::Intent::Pick(pick)) => self.pick_coverage(ctx, pick),
             Some(view::Intent::OpenOldExports) => self.open_old_exports(ctx),
             Some(view::Intent::OpenExports) => self.open_exports(ctx),
+            Some(view::Intent::MoveToExports(row)) => self.move_to_exports(ctx, &row),
+            Some(view::Intent::OpenExisting(row)) => self.open_existing(&row),
             None => {}
         }
     }
@@ -277,7 +289,7 @@ impl StudioTool for Tool {
         let refusal = self.exports_drop.poll(ctx);
         self.log_refusals(refusal);
         self.tick_run(ctx);
-        self.tick_reads();
+        self.tick_reads(ctx);
     }
 
     /// While a run goes: its elapsed time; no progress, since what a count

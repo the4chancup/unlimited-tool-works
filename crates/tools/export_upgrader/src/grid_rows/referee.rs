@@ -10,7 +10,6 @@ use super::{carried_position, finding_path, left_out_position, root_cell, slot_c
 use crate::carried::under;
 use crate::messages::Code;
 use crate::referees::{find_refs_txt, folder_name};
-use crate::staging::PlannedWrite;
 use crate::upgrade::ExportRead;
 
 /// Where a finding lands: the first rule that matches wins.
@@ -166,15 +165,13 @@ fn list_position(read: &ExportRead, list: &str, messages: Vec<Message>, label: &
     Position::Cell(Box::new(cell))
 }
 
-/// The marker's cell, or `EmptyWide` when the export holds none.
+/// The marker's cell, or `EmptyWide` when the export holds none. It is copied
+/// under its own name.
 fn marker_position(read: &ExportRead, messages: Vec<Message>, label: &str) -> Position {
     let Some(marker) = read.export.files.iter().find(|file| is_marker(file)) else {
         return Position::EmptyWide;
     };
-    let to = read.planned.iter().find_map(|write| match write {
-        PlannedWrite::Copy { input, output } if input == marker => Some(output.clone()),
-        PlannedWrite::Copy { .. } | PlannedWrite::Bytes { .. } => None,
-    });
+    let to = Some(marker.clone());
     let cell = root_cell(read, "Marker", messages, marker, to, Open::Select, label);
     Position::Cell(Box::new(cell))
 }

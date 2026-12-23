@@ -1806,6 +1806,12 @@ const BUILD_HELP = {
           "when": "The input holds nothing an old export holds: no Team Note, none of the old format's folders, no `refs.txt` or `refs list.txt`."
         },
         {
+          "code": "already_upgraded",
+          "effect": "Nothing is written. The Compiler reads it as it is: put it in the exports folder.",
+          "severity": "Error",
+          "when": "The export is already in the UTW format."
+        },
+        {
           "code": "refs_txt_missing",
           "effect": "Nothing is written.",
           "severity": "Error",

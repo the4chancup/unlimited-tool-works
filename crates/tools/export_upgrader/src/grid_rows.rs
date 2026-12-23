@@ -1,7 +1,8 @@
 //! The window's read of each listed export: the read `upgrade` makes up to
 //! the write, turned into the export grid's rows — one row per export, its
 //! label, its Face, Boots and Gloves lines and its Full or Midcup choice, or
-//! one message line when it cannot be read.
+//! one message line when it cannot be read or its upgraded folder already
+//! exists, with the button that resolves it when there is one.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
@@ -41,7 +42,7 @@ pub(crate) struct ListedExport {
     pub(crate) pick: Option<Coverage>,
 }
 
-/// One export's grid row, and whether its read left it ready to upgrade.
+/// One export's grid row, and what its read says of the export's upgrade.
 pub(crate) struct ReadRow {
     /// The export's row.
     pub(crate) row: Row,
@@ -51,22 +52,33 @@ pub(crate) struct ReadRow {
     /// The export's team when the save does not hold it, which refused the
     /// read.
     pub(crate) missing: Option<TeamName>,
+    /// The folder the export's upgrade writes, when the read ended
+    /// `ReadOutcome::Read`. It may exist already, which the run refuses.
+    pub(crate) output: Option<PathBuf>,
 }
 
 /// The button that opens the picker for another save: the arguments row's, and
 /// the one on the row of an export whose team the save does not hold.
 pub(crate) const BROWSE: &str = "Browse…";
 
+/// The button on the row of an export already in the UTW format: it moves the
+/// export into the exports folder.
+pub(crate) const MOVE_TO_EXPORTS: &str = "Move to exports";
+
+/// The button on the row of an export whose upgraded folder already exists: it
+/// opens that folder.
+pub(crate) const OPEN_EXISTING: &str = "Open the existing folder";
+
 /// What a row's combo or button says while its row is read or a run goes,
 /// which greys it.
 const WAITS: &str = "Available once the read or the upgrade ends";
 
 /// `row`'s findings as the log shows them — [`export_grid::row_log_lines`],
-/// plus the one `Error - ` line a read refused before it named a finding
-/// gets (its message line's text, acting for the label; a stopped read's
-/// finding already sits on the label, so it gets that finding's line alone)
-/// — each line with the cell it acts for, and `row`'s `log_lines` filled
-/// from them ([`export_grid::lines_to_send`]).
+/// plus the one `Error - ` line a message row with no finding gets, a refused
+/// read's or an [`existing_row`] (its message line's text, acting for the
+/// label; a stopped read's finding already sits on the label, so it gets that
+/// finding's line alone) — each line with the cell it acts for, and `row`'s
+/// `log_lines` filled from them ([`export_grid::lines_to_send`]).
 pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
     let (mut lines, mut cells) = export_grid::row_log_lines(row);
     if lines.is_empty()
@@ -185,7 +197,7 @@ fn row_choice(name: &str, pick: Option<Coverage>) -> Option<RowChoice> {
 /// Warning stood, but for the left-out cell, which keeps the read's state;
 /// one not written keeps an Error-outlined cell as read and blocks the rest,
 /// its label DoneWithErrors. Rows the run has not reached,
-/// message rows and unread rows stay as read.
+/// message rows and unread rows stay as `rows` has them.
 pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) -> Vec<Row> {
     rows.iter()
         .map(|row| {
@@ -314,6 +326,7 @@ fn unread_row(key: String, label: String, path: &Path, choice: Option<RowChoice>
         },
         ready: false,
         missing: None,
+        output: None,
     }
 }
 
@@ -361,11 +374,41 @@ fn refused_row(key: String, label: String, error: &CliError, path: &Path) -> Rea
         },
         ready: false,
         missing,
+        output: None,
+    }
+}
+
+/// The row of an export whose upgraded folder, `output`, already exists: `read`,
+/// the row its read gave, with one message line in place of its cells, and its
+/// label outlined Error, with no finding of the read's on it. It keeps the
+/// choice, since the other tag's folder has another name.
+pub(crate) fn existing_row(read: &Row, output: &Path) -> Row {
+    let folder = match &read.label.to {
+        Some(to) => to.clone(),
+        None => output.display().to_string(),
+    };
+    Row {
+        label: Cell {
+            outline: Some(Outline::Error),
+            messages: Vec::new(),
+            ..read.label.clone()
+        },
+        body: RowBody::Messages(vec![RowMessage {
+            text: format!("{folder} already exists"),
+            tone: Tone::Error,
+            buttons: vec![GridButton {
+                label: OPEN_EXISTING,
+                tooltip: None,
+                waits: None,
+            }],
+        }]),
+        ..read.clone()
     }
 }
 
 /// A read that stopped on a finding: one message line naming what the
-/// catalog says stopped it, the finding on the label.
+/// catalog says stopped it, the finding on the label. An export already in the
+/// UTW format has the button that moves it into the exports folder.
 fn stopped_row(
     key: String,
     label: String,
@@ -380,6 +423,14 @@ fn stopped_row(
             || finding.code.code.to_string(),
             |row| row.when.replace('`', ""),
         );
+    let mut buttons = Vec::new();
+    if finding.code.code.as_ref() == messages::Code::AlreadyUpgraded.as_str() {
+        buttons.push(GridButton {
+            label: MOVE_TO_EXPORTS,
+            tooltip: Some("It needs no upgrade: the Compiler reads it as it is".to_owned()),
+            waits: Some(WAITS),
+        });
+    }
     ReadRow {
         row: Row {
             key,
@@ -388,7 +439,7 @@ fn stopped_row(
             body: RowBody::Messages(vec![RowMessage {
                 text,
                 tone: Tone::Error,
-                buttons: Vec::new(),
+                buttons,
             }]),
             actions: Vec::new(),
             choice: None,
@@ -398,6 +449,7 @@ fn stopped_row(
         },
         ready: false,
         missing: None,
+        output: None,
     }
 }
 
@@ -449,6 +501,7 @@ fn read_outcome_row(
             },
             ready,
             missing: None,
+            output: Some(read.output.clone()),
         };
     }
     let note_path = note::find(&read.export.files);
@@ -500,6 +553,7 @@ fn read_outcome_row(
         },
         ready,
         missing: None,
+        output: Some(read.output.clone()),
     }
 }
 

@@ -12,7 +12,7 @@ use super::detail::UNWRITTEN;
 use super::outcome::colours;
 use super::{
     Window, at, click_cell, collect, draw_empty, dropped_at, fills_over, grid_row, labeled, open,
-    painted, read_to_end, strokes_over, upgrade_to_end, window_on,
+    painted, read_to_end, strokes_over, upgrade_to_end, window_on, write_zip,
 };
 use crate::test_support::complete_old_with_a_face;
 
@@ -432,14 +432,7 @@ fn an_archive_s_cells_select_the_archive() {
     files.push(("Ref_Marker.dds".to_owned(), b"other".to_vec()));
     let name = format!("{REFS}.zip");
     let archive = w.root.join("old_exports").join(&name);
-    fs::create_dir_all(archive.parent().unwrap()).unwrap();
-    let mut zip = zip::ZipWriter::new(fs::File::create(&archive).unwrap());
-    for (path, bytes) in files {
-        zip.start_file(path, zip::write::SimpleFileOptions::default())
-            .unwrap();
-        std::io::Write::write_all(&mut zip, &bytes).unwrap();
-    }
-    zip.finish().unwrap();
+    write_zip(&archive, files);
     draw_empty(&mut w);
     read_to_end(&mut w);
 

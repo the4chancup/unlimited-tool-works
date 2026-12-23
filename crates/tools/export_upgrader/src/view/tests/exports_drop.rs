@@ -4,7 +4,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use crossbeam_channel::unbounded;
 use egui::accesskit;
@@ -15,9 +14,9 @@ use studio_core::{AppPaths, NoticeKind, ShellRequest, ToolContext};
 use super::{
     Window, at_export, button, clean_old_export, dashed_frame, draw_empty, game_save, labeled,
     old_export, open, painted, read_to_end, released_run, replace_save, scripted_run, tick,
-    tick_until_done, tree, written,
+    tick_until_done, tree, wait_until, written,
 };
-use crate::gui_run::watch_old_exports;
+use crate::gui_run::watch_folder;
 
 /// The old export of /co/ dropped in these tests, as a folder and as an archive.
 const FOLDER: &str = "co Spring";
@@ -89,16 +88,6 @@ fn drop_from_desk(w: &mut Window, names: &[&str]) -> Vec<accesskit::Node> {
     drop_paths(w, &paths)
 }
 
-/// Calls `done` until it answers true, bounded: a test fails, it never hangs. `never` says
-/// what did not happen.
-fn wait_until(never: &str, mut done: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(120);
-    while !done() {
-        assert!(Instant::now() < deadline, "{never} in 120 s");
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
-
 /// Ticks the tool until the shell has been asked for one more notice: its kind and its text.
 fn notice(w: &mut Window) -> (NoticeKind, String) {
     let mut shown = None;
@@ -164,7 +153,7 @@ fn an_empty_folder_shows_its_path_and_the_drops_invitation() {
 #[test]
 fn exports_dropped_on_the_empty_box_are_copied_listed_and_read() {
     let mut w = unopened("drop_on_empty_box");
-    w.tool.make_watch = watch_old_exports;
+    w.tool.make_watch = watch_folder;
     fs::create_dir(old_exports(&w)).unwrap();
     draw_empty(&mut w);
     assert!(shows(&w, EMPTY), "premise");
@@ -190,7 +179,7 @@ fn exports_dropped_on_the_empty_box_are_copied_listed_and_read() {
 #[test]
 fn a_missing_old_exports_is_created_for_an_export_dropped() {
     let mut w = unopened("drop_folder_missing");
-    w.tool.make_watch = watch_old_exports;
+    w.tool.make_watch = watch_folder;
     draw_empty(&mut w);
     let notes = desk(&w).join("notes.txt");
     fs::write(&notes, "a note").unwrap();

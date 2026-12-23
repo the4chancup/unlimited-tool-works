@@ -4,7 +4,8 @@
 //! itself: the Save field's text, Upgrade without the save, and the dialog that
 //! asks before such an upgrade (`loose_question`), whose Upgrade is an `Intent`.
 //! `gui_run` holds the listing and save discovery the window reads, the read of
-//! each listed export, the member's pick for each, and the run a click starts.
+//! each listed export, the member's pick for each, what a row's button does, and
+//! the run a click starts.
 
 use std::io;
 use std::time::Duration;
@@ -21,7 +22,7 @@ use studio_core::{HelpTarget, LogLine, Severity, ToolContext};
 
 use self::loose_question::LooseQuestion;
 use crate::Tool;
-use crate::grid_rows::BROWSE;
+use crate::grid_rows::{BROWSE, MOVE_TO_EXPORTS, OPEN_EXISTING};
 use crate::gui_run::{RowsRead, exports_folder, old_exports};
 use crate::messages::TOOL_ID;
 
@@ -50,6 +51,12 @@ pub(crate) enum Intent {
     OpenOldExports,
     /// Open exports folder, in the Upgrade button's menu.
     OpenExports,
+    /// Move to exports, on the row with this key: its export, already in the UTW
+    /// format, is moved into the exports folder.
+    MoveToExports(String),
+    /// Open the existing folder, on the row with this key: its export's upgraded
+    /// folder opens.
+    OpenExisting(String),
 }
 
 /// The grid's column groups, the Compiler's: a player's 23 positions, the
@@ -91,8 +98,8 @@ const WORDS: StateWords = StateWords {
 
 /// The grid's columns: no ID column, the lines' names, the groups, and under
 /// Export type each team export's Full or Midcup combo. A referee export's row
-/// has none, and neither has one that shows a message: the title says what the
-/// empty space there is for. The grid's detail windows take no top box — the
+/// has none, and neither has one whose export cannot be read: the title says what
+/// the empty space there is for. The grid's detail windows take no top box — the
 /// upgrader has no preview — name the states in `WORDS`, and their open button
 /// opens the row label's folder.
 const COLUMNS: Columns = Columns {
@@ -299,13 +306,14 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
 }
 
 /// The list: while `exports_in`'s listing holds an export, the legend and the
-/// grid: a row per export as the read left it, painted as being read while
-/// a read that gives it runs or is queued. A missing or empty folder instead
+/// grid: a row per export as the read left it, or saying that its upgraded
+/// folder exists, painted as being read while a read that gives it runs or is
+/// queued. A missing or empty folder instead
 /// centres `No old exports found`, the folder's path and the drop's invitation
 /// in a frame with a dashed edge; any other listing error gives `Old export`,
 /// its message and the path. While files are dragged over the window,
 /// whichever stands there is outlined, the legend left out. Returns what a row
-/// was asked this frame: the Full or Midcup picked in it, or its Browse.
+/// was asked this frame: the Full or Midcup picked in it, or its button.
 fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent> {
     let old_exports = old_exports(ctx);
     // The view's edges are the panel's: the grid and its legend bring their own margins,
@@ -358,9 +366,13 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent>
                 (tool.file_manager)(&open);
             }
             asked = grid.picked.map(Intent::Pick);
-            // Browse is the one button a row has.
-            if grid.row_button.is_some() {
-                asked = Some(Intent::Browse);
+            if let Some(button) = grid.row_button {
+                asked = match button.label {
+                    BROWSE => Some(Intent::Browse),
+                    MOVE_TO_EXPORTS => Some(Intent::MoveToExports(button.row)),
+                    OPEN_EXISTING => Some(Intent::OpenExisting(button.row)),
+                    label => unreachable!("no row has a button labelled {label}"),
+                };
             }
         }
         Some(Err(error)) if error.kind() != io::ErrorKind::NotFound => {

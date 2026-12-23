@@ -23,7 +23,7 @@ use super::{
 };
 use crate::cli::Coverage;
 use crate::grid_rows::{ListedExport, read_rows};
-use crate::gui_run::watch_old_exports;
+use crate::gui_run::watch_folder;
 use crate::test_support::complete_old_with_a_face;
 
 const BROWSE: &str = "Browse…";
@@ -526,7 +526,7 @@ fn draw_until(w: &mut Window, ticks: bool, never: &str, done: impl Fn(&[Node]) -
 #[test]
 fn an_export_copied_in_behind_the_dialog_greys_its_upgrade_until_read() {
     let mut w = open("save_args_dialog_watch", PesVersion::Pes21);
-    w.tool.make_watch = watch_old_exports;
+    w.tool.make_watch = watch_folder;
     clean_old_export(&w, "co Spring");
     first_read(&mut w);
     click_switch(&mut w);

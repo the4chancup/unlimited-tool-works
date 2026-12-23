@@ -11,9 +11,9 @@ use pipeline::FolderChange;
 
 use super::{
     Window, button, click, draw_empty, game_save, minimal_old_export, old_export, open, painted,
-    read_to_end, released_run, tick, tick_until_done,
+    read_to_end, released_run, tick, tick_until_done, wait_until,
 };
-use crate::gui_run::watch_old_exports;
+use crate::gui_run::watch_folder;
 use crate::view::strip;
 
 // waitbound: a window in which a read nothing asked for must not start, never a bound on a wait.
@@ -24,23 +24,13 @@ const PAST_THE_QUIET_SECOND: Duration = Duration::from_millis(1200);
 /// with a save to read it with, and its read is done.
 fn watching_window(test: &str) -> Window {
     let mut w = open(test, PesVersion::Pes21);
-    w.tool.make_watch = watch_old_exports;
+    w.tool.make_watch = watch_folder;
     old_export(&w, "co Spring");
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
     assert_eq!(shown_exports(&w), ["co Spring"], "premise");
     w
-}
-
-/// Calls `done` until it answers true, bounded: a test fails, it never hangs. `never` says
-/// what did not happen.
-fn wait_until(never: &str, mut done: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(120);
-    while !done() {
-        assert!(Instant::now() < deadline, "{never} in 120 s");
-        std::thread::sleep(Duration::from_millis(10));
-    }
 }
 
 /// What the tool's watch says at `now` of the folder since the last listing.

@@ -1,8 +1,9 @@
 //! The input (`spec/export_upgrader.md` step 1): an old export — a folder, a
 //! `.zip` or a `.7z` — listed to its root, then read file by file. The root is
-//! the input's own, or its one wrapper folder's when the top level holds
-//! nothing an old export holds; OS artifacts and `*.fpk.xml` files are left
-//! out of the listing and never reported.
+//! the input's own, or its one wrapper folder's when the top level is no
+//! export's, old or already upgraded; OS artifacts and `*.fpk.xml` files are left
+//! out of the listing and never reported. The root's entries also tell an
+//! export already in the UTW format from an old one.
 
 use std::fmt::Display;
 use std::fs::{self, File};
@@ -13,6 +14,7 @@ use archives::Archive;
 use vtree::ScopePath;
 
 use crate::note;
+use crate::referees::find_refs_txt;
 
 /// Why a source could not be listed or read (`export_extract_failed`): the
 /// path that failed, as the file system spells it, and the reason.
@@ -203,6 +205,37 @@ pub(crate) fn holds_old_export(files: &[String], folders: &[String]) -> bool {
         })
 }
 
+/// The folders only the old format has at a team export's root, matched in any
+/// letter case.
+const OLD_ONLY_FOLDERS: [&str; 6] = [
+    "faces",
+    "kit configs",
+    "kit textures",
+    "collars",
+    "logo",
+    "other",
+];
+
+/// Whether `files`' and `folders`' direct entries are those of an export
+/// already in the UTW format, names in any letter case:
+/// - a team's: a `Players` or `Kits` folder, and none of `OLD_ONLY_FOLDERS`;
+/// - a referee export's, when `referees`: a `players.txt` file, and no old
+///   list ([`find_refs_txt`]).
+///
+/// A Note is no sign of the old format: the `notes.txt` an upgrade writes
+/// counts as one.
+pub(crate) fn is_already_upgraded(files: &[String], folders: &[String], referees: bool) -> bool {
+    let holds = |entries: &[String], name: &str| {
+        let mut entries = entries.iter();
+        entries.any(|entry| entry.eq_ignore_ascii_case(name))
+    };
+    if referees {
+        return holds(files, "players.txt") && find_refs_txt(files).is_none();
+    }
+    let holds_folder = |name: &&str| holds(folders, name);
+    ["players", "kits"].iter().any(holds_folder) && !OLD_ONLY_FOLDERS.iter().any(holds_folder)
+}
+
 /// Whether `name` (a file's own name) ends in `.fpk.xml`, ASCII
 /// case-insensitive (step 1): the source-side list of an FPK's members,
 /// which the compiler writes from the folder's own files — carried, each
@@ -231,10 +264,11 @@ fn below_root(files: Vec<String>, folders: Vec<String>) -> (Vec<String>, Vec<Str
 
 /// The root's prefix in the listing: `""`, or the one top-level folder's name
 /// with a slash when the top level holds nothing an old export holds and no
-/// file (OS artifacts aside) beside it. Applied once: the AET page packs an
-/// export inside one main folder.
+/// file (OS artifacts aside) beside it. An upgraded export of kits alone is a
+/// `Kits` folder and nothing beside it, which is no wrapper. Applied once: the
+/// AET page packs an export inside one main folder.
 fn root_prefix(files: &[String], folders: &[String]) -> String {
-    if holds_old_export(files, folders) {
+    if holds_old_export(files, folders) || is_already_upgraded(files, folders, false) {
         return String::new();
     }
     let top_files: Vec<&String> = files.iter().filter(|path| !path.contains('/')).collect();
@@ -467,6 +501,45 @@ mod tests {
     #[test]
     fn a_refs_txt_in_any_letter_case_makes_an_old_export() {
         assert!(holds_old_export(&["Refs.txt".to_owned()], &[]));
+    }
+
+    #[test]
+    fn the_root_s_entries_tell_an_export_already_upgraded() {
+        const TEAM: bool = false;
+        const REFEREES: bool = true;
+        let cases: [(bool, &[&str], &[&str], bool); 21] = [
+            (TEAM, &[], &["Kits"], true),
+            (TEAM, &[], &["Players"], true),
+            (TEAM, &["notes.txt"], &["Players", "Kits"], true),
+            (TEAM, &[], &["KITS"], true),
+            (TEAM, &[], &["Players", "Faces"], false),
+            (TEAM, &[], &["Players", "Kit Configs"], false),
+            (TEAM, &[], &["Players", "Kit Textures"], false),
+            (TEAM, &[], &["Players", "Collars"], false),
+            (TEAM, &[], &["Players", "Logo"], false),
+            (TEAM, &[], &["Players", "OTHER"], false),
+            (TEAM, &["Kits"], &[], false),
+            (TEAM, &[], &["Boots", "Common"], false),
+            // Below the root, neither format's folder counts.
+            (TEAM, &[], &["Common", "Common/Players"], false),
+            (TEAM, &[], &["Players", "Players/Other"], true),
+            (TEAM, &["players.txt"], &["Common"], false),
+            (REFEREES, &["Players.TXT"], &[], true),
+            (REFEREES, &["players.txt"], &["Players", "Other"], true),
+            (REFEREES, &["players.txt", "refs.txt"], &[], false),
+            (REFEREES, &["players.txt", "Refs list.txt"], &[], false),
+            (REFEREES, &["refs.txt"], &["Players"], false),
+            (REFEREES, &[], &["Players"], false),
+        ];
+        let owned = |names: &[&str]| -> Vec<String> {
+            let names = names.iter();
+            names.map(|name| (*name).to_owned()).collect()
+        };
+        for (referees, files, folders, expected) in cases {
+            let upgraded = is_already_upgraded(&owned(files), &owned(folders), referees);
+            let case = format!("referees {referees}: files {files:?}, folders {folders:?}");
+            assert_eq!(upgraded, expected, "{case}");
+        }
     }
 
     #[test]
