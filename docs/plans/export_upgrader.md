@@ -233,7 +233,8 @@ members use (`quick_upgrade.bat`) reads the same two.
     with no save. The field keeps its value for when it is unticked, because a member trying
     both ways would pick the save again.
   - The field, Browse and the switch are greyed during a run.
-  - `into` and the `exports` folder's path, as text: where every upgraded export goes.
+  - `into` and the `exports` folder's path, as text: where every upgraded export goes. A path too long for the row
+    is cut at the window's edge, and its tooltip shows it whole.
   - At the row's right end, the **look toggle**, `Files | Grid` (below).
 - **Two looks, one set of cells.**
   - **Grid**, the default from five exports on: the Compiler's grid (`libs/export_grid`,

@@ -244,6 +244,29 @@ fn a_check_that_starts_closes_an_open_list_and_takes_no_pick_from_it() {
     assert_eq!(item(&drawn, "Midcup"), None, "the check closed the list");
 }
 
+// No cell sweeps during a run, so only the closed list asks for the frame that draws it gone.
+#[test]
+fn a_run_that_starts_closes_an_open_list_with_no_input_after_it() {
+    let rows = [choosing("/a/", 0, team_row())];
+    let running = Painting {
+        running: true,
+        ..idle()
+    };
+    let mut window = Headless::new();
+    open_list(&mut window, &rows, 0, idle());
+    // The list's own first frames ask for repaints too.
+    for _ in 0..5 {
+        window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+    }
+    let open = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+    assert!(item(&open, "Midcup").is_some(), "premise: open");
+    assert_eq!(open.repaint_delay, Duration::MAX, "premise: at rest");
+    let closing = window.frame(Vec::new(), |ui| plain_with(ui, &COLUMNS, &rows, running));
+    assert_eq!(closing.repaint_delay, Duration::ZERO);
+    let closed = window.frame(Vec::new(), |ui| plain_with(ui, &COLUMNS, &rows, running));
+    assert_eq!(item(&closed, "Midcup"), None);
+}
+
 #[test]
 fn an_open_list_stays_its_row_s_while_the_grid_scrolls() {
     let rows: Vec<Row> = (1..=40)

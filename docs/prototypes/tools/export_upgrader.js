@@ -39,6 +39,9 @@ const EXPORT_UPGRADER_CSS = `
   /* The arguments: one row under the title bar, a line under it. */
   .eu-args { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
   .eu-args .fld { flex: 1; min-width: 120px; }
+  /* The exports path: cut at the row's edge when it is too long, then whole in its tooltip. */
+  .eu-args { white-space: nowrap; }
+  .eu-args > .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   /* A larger window keeps the arguments and the Files look's legend at their default width,
      centred, as the Compiler's rule keeps the grid look's bands; the Files look's two columns
      share the extra width (plans/core/gui.md "A window larger than the default"). */
