@@ -444,7 +444,8 @@ fn the_dialog_s_width_and_words_are_the_draft_s() {
     let id = egui::Id::unique("export_upgrader_loose_question");
     let area = w.window.ctx.memory(|memory| memory.area_rect(id));
     let width = area.expect("the dialog's area").width();
-    assert!(width <= 640.5, "{width}");
+    // As wide as its longest wrapped line, which ends less than a word short of 640.
+    assert!((600.0..=640.5).contains(&width), "{width}");
     let right = |label: &str| centre(dialog_button(&nodes, label)).x;
     assert!(right("Upgrade") < right("Cancel"), "Cancel ends the row");
 }
