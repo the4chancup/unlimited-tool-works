@@ -182,6 +182,8 @@
 - **All tools**: the window no longer flashes white as it closes.
 - **Help**: a table wider than the Help window now wraps its cells, where its last column ran
   past the window's edge and was cut off.
+- **Save editor**: when the unsaved changes list or the close prompt is scrolled sideways, the
+  lines between its rows no longer run past its left edge.
 - **Save editor**: the Player menu's help no longer says **Show default body** shows a player
   his own model hides: that control keeps the model's boots ID too.
 

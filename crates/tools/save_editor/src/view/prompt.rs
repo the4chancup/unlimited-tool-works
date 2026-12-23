@@ -103,16 +103,16 @@ pub(super) struct UnsavedRow {
 }
 
 /// What `changes_table` drew: the row whose Item cell was clicked (a
-/// `switch` table's), the header row's and each drawn row's Item cell on
-/// its line (a column beside the table lines its own controls up with
-/// them), and the lines drawn between the rows.
+/// `switch` table's), the header row's middle and each drawn row's Item
+/// cell on its line (a column beside the table lines its own controls up
+/// with them), and the lines drawn between the rows.
 pub(super) struct TableResponse {
     /// The index of the row whose Item cell was clicked.
     pub(super) clicked: Option<usize>,
     /// Each drawn row's index and Item cell, in the rows' order.
     pub(super) items: Vec<(usize, egui::Rect)>,
-    /// The header row's Item cell.
-    pub(super) head: egui::Rect,
+    /// The y of the header row's middle.
+    pub(super) head_centre: f32,
     /// The y of each drawn line between two rows, the header's included,
     /// centred in the row gap.
     pub(super) lines: Vec<f32>,
@@ -639,7 +639,6 @@ pub(super) fn changes_table<'a>(
         top_left.x + measured.widths[0] + measured.widths[1] + 2.0 * column_gap,
     ];
     let clip = ui.clip_rect();
-    let mut head = egui::Rect::NOTHING;
     let mut clicked = None;
     let mut items = Vec::new();
     let mut lines = Vec::new();
@@ -659,15 +658,12 @@ pub(super) fn changes_table<'a>(
         let size = measured.heads[column];
         let y = top_left.y + (measured.heights[0] - size.y) / 2.0;
         let rect = egui::Rect::from_min_size(egui::pos2(col_x[column], y), size);
-        let response = put_cell(
+        put_cell(
             ui,
             rect,
             ("head", column),
             cell(egui::RichText::new(text).color(ui.visuals().strong_text_color())),
         );
-        if column == 0 {
-            head = response.rect;
-        }
     }
     draw_separator(ui, 0);
     for (index, row) in rows.iter().enumerate() {
@@ -724,7 +720,7 @@ pub(super) fn changes_table<'a>(
     TableResponse {
         clicked,
         items,
-        head,
+        head_centre: top_left.y + 0.5 * measured.heights[0],
         lines,
     }
 }
@@ -877,17 +873,17 @@ pub(super) fn table_with_xs(
                 // line (its galley centred in a rect of its own size).
                 ui.put(
                     egui::Rect::from_center_size(
-                        egui::pos2(column + 0.5 * x_width, table.inner.head.center().y),
+                        egui::pos2(column + 0.5 * x_width, table.inner.head_centre),
                         galley.size(),
                     ),
                     egui::Label::new(egui::WidgetText::Galley(galley.clone())),
                 );
-                // Each separator line carried on under the column: drawn
-                // from the row's left edge so the stretch under the table
-                // (which the sideways scroll clips) meets the table's own.
+                // Each separator line carried on under the column, over the
+                // table's own, which stops where the sideways scroll clips
+                // it. It starts at the box's left, not at the header's,
+                // which a sideways scroll takes out of the box.
                 for y in &table.inner.lines {
-                    ui.painter()
-                        .hline(table.inner.head.left()..=column + x_width, *y, separator);
+                    ui.painter().hline(left..=column + x_width, *y, separator);
                 }
                 let mut click = table.inner.clicked.map(TableClick::Switch);
                 // The X's salt runs from the first drawn row's index, so
