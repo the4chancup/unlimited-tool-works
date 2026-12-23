@@ -3,39 +3,38 @@
 
 use std::collections::VecDeque;
 use std::ops::ControlFlow;
-use std::path::{Path, PathBuf};
 
 /// The most exports held at once, the one being taken included. Reading an export takes
 /// longer than writing it, so with three read during a write the next is mostly ready when
 /// its turn comes. It stays small because a `.7z` is held in memory whole, decompressed.
 const HELD: usize = 4;
 
-/// Reads each of `paths` with `read`, each on a thread of its own and at most [`HELD`] at
-/// once, and gives `take` each path with its result, in the order of `paths`. When `take`
+/// Reads each of `exports` with `read`, each on a thread of its own and at most [`HELD`] at
+/// once, and gives `take` each export with its result, in the order of `exports`. When `take`
 /// breaks, no other export is taken or begun, and this returns once the reads already begun
 /// have ended. A read's panic goes on in the caller.
-pub(crate) fn read_ahead<T: Send>(
-    paths: &[PathBuf],
-    read: impl Fn(&Path) -> T + Sync,
-    mut take: impl FnMut(&Path, T) -> ControlFlow<()>,
+pub(crate) fn read_ahead<E: Sync, T: Send>(
+    exports: &[E],
+    read: impl Fn(&E) -> T + Sync,
+    mut take: impl FnMut(&E, T) -> ControlFlow<()>,
 ) {
     let read = &read;
     std::thread::scope(|scope| {
-        let mut waiting = paths.iter();
+        let mut waiting = exports.iter();
         let mut held = VecDeque::with_capacity(HELD);
         loop {
             while held.len() < HELD
-                && let Some(path) = waiting.next()
+                && let Some(export) = waiting.next()
             {
-                held.push_back((path, scope.spawn(move || read(path))));
+                held.push_back((export, scope.spawn(move || read(export))));
             }
-            let Some((path, reading)) = held.pop_front() else {
+            let Some((export, reading)) = held.pop_front() else {
                 return;
             };
             let result = reading
                 .join()
                 .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
-            if take(path, result).is_break() {
+            if take(export, result).is_break() {
                 return;
             }
         }
@@ -44,6 +43,7 @@ pub(crate) fn read_ahead<T: Send>(
 
 #[cfg(test)]
 mod tests {
+    use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Duration;
 

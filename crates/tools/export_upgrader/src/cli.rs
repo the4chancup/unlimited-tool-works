@@ -2,6 +2,7 @@
 //! parsed command turned into a run, and the run's outcome turned into the
 //! exit code scripts read.
 
+use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -84,6 +85,17 @@ impl Coverage {
 /// The `export-upgrader` subcommand and its own subcommands.
 pub(crate) fn command() -> Command {
     ExportUpgraderCommand::augment_subcommands(Command::new(TOOL_ID).subcommand_required(true))
+}
+
+/// What `upgrade` followed by `words` asks for, parsed as the command line
+/// parses it, or the parser's refusal.
+pub(crate) fn upgrade_args(words: &[&OsStr]) -> Result<UpgradeArgs, clap::Error> {
+    let command_line = [OsStr::new(TOOL_ID), OsStr::new("upgrade")]
+        .into_iter()
+        .chain(words.iter().copied());
+    let matches = command().try_get_matches_from(command_line)?;
+    let ExportUpgraderCommand::Upgrade(args) = ExportUpgraderCommand::from_arg_matches(&matches)?;
+    Ok(args)
 }
 
 /// Runs a parsed `export-upgrader` command.
