@@ -632,6 +632,10 @@ exclude_re = [
     # thread, on one channel (`upgrade::run`, `studio_core`'s `command_run.rs`). At 0 the
     # empty marks give back the read's rows, which the grid shows when no outcome rows are kept.
     "export_upgrader/src/gui_run\\.rs:\\d+:\\d+: replace > with >= in Tool::pass_exports",
+    # export_upgrader: `guessed_coverage`'s `additions < midcup` compares where two words
+    # that begin with different letters start in one name, which is never the same place. The
+    # function's only `<`.
+    "export_upgrader/src/naming\\.rs:\\d+:\\d+: replace < with <= in guessed_coverage",
     # team_compiler: `export_row`'s guard `_ if message.is_some() => None` only skips building
     # a layout that the body's `(Some(message), _)` arm then drops, so `false` shows the same
     # row: the message in place of the cells.
