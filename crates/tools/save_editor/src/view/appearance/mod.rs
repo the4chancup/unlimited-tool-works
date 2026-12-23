@@ -315,10 +315,10 @@ fn fpc_colors_row(
 }
 
 /// The second row: Physique at its own width, and beside it a column
-/// taking the rest — Motion over Edit flags, `GROUP_GAP` between them —
-/// the two sides ending at one bottom (the draft's `.aprow` stretch: the
-/// shorter side's frame repainted down to the taller side's bottom, Edit
-/// flags for the column).
+/// taking the rest — Motion over Edit flags, `GROUP_GAP` between them.
+/// The column is never the shorter side, on any version and at any
+/// display scale, so Physique's frame is the one stretched to end at the
+/// other's bottom (the draft's `.aprow` stretch).
 fn physique_motion_flags_row(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -338,8 +338,7 @@ fn physique_motion_flags_row(
                 physique_grid(ui, session, player_id, &player.appearance)
             });
             physique.allocate_space(ui);
-            let physique_outer = physique.content_ui.min_rect().height() + margin;
-            let row_height = ui
+            let column_height = ui
                 .scope_builder(
                     egui::UiBuilder::new().layout(egui::Layout::top_down(egui::Align::Min)),
                     |ui| {
@@ -350,7 +349,6 @@ fn physique_motion_flags_row(
                             ui.set_min_width(ui.available_width());
                             motion_grid(ui, session, player_id, version, &player.motion, draw);
                         });
-                        let motion_outer = motion.content_ui.min_rect().height() + margin;
                         motion.end(ui);
                         let mut flags = group_frame.begin(ui);
                         frame_content(&mut flags.content_ui, "Edit flags", |ui| {
@@ -363,23 +361,12 @@ fn physique_motion_flags_row(
                                 player.appearance.base_copy_id,
                             );
                         });
-                        flags.allocate_space(ui);
-                        let column_height = ui.min_rect().height();
-                        let row_height = physique_outer.max(column_height);
-                        if column_height < row_height {
-                            stretch(&mut flags, row_height - motion_outer - GROUP_GAP - margin);
-                            let column = ui.min_rect();
-                            ui.advance_cursor_after_rect(egui::Rect::from_min_max(
-                                column.min,
-                                egui::pos2(column.max.x, column.min.y + row_height),
-                            ));
-                        }
-                        flags.paint(ui);
-                        row_height
+                        flags.end(ui);
+                        ui.min_rect().height()
                     },
                 )
                 .inner;
-            stretch(&mut physique, row_height - margin);
+            stretch(&mut physique, column_height - margin);
             physique.paint(ui);
         },
     );

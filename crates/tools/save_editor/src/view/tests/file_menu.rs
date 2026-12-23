@@ -562,6 +562,59 @@ fn the_file_menus_separators_stand_only_between_its_groups() {
     heading_between(&nodes, "Recent files", lines[1], entries[6].1);
 }
 
+/// The width the widest recent entry of `nodes` needs: its label's text in
+/// `window`'s Button font with `padding` on both sides. A recent has no
+/// shortcut, so its node's label is its text alone.
+fn widest_recent(window: &Headless, nodes: &[accesskit::Node], padding: f32) -> f64 {
+    let font = egui::TextStyle::Button.resolve(&window.ctx.global_style());
+    let widest = nodes
+        .iter()
+        .filter(|node| node.role() == Role::Button)
+        .filter_map(accesskit::Node::label)
+        .filter(|label| label.starts_with("[PES"))
+        .map(|label| {
+            window.ctx.fonts_mut(|fonts| {
+                fonts
+                    .layout_no_wrap(label.to_owned(), font.clone(), egui::Color32::WHITE)
+                    .size()
+                    .x
+            })
+        })
+        .fold(0.0_f32, f32::max);
+    f64::from(widest + 2.0 * padding)
+}
+
+/// The width the File menu of `window` needs for its widest recent entry.
+fn widest_menu_recent(window: &Headless, nodes: &[accesskit::Node]) -> f64 {
+    let mut style = (*window.ctx.global_style()).clone();
+    egui::containers::menu::menu_style(&mut style);
+    widest_recent(window, nodes, style.spacing.button_padding.x)
+}
+
+/// The File menu opened with a click and left to settle: where the
+/// shortcut at `Save`'s right ends, on each frame from the first that
+/// paints the menu. `Save` stands above the part that scrolls, so it is
+/// laid out before a scroll bar can widen the menu.
+fn shortcut_ends(window: &mut Headless, view: &mut SaveView) -> Vec<f32> {
+    let nodes = draw(window, view);
+    let button = centre(menu_button(&nodes, "File"));
+    let click = [pointer_at(button, true), pointer_at(button, false)];
+    // The popup sizes itself a frame behind the scroll's reach: a few
+    // frames for the menu to settle at its full height.
+    let frames = click.into_iter().chain((0..8).map(|_| Vec::new()));
+    let mut ends = Vec::new();
+    for events in frames {
+        let (_, _, shapes) = window.frame(events, |ui| show(ui, view, &|| Vec::new()));
+        ends.extend(shapes.iter().filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.text() == "Ctrl+S" => {
+                Some(shape.pos.x + shape.galley.size().x)
+            }
+            _ => None,
+        }));
+    }
+    ends
+}
+
 // SE-GUI-26's scroll clause: thirteen discovered saves and ten recents
 // in a 1280 x 600 window — Open…, Close save and Exit stay where they
 // are while the menu's middle scrolls the oldest recent into view, its
@@ -588,12 +641,24 @@ fn the_file_menus_saves_and_recents_scroll_past_the_windows_bottom() {
             .filter_map(accesskit::Node::bounds)
             .min_by(|a, b| a.x0.partial_cmp(&b.x0).expect("ordered bounds"))
     };
-    open_menu(&mut window, &mut view, "File", "Open\u{2026}");
-    // The popup sizes itself a frame behind the scroll's reach: a few
-    // frames for the menu to settle at its full height.
-    idle_frames(&mut window, &mut view, 8);
+    let ends = shortcut_ends(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
     let clip = bar(&nodes).expect("the menu's scroll bar is drawn");
+    // The menu opens at the width it keeps: its widest entry and the
+    // scroll bar's strip, so no shortcut moves once painted.
+    assert!(ends.len() >= 8, "premise: painted on each frame: {ends:?}");
+    assert!(
+        ends.iter().all(|end| (end - ends[0]).abs() <= 0.5),
+        "Save's shortcut moves as the menu opens: {ends:?}"
+    );
+    let strip = f64::from(egui::style::ScrollStyle::solid().allocated_width());
+    let expected = widest_menu_recent(&window, &nodes) + strip;
+    let open = menu_item(&nodes, "Open\u{2026}").bounds().expect("bounds");
+    assert!(
+        (open.width() - expected).abs() <= 0.5,
+        "the scrolling menu {} wide, not {expected}",
+        open.width()
+    );
 
     // The rows outside the middle are pinned: Open… stands the popup's
     // top margin under the File button and Exit's bottom the popup's
@@ -724,17 +789,30 @@ fn the_file_menus_saves_and_recents_scroll_past_the_windows_bottom() {
     assert_eq!(session.path(), paths[0].as_path());
 
     // A short menu draws no scroll bar (three found saves and one
-    // recent).
+    // recent), and is as wide as its widest entry. A window of its own:
+    // a popup opens at the size it last had.
     let short = self::tree("menu_unscrolled");
     let mut view = SaveView::new();
     view.open(&short.elsewhere);
     view.session = None;
     discover_counted(&mut view, &short.documents);
-    open_menu(&mut window, &mut view, "File", "Open\u{2026}");
+    let mut window = Headless::sized(DEFAULT_PANE.x, 600.0);
+    let ends = shortcut_ends(&mut window, &mut view);
+    assert!(
+        ends.iter().all(|end| (end - ends[0]).abs() <= 0.5),
+        "Save's shortcut moves as the short menu opens: {ends:?}"
+    );
     let nodes = draw(&mut window, &mut view);
     assert!(
         !nodes.iter().any(|node| node.role() == Role::ScrollBar),
         "no scroll bar while the menu fits"
+    );
+    let expected = widest_menu_recent(&window, &nodes);
+    let open = menu_item(&nodes, "Open\u{2026}").bounds().expect("bounds");
+    assert!(
+        (open.width() - expected).abs() <= 0.5,
+        "the menu that fits {} wide, its widest entry {expected}",
+        open.width()
     );
 }
 
@@ -1898,34 +1976,52 @@ fn the_welcome_panels_wide_entries_stay_on_one_line() {
         &mut view,
     );
     discover_counted(&mut view, &tree.documents);
-    let mut window = Headless::sized(DEFAULT_PANE.x, 576.0);
-    idle_frames(&mut window, &mut view, 3);
-
-    let nodes = draw(&mut window, &mut view);
-    assert!(
-        nodes.iter().any(|node| node.role() == Role::ScrollBar),
-        "premise: the list scrolls"
-    );
-    let rows = entries(&nodes, "Open\u{2026}");
-    assert_eq!(rows.len(), 24, "every entry is drawn");
-    let (width, height) = {
-        let bounds = rows[0].bounds().expect("the first entry's bounds");
-        (bounds.x1 - bounds.x0, bounds.y1 - bounds.y0)
+    let mut drawn_at = |height: f32| {
+        let mut window = Headless::sized(DEFAULT_PANE.x, height);
+        idle_frames(&mut window, &mut view, 3);
+        let nodes = draw(&mut window, &mut view);
+        let bar = nodes
+            .iter()
+            .find(|node| node.role() == Role::ScrollBar)
+            .and_then(accesskit::Node::bounds);
+        (window, nodes, bar)
     };
+    let (window, nodes, bar) = drawn_at(576.0);
+    let clip = bar.expect("premise: the list scrolls");
+    let padding = window.ctx.global_style().spacing.button_padding.x;
+    let width = widest_recent(&window, &nodes, padding);
     assert!(width > 334.0, "premise: the labels pass the frame's floor");
-    for node in &rows {
-        let bounds = node.bounds().expect("an entry's bounds");
+    // The shortest window that holds the whole list: taller by what the
+    // list passes its clip by.
+    let rows = entries(&nodes, "Open\u{2026}");
+    let list =
+        rows[rows.len() - 1].bounds().expect("bounds").y1 - rows[0].bounds().expect("bounds").y0;
+    let shortest = 576.0 + (list - clip.height()) as f32;
+    for (height, scrolls) in [(576.0, true), (shortest - 1.0, true), (shortest, false)] {
+        let (_, nodes, bar) = drawn_at(height);
         assert_eq!(
-            bounds.y1 - bounds.y0,
-            height,
-            "{:?} is more than one line high",
-            node.label()
+            bar.is_some(),
+            scrolls,
+            "a scroll bar in a pane {height} tall"
         );
-        assert!(
-            (bounds.x1 - bounds.x0 - width).abs() <= 0.5,
-            "{:?} is not the first row's width",
-            node.label()
-        );
+        let rows = entries(&nodes, "Open\u{2026}");
+        assert_eq!(rows.len(), 24, "every entry is drawn");
+        let line = rows[0].bounds().expect("the first entry's bounds").height();
+        for node in &rows {
+            let bounds = node.bounds().expect("an entry's bounds");
+            assert_eq!(
+                bounds.height(),
+                line,
+                "{:?} is more than one line high",
+                node.label()
+            );
+            assert!(
+                (bounds.width() - width).abs() <= 0.5,
+                "{:?} is {} wide in a pane {height} tall, not the widest entry's {width}",
+                node.label(),
+                bounds.width()
+            );
+        }
     }
 }
 

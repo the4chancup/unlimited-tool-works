@@ -77,6 +77,56 @@ fn picking_the_selected_players_own_team_keeps_him_selected() {
     );
 }
 
+// The team selector is drawn by hand to look like any dropdown: its
+// triangle is the size of the one in the Registered position box, drawn
+// on the same frame, and stands as far from its box's right edge.
+#[test]
+fn the_team_selectors_triangle_is_the_other_dropdowns() {
+    let path = fixture(PesVersion::Pes21, "selector_triangle");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::new();
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    // The triangle in `combo`'s box: its size and its gap to the right edge.
+    let triangle = |combo: &accesskit::Node| {
+        let bounds = combo.bounds().expect("the combo's bounds");
+        let inside: Vec<egui::Rect> = shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Path(path) if path.closed && path.points.len() == 3 => {
+                    Some(egui::Rect::from_points(&path.points))
+                }
+                _ => None,
+            })
+            .filter(|rect| {
+                let at = rect.center();
+                bounds.contains(accesskit::Point::new(f64::from(at.x), f64::from(at.y)))
+            })
+            .collect();
+        assert_eq!(inside.len(), 1, "one triangle in {bounds:?}: {inside:?}");
+        [
+            inside[0].width(),
+            inside[0].height(),
+            bounds.x1 as f32 - inside[0].max.x,
+        ]
+    };
+    let selector = selector_combo(&nodes);
+    let position = right_of_label(&nodes, "Registered position", Role::ComboBox)[0];
+    assert_ne!(
+        selector.bounds(),
+        position.bounds(),
+        "premise: two dropdowns"
+    );
+    let (drawn, expected) = (triangle(selector), triangle(position));
+    assert!(
+        drawn
+            .iter()
+            .zip(expected)
+            .all(|(drawn, expected)| (drawn - expected).abs() <= 0.1),
+        "[width, height, gap]: {drawn:?}, the other dropdown's {expected:?}"
+    );
+}
+
 // The team selector names a team by its display name, its shown text and
 // its entries alike: a colour code's control character and hex digits
 // never show.
@@ -1332,33 +1382,35 @@ fn the_positions_layout_setting_survives_a_restart() {
     std::fs::write(&path, fixture_save(PesVersion::Pes21)).unwrap();
     let (ctx, shared, _events_rx, _requests_rx) =
         crate::test_support::shared_tool_context(&dir, studio_core::Settings::default());
-    let mut tool = crate::Tool::new();
-    tool.view.open(&path);
     let mut window = Headless::new();
 
-    // Press List in the toggle under Playable positions, a pointer click
-    // as the member does it.
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    press_release(&mut window, centre(layout_segment(&nodes, "List")), |ui| {
-        tool.view(ui, &ctx)
-    });
-    assert_eq!(
-        ctx.tool_settings(crate::messages::TOOL_ID)
-            .get("positions_layout")
-            .and_then(toml::Value::as_str),
-        Some("list"),
-        "the press wrote the setting"
-    );
+    for (label, spelling) in [("Left", "left"), ("List", "list")] {
+        // Press the segment in the toggle under Playable positions, a
+        // pointer click as the member does it.
+        let mut tool = crate::Tool::new();
+        tool.view.open(&path);
+        let (_, nodes, _) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        press_release(&mut window, centre(layout_segment(&nodes, label)), |ui| {
+            tool.view(ui, &ctx)
+        });
+        assert_eq!(
+            ctx.tool_settings(crate::messages::TOOL_ID)
+                .get("positions_layout")
+                .and_then(toml::Value::as_str),
+            Some(spelling),
+            "the press on {label} wrote the setting"
+        );
 
-    // The editor started again holds List.
-    let mut restarted = crate::Tool::new();
-    restarted.view.open(&path);
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| restarted.view(ui, &ctx));
-    assert_eq!(
-        layout_segment(&nodes, "List").toggled(),
-        Some(accesskit::Toggled::True),
-        "the restart holds List"
-    );
+        // The editor started again holds it.
+        let mut restarted = crate::Tool::new();
+        restarted.view.open(&path);
+        let (_, nodes, _) = window.frame(Vec::new(), |ui| restarted.view(ui, &ctx));
+        assert_eq!(
+            layout_segment(&nodes, label).toggled(),
+            Some(accesskit::Toggled::True),
+            "the restart holds {label}"
+        );
+    }
 
     // An unknown value in the file reads as `pitch`, and stays: no press
     // has named a layout, so the file is not rewritten.

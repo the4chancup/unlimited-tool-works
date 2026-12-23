@@ -414,7 +414,6 @@ pub(super) fn welcome_panel(ui: &mut egui::Ui, view: &mut SaveView) {
             ui.scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
                 ui.spacing_mut().scroll = scroll;
                 egui::ScrollArea::vertical()
-                    .max_height(max_height)
                     .show(ui, |ui| welcome_body(ui, &opens).1)
                     .inner
             })
@@ -696,11 +695,25 @@ mod tests {
             recent_label(&save),
             format!("[PES 2021] backups{sep}EDIT00000000 - VGL26")
         );
-        // A path with no parent folder name reads the file name alone.
-        let bare = RecentSave {
-            path: PathBuf::from("EDIT00000000"),
-            version: PesVersion::Pes19,
-        };
-        assert_eq!(recent_label(&bare), "[PES 2019] EDIT00000000");
+        // A path with no parent folder name reads the file name alone: a
+        // bare name, and a save at a drive's root, whose parent is the root.
+        let root = PathBuf::from("/EDIT00000000");
+        assert!(
+            root.parent()
+                .is_some_and(|parent| parent.file_name().is_none()),
+            "premise: the root is a parent with no name"
+        );
+        for path in [PathBuf::from("EDIT00000000"), root] {
+            let save = RecentSave {
+                path,
+                version: PesVersion::Pes19,
+            };
+            assert_eq!(
+                recent_label(&save),
+                "[PES 2019] EDIT00000000",
+                "{}",
+                save.path.display()
+            );
+        }
     }
 }

@@ -804,6 +804,57 @@ mod tests {
         );
     }
 
+    // A second save opened from the folder the first came from moves the
+    // recent files and no other setting, and is written all the same, the
+    // last opened first; so is the first one opened again, which only
+    // changes their order.
+    #[test]
+    fn a_second_save_of_the_same_folder_is_written_to_the_recent_files() {
+        let OneSave {
+            path,
+            backups,
+            mut tool,
+            ctx,
+            egui_ctx,
+            ..
+        } = one_save("lib_recents_same_folder");
+        let second = backups.join("EDIT00000000 - VGL26");
+        std::fs::copy(&path, &second).unwrap();
+        let recent_paths = |table: &mut toml::Table| -> Vec<PathBuf> {
+            let recents: Vec<crate::settings::RecentSave> = table
+                .remove("recent_files")
+                .expect("the recent files are written")
+                .try_into()
+                .expect("recent saves");
+            recents.into_iter().map(|recent| recent.path).collect()
+        };
+        view_frame(&mut tool, &egui_ctx, &ctx);
+        tool.view.open(&path);
+        view_frame(&mut tool, &egui_ctx, &ctx);
+        let mut before = ctx.tool_settings(TOOL_ID);
+        assert_eq!(
+            recent_paths(&mut before),
+            [path.as_path()],
+            "premise: the first save's open is written"
+        );
+
+        tool.view.open(&second);
+        view_frame(&mut tool, &egui_ctx, &ctx);
+        let mut after = ctx.tool_settings(TOOL_ID);
+        let recents = recent_paths(&mut after);
+        assert_eq!(after, before, "premise: every other setting stays");
+        assert_eq!(
+            recents,
+            [second.as_path(), path.as_path()],
+            "the last opened first"
+        );
+
+        tool.view.open(&path);
+        view_frame(&mut tool, &egui_ctx, &ctx);
+        let recents = recent_paths(&mut ctx.tool_settings(TOOL_ID));
+        assert_eq!(recents, [path, second], "the first save opened again");
+    }
+
     // The view's journal is the context's own: a step recorded through the
     // view's recorder lands in the bundle "Report a problem" writes.
     #[test]

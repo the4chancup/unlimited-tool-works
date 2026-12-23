@@ -149,7 +149,11 @@ pub(super) const CELL_PADDING: i8 = 6;
 const CELL_BOTTOM_PADDING: i8 = 3;
 
 /// The first column's floor, which the column never goes under: General
-/// info's nominal width and its inset.
+/// info's nominal width and its inset. It binds only when a window is
+/// narrowed in one step, which lays it out once at its old zoom, in a pass
+/// egui discards. The pane is then too narrow for three columns, and in the
+/// width the other two leave, General info's rows would ask for a negative
+/// size, on which a debug build panics.
 fn first_column_width() -> f32 {
     info_strip::GENERAL_WIDTH + f32::from(CELL_PADDING)
 }
@@ -965,12 +969,11 @@ fn layout_toggle(ui: &mut egui::Ui, layout: &mut PositionsLayout) {
 /// while one is on: a rating the players do not share draws blank — no
 /// square chosen — and live, and a registered position they do not
 /// share outlines no cell while the labels' clicks still register (the
-/// draft's `blank`, the cell's `reg` class removed). The grid takes the
-/// layout's own rows' height plus `room`, the stretch the tallest
-/// column gave it on the last pass (`GRID_ROOM_ID`): Pitch and Left
-/// leave the panel shorter than List does, and the rows stand centred
-/// in the whole room under the toggle (the draft's `#pos-grid`
-/// `justify-content: center`), not at its top.
+/// draft's `blank`, the cell's `reg` class removed). `room` is the
+/// height left under the rows when the panel stretches to the tallest
+/// column's bottom, as measured on the last pass (`GRID_ROOM_ID`). The
+/// rows stand half of it down, centred between the toggle and the
+/// panel's bottom (the draft's `#pos-grid` `justify-content: center`).
 fn playable_positions(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -997,83 +1000,51 @@ fn playable_positions(
         PositionsLayout::Pitch | PositionsLayout::Left => POS_ROW_GAP,
         PositionsLayout::List => LIST_ROW_GAP,
     };
-    let rows = match *layout {
-        PositionsLayout::Pitch | PositionsLayout::Left => {
-            // A cell's drawn height: the label galley's (or the row's
-            // `interact_size` where it is taller), the label-to-ratings
-            // gap and the squares.
-            let font = egui::TextStyle::Body.resolve(ui.style());
-            let label_h = ui
-                .painter()
-                .layout_no_wrap("GK".to_owned(), font, egui::Color32::PLACEHOLDER)
-                .size()
-                .y
-                .max(ui.text_style_height(&egui::TextStyle::Body));
-            let cell = label_h + POS_LABEL_GAP + RATING_SIDE;
-            POSITION_ROWS.len() as f32 * cell + (POSITION_ROWS.len() - 1) as f32 * POS_ROW_GAP
-        }
-        PositionsLayout::List => {
-            POSITION_LIST.len() as f32 * RATING_SIDE
-                + (POSITION_LIST.len() - 1) as f32 * LIST_ROW_GAP
-        }
-    };
     // The rows stand centred in the grid's room (the draft's
     // `justify-content: center`): `add_space` advances the cursor
     // outright, no item spacing.
     let lead = room / 2.0;
-    ui.allocate_ui_with_layout(
-        egui::vec2(ui.available_width(), rows + room),
-        egui::Layout::top_down(egui::Align::Min),
-        |ui| {
-            ui.add_space(lead);
-            ui.spacing_mut().item_spacing.y = row_gap;
-            match *layout {
-                PositionsLayout::Pitch | PositionsLayout::Left => {
-                    // Left starts every row at the block's left edge; Pitch
-                    // centres each row's own width.
-                    let widest = POSITION_ROWS
-                        .iter()
-                        .map(|row| row_width(row))
-                        .fold(0.0_f32, f32::max);
-                    for row in POSITION_ROWS {
-                        let width = if *layout == PositionsLayout::Left {
-                            widest
-                        } else {
-                            row_width(row)
-                        };
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = POS_CELL_GAP;
-                            ui.add_space(lead_x(width));
-                            for name in row {
-                                grid_cell(
-                                    ui,
-                                    session,
-                                    players,
-                                    positions,
-                                    &mut playable,
-                                    name,
-                                    locks,
-                                );
-                            }
-                        });
-                    }
-                }
-                PositionsLayout::List => {
-                    // The row a rating square tall, as the draft's list cells
-                    // are; the column of them centred in the panel.
-                    ui.spacing_mut().interact_size.y = RATING_SIDE;
-                    let pad = lead_x(LIST_CELL_WIDTH);
-                    for name in POSITION_LIST {
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 0.0;
-                            ui.add_space(pad);
-                            list_row(ui, session, players, positions, &mut playable, name, locks);
-                        });
-                    }
+    ui.scope(|ui| {
+        ui.add_space(lead);
+        ui.spacing_mut().item_spacing.y = row_gap;
+        match *layout {
+            PositionsLayout::Pitch | PositionsLayout::Left => {
+                // Left starts every row at the block's left edge; Pitch
+                // centres each row's own width.
+                let widest = POSITION_ROWS
+                    .iter()
+                    .map(|row| row_width(row))
+                    .fold(0.0_f32, f32::max);
+                for row in POSITION_ROWS {
+                    let width = if *layout == PositionsLayout::Left {
+                        widest
+                    } else {
+                        row_width(row)
+                    };
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = POS_CELL_GAP;
+                        ui.add_space(lead_x(width));
+                        for name in row {
+                            grid_cell(ui, session, players, positions, &mut playable, name, locks);
+                        }
+                    });
                 }
             }
-        },
-    );
+            PositionsLayout::List => {
+                // The row a rating square tall, as the draft's list cells
+                // are; the column of them centred in the panel.
+                ui.spacing_mut().interact_size.y = RATING_SIDE;
+                let pad = lead_x(LIST_CELL_WIDTH);
+                for name in POSITION_LIST {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 0.0;
+                        ui.add_space(pad);
+                        list_row(ui, session, players, positions, &mut playable, name, locks);
+                    });
+                }
+            }
+        }
+    });
 }
 
 /// One `POSITION_ROWS` cell (the draft's `.poscell`): the position's

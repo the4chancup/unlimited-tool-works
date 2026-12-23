@@ -796,11 +796,23 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_the_number_of_one_it_lacks
             Vec::from_iter(held.map(Some)),
             "the swatch {stored} holds"
         );
+        let number = label_on_row(&nodes, swatches[0], &stored.to_string());
         assert_eq!(
-            label_on_row(&nodes, swatches[0], &stored.to_string()).is_some(),
+            number.is_some(),
             held.is_none(),
             "{stored}'s number draws only where no swatch is its own"
         );
+        // The number stands the view's item gap after the last swatch, not
+        // the 2 points the swatches stand apart.
+        if let Some(number) = number {
+            let gap =
+                number.bounds().expect("bounds").x0 - swatches[5].bounds().expect("bounds").x1;
+            let item_gap = f64::from(window.ctx.global_style().spacing.item_spacing.x);
+            assert!(
+                (gap - item_gap).abs() <= 0.25,
+                "{stored}'s number {gap} after the last swatch, not {item_gap}"
+            );
+        }
     }
 
     // PES 20 keeps White: seven swatches, White among them.

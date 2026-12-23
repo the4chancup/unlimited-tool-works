@@ -456,7 +456,8 @@ fn the_strip_grid_stands_three_columns_by_five_rows_with_its_lines() {
     }
 
     // The lines: under the second and third rows across the three
-    // columns and under the fourth across the first two, each ending
+    // columns and under the fourth across the first two, each starting 6
+    // left of the first labels, under the group's title, and ending
     // mid-gap half a CELL_GAP (14) past the last covered column's
     // field; and at the third column's left on rows four and five.
     let stroke = window
@@ -494,10 +495,11 @@ fn the_strip_grid_stands_three_columns_by_five_rows_with_its_lines() {
                 a.y == b.y
                     && a.y > above.y
                     && a.y < below.y
-                    && a.x.min(b.x) <= left + 4.0
+                    && (a.x.min(b.x) - (left - 6.0)).abs() <= 0.5
                     && (a.x.max(b.x) - field_right - 14.0).abs() <= 1.0
             }),
-            "the line under {under:?}'s row, ending mid-gap"
+            "the line under {under:?}'s row, from {} to mid-gap: {lines:?}",
+            left - 6.0
         );
     }
     let gloves_colour = control_right_of(&nodes, "Gloves color")
