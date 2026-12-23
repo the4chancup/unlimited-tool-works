@@ -45,8 +45,9 @@ fn lists_the_mutants_of_a_small_crate() {
         "fn g(x: u32) {\n    if x > 2 {\n        return;\n    }\n}\n",
     );
     // Windows lists `toc.rs` before `to_file.rs`: the lister sorts them, so that every
-    // machine a run is shared out to numbers the mutants alike.
-    for name in ["toc", "to_file"] {
+    // machine a run is shared out to numbers the mutants alike. Linux lists a folder in an
+    // order of its own, which with two files is the sorted one half the time.
+    for name in ["toc", "to_file", "to_go", "to_home", "tod", "toe"] {
         write(
             &dir,
             &format!("src/a/{name}.rs"),
@@ -84,7 +85,11 @@ fn lists_the_mutants_of_a_small_crate() {
         [
             "src/a/b.rs",
             "src/a/to_file.rs",
+            "src/a/to_go.rs",
+            "src/a/to_home.rs",
             "src/a/toc.rs",
+            "src/a/tod.rs",
+            "src/a/toe.rs",
             "src/lib.rs"
         ]
     );
