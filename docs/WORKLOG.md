@@ -10066,8 +10066,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     - [x] **CK1737** the gates over main past `37324348f`, at `0fc971711`, with the copied face in the Compiler and the Export
                       upgrader (`copylink`): passed 2026-12-23, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223f.log`).
                       Of the mutants of the lines changed since `c25fd609a`, three were missed (`.tmp/process/mutants_1223e.log`), all of
-                      one function that only the Compiler's tests covered: it has a test in its own crate, with this line's commit. The next
+                      one function that only the Compiler's tests covered: it has a test in its own crate (`abb65ce52`). The next
                       mutation run starts at `0fc971711`
+                      - [ ] **S1facefolder** the SWE-2 round (Tier 1's tests) of that test and of the help's words on going back a version, both
+                        in `abb65ce52`, in `S1stockpair`'s brief
                     - [x] **CK1543** the gates over main past `1803fbc58`, with the kit strips (`GRID/swatch/d`) and the row by row check's
                       fixes: passed 2026-12-23 at `37324348f`, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223e.log`). The
                       mutants of the lines changed up to `c25fd609a` ended the same day, none missed (`.tmp/process/mutants_1223d.log`)
