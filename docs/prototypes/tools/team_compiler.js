@@ -693,7 +693,7 @@ function rowActions(r) {
       // is moved out of the compiler's way instead.
       ? folderButton("Move to unused", () => dropClash(r), "Moves the archive into the exports folder's unused folder: no NO_USE marker can be written inside an archive")
       : folderButton("Disable", () => { r.special = "disabled"; dropClash(r, true); },
-        "Writes the export's NO_USE marker, so the other one compiles"));
+        "Writes the export's NO_USE marker, so it isn't compiled"));
   return acts.length ? h("td", { class: "tc-acts act" }, row(...acts)) : null;
 }
 function tagExport(r, tag) {

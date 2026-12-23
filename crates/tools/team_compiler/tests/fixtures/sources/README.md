@@ -40,3 +40,4 @@ there:
 | `co Midcup Disabled.7z` | `NO_USE` and `glove_l.fmdl` | TC-GUI-04: a disabled `.7z` does not wait for another's deep check |
 | `co Midcup Small Logo.7z` | a `logo.png` of 4 x 2 pixels | an archive that takes another's place: its row shows the new logo |
 | `co Midcup Broken Logo.7z` | a `logo.png` that is no image, `kit.dds` and `portrait.dds` | a picture that cannot be decoded leaves the export's others |
+| `refs Cup.7z` | `players.txt` (`02 Keeper`) and an empty `Players/Keeper/fpc_on` | TC-GUI-41: a referees' `.7z` that is set aside is not decompressed for its roster |

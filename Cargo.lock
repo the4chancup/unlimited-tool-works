@@ -5054,6 +5054,7 @@ dependencies = [
  "uniparam",
  "vtree",
  "wezlib",
+ "zip",
 ]
 
 [[package]]

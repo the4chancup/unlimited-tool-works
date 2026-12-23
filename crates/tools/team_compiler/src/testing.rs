@@ -31,6 +31,16 @@ impl ScratchFolder {
     }
 }
 
+/// The names of the files and folders in `folder`, sorted.
+pub(crate) fn names_in(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
 /// A fresh, empty scratch folder for `name` under the test binary's build folder
 /// (`target/<profile>/team_compiler_tests/<name>`): per checkout, so a mutation run's copy
 /// has its own. [`test_scratch::fresh`] says when the folder is removed and what `name`

@@ -1479,7 +1479,7 @@ mod tests {
     use crate::plan::{EffectiveTeamKitFpc, ModelFolder, TaskGroup, TaskKind, TeamKitEdits};
     use crate::reader::{ExportSource, Route};
     use crate::settings::TeamCompilerSettings;
-    use crate::testing::{run_events, sandbox, scratch, tool_context};
+    use crate::testing::{names_in, run_events, sandbox, scratch, tool_context};
 
     const PLAYER: &str = "Players/05 - The Chad Stormworks Player";
 
@@ -2603,16 +2603,6 @@ mod tests {
             },
             cancel: Arc::clone(cancel),
         }
-    }
-
-    /// The names of the files and folders in `folder`, sorted.
-    fn names_in(folder: &Path) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(folder)
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        names.sort();
-        names
     }
 
     /// The findings of `messages` at Error or above, as `<code> (<severity>)`: what the

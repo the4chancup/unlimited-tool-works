@@ -135,8 +135,8 @@ pub fn show(
             let (area, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
             let left = area.left();
             let view = ui.clip_rect();
-            // Sensed before the cells, so a click lands here only where no cell is: on the
-            // grid's empty space, which unpins.
+            // Sensed before the cells, so a click lands here only where nothing else takes it: on
+            // the grid's empty space, which unpins.
             let empty = ui.interact(view, id.with("empty"), Sense::click());
             let mut found = Found::default();
             let mut top = area.top() + rows_top;
@@ -473,6 +473,12 @@ pub(crate) fn button_or_why(
     }
 }
 
+/// Takes the click on `greyed`, a greyed widget of a row. egui gives a disabled widget no click,
+/// so it would land on the grid's empty space under it, which unpins.
+fn keep_click(ui: &egui::Ui, greyed: &egui::Response) {
+    ui.interact(greyed.rect, greyed.id.with("greyed"), Sense::CLICK);
+}
+
 /// The width of a cell, or of a column, of `width`.
 fn column_width(width: Width) -> f32 {
     match width {
@@ -669,6 +675,9 @@ impl Grid<'_> {
             egui::Popup::close_all(cell.ctx());
             cell.ctx().request_repaint();
         }
+        if greyed {
+            keep_click(&cell, &combo);
+        }
         let tooltip = if self.in_flight && !choice.held {
             choice.waits
         } else {
@@ -744,7 +753,16 @@ impl Grid<'_> {
             let greyed = button.waits.filter(|_| self.in_flight);
             let widget = egui::Button::new(button.label);
             let tooltip = button.tooltip.as_deref();
-            let response = button_or_why(&mut buttons, widget, tooltip, greyed);
+            // An id per label: a press on Disable, released once a check has put Enable in its
+            // place, would otherwise click Enable.
+            let response = buttons
+                .push_id(button.label, |ui| {
+                    button_or_why(ui, widget, tooltip, greyed)
+                })
+                .inner;
+            if greyed.is_some() {
+                keep_click(&buttons, &response);
+            }
             right = right.max(response.rect.right());
             if response.clicked() {
                 clicked = Some(button.label);

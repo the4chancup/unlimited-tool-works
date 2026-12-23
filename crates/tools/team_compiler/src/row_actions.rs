@@ -74,7 +74,7 @@ impl RowAction {
             }
             RowAction::Enable => "Removes the export's NO_USE marker".to_owned(),
             RowAction::Disable => {
-                "Writes the export's NO_USE marker, so the other one compiles".to_owned()
+                "Writes the export's NO_USE marker, so it isn't compiled".to_owned()
             }
             RowAction::MoveToUnused => "Moves the archive into the exports folder's unused \
                                         folder: no NO_USE marker can be written inside an archive"

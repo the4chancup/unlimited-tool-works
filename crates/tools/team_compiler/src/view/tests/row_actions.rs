@@ -5,6 +5,7 @@
 use super::grid::codes;
 use super::id_cell::{enter_id, id_on_disk, list_text};
 use super::*;
+use crate::row_actions::RowAction;
 use crate::testing::tool_context_with_requests;
 
 /// The untagged folder export most scenes hold, and the name Full gives it.
@@ -53,16 +54,6 @@ fn exports(root: &Path) -> Vec<String> {
     names_in(&root.join("exports"))
 }
 
-/// The names in `folder`, sorted.
-pub(super) fn names_in(folder: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(folder)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    names.sort();
-    names
-}
-
 /// How many cells of the grid read `05`: the tracer's player, and the untagged export's
 /// once it is renamed.
 fn players_05(nodes: &[accesskit::Node]) -> usize {
@@ -101,22 +92,26 @@ fn a_click_on_a_tag_renames_the_export_and_its_row_comes_back_with_its_cells() {
     }
 }
 
-// The exports folder setting now names a folder that is not there, so the check it started was
-// refused and the grid kept its rows: a click still renames the export its row shows.
+// The setting named an exports folder of the member's own, then one that is not there: the check
+// that change started was refused and the grid kept its rows. A click still renames the export
+// its row shows.
 // TC-GUI-08
 #[test]
 fn a_tag_renames_the_export_the_row_was_read_from_whatever_the_setting_names_now() {
     let (folder, tagged) = FOLDER;
     let temp = untagged("view_row_tag_path", folder);
     let root = temp.path();
+    let cup = root.join("cup");
+    fs::rename(root.join("exports"), &cup).unwrap();
     let (ctx, settings, _requests) = tool_context_with_settings(root, PesVersion::Pes21);
+    settings.lock().unwrap().common.exports_folder_path = cup.clone();
     let mut tool = Tool::new();
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
     settings.lock().unwrap().common.exports_folder_path = root.join("missing");
     let nodes = first_check(&mut tool, &ctx, &mut window);
     click_labeled(&mut window, &nodes, "Full", &mut tool, &ctx);
-    assert_eq!(exports(root), [tagged, "egg Midcup Tracer"]);
+    assert_eq!(names_in(&cup), [tagged, "egg Midcup Tracer"]);
     finish_check(&mut tool, &ctx);
 }
 
@@ -364,51 +359,16 @@ fn states<const N: usize>(row: &Row, slots: [usize; N]) -> [Option<CellState>; N
     slots.map(|slot| player(row, slot).map(|cell| cell.state))
 }
 
-/// The CRC-32 a zip keeps of each entry.
-fn crc32(bytes: &[u8]) -> u32 {
-    let crc = bytes.iter().fold(u32::MAX, |crc, byte| {
-        (0..8).fold(crc ^ u32::from(*byte), |crc, _| {
-            (crc >> 1) ^ (0xedb8_8320 * (crc & 1))
-        })
-    });
-    !crc
-}
-
-/// The `.zip` `name` in `root`'s exports, holding `files` uncompressed.
+/// The `.zip` `name` in `root`'s exports, holding `files`.
 fn write_zip(root: &Path, name: &str, files: &[(&str, &[u8])]) {
-    let mut entries = Vec::new();
-    let mut directory = Vec::new();
+    let mut archive = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for (path, bytes) in files {
-        let offset = u32::try_from(entries.len()).unwrap();
-        let size = u32::try_from(bytes.len()).unwrap();
-        // Version 2.0, no flags, stored, 1980-01-01, then the sizes and the name's length.
-        let mut header = vec![20, 0, 0, 0, 0, 0, 0, 0, 0x21, 0];
-        for value in [crc32(bytes), size, size] {
-            header.extend(value.to_le_bytes());
-        }
-        header.extend(u16::try_from(path.len()).unwrap().to_le_bytes());
-        header.extend([0; 2]);
-        entries.extend(*b"PK\x03\x04");
-        entries.extend(&header);
-        entries.extend(path.as_bytes());
-        entries.extend(*bytes);
-        directory.extend(*b"PK\x01\x02\x14\x00");
-        directory.extend(&header);
-        directory.extend([0; 10]);
-        directory.extend(offset.to_le_bytes());
-        directory.extend(path.as_bytes());
+        archive
+            .start_file(*path, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        std::io::Write::write_all(&mut archive, bytes).unwrap();
     }
-    let count = u16::try_from(files.len()).unwrap().to_le_bytes();
-    let (size, start) = (directory.len(), entries.len());
-    entries.extend(directory);
-    entries.extend(*b"PK\x05\x06\0\0\0\0");
-    entries.extend(count);
-    entries.extend(count);
-    for value in [size, start] {
-        entries.extend(u32::try_from(value).unwrap().to_le_bytes());
-    }
-    entries.extend([0; 2]);
-    add_file(root, name, &entries);
+    add_file(root, name, archive.finish().unwrap().get_ref());
 }
 
 // TC-GUI-40
@@ -485,33 +445,27 @@ fn a_disabled_archive_s_row_is_off_with_its_cells_and_no_button() {
     list_teams(root);
     let (listed, unparsed) = ("co Midcup Map.zip", "a Midcup Case.zip");
     let marker = ("NO_USE", b"".as_slice());
-    write_zip(
-        root,
-        listed,
-        &[
-            marker,
-            ("players.txt", b"07 Keeper\n"),
-            ("Players/Keeper/face_high.fmdl", b""),
-        ],
-    );
+    let keeper = ("players.txt", b"07 Keeper\n".as_slice());
+    let face = ("Players/Keeper/face_high.fmdl", b"".as_slice());
+    write_zip(root, listed, &[marker, keeper, face]);
     // Two names that are one on Windows: the listing does not parse.
     write_zip(
         root,
         unparsed,
-        &[marker, ("players.txt", b""), ("Players.txt", b"")],
+        &[marker, keeper, face, ("Players.txt", b"")],
     );
     let (_ctx, mut tool, _window, nodes) = open_any(root);
     let rows = tool.rows();
-    for (name, cells) in [(listed, 1), (unparsed, 0)] {
+    for name in [listed, unparsed] {
         let disabled = keyed(rows, name);
         assert!(disabled.off, "{name}");
         assert_eq!(codes(&disabled.label), ["export_disabled"], "{name}");
         assert_eq!(actions(disabled), Vec::<&str>::new(), "{name}");
-        let players = export_grid::cell_places(disabled)
-            .filter(|(_, cell)| cell.text == "07")
-            .count();
-        assert_eq!(players, cells, "{name}: the roster's player at his slot");
     }
+    let at_his_slot = player(keyed(rows, listed), 7);
+    assert!(at_his_slot.is_some(), "the roster's player");
+    let cells = export_grid::cell_places(keyed(rows, unparsed)).count();
+    assert_eq!(cells, 1, "its label alone");
     assert!(!labeled(&nodes, "Enable"));
 }
 
@@ -555,7 +509,7 @@ fn two_exports_of_one_team_are_settled_from_either_row() {
         (
             "view_row_clash_disable",
             "Disable",
-            "Writes the export's NO_USE marker, so the other one compiles",
+            "Writes the export's NO_USE marker, so it isn't compiled",
         ),
         (
             "view_row_clash_move",
@@ -609,6 +563,29 @@ fn two_exports_of_one_team_are_settled_from_either_row() {
 
 // TC-GUI-41
 #[test]
+fn disabling_one_of_three_exports_of_a_team_leaves_the_other_two_blocked() {
+    let temp = clash("view_row_clash_three");
+    let [folder, archive] = CLASH;
+    let third = "co Midcup Map 2";
+    add_player(temp.path(), third, "07 - D");
+    let (ctx, mut tool, _, _) = open_any(temp.path());
+    // One the member wrote since the check: Disable leaves its text.
+    let marker = format!("{folder}/NO_USE");
+    add_file(temp.path(), &marker, b"redone next week");
+    tool.act_on_export(&ctx, folder, RowAction::Disable);
+    finish_check(&mut tool, &ctx);
+    let kept = fs::read(temp.path().join("exports").join(marker)).unwrap();
+    assert_eq!(kept, b"redone next week");
+    let rows = tool.rows();
+    assert!(keyed(rows, folder).off);
+    for (name, slot) in [(archive, 5), (third, 7)] {
+        let row = keyed(rows, name);
+        assert_eq!(states(row, [slot]), [Some(CellState::Blocked)], "{name}");
+    }
+}
+
+// TC-GUI-41
+#[test]
 fn two_referee_exports_draw_their_rosters_and_disable_clears_the_other() {
     let temp = sandbox("view_row_refs_disable");
     let root = temp.path();
@@ -649,8 +626,7 @@ fn two_referee_exports_draw_their_rosters_and_disable_clears_the_other() {
     assert_eq!(actions(other), Vec::<&str>::new());
 }
 
-// A `.7z` is never decompressed to draw a row that is set aside: without its roster, its
-// players stand at the slots their folders' names claim.
+// With no roster in the archive, its players stand at the slots their folders' names claim.
 // TC-GUI-41
 #[test]
 fn a_conflicting_referee_7z_draws_its_players_and_moves_to_unused() {
@@ -668,6 +644,28 @@ fn a_conflicting_referee_7z_draws_its_players_and_moves_to_unused() {
     assert_eq!(names_in(&root.join("exports/unused")), ["refs Old.7z"]);
     let cup = keyed(&rows, "refs Cup");
     assert_eq!(states(cup, [2]), [Some(CellState::FullOk)]);
+}
+
+// Only the roster says which slot `Keeper` has, and a `.7z` is never decompressed to draw a row
+// that is set aside: its row has no player cell.
+// TC-GUI-41
+#[test]
+fn a_conflicting_referee_7z_is_not_read_for_its_roster() {
+    let temp = sandbox("view_row_refs_7z_roster");
+    let root = temp.path();
+    add_file(root, "refs Cup/players.txt", b"02 Keeper\n");
+    add_player(root, "refs Cup", "Keeper");
+    add_archive(root, "refs Cup.7z", "refs Old.7z");
+    let (_, mut tool, _, _) = open_any(root);
+    let archive = keyed(tool.rows(), "refs Old.7z");
+    assert_eq!(states(archive, [2]), [None]);
+    assert_eq!(actions(archive), ["Move to unused"]);
+
+    // Alone, the archive is checked whole, and its roster places him.
+    fs::remove_dir_all(root.join("exports/refs Cup")).unwrap();
+    let (_, mut tool, _, _) = open_any(root);
+    let archive = keyed(tool.rows(), "refs Old.7z");
+    assert!(states(archive, [2])[0].is_some());
 }
 
 // TC-GUI-41

@@ -10,7 +10,6 @@ use super::compile_menu::ARROW;
 use super::grid::opened;
 use super::launch_pes::no_pes;
 use super::rights::{run_to_end, shell_asks};
-use super::row_actions::names_in;
 use super::run_cells::look;
 use super::*;
 use crate::testing::tool_context_with_requests;

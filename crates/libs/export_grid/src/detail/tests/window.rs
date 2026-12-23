@@ -256,3 +256,40 @@ fn the_pin_button_fills_on_hover_alone() {
     );
     assert!(no_stroke(&drawn), "no stroke on the hovered pin button");
 }
+
+// TC-GUI-24
+#[test]
+fn a_click_on_a_greyed_button_or_choice_leaves_the_pinned_window_open() {
+    let waits = "Once the run ends";
+    let button = GridButton {
+        label: "Disable",
+        tooltip: None,
+        waits: Some(waits),
+    };
+    let choice = RowChoice {
+        options: &["Full", "Midcup"],
+        picked: 0,
+        tooltip: "What the two are".to_owned(),
+        held: false,
+        waits,
+    };
+    for (greyed, actions, choice) in [
+        ("Disable", vec![button], None),
+        ("Full", Vec::new(), Some(choice)),
+    ] {
+        let mut scene = Scene::new();
+        // Room for the window right of the last column.
+        scene.window.screen.x = 2000.0;
+        scene.running = true;
+        scene.rows[1].actions = actions;
+        scene.rows[1].choice = choice;
+        let drawn = scene.idle();
+        let at = drawn.one(greyed).center();
+        let (_, drawn) = scene.click(spots(&drawn).three);
+        assert!(shows(&drawn, "/co/ 03"), "premise: pinned");
+        assert!(!window_rect(&drawn).contains(at), "premise: beside it");
+        let (response, drawn) = scene.click(at);
+        assert_eq!(response, GridResponse::default(), "{greyed}");
+        assert!(shows(&drawn, "/co/ 03"), "{greyed}");
+    }
+}

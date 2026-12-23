@@ -286,7 +286,10 @@ TC-GUI-41  GIVEN two exports of one team, a folder and a .zip; and two folder ex
                 NO_USE at its root, and the .zip's a Move to unused button, which moves it into
                 the exports folder's unused/, created when missing; after either click the other
                 export of the pair is checked and no longer blocked, a compile's own findings on
-                the clash gone from it too; GIVEN unused/ already holding an archive of that name
+                the clash gone from it too; GIVEN a third export of the team THEN disabling one
+                leaves the other two blocked; GIVEN a referees' .7z that clashes and holds a
+                players.txt THEN the file is not read and the row shows no player; GIVEN unused/
+                already holding an archive of that name
                 THEN nothing is moved and the log names it; GIVEN a click the system refuses (the
                 export gone since the check, a file where unused/ goes) THEN the log gives the
                 path and the system's reason, and no check starts; while a row is being checked,
@@ -397,7 +400,8 @@ TC-GUI-24  GIVEN the pointer on a cell with findings
                 clicked THEN that one is pinned instead; WHEN the pinned cell, the window's
                 pin or the grid's empty space is clicked THEN nothing is pinned and the
                 window closes, and resting the pointer on that cell opens nothing until it
-                has left the cell; WHEN Esc is pressed with the window open, pinned or not,
+                has left the cell; WHEN a row's greyed button or choice is clicked THEN the
+                window stays; WHEN Esc is pressed with the window open, pinned or not,
                 THEN it closes the same way, unless a dialog or a menu is open, or a text
                 box (Help's search) has the keyboard: Esc goes to that, and the window
                 stays; GIVEN Help opened from a finding's
@@ -448,7 +452,10 @@ TC-GUI-12  GIVEN a run in flight
                 finding about the whole export, and a finding the check and the run both
                 report is listed once; a run's finding raises a cell's or the label's ring and
                 never lowers one; GIVEN an ID cell's "in use by" note THEN the note and the
-                run's outcomes are both drawn, whichever came first
+                run's outcomes are both drawn, whichever came first; GIVEN a compiled export
+                that a later check drops (a second export of its team, a NO_USE marker) THEN its
+                row is that check's and counts as skipped, and shows the outcomes again once
+                that is settled
 TC-GUI-26  GIVEN no run in flight, the log showing All, and the grid with errors on two exports
                 and warnings on one
            WHEN the strip is drawn
