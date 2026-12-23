@@ -184,6 +184,8 @@
   past the window's edge and was cut off.
 - **Save editor**: when the unsaved changes list or the close prompt is scrolled sideways, the
   lines between its rows no longer run past its left edge.
+- **Save editor**: a long File menu that fits the window no longer shows a scroll bar for a
+  moment as it opens, which moved its shortcuts to the right.
 - **Save editor**: the Player menu's help no longer says **Show default body** shows a player
   his own model hides: that control keeps the model's boots ID too.
 

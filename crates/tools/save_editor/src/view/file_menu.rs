@@ -285,6 +285,10 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) -> Option<Write> {
         ui.spacing_mut().scroll = scroll;
         egui::ScrollArea::vertical()
             .max_height(max_height)
+            // egui gives a new popup 400 points and grows it from frame
+            // to frame: held to that, a taller list that fits shows a
+            // scroll bar until the popup has grown.
+            .min_scrolled_height(max_height)
             .show(ui, |ui| {
                 if let Some(pending) = menu_middle(ui, &opens).1 {
                     chosen = Some(pending);

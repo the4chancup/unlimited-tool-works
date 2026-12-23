@@ -816,6 +816,44 @@ fn the_file_menus_saves_and_recents_scroll_past_the_windows_bottom() {
     );
 }
 
+// A menu that fits its window, but is taller than the 400 points egui
+// gives a new popup, opens at the size it keeps: no scroll bar and no
+// shortcut that moves, in a window with room to spare and in one the menu
+// fits to the point.
+// SE-GUI-26
+#[test]
+fn a_tall_file_menu_that_fits_opens_without_a_scroll_bar() {
+    let tree = tree("menu_tall");
+    let mut view = SaveView::new();
+    ten_found_ten_recents(&tree, "menu_tall", "VGL26 winter backups", &mut view);
+    discover_counted(&mut view, &tree.documents);
+    let mut screen = egui::vec2(DEFAULT_PANE.x, 1000.0);
+    for room in ["to spare", "to the point"] {
+        let mut window = Headless::sized(screen.x, screen.y);
+        let ends = shortcut_ends(&mut window, &mut view);
+        assert!(ends.len() >= 8, "premise: painted on each frame: {ends:?}");
+        assert!(
+            ends.iter().all(|end| (end - ends[0]).abs() <= 0.5),
+            "room {room}: Save's shortcut moves as the menu opens: {ends:?}"
+        );
+        let nodes = draw(&mut window, &mut view);
+        let open = menu_item(&nodes, "Open\u{2026}").bounds().expect("bounds");
+        let exit = menu_item(&nodes, "Exit").bounds().expect("bounds");
+        assert!(
+            exit.y1 - open.y0 > 400.0,
+            "premise: taller than a new popup: {open:?} to {exit:?}"
+        );
+        let expected = widest_menu_recent(&window, &nodes);
+        assert!(
+            (open.width() - expected).abs() <= 0.5,
+            "room {room}: the menu {} wide, its widest entry {expected}",
+            open.width()
+        );
+        let margin = egui::Frame::popup(&window.ctx.global_style()).total_margin();
+        screen.y = exit.y1 as f32 + margin.bottom;
+    }
+}
+
 // SE-GUI-26
 #[test]
 fn a_recent_entry_clicked_in_the_menu_opens_it_and_moves_it_to_the_front() {

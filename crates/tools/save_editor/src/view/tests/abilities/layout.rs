@@ -420,6 +420,38 @@ fn the_positions_rows_centre_in_the_grids_stretched_room() {
     }
 }
 
+// The room settles at every display scale Windows offers, in every
+// layout: once drawn, the screen takes one pass a frame. The room's half
+// is rounded where the rows are drawn, so a half taken back unrounded
+// asked for the frame again, up to egui's limit, on every frame.
+#[test]
+fn the_positions_grids_room_settles_at_every_display_scale() {
+    let (mut view, mut window) = positions_view("grid_room_scales", DEFAULT_PANE.x);
+    let mut unsettled = Vec::new();
+    for percent in [100, 125, 150, 175, 200, 225, 250, 300] {
+        window.ctx.set_zoom_factor(percent as f32 / 100.0);
+        for layout in [
+            PositionsLayout::Pitch,
+            PositionsLayout::Left,
+            PositionsLayout::List,
+        ] {
+            view.positions_layout = layout;
+            for _ in 0..3 {
+                window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+            }
+            let mut passes = 0;
+            window.frame(Vec::new(), |ui| {
+                show(ui, &mut view, &|| Vec::new());
+                passes += 1;
+            });
+            if passes != 1 {
+                unsettled.push(format!("{layout:?} at {percent}%: {passes} passes"));
+            }
+        }
+    }
+    assert!(unsettled.is_empty(), "{unsettled:?}");
+}
+
 /// The layout toggle's segments under the Playable positions title, in x
 /// order (the foot/hand rows' own `Left` sits in General info, above the
 /// title, so the filter by row).
