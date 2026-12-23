@@ -4,9 +4,10 @@
 //! `Tool` registers the tool with the shell: its window (`view` draws it
 //! render-only over the state `gui_run` keeps — the `old_exports` listing,
 //! made again when the folder changes, the Save field discovery fills until
-//! the member edits it, each listed export read on a thread as the upgrade
-//! reads it up to the write and shown as a grid row, the member's Full or
-//! Midcup for each, and the run Upgrade starts), its help chapter and its
+//! the member edits it or picks a save, the switch that upgrades without one,
+//! each listed export read on a thread as the upgrade reads it up to the write
+//! and shown as a grid row, the member's Full or Midcup for each, and the run
+//! Upgrade starts), its help chapter and its
 //! `export-upgrader` command line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
@@ -65,26 +66,38 @@ use studio_core::{
 
 use crate::cancel::RunCancel;
 use crate::cli::Coverage;
-use crate::gui_run::{Discover, MakeWatch, Reads};
+use crate::gui_run::{Discover, MakeWatch, PickSave, Reads};
 use crate::messages::TOOL_ID;
+use crate::view::loose_question::LooseQuestion;
 
 /// The Export upgrader, as registered with the `studio` binary. Its state is
 /// the window's: the `old_exports` listing and the watch that says when to
-/// make it again, the Save field discovery fills until the member edits it,
-/// each listed export read on a thread before the run, and the run's log and
-/// count while an upgrade goes.
+/// make it again, the Save field discovery fills until the member edits it or
+/// picks a save, the switch that upgrades without one, each listed export read
+/// on a thread before the run, and the run's log and count while an upgrade
+/// goes.
 pub struct Tool {
     /// The Save field's text: the newest save discovery found for the
     /// selected version until `save_edited`, which discovery then never
     /// overwrites.
     save_text: String,
-    /// Whether the member edited the Save field.
+    /// Whether the member edited the Save field or picked a save with Browse.
     save_edited: bool,
+    /// Upgrade without the save, the switch: ticked, the exports are read and
+    /// upgraded with no save, whatever `save_text` holds. Kept for the session.
+    loose: bool,
+    /// The dialog that asks before an upgrade without the save, while it is
+    /// open.
+    loose_question: Option<LooseQuestion>,
+    /// Browse's file picker: the system's in the window, which blocks it while
+    /// open; a closure of the test's own under `cargo test`.
+    pick_save: PickSave,
     /// The PES version the Save field was last filled for, or left alone for
-    /// when the member had edited it; `None` before the window's first frame.
+    /// when `save_edited`; `None` before the window's first frame.
     discovered_for: Option<PesVersion>,
-    /// Save discovery for the field: the shell's Documents folder in the
-    /// window, a folder of the test's own under `cargo test`.
+    /// Save discovery for the field and for the folder Browse starts in: the
+    /// shell's Documents folder in the window, a folder of the test's own under
+    /// `cargo test`.
     discover: Discover,
     /// `old_exports`'s listing, made on the window's first frame, again once
     /// the folder has changed, and when a drop creates it: `exports_in`'s
@@ -174,6 +187,9 @@ impl Tool {
         Tool {
             save_text: String::new(),
             save_edited: false,
+            loose: false,
+            loose_question: None,
+            pick_save: gui_run::default_pick_save(),
             discovered_for: None,
             discover: gui_run::default_discover(),
             exports: None,
@@ -244,6 +260,7 @@ impl StudioTool for Tool {
         self.take_dropped(ctx, &dropped);
         match view::show(ui, ctx, self) {
             Some(view::Intent::Upgrade) => self.upgrade(ctx),
+            Some(view::Intent::Browse) => self.browse(ctx),
             Some(view::Intent::Cancel) => self.cancel_run(),
             Some(view::Intent::Pick(pick)) => self.pick_coverage(ctx, pick),
             None => {}

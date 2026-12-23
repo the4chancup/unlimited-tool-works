@@ -54,7 +54,7 @@ fn shown(nodes: &[Node]) -> Vec<(&str, bool)> {
 
 /// `option` picked in the combo at `index` from the top: the combo clicked, then its list's
 /// item. Returns the frame after's nodes; nothing has ticked.
-fn pick(w: &mut Window, index: usize, option: &str) -> Vec<Node> {
+pub(super) fn pick(w: &mut Window, index: usize, option: &str) -> Vec<Node> {
     let nodes = draw_empty(w);
     let list = click(w, combos(&nodes)[index]);
     let is_item = |node: &&Node| node.role() == Role::Button && node.label() == Some(option);

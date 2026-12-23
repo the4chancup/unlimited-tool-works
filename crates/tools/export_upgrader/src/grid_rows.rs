@@ -8,14 +8,16 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 use aesthetics_export::{DEFAULT_KIT_ICON, ExportCoverage, read_colors_txt, team_name};
+use anyhow::anyhow;
 use egui::Color32;
 use export_grid::{
-    Cell, CellKey, CellState, KitIcon, Line, Open, Outline, Position, Row, RowBody, RowChoice,
-    RowMessage, TextSize, Tone, Width,
+    Cell, CellKey, CellState, GridButton, KitIcon, Line, Open, Outline, Position, Row, RowBody,
+    RowChoice, RowMessage, TextSize, Tone, Width,
 };
 use kit_config::KitSlot;
 use pes_savefile::EditFile;
 use studio_core::{CatalogRow, CliError, LogLine, Message, Scope, Severity};
+use teams_list::TeamName;
 
 use crate::ahead::read_ahead;
 use crate::cli::{Coverage, UpgradeArgs};
@@ -26,7 +28,7 @@ use crate::note;
 use crate::players::{ItemKind, WornFolder};
 use crate::source;
 use crate::staging::PlannedWrite;
-use crate::upgrade::{self, ExportRead, ReadOutcome};
+use crate::upgrade::{self, ExportRead, ReadOutcome, TeamNotInSave};
 
 mod referee;
 
@@ -46,7 +48,18 @@ pub(crate) struct ReadRow {
     /// Whether the export's read ended `ReadOutcome::Read` with no finding at
     /// Error or Fatal.
     pub(crate) ready: bool,
+    /// The export's team when the save does not hold it, which refused the
+    /// read.
+    pub(crate) missing: Option<TeamName>,
 }
+
+/// The button that opens the picker for another save: the arguments row's, and
+/// the one on the row of an export whose team the save does not hold.
+pub(crate) const BROWSE: &str = "Browse…";
+
+/// What a row's combo or button says while its row is read or a run goes,
+/// which greys it.
+const WAITS: &str = "Available once the read or the upgrade ends";
 
 /// `row`'s findings as the log shows them — [`export_grid::row_log_lines`],
 /// plus the one `Error - ` line a read refused before it named a finding
@@ -76,22 +89,25 @@ pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
     (lines, cells)
 }
 
-/// Reads each of `exports` as the upgrade reads it up to the write — a
-/// referee export with no save, a team export with its pick's `--coverage` and
-/// the save `save_text` names (loaded once for the whole read; an empty
-/// `save_text` leaves team exports unread) — and returns their rows. `output`
-/// is the folder the run writes into, `-o`'s.
+/// Reads each of `exports` as the upgrade reads it up to the write and returns
+/// their rows. `output` is the folder the run writes into, `-o`'s. A referee
+/// export is read with no save, a team export with its pick's `--coverage` and
+/// what `save_text` says:
+/// - a path: the save there, loaded once for the whole read;
+/// - an empty text: nothing to read it with, so it is left unread;
+/// - `None`: no save, `--loose`.
 pub(crate) fn read_rows(
     exports: Vec<ListedExport>,
-    save_text: String,
+    save_text: Option<String>,
     output: PathBuf,
 ) -> Vec<ReadRow> {
     let catalog = messages::catalog();
-    let save = load_save(&save_text);
+    let save_text = save_text.as_deref();
+    let save = load_save(save_text);
     let mut rows = Vec::with_capacity(exports.len());
     read_ahead(
         &exports,
-        |export| read_row(export, &save_text, &output, &save, &catalog),
+        |export| read_row(export, save_text, &output, &save, &catalog),
         |_, row| {
             rows.push(row);
             ControlFlow::Continue(())
@@ -160,7 +176,7 @@ fn row_choice(name: &str, pick: Option<Coverage>) -> Option<RowChoice> {
         picked: option_of(pick.map_or(guess, flagged_coverage)),
         tooltip,
         held,
-        waits: "Available once the read or the upgrade ends",
+        waits: WAITS,
     })
 }
 
@@ -223,12 +239,12 @@ pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) ->
         .collect()
 }
 
-/// The save `save_text` names, loaded once for the whole read; `None` on an
-/// empty text, which reads no team export.
-fn load_save(save_text: &str) -> Result<Option<EditFile>, CliError> {
-    if save_text.is_empty() {
+/// The save `save_text` names, loaded once for the whole read; `None` when it
+/// names none: an empty text, or no text at all.
+fn load_save(save_text: Option<&str>) -> Result<Option<EditFile>, CliError> {
+    let Some(save_text) = save_text.filter(|text| !text.is_empty()) else {
         return Ok(None);
-    }
+    };
     upgrade::load_save(&UpgradeArgs {
         exports: Vec::new(),
         all: None,
@@ -239,10 +255,11 @@ fn load_save(save_text: &str) -> Result<Option<EditFile>, CliError> {
     })
 }
 
-/// One export's row: read, or its message when it cannot be.
+/// One export's row: read, its message when it cannot be, or its label and
+/// choice alone when it is a team export and `save_text` is empty.
 fn read_row(
     export: &ListedExport,
-    save_text: &str,
+    save_text: Option<&str>,
     output: &Path,
     save: &Result<Option<EditFile>, CliError>,
     catalog: &[CatalogRow],
@@ -253,33 +270,27 @@ fn read_row(
     let key = key_of(path, &name);
     let choice = row_choice(&name, export.pick);
     let referee = upgrade::is_referee_export(&name);
-    if !referee && save_text.is_empty() {
+    if !referee && save_text == Some("") {
         return unread_row(key, label, path, choice);
     }
     let args = UpgradeArgs {
         exports: Vec::new(),
         all: None,
-        savefile: (!referee).then(|| PathBuf::from(save_text)),
-        loose: false,
+        savefile: save_text.filter(|_| !referee).map(PathBuf::from),
+        loose: !referee && save_text.is_none(),
         coverage: export.pick,
         output: Some(output.to_path_buf()),
     };
-    let result = match upgrade::check_export(path, &args) {
-        Err(error) => Err(error.to_string()),
-        Ok(invocation) if referee => {
-            upgrade::read_export(&invocation, &args, None).map_err(|error| error.to_string())
-        }
-        Ok(invocation) => match save {
-            Err(error) => Err(error.to_string()),
-            Ok(save) => upgrade::read_export(&invocation, &args, save.as_ref())
-                .map_err(|error| error.to_string()),
-        },
-    };
+    let result = upgrade::check_export(path, &args).and_then(|invocation| {
+        let save = match save {
+            _ if referee => None,
+            Ok(save) => save.as_ref(),
+            Err(error) => return Err(CliError::new(error.exit_code, anyhow!("{error}"))),
+        };
+        upgrade::read_export(&invocation, &args, save)
+    });
     match result {
-        Err(text) => ReadRow {
-            row: refused_row(key, label, text, path),
-            ready: false,
-        },
+        Err(error) => refused_row(key, label, &error, path),
         Ok(ReadOutcome::Stopped(finding)) => stopped_row(key, label, finding, catalog, path),
         Ok(ReadOutcome::Read(read)) => {
             read_outcome_row(key, label, &read, referee, path, output, choice)
@@ -302,34 +313,54 @@ fn unread_row(key: String, label: String, path: &Path, choice: Option<RowChoice>
             log_lines: Vec::new(),
         },
         ready: false,
+        missing: None,
     }
 }
 
-/// A read refused before it named a finding — the input missing or not an
-/// export, the flags wrong, the save unloadable, a read error: one message
-/// line, the label outlined Error.
-fn refused_row(key: String, label: String, text: String, path: &Path) -> Row {
-    Row {
-        key,
-        label: export_label(
-            Cell {
-                outline: Some(Outline::Error),
-                ..Cell::new(label, CellState::FullOk)
-            },
-            path,
-            None,
-        ),
-        id: None,
-        body: RowBody::Messages(vec![RowMessage {
-            text,
-            tone: Tone::Error,
-            buttons: Vec::new(),
-        }]),
-        actions: Vec::new(),
-        choice: None,
-        tick: None,
-        off: false,
-        log_lines: Vec::new(),
+/// A read refused before it named a finding: one message line, the label
+/// outlined Error. When the save does not hold the export's team, the message
+/// names the team, with the button that picks another save. Any other refusal
+/// (the input missing or not an export, the flags wrong, the save unloadable, a
+/// read error) gives `error`'s own text.
+fn refused_row(key: String, label: String, error: &CliError, path: &Path) -> ReadRow {
+    let refusal = error.error.downcast_ref::<TeamNotInSave>();
+    let missing = refusal.map(|refusal| refusal.team.clone());
+    let (text, buttons) = match &missing {
+        Some(team) => {
+            let browse = GridButton {
+                label: BROWSE,
+                tooltip: None,
+                waits: Some(WAITS),
+            };
+            (format!("The save holds no team named {team}"), vec![browse])
+        }
+        None => (error.to_string(), Vec::new()),
+    };
+    ReadRow {
+        row: Row {
+            key,
+            label: export_label(
+                Cell {
+                    outline: Some(Outline::Error),
+                    ..Cell::new(label, CellState::FullOk)
+                },
+                path,
+                None,
+            ),
+            id: None,
+            body: RowBody::Messages(vec![RowMessage {
+                text,
+                tone: Tone::Error,
+                buttons,
+            }]),
+            actions: Vec::new(),
+            choice: None,
+            tick: None,
+            off: false,
+            log_lines: Vec::new(),
+        },
+        ready: false,
+        missing,
     }
 }
 
@@ -366,6 +397,7 @@ fn stopped_row(
             log_lines: Vec::new(),
         },
         ready: false,
+        missing: None,
     }
 }
 
@@ -416,6 +448,7 @@ fn read_outcome_row(
                 log_lines: Vec::new(),
             },
             ready,
+            missing: None,
         };
     }
     let note_path = note::find(&read.export.files);
@@ -474,6 +507,7 @@ fn read_outcome_row(
             log_lines: Vec::new(),
         },
         ready,
+        missing: None,
     }
 }
 
@@ -794,10 +828,10 @@ fn item_line(
     }
 }
 
-/// A Boots or Gloves line's player positions: under each slot whose save
-/// record wears a folder of `kind`, a cell holding the folder's own ID in
-/// four digits and the findings on it; `Empty` elsewhere. `path` is the
-/// export's own and `label` the row label's text, for the cells' windows.
+/// A Boots or Gloves line's player positions: under each wearer of a folder of
+/// `kind`, a cell holding the folder's own ID in four digits and the findings
+/// on it; `Empty` elsewhere. `path` is the export's own and `label` the row
+/// label's text, for the cells' windows.
 fn worn_players(
     read: &ExportRead,
     kind: ItemKind,
@@ -859,7 +893,8 @@ fn worn_destination(
         return (None, None);
     };
     if folder.merged {
-        return (Some(player.clone()), Some(worn_note(folder, false)));
+        let note = worn_note(folder, false, read.loose);
+        return (Some(player.clone()), Some(note));
     }
     let prefix = format!("{player}/");
     let suffix = format!(".{}", kind_word(kind));
@@ -871,7 +906,7 @@ fn worn_destination(
         _ => None,
     });
     match link {
-        Some(link) => (Some(link), Some(worn_note(folder, true))),
+        Some(link) => (Some(link), Some(worn_note(folder, true, read.loose))),
         None => (None, None),
     }
 }
@@ -879,15 +914,24 @@ fn worn_destination(
 /// The note a worn cell carries (`detailPanel`): who wears the folder and
 /// so whether it stays shared — a link in each player's folder, or in the
 /// one wearer's — or moves into his. `linked` says a link file is planned
-/// in the wearer's folder; without one the folder moved.
-fn worn_note(folder: &WornFolder, linked: bool) -> String {
+/// in the wearer's folder; without one the folder moved. `loose` says the
+/// export was read without a save: the folder's ID gives its wearer, always
+/// one player.
+fn worn_note(folder: &WornFolder, linked: bool, loose: bool) -> String {
     let wearers = folder
         .wearers
         .iter()
         .map(|wearer| format!("{wearer:02}"))
         .collect::<Vec<_>>()
         .join(", ");
-    if folder.wearers.len() > 1 {
+    if loose {
+        let place = if linked {
+            "the folder stays shared, a link in his folder."
+        } else {
+            "they move into his folder."
+        };
+        format!("Without the save, the folder's ID gives them to player {wearers}: {place}")
+    } else if folder.wearers.len() > 1 {
         format!(
             "The save has players {wearers} wear them: the folder stays shared, a link in each player's folder."
         )

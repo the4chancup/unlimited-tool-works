@@ -1,7 +1,8 @@
 //! The suite's text and number boxes: `text_box`, egui's `TextEdit` with
-//! the drafts' resting border, `number_box`, the `DragValue` drawn as one
-//! on the light theme, and `number_box_look`, that light look as a scope
-//! `slider`'s value box shares.
+//! the drafts' resting border, `text_box_error`, the same in red,
+//! `number_box`, the `DragValue` drawn as one on the light theme, and
+//! `number_box_look`, that light look as a scope `slider`'s value box
+//! shares.
 
 /// A resting text box's outline under `visuals`: the 1-point border in the
 /// theme's quiet line colour (the noninteractive stroke, grey 60 on the dark
@@ -21,19 +22,37 @@ pub fn text_box_border(visuals: &egui::Visuals) -> (egui::Stroke, egui::CornerRa
 /// hovered and focused as egui draws them, the focus outline in the
 /// selection's stroke. A disabled box draws none, as a disabled control
 /// does. The box's outer size is egui's: the border takes its width off the
-/// inner margin.
+/// inner margin. Add it as any widget (`ui.add(text_box(…))`,
+/// `ui.add_sized(…)`).
+pub fn text_box<'t>(edit: egui::TextEdit<'t>) -> impl egui::Widget + 't {
+    bordered(edit, false)
+}
+
+/// [`text_box`] for a value that has something wrong: its text is in the
+/// theme's `error_fg_color`, and so is its border at rest and hovered.
+/// Focused, it has `text_box`'s outline; disabled, no border.
+pub fn text_box_error<'t>(edit: egui::TextEdit<'t>) -> impl egui::Widget + 't {
+    bordered(edit, true)
+}
+
+/// `edit` drawn as [`text_box`], or as [`text_box_error`] when `error`.
 /// egui draws a resting text box with the resting widgets' stroke, the
 /// control's edge the buttons share, and its hook for a text box's look is
-/// public only behind its `experimental` feature, so the quieter border is
-/// set on the box's own `Ui` for the one widget. Add it as any widget
-/// (`ui.add(text_box(…))`, `ui.add_sized(…)`).
-pub fn text_box<'t>(edit: egui::TextEdit<'t>) -> impl egui::Widget + 't {
+/// public only behind its `experimental` feature, so the border is set on
+/// the box's own `Ui` for the one widget.
+fn bordered<'t>(edit: egui::TextEdit<'t>, error: bool) -> impl egui::Widget + 't {
     move |ui: &mut egui::Ui| {
+        let red = ui.visuals().error_fg_color;
+        let edit = if error { edit.text_color(red) } else { edit };
         if !ui.is_enabled() {
             return ui.add(edit);
         }
         let widgets = ui.visuals().widgets.clone();
-        let (border, _) = text_box_border(ui.visuals());
+        let (mut border, _) = text_box_border(ui.visuals());
+        if error {
+            border.color = red;
+            ui.visuals_mut().widgets.hovered.bg_stroke.color = red;
+        }
         ui.visuals_mut().widgets.inactive.bg_stroke = border;
         let response = ui.add(edit);
         ui.visuals_mut().widgets = widgets;
@@ -206,6 +225,68 @@ mod tests {
             egui::Stroke::NONE,
             "a disabled text box draws no border"
         );
+    }
+
+    // The red box: its text and its border in the theme's error colour at rest
+    // and hovered, the plain box's outline focused, no border disabled. A plain
+    // box drawn after it keeps its own border, at rest and hovered.
+    #[test]
+    fn a_text_box_in_error_is_red_until_focused() {
+        for theme in [egui::Theme::Dark, egui::Theme::Light] {
+            let ctx = egui::Context::default();
+            crate::theme::install(&ctx);
+            ctx.set_theme(theme);
+            let visuals = ctx.style_of(theme).visuals.clone();
+            let red = egui::Stroke::new(1.0, visuals.error_fg_color);
+            let (resting, _) = text_box_border(&visuals);
+            let hovered = visuals.widgets.hovered.bg_stroke;
+            assert!(red != resting && red != hovered, "{theme:?}: premise");
+            let mut wrong = "EDIT00000000".to_owned();
+            let mut right = "exports".to_owned();
+            // The two boxes' strokes, the red one's text colour, and the two boxes.
+            let mut look = |enabled: bool, events: Vec<egui::Event>| {
+                let mut draw = |ui: &mut egui::Ui| {
+                    let edit = egui::TextEdit::singleline(&mut wrong);
+                    let error = crate::widgets::add_enabled(ui, enabled, text_box_error(edit));
+                    let edit = egui::TextEdit::singleline(&mut right);
+                    (error, ui.add(text_box(edit)))
+                };
+                // egui styles a text box from its state on the frame before.
+                frame(&ctx, events, &mut draw);
+                let (shapes, (error, plain)) = frame(&ctx, Vec::new(), &mut draw);
+                let text = shapes.iter().find_map(|shape| match shape {
+                    Shape::Text(text) if text.galley.text() == "EDIT00000000" => {
+                        Some(text.galley.job.sections[0].format.color)
+                    }
+                    _ => None,
+                });
+                let strokes = [error.rect, plain.rect].map(|rect| frame_at(&shapes, rect).stroke);
+                (strokes, text.expect("the red box's text"), error, plain)
+            };
+
+            let (strokes, text, error, plain) = look(true, Vec::new());
+            assert_eq!(strokes, [red, resting], "{theme:?}: at rest");
+            assert_eq!(text, red.color, "{theme:?}: the text");
+
+            let over = |rect: egui::Rect| vec![egui::Event::PointerMoved(rect.center())];
+            let (strokes, _, error, _) = look(true, over(error.rect));
+            assert!(error.hovered(), "{theme:?}: premise");
+            assert_eq!(strokes, [red, resting], "{theme:?}: hovered");
+            let (strokes, _, _, plain) = look(true, over(plain.rect));
+            assert!(plain.hovered(), "{theme:?}: premise");
+            assert_eq!(strokes, [red, hovered], "{theme:?}: the plain one hovered");
+
+            ctx.memory_mut(|memory| memory.request_focus(error.id));
+            let (strokes, _, error, _) = look(true, vec![egui::Event::PointerGone]);
+            assert!(error.has_focus(), "{theme:?}: premise");
+            let focused = [visuals.selection.stroke, resting];
+            assert_eq!(strokes, focused, "{theme:?}: focused");
+
+            let (strokes, _, error, _) = look(false, Vec::new());
+            assert!(!error.enabled(), "{theme:?}: premise");
+            let disabled = [egui::Stroke::NONE, resting];
+            assert_eq!(strokes, disabled, "{theme:?}: disabled");
+        }
     }
 
     // On the light theme a number box draws as a text box: the text edit's

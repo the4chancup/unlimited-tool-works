@@ -1,8 +1,10 @@
 //! The Export upgrader's window, render-only: it reads the tool's state — the
-//! `old_exports` listing, the Save field, the read's rows, the run's log —
-//! and reports the clicks and picks that ask for work (`Intent`). `gui_run`
-//! holds the listing and save discovery the window reads, the read of each
-//! listed export, the member's pick for each, and the run a click starts.
+//! `old_exports` listing, the read's rows, the run's log — and reports the
+//! clicks and picks that ask for work (`Intent`). What asks for none it sets
+//! itself: the Save field's text, Upgrade without the save, and the dialog that
+//! asks before such an upgrade (`loose_question`), whose Upgrade is an `Intent`.
+//! `gui_run` holds the listing and save discovery the window reads, the read of
+//! each listed export, the member's pick for each, and the run a click starts.
 
 use std::io;
 use std::time::Duration;
@@ -11,18 +13,33 @@ use export_grid::{
     Checking, Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting,
     RowPick, StateWords, Unit, Width, WindowLook, drop_outline, empty_state, path_label,
 };
-use studio_core::widgets::{add_enabled, edge_to_edge, resting_edge, show_strip, text_box};
+use studio_core::widgets::{
+    add_enabled, add_enabled_ui, checkbox, edge_to_edge, resting_edge, show_strip, text_box,
+    text_box_error,
+};
 use studio_core::{HelpTarget, Severity, ToolContext};
 
+use self::loose_question::LooseQuestion;
 use crate::Tool;
+use crate::grid_rows::BROWSE;
 use crate::gui_run::{RowsRead, exports_folder, old_exports};
 use crate::messages::TOOL_ID;
+
+/// The switch that upgrades with no save, and the title of the dialog Upgrade
+/// then opens.
+const LOOSE: &str = "Upgrade without the save";
+/// What the Save field and its Browse button say while the switch greys them.
+const SAVE_UNREAD: &str = "Untick Upgrade without the save to use a save";
 
 /// What the member asks of the tool, reported for it to act on: the view is
 /// render-only, so it never starts a run or a read itself.
 pub(crate) enum Intent {
-    /// Upgrade: a run over the exports in `old_exports` starts.
+    /// Upgrade, the dialog's when the switch is ticked: a run over the exports
+    /// in `old_exports` starts.
     Upgrade,
+    /// Browse, beside the Save field or on the row of an export whose team the
+    /// save does not hold: the file picker opens for another save.
+    Browse,
     /// Cancel, or the close prompt's Cancel and close: the run in flight
     /// stops at its next check.
     Cancel,
@@ -137,8 +154,8 @@ const LEGEND: [&[LegendEntry]; 4] = [
 /// The window over `tool`'s state: the arguments row, the export grid or the
 /// `old_exports` states, the toolbar and the log, laid out as the Compiler's
 /// view lays out its toolbar and log (the dock claims the bottom first, the
-/// toolbar the row above it). The `Intent` the member asked for this frame,
-/// when there is one.
+/// toolbar the row above it), and over them the open dialog. The `Intent` the
+/// member asked for this frame, when there is one.
 pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent> {
     let ui = &mut edge_to_edge(ui);
     let running = tool.run.is_some();
@@ -159,12 +176,23 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
     }
     let mut intent = toolbar(ui, ctx, tool, running);
     let frame = egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4));
-    egui::Panel::top((TOOL_ID, "arguments"))
+    let browse = egui::Panel::top((TOOL_ID, "arguments"))
         .resizable(false)
         .frame(frame)
-        .show(ui, |ui| arguments(ui, ctx, tool, running));
-    if let Some(pick) = list(ui, ctx, tool) {
-        intent = Some(Intent::Pick(pick));
+        .show(ui, |ui| arguments(ui, ctx, tool, running))
+        .inner;
+    if browse {
+        intent = Some(Intent::Browse);
+    }
+    if let Some(asked) = list(ui, ctx, tool) {
+        intent = Some(asked);
+    }
+    if let Some(mut question) = tool.loose_question.take() {
+        match question.show(ui, tool.upgrade_off()) {
+            None => tool.loose_question = Some(question),
+            Some(true) => intent = Some(Intent::Upgrade),
+            Some(false) => {}
+        }
     }
     if tool
         .run_close
@@ -180,17 +208,42 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
     intent
 }
 
-/// The arguments row: `Save` and its field (the discovered save until the
-/// member edits it, disabled while a run goes), the weak `into` and the
-/// exports folder's path.
-fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool) {
+/// The arguments row, left to right:
+/// - `Save` and its field: the discovered save until the member edits it or
+///   picks one. It is red while a shown row's team is missing from the save,
+///   its tooltip naming those teams;
+/// - `Browse…`, which picks another save;
+/// - `Upgrade without the save`, the switch. Ticked, it greys the field and
+///   Browse, and the field, its text kept, is not red;
+/// - the weak `into` and the exports folder's path.
+///
+/// A run greys the field, Browse and the switch. Returns whether Browse was
+/// clicked.
+fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool) -> bool {
     let path = exports_folder(ctx);
     let path_text = path.display().to_string();
+    let missing: Vec<&str> = if tool.loose {
+        Vec::new()
+    } else {
+        let teams = tool.reads.missing_teams().into_iter();
+        teams.map(|team| team.as_str()).collect()
+    };
+    let wrong = !missing.is_empty();
+    let save_tip = if tool.loose {
+        SAVE_UNREAD.to_owned()
+    } else if wrong {
+        format!("It holds no team named {}", missing.join(", "))
+    } else {
+        "The save the teams were made in: each player's skin, build and strip style, and who \
+         wears which boots and gloves, are read from it. It is never changed"
+            .to_owned()
+    };
     ui.horizontal(|ui| {
         ui.label("Save");
-        // The field takes the width the row leaves after `into` and the
-        // exports path, never under the draft's 120 points.
+        // The field takes the width the row leaves after what follows it,
+        // never under the draft's 120 points.
         let body = egui::FontSelection::Default.resolve(ui.style());
+        let button = egui::TextStyle::Button.resolve(ui.style());
         let mono = egui::TextStyle::Monospace.resolve(ui.style());
         let width = |text: &str, font: egui::FontId| {
             ui.painter()
@@ -198,25 +251,47 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
                 .size()
                 .x
         };
-        let fixed =
-            width("into", body) + width(&path_text, mono) + 2.0 * ui.spacing().item_spacing.x;
+        let spacing = ui.spacing();
+        let fixed = width(BROWSE, button.clone())
+            + 2.0 * spacing.button_padding.x
+            + spacing.icon_width
+            + spacing.icon_spacing
+            + width(LOOSE, button)
+            + width("into", body)
+            + width(&path_text, mono)
+            + 4.0 * spacing.item_spacing.x;
         let field = (ui.available_width() - fixed).max(120.0);
         let edit = egui::TextEdit::singleline(&mut tool.save_text)
             .font(egui::TextStyle::Monospace)
             .desired_width(field);
-        let tip = "The save the teams were made in: each player's skin, build and strip \
-                   style, and who wears which boots and gloves, are read from it. It is \
-                   never changed";
-        let response = add_enabled(ui, !running, text_box(edit))
-            .on_hover_text(tip)
-            .on_disabled_hover_text(tip);
+        let save_on = !running && !tool.loose;
+        let response = if wrong {
+            add_enabled(ui, save_on, text_box_error(edit))
+        } else {
+            add_enabled(ui, save_on, text_box(edit))
+        };
+        let response = response
+            .on_hover_text(&save_tip)
+            .on_disabled_hover_text(&save_tip);
         if response.changed() {
             tool.save_edited = true;
         }
+        let mut browse = add_enabled(ui, save_on, egui::Button::new(BROWSE));
+        if tool.loose {
+            browse = browse.on_disabled_hover_text(SAVE_UNREAD);
+        }
+        let loose_tip = "Each boots or gloves folder goes to the player at its ID's position in \
+                         the team's old block of 25 IDs, and no player's looks are read";
+        add_enabled_ui(ui, !running, |ui| checkbox(ui, &mut tool.loose, LOOSE))
+            .inner
+            .on_hover_text(loose_tip)
+            .on_disabled_hover_text(loose_tip);
         ui.weak("into");
         ui.add(egui::Label::new(egui::RichText::new(path_text).monospace()))
             .on_hover_text("Each upgraded export is written beside the others the Compiler reads");
-    });
+        browse.clicked()
+    })
+    .inner
 }
 
 /// The list: while `exports_in`'s listing holds an export, the legend and the
@@ -225,15 +300,15 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
 /// centres `No old exports found`, the folder's path and the drop's invitation
 /// in a frame with a dashed edge; any other listing error gives `Old export`,
 /// its message and the path. While files are dragged over the window,
-/// whichever stands there is outlined, the legend left out. Returns the Full
-/// or Midcup picked in a row this frame.
-fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<RowPick> {
+/// whichever stands there is outlined, the legend left out. Returns what a row
+/// was asked this frame: the Full or Midcup picked in it, or its Browse.
+fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent> {
     let old_exports = old_exports(ctx);
     // The view's edges are the panel's: the grid and its legend bring their own margins,
     // and what stands in their place takes this one.
     let margin = egui::Frame::NONE.inner_margin(8);
     let mut area = ui.available_rect_before_wrap();
-    let mut picked = None;
+    let mut asked = None;
     match &tool.exports {
         Some(Ok(paths)) if !paths.is_empty() => {
             export_grid::legend(
@@ -278,7 +353,11 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<RowPick
             if let Some(open) = grid.open {
                 (tool.file_manager)(&open);
             }
-            picked = grid.picked;
+            asked = grid.picked.map(Intent::Pick);
+            // Browse is the one button a row has.
+            if grid.row_button.is_some() {
+                asked = Some(Intent::Browse);
+            }
         }
         Some(Err(error)) if error.kind() != io::ErrorKind::NotFound => {
             margin.show(ui, |ui| {
@@ -299,13 +378,14 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<RowPick
         }
     }
     drop_outline(ui, area);
-    picked
+    asked
 }
 
 /// The toolbar, a bottom panel above the log, right to left:
 /// - `Upgrade`, disabled with its reason as the tip while something holds it
 ///   back (`Tool::upgrade_off`); while a run goes it reads `Cancel`, enabled,
-///   with no tip;
+///   with no tip. With `Upgrade without the save` ticked its click opens the
+///   dialog, and asks for no run;
 /// - `Switch to the Compiler`, enabled whenever no run goes, and drawn in the
 ///   accent once a run has written an export, until the next run starts;
 /// - the strip (`strip::parts`).
@@ -357,17 +437,23 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool)
                 }
                 let parts = strip::parts(tool);
                 show_strip(ui, &parts, &mut tool.log_panel);
-                upgrade.clicked().then_some(if running {
-                    Intent::Cancel
+                if !upgrade.clicked() {
+                    None
+                } else if running {
+                    Some(Intent::Cancel)
+                } else if tool.loose {
+                    tool.loose_question = Some(LooseQuestion::default());
+                    None
                 } else {
-                    Intent::Upgrade
-                })
+                    Some(Intent::Upgrade)
+                }
             })
             .inner
         })
         .inner
 }
 
+pub(crate) mod loose_question;
 pub(crate) mod strip;
 #[cfg(test)]
 mod tests;

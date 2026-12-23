@@ -495,8 +495,8 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "wearer_assumed",
         Severity::Info,
-        r#"`--loose` paired a boots or gloves folder with the player at its ID's position in the team's old block of 25."#,
-        r#"The pairing is reported so it can be checked. If it is wrong, rename the folder, or upgrade with `--savefile`."#,
+        r#"In an upgrade without the save, a boots or gloves folder went to the player at its ID's position in the team's old block of 25."#,
+        r#"The pairing is reported so it can be checked. If it is wrong, rename the folder, or upgrade with the save the team was made in."#,
     ),
     (
         "wearer_by_name",

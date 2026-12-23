@@ -71,8 +71,9 @@ pub(crate) struct PlayerFolders {
     pub(crate) not_worn: BTreeSet<(ItemKind, u32)>,
 }
 
-/// A boots or gloves folder the save has a player wear: what the window's
-/// Boots and Gloves lines draw under each wearer.
+/// A boots or gloves folder a player wears, by the save or, without one, by
+/// the folder's own ID: what the window's Boots and Gloves lines draw under
+/// each wearer.
 #[derive(Debug)]
 pub(crate) struct WornFolder {
     /// Boots or gloves.
@@ -82,7 +83,7 @@ pub(crate) struct WornFolder {
     pub(crate) id: u32,
     /// The folder's input path (`Boots/k0430 - Crocs`).
     pub(crate) folder: String,
-    /// The slots whose save record wears it, ascending.
+    /// Its wearers' slots, ascending; without a save, one at most.
     pub(crate) wearers: Vec<u8>,
     /// Whether it merges into its one wearer's player folder (a Fox export, no
     /// clash); a shared folder is linked from each wearer's folder instead, and

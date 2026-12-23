@@ -9,7 +9,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use aesthetics_export::read_colors_txt;
-use anyhow::anyhow;
 use pes_savefile::EditFile;
 use pes_savefile::model::names::display_name;
 use pes_version::PesVersion;
@@ -95,6 +94,21 @@ pub(crate) struct ExportRead {
     /// Each referee slot the list names, with its folder ([`slot_folders`]);
     /// empty for a team export.
     pub(crate) referees: BTreeMap<u8, Option<String>>,
+    /// Whether this is a team export read without a save (`--loose`): each
+    /// worn folder's ID then gives its wearer.
+    pub(crate) loose: bool,
+}
+
+/// The refusal of a team export whose team the save does not hold. It is the
+/// error inside the [`CliError`] `read_export` returns, where the window finds
+/// it by its type.
+#[derive(Debug, thiserror::Error)]
+#[error("--savefile {} does not hold the export's team {team}", .save.display())]
+pub(crate) struct TeamNotInSave {
+    /// The save, as `--savefile` names it.
+    save: PathBuf,
+    /// The export's team.
+    pub(crate) team: TeamName,
 }
 
 /// Reads the export `invocation` approved, with the run's save: opened and
@@ -166,13 +180,11 @@ pub(crate) fn read_export(
         (Some(save), Identity::Team { name }) => match team_in_save(save, name) {
             Some((kept, repeated)) => (Some(kept), repeated),
             None => {
-                return Err(invalid(anyhow!(
-                    "--savefile {} does not hold the export's team {name}",
-                    args.savefile
-                        .as_ref()
-                        .expect("the save came from --savefile")
-                        .display()
-                )));
+                let save = args.savefile.clone();
+                return Err(invalid(anyhow::Error::new(TeamNotInSave {
+                    save: save.expect("the save came from --savefile"),
+                    team: name.clone(),
+                })));
             }
         },
         (None, _) | (Some(_), Identity::Referees) => (None, Vec::new()),
@@ -666,6 +678,7 @@ pub(crate) fn read_export(
         worn,
         folders,
         referees,
+        loose: args.loose,
     })))
 }
 
