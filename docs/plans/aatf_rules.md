@@ -83,7 +83,7 @@ pub struct Universal {
 dropped and refuses a formation that rule cannot make. A cup that plays the Whack Patch, a
 PES 2017 exe that keeps any formation, lets its members field one (4cc Autumn 26 and DBC7).
 The flag tells the Save editor which pitch to give a member
-(`plans/save_editor.md` "Illegal formations").
+(`plans/save_editor/tactics.md` "Illegal formations").
 
 The flag sits in `universal` because it is the cup's rule for every team. It sits in the data
 section, never the logic's, since the logic never reads it: the logic's hash and version
@@ -367,7 +367,7 @@ pub struct TeamCheck {
 
 The violations alone named a system only when something was off (a `BracketQuota`, a
 `NearestSystem`), so a green team's system could not be told. Multi-team AATF counts the teams
-under each system from these fields (`save_editor.md` "Multi-team AATF counts the teams under
+under each system from these fields (`save_editor/aatf.md` "Multi-team AATF counts the teams under
 each system").
 
 The logic's `check_team` returns them as `#{ violations, medal_system, height_system }` (a

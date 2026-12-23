@@ -8,7 +8,7 @@ What exists of this is in `spec/libs/fpc.md` "`libs/fpc`".
 
 The hide preset's boots and gloves IDs become an argument: `preset(kind, ids: HideIds)`, where:
 
-- `HideIds { boots: u16, gloves: u16 }` carries the common setting (`plans/save_editor.md`
+- `HideIds { boots: u16, gloves: u16 }` carries the common setting (`plans/save_editor/aesthetics.md`
   "Full Player Customization (FPC)");
 - `HideIds::CONVENTION` is 4cc's 55 and 11 (the settings' defaults);
 - `HideIds::BOOTS` and `HideIds::GLOVES` are the valid ranges (1 to 100, 11 to 100).

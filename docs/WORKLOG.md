@@ -1813,7 +1813,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      team view and the table of changes, where it shows a hex colour; the picker's R, G and
      B fields read and take 0 to 63 for a team colour (`color_tools`' picker takes the
      fields' top from its host); the help's team topic (`crates/tools/save_editor/help/05_team.md`, its paragraph "A
-     color opens the same picker") says so (`plans/save_editor.md`, the team view's colours 1-2;
+     color opens the same picker") says so (`plans/save_editor/editing_ui.md`, the team view's colours 1-2;
      `plans/libs/color_tools.md`, the popup's item 3). The draft is done (the lead,
      2026-11-30, `save_editor.js`: `rgbText`, `pickerTop`; captured and probed with
      `.tmp/lead/probe_rgb.py`); Tier 1, two SWE-2 slices:
@@ -2033,7 +2033,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        beside EU-SET-09, an unmarked folder whose record holds an in-game face value past
        its range reports no `settings_value_refused` for it (wrong version: no skip), and a
        marked one still does; `from_player_skipping`'s unit test asserts the new field. The
-       plan's Generate paragraph (`docs/plans/save_editor.md`, "Both are Player-menu
+       plan's Generate paragraph (`docs/plans/save_editor/interchange.md`, "Both are Player-menu
        items") gains: a value the record holds past its key's widest range refuses its own
        file only, shown as the error, the other file's keys never blocking it; then a
        DECISIONS entry. The texts (C2named-3 to C2named-13, C2named-16's test move): each
@@ -2306,7 +2306,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     `.tmp/apk_re/findings.md`, `findings_write.md`; the Python prototype `apk_write.py`
     beside them), checked against CPGE V0.7.1's reader and the maintainer's
     `pesafp_texturetool.py`. The code comes in two slices:
-    - [x] **reader** 2026-12-22 the crate's reader with the Tactics screen's pitch (`save_editor.md`
+    - [x] **reader** 2026-12-22 the crate's reader with the Tactics screen's pitch (`save_editor/tactics.md`
       "Tactics editor"), both merged
       - [x] **S1apk** 2026-12-03 the SWE-2.1 round over that draft: the slice starts from it.
         Six accepted, for the slice's brief (`.tmp/duck_rulings.md`)
@@ -3061,7 +3061,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
 20. [x] **IXNOTES** The team file dialog's import notes, each kind headed by what happened to what it lists
     (`Left out: PES 2020 has no place for these`, `Lowered to fit PES 2020`), the catalog's paragraph moved into the
     heading's tooltip, values spelled as the views spell them (`Custom → Light`), and an edit flag the save's version
-    lacks noted only when set (the maintainer's ask, 2026-12-07; DECISIONS 2026-12-07; `plans/save_editor.md`, the
+    lacks noted only when set (the maintainer's ask, 2026-12-07; DECISIONS 2026-12-07; `plans/save_editor/interchange.md`, the
     team file interchange bullet)
     - [x] **draft** 2026-12-07: `save_editor.js` (`IX_NOTE_HEAD`, `ixValue`, `ixWarnings`' flags, the panel's
       warning list) and `index.html`'s `.ix*` styles; the fifth code, `import_text_cropped`, given its heading and
@@ -3178,7 +3178,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     Apply moves to the right of the Sections row.
     - [x] **draft** 2026-12-07: the ten in `save_editor.js`, captured by `.tmp/lead/sedialogs/shoot.py` into
       `.tmp/lead/sedialogs/ruled/` and critiqued (`dialog=fixdb` gone, as Fix database opens no dialog)
-    - [x] **plan** 2026-12-07: `plans/save_editor.md`, `plans/core/gui.md` (Window widths) and one DECISIONS
+    - [x] **plan** 2026-12-07: `plans/save_editor/`, `plans/core/gui.md` (Window widths) and one DECISIONS
       entry; the cards moved to "Ruled earlier"
     - [/] **build** started 2026-12-10, after the machinery's open items (the maintainer's order); the nine
       small changes in two slices on disjoint files, run at once, then Reload and Save. The draft's Save as,
@@ -3578,7 +3578,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
 23. [/] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
-    (`plans/save_editor.md`, the Ability stats item; DECISIONS 2026-12-07)
+    (`plans/save_editor/editing_ui.md`, the Ability stats item; DECISIONS 2026-12-07)
     - [x] **draft** 2026-12-07: `abilityPanel`'s `tr.sizer` rows; measured by `.tmp/lead/ability_width.py` at
       205 points on both samples, where the committed draft gave 191 on PES 2017 and 205 on PES 2021. In the
       drafts' font the widest name is PES 2020's Defensive Awareness (119.1), then Offensive Awareness (116.7)
@@ -4255,7 +4255,7 @@ and no phase closes with one outstanding.
   `held-branches-into-findings`. Each is checked against the code and the plan first, a reason against it
   taken to the maintainer with its evidence (the answers are open to discussion), then applied: the plan
   edited, a DECISIONS entry, the card removed, the items waiting on it released. Applied the same evening:
-  the four UI answers in `plans/save_editor.md`, `plans/core/gui.md` (its new Windows row), four DECISIONS
+  the four UI answers in `plans/save_editor/`, `plans/core/gui.md` (its new Windows row), four DECISIONS
   entries and the drafts (captures `.tmp/lead/look_answers/`); `held-branches-into-findings` and
   `swe-runs-limit` in `HELDA1/one` and `FREELIMIT`; seven cards removed. `astra-last-rounds` went back to
   the maintainer with its evidence: the three parts' diffs are 555 KB (the Save editor's tests), 405 KB
@@ -4295,7 +4295,7 @@ and no phase closes with one outstanding.
         egui asks for no pass after a closing window's last one, which a first version in the call failed on).
         Tests: two windows with the front one closed, faded and not shown, and a non-window layer in front
         kept there; three wrong versions seen red. The doc says "a fully closed window"
-  - [x] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
+  - [x] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor/README.md` "Comparator";
     the draft's `secondSaveCombo` and `cmpChoices`), a sidekick slice on Sonnet (`SONNETSK`), merged
     2026-12-12 (`739d3ee96`, merge `1990b9e48`): the dropdown as the draft has it, the list built when it
     opens, the wheel stepping it, SE-GUI-13's clause. Two departures from the brief, accepted on the
@@ -4831,7 +4831,7 @@ is the deferred pre-Fox patch's write; the entry says so.
 ### Phase 5 — Savefile integration
 
 Done 2026-10-17. Spec now describes what exists: `docs/spec/core/development_plan.md` "Phase 5",
-`pes_savefile/README.md` (and `operations.md`, `model.md`), `aatf_rules.md`, `save_editor.md`
+`pes_savefile/README.md` (and `operations.md`, `model.md`), `aatf_rules.md`, `save_editor/README.md`
 (its CLI and 25-code message catalog), `team_compiler/README.md` ("Acceptance": the SE and TC
 scenarios, 442 proven under `just acceptance strict`), `aesthetics_export/settings_toml.md`.
 Step detail (5.0-5.0m4: the 4ccEditor fork survey, the Red inventory and its Fox gaps, the
@@ -5009,7 +5009,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       2026-10-21 (SWE-2, seven reworks over the S1-S3 and A1-A3 rounds): `picker::color_field`
     - [x] 8.7c a click on a suggestion or recent swatch commits and closes the popup (P23).
       Code done 2026-10-26 (SWE-2)
-  - [ ] 8.8 `libs/team_widgets` (`plans/save_editor.md` "`libs/team_widgets`"): the card
+  - [ ] 8.8 `libs/team_widgets` (`plans/save_editor/README.md` "`libs/team_widgets`"): the card
     pickers and the violations list first, the tactics editor and its pitch with the view's
     slice 3
     - [x] 8.8a the Save editor's draft follows DBC7 as 20.0e left it. Done 2026-10-21 (SWE-2)
@@ -5018,7 +5018,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] 8.8c `team_widgets::violations`: the AATF rows grouped per player. Done 2026-10-21
       (SWE-2)
     - [x] 8.8 review: Astra over 8.8b-c and the SWE-2 loops, ended. Done 2026-10-21
-  - [ ] 8.9 the Save editor's view in the five slices of `plans/save_editor.md` "Build order
+  - [ ] 8.9 the Save editor's view in the five slices of `plans/save_editor/README.md` "Build order
     and verification", with the `session/` wiring each needs (undo, selection, recent files,
     the FPC toggle, AATF quick actions) and the placeholders of 8.3 gone; each slice's SE-GUI
     scenarios cited
@@ -5080,8 +5080,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] 4e the regular-weight body font, `resources/fonts/Ubuntu-Regular.ttf` (DECISIONS
           "The body font is Ubuntu Regular, bundled; every view test draws with the app's
           fonts"). Done 2026-10-25 (SWE-2), reviewed
-    - [ ] 8.9j slice 4 (`plans/save_editor.md` "Configurable AATF rules", "Comparator",
-      "Aesthetics transplant"), the AATF parts first (the maintainer's direction of 2026-10-24),
+    - [ ] 8.9j slice 4 (`plans/save_editor/aatf.md` "Configurable AATF rules",
+      `plans/save_editor/README.md` "Comparator", `plans/save_editor/aesthetics.md` "Aesthetics transplant"), the AATF parts first (the maintainer's direction of 2026-10-24),
       each part its own commit and review:
       - [x] 8.9j1 the rules file's settings row and the quick actions row (SE-GUI-09, 32).
         Done 2026-10-24 (SWE-2), reviewed; Browse checked by hand in the built window
@@ -5112,7 +5112,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `check-aatf` in parallel (DECISIONS 2026-10-22). Done 2026-10-22 (lead)
     - [x] 8.9m the script's own work: `logic.rhai`'s `read_player` rewritten to copy less,
       logic 1's hash `ea75b5fb…` (DECISIONS 2026-10-25). Done 2026-10-25 (SWE-2)
-    - [ ] 8.9k slice 5, the interchange dialogs (`plans/save_editor.md` "Build order and
+    - [ ] 8.9k slice 5, the interchange dialogs (`plans/save_editor/README.md` "Build order and
       verification" item 5): Team TOML export and import with its sections (SE-GUI-16), the
       import dialog for `.4ccs`, `.4cct` and Texport (SE-GUI-17, with SE-GUI-22's and 35's
       aesthetics section under both settings), Apply aesthetics patch with its preview
@@ -5194,7 +5194,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] k5g after 0.0.2, PES 2019's case measured 2026-12-05 in 0.0.2-pes19's **ted5**, as on PES 2017 (the maintainer, 2026-10-30: "the behavior applies to all
         versions, but we'll have to confirm it"): on PES 2015, 2016 and 2018-2021, import a
         team file in game and check whether the import writes the team name the DLC's team
-        bin gives the target's id into the save, as on PES 2017 (`plans/save_editor.md` "Interchange
+        bin gives the target's id into the save, as on PES 2017 (`plans/save_editor/interchange.md` "Interchange
         formats in the UI", the Texport bullet); the bin's editing is future work, no plan yet.
         Look: Pending looks
       - [x] k5rev the cross-family review loop over k5a-k5c, ended 2026-10-30 (rulings
@@ -5544,7 +5544,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     formation's name and the nation names: the maintainer's answers", "The drafts' looks of
     2026-10-28"; revised 2026-10-29, DECISIONS "Formation pictures draw hidden formations,
     label Fluid formation, and put a target on its own line"); the plan written
-    (`plans/save_editor.md` "Tactics editor", "Formation pictures"); left: the code, with
+    (`plans/save_editor/tactics.md` "Tactics editor", "Formation pictures"); left: the code, with
     8.34, its scenarios written with it
   - [ ] 8.34 with 8.33 in 0.0.2-flatpitch (the maintainer, 2026-10-27): the same for a range of teams, one
     picture per team, in one go. Drafted and approved with 8.33 (above); left: the code
@@ -5937,7 +5937,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] **A1star** [after S1star] Astra's loop over it (Tier 1)
 - [ ] 8.49 the Save editor's Squad screen (the maintainer, 2026-11-14): one player per row,
   one stat or card per column, edited in place; it takes a larger window's extra width and
-  height (`plans/save_editor.md` "The Squad screen"). Drafted with the maintainer
+  height (`plans/save_editor/editing_ui.md` "The Squad screen"). Drafted with the maintainer
   2026-11-14 (`docs/prototypes/tools/save_editor.js` `squadView`); scenarios SE-GUI-94 to
   101. Left: the code, in four slices (the read-only table and the selector; sorting, the
   Show row and Live AATF's marks; keys and block edits; the pick lists), on the roadmap as
@@ -6048,7 +6048,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         and set, face, body and kit (`.tmp/0_0_2/pes19/ted6/shots/compare_*.png`), so the Compiler need not clear them
     - [x] **cttarget** the Save editor offers the goalkeeper as Counter Target's target, which PES 2019's picker never offers and shows as
       OFF (`spec/pes_savefile/model.md` "What PES 2019's Edit mode shows of a written team"). UI change: draft first, plan
-      `save_editor.md` "Tactics editor" (its target-player pick), then the build; Defensive and Anchoring unmeasured.
+      `save_editor/tactics.md` "Tactics editor" (its target-player pick), then the build; Defensive and Anchoring unmeasured.
       The draft, the plan's paragraph, SE-GUI-112 and the decision are on `sk/cttarget` (`111ea3b6e`; the scenario was
       SE-GUI-110 until `074ec9d5a`, since `sk/pitch` holds that number). The build (SWE-2 Flash,
       brief `sk_cttarget/.tmp/brief_cttarget_build.md`) is reviewed and committed, `3a512438c`: an armed Counter Target pick
@@ -6205,7 +6205,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] 0.0.2-applayout (code done 2026-11-14, Opus sidekick after SWE-2 hit its output limit twice; the built window seen 2026-12-04, as drafted but for the locked screen, `APPLOCK`) the Appearance screen's layout: framed groups, Strip style's grid and lines, the colour dropdowns, `Outfielder gloves`, the Presentation group last. The built screen has 17 points to spare with the lock's lines showing, where the plan's 38 is the draft's -> verify: SE-GUI-07 and 84, the built window
   - [x] 0.0.2-welcome (the maintainer, 2026-11-14: in 0.0.2 if simple) the Save editor shows a
     welcome panel when no save is open, in place of "No save is open.": the File menu's opens,
-    framed in the middle of the view (`plans/save_editor.md` "Editing UI", the toolbar's
+    framed in the middle of the view (`plans/save_editor/editing_ui.md` "Editing UI", the toolbar's
     bullet; SE-GUI-90; the draft's `welcomePanel`). Code done 2026-11-14 (`6fb65133`, SWE-2):
     the File menu and the panel draw one list of opens; the panel discovers once per stay.
     The built window, checked 2026-11-14 (`.tmp/welcome/look/notes.md`): the panel is about
@@ -6220,7 +6220,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     item switches to its player or team, the list staying open; the X's are the error red,
     centred under an `Undo` head; a thin line parts each row of the changes table, prompt and
     patch panel too
-    (`plans/save_editor.md` "Editing UI", SE-GUI-43, SE-GUI-74; the draft's `changesTable`).
+    (`plans/save_editor/editing_ui.md` "Editing UI", SE-GUI-43, SE-GUI-74; the draft's `changesTable`).
     Code done 2026-11-14 (`c8ba1be7`, SWE-2): the rows' click targets computed with the rows,
     a player no roster holds offering none. The built window matches the draft (the lead,
     2026-11-14). The maintainer's look 2026-11-17: fine, the X's to be highlighted on hover
@@ -6288,7 +6288,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     (red with a 3 s sleep in `spawn_badge`, green with the fix)
   - [ ] 0.0.2-similar (asked and answered by the maintainer 2026-11-13; after everything else of
     0.0.2, and only if time is left) Select all similar players: planned and drafted
-    2026-11-14 (`plans/save_editor.md` "Editing UI", the bullets "Select all similar players"
+    2026-11-14 (`plans/save_editor/editing_ui.md` "Editing UI", the bullets "Select all similar players"
     and "Several players selected"; SE-GUI-91 to 93; DECISIONS 2026-11-14; the draft's
     `dlgSimilar`, `toggleInGroup`, `lockGroupView`; captures `.tmp/similar/draft_*.png`).
     The maintainer's look 2026-11-17: agreed but for one call, so a card only some of the
@@ -6752,7 +6752,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         covers every refusal met while making that player, the team's reads included, and
         that a nameless player is no real input) 2026-12-01 P61, accepted: with several players selected, a Make the
         rules refuse for one of them names that player and his team at the head of the
-        dialog's message (`session/player_ops.rs`' `apply_tier`; `plans/save_editor.md`
+        dialog's message (`session/player_ops.rs`' `apply_tier`; `plans/save_editor/editing_ui.md`
         "Several players selected"). One SWE-2 slice, then its SWE-2 round; its paid round,
         owed, runs on Neon (DECISIONS 2026-12-05; `NEON`)
         - [x] **fixs1p61** 2026-12-01 (SWE-2, landed first time, `001ef9a3`, merge
@@ -6792,7 +6792,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           "selecting", the dropdown always reading All teams, Copy/swap following any click,
           the Stats topic read alone), fixed by the lead with five nits in one commit owing
           no round, which closes the help's review
-  - [x] 0.0.2-flatpitch the two formation picture dialogs (8.33, 8.34; `plans/save_editor.md`
+  - [x] 0.0.2-flatpitch the two formation picture dialogs (8.33, 8.34; `plans/save_editor/tactics.md`
     "Formation pictures", with the maintainer's additions of 2026-11-13; SE-GUI-86 to 89;
     DECISIONS 2026-11-14 "formation pictures are painted off screen by the view's own
     painters"; code map `.tmp/flatpitch/code_map.md` and `part2.md`) -> verify: the
@@ -6984,7 +6984,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     strong and the paste notice's tails end with a full stop. Look checked in the built
     window; the maintainer keeps the game's colours instead (2026-11-17): 0.0.2-namegame
   - [ ] 0.0.2-namegame the light theme draws a name's colour codes as they are, the
-    darkening above taken out (the maintainer, 2026-11-17; `plans/save_editor.md` "The
+    darkening above taken out (the maintainer, 2026-11-17; `plans/save_editor/aatf.md` "The
     player list"; DECISIONS 2026-11-17); `theme::darkened_to_read` stays for the palette's
     colours. SWE-2, after 0.0.2-frames B1 and A2a merge (it touches `team_widgets` and
     `save_editor`'s name callers) -> verify: the light theme's /f/ list and lineup lists
@@ -7005,7 +7005,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       variable's)
   - [ ] 0.0.2-xhover the X ending each row of the unsaved changes list and of the close
     prompt highlighted on hover, as the draft's frameless buttons are (the maintainer,
-    2026-11-17; `plans/save_editor.md` "An X on each row"). SWE-2, beside
+    2026-11-17; `plans/save_editor/editing_ui.md` "An X on each row"). SWE-2, beside
     0.0.2-namegame -> verify: a headless hover test, the built window
     - [x] landed 2026-11-17 (merge `29991c8b`): `frame_when_inactive(false)`;
       `a_rows_x_lights_on_hover`; the changelog's × line says it lights up
@@ -7013,7 +7013,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       draft's; card `look-x-hover`; the maintainer's look 2026-11-17: fine
   - [x] 0.0.2-allcat under 4cc, VGL or Invitational the team selector's All teams entry reads
     `4cc teams`, `VGL teams`, `Invitational teams`, open and closed (the maintainer, 2026-11-17;
-    `plans/save_editor.md` the team selector's category paragraph, SE-GUI-83; DECISIONS
+    `plans/save_editor/editing_ui.md` the team selector's category paragraph, SE-GUI-83; DECISIONS
     2026-11-17; draft `teamSelector`). SWE-2 on `.tmp/brief_allcat.md`, after 0.0.2-frames B2
     and 0.0.2-namegame merge (all three touch `view/player_list.rs`) -> verify: the category
     test turned around, the built window under VGL
@@ -7023,7 +7023,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       closed, as the draft's; card `look-category-teams`; the maintainer's look 2026-11-17: fine
   - [x] 0.0.2-ixtext the Team file interchange window's sentences and labels in the normal
     text colour, the Skills labels', not the weak grey (the maintainer, 2026-11-17;
-    `plans/save_editor.md` "Interchange formats in the UI"; DECISIONS 2026-11-17; draft
+    `plans/save_editor/interchange.md` "Interchange formats in the UI"; DECISIONS 2026-11-17; draft
     `interchangePanel`). In the same SWE-2 run as 0.0.2-allcat (`interchange.rs` is one of
     0.0.2-namegame's name callers) -> verify: a painted-colour test, the built window beside
     the draft
@@ -7034,7 +7034,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       dialog, by design; card `look-interchange-text`; the maintainer's look 2026-11-17: fine
   - [ ] 0.0.2-gatelbl (P53, accepted for 0.0.2 by the maintainer, 2026-11-17) every
     version-gated control's label dimmed with it and carrying its `PES NN+` tooltip, as the
-    Ability stats' are (`plans/save_editor.md` the Stats screen's paragraph on field labels;
+    Ability stats' are (`plans/save_editor/editing_ui.md` the Stats screen's paragraph on field labels;
     DECISIONS 2026-11-17). First a SWE-2 map of every such control and its label, build and
     draft; then the draft; then SWE-2 on a brief, after 0.0.2-frames B2 merges (General
     info and the team view) -> verify: a test per place reads the label's painted colour,
@@ -7147,7 +7147,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         rating) at 153, keeping the dark 2.5 as the plan's rule says (the lead's, at review)
         - [ ] the built window on the light theme: captured (lead, 2026-11-17, the release build of `17bda172`;
           the drafts have no light theme), the card after the Stats rework
-    - [ ] the Stats screen's frames (`plans/save_editor.md` "Editing UI", the player view)
+    - [ ] the Stats screen's frames (`plans/save_editor/editing_ui.md` "Editing UI", the player view)
       - [x] B1 2026-11-17 (SWE-2, one rework; merge `a663b4e9`; the lead's rerun 1044 + 57,
         clippy, fmt): the panels framed, spanning the pane as Appearance's frames, 8 apart,
         tops on Appearance's, columns ending on one line, the positions grid at List's height;
@@ -7180,7 +7180,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] the frames' tops on the list's (71), the line at 59, the tabs at 34.75 (the
       maintainer's, 2026-11-17; drafts to `a083b48c`); the draft approved by the maintainer
       2026-11-17
-    - [x] the plan (`save_editor.md` "Editing UI" and "The player view") and DECISIONS
+    - [x] the plan (`save_editor/editing_ui.md` "Editing UI" and "The player view") and DECISIONS
     - [x] the build 2026-11-17, with 0.0.2-keepsel's and 0.0.2-posheight's (SWE-2, one
       rework; `aeed1e34`, merge `541f88a6`; the lead's rerun 1063 + 57, clippy, fmt): its
       contradiction found the draft's Gameplan 1 past the pane (the lead: 8 under the
@@ -7196,7 +7196,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     the team the selection is already on keeps the selection (a player stays selected)
     -> verify: a test per case (his team keeps him, another team selects its row)
     - [x] the draft (`teamSelector`, `a083b48c`), approved by the maintainer
-    - [x] the plan (`save_editor.md`, "Editing UI", picking a team) and DECISIONS
+    - [x] the plan (`save_editor/editing_ui.md`, "Editing UI", picking a team) and DECISIONS
     - [x] the build 2026-11-17, with 0.0.2-paneshift's (`541f88a6`)
   - [ ] 0.0.2-geninfo (the maintainer's request, 2026-11-17): General info (Name, Shirt
     name, Shirt number | Age, Nation as an `ID - NAME` dropdown) and Main stats in place of
@@ -7627,7 +7627,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     Ruleset editor draft's look, unframed menus on a band edge to edge, on the Save editor
     and the Ruleset editor; in the Save editor `File` (the opens, then Save and Save as) and
     `Edit` (Undo, Redo) take the buttons' place, and with an event logo drawn the band ends
-    as far left of it as the logo stands from the window's edge (`plans/save_editor.md`
+    as far left of it as the logo stands from the window's edge (`plans/save_editor/editing_ui.md`
     "The toolbar", "The event logo")
     - [x] 2026-11-12: the Save editor's draft and plan, copied by hand from the branch
       `ui/save-editor-polish` (cut afterwards), the band's stop corrected for a window
@@ -7682,7 +7682,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     included; SE-GUI-59. The built window beside the draft (`.tmp/lead/bw/pair_dragmark.png`)
   - [ ] 0.0.2-num Numbers in attack and Numbers in defence disabled on a PES 17 to 21 save
     unless the active ruleset allows illegal formations (the maintainer, 2026-11-12;
-    `plans/save_editor.md` "Tactics editor", SE-GUI-71; DECISIONS 2026-11-12)
+    `plans/save_editor/tactics.md` "Tactics editor", SE-GUI-71; DECISIONS 2026-11-12)
     - [x] 2026-11-12 (`33423b13`, SWE-2; tier 3): the draft, `formation_settings` taking
       the version and the flag, the tooltip, the CHANGELOG line; the choice a disabled
       toggle holds stands on `locked_choice_fill` (`#2c2c2c`, the maintainer's pick; grey
@@ -7708,7 +7708,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     follows the managers' reading (0.0.2-num's auto levels item)
   - [ ] 0.0.2-sel (tier 2) the PES selector drawn only for a tool that targets the version, its place
     kept; the Save editor follows the open save (the maintainer, 2026-11-12; DECISIONS
-    2026-11-12; `plans/core/gui.md` "Sidebar" item 2, ST-SIDE-09; `plans/save_editor.md`
+    2026-11-12; `plans/core/gui.md` "Sidebar" item 2, ST-SIDE-09; `plans/save_editor/tactics.md`
     "Set PES path", SE-GUI-26, 28 and 50). Tier 2
     - [x] a (2026-11-12, `58892900`, merge `9ffffa8c`; SWE-2 and the lead): the Save
       editor's portraits, Set PES path and its pick by the save's version, through
@@ -7741,7 +7741,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] 0.0.2-undo an X on each row of the unsaved changes list undoing that change alone,
     if a design for changes spanning many fields holds (the maintainer, 2026-11-03). It
     holds once a move is one row (the maintainer, 2026-11-12; DECISIONS 2026-11-12;
-    `plans/save_editor.md` "Editing UI", the two bullets after the changes table's;
+    `plans/save_editor/editing_ui.md` "Editing UI", the two bullets after the changes table's;
     SE-GUI-73, 74): a move trades whole records between ids and filled the list with every
     field of the players it shifted. Tier 2. After 0.0.2-clip merges (the same crate)
     - [x] a 2026-11-13 (`4090e2b4`, Opus with one rework and the lead; merge `969e6f3f`;
@@ -7775,7 +7775,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       doc comment and a help sentence fixed
   - [x] 0.0.2-line the player list's drop place as a line between two rows, not an outline
     round one (the maintainer, 2026-11-12: a drop inserts and shifts, it swaps nothing;
-    `plans/save_editor.md` "Editing UI", the drag-and-drop paragraphs). Drafted 2026-11-12
+    `plans/save_editor/editing_ui.md` "Editing UI", the drag-and-drop paragraphs). Drafted 2026-11-12
     (`.dropabove`, `.dropbelow`; renders of a drag each way, `.tmp/0_0_2/undo/dropline_down.png`
     and `dropline_up.png`, by `shot_dropline.py` beside them); the maintainer looked at
     the draft and its light approximation and approved both, serifs included (2026-11-12).
@@ -7801,7 +7801,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     concern about players shared between rosters: "there's no need to show the game's own
     clubs and national teams. We should filter them out, even"; asked, they chose the
     filter everywhere with no switch, and their players hidden too; DECISIONS 2026-11-13;
-    `plans/save_editor.md` "Editing UI", the bullet "Only the cup's teams are shown")
+    `plans/save_editor/editing_ui.md` "Editing UI", the bullet "Only the cup's teams are shown")
     - [x] its Acceptance scenarios 2026-11-13 (the lead): SE-GUI-77 (the selector, ALL,
       the filter, Multi-team AATF, Fix database, and a write keeping the hidden
       records' bytes), SE-AATF-10 (`check-aatf` with and without `--teams`)
@@ -7907,7 +7907,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] 0.0.2-clip Ctrl+C/Ctrl+V across instances, if possible: players, formations,
     presets, gameplans copied in one instance and pasted in another (the maintainer,
     2026-11-03). Possible, as text: Ctrl+C puts a Team TOML document of the copy on the
-    system clipboard, which Ctrl+V parses (DECISIONS 2026-11-12; `plans/save_editor.md`
+    system clipboard, which Ctrl+V parses (DECISIONS 2026-11-12; `plans/save_editor/editing_ui.md`
     "Editing UI", SE-GUI-72; SE-GUI-56 lost its "another save empties the clipboard" case)
     - [x] the slice 2026-11-12 (Opus, `ec8fe910`, merge `ef487589`): the copy as text, the
       paste through the import panel's path, the in-memory clipboard and its three session
@@ -8285,7 +8285,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       pitch's own range let a member make what the check warns about, which is 0.0.2-range
   - [x] 0.0.2-range with illegal formations off, the pitch holds an outfielder in the game's
     movable range, x 5 to 99 and y 4 to 47, by a drop's snap and the popover's X and Y, on
-    every version (S-warn-1; DECISIONS 2026-11-13; `plans/save_editor.md` "Editing UI", the
+    every version (S-warn-1; DECISIONS 2026-11-13; `plans/save_editor/editing_ui.md` "Editing UI", the
     popover's paragraph on X and Y; today `snap` and the steppers of
     `team_widgets/src/pitch/` use `GRID_X` 104 and `GRID_Y` 48)
     - [x] its Acceptance clauses 2026-11-13 (the lead): SE-GUI-42's last six, the range's
@@ -8294,7 +8294,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       258, `save_editor` 852 + 57, clippy, fmt): `outfield_range` gives a drop's snap and
       the popover's steppers their ends; the same commit moves PES 2015, PES 2016 and
       PES 2018 to PES 2017's pitch (the maintainer's pictures, 2026-11-13, measured:
-      `plans/save_editor.md`, "Each version draws its own screen's pitch"). Nothing
+      `plans/save_editor/tactics.md`, "Each version draws its own screen's pitch"). Nothing
       else of the pitch treats PES 2017's screen apart: the keeper's marker and the
       spot mapping are one set of constants for every version
     - [x] its SWE-2 review 2026-11-13 (S-range r1, 3 of 6 accepted, the loop ends with
@@ -8406,11 +8406,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [ ] after 0.0.2 (from 0.0.1's cv7): split the modules past a thousand lines, with the tests'
   pass below: `save_editor` `view/mod.rs` (1,672 lines), `view/interchange.rs` (1,484),
   `team_widgets` `pitch/mod.rs` (1,600) and `tactics/mod.rs` (1,292)
-- [ ] **DOCSPLIT** the documents past a thousand lines split into folders, one file per major section, as `plans/README.md`
-  asks: `plans/save_editor.md` first, whose Acceptance, "Editing UI" and Tactics sections hold most of its lines, then
-  `spec/team_compiler/` (`README.md`'s Acceptance, `pipeline.md`), `spec/export_upgrader.md` and `plans/core/gui.md`. `find docs -name
-  "*.md" | xargs wc -l` lists them all; the worklog and the logs stay whole. Each split is a pure move in a commit of its own, with `just
-  doc-pointers` naming what to repoint, and is made while no review round or sidekick reads that document
+- [/] **DOCSPLIT** the plans and specification files past a thousand lines split into folders, one file per major section, as
+  `plans/README.md` asks. Done, 2026-12-23: the Save editor's, the longest, which most of the work reads. The others wait until a phase
+  closes or a step reworks one of them: `spec/team_compiler/` (`README.md`'s Acceptance, `pipeline.md`), `spec/export_upgrader.md` and
+  `plans/core/gui.md`. The worklog and the logs stay whole. Each split is a pure move in a commit of its own, with `just
+  doc-pointers` naming what to repoint
 - [x] **rulesundo** the Ruleset editor's undo merges a run of steps to one value as the Save editor's does
   (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`b50c06488`), on main since 2026-12-22 (`39b0dd632`)
   - [x] **S1rules** 2026-12-04 one SWE-2.1 round over it and over `ruleslines`, which ends the SWE loop: two accepted, fixed in
@@ -8453,7 +8453,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     brief as the module's split -> verify: per module the tests and branches removed with
     their rulings, the suite green after each
 - [ ] after 0.0.2 (the maintainer, 2026-11-16): the Tactics editor's arrangement setting
-  (`plans/save_editor.md`, the "one grid" paragraph's "arrangement"). Waits on the
+  (`plans/save_editor/tactics.md`, the "one grid" paragraph's "arrangement"). Waits on the
   maintainer, who provides 4ccEditor's layout; then the draft, then one slice.
 - [ ] after 0.0.2 (the maintainer, 2026-11-16): a Snap audit of stale comments, beside the
   citation audit: per function, its doc and inline comments, its body and the same file's
@@ -8488,7 +8488,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `spec/pes_savefile/model.md` "Player/team/tactics model") is a claim to verify; PES 20 is
   expected to match PES 21, and PES 18 and 19 may not use the bytes either. Until then
   SE-GUI-71's labels and locks hold on PES 17 to 21 alike
-- [ ] after 0.0.2: the Tactics pitch of the versions not measured yet (`plans/save_editor.md`
+- [ ] after 0.0.2: the Tactics pitch of the versions not measured yet (`plans/save_editor/tactics.md`
   "Each version draws its own screen's pitch"; until then PES 2015 and PES 2016 draw PES
   2017's, the maintainer, 2026-11-13: "more similar to 17", moved by 0.0.2-range). Settled
   2026-11-13: PES 2019 is PES 2021's, PES 2018 is PES 2017's (0.0.2-range moves it), and
@@ -8516,14 +8516,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   and the keyboard shortcuts do across the two windows; then the plan's paragraph, its
   scenario and a slice
 - [ ] after 0.0.2: the pitch's name scroll delays as the game's (the maintainer, 2026-11-01;
-  `plans/save_editor.md` "Tactics editor", the marker bullet's scrolling name: the editor
+  `plans/save_editor/tactics.md` "Tactics editor", the marker bullet's scrolling name: the editor
   starts every name together, the game staggers them by a rule not established) → first measure in PES
   2017 on captures of a whole lineup whose names overflow, over several 13.5 s periods: each
   name's delay from the team screen opening to its first scroll, against its slot, its
   position and its width; PES 2019 the same if 2017's rule is unclear; then the plan's
   sentence, a scenario and a slice
 - [ ] after 0.0.2: the pitch's portraits from the team's aesthetics export first (the
-  maintainer, 2026-11-01): before the PES folder's `download/` CPKs (`plans/save_editor.md`
+  maintainer, 2026-11-01): before the PES folder's `download/` CPKs (`plans/save_editor/tactics.md`
   "Tactics editor", the Portraits bullet), the Save editor looks in the exports folder
   (`exports_folder_path`) for the shown team's aesthetics export and takes every portrait it
   holds from there; `download/` stays the fallback for each player the export has none for,
@@ -12051,7 +12051,7 @@ The phase's steps are itemized when it opens; prepared ahead:
 Steps are itemized when Phase 15 closes; four are fixed already:
 
 - [ ] 16.k the Kit slot assignments dialog's columns further apart and its grid centred across
-  the dialog (DECISIONS 2026-11-17; `plans/save_editor.md` "Editing UI"): draft first, then
+  the dialog (DECISIONS 2026-11-17; `plans/save_editor/editing_ui.md` "Editing UI"): draft first, then
   the build -> verify: the built window beside the draft
 
 - [x] 16.w the release exe's platform floor and size (maintainer, 2026-10-15; DECISIONS
@@ -12575,7 +12575,7 @@ points there.
     columns wrap inside the pane, the jump's green over the table. Its SWE-2 round is `S1a1ushell1fix`'s
 - [x] **CHKRUN** 2026-12-10, fixed 2026-12-11: a plain checkbox (any but the ability cards', which `a1warnmenufix` made
   close their entry) pressed twice within
-  `RUN_PAUSE` leaves nothing to undo, where `plans/save_editor.md` (the paragraph "One entry per gesture") says
+  `RUN_PAUSE` leaves nothing to undo, where `plans/save_editor/editing_ui.md` (the paragraph "One entry per gesture") says
   each press is its own step. The press settles its gesture but keeps the undo run (`view/mod.rs`, `edit_settled`'s
   `Settled`), so the second press under the same widget key merges into the first and the entry, back where it
   started, is removed (`session/undo.rs`, `push`). Found while fixing `a1warnmenufix`, whose group card click now
@@ -13425,7 +13425,7 @@ points there.
   about 40 lines each, the Save editor's with one more method (`output`). Two copies are not
   yet a pattern; when a third tool needs it, it moves to `studio_core` and the copies go
 - open 2026-10-21 — the 4ccEditor source audit's rows that need a measurement or a check of
-  built code (the rest are in `plans/save_editor.md`'s parity table and "Editing UI", and in
+  built code (the rest are in `plans/save_editor/README.md`'s parity table and `plans/save_editor/editing_ui.md` "Editing UI", and in
   8.9b1's rework): (1) a custom skin of 7 on PES 18+ becomes 0 in 4ccEditor (`main.cpp`
   `show_player_info` and the squad load), where `spec/pes_savefile/model.md` `SkinColor::Preset`
   and the cross-version conversion reset it to 1: which one the game shows as the intended

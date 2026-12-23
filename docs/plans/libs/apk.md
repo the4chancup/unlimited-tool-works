@@ -9,7 +9,7 @@ named sprites), its layouts and its shapes. The crate reads a pack's textures an
 regions, and writes a pack with a texture replaced. Its users:
 
 - the Save editor, which draws the Tactics screen's pitch from the install's own texture
-  when the PES folder is set (`save_editor.md`, "Tactics editor");
+  when the PES folder is set (`save_editor/tactics.md`, "Tactics editor");
 - members replacing a texture in a DLC (a menu's pitch, an icon), through the [File
   explorer](../file_explorer.md), which edits apk textures as the community's explorers do.
 

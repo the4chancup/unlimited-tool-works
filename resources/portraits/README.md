@@ -1,7 +1,7 @@
 # Placeholder portraits
 
 What the game shows for a player who has no portrait, which the Save editor's Tactics pitch
-draws on a starter's marker whenever it cannot show his portrait (`plans/save_editor.md`
+draws on a starter's marker whenever it cannot show his portrait (`plans/save_editor/tactics.md`
 "Tactics editor", the pitch's look). They are embedded in the Studio binary, so the pitch draws
 them with no PES folder set or reachable.
 

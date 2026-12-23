@@ -185,10 +185,10 @@ not know the version and only the interchange formats need the canonical value.
 ## Save-to-save operations
 
 Ported from Midcupping's compare script and the reference editor's comparator, exposed in
-the [save editor](../save_editor.md). Midcupping's other script, the aesthetics transplant
+the [save editor](../save_editor/README.md). Midcupping's other script, the aesthetics transplant
 (`transplant-aesthetics-*.py`, a donor save's appearance blocks copied into a target save), is
 not ported: aesthetics live in the exports, so a look copied into a save is overwritten by the
-next compile (`spec/save_editor.md` "Background: Midcupping"). Its byte rule still defines the
+next compile (`spec/save_editor/README.md` "Background: Midcupping"). Its byte rule still defines the
 appearance block the comparator's aesthetics scope is checked against (below).
 
 - **Aesthetics fingerprint** (`compare-saves-*.py`): a hash of the ingame-face block

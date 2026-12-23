@@ -2,7 +2,7 @@
 //! `Message` it is sent as. Every finding is run-wide (`Scope::Run`) and keeps what it is
 //! about (`Disposition::Keep`): a command works on one save, not on exports, and a finding
 //! that drops something says so with its own code. Each `CATALOG` row also carries the
-//! member-facing `when`/`effect` the help's generated Messages topic shows (`spec/save_editor.md`
+//! member-facing `when`/`effect` the help's generated Messages topic shows (`spec/save_editor/README.md`
 //! "Messages"); the console prints the code with its context fields.
 
 use std::borrow::Cow;

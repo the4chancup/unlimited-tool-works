@@ -1,4 +1,4 @@
-//! The comparator's report (`spec/save_editor.md` "Comparator (gameplay + aesthetics)"):
+//! The comparator's report (`spec/save_editor/README.md` "Comparator (gameplay + aesthetics)"):
 //! two saves' players paired by id, each changed field a row, then the players only in one
 //! save. Only the players a cup team's roster holds in either save are reported
 //! (`session::cup`).

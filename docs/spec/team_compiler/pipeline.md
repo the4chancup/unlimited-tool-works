@@ -2145,7 +2145,7 @@ not a serial scheduling requirement.
   (`Tool::with_running_probe`), which the in-process command-line tests set, and a unit test's
   is one reporting no game. The check uses the same running-PES detection as the core plan's
   version-selector poll; the CLI performs it once, at the savefile stage. Only the target
-  version's game counts, the Save editor's rule for its writing commands (`save_editor.md`
+  version's game counts, the Save editor's rule for its writing commands (`save_editor/editing_ui.md`
   "Writing a save"): the savefile is always the target's version (another is
   `savefile_invalid`), a game only writes back its own version's save, so a PES of another
   version running leaves the step to run, and a configured `savefile_path` at any other path
@@ -2519,7 +2519,7 @@ Resolved decisions:
   list, and the authoritative one for the cup the user is actually playing, ahead of whatever
   the last release embedded.
 
-  The [Save editor](../save_editor.md)'s **Export teams list** action (it owns the open
+  The [Save editor](../save_editor/README.md)'s **Export teams list** action (it owns the open
   savefile; the Compiler writes the list only to create it and through the grid's ID cell) runs the *same* reconciliation as the updater
   with the savefile as the incoming list (added / kept / overridden, reviewed before writing;
   savefile value wins a conflict), never a blind overwrite. It is on-demand, not automatic: the

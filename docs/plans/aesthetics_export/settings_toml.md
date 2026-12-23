@@ -106,7 +106,7 @@ default, over the edit.
   save (a Warning naming the players), never overwriting it silently.
 - **Into the save only when PES is closed.** PES can write its own save from its memory when the
   member leaves Edit mode, so a write Studio makes to that save
-  while Edit mode is open can be lost then (`save_editor.md` "Writing a save while its game runs").
+  while Edit mode is open can be lost then (`save_editor/editing_ui.md` "Writing a save while its game runs").
   A compile's
   pending patch (`savefile_skipped_pes_running`) waits until the running-PES probe sees the
   game closed; the shell then offers **Apply to the save** (at once, when Studio starts with

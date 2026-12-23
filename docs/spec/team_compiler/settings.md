@@ -147,7 +147,7 @@ waits until the first check of the exports has ended, then starts as a Compile c
 mode would; `quick_compile_close_on_success` says whether the window closes when it ends.
 
 (Refreshing `teams_list.txt` from a savefile is the Save editor's `export-teams-list`; see the
-[Save editor spec](../save_editor.md) "CLI".)
+[Save editor spec](../save_editor/README.md) "CLI".)
 
 `upgrade-dpfl` prints what the override changes (entries that will no longer be loaded, with the
 sizes of any matching `.cpk` files found in `download/`) and stops unless `--yes` is given. It

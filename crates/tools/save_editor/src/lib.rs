@@ -2,7 +2,7 @@
 //! Compiler's aesthetics patch, the teams list) and compared.
 //!
 //! `Tool` registers the tool with the shell: its settings section, its help chapter and its
-//! `save-editor` command line (`spec/save_editor.md` "CLI"), and the window (`view/`: the
+//! `save-editor` command line (`spec/save_editor/README.md` "CLI"), and the window (`view/`: the
 //! player list beside the selected row's player or team view). `pes_savefile` owns every byte and
 //! every operation on the model; this crate owns the session (the file that is open) and the
 //! command line over it.

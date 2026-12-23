@@ -400,7 +400,7 @@ second click would act on a name or a marker already gone.
   so do Esc and a click outside the question; the log's `savefile_skipped_pes_running` then names
   no flag, which the window has no use for.
 
-  The question asks to leave Edit mode as the Save editor's does (`plans/save_editor.md` "Writing a
+  The question asks to leave Edit mode as the Save editor's does (`plans/save_editor/editing_ui.md` "Writing a
   save while its game runs"), and gives a reason of its own. A member who compiles for sideloading
   often has Edit mode open to look at the players, and would not see the new settings until it is
   opened again. Leaving it first also keeps what was changed there: the game writes it, the step

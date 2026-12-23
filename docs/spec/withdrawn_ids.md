@@ -43,16 +43,16 @@ EU-MF-06  withdrawn: model-folder mode (`upgrade-models`) is removed (0.0.2-nomo
 EU-MF-07  withdrawn: model-folder mode (`upgrade-models`) is removed (0.0.2-nomodels)
 ```
 
-## `spec/save_editor.md`, Transplant (the area withdrawn whole)
+## `spec/save_editor/acceptance.md`, Transplant (the area withdrawn whole)
 
 ```
 SE-TRN-01  withdrawn: the save-writing transplant is removed (8.9j5c); its successor writes
-           the team's export, SE-GUI-14 (`plans/save_editor.md`)
+           the team's export, SE-GUI-14 (`plans/save_editor/acceptance.md`)
 SE-TRN-02  withdrawn: the save-writing transplant is removed (8.9j5c)
 SE-TRN-03  withdrawn: the save-writing transplant is removed (8.9j5c)
 ```
 
-## `spec/save_editor.md`, Stripped save (the area withdrawn whole)
+## `spec/save_editor/acceptance.md`, Stripped save (the area withdrawn whole)
 
 ```
 SE-STR-01  withdrawn: no save is stripped, and strip-and-seed and check-stripped are gone (step 8.36b)

@@ -1,4 +1,4 @@
-//! The `save-editor` command line (`spec/save_editor.md` "CLI"): the batch surface for the
+//! The `save-editor` command line (`spec/save_editor/README.md` "CLI"): the batch surface for the
 //! operations the cups script. Every command but `unpack-session` (which reads a session
 //! zip) reads an explicit save; a refusal (a bad argument, an unreadable file, a team the
 //! save lacks) comes before anything is written.

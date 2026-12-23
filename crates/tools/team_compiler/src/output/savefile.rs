@@ -87,7 +87,7 @@ pub(crate) fn locate(
 /// file written, is that version's own save (`is_game_save`, the shape
 /// discovery finds under Documents\KONAMI): another version's game never
 /// writes this save back, and no game writes another file
-/// (`spec/save_editor.md` "Writing a save").
+/// (`spec/save_editor/README.md` "Writing a save").
 fn target_running(running: &[RunningPes], version: PesVersion, path: &Path) -> bool {
     running.iter().any(|game| game.version == version)
         && pes_savefile::discovery::is_game_save(path, version)

@@ -18,7 +18,7 @@ contract and the Studio side.
 The export format and the `settings.toml` and `ingame_face.toml` schemas are owned by the
 [Aesthetics export plan](aesthetics_export/README.md); the IR/glTF machinery by the
 [Model conversion plan](model_conversion/README.md); FPC by the
-[Save editor plan](save_editor.md); platform context in the [core plan](core/README.md).
+[Save editor plan](save_editor/README.md); platform context in the [core plan](core/README.md).
 
 The tool is **not essential** (nothing else depends on it), but it is planned
 now because it settles library seams early: `model_convert` gains its only glTF

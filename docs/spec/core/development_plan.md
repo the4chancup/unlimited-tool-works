@@ -13,7 +13,7 @@ Each phase's detailed specification lives in the corresponding spec or plan docu
 - phase 2 in [libs](../libs/README.md)/[model
   conversion](../model_conversion/README.md)/[savefile](../pes_savefile/README.md)
 - phases 3–4 in [Compiler](../team_compiler/README.md)
-- phase 5 in [savefile](../pes_savefile/README.md)/[save editor](../save_editor.md)/[AATF
+- phase 5 in [savefile](../pes_savefile/README.md)/[save editor](../save_editor/README.md)/[AATF
   rules](../aatf_rules.md)
 - phase 6 in [export upgrader](../export_upgrader.md)
 - phase 7 in [model conversion](../model_conversion/README.md)
@@ -460,7 +460,7 @@ integration and Phase 6's Export upgrader.
   VGL27, VTL10 and VTL11 rulesets as data with their fixtures ([AATF rules](../aatf_rules.md),
   "Development phase and verification").
 - The Save editor tool crate's non-GUI substance that a command drives: settings, the CLI, and
-  the `session/` operations its commands run over `pes_savefile` ([Save editor](../save_editor.md),
+  the `session/` operations its commands run over `pes_savefile` ([Save editor](../save_editor/README.md),
   "CLI"): Team TOML export and import, the aesthetics patch, AATF checks, comparator, the teams
   list export. Strip and seed, with its restored-id check, went at step 8.36b.
 

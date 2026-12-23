@@ -1,6 +1,6 @@
 //! The session: the save that is open, and the operations over it that the commands run (and
 //! the window will, through its undo stack). egui-free, so the command line and the window
-//! cannot diverge (`spec/save_editor.md` "Crate layout"). `pes_savefile` owns every byte and
+//! cannot diverge (`spec/save_editor/README.md` "Crate layout"). `pes_savefile` owns every byte and
 //! every operation on the model; the session resolves ids against the open save and hands
 //! the lib the entries it asks for.
 
@@ -1402,7 +1402,7 @@ pub(crate) fn writes_running_game_save(
 /// the member leaves Edit mode, so a write made while it is open can be lost
 /// unless Edit mode's Load reads it in first. A game of another version, or
 /// a write to any other file, never
-/// writes this save, so it does not refuse (`spec/save_editor.md` "CLI").
+/// writes this save, so it does not refuse (`spec/save_editor/README.md` "CLI").
 pub(crate) fn refuse_while_running(
     running: &[RunningPes],
     version: PesVersion,

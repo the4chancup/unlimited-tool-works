@@ -126,7 +126,12 @@ OPEN_PHASE_PLANS = {
     "docs/plans/music_player.md",
     # `color_tools`' picker widget and the Save editor's `team_widgets`.
     "docs/plans/libs/color_tools.md",
-    "docs/plans/save_editor.md",
+    "docs/plans/save_editor/README.md",
+    "docs/plans/save_editor/editing_ui.md",
+    "docs/plans/save_editor/tactics.md",
+    "docs/plans/save_editor/aesthetics.md",
+    "docs/plans/save_editor/interchange.md",
+    "docs/plans/save_editor/aatf.md",
     # The Ruleset editor.
     "docs/plans/ruleset_editor.md",
 }

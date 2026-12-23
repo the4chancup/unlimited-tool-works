@@ -20,7 +20,7 @@ The tool consumes:
 - `libs/teams_list` (team identity);
 - `libs/color_tools` (picker);
 - `libs/team_widgets` (the tactics and card widgets it shares with the Save editor; see
-  "`libs/team_widgets`" in the [Save editor plan](save_editor.md)).
+  "`libs/team_widgets`" in the [Save editor plan](save_editor/README.md)).
 
 ---
 

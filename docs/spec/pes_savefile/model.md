@@ -145,7 +145,7 @@ default to 2; the men in the box come from the attack level), a claim not verifi
 PES 18 to 20 are not looked at: PES 20 is expected to behave as PES 21, and PES 18 and 19
 may not use the bytes either. The crate keeps both on every version, since a save holds
 them and 4ccEditor writes them. What the Save editor draws for them is ruled in
-`plans/save_editor.md` "Tactics editor".
+`plans/save_editor/tactics.md` "Tactics editor".
 
 ---
 

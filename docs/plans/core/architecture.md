@@ -209,7 +209,7 @@ list the folder at every repaint.
 
 `ctx.set_pes_folder_for(folder, version)` stores a picked folder for `version`
 (`CommonSettings::fix_pes_folder`), and queues `ShellRequest::SettingsChanged`. Its callers
-are the Save editor's Set PES path button, with its open save's version (`save_editor.md`
+are the Save editor's Set PES path button, with its open save's version (`save_editor/tactics.md`
 "Tactics editor"), and the running-PES notice's Fix PES path. A folder set in the Settings
 menu that resolves to the one already checked is listed again at the next regained focus,
 not at once: the verdict is at worst a moment old, and heals itself.

@@ -1,7 +1,7 @@
 # Portrait fixtures
 
 Real portraits as the games' `download/` CPKs hold them, for the Tactics pitch's portrait
-reading (`plans/save_editor.md` "Tactics editor", "Portraits"). Lead-written: do not edit.
+reading (`plans/save_editor/tactics.md` "Tactics editor", "Portraits"). Lead-written: do not edit.
 
 | File | Source | Bytes | SHA-256 (first 16) |
 |---|---|---|---|

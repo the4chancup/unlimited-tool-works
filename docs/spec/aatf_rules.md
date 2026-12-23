@@ -8,7 +8,7 @@ official ruleset and every invitational's are the same kind of file, differing o
 
 Consumers:
 
-- the [Save editor](save_editor.md) (the `check-aatf` command today; the Make Gold/Silver/…
+- the [Save editor](save_editor/README.md) (the `check-aatf` command today; the Make Gold/Silver/…
   quick actions and the card pickers' remaining-count badges in `libs/team_widgets` come with
   the Phase 8 view);
 - the [Team creator](../plans/team_creator.md) (legal defaults, the check before writing);
@@ -524,7 +524,7 @@ The version's valid registered-position and playing-style ranges are built in.
 ## Embedded rulesets
 
 A shipped binary embeds every cup's current rulesets (`aatf::templates`, `aatf::builtin`), so a
-member picks their cup's rules from the Save editor's ruleset dropdown (`spec/save_editor.md`
+member picks their cup's rules from the Save editor's ruleset dropdown (`spec/save_editor/aatf.md`
 "Configurable AATF rules") rather than finding and importing a file, and a built-in ruleset is
 never a copy a member can lose. They are the Ruleset editor's templates too.
 

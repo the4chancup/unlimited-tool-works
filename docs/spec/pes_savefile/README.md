@@ -4,7 +4,7 @@ Covers the `pes_savefile` lib crate: the EDIT00000000 file codec (container cryp
 schema-driven payload codec, player/team/tactics model), the cross-version player
 data conversion, the save-to-save operations (the comparator, aesthetics
 fingerprinting), and the interchange formats (Team TOML, legacy `.4ccs`/`.4cct`
-readers, Texport, the aesthetics patch). Shared by the [Save editor](../save_editor.md), the
+readers, Texport, the aesthetics patch). Shared by the [Save editor](../save_editor/README.md), the
 [Compiler](../team_compiler/README.md), the integrated
 [model conversion](../model_conversion/README.md), and the
 [Export upgrader](../export_upgrader.md). Platform context is in the

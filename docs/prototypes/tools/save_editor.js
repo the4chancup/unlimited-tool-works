@@ -1,5 +1,5 @@
 // The Save editor's draft (v3), a view of the drafts' host page, index.html: a
-// draft of the Save editor's GUI (docs/plans/save_editor.md "Editing UI"), all
+// draft of the Save editor's GUI (docs/plans/save_editor/editing_ui.md "Editing UI"), all
 // five slices of the build order (open/save, the player list with its team
 // rows and the quick actions under it, the player's fixed columns - General
 // info over Playable positions, the skills in two with the COM styles and
@@ -125,7 +125,7 @@ input[type=range]:focus { outline: none; }
    panel's, which the app draws as the same table. */
 #unsaved-changes tr + tr td, #pat-rows tr + tr td { border-top: 1px solid var(--stroke); }
 /* The prompt is as wide as its widest row, up to nine tenths of the window: a long player's
-   name and its values read without scrolling sideways (save_editor.md, the closing bullet). */
+   name and its values read without scrolling sideways (save_editor/editing_ui.md, the closing bullet). */
 .window[data-dlg="unsaved-changes"] { max-width: 90%; }
 #unsaved-changes td, #unsaved-changes th { white-space: pre; vertical-align: baseline; }
 /* A colour's old and new value: a 12-point swatch before its numbers. */
@@ -2895,7 +2895,7 @@ const statLabel = s => STAT_NAMES[version()]?.[s] || STAT_LABEL[s];
 const formLabel = () => STAT_NAMES[version()]?.form || "Form";
 
 // Palette indices are a choice of the palette's entries, never a free colour
-// picker (save_editor.md "Crate layout", the view/ bullet). The labels are the
+// picker (save_editor/README.md "Crate layout", the view/ bullet). The labels are the
 // TOML comments'; the hex swatches are approximations for the draft.
 // sample wording: the entry labels; the swatch colours are invented.
 const PALETTES = {
@@ -3004,7 +3004,7 @@ const SET_PIECES = [["free_kick_long", "Long free kick"],
   ["free_kick_short", "Short free kick"], ["free_kick_second", "Second free kick"],
   ["corner_left", "Left corner"], ["corner_right", "Right corner"],
   ["penalty", "Penalty kick"], ["captain", "Captain"]];
-// The pitch is PES 2021's formation screen at its 720p scale (plans/save_editor.md
+// The pitch is PES 2021's formation screen at its 720p scale (plans/save_editor/tactics.md
 // "Tactics editor", the pitch's look). The stored grid is x 0-104, y 0-48 (the
 // record's whole units - the snap, since a finer drop cannot be stored); a
 // slot's spot is its badge's centre, through the screen's own mapping (fitted
@@ -3024,7 +3024,7 @@ const pitchY = y => PITCH.y0 - y * PITCH.ys;
 // A ruleset whose cup plays an exe that keeps any formation (PES 2017's Whack
 // Patch) sets illegal_formations: the pitch then sets a starter's spot and
 // position apart, as 4ccEditor-1's Tactics tab does, and an outfielder may
-// stand on any stored row (plans/save_editor.md "Illegal formations").
+// stand on any stored row (plans/save_editor/tactics.md "Illegal formations").
 const illegalFormations = () => !!RULESETS[D.ruleset].illegal_formations;
 const outfieldYMin = () => illegalFormations() ? 0 : PITCH.yMin;
 const snapXY = (px, py) => [
@@ -4022,7 +4022,7 @@ function closeSave() {
   const close = () => { S.save = null; S.saveKey = null; S.path = null; render(); };
   if (dirty()) drawUnsavedPrompt(close); else close();
 }
-// With no save open, the welcome panel (plans/save_editor.md "Welcome panel"):
+// With no save open, the welcome panel (plans/save_editor/editing_ui.md, the welcome panel):
 // the File menu's opens in the middle of the view, framed and titled as a
 // dialog but blocking nothing, so the sidebar still switches tools. A
 // version's newest save carries its shortcut, as in the menu; the path is the
@@ -4311,7 +4311,7 @@ const FPC_UNHIDE = { sleeves: "short", untucked: true, socks: "standard", boots_
 // nonexistent boots id, or a custom skin.
 const isFpc = p => p.boots_id === 55 || p.appearance.skin_color === 7;
 // A model's own boots or gloves ID is kept: a preset's ID replaces only 0 or
-// the hide ID (plans/save_editor.md "Full Player Customization (FPC)").
+// the hide ID (plans/save_editor/aesthetics.md "Full Player Customization (FPC)").
 const presetId = (own, hideId, presetValue) => own === 0 || own === hideId ? presetValue : own;
 function applyPreset(p, pre) {
   const st = p.appearance.strip;
@@ -4628,7 +4628,7 @@ function dlgNum(name, title, line, start, apply, action) {
      button("Cancel", closeWindow)]);
 }
 // The field set Copy stats, Swap stats and a player's Ctrl+C move, 4ccEditor's but the
-// free-kick motion (plans/save_editor.md, the parity table's Copy player stats row):
+// free-kick motion (plans/save_editor/README.md, the parity table's Copy player stats row):
 // height, weight, every stat, the registered and playable positions with the playing
 // style and the stronger foot and hand, the skills and the COM styles. The name, the
 // look and every motion stay the player's own.
@@ -4846,7 +4846,7 @@ function dlgTsv() {
 // loses the flag; the four visual flags clear on every player, the team's
 // strip flag clears, the kit slots return to their defaults (Kit 1, Kit 2, GK
 // bound to team id x64; the rest to the nonexistent id 0xFFFFC0). The
-// original's PES 17 strip-table write is not kept (plans/save_editor.md,
+// original's PES 17 strip-table write is not kept (plans/save_editor/README.md,
 // the Database operations table). Returns the repairs that changed a record, in
 // the notice's words: a save repaired before and edited since gets only the
 // visual flags cleared again.
@@ -5173,7 +5173,7 @@ function playerRow(team, p) {
   return r;
 }
 
-// ---- Select all similar players (save_editor.md "Select all similar players") ----
+// ---- Select all similar players (save_editor/editing_ui.md "Select all similar players") ----
 // The rows selected together, {team, slot} each, the first of them S.sel itself: any
 // other way of selecting puts a new object in S.sel, which ends the group with no reset
 // at each place that selects.
@@ -5260,7 +5260,7 @@ function dlgSimilar() {
       scope(displayName(team.name), false), scope("Every team", true))),
     [go, button("Cancel", closeWindow)]);
 }
-// Takes back from a group's view what is not all of theirs (save_editor.md "Several
+// Takes back from a group's view what is not all of theirs (save_editor/editing_ui.md "Several
 // players selected"), the panels having drawn the first player's values: a number box
 // they do not share and every field outside the set are empty and locked, a choice they
 // differ on is blank and live, and a card some of them hold shows the mixed mark.
@@ -5363,7 +5363,7 @@ const namedCols = (el, name) => {
 // n items per row.
 const chunk = (arr, n) =>
   Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
-// The text fields' counts (save_editor.md "Editing UI"). A name counts
+// The text fields' counts (save_editor/editing_ui.md "Editing UI"). A name counts
 // bytes against the save's own field, since a colour code takes ten and an
 // accented letter two; a shirt name counts letters against the 18 every
 // version shows (PES 16's field holds 16), however much PES 20/21 store.
@@ -5478,7 +5478,7 @@ const NATION_DIFFS = {
 const nations = v => Object.keys(NATION_NAMES).map(Number)
   .filter(id => !NATION_DIFFS[v].lacks.includes(id))
   .map(id => [id, (NATION_DIFFS[v].spelt || {})[id] ?? NATION_NAMES[id]]);
-// The General info and Main stats panels (save_editor.md "Editing UI"): who
+// The General info and Main stats panels (save_editor/editing_ui.md "Editing UI"): who
 // the player is (the names with their counts, the shirt number, the age, the
 // nation) and what he plays with (height, weight, the small stats, the sides,
 // the position and style), each as label-left rows sharing one label column
@@ -5731,7 +5731,7 @@ function playerColumns(p, team) {
       h("div", { class: "col pcol" }, skillsPanel(p, team), asidePanel(p), comStylesPanel(p)),
       abilityPanel(p)));
 }
-// ---- The Squad screen (plans/save_editor.md "The Squad screen") ----
+// ---- The Squad screen (plans/save_editor/editing_ui.md "The Squad screen") ----
 // The team in one table: a row per player in roster order, a column per value of the Stats
 // screen under its group's heading. The slot, the name and the registered position stay at
 // the left while the rest scrolls sideways, and the two heading rows stay at the top while
@@ -7009,7 +7009,7 @@ const rgbText = rgb => rgb.map(v => String(v).padStart(2, " ")).join(" ");
 const RGB_TEXT = /^\s*(\d+)\s+(\d+)\s+(\d+)$/;
 
 // ---- Tactics (SE-GUI-12, 25) ----
-// The tactics of "Tactics editor" in save_editor.md: the pitch is the editor
+// The tactics of "Tactics editor" in save_editor/tactics.md: the pitch is the editor
 // (drag a marker to move it, click for the slot's detail popover), the XI
 // and the bench are drag lists, roles are assigned by clicking pitch players,
 // and the two small menus carry the preset/formation copies and swaps.
@@ -7133,7 +7133,7 @@ function assignClick(t, fieldIdx) {
 
 // ---- The pitch (the egui Painter) ----
 // One canvas painted per frame, PES 2021's formation screen as measured from
-// its own texture and a capture (plans/save_editor.md "Tactics editor"): the
+// its own texture and a capture (plans/save_editor/tactics.md "Tactics editor"): the
 // turf's eleven bands and grain, the lines, and per starter a marker - his
 // portrait, the position badge, his name - centred on the badge. The drag
 // state lives in S.pitchDrag; marker hit tests are ui.interact rects.
@@ -7370,7 +7370,7 @@ function dimOutsideLit(g, p) {
   g.fill("evenodd");
   g.restore();
 }
-// Each version's own screen's pitch, measured from its texture (plans/save_editor.md,
+// Each version's own screen's pitch, measured from its texture (plans/save_editor/tactics.md,
 // the pitch's look), in canvas px: the bands' inner boundaries (dark at both ends),
 // the turf's dark and light, the texture's grain (luma deviation at its own
 // scale), the goal lines and the
@@ -8786,7 +8786,7 @@ function panelWindow(id, title, body) {
 // second (new). A wrong-version pick is refused, the message saying what to
 // pick (P74); the command line keeps `diff`'s own sentence.
 // sample wording: the refusal's sentence, the controls' labels.
-// The Second save list (plans/save_editor.md "Comparator"): the game's own save of the
+// The Second save list (plans/save_editor/README.md "Comparator"): the game's own save of the
 // open save's version, then the recent saves of that version, newest first, the open
 // save left out; a file picked through Browse... stays in it while picked.
 function cmpChoices() {

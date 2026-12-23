@@ -56,7 +56,7 @@ exist.
 | Anything that reads or writes exports | `aesthetics_export/README.md` (object model, folder conventions, validation) |
 | `studio_core` or `studio` | `core/architecture.md` and `core/gui.md` |
 | Model conversion or glTF | `model_conversion/README.md`, `model_format.md` |
-| Savefile | `pes_savefile/README.md`, then `save_editor.md` |
+| Savefile | `pes_savefile/README.md`, then `save_editor/README.md` |
 
 Several documents carry "Resolved decisions" / "Open questions" sections. Check them before asking:
 your question may already be listed, with the phase in which it gets resolved.

@@ -1,4 +1,4 @@
-//! The Save editor's command line run in-process (`spec/save_editor.md` "CLI"): the refusals,
+//! The Save editor's command line run in-process (`spec/save_editor/README.md` "CLI"): the refusals,
 //! the findings and the files written, observed as the exit code, the `Message` events the tool
 //! emits (which the binary prints one line each) and the saves and documents on disk.
 

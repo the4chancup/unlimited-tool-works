@@ -2171,7 +2171,7 @@ function commonSettingsRows() {
       num("thread_count", { id: "set-thread-count" })),
     sRow("Memory cap", "memory_cap_percent", "The share of the PC's memory a run can use.",
       [num("memory_cap_percent", { step: "any" }), " %"]),
-    // Bounded to the stock band: boots 1 to 100, gloves 11 to 100 (save_editor.md "Full
+    // Bounded to the stock band: boots 1 to 100, gloves 11 to 100 (save_editor/aesthetics.md "Full
     // Player Customization (FPC)").
     sRow("FPC hide boots ID", "fpc_hide_boots_id", "The boots ID a full-body (FPC) player gets from Hide default body or an fpc_on marker. The game has no boots with this ID, and 4cc uses 55.",
       num("fpc_hide_boots_id", { min: 1, max: 100 })),

@@ -4,7 +4,7 @@ Part of the [Aesthetics export spec](README.md).
 
 ## FPC toggle (`fpc_on` / `fpc_off` marker files)
 
-FPC (Full Player Customization, see the [Save editor plan](../../plans/save_editor.md)) makes the default
+FPC (Full Player Customization, see the [Save editor plan](../../plans/save_editor/aesthetics.md)) makes the default
 player model invisible via a specific mix of appearance settings, so that an FBM (Full Body
 Model) replaces the player entirely. The mix is blank-model boots/gloves IDs plus strip
 settings: the savefile appearance record's fields, which the aesthetics patch writes on every

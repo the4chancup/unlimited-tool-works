@@ -449,7 +449,7 @@ miss. The row actions and the finish follow in later builds. Its draft
 - Implement each tool's `view()`:
   - Compiler grid (live validation)
   - save editor (player/team/tactics editing, AATF checks, comparator; build order in the
-    [Save editor plan](../save_editor.md)). The `session/` wiring only the view drives (undo,
+    [Save editor plan](../save_editor/README.md)). The `session/` wiring only the view drives (undo,
     selection, recent files, the FPC toggle and AATF quick actions) lands with it. The tactics
     editor, card pickers and violations list are built as `libs/team_widgets`, which the Team
     creator later reuses

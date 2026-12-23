@@ -216,7 +216,7 @@ pane is shown, the lines the last edit changed are highlighted.
     with "or".
 
   A skill, COM style or playing style is named as the Save editor names it (`GK Long Throw`,
-  `Cut Behind & Turn`, `Fox in the Box`: `plans/save_editor.md`'s Skills item), its card
+  `Cut Behind & Turn`, `Fox in the Box`: `plans/save_editor/editing_ui.md`'s Skills item), its card
   groups' lists included, so an organizer's summary and a member's pickers spell a card
   alike.
 
@@ -229,7 +229,7 @@ form's, and a snapshot of the ruleset alone would make its undo restore an ident
 and leave the new logic in place.
 
 A run of steps to one value (wheel notches, a stepper's clicks) merges into one snapshot, ended
-as the Save editor ends one (`plans/save_editor.md`, the undo bullet). Closing with unsaved
+as the Save editor ends one (`plans/save_editor/editing_ui.md`, the undo bullet). Closing with unsaved
 changes prompts. A template or Blank opens with no unsaved changes: what it holds is the
 template's, which picking it again brings back, so closing it unedited loses nothing and asks
 nothing. It is still never saved, so its first save is a Save as.

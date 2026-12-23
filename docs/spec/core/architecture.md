@@ -229,7 +229,7 @@ The small tools (Kit config editor, Refs arranger, Balls compiler, Export upgrad
 aesthetics editor, Music player, Music export editor) add their logic as flat modules next to these
 (`compile.rs`, `arrange.rs`, …) and need no further prescription. The two flagship tools and the
 Match tracker elaborate below the skeleton; their trees are in their own documents ("Crate layout"
-in the [Compiler](../team_compiler/README.md) and [Save editor](../save_editor.md) specs and
+in the [Compiler](../team_compiler/README.md) and [Save editor](../save_editor/README.md) specs and
 the [Match tracker](../../plans/match_tracker/README.md) plan).
 
 Lib crates with a mandated layout are `pes_savefile`, `model_convert`, and `aesthetics_export` (in

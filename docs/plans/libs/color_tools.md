@@ -16,7 +16,7 @@ dragged, the host gets the candidate color to live-preview in its own UI (the Ki
 tints its menu-UI mockup and icon gallery with it), reverting when the hover ends without a
 click.
 
-Its first host is the Save editor's team color fields (`plans/save_editor.md` "Crate layout"),
+Its first host is the Save editor's team color fields (`plans/save_editor/README.md` "Crate layout"),
 which is what puts it in Phase 8. Then come the Kit config editor (config colors and kit
 `colors.txt` colors) and the Team creator; any later tool that needs a color field uses it too.
 The Save editor's other colors, skin or spectacles, are palette indices, chosen from their
@@ -56,7 +56,7 @@ joins when the popup closes on a color other than the one it opened on, so a dra
 square adds one entry, not a hundred. They are not saved across restarts, as the help window's
 geometry is not: saving would rewrite the settings file for each pick, for a convenience.
 
-**The contract** is the one `libs/team_widgets` states (`plans/save_editor.md`
+**The contract** is the one `libs/team_widgets` states (`plans/save_editor/README.md`
 "`libs/team_widgets`"): the widget takes the color as `&mut [u8; 3]`, draws, and returns
 whether it changed and the hover candidate; the host converts to what it stores (the Save
 editor's 6 bits per channel).

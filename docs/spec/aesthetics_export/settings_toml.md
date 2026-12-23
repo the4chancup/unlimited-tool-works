@@ -60,7 +60,7 @@ run is a key or measured unused ("The ingame-face run, decoded" in the [Savefile
 spec](../pes_savefile/model.md), whose spec part holds the completeness test). Completeness
 matters here because these files are the **only** route by which a team's aesthetics reach the
 game: the save editor's own appearance fields are read-only by default (see "Read-only
-aesthetics" in the [Save editor plan](../../plans/save_editor.md)).
+aesthetics" in the [Save editor plan](../../plans/save_editor/aesthetics.md)).
 
 The **templates** are what a new player folder starts from: `settings.toml`'s and
 `ingame_face.toml`'s, which the Export upgrader and the save editor both generate. They
