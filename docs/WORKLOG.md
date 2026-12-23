@@ -5628,10 +5628,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **copyupgrade** the upgrader's step 8: the link written from the save's record, the Warning when his old face folder holds
           a face, and a stray `.copy` file of an old export dropped (EU-SET-12, EU-SET-13, EU-SET-18). Merged 2026-12-23 (`0caea8869`,
           Opus 5.6), its spec sections moved
-          - [ ] **copyids** [after copylook/copy18] which IDs of the save count. In a census of 16 real saves (2026-12-23,
+          - [ ] **copyids** which IDs of the save count, ready since `copy18`'s second look: on PES 2018 the players who copy 608 and 3146336 show a face of
+            their own and ID 0's boots, flag set or clear. Left: whether 608 is a player with no face model of his own, then which IDs the
+            upgrader passes over. In a census of 16 real saves (2026-12-23,
             `.tmp/lead/copy_census.txt`), one PES 2018 save has 833 players whose record names another with the base-copy flag clear, 314
             of them the ID 3146336. No player has that ID, and on PES 2017 a player who copied it kept his own face but had no boots.
-            Until `copy18` answers, the upgrader takes every ID but 0 and his own
+            Until then, the upgrader takes every ID but 0 and his own
           - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), in two parts, queued after `S1copycompile`'s; then Astra's loop, in one
             with that one's
         - [ ] **copylook** in game, on PES 2021: a copying player has boots with ID 61, which nobody has seen on such a player yet, and is
@@ -5647,14 +5649,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **stockpair** a copying player is never left with boots ID 0: applying the patch writes 61, by its texture the white pair that
             ID 0 gives anyone else (SE-PAT-14, DECISIONS "a player who copies another never keeps boots ID 0"). 2026-12-23, by the lead, with
             this line's commit; its seven wrong versions are red (`.tmp/process/stockpair_checks.log`)
-            - [ ] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief; then Astra's loop, in one with
-              `S1copycompile`'s
-          - [/] **copy18** on PES 2018, the one version whose real saves hold many copies with the flag clear: whether the flag
-            matters there, and what the IDs 608 and 3146336 show. It also shows whether boots ID 61 looks like ID 0's pair, and whether a
-            copying player wears it. A first look (2026-12-23, `.tmp/lead/ingame_copyboots/run18/findings.md`) settled none of it: no copy
-            showed, flag set or clear, but nor did boots ID 61 on a player who copies nobody. All were placeholders nobody ever edited, whose records
-            the game may not read at all (PES 2017 did show copies on such players). A second look is ready, on edited players and with
-            a black skin as the sign that a record is read (`.tmp/lead/ingame_copyboots/brief_copy18c.md`)
+            - [ ] **stockpair18** not on PES 2018, where `copy18` shows that the rule does harm: with boots ID 0, a player who copies one of the game's own wears
+              that player's boots, and 61 would put a plain white pair over them. Nor is 61 ID 0's pair there, which is black. PES 2019 to 2021 keep 61
+              until a look (`copylook` for PES 2021), since bare feet are worse than plain boots. With it: SE-PAT-14, the spec's paragraph and
+              the comment on `PLAIN_BOOTS_ID`
+            - [ ] **S1stockpair** [after stockpair18] its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief, which takes `stockpair18`
+              in before it runs; then Astra's loop, in one with `S1copycompile`'s
+          - [x] **copy18** 2026-12-23, the same on PES 2018, at the second look (`.tmp/lead/ingame_copyboots/run18c/findings.md`): a copy of a stock player shows
+            with the flag clear as with it set, and brings his face, his tattooed arm and, with boots ID 0, his boots. A boots ID or a skin colour of the
+            player's own stays his. The first look settled nothing, being made on placeholders
+          - [ ] **blank18** a doubt: on PES 2018 three placeholders of /hm/ showed neither a black skin nor a copied face, even with every "edited" flag
+            set, while players of /sp/ who had been edited showed both. So a look compiled for a player nobody ever edited may not show on
+            that version. What the game goes by is not known. PES 2017 and 2021 do show it. No cup plays PES 2018 now, so it waits for one that does
       - [ ] c4 the spec moved (the inventory's S22-S54 …), help and catalog texts (among them
         `messages/catalog.rs`'s "motions and names on PES 2018 to 2021, aesthetics on PES 2015
         to 2017", wrong since c1), the drafts' message rows, the library parity re-run and its
