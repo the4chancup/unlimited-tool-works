@@ -48,6 +48,7 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
+- The checkpoint over the kit strips (`CK1543`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
@@ -1033,8 +1034,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **S1rowbyrow** 2026-12-23, its SWE-2 loop's first round (Tier 2), with `keptrows`' own check, in two parts
            (`.tmp/lead/lowswe_rulings/S1rowbyrow_a_duck_rulings.md` and `S1rowbyrow_b_duck_rulings.md`): 4 of 11 accepted, none a real input
            whose outcome changes, so the loop ends here
-           - [ ] **rowbyrowfix** [after S1rowbyrow] the round's fixes: when a referee export has every export checked again, said as
-             the code does it (the plan, TC-GUI-06), a comment on where a replaced check stops, a steps test on one thread, one with the check after a compile replaced
+           - [x] **rowbyrowfix** [after S1rowbyrow] 2026-12-23 (`f081ef45c`, merge `1543ed1d1`), the round's fixes: when a referee export has every export checked again, said as
+             the code does it (the plan, TC-GUI-06), a comment on where a replaced check stops, a steps test on one thread, one with the check
+             after a compile replaced. The crate's full checks pass (`.tmp/lead/verify_rbrf.log`), three wrong versions red (`rbrf_checks2.log` there)
          - [ ] **A1rowbyrow** [after S1rowbyrow/rowbyrowfix] the paid round (Tier 2), with the Compiler window's other changes, before 1.0.0
        - [x] **shallow** 2026-12-22 (`c00310786`, merge `03c91f53f`), a `.7z`'s row drawn from its entry table first, its
          cells blue, then from its deep check in its turn, purple, as a folder's (TC-GUI-04): an Opus sidekick's, landed
@@ -10028,6 +10030,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK1543** the gates over main past `1803fbc58`, with the kit strips (`GRID/swatch/d`) and the row by row check's
+                      fixes: started 2026-12-23 with no mutants (`.tmp/process/pipeline_1223e.log`). The mutants of the lines that the strips
+                      changed run beside it (`.tmp/process/mutants_1223d.log`)
+                      - [x] **CKC25F** the first try, at `c25fd609a`, 2026-12-23 (`.tmp/process/pipeline_1223d.log`): every gate passed here and on
+                        the VPS but one test of `aatf`, stopped at the 180 seconds a test has. It checked eight teams in a row while the lead's
+                        other test runs kept the processor full. Each legal team is now checked once, in tests at most half as long (`d1ec3175c`)
+                      - [ ] **S1dbc7** the review of those tests, in the next brief that reads `aatf`'s
                     - [x] **CK1803** the gates over main past `89c9dea75`, at `1803fbc58`, 2026-12-23 13:34 to 13:47
                       (`.tmp/process/pipeline_1223c.log`, with no mutants): the red notice of a compile that could not install, the
                       Save editor's line on leaving Edit mode, the test on teams from other versions. They passed here and on the VPS.
