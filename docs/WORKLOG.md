@@ -47,7 +47,6 @@ below, and only there: a copy kept here fell behind.
   its check in the game, `copy17`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The checkpoint over the kit strips (`CK1543`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
@@ -5309,7 +5308,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] 8.23a the in-game check first (PES 21, a save with a compiled team's patch applied,
       a backup before; after 8.36c): a motion and a face edit in Edit mode, which keys the
       record then holds → verify: `manual:` lines with captures; the plan's key list corrected
-      to what it found. Look: Pending looks
+      to what it found. Look: Pending looks. Its brief is written (`.tmp/lead/ingame_edit21/brief_edit21.md`), to start
+      once `copy17` has ended, since both use the pad and OBS
     - [ ] 8.23b the compile record beside the patch (its format, written by every compile with
       a save step, run or skipped) → verify: a compile test reading it back
     - [ ] 8.23c the comparison and the notice (at start, on the views opening, before a
@@ -5600,14 +5600,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [~] **copycompile** the Compiler: the three checks, no face folder, the patch's `base_copy_id` (TC-STR-21, TC-SAV-20,
           TC-MOD-112). An Opus sidekick, in `4cc-studio-temp/sk_wiring`, branch `sk/copylink`
           - [ ] **S1copycompile** its SWE-2 loop's first round (Tier 1), then Astra's loop
-        - [ ] **copyupgrade** [after copycompile] the upgrader's step 8: the link written from the save's record, and the Warning when his
-          old face folder holds a model (EU-SET-12, EU-SET-13)
+        - [ ] **copyupgrade** [after copycompile, copylook/copy17] the upgrader's step 8: the link written from the save's record, and the Warning
+          when his old face folder holds a face (EU-SET-12, EU-SET-13, EU-SET-18). Its brief is drafted (`.tmp/lead/brief_copyupgrade.md`).
+          Left to settle in the plan: whether an ID counts with the base-copy flag clear, on PES 2015 to 2018, whose records hold that
+          flag. In a census of 16 real saves (2026-12-23, `.tmp/lead/copy_census.txt`), one PES 2018 save has 833 such players, 314 of
+          them with the ID 3146336, which looks like no player's, and the PES 2016 saves have pairs of teammates naming each other. But
+          in another PES 2018 save, /sp/'s PUNISHED MESSI copies 7511 with the flag clear. `copy17` says what the game shows for each. If it
+          needs the flag, `apply-patch` must set it for a link too
           - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), then Astra's loop, in one with `S1copycompile`'s
         - [ ] **copylook** [after copyupgrade] in game, on PES 2021: a player with a link and a boots model shows the copied face and
           his own boots
           - [~] **copy17** the same on PES 2017, ahead of the code, since the rule rests on what PES 2021 showed: whether a copied face
             covers a player's own face folder, and the boots packed in it. The compile's patch was given its copies by hand
-            (`.tmp/lead/ingame_copy_setup.py`). A SWE-2.1 run, waiting for a free session (`.tmp/lead/ingame_copy/run17.log`)
+            (`.tmp/lead/ingame_copy_setup.py`). It also tells whether the base-copy flag matters, and what an ID that no player has
+            shows. A SWE-2.1 run since 2026-12-23 16:12 (`.tmp/lead/ingame_copy/run17.log`)
       - [ ] c4 the spec moved (the inventory's S22-S54 …), help and catalog texts (among them
         `messages/catalog.rs`'s "motions and names on PES 2018 to 2021, aesthetics on PES 2015
         to 2017", wrong since c1), the drafts' message rows, the library parity re-run and its
@@ -10040,12 +10046,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK1543** the gates over main past `1803fbc58`, with the kit strips (`GRID/swatch/d`) and the row by row check's
-                      fixes: passed 2026-12-23 at `37324348f`, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223e.log`). Left: the
-                      mutants of the lines that the strips changed (`.tmp/process/mutants_1223d.log`)
+                    - [x] **CK1543** the gates over main past `1803fbc58`, with the kit strips (`GRID/swatch/d`) and the row by row check's
+                      fixes: passed 2026-12-23 at `37324348f`, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223e.log`). The
+                      mutants of the lines changed up to `c25fd609a` ended the same day, none missed (`.tmp/process/mutants_1223d.log`)
                       - [x] **CKC25F** the first try, at `c25fd609a`, 2026-12-23 (`.tmp/process/pipeline_1223d.log`): every gate passed here and on
                         the VPS but one test of `aatf`, stopped at the 180 seconds a test has. It checked eight teams in a row while the lead's
-                        other test runs kept the processor full. Each legal team is now checked once, in tests at most half as long (`d1ec3175c`)
+                        other test runs kept the processor full. Each legal team is now checked once, in tests at most half as long (`d1ec3175c`),
+                        so other test runs go on beside the gates: a sidekick's could not be held back in any case
                       - [ ] **S1dbc7** the review of those tests, in the next brief that reads `aatf`'s
                     - [x] **CK1803** the gates over main past `89c9dea75`, at `1803fbc58`, 2026-12-23 13:34 to 13:47
                       (`.tmp/process/pipeline_1223c.log`, with no mutants): the red notice of a compile that could not install, the
@@ -12103,6 +12110,8 @@ Steps are itemized when Phase 15 closes; four are fixed already:
     `LiveKernelEvent` reports), was the probe's single-submission DX12 run of an 8192 chain.
     So the adapter blip is not a timeout: most likely the Vulkan loader with several processes
     opening it at once, unexplained
+    With the wiring, a commit that changes `dds_convert`'s `gpu` module is refused until `just gpu-tests` has
+    run on it: the mutation runs leave that module's mutants to those tests, and no gate runs them
   - [ ] 16.x c the BC7 speed probe, after all of DBC's work, the GPU encoding study with it once
     0.0.1 is out (the maintainer, 2026-10-30, after a 2048² face's CPU BC7 chain took 31.7 s of
     CPU against 128 ms for DXT5, `.tmp/release_0_0_2/jxl_bench/findings.md`; VGL 27's PES 2019 compiles are
@@ -12267,6 +12276,11 @@ points there.
   `timeout`, wrapped around it, was what did not end; the first had no wrapper, so its cause is not found.
   It now runs with `ssh -n`, which gives it no input to wait for, and no wrapper, and has not hung since.
   Looked into again only if that form hangs too
+- [ ] **HOOKFROZEN** open: twice a check that the Devin CLI runs before a command was found suspended for
+  good, its parent gone: one from 2026-12-22 06:29, one from 2026-12-23 15:12. Neither had run an instruction, since only
+  `python.exe` and one Windows DLL were loaded in it. So whatever started it created it suspended, and ended before letting it
+  go. Why it ended is not found. Nothing waited on either, and both ended once resumed (`.tmp/lead/resume_pids.py`). Looked into
+  again if one holds up a run
 - [ ] **CLONESDEL** open: `tend clones --diff <base>` fails on a diff that deletes a tracked file,
   in the cycle's version this project is on. Its fix is in the cycle's main, not yet in a version.
   Until this project moves to a version that holds it, a slice's emptied file is deleted only after

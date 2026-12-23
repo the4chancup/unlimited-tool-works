@@ -23267,3 +23267,13 @@ of his own is an ordinary case (EU-SET-12's first player). A referee has no reco
 gloves IDs, which a refused `settings.toml` does not hold back when a link gives them. Setting the appearance id there would show whatever look
 the record happens to hold.
 Plan: `plans/aesthetics_export/player_folders.md`, the base copy paragraph; `plans/export_upgrader.md` "What it does"; TC-STR-21, TC-MOD-112.
+
+## 2026-12-23 — export_upgrader — a link to another cup player is reported, and a `face.xml` alone is a face
+
+Decision: when the player whose face is copied is on one of the save's own teams, the Export upgrader writes the link with the ID that save gives
+him and reports it, `base_copy_of_save_player` (Info). A face folder with a `face.xml` and no model counts as a face of his own, as a model does.
+Why: a cup player's ID starts with his team's number, which another cup's save can give to another team, and the link would then show someone
+else's face without a word. In 16 real saves, 28 players copied a cup player: 21 of them a teammate, 19 of those in one guest team. Translating the
+ID was passed over, since the upgrader reads no teams list and doesn't know the save the export will be compiled for. A `face.xml` can name models of
+`Common/`, and a link in its place would take that face away without a word.
+Plan: `plans/export_upgrader.md` "What it does"; EU-SET-18.

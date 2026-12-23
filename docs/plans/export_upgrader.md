@@ -24,11 +24,20 @@ showed the copy over that face, so the manager's face was not what the cup saw, 
 is told so rather than having it chosen for them silently.
 
 A face of his own is a face folder's model, of any name: the old compile packed the whole folder
-as his face, so the cup saw none of it under the copy. A face folder with no model in it is not
+as his face, so the cup saw none of it under the copy. A folder with a `face.xml` and no model
+holds one too, since the xml can name models of `Common/`. A face folder with neither is not
 one, nor is an in-game face the upgrader would generate from his record (the `ingame_face.toml`
 of a player with no face folder, or of a folder holding the old `ingame_face` marker, whatever
 else that folder holds). The game drew the copy over that record, so the copy is what the cup
 saw, and the folder gets the link in place of the `ingame_face.toml`, with no Warning.
+
+A copied player can be on one of the save's own teams: a teammate, or a player of another board.
+His id starts with the number that this save gives his team, and another cup's save can number
+the team otherwise, where the link would show someone else's face without a word. So a link to a
+player the save's teams hold is reported, `base_copy_of_save_player` (Info; context: the folder,
+the id, his name and his team's), for the member to check against the save the export will be
+compiled for. We don't translate the id, because the upgrader reads no teams list and doesn't
+know that save.
 
 A copying player the upgrade gives no folder (a stock-booted player with no face folder) needs
 no link, because no patch entry names him, so his record, copy included, stays as the save
@@ -789,6 +798,15 @@ EU-SET-13  GIVEN EU-SET-12's export
            WHEN it is upgraded with --loose
            THEN the output is written, Players/06 holding its face model as in EU-SET-12,
                 no player folder holds a .copy, and no base_copy_beside_face is reported
+EU-SET-18  GIVEN a pre-Fox export and its PES 17 save, whose records copy another player: slot 09's
+                 71402 (his teammate), with no face folder and wearing custom boots 430 from
+                 "k0430 - Crocs"; and slot 10's 7511, whose face folder holds no model and a
+                 face.xml that names a model of Common/
+           WHEN the export is upgraded with that save
+           THEN Players/09 holds 71402.copy, and base_copy_of_save_player is reported once, naming
+                slot 09, 71402 and that teammate's name and team; Players/10 holds its face.xml
+                and no .copy, and base_copy_beside_face names its folder and 7511; and the run
+                ends migration_clean
 ```
 
 **0.0.2-logo scope.** `logo_missing` from the shared validation (above, "What it does").

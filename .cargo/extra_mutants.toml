@@ -241,7 +241,7 @@ why = "files arrive sorted (below_root) and a flatten strips one segment from ev
 path = "crates/tools/team_compiler/src/plan/mod.rs"
 kind = "order"
 description = "in plan_run: the sort_by_key() statement is deleted | removed: packing.sort_by_key(|(_, id)| *id);"
-why = "orders only the shared folders' build tasks: the CPK writer sorts its entries by path and the player tables keep their rows by player id, so no output byte follows the task order"
+why = "orders only the shared folders' build tasks, so without it only their packages' places inside the CPK differ: its table of contents is sorted by path and the player tables' rows by player id, so every reader finds each file the same, and one export still always gives the same bytes"
 
 [[exclude]]
 path = "crates/tools/ruleset_editor/src/view/mod.rs"
