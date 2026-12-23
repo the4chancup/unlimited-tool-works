@@ -48,6 +48,7 @@ below, and only there: a copy kept here fell behind.
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
+- What a Team TOML still misses of a team: the preset switch (`presetswitch`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
@@ -5467,8 +5468,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/tedcensus/`: the throwaway test, its scripts, `weigh_*.txt`, `per_save.txt`). All that the crate models comes through a Team TOML.
       Four things that teams set are not modelled: the preset switch, the automatic lineup, the rivals and the banners (DECISIONS "what a Team TOML
       still misses of a Texport"; `plans/pes_savefile/operations.md` "Team TOML"). PES 15 and 16 were not read
-    - [ ] **presetswitch** Switch Preset Tactics (PES 19 to 21) read, written and carried by the Team TOML, as `switch_preset_tactics`. First of the
-      four: a team brought into another save by a Team TOML can end with one preset out of three, and nothing says so
+    - [~] **presetswitch** Switch Preset Tactics (PES 19 to 21) read, written and carried by the Team TOML, as `switch_preset_tactics`. First of the
+      four: a team brought into another save by a Team TOML can end with one preset out of three, and nothing says so. An Opus sidekick on
+      `sk/presetswitch` since 2026-12-23 19:37 (`4cc-studio-temp/tedcensus/.tmp/brief_presetswitch.md`). With it the schema generator stops writing
+      `fields.rs`, whose hand edits it would undo
       - [ ] **presetcheck** a check of it in the VGL rulesets, and its row in the Tactics screen: waits for the maintainer
         (`switch-preset-check`)
     - [ ] **teamlooks** in game, on PES 19 or 21: the choices of Auto Lineup Select and their values, what the four bytes before the banner texts do,
