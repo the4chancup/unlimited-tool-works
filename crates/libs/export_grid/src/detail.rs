@@ -307,11 +307,12 @@ pub(crate) struct Found {
     hovered: Option<CellKey>,
     clicked: Option<CellKey>,
     double_clicked: bool,
-    /// The cell pinned when the frame began, and its rectangle. A cell a click pins gets its
-    /// pin badge from the next frame on.
-    pinned: Option<(CellKey, Rect)>,
-    /// The outlined cell's rectangle, when it was drawn.
-    outlined: Option<Rect>,
+    /// The cell pinned when the frame began, and where it stands: one rectangle in the grid,
+    /// one for each of its boxes in the maps. A cell a click pins gets its pin badge from the
+    /// next frame on.
+    pinned: Option<(CellKey, Vec<Rect>)>,
+    /// Where the outlined cell stands, as for `pinned`.
+    outlined: Vec<Rect>,
 }
 
 impl Found {
@@ -320,7 +321,6 @@ impl Found {
     /// would open under the menu.
     pub(crate) fn record(
         &mut self,
-        detail: &Detail,
         row: &str,
         place: Place,
         response: &egui::Response,
@@ -337,12 +337,20 @@ impl Found {
             self.clicked = Some(key());
             self.double_clicked = response.double_clicked();
         }
-        let is = |cell: &CellKey| cell.row == row && cell.place == place;
-        if detail.pinned.as_ref().is_some_and(is) {
-            self.pinned = Some((key(), response.rect));
+    }
+
+    /// Takes in that the cell at `place` in the row keyed `row` stands at `rect`, for its pin
+    /// badge and its outline if it has them.
+    pub(crate) fn mark(&mut self, detail: &Detail, row: &str, place: Place, rect: Rect) {
+        let is = |cell: &&CellKey| cell.row == row && cell.place == place;
+        if let Some(pinned) = detail.pinned.as_ref().filter(is) {
+            let (_, rects) = self
+                .pinned
+                .get_or_insert_with(|| (pinned.clone(), Vec::new()));
+            rects.push(rect);
         }
-        if detail.outlined.as_ref().is_some_and(is) {
-            self.outlined = Some(response.rect);
+        if detail.outlined.as_ref().is_some_and(|cell| is(&cell)) {
+            self.outlined.push(rect);
         }
     }
 }
@@ -373,6 +381,20 @@ impl Detail {
         } else {
             None
         }
+    }
+
+    /// The places of the pinned and the outlined cell, once when they are the same, if the row
+    /// keyed `row` holds them.
+    pub(crate) fn marked(&self, row: &str) -> impl Iterator<Item = Place> {
+        let outlined = self
+            .outlined
+            .iter()
+            .filter(|cell| self.pinned.as_ref() != Some(*cell));
+        self.pinned
+            .iter()
+            .chain(outlined)
+            .filter(move |cell| cell.row == row)
+            .map(|cell| cell.place)
     }
 
     /// Takes in the frame's pointer and keys: the hover that opens a window, the clicks that
@@ -508,37 +530,30 @@ impl Detail {
         }
     }
 
-    /// Paints the outline just outside the outlined cell's edge, over its own ring, when
-    /// `found` saw the cell drawn. The rows start at `rows_top` on screen, under the title
-    /// row, which covers the outline of a cell scrolled under it as it covers the cell.
+    /// Paints the outline just outside the edge of each place `found` holds of the outlined
+    /// cell, over its own ring. The rows start at `rows_top` on screen, under the title row,
+    /// which covers the outline of a cell scrolled under it as it covers the cell.
     pub(crate) fn paint_outline(&self, ui: &egui::Ui, found: &Found, rows_top: f32) {
-        let Some(rect) = found.outlined else {
-            return;
-        };
         // The rows' area starts as high as the first row's outline reaches.
         let view = ui.clip_rect();
         let rows = Rect::from_min_max(pos2(view.left(), rows_top - OUTLINE_WIDTH), view.max);
         let stroke = Stroke::new(OUTLINE_WIDTH, ui.visuals().selection.stroke.color);
-        ui.painter_at(rows)
-            .rect_stroke(rect, RADIUS, stroke, StrokeKind::Outside);
+        let painter = ui.painter_at(rows);
+        for rect in &found.outlined {
+            painter.rect_stroke(*rect, RADIUS, stroke, StrokeKind::Outside);
+        }
     }
 
-    /// Paints the pin badge on the pinned cell, when `found` saw it drawn pinned. The rows
-    /// start at `rows_top` on screen, under the title row, which covers the badge of a cell
-    /// scrolled under it as it covers the cell.
+    /// Paints the pin badge on each place `found` holds of the pinned cell, when it was already
+    /// pinned as the frame began. The rows start at `rows_top` on screen, under the title row,
+    /// which covers the badge of a cell scrolled under it as it covers the cell.
     pub(crate) fn paint_pin(&self, ui: &egui::Ui, found: &Found, rows_top: f32) {
-        let Some((pinned, rect)) = &found.pinned else {
+        let Some((pinned, rects)) = &found.pinned else {
             return;
         };
         if self.pinned.as_ref() != Some(pinned) {
             return;
         }
-        // Over a cell's top right corner, half outside it; inside a label's, whose corner
-        // touches the ID cell.
-        let centre = match pinned.place {
-            Place::Label => pos2(rect.right() - 8.0, rect.top() + 8.0),
-            Place::Position { .. } => pos2(rect.right() - BADGE_INSET, rect.top() + BADGE_INSET),
-        };
         // The rows' area starts as high as a badge on the first row reaches, so that badge
         // is drawn whole while nothing is scrolled.
         let view = ui.clip_rect();
@@ -546,20 +561,30 @@ impl Detail {
             pos2(view.left(), rows_top - (BADGE_RADIUS - BADGE_INSET)),
             view.max,
         );
-        let disc = Rect::from_center_size(centre, Vec2::splat(2.0 * BADGE_RADIUS));
-        if !rows.intersects(disc) {
-            return;
-        }
         let visuals = ui.visuals();
         let painter = ui.painter_at(rows);
-        painter.circle_filled(centre, BADGE_RADIUS, visuals.panel_fill);
-        painter.text(
-            centre,
-            Align2::CENTER_CENTER,
-            PIN,
-            FontId::proportional(BADGE_GLYPH),
-            visuals.strong_text_color(),
-        );
+        for rect in rects {
+            // Over a cell's top right corner, half outside it; inside a label's, whose corner
+            // touches the ID cell.
+            let centre = match pinned.place {
+                Place::Label => pos2(rect.right() - 8.0, rect.top() + 8.0),
+                Place::Position { .. } => {
+                    pos2(rect.right() - BADGE_INSET, rect.top() + BADGE_INSET)
+                }
+            };
+            let disc = Rect::from_center_size(centre, Vec2::splat(2.0 * BADGE_RADIUS));
+            if !rows.intersects(disc) {
+                continue;
+            }
+            painter.circle_filled(centre, BADGE_RADIUS, visuals.panel_fill);
+            painter.text(
+                centre,
+                Align2::CENTER_CENTER,
+                PIN,
+                FontId::proportional(BADGE_GLYPH),
+                visuals.strong_text_color(),
+            );
+        }
     }
 
     /// The window over the grid drawn in `grid`, on the pinned cell or the one a hover
@@ -703,19 +728,23 @@ pub fn open_of(rows: &[Row], key: &CellKey) -> Option<Open> {
 /// The cell `key` names in `rows`, with its row; `None` when no row has it.
 fn find<'a>(rows: &'a [Row], key: &CellKey) -> Option<(&'a Row, &'a Cell)> {
     let row = rows.iter().find(|row| row.key == key.row)?;
-    let cell = match key.place {
-        Place::Label => &row.label,
+    Some((row, cell_at(row, key.place)?))
+}
+
+/// The cell at `place` in `row`; `None` when it has none there.
+pub(crate) fn cell_at(row: &Row, place: Place) -> Option<&Cell> {
+    match place {
+        Place::Label => Some(&row.label),
         Place::Position { line, group, index } => {
             let RowBody::Lines(lines) = &row.body else {
                 return None;
             };
             match lines.get(line)?.groups.get(group)?.get(index)? {
-                Position::Cell(cell) => cell,
-                Position::Empty | Position::EmptyWide => return None,
+                Position::Cell(cell) => Some(cell),
+                Position::Empty | Position::EmptyWide => None,
             }
         }
-    };
-    Some((row, cell))
+    }
 }
 
 /// The window's title: the cell's own when it has one; else the team for its label, and for

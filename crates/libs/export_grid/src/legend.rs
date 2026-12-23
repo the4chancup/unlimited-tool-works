@@ -52,38 +52,41 @@ pub fn legend(
 ) {
     let id = ui.make_persistent_id(id_salt);
     let mut shut = ui.data(|data| data.get_temp::<bool>(id)).unwrap_or(false);
+    bar(ui, |ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let tip = if shut {
+            "Show the legend"
+        } else {
+            "Hide the legend"
+        };
+        let chevron = if shut { "▸" } else { "▾" };
+        let chevron = ui
+            .add(studio_core::widgets::frameless(egui::Button::new(chevron)))
+            .on_hover_text(tip);
+        let title = RichText::new("Legend").size(TITLE_SIZE).weak();
+        let title = ui
+            .add(egui::Label::new(title).sense(Sense::click()))
+            .on_hover_text(tip);
+        if chevron.clicked() || title.clicked() {
+            shut = !shut;
+        }
+        if !shut {
+            ui.add_space(COLUMN_GAP - 2.0);
+            match content {
+                LegendContent::States(columns) => entries(ui, id, columns),
+                LegendContent::Sizes => sizes(ui, id),
+            }
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), controls);
+    });
+    ui.data_mut(|data| data.insert_temp(id, shut));
+}
+
+/// The bar a legend stands in: `contents` on one row, with a line under it.
+pub(crate) fn bar(ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui)) {
     let bar = egui::Frame::NONE
         .inner_margin(egui::Margin::symmetric(8, 3))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 2.0;
-                let tip = if shut {
-                    "Show the legend"
-                } else {
-                    "Hide the legend"
-                };
-                let chevron = if shut { "▸" } else { "▾" };
-                let chevron = ui
-                    .add(studio_core::widgets::frameless(egui::Button::new(chevron)))
-                    .on_hover_text(tip);
-                let title = RichText::new("Legend").size(TITLE_SIZE).weak();
-                let title = ui
-                    .add(egui::Label::new(title).sense(Sense::click()))
-                    .on_hover_text(tip);
-                if chevron.clicked() || title.clicked() {
-                    shut = !shut;
-                }
-                if !shut {
-                    ui.add_space(COLUMN_GAP - 2.0);
-                    match content {
-                        LegendContent::States(columns) => entries(ui, id, columns),
-                        LegendContent::Sizes => sizes(ui, id),
-                    }
-                }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), controls);
-            });
-        });
-    ui.data_mut(|data| data.insert_temp(id, shut));
+        .show(ui, |ui| ui.horizontal(contents));
     let stroke = ui.visuals().widgets.noninteractive.bg_stroke;
     ui.painter()
         .hline(ui.max_rect().x_range(), bar.response.rect.bottom(), stroke);
