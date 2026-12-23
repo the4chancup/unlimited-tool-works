@@ -587,7 +587,7 @@ function flowOf(x) {
     for (const n of Object.keys(x.faces)) {
       const slots = slotsOf(x, n), cells = slots.map(m => x.faces[m]), at = { what: "referee", slot: pad(n) };
       if (slots[0] === n) edge(node(L, "r" + n, cells[0].src[0], "players", cells, at),
-        node(R, "r" + n, cells[0].dst, "players", cells, at, { sub: "slots " + slots.map(pad).join(", ") }), "players");
+        node(R, "r" + n, cells[0].dst, "players", cells, at, { sub: (slots.length > 1 ? "slots " : "slot ") + slots.map(pad).join(", ") }), "players");
     }
     gapAfter(L); gapAfter(R);
     for (const name of ["List", "Marker", "Common"]) file(name);
@@ -627,7 +627,7 @@ function flowOf(x) {
   const textures = node(L, "kt", "Kit Textures/", "kits", kitCells, anyKit);
   const note = node(L, "note", x.files.Note.src[0], "plain", [x.files.Note], { what: "file", slot: "Note" });
   for (const [k, c] of Object.entries(x.kits)) {
-    const kitBox = node(R, "k" + k, c.dst, "kits", [c], { what: "kit", slot: k }, { sub: k + ": texture, settings, colors" });
+    const kitBox = node(R, "k" + k, c.dst, "kits", [c], { what: "kit", slot: k }, { sub: k });
     edge(configs, kitBox, "kits"); edge(textures, kitBox, "kits"); edge(note, kitBox, "plain", true);
   }
   gapAfter(R);
@@ -639,13 +639,24 @@ function flowOf(x) {
   return placed();
 }
 // A box's state: the worst of its cells' while any is unread or wrong, the
-// run's once every one of them is through it.
+// run's once every one of them is through it. An Error comes before Not
+// written, so the box to fix keeps its red outline.
 function nodeState(x, n) {
   const states = n.cells.map(c => shown(x, c));
-  for (const s of ["blocked", "error", "unchecked", "checking"]) if (states.includes(s)) return s;
+  for (const s of ["error", "blocked", "unchecked", "checking"]) if (states.includes(s)) return s;
   if (n.cells.some(c => c.busy)) return "busy";
   if (states.every(s => s === "done" || s === "doneWarn")) return states.includes("doneWarn") ? "doneWarn" : "done";
   return states.includes("warning") ? "warning" : "fullOk";
+}
+// The cell a box acts for: the first one in the box's state, so a red box opens on what is wrong.
+function boxAt(x, n) {
+  const state = nodeState(x, n);
+  const c = n.cells.find(c => shown(x, c) === state) || n.cells[0];
+  for (const [cells, what] of [[x.faces, x.refs ? "referee" : "face"], [x.boots, "boots"], [x.gloves, "gloves"],
+    [x.kits, "kit"], [x.files, "file"]])
+    for (const [slot, cell] of Object.entries(cells || {}))
+      if (cell === c) return { what, slot: /^\d+$/.test(slot) ? pad(+slot) : slot };
+  return n.open;
 }
 const SVG = "http://www.w3.org/2000/svg";
 function flowBlock(x) {
@@ -699,8 +710,8 @@ function flowBlock(x) {
     map.classList.add("focus");
   };
   const box = (n, right) => {
-    const state = nodeState(x, n), scope = scopeOf(x, n.open.what, n.open.slot);
-    const at = cellAt(x.key, n.open.what, n.open.slot), ev = detailEvents(x, at);
+    const state = nodeState(x, n), { what, slot } = boxAt(x, n), scope = scopeOf(x, what, slot);
+    const at = cellAt(x.key, what, slot), ev = detailEvents(x, at);
     return h("div", { class: `eu-box ${n.kind} ${right ? "right" : "left"}` + (right && written(n) ? " lit" : "")
         + (state === "busy" ? " busy" : "") + (S.highlight === scope ? " hl" : ""),
       style: `top:${n.y}px`, "data-node": n.id, "data-scope": scope, ...ev,

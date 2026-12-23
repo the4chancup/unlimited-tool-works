@@ -23188,3 +23188,10 @@ Why: a finding only the finished output could have (`logo_missing`) was found at
 export Ready, the run refused it, and the strip then counted it nowhere. We do not have the strip count it after the run
 instead, because the member would still press Upgrade on an export that cannot be written.
 Plan: `docs/plans/export_upgrader.md`, "GUI" and EU-GUI-21; `docs/spec/export_upgrader.md`, "Verification".
+
+## 2026-12-23 — export_upgrader — a box of the Files look acts for its first cell in the box's state
+Decision: a box that stands for several cells opens and pins the first of them that is in the state the box shows. An Error comes before
+`Not written` in that state, so a box holding one stays ringed red after a run that skipped its export.
+Why: the draft opened a fixed cell. A `Kit Configs/` box ringed red for the third kit's config would have opened the goalkeeper kit's
+window, which reads `Ready`. The draft also put `Not written` first, which hid the red outline the plan keeps for the cell to fix.
+Plan: `plans/export_upgrader.md` "GUI" ("Two looks, one set of cells"); the draft does the same.
