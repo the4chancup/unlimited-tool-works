@@ -24,7 +24,7 @@ use crate::check::live::{LiveCheck, Reach};
 use crate::settings::default_table;
 use crate::test_files::complete;
 use crate::testing::{
-    ScratchFolder, copy_tree, install_pes, poll_until_done, sandbox, tool_context,
+    ScratchFolder, copy_tree, install_pes, names_in, poll_until_done, sandbox, tool_context,
 };
 
 /// A headless window: one egui context with AccessKit on and animations off (so a

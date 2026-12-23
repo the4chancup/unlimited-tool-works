@@ -13,7 +13,9 @@ use vtree::ScopePath;
 use super::*;
 use crate::cells::{Checking, StateWords, Width};
 use crate::grid::show;
-use crate::rows::{Columns, FixButton, IdCell, Line, OpenButton, WindowLook};
+use crate::rows::{
+    Columns, FixButton, GridButton, IdCell, Line, OpenButton, RowChoice, WindowLook,
+};
 use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, repeated, wheel};
 
 mod findings;

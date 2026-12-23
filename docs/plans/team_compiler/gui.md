@@ -612,6 +612,10 @@ outcomes in its own cells once that check has read it. A run that puts
 nothing in place (cancelled, or stopped by a failure) leaves none: every cell returns to its
 check state, since a done cell would say its files were written.
 
+A check after the compile may drop an export: its team got a second one, or it was disabled. Its row is then drawn as that
+check has it, blocked or grey, and counts as skipped, because the next Compile leaves the export out and green cells
+would hide that. Its outcomes come back once that is settled.
+
 An export the compile dropped whole takes none of the run's findings, on its label or its cells: the
 check shows each of them already, since they come from the same validation, and nothing of the export
 was written. A button of the row, or an ID typed into it, settles such a finding without a compile, and

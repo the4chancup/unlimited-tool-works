@@ -519,9 +519,13 @@ EU-GUI-04  GIVEN two exports, one of a team the save does not hold, one whose up
            WHEN the view is drawn
            THEN each is one line in the error colour: the first's names the team and the Save
                 field is red, its tooltip naming the team, and Browse… beside its message
-                opens the same file picker as the Save field's; the second's carries Open
-                the existing folder beside its message; Upgrade is disabled; WHEN the loose switch
-                is ticked THEN the first is read and Upgrade is enabled; WHILE a run goes THEN the Save
+                opens the same file picker as the Save field's, in the folder of the save found
+                for the sidebar's PES version; the second's carries Open the existing folder beside
+                its message; Upgrade is disabled; WHEN a save is picked THEN it fills the field, the
+                exports are read with it, and it stays when another version is chosen; WHEN the
+                picker is cancelled THEN nothing changes; WHEN the loose switch
+                is ticked THEN the first is read and Upgrade is enabled, and choosing another
+                version reads nothing again; WHILE a run goes THEN the Save
                 field, both Browse buttons and the switch are disabled; WHEN the second's folder is
                 removed from exports THEN its cells are back without a read; GIVEN two exports
                 upgraded by a run WHEN the other tag is picked for one and it has been read again

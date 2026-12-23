@@ -13,6 +13,7 @@ use vtree::ScopePath;
 use crate::check::live::rows::{
     KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, outline, scope_target, target,
 };
+use crate::view::skipped;
 
 /// The run's state per cell of the grid's rows.
 #[derive(Default)]
@@ -338,11 +339,14 @@ impl RunCells {
 /// `ExportProcessed` came, and a run's finding joins its cell's messages after the
 /// check's, raising its cell's or the label's ring and never lowering one. The lines Copy
 /// messages copies are made again with the run's findings among them. An export the run
-/// dropped whole keeps the check's row ([`RowRun::dropped`]).
+/// dropped whole keeps the check's row ([`RowRun::dropped`]), and so does one that `rows` say the
+/// next compile skips ([`skipped`]): a check after the run can find its team's second export, and
+/// a green cell would hide that neither compiles.
 pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
     rows.iter()
         .map(|row| {
-            let Some(run) = cells.rows.get(&row.key).filter(|run| !run.dropped) else {
+            let run = cells.rows.get(&row.key);
+            let Some(run) = run.filter(|run| !run.dropped && !skipped(row)) else {
                 return row.clone();
             };
             let mut row = row.clone();

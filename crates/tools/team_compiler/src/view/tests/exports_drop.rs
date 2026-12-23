@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 
 use studio_core::NoticeKind;
 
-use super::row_actions::names_in;
 use super::*;
 
 /// The folder export of /co/ dropped in these tests, and two archives of /egg/'s.

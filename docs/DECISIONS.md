@@ -23163,3 +23163,10 @@ row's right. The other rows that cannot be read have none.
 Why: the choice is part of the folder's name. A member who picks Midcup where the Midcup folder already exists would otherwise have no way
 back to Full.
 Plan: `plans/export_upgrader.md` "GUI" ("Full or Midcup"); the draft shows it in both looks.
+
+## 2026-12-23 — team_compiler — an export that a later check drops loses its compile's cells
+Decision: after a compile, an export that a later check drops (its team got a second export, or it was disabled) is drawn as that check
+has it, blocked or grey, and counts as skipped. The compile's outcomes come back once that is settled.
+Why: the outcomes stayed over whatever the later check found. When a new version of a team's export was copied in after a compile, the first
+kept its green cells and was not counted as skipped, though the next compile would take neither.
+Plan: `plans/team_compiler/gui.md` "Cell states", TC-GUI-12.

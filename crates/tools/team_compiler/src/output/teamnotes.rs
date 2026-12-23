@@ -56,7 +56,7 @@ pub(crate) fn write(path: &Path, text: Option<&str>) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::scratch;
+    use crate::testing::{names_in, scratch};
 
     /// `notes` as `render` takes them.
     fn entries(notes: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -95,16 +95,6 @@ mod tests {
         assert_eq!(render(&[]), None);
     }
 
-    /// The names of the files in `folder`, sorted.
-    fn names(folder: &Path) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(folder)
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        names.sort();
-        names
-    }
-
     #[test]
     fn the_text_replaces_a_previous_file_and_leaves_nothing_else_in_the_folder() {
         let temp = scratch("teamnotes_write");
@@ -115,7 +105,7 @@ mod tests {
 
         write(&path, Some("second\n")).unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "second\n");
-        assert_eq!(names(temp.path()), [FILE_NAME]);
+        assert_eq!(names_in(temp.path()), [FILE_NAME]);
     }
 
     #[test]
@@ -128,7 +118,7 @@ mod tests {
         assert!(!path.exists());
 
         write(&path, None).unwrap();
-        assert_eq!(names(temp.path()), Vec::<String>::new());
+        assert_eq!(names_in(temp.path()), Vec::<String>::new());
     }
 
     #[test]
@@ -146,7 +136,7 @@ mod tests {
                 "{text:?}: {chain}"
             );
             assert!(path.join("kept").is_dir(), "{text:?}");
-            assert_eq!(names(temp.path()), [FILE_NAME], "{text:?}");
+            assert_eq!(names_in(temp.path()), [FILE_NAME], "{text:?}");
         }
     }
 }

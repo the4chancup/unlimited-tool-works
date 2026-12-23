@@ -3,7 +3,6 @@
 
 use super::detail::pin_cell;
 use super::grid::codes;
-use super::row_actions::names_in;
 use super::*;
 
 /// The folder export of /co/ the scenes check.
