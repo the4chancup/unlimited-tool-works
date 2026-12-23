@@ -449,9 +449,12 @@ moves. A script that starts processes is run on Linux
 before its commit as well: Windows never forks, so a `preexec_fn` called from a worker
 thread, which can deadlock on Linux, shows nothing there.
 
-A script's test runs only where the justfile names it. The `test` and `test-changed` recipes
-list the script tests by hand, and some tests are run by a recipe of their own (a gate's, by
-the gate's). A new `*_test.py` gets its line in the change that adds it.
+A script's test runs only where it is named, so a new `*_test.py` gets its line in the change
+that adds it: in the justfile's `script-tests` recipe, which `test` and `test-changed` start
+with, or in a gate's own recipe when it tests that gate. A test that needs a package CI does not
+install is a check of `bonsai.toml` instead, run by a commit that changes what it tests.
+`scripts/gates/wsl_tests_test.py` fails on a tracked test that none of them names, so a script
+that is no test has another name.
 
 The temp folder link's path is also longer than the machine's own. So a view test that draws a temp path on
 screen and measures the layout gives it a path long enough to wrap whatever the temp folder is

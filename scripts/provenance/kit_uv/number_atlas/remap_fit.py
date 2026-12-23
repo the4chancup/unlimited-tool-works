@@ -19,7 +19,7 @@ And the reverse, row -> column, compared with the stock PES 17 column:
   rA  crop the equal tenth and squeeze it into cell d.
 Prints, per suffix and candidate, median and 5th percentile of the whole-atlas IoU, and the
 per-digit median IoU. Writes example PNGs for one stem (png/<stem>_back_remap_<cand>.png).
-Usage: python remap_test.py [max stems] [example stem, default a0150p1]"""
+Usage: python remap_fit.py [max stems] [example stem, default a0150p1]"""
 import glob
 import os
 import sys

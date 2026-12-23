@@ -50,7 +50,6 @@ below, and only there: a copy kept here fell behind.
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK50D4`).
 - The places most likely to panic on a member's file (`PANICS`).
-- What could still go wrong on the way to 1.0.0 (`lookahead1`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
 **Started, paused**
@@ -66,6 +65,7 @@ below, and only there: a copy kept here fell behind.
   (`ruleslines`), Multi-team AATF's report (`aatflist`).
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
   (`FMDLSURV`) and of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`).
+- What could still go wrong on the way to 1.0.0 (`lookahead1`).
 - How the work runs: the hold on the PC's mutation runs (`HOLDGONE`), the shared rules' branch (`SHAREBRANCH`).
 
 The last commit to pass the checkpoint is `refs/checkpoints/gated`: `tend checkpoint status` prints it, with how far HEAD is
@@ -4191,7 +4191,7 @@ and no phase closes with one outstanding.
   Since Cargo refuses dependency cycles between crates, coupling can only show inside a
   crate or through shared data and texts kept in step by hand. Whether the other tools'
   level 3 follows depends on what the pilot finds.
-- [~] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
+- [/] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
   maintainer, 2026-11-28). It starts from the two outcomes that count as failure
   (DECISIONS 2026-11-28 "a look-ahead starts from two
   outcomes"): 1.0.0 late for the coming Winter Cup's end, and a crash or malformed output
@@ -4204,11 +4204,13 @@ and no phase closes with one outstanding.
   machine, `UTW update` and the web guide (DECISIONS 2026-11-30 "1.0.0 holds three of Phase
   16's items"). Started 2026-12-23. What "perfected" means is on the questions page since then
   (`one-zero-perfected`, with whether glTF and the copy of a team's looks must be in 1.0.0), and what is left on each tool
-  is listed once it is answered. Next, the four findings below are ruled. What it works from on this project's side:
+  is listed once it is answered. That list names, for each kind of file the tool writes, what the game has never been seen to
+  read, since most wrong outputs members met came from there. What it works from on this project's side:
   - [x] **guards** 2026-11-28 for the second outcome: for each kind of file the suite
     writes, the check the program runs on what it wrote, and what a member sees when it
     fails, by a SWE-2 lookup (`.tmp/lead/cycle/guards_findings.md`, file and line for
-    each). For `lookahead1` to rule on, four findings. Only the upgraded export is checked
+    each). Its four findings are ruled since 2026-12-23, with no change to the code (DECISIONS that day, "what the
+    program writes is not read back"). Only the upgraded export is checked
     after it is written (re-listed, re-parsed and validated in staging, published only
     when clean): the CPKs, the save file, `DpFileList.bin` and `aesthetics_patch.toml` are
     written atomically after strict checks of their inputs, but never read back, so a
@@ -4221,16 +4223,12 @@ and no phase closes with one outstanding.
     killed mid-write leaves a truncated file under its real name for the save editor's
     member files (team TOML, the differences, rosters, a generated `settings.toml`), and no
     `livecpk/` tree at all, since the old tree is removed before the new one is moved in
-- [ ] **testlist** a test that every tracked `*_test.py` is named in the
-  justfile, or in a list of exceptions that gives each one's reason. The justfile lists
-  the script tests by hand, a test missing from it was found twice in reviews, and on
-  2026-11-28 five tracked tests were named by no recipe (`scripts/drafts/draft_shots_test.py`
-  and `vet_drafts_test.py`, `scripts/fonts/make_icons_test.py` and `make_symbols_test.py`,
-  `scripts/provenance/kit_uv/number_atlas/remap_test.py`); whether each is left out on
-  purpose is not checked yet. A cause that came back after a written rule, so it gets a
-  check that refuses. It waits for the
-  first pass of the development cycle's periodic review, which is tracked outside this
-  repository since 2026-12-16
+- [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
+  (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
+  Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
+  measures and tests nothing, and is now `scripts/provenance/kit_uv/number_atlas/remap_fit.py`. Four wrong versions are red
+  (`.tmp/lead/testlist/perturb.log`)
+  - [ ] **S1testlist** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
 - [ ] **P1waitbound_rs** one paid round over the Rust tests' wait bounds changed on
   2026-11-28 (`78670b85`, and the `source.rs` marker in `32e17c76`): waits in test code that
   now give up after 120 s (`crates/studio/src/`'s `instance.rs`, `console.rs` and
@@ -10006,9 +10004,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK50D4** the gates over main past `6de89adce`, at `50d4f37cc`, since 2026-12-23
+                    - [~] **CK50D4** the gates over main past `6de89adce`, at `50d4f37cc`, 2026-12-23
                       (`.tmp/lead/pipeline_50d4f37c.log`, with no mutants): what `CKC6AF` covered, then the upgrader's `readychecks` and Files
-                      look. Beside it, the mutants of the lines changed since `c6af9b874` (`.tmp/lead/mutants_50d4f37c.log`)
+                      look. They passed here and on the VPS. The mutants of the lines changed since `c6af9b874` still run
+                      (`.tmp/lead/mutants_50d4f37c.log`)
                       - [ ] **ckrecord** [after HOLDGONE] a checkpoint with its mutants, which the hold on the PC lane keeps from ending: its
                         base is `6de89adce` until one does
                     - [x] **CKC6AF** the checkpoint pipeline over main past `6de89adce`, at `c6af9b874`, 2026-12-23

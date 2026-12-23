@@ -40,10 +40,10 @@ RUNNING = ROOT / RUNNING_NAME
 
 
 def script_tests(justfile: str) -> list[str]:
-    """The script tests the `test` recipe of `justfile` (its text) runs, in its order."""
-    recipe = re.search(r"^test:\n((?:[ \t]+.*\n)+)", justfile, re.MULTILINE)
+    """The script tests the `script-tests` recipe of `justfile` (its text) runs, in its order."""
+    recipe = re.search(r"^script-tests:\n((?:[ \t]+.*\n)+)", justfile, re.MULTILINE)
     if recipe is None:
-        raise SystemExit("wsl_tests: the justfile has no `test` recipe")
+        raise SystemExit("wsl_tests: the justfile has no `script-tests` recipe")
     return re.findall(r"\{\{script_test\}\} (\S+)", recipe.group(1))
 
 

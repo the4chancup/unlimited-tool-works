@@ -24,7 +24,7 @@ converter's `Ftex` module (`C:\Data\4cc\Tools_4cc\4cc-aet-converter-19to16\Engin
   scale is 1.234 to 1.263 (`slot_fit.txt`, pairs drawn in the same proportions only).
 - `slot_fit.txt` fits each scaled cell's left edge: 0, 191, 344, 541, 740, 940, 1141, 1339,
   1540, 1740 (medians, px of a 2048-long row). The rounded rule 0, 190, then 200d - 60
-  reproduces the stock rows as well (`remap_test.txt`, IoU of ink against the same team's
+  reproduces the stock rows as well (`remap_fit.txt`, IoU of ink against the same team's
   stock PES 21 atlas, 465 stems per suffix: the rule's median 0.676 for `_back`, the fitted
   edges' 0.673; stretching each cell onto a tenth 0.155; keeping the pixel scale centred in
   a tenth 0.047; the median is below 1 because many teams changed font between the games,
@@ -64,7 +64,7 @@ python glyph_census.py 17 && python glyph_census.py 21   # glyph_census_<game>.c
 python glyph_union.py 17 > union17.txt && python glyph_union.py 21 > union21.txt
 python glyph_pairs.py > glyph_pairs.txt                     # glyph_pairs.csv
 python slot_fit.py > slot_fit.txt
-python remap_test.py > remap_test.txt                       # also png/ examples
+python remap_fit.py > remap_fit.txt                         # also png/ examples
 python gap_pixels.py
 ```
 

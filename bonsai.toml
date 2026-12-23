@@ -45,6 +45,31 @@ name = "the drafts bundler's test"
 changed = ["docs/prototypes/**"]
 run = ["python", "scripts/drafts/bundle_drafts_test.py"]
 
+# Four script tests that `just test` leaves out, since each needs a package that CI does not
+# install: playwright for the drafts' two, fontTools and picosvg for the fonts'.
+[[commit.check]]
+name = "the drafts' pictures script's test"
+changed = ["scripts/drafts/draft_shots*.py"]
+run = ["python", "scripts/drafts/draft_shots_test.py"]
+
+[[commit.check]]
+name = "the drafts' vetting script's test"
+changed = ["scripts/drafts/vet_drafts*.py"]
+run = ["python", "scripts/drafts/vet_drafts_test.py"]
+
+[[commit.check]]
+name = "the icon font's test"
+changed = ["scripts/fonts/make_icons*.py", "resources/icons/*.svg", "**/fonts/icons.ttf"]
+run = ["python", "scripts/fonts/make_icons_test.py"]
+
+[[commit.check]]
+name = "the symbols font's test"
+changed = [
+    "scripts/fonts/make_symbols*.py", "resources/symbols/*.svg", "**/fonts/symbols.ttf",
+    "resources/fonts/RobotoFlex-Regular.ttf",
+]
+run = ["python", "scripts/fonts/make_symbols_test.py"]
+
 # It checks the links of the roadmap drawn for the commit too.
 [[commit.check]]
 name = "the doc-pointer gate"

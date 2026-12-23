@@ -3,10 +3,12 @@
 import contextlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -16,27 +18,42 @@ import wsl_tests
 JUSTFILE = """\
 script_test := python + " scripts/gates/temp_alias.py"
 
-test:
+script-tests:
     {{script_test}} scripts/a_test.py
     {{script_test}} scripts/pages/b_test.py
+
+test: script-tests
     {{python}} scripts/gates/run_tests.py
 
-test-changed base="HEAD":
+changelog:
     {{script_test}} scripts/c_test.py
 """
 
 
 class ScriptTests(unittest.TestCase):
-    def test_the_test_recipe_s_script_tests_alone(self) -> None:
+    def test_the_script_tests_recipe_s_tests_alone(self) -> None:
         self.assertEqual(wsl_tests.script_tests(JUSTFILE),
                          ["scripts/a_test.py", "scripts/pages/b_test.py"])
+
+    def test_every_tracked_script_test_is_run_by_a_recipe_or_a_commit_check(self) -> None:
+        tracked = subprocess.run(["git", "ls-files", "*_test.py"], cwd=wsl_tests.ROOT,
+                                 capture_output=True, text=True, check=True).stdout.split()
+        self.assertIn("scripts/gates/wsl_tests_test.py", tracked)
+        justfile = (wsl_tests.ROOT / "justfile").read_text(encoding="utf-8")
+        run = set(re.findall(r"(?m)^ +\{\{script_test\}\} (\S+)", justfile))
+        settings = tomllib.loads((wsl_tests.ROOT / "bonsai.toml").read_text(encoding="utf-8"))
+        for check in settings["commit"]["check"]:
+            run.update(check["run"])
+        self.assertEqual([test for test in tracked if test not in run], [],
+                         "tests that nothing runs: name each in the justfile's `script-tests`, or, "
+                         "when it needs a package CI does not install, in a check of `bonsai.toml`")
 
     def test_the_repository_s_list_holds_this_test(self) -> None:
         listed = wsl_tests.script_tests((wsl_tests.ROOT / "justfile").read_text(encoding="utf-8"))
         self.assertIn("scripts/gates/wsl_tests_test.py", listed)
         self.assertNotIn("scripts/gates/run_tests.py", listed)
 
-    def test_a_justfile_with_no_test_recipe_stops(self) -> None:
+    def test_a_justfile_with_no_script_tests_recipe_stops(self) -> None:
         with self.assertRaises(SystemExit):
             wsl_tests.script_tests("gates:\n    just test\n")
 

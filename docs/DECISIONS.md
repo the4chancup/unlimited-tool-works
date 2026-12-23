@@ -23195,3 +23195,22 @@ Decision: a box that stands for several cells opens and pins the first of them t
 Why: the draft opened a fixed cell. A `Kit Configs/` box ringed red for the third kit's config would have opened the goalkeeper kit's
 window, which reads `Ready`. The draft also put `Not written` first, which hid the red outline the plan keeps for the cell to fix.
 Plan: `plans/export_upgrader.md` "GUI" ("Two looks, one set of cells"); the draft does the same.
+
+## 2026-12-23 — every tool — what the program writes is not read back, and three other weak spots stay as they are
+Decision: the look-ahead to 1.0.0 found four places where the program could fail without a word, and none gets new code.
+- The CPKs, the save, `DpFileList.bin` and `aesthetics_patch.toml` are not read back once written.
+- When Windows refuses to list the running programs, the check that PES is closed still passes, and the save is written.
+- A crash on a background thread of the Save editor is told in the log alone. Its view then goes on saying that it checks.
+- A program killed while it writes can leave a cut file where the Save editor exports one, and no `livecpk/`.
+
+Why: a read back finds a damaged write, and none has been met. The CHANGELOG's fixes to written files are all about what we chose
+to write: no checksum where the game wants one, a flag left clear, a file under a name the game does not load, teams left out. Our
+own reader would have passed each of those files. A write that fails is already an error the member sees. For the others:
+- Listing the programs has never been seen to fail, and the save's previous version stays in its `.bak`.
+- The AATF check, the heaviest of those threads, crashed on none of the 173 saves of the maintainer's PC (152 checked, 21
+  refused with a message: `.tmp/lead/census_check_panics.log`). No such thread writes a file.
+- Whoever kills the program knows it, and the next export or compile writes the file again.
+
+A second case looked at is no weak spot: a CPK in use passes the check made before the compile on purpose, and the deployment
+then stops with `old_cpk_locked`.
+Plan: no plan edit needed, since nothing changes; `docs/WORKLOG.md`, `lookahead1`, has what follows from it.

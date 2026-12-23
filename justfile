@@ -58,8 +58,8 @@ fmt-check:
 clippy:
     {{build}} cargo clippy --workspace --all-targets -- -D warnings
 
-# Gate 3: tests, the workspace's test binaries four at once (scripts/gates/run_tests.py says why)
-test:
+# The scripts' own tests, which gate 3 starts with (scripts/gates/wsl_tests_test.py fails on a tracked one that nothing runs)
+script-tests:
     {{script_test}} scripts/gates/run_tests_test.py
     {{script_test}} scripts/gates/process_tree_test.py
     {{script_test}} scripts/gates/low_priority_test.py
@@ -84,6 +84,9 @@ test:
     {{script_test}} scripts/ingame/install_test.py
     {{script_test}} scripts/ingame/game_test.py
     {{script_test}} scripts/gates/doc_readers_test.py
+
+# Gate 3: tests, the workspace's test binaries four at once (scripts/gates/run_tests.py says why)
+test: script-tests
     {{build}} {{python}} scripts/gates/run_tests.py
 
 # The gates with gate 3 over the packages the working tree changes since `base` and the packages depending on them (CONTRIBUTING.md "Testing and verification")
@@ -95,31 +98,7 @@ commit-messages base="HEAD":
     {{python}} scripts/gates/commit_message.py --range {{base}}
 
 # Gate 3 over the packages the working tree changes since `base` and the packages depending on them
-test-changed base="HEAD":
-    {{script_test}} scripts/gates/run_tests_test.py
-    {{script_test}} scripts/gates/process_tree_test.py
-    {{script_test}} scripts/gates/low_priority_test.py
-    {{script_test}} scripts/gates/build_slot_test.py
-    {{script_test}} scripts/gates/wsl_tests_test.py
-    {{script_test}} scripts/gates/wsl_gates_test.py
-    {{script_test}} scripts/review/verify_slice_test.py
-    {{script_test}} scripts/code/move_tests_out_test.py
-    {{script_test}} scripts/drafts/bundle_drafts_test.py
-    {{script_test}} scripts/drafts/draft_compare_test.py
-    {{script_test}} scripts/census/census_test.py
-    {{script_test}} scripts/census/kit_config_lists_test.py
-    {{script_test}} scripts/library_parity/checkpoint_test.py
-    {{script_test}} scripts/library_parity/variants_test.py
-    {{script_test}} scripts/library_parity/studio_variants_test.py
-    {{script_test}} scripts/release/release_test.py
-    {{script_test}} scripts/pages/roadmap_test.py
-    {{script_test}} scripts/builds/stale_deps_test.py
-    {{script_test}} scripts/builds/clear_caches_test.py
-    {{script_test}} scripts/builds/clear_targets_test.py
-    {{script_test}} scripts/ingame/saves_test.py
-    {{script_test}} scripts/ingame/install_test.py
-    {{script_test}} scripts/ingame/game_test.py
-    {{script_test}} scripts/gates/doc_readers_test.py
+test-changed base="HEAD": script-tests
     {{build}} {{python}} scripts/gates/run_tests.py --changed {{base}}
 
 # The GPU BC7 encoder's tests, ignored by `test` because they need a Vulkan or Metal device and
