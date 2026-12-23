@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
-  checks in the game, now `copy18`, the mutants of both halves (`CK1737`) and the reviews.
+  checks in the game, now `copy18`, and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
@@ -4238,7 +4238,7 @@ and no phase closes with one outstanding.
   - [~] **attack** the round by a model of another family, which looks for the easiest way for a wrong file to reach a member past the
     cycle, and for the likeliest reason 1.0.0 is late: SWE-2.1 High, one run a part, in four parts
     (`4cc-studio-temp/review_attack/.tmp/attack/attack_a.md` to `_d.md`, their common file beside them), one after the other from
-    2026-12-23 (`.tmp/lead/attack_run.log`). Parts a and b are ruled (`.tmp/lead/attack_rulings.md`): no wrong file found. What
+    2026-12-23 (`.tmp/lead/attack_run.log`). Parts a, b and c are ruled (`.tmp/lead/attack_rulings.md`), d runs: no wrong file found. What
     the suite writes that a cup's PES version was never seen to read is now under "Pending looks"
     - [x] **foreignteam** 2026-12-23, by the lead: a test that a Team TOML from another PES version keeps every value both versions store, the
       players' and the tactics' too, between PES 17, 19 and 21. The attack's ATKa-8, shown by its drill: with the stadium or the colours of
@@ -5129,7 +5129,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       verification" item 5): Team TOML export and import with its sections (SE-GUI-16), the
       import dialog for `.4ccs`, `.4cct` and Texport (SE-GUI-17, with SE-GUI-22's and 35's
       aesthetics section under both settings), Apply aesthetics patch with its preview
-      (SE-GUI-18), the Texport export checked in game per version (SE-GUI-29, manual). The
+      (SE-GUI-18), the Texport export checked in game per version (SE-GUI-29 and 118, manual). The
       libs hold every operation (`pes_savefile::interchange`); the draft has every panel
       (`docs/prototypes/tools/save_editor.js`). Slices, each one review (draft check against
       the app's theme first, brief, sidekick, review, merge, release-build check):
@@ -5153,8 +5153,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         Merged 2026-10-29 (`e194f974`, tests `17cfd6d8`)
       - [/] **k5d** after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: 0.0.1
         targets PES 2017 only):
-        SE-GUI-29 manual, each Texport the panel exports imported by the game's own team import
-        in PES 18, 19, 20 and 21 (the installs on G:; saves backed up first). Look: Pending looks.
+        a Texport the panel exports imported by the game's own team import: done in PES 18 and 19 (SE-GUI-29), left in
+        PES 20 and 21 (SE-GUI-118). Saves backed up first. Look: Pending looks.
         PES 2018 under way 2026-12-06 (`.tmp/k5d/18/`): a copy of the live save with team 701's first player
         renamed by `import-toml`, opened in the built window to export 701's Texport, which the game then imports
         onto the live save's 701 (the game takes a Texport onto its own team only, as PES 2019 showed). The file is
@@ -5312,7 +5312,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       a backup before; after 8.36c): a motion and a face edit in Edit mode, which keys the
       record then holds → verify: `manual:` lines with captures; the plan's key list corrected
       to what it found. Look: Pending looks. Its brief is written (`.tmp/lead/ingame_edit21/brief_edit21.md`), to start
-      once `copy17` has ended, since both use the pad and OBS
+      once `copy18` has ended, since both use the pad and OBS. It also looks at `copylook`'s players
     - [ ] 8.23b the compile record beside the patch (its format, written by every compile with
       a save step, run or skipped) → verify: a compile test reading it back
     - [ ] 8.23c the comparison and the notice (at start, on the views opening, before a
@@ -5611,8 +5611,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Until `copy18` answers, the upgrader takes every ID but 0 and his own
           - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), in two parts, queued after `S1copycompile`'s; then Astra's loop, in one
             with that one's
-        - [ ] **copylook** in game, on PES 2021: a player with a link and a boots model shows the copied face and
-          his own boots, and one with a link and no boots has the plain white pair (ID 61, which nobody has seen on such a player yet)
+        - [ ] **copylook** in game, on PES 2021: a copying player has boots with ID 61, which nobody has seen on such a player yet, and is
+          barefoot with ID 0. In the same run as 8.23a, whose test save has three players for it. No CPK goes with it: PES 2021 is only on the
+          external drive, where nothing is installed, and boots compiled for a player are drawn by their ID as the game's own are
           - [x] **copy17** the same on PES 2017, ahead of the code (2026-12-23, `.tmp/lead/ingame_copy/run/findings.md`): a copy covers the
             player's own face folder and the boots in it, a teammate's face model is copied too, and the base-copy flag changes nothing
           - [x] **copyboots** the boots of a copying player on PES 2017 (2026-12-23, `.tmp/lead/ingame_copyboots/run17/findings.md`): with boots ID 0,
@@ -5624,8 +5625,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [ ] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief; then Astra's loop, in one with
               `S1copycompile`'s
           - [~] **copy18** on PES 2018, the one version whose real saves hold many copies with the flag clear: whether the flag
-            matters there, and what the IDs 608 and 3146336 show. A SWE-2.1 run, which waits for a free session
-            (`.tmp/lead/ingame_copyboots/run18.log`)
+            matters there, and what the IDs 608 and 3146336 show. It also shows whether boots ID 61 looks like ID 0's pair, and whether a
+            copying player wears it. A SWE-2.1 run since 2026-12-23 18:16 (`.tmp/lead/ingame_copyboots/run18.log`)
       - [ ] c4 the spec moved (the inventory's S22-S54 …), help and catalog texts (among them
         `messages/catalog.rs`'s "motions and names on PES 2018 to 2021, aesthetics on PES 2015
         to 2017", wrong since c1), the drafts' message rows, the library parity re-run and its
@@ -10058,9 +10059,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK1737** the gates over main past `37324348f`, at `0fc971711`, with the copied face in the Compiler and the Export
+                    - [x] **CK1737** the gates over main past `37324348f`, at `0fc971711`, with the copied face in the Compiler and the Export
                       upgrader (`copylink`): passed 2026-12-23, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223f.log`).
-                      The mutants of the lines changed since `c25fd609a` still run (`.tmp/process/mutants_1223e.log`)
+                      Of the mutants of the lines changed since `c25fd609a`, three were missed (`.tmp/process/mutants_1223e.log`), all of
+                      one function that only the Compiler's tests covered: it has a test in its own crate, with this line's commit. The next
+                      mutation run starts at `0fc971711`
                     - [x] **CK1543** the gates over main past `1803fbc58`, with the kit strips (`GRID/swatch/d`) and the row by row check's
                       fixes: passed 2026-12-23 at `37324348f`, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223e.log`). The
                       mutants of the lines changed up to `c25fd609a` ended the same day, none missed (`.tmp/process/mutants_1223d.log`)
@@ -11535,6 +11538,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** the version bump, the tag `v0.1.0` and the release workflow
+  - [ ] **bundle** the draft release's Windows bundle tried on a clean Windows machine, before it is published: extracted to a new
+    folder, the questions of the first start, and a fixture export compiled through `quick_compile.bat`
+    (`plans/core/development_plan.md` "Release 0.1.0", its verification)
 - [/] **REL003** Release 0.0.3, skipped (the maintainer, 2026-12-12; DECISIONS "No 0.0.3"): no 0.0.3 is cut,
   and its open steps below now lead to Release 0.1.0 (`REL010`). It was to hold the fixes and finished
   features since 0.0.2, with work still
@@ -12036,9 +12042,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `replay`; `unpack-session` rebuilt both saves byte for byte. The proof lines:
       ST-REP-05 manual: checked 2026-12-03
       ST-REP-12 manual: checked 2026-12-03 (its `replay` clause waits for `replay`)
-    - SE-GUI-29 for PES 2017, a Texport carrying the clover thumbnail imported in game: done
-      on 2026-11-20 (`13938d02`); the Texport writer has not changed since. The proof line:
+    - SE-GUI-29, on PES 2017 a Texport carrying the clover thumbnail imported in game (`13938d02`; what the editor writes for
+      PES 2017 has not changed since), and one imported onto its own team on PES 2019 (`.tmp/0_0_2/pes19/ted4/findings.md`) and
+      on PES 2018 (`.tmp/k5d/18/run2/findings.md`). PES 2020 and 2021 are SE-GUI-118's. The proof lines:
       SE-GUI-29 manual: checked 2026-11-20
+      SE-GUI-29 manual: checked 2026-12-05
+      SE-GUI-29 manual: checked 2026-12-07
 
     Each proof is a `<ID> manual: checked <date>` line here.
   - [x] **ci** CI green: `CIFAKE`'s fix confirmed on 2026-12-05
@@ -12241,8 +12250,8 @@ one of them means that page).
   that branch is built for a cup again
 - A motion and a face edit in Edit mode on a save with a compiled team's patch: which keys the
   record then holds; PES 2021; 8.23a; harness
-- SE-GUI-29: each Texport the panel exports, imported by the game's team import; PES 2018 to
-  2021; 8.9k's k5d; harness
+- SE-GUI-118: a Texport the panel exports, imported by the game's team import; PES 2020 and
+  2021; 8.9k's k5d, whose two runs go again as briefed; harness
 - Whether a team-file import writes the DLC team bin's name into the save, as on PES 2017; PES
   2015, 2016, 2018 to 2021; 8.9k's k5g; harness
 - The seasonal logos on an uncompressed 4096 main kit, looked at in the pre-match menu (its
@@ -12393,13 +12402,9 @@ points there.
   them from `.tmp/lowswe/queue.txt` (a `STOP` file there stops it). Its logs beside it are the record:
   `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
   to the mode's end. Started 11:30 with `S1close`'s two parts.
-  No round started from 02:19 to 06:23 on 2026-12-22. A round needs two free sessions at once, and the queue asks
-  every five minutes. The queue's own check passes with one free, so a `start` line with a `refused` one a minute or two
-  later means that only one was: the round is tried again, and nothing is wrong. The sessions were often all taken, and at 03:01 and 03:21 it was a Neon review of this
-  project that had taken the free one, since its launcher asked for one every 45 seconds. The launcher
-  (`.tmp/lead/neon_when_free.py`) now lets a round go first, for an hour at most. The round of 06:23 started
-  minutes after the other project's lead was asked, once, to leave two sessions free. Since 2026-12-22 the limit of
-  seven sessions counts the free models' alone (the maintainer), so a Neon review neither takes a place nor waits for one
+  Since 2026-12-23 18:11 the number of Devin sessions at once has no limit (the maintainer). Until then the queue waited, for hours at
+  times, for two of seven places to be free. The free models' own hourly limit is still there (`FREELIMIT`), so the queue still runs
+  one round at a time.
   A queued round's own item keeps its mark until the round is ruled.
   Since 2026-12-23 the queue runs tier 1 first, then tier 2, the scripts, and last the tests that answer mutation survivors
   - [ ] **SWEFIRST** [after the maintainer's yes, proposal P89] a trial of the queue's order, once `S1rowbuttons` has run, the cycle's lead's

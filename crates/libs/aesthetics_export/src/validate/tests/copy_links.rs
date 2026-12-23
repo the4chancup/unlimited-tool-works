@@ -99,6 +99,31 @@ fn a_link_beside_a_face_of_the_player_s_own_drops_the_folder() {
     }
 }
 
+/// A copy and an `ingame_face.toml` each leave the player without a face folder. One who has
+/// neither, whatever else he brings, gets one.
+#[test]
+fn a_copy_or_an_ingame_face_leaves_no_face_folder() {
+    let report = co_report(
+        &co(),
+        &[
+            "Players/05 - A/101334.copy",
+            "Players/09 - B/ingame_face.toml",
+            "Players/11 - C/boots.fmdl",
+        ],
+        None,
+    );
+
+    let players = &report.validated.as_ref().unwrap().players;
+    let without: Vec<(&str, bool)> = players
+        .iter()
+        .map(|player| (player.path.name(), player.has_no_face_folder()))
+        .collect();
+    assert_eq!(
+        without,
+        [("05 - A", true), ("09 - B", true), ("11 - C", false)]
+    );
+}
+
 // TC-STR-21
 #[test]
 fn links_to_two_ids_drop_the_folder_and_two_spellings_of_one_do_not() {

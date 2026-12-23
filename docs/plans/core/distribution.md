@@ -411,7 +411,8 @@ processor.
 `old/UTW.exe` is kept (one version deep: each update replaces it). This covers the "new
 version is broken" case that Red handles by preserving the entire old folder: the member
 closes the program and copies the program file from `old/` over the one in the bundle's
-folder.
+folder. The launcher is not kept: 0.0.2 refuses the `--gui` that a newer `quick_compile.bat`
+passes, so the help says to take the old launcher from that version's download.
 
 The help's Updates topic gives those steps by hand. We do not add a settings menu button
 that does the swap and restarts: it would need a confirmation, a version file kept in

@@ -9,3 +9,6 @@ program file (`UTW.exe` on Windows, `utw` on Linux) from the `old` folder over
 the one in the program's folder. Only the version the last update replaced is
 kept there. The program will offer the new version again: `Skip this version`
 in the offer keeps it from doing so until a newer one is out.
+
+If you use `quick_compile.bat`, take the old version's too, from its download,
+because the new one may not work with the old program.

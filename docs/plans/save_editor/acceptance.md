@@ -1352,9 +1352,12 @@ SE-GUI-27  GIVEN the save open
                 still his base copy, since PES 21's record has no base-copy flag to read
 SE-GUI-28  withdrawn: the editor reads the selector for nothing, so no
            version warning shows (0.0.2-sel)
-SE-GUI-29  manual  GIVEN a Texport written by SE-GUI-17's export from a PES 17 save, and (after
-           0.0.1) from a PES 18, 19, 20 and 21 save
-           WHEN it is imported through the game's own team import, in that version
+SE-GUI-29  manual  GIVEN a Texport written by SE-GUI-17's export from a PES 17, 18 and 19 save
+           WHEN each is imported through the game's own team import, in that version
+           THEN the game accepts it and the imported team shows the exported squad and its
+                players' names
+SE-GUI-118 manual  GIVEN a Texport written by SE-GUI-17's export from a PES 20 and 21 save
+           WHEN each is imported through the game's own team import, in that version
            THEN the game accepts it and the imported team shows the exported squad and its
                 players' names
 SE-GUI-30  GIVEN the PES 17 save open on a team with violations under the active ruleset
