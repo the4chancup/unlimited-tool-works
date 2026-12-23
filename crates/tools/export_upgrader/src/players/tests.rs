@@ -8,25 +8,15 @@ use crate::roster::RosteredPlayer;
 
 /// A roster of (slot → name) pairs; boots and gloves are 0.
 fn roster(entries: &[(u8, &str)]) -> Roster {
-    Roster(
-        entries
-            .iter()
-            .map(|(slot, name)| {
-                (
-                    *slot,
-                    RosteredPlayer {
-                        id: 71400 + u32::from(*slot),
-                        name: (*name).to_owned(),
-                        boots_id: 0,
-                        gloves_id: 0,
-                    },
-                )
-            })
-            .collect::<BTreeMap<u8, RosteredPlayer>>(),
-    )
+    let entries: Vec<(u8, (&str, u32, u32))> = entries
+        .iter()
+        .map(|&(slot, name)| (slot, (name, 0, 0)))
+        .collect();
+    wearing(&entries)
 }
 
-/// A roster of (slot → (name, boots_id, gloves_id)) triples.
+/// A roster of (slot → (name, boots_id, gloves_id)) triples; no one copies
+/// another player.
 fn wearing(entries: &[(u8, (&str, u32, u32))]) -> Roster {
     Roster(
         entries
@@ -39,6 +29,7 @@ fn wearing(entries: &[(u8, (&str, u32, u32))]) -> Roster {
                         name: (*name).to_owned(),
                         boots_id: *boots,
                         gloves_id: *gloves,
+                        copies: None,
                     },
                 )
             })
@@ -109,6 +100,7 @@ fn finding_at<'a>(plan: &'a PlayerFolders, code: &str, folder: &str) -> &'a Mess
         .unwrap_or_else(|| panic!("{code} on {folder}: {:?}", plan.findings))
 }
 
+mod copies;
 mod items;
 mod loose;
 mod pairing;

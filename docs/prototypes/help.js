@@ -2015,6 +2015,18 @@ const BUILD_HELP = {
           "when": "In the save, a rostered player the output gives a folder wears a custom boots or gloves ID (above 100) that no migrated folder claims."
         },
         {
+          "code": "base_copy_beside_face",
+          "effect": "His own face is kept and the copy is not written. To give him the copied face instead, take the face's files out of his folder in the upgraded export and add there an empty file named after the copied player's ID plus `.copy` (`7511.copy`).",
+          "severity": "Warning",
+          "when": "In the save, a player who has a face of his own in the export copies another player's face, which the game showed over it."
+        },
+        {
+          "code": "base_copy_of_save_player",
+          "effect": "The copy is written with that ID. If the cup you compile for numbers that team otherwise, rename the `.copy` file to the ID the copied player has in that cup.",
+          "severity": "Info",
+          "when": "In the save, a player copies the face of another cup player, whose ID starts with the number that this save gives his team."
+        },
+        {
           "code": "settings_value_refused",
           "effect": "It is left out of that file.",
           "severity": "Warning",

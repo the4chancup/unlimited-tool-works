@@ -4,7 +4,9 @@
 //! Its name is the first non-empty one of: the face folder's name part, the
 //! worn boots folder's, the worn gloves folder's, the save's name, the
 //! number alone. Its portrait is renamed `portrait.dds` and its
-//! `ingame_face` spellings are normalized to `ingame_face.toml`.
+//! `ingame_face` spellings are normalized to `ingame_face.toml`. A player who
+//! copies another player's face in the save, and has no face of his own here,
+//! gets a `<id>.copy` link instead.
 //!
 //! A boots or gloves folder one player wears merges into his folder on a Fox
 //! export. One worn by two or more, or any worn one on a pre-Fox export,
@@ -23,7 +25,7 @@ use vtree::ScopePath;
 
 use crate::kit_magic::{Spelling, respell};
 use crate::messages::{Code, INPUT, UnmigratedReason, tool_message, unmigrated};
-use crate::roster::Roster;
+use crate::roster::{Roster, RosteredPlayer};
 
 /// What steps 2-4 make of the export's face and item folders.
 #[derive(Debug, Default)]
@@ -49,7 +51,8 @@ pub(crate) struct PlayerFolders {
     /// The findings on the input, appended in planning order. A team's:
     /// the face folders' (each folder's refusals, empty roster slot and
     /// portraits, in folder order), the pairing's, then the boots folders',
-    /// then the gloves folders'. A referee export's: each folder's
+    /// then the gloves folders', then the copied faces', in slot order. A
+    /// referee export's: each folder's
     /// refusals, or, when it has none, its unreferenced models.
     pub(crate) findings: Vec<Message>,
     /// Each slot's face-folder portrait: slot (1-23) → its input path, for
@@ -107,7 +110,8 @@ pub(crate) struct OutputFolder {
     /// A modelless boots or gloves folder of his worn ID marked him `fpc_on`
     /// (step 3): step 8 keeps an unclaimed category's stored 0 explicit.
     pub(crate) fpc_on: bool,
-    /// The folder got the in-game face: it holds `ingame_face.toml`, which
+    /// The folder got the in-game face (never beside a `.copy` link): it holds
+    /// `ingame_face.toml`, which
     /// step 8 fills from the player's record (the empty marker file where
     /// the generation fails or there is no record).
     pub(crate) ingame_face: bool,
@@ -171,7 +175,12 @@ struct PlayerFolder {
     gloves_folder: bool,
     /// A kept face folder exists for the slot.
     has_face: bool,
-    /// The `ingame_face.toml` marker file to write.
+    /// His kept face folder gives him a face of his own ([`holds_a_face`]) and
+    /// has no old `ingame_face` marker, which asked for the in-game face
+    /// whatever else the folder held.
+    own_face: bool,
+    /// The `ingame_face.toml` marker file to write, unless he gets a `.copy`
+    /// link.
     marker: bool,
     /// The `fpc_on` marker to write: a worn boots or gloves folder holding
     /// no model hides the player's boots or hands (step 3).
@@ -192,6 +201,7 @@ impl PlayerFolder {
             boots_folder: false,
             gloves_folder: false,
             has_face: false,
+            own_face: false,
             marker: false,
             fpc_on: false,
             files: BTreeMap::new(),
@@ -278,7 +288,7 @@ impl ItemKind {
     }
 
     /// The worn ID a rostered player carries for this kind.
-    fn worn_id(self, player: &crate::roster::RosteredPlayer) -> u32 {
+    fn worn_id(self, player: &RosteredPlayer) -> u32 {
         match self {
             ItemKind::Boots => player.boots_id,
             ItemKind::Gloves => player.gloves_id,
@@ -318,13 +328,15 @@ pub(crate) fn parse_item_name(kind: ItemKind, name: &str) -> Option<(u32, String
 
 /// Whether `name`, a file's own name, is a stray the old format's compile
 /// never loaded (step 10): a file `classify` reads as no known kind and
-/// that is no `.txt` note, wherever it sits in the old format's folders,
-/// or, for a Fox boots or gloves folder (`item`), an `.fmdl` under no name
-/// the game loads there — the kind's names, each alone or after a prefix
-/// and `_` (`boots - Copy.fmdl` beside `boots.fmdl`). Dropped as a
+/// that is no `.txt` note, or a `.copy` file (`face_high.copy`, a backup:
+/// the old format has no such link), wherever it sits in the old format's
+/// folders, or, for a Fox boots or gloves folder (`item`), an `.fmdl` under
+/// no name the game loads there — the kind's names, each alone or after a
+/// prefix and `_` (`boots - Copy.fmdl` beside `boots.fmdl`). Dropped as a
 /// leftover; the folder migrates without it.
 pub(crate) fn is_stray(name: &str, item: Option<(ItemKind, Engine)>) -> bool {
-    if classify(name) == FileKind::Other && !is_txt_note(name) {
+    let kind = classify(name);
+    if kind == FileKind::CopyLink || (kind == FileKind::Other && !is_txt_note(name)) {
         return true;
     }
     let kind = match item {
@@ -465,7 +477,14 @@ pub(crate) fn player_folders(
             plan.copies
                 .push((source.clone(), format!("{folder}/{relative}")));
         }
-        if player.marker {
+        let link = roster
+            .and_then(|roster| roster.get(*nn))
+            .and_then(|rostered| copy_link(*nn, rostered, player.own_face, &mut plan));
+        let ingame_face = player.marker && link.is_none();
+        if let Some(link) = link {
+            plan.markers.push(format!("{folder}/{link}"));
+        }
+        if ingame_face {
             plan.markers.push(format!("{folder}/ingame_face.toml"));
         }
         if player.fpc_on {
@@ -482,11 +501,64 @@ pub(crate) fn player_folders(
                 boots_folder: player.boots_folder,
                 gloves_folder: player.gloves_folder,
                 fpc_on: player.fpc_on,
-                ingame_face: player.marker,
+                ingame_face,
             },
         );
     }
     plan
+}
+
+/// The name of the `.copy` link of `rostered`, the player of slot `nn`; `None`
+/// when he copies no one, or has a face of his own (`own_face`), which stays
+/// and is reported on his face folder. A link to a player of the save's own
+/// teams is reported too, since another save may number that team otherwise.
+/// The findings go into `plan`.
+fn copy_link(
+    nn: u8,
+    rostered: &RosteredPlayer,
+    own_face: bool,
+    plan: &mut PlayerFolders,
+) -> Option<String> {
+    let copied = rostered.copies.as_ref()?;
+    let id = copied.id.to_string();
+    if own_face {
+        plan.findings.push(tool_message(
+            Code::BaseCopyBesideFace,
+            Scope::Folder {
+                export_id: INPUT,
+                path: path_scope(&plan.faces[&nn]),
+            },
+            Disposition::Keep,
+            vec![("id", id)],
+        ));
+        return None;
+    }
+    let link = format!("{id}.copy");
+    if let Some(player) = &copied.of_save {
+        plan.findings.push(tool_message(
+            Code::BaseCopyOfSavePlayer,
+            Scope::Export { export_id: INPUT },
+            Disposition::Keep,
+            vec![
+                ("slot", format!("{nn:02}")),
+                ("name", rostered.name.clone()),
+                ("id", id),
+                ("copied", player.name.clone()),
+                ("team", player.team.clone()),
+            ],
+        ));
+    }
+    Some(link)
+}
+
+/// Whether `files`, a face folder's files, give the player a face: a model
+/// under any name, since the old compile packed the whole folder as his face,
+/// or a `face.xml`, which can name models of `Common/`. At any depth.
+fn holds_a_face(files: &[&String]) -> bool {
+    files.iter().any(|file| {
+        let name = file_name(file);
+        matches!(classify(name), FileKind::Model(_)) || name.eq_ignore_ascii_case("face.xml")
+    })
 }
 
 /// Whether `files`, a face folder's files at `skip` bytes below their
@@ -635,6 +707,7 @@ fn face_folders(
                 player.files.insert(relative.to_owned(), (*file).clone());
             }
         }
+        player.own_face = holds_a_face(&folder_files) && !player.marker;
         match portraits.as_slice() {
             [] => {}
             [(file, _)] => {

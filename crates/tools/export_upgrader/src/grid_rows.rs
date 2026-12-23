@@ -571,7 +571,8 @@ const TEAM_FILES: [(&str, &str); 3] = [
 /// Where a finding lands: the first rule that matches wins.
 enum Place {
     /// The player slot (1-23) whose kept face folder, or whose player folder
-    /// in the output, the finding's path is or lies in: the Face line's player
+    /// in the output, the finding's path is or lies in, or a
+    /// `base_copy_of_save_player`'s `slot` context: the Face line's player
     /// position.
     Slot(u8),
     /// A path under `Portraits/`: the Face line's portraits cell.
@@ -599,7 +600,8 @@ enum Place {
 }
 
 /// The cell a finding stands on, the first rule that matches winning: a
-/// `kit_without_config` on the kit its `slot` context names; a `logo_missing`
+/// `kit_without_config` on the kit its `slot` context names; a
+/// `base_copy_of_save_player` on the player its `slot` context names; a `logo_missing`
 /// on the Logo; a kept face folder's slot, or a player folder's; a worn folder's
 /// cell under each wearer; `Portraits/`; a kit config's or texture's slot, or a
 /// kit folder's; the Note's own path; `Logo/`, `Common/` or `Collars/`; any other
@@ -607,14 +609,19 @@ enum Place {
 /// one on a team's file whose cell the row does not have. First segments compare
 /// letter case aside.
 fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Place {
+    let slot_context = || {
+        let (_, value) = finding.context.iter().find(|(key, _)| key == "slot")?;
+        Some(value.as_str())
+    };
     if finding.code.code.as_ref() == messages::Code::KitWithoutConfig.as_str()
-        && let Some(slot) = finding
-            .context
-            .iter()
-            .find(|(key, _)| key == "slot")
-            .and_then(|(_, value)| KitSlot::parse(value))
+        && let Some(slot) = slot_context().and_then(KitSlot::parse)
     {
         return Place::Kit(slot);
+    }
+    if finding.code.code.as_ref() == messages::Code::BaseCopyOfSavePlayer.as_str()
+        && let Some(slot) = slot_context().and_then(|value| value.parse().ok())
+    {
+        return Place::Slot(slot);
     }
     if finding.code.code.as_ref() == "logo_missing" && segment_of(read, "logo").is_some() {
         return Place::TeamFile("Logo");
@@ -1344,9 +1351,13 @@ fn label_text(name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
+    use pes_version::PesVersion;
     use studio_core::Disposition;
 
     use super::*;
+    use crate::test_support::{complete_old, scratch};
 
     #[test]
     fn a_warning_that_stops_the_export_is_ringed_as_an_error_is() {
@@ -1370,5 +1381,61 @@ mod tests {
             let cell = found_cell("05".to_owned(), vec![warning(disposition)]);
             assert_eq!(cell.outline, Some(outline), "{disposition:?}");
         }
+    }
+
+    #[test]
+    fn a_base_copys_finding_lands_on_the_players_face_cell() {
+        let root = scratch("grid_base_copies");
+        let export = root.join("co Spring");
+        for (path, bytes) in [
+            ("Boots/k0430 - Crocs/boots.fmdl", b"boots"),
+            ("Faces/XXX06 - B/torso.fmdl", b"torso"),
+        ] {
+            let path = export.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, bytes).unwrap();
+        }
+        complete_old(&export);
+        let mut save = EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21))
+            .expect("the fixture save loads");
+        save.player_mut(71405).unwrap().appearance.boots_id = 430;
+        for (id, copied) in [(71405, 71402), (71406, 7511)] {
+            save.player_mut(id).unwrap().appearance.base_copy_id = copied;
+        }
+        let save_path = root.join("EDIT00000000");
+        fs::write(&save_path, save.to_bytes(&[7; 320]).unwrap()).unwrap();
+
+        let listed = ListedExport {
+            path: export,
+            pick: None,
+        };
+        let save_text = save_path.to_str().unwrap().to_owned();
+        let rows = read_rows(vec![listed], Some(save_text), root.join("exports"));
+        let RowBody::Lines(lines) = &rows[0].row.body else {
+            panic!("the export was read: {:?}", rows[0].row.body);
+        };
+        let cells = lines
+            .iter()
+            .flat_map(|line| line.groups.iter().flatten())
+            .filter_map(|position| match position {
+                Position::Cell(cell) => Some(cell.as_ref()),
+                Position::Empty | Position::EmptyWide => None,
+            });
+        let mut landed = Vec::new();
+        for cell in cells.chain([&rows[0].row.label]) {
+            for message in &cell.messages {
+                if message.code.code.starts_with("base_copy_") {
+                    let title = cell.title.clone().unwrap_or_default();
+                    landed.push((title, message.code.code.as_ref()));
+                }
+            }
+        }
+        assert_eq!(
+            landed,
+            [
+                ("/co/ face 05".to_owned(), "base_copy_of_save_player"),
+                ("/co/ face 06".to_owned(), "base_copy_beside_face"),
+            ]
+        );
     }
 }
