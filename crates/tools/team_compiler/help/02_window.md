@@ -22,6 +22,12 @@ what you copied.
 The CPK then holds only what you compiled, and takes the place of the one in the game: the teams
 you left out are not in it.
 
+**`quick_compile.bat`**
+
+Double-click it, beside `UTW.exe`, to open this window and compile every export at once. With
+**Close after quick compile** on in the settings, the window then closes by itself unless something
+went wrong. On Linux, `./utw --gui compiler compile` does the same.
+
 **Sideloading**
 
 It is for trying a change while the game runs, when a compile cannot replace the game's CPKs. The menu

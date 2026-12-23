@@ -409,23 +409,6 @@ Top to bottom:
    The suite's planned tools not in this build (the registry's, `architecture.md` "Tool plugin
    interface") are listed after the registered ones, grayed and not clickable, each tooltip
    saying "Coming soon™" and nothing more: the list communicates the suite roadmap.
-
-   A registered tool the registry marks **CLI-only** (in the 0.0.1 preview the Compiler
-   and the Export upgrader, whose views come later; `development_plan.md` "Divegrass Before
-   Christmas") is drawn as its planned entry, grayed and not clickable, its tooltip the same
-   "Coming soon™" (its window is what is coming; the command line is the help's to explain,
-   not a tooltip's). It is never the active tool (a `last_tool` naming it opens the first
-   window tool). It stays registered for everything else: its CLI commands, its help chapter
-   and its settings section, which the command line reads.
-
-   The mark is the registry's, in `studio`, not a `StudioTool` method: which tools a build
-   shows is the build's choice, and the preview's list goes when the views land.
-
-   One build opens them early: the one handed to the VGL cup's organizer, whose version
-   carries `vgl27` (`0.0.3-vgl27.1`, `RUNBOOK.md` "Releasing a side line" and "A hand-given
-   build"), marks no tool CLI-only, so its sidebar shows the Compiler and the Export upgrader
-   as window tools. The test is on the version, not a setting or a flag at start: a member's
-   build cannot be talked into it, and the organizer's build needs nothing done to open them.
 4. **A rail that opens on hover**: the sidebar is always an icon-only rail (~56 px) beside the
    tool's view, which takes the rest of the window.
 
@@ -493,11 +476,6 @@ The settings menu is assembled from injected sections:
   table also holds state the tool writes itself (the Ruleset editor's last folder and recent
   files, its only keys), so a non-empty table can still draw nothing, and a header over nothing
   would be a dead end.
-
-  A tool the registry marks CLI-only has no section either, whatever its table holds: its
-  window is not built, so its section would draw a placeholder or nothing (its table holding
-  only state the tool writes itself), and its keys are edited in the settings file, as the
-  readme says.
 - Opening the settings menu shows the **currently selected tool's section expanded** and all other
   sections collapsed.
 - The menu's body, the common rows and the sections, **scrolls inside the window**, Close always in
@@ -590,8 +568,7 @@ Like the settings menu it is **assembled from the tools**, not written centrally
 - **Chapters.** `studio_core` contributes the core chapters (setting up, first run and data
   location, updates, reporting a problem, and "What's new": the repository's `CHANGELOG.md` embedded at build time,
   see `distribution.md` "Changelog and version display"), which come first in the chapter
-  tree; the tools' chapters follow in registry order, the Compiler's first, even in a build
-  whose rail draws a command-line-only tool after the tools with a window. Red's `readme_advanced.md` maps onto
+  tree; the tools' chapters follow in registry order, the Compiler's first. Red's `readme_advanced.md` maps onto
   this almost one-to-one: its refs, format, texture-handling and special-files headings become
   Compiler topics, its updater and first-run headings core topics.
 - **The Messages topic is generated.** Each chapter ends with a "Messages" topic rendered from the
@@ -1734,19 +1711,6 @@ ST-SIDE-07  GIVEN a build registering two of the suite's tools
             WHEN the sidebar is drawn
             THEN the suite's other planned tools are listed after them, grayed and not
                  clickable, each tooltip saying "Coming soon™"
-ST-SIDE-08  GIVEN a build registering two window tools and one marked CLI-only, and a settings
-                  file whose last_tool names the CLI-only one
-            WHEN the GUI opens
-            THEN the CLI-only tool is listed as a planned entry, grayed and not clickable, its
-                 tooltip saying "Coming soon™"; the first window
-                 tool is active; the CLI-only tool's help chapter is in the help window, the
-                 settings menu has no section for it, even with a settings table; and its CLI
-                 commands still run
-ST-SIDE-11  GIVEN a build whose version carries vgl27 (0.0.3-vgl27.1), and one whose version
-                  does not (0.0.2, 0.0.3-dev.1)
-            WHEN their sidebars are drawn
-            THEN the vgl27 build marks no tool CLI-only, the Compiler and the Export upgrader
-                 clickable window tools; the other build marks both CLI-only (ST-SIDE-08)
 ```
 
 **Settings menu**

@@ -14,14 +14,13 @@ There is no installer. Each release is a `.7z` archive containing:
   (`development_plan.md` "The project's name: Unlimited Tool Works")
 - `quick_compile.bat`, the double-click launcher: opens the GUI on
   the Compiler and starts a compile (see `architecture.md` "Launch modes" under Architecture).
-  The Windows archive alone has launchers. The Linux one ships none, not a `.sh` twin: a Linux
-  member can be expected to work from a terminal, where the launcher's one command is typed as
-  easily, and the bundle's readme gives each launcher's command for them
-- in the 0.0.2 preview only (0.0.1 is the Save editor's alone), until the two tools' views
-  land: `quick_compile.bat` in its CLI form, `quick_upgrade.bat` and an empty `old_exports/`
-  (`development_plan.md` "The /vg/ League 27 (VGL)"). The launchers' sources are
-  `resources/bundle/`, checked out with CRLF line ends (`.gitattributes`), because cmd misreads
-  a batch file's labels with LF ones
+  The Windows archive alone has it. The Linux one ships no launcher, not a `.sh` twin: a Linux
+  member can be expected to work from a terminal, where the one command is typed as easily, and
+  the bundle's readme gives it
+
+  Its source is in `resources/bundle/`, checked out with CRLF line ends (`.gitattributes`), as cmd
+  expects of a batch file
+- the empty folders `exports/` and `old_exports/`, which the Compiler and the Export upgrader read
 - a basic readme, `README.txt`, pointing into the app: the full help and the changelog live in
   the help window (see `gui.md` "Help window" under GUI Design), and `UTW help --export` produces
   the same text as files for the release page. It is a `.txt`, not a `.md`, because a
@@ -68,7 +67,7 @@ It ends by listing the archive and comparing the listing with the staged files, 
 skipped the empty folders fails the recipe.
 
 It takes the executable's name from the built exe's own `--help` usage line and checks that
-each launcher it ships calls it (none in 0.0.1). So the executable's name lives in the code's
+`quick_compile.bat` calls it. So the executable's name lives in the code's
 constant, and the recipe cannot drift from it. The package name `unlimited-tool-works` is the
 recipe's own constant, because no built file states it.
 
@@ -165,27 +164,19 @@ The portable file shadowing a config-dir choice, which EGG renames to `.bak`, ca
 here: the dialog shows only when neither file exists, and the program offers no later move of
 the data location (moving the folder is the move).
 
-**The settings file is written whole, commented.** The bundle ships `data/settings.toml`
-(`resources/bundle/data/settings.toml`) with every setting at its default, the bundle's
-presets aside (DBC's `pes_version` and `aatf_ruleset`). A comment above each setting says what
-it does and which values it takes, so a member sets the PES folder in a text editor and runs
-`quick_compile.bat` without opening the window.
+**The settings file is written whole, commented.** The binary embeds `resources/settings.toml`,
+every setting at its default, a comment above each saying what it does and which values it takes.
+A settings file written fresh (the first-run dialog's choice, or a file that does not parse)
+starts from that text, its values replaced by the session's. A save edits the file in place, so the
+comments survive every later save.
 
-The binary embeds the same text. A settings file written fresh (the first-run dialog's choice,
-or a file that does not parse) starts from it, its values replaced by the session's, so it
-carries the comments too. A save edits the file in place, so the comments survive every later
-save.
-
-Later, once the window covers what `quick_compile.bat` stands in for, a release ships no
-settings file: every release's first start then shows the first-run dialog, its PES version
-set to the one last played (below), and no version a release was made for is imposed on a
-member who plays another cup. Until then the early releases keep the file and its presets,
-because the command line, which writes no settings file, would otherwise compile on the
-built-in defaults until the window's first start.
+A release ships no settings file. A shipped one would hide the first-run dialog, and impose the PES
+version a release was made for on a member who plays another cup. The command line, which writes no
+settings file, compiles on the built-in defaults until the window's first start.
 
 The comments are written for members, not taken from the code's doc comments, which speak to
-developers. A test of the `studio` crate keeps the file's keys equal to the registered tools'
-defaults and its values equal to them but for the presets.
+developers. A test of the `studio` crate keeps the file's keys and values equal to the registered
+tools' defaults.
 
 **The first run also picks the PES version.** The dialog has a PES version box, set to the version
 whose savefile was changed last, which is most often the one the current event is played on. With no
@@ -285,9 +276,9 @@ processor.
    Turning checks off is the settings' `check_for_updates`, kept out of the dialog (Red's
    `fuckoff`). A `UTW update` subcommand that checks and applies non-interactively comes later.
 
-   **The command line's notice.** From 0.0.2 a tool command (`UTW <tool> <command>`, the
-   launchers' runs among them) looks for a newer release too, when `check_for_updates` is
-   on: a member who only double-clicks the launchers never sees the status bar.
+   **The command line's notice.** A tool command (`UTW <tool> <command>`) looks for a newer release
+   too, when `check_for_updates` is on: a member who only runs commands in a terminal never
+   sees the status bar.
 
    - The check starts on a thread of its own as the command starts, and the command never
      waits for it. A compile or an upgrade outlasts the fetch; a quick `check` may not, and
@@ -329,7 +320,7 @@ processor.
    reader). Both HTTP calls run on a plain background thread.
 4. **Swap**: first stage and verify the new bundle on the executable's volume. Move the running
    binary into `old/`, then put the new binary in place, and every other file of the bundle
-   but `data/` (the readme, the licenses, the launchers a later bundle adds) over the old ones.
+   but `data/` (the readme, the licenses, the launcher) over the old ones.
    If replacement fails, restore the original.
 
    This is a recoverable sequence, not one atomic swap. When putting the old files back fails
@@ -425,7 +416,7 @@ folder.
 The help's Updates topic gives those steps by hand. We do not add a settings menu button
 that does the swap and restarts: it would need a confirmation, a version file kept in
 `old/` to name what it goes back to, a state for a restart a tool's close prompt cancels,
-and it would bring back the program alone, while the launchers and the readme stay the
+and it would bring back the program alone, while the launcher and the readme stay the
 newer version's.
 
 ### Changelog and version display

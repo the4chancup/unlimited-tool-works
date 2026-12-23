@@ -18,7 +18,7 @@ with a Warning, `export_upgrade_unfinished`, naming it.
 
 Such a folder is the Export upgrader's staging folder (`spec/export_upgrader.md` "CLI"), which
 an upgrade killed part way (the console closed, Ctrl+C) leaves beside the output it was
-writing. Upgrading into `exports/`, as `quick_upgrade.bat` does, puts it where the compiler
+writing. Upgrading into `exports/`, as the upgrader's window does, puts it where the compiler
 looks, and its first word is the team's, so without the skip a half-migrated export would
 compile, or refuse its team's finished export as a duplicate.
 
@@ -209,7 +209,7 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   official save are the organizer's to change: a team that slips a Team TOML into its export
   in the middle of a cup must not change its tactics unseen. The list names every team, so
   the organizer sees whose tactics would change before saying yes. The command line asks the
-  same on an interactive terminal (`quick_compile.bat`) and applies nothing when it cannot
+  same on an interactive terminal and applies nothing when it cannot
   ask.
 
 ### Recovery manifest

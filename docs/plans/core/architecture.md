@@ -92,14 +92,10 @@ Besides the tools' subcommands, the shell owns `UTW help`, `UTW update` and `UTW
 
 The `--gui` form exists for the release bundle's **`quick_compile.bat`**, the successor to Red's
 `0_all_in_one.bat`, the one script almost every user runs: copy an export into `exports/`,
-double-click, done. The launcher is two lines (`start "" "%~dp0UTW.exe" --gui compiler
-compile`) so its console window closes immediately and only the GUI remains; the Linux bundle ships
+double-click, done. The launcher starts the window and ends (`start "" "%~dp0UTW.exe" --gui compiler
+compile`), so its console closes immediately and only the GUI remains; the Linux bundle ships
 no launcher (`distribution.md`, the bundle's list). Red's other staged bats (`1_`–`3_`) have no successor: the
 unified pipeline has no stages to run separately. Users who want the plain GUI double-click the exe.
-
-Until the Compiler's view exists, the 0.0.2 bundle's `quick_compile.bat` runs the plain CLI
-compile in its console instead, beside an interim `quick_upgrade.bat` (`development_plan.md`
-"The /vg/ League 27 (VGL)").
 
 **A run's log file.** `--log-file <FILE>` is a global option, accepted before or after the
 tool's id as `-v` is. With it, a CLI run appends everything it prints to FILE, between a first
@@ -115,7 +111,7 @@ The file takes:
 - what the run writes to stderr (a notice, the run's summary whether or not a terminal draws
   it, the `error:` line);
 - a panic's message and its stack frames, written as the window's log writes them: the file
-  is what a member posts when a launcher fails, and a crash is the failure that most needs
+  is what a member posts when a run fails, and a crash is the failure that most needs
   it. No `exit` line follows them.
 
 The progress line, redrawn in place, is not in it, nor are the diagnostics `-v` raises, which
@@ -123,14 +119,13 @@ stay on stderr. A command line that does not parse (an unknown flag, a missing v
 no run: its `error:` line is clap's, on stderr alone, and the file is neither created nor
 written.
 
-The option is the exe's, not the launchers', because a bat can neither keep nor filter what
-the exe prints: started from a bat, this exe's output cannot be redirected or piped.
+The option is the exe's, and not left to whatever starts it, because a bat can neither keep nor
+filter what the exe prints: started from a bat, this exe's output cannot be redirected or piped.
 `UTW.exe ... > file` and `UTW.exe ... | findstr` both received nothing when measured. That is
 the "Windows subsystem" arrangement below: a GUI-subsystem exe that attaches to its parent's
 console writes to that console, whatever `cmd` redirected.
 
-The file is appended to: each run adds its own block, from its `$` line to its `exit` line. A
-launcher deletes the file before its run, so its log holds that run alone.
+The file is appended to: each run adds its own block, from its `$` line to its `exit` line.
 
 A FILE that cannot be opened refuses the run before it starts (exit 2), and a write to it that
 fails ends the run as a failed console write does (exit 3): a log that silently stops is worse

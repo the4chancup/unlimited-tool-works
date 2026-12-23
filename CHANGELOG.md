@@ -9,6 +9,13 @@
   passed. The Compiler no longer reads the `legacy_ids.toml` that mode wrote into upgraded
   exports: it warns about the file as about any unknown one, and gives their boots and gloves
   its own IDs. Delete the file from your exports.
+- **Compiler**: now has a window, in the sidebar. It shows each export as a row of cells, one for each
+  player, kit and team file, marks the ones with errors or warnings while you edit the files, and compiles
+  them with a click. `quick_compile.bat` now opens it and compiles there, and no longer writes
+  `compile_log.txt`.
+- **Export upgrader**: now has a window too, where you pick the save, choose Full or Midcup for each
+  export and see what its folders become. `quick_upgrade.bat` is gone: an update leaves the old one in your
+  folder, where it no longer works, so delete it.
 - **Compiler, Save editor and Export upgrader**: these keys now take a value's name
   (`spectacles = "oval_half_frame"`), no longer its number, so the files read without a
   lookup: in `settings.toml`, `skin_color`, the two wrist tape colors, `spectacles`,
