@@ -1285,7 +1285,7 @@ mod tests {
         // A list item's head is a line `- `<head>`; the page is the member's
         // index of the causes, so each reason is exactly one item and no
         // backticked snake_case head is anything else.
-        let page = include_str!("../help/02_unmigrated_content.md");
+        let page = include_str!("../help/03_unmigrated_content.md");
         let heads: Vec<&str> = page
             .lines()
             .filter_map(|line| line.strip_prefix("- `"))

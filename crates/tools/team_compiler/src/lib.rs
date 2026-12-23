@@ -1048,9 +1048,14 @@ impl StudioTool for Tool {
                     body: include_str!("../help/01_exports.md"),
                 },
                 HelpTopic {
+                    slug: "window",
+                    title: "The window",
+                    body: include_str!("../help/02_window.md"),
+                },
+                HelpTopic {
                     slug: "command-line",
                     title: "Running from a terminal",
-                    body: include_str!("../help/02_command_line.md"),
+                    body: include_str!("../help/03_command_line.md"),
                 },
             ],
             messages: messages::catalog(),
@@ -1167,7 +1172,7 @@ mod tests {
     }
 
     #[test]
-    fn the_help_has_the_export_topic_then_the_terminal_topic() {
+    fn the_help_has_the_export_the_window_and_the_terminal_topics() {
         let topics = Tool::new().help().topics;
         let slugs_and_titles: Vec<(&str, &str)> = topics
             .iter()
@@ -1177,6 +1182,7 @@ mod tests {
             slugs_and_titles,
             vec![
                 ("exports", "What goes in an export"),
+                ("window", "The window"),
                 ("command-line", "Running from a terminal"),
             ]
         );
@@ -1186,7 +1192,9 @@ mod tests {
         assert!(export.contains("**Kits**"));
         assert!(!export.contains("**Which exports a run reads**"));
 
-        let terminal = topics[1].body;
+        assert!(topics[1].body.contains("**Sideloading**"));
+
+        let terminal = topics[2].body;
         assert!(terminal.starts_with("The Compiler runs from a terminal"));
         assert!(terminal.contains("**Which exports a run reads**"));
         assert!(terminal.contains("**Exit codes**"));
