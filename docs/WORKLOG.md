@@ -43,8 +43,8 @@ each line saying what it waits on.
 
 **Being worked on now**
 
-- The whole-crate mutation runs never answered (`UNTRIAGED`): twenty-four crates' survivors are answered. Those of
-  `save_editor`, the last, are with two sidekicks (`untriaged7a`, `untriaged7b`).
+- The whole-crate mutation runs never answered (`UNTRIAGED`): twenty-four crates' survivors are answered, and
+  the first part of those of `save_editor`, the last. The second is with a sidekick (`untriaged7b`).
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
   mode, which has ended, are being ruled; the rest run as full rounds, one at a time since the free
   models' hourly limit stopped them again (`FREELIMIT`).
@@ -10420,7 +10420,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         (`4cc-studio-temp/sk_vtl12ffix2/.tmp/perturb_ck018asurv.log`), the full checks passed
                         (`.tmp/lead/verify_ck018asurv.log`), and the test with an arm for Linux passed there
                         (`4cc-studio-temp/sk_vtl12ffix2/.tmp/linux_copy_in.log`)
-                        - [ ] **S1018asurv** its SWE-2 round, owed, with `S1untriaged`
+                        - [ ] **S1018asurv** its SWE-2 round, part h of `S1untriaged`'s, queued
                     - [x] **CK37B6** the checkpoint pipeline over main past `b35e1c05f`, 2026-12-22 20:24 to 21:31 at
                       `37b632ace` (`.tmp/lead/pipeline_37b632ac.log`): the column that picks what a compile takes, the
                       Upgrade button on an old export's row, a `.7z`'s cells before its turn, and the answers to the
@@ -12516,14 +12516,16 @@ points there.
 - [~] **FREELIMIT** 2026-12-22 23:14, a limit on the free models stopped both review rounds in flight. The overseer drew on it
   too, so it runs on Opus alone while the queue goes. On 2026-12-23 at 00:02 `S1rowbuttons_a`'s SWE-2.1 run
   was resumed (`.tmp/lead/resume_rowbuttons_a.py`) and the queue started again, `S1rowbuttons_b` from its start. The limit
-  stopped them again at 00:14, after twelve minutes with up to six sessions at once. The queue now runs one round at a time. Once the limit
-  lifts, the three runs it cut are resumed (`.tmp/lead/resume_after_limit.py`), and the queue starts
+  stopped them again at 00:14, after twelve minutes with up to six sessions at once. The queue now runs one round at a time. The three
+  runs it cut are resumed since 01:08, one after another (`.tmp/lead/resume_after_limit.py`, its log beside it), and the queue starts
   after them; this closes once they have ended and a whole round has passed without meeting the limit. The briefs of
   `S1renames`, `S1rowbuttons`, `S1shallow`, `S1sevenpics` and `S1drop`, over the 650 lines a part may have, were cut meanwhile;
   the queue's check (`.tmp/lead/queue_settled.py`) now names any that is
-- [ ] **ONELINE** the log's heading counts "1 lines" when it holds one line, in the build and in the draft alike
-  (`count_text` in `log_panel.rs`, `logPanel` in `docs/prototypes/index.html`), seen in `0.1.0-test.7` on 2026-12-22. "1 line",
-  fixed with the next slice that touches the log
+- [x] **ONELINE** 2026-12-23, by the lead (`6aed4e6b6`, merge `456ca73d9`): the log's heading says "1 line", and "0 of 1 line" with
+  that line filtered out, where it said "1 lines", in the build and in the draft alike. Its test failed first and two wrong versions are red
+  (`4cc-studio-temp/held_music/.tmp/oneline_red.log`, `perturb_oneline.log`), the full checks passed
+  (`.tmp/lead/verify_oneline.log`)
+  - [ ] **S1oneline** its SWE-2 round, owed, with `save_editor`'s parts of `S1untriaged`
 - [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
@@ -12577,15 +12579,29 @@ points there.
     (`.tmp/lead/verify_untriaged6.log`), and the crate is recorded
     - [x] **STARTCARD** 2026-12-23, by the lead (`5d4bd9aa8`, merge `3fbd41684`), found by that sidekick: on the start page, the lines
       about a file that could not be opened stood under the card's edge, out of sight, since egui kept the card at its last
-      height. The card now grows. The rail mark's tooltip and the preview's, both in the draft, were missing and are added. Seen failing
+      height. The card now grows. The rail mark's tooltip and the preview's, both in the draft, were missing and are added. Three of the
+      draft's texts were reworded as the window has them, and the rail's tooltip shows over the whole row, where the draft has it on the
+      mark alone: both are the maintainer's to keep or change (card `ruleset-draft-words`). Seen failing
       first (`.tmp/startcard_red.log` there), four wrong versions red (`.tmp/perturb_startcard.log`), the full checks passed
       (`.tmp/lead/verify_startcard.log`). Not looked at in the built window yet: with the next test build
-      - [ ] **S1startcard** its SWE-2 round, owed, with `S1untriaged`
-  - [~] **untriaged7a** save_editor's changes table and formation pictures, 51 survivors, by an Opus sidekick since
-    2026-12-23 00:12, in `4cc-studio-temp/sk_vtl12ffix2` (`sk/untriaged7a`, its brief `.tmp/brief_untriaged7a.md` there)
-  - [~] **untriaged7b** save_editor's player screens, lists and settings, 80 survivors, by another since 00:14, in
-    `4cc-studio-temp/fix_postruncheck` (`sk/untriaged7b`, `.tmp/brief_untriaged7b.md` there). The two own no file in common
-  - [ ] **S1untriaged** the SWE-2 loop over these answers, once every crate has its own, then the paid rounds of
+      - [ ] **S1startcard** its SWE-2 round, part h of `S1untriaged`'s, queued
+  - [x] **untriaged7a** 2026-12-23 (`0894f0d70`, merge `aed3bfcf5`): save_editor's changes table and formation pictures, by an
+    Opus sidekick, 00:12 to 00:50, landed first time. Of 51 survivors, 36 answered by tests and 15 in code now gone; no
+    exclusion. Its wrong versions are in its report (`4cc-studio-temp/sk_vtl12ffix2/.tmp/sidekick/sk_untriaged7a.report.md`).
+    Of the lead's five, four were red at once (`.tmp/perturb_untriaged7a_lead.log` there); the fifth, columns that ignore their own
+    heads' width, passed, and is red with an assertion added for it (`_r2.log`). The full checks passed
+    (`.tmp/lead/verify_untriaged7a.log`)
+    - [x] **LINELEFT** 2026-12-23, by the lead (`2f430e107`, merge `88d3ecbcd`), found by that sidekick and in 0.0.2 too: with the unsaved
+      changes list or the close prompt scrolled sideways, the lines between its rows ran past its left edge. They now start at the
+      list's own left. Seen failing first (`4cc-studio-temp/sk_vtl12ffix2/.tmp/lineleft_red.log`), three wrong versions red
+      (`perturb_lineleft.log`), the full checks passed (`.tmp/lead/verify_lineleft.log`). Not looked at in the built window yet: with
+      the next test build
+      - [ ] **S1lineleft** its SWE-2 round, owed, with `save_editor`'s parts of `S1untriaged`
+  - [~] **untriaged7b** save_editor's player screens, lists and settings, 80 survivors, by another since 2026-12-23 00:14, in
+    `4cc-studio-temp/fix_postruncheck` (`sk/untriaged7b`, `.tmp/brief_untriaged7b.md` there)
+  - [ ] **S1untriaged** the SWE-2 loop over these answers: the crates merged so far in eight parts, briefed, in the `LOWSWE`
+    queue (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`). The citation audit before them found nothing new
+    (`.tmp/lead/citation_audit_1223a.log`). `save_editor`'s are briefed once merged. Then the paid rounds of
     their tiers (cpk and pes_savefile are Tier 1)
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
