@@ -284,10 +284,22 @@ fn minimal_old_export(w: &Window, name: &str, team: &str) {
 }
 
 /// `minimal_old_export` of `/co/` at `old_exports/<name>` with its `Other`
-/// folder removed, so no Warning stands on it: a clean read.
+/// folder removed and a kit, so no Warning stands on it: a clean read.
 fn clean_old_export(w: &Window, name: &str) {
     minimal_old_export(w, name, "/co/");
-    std::fs::remove_dir_all(w.root.join("old_exports").join(name).join("Other")).unwrap();
+    let folder = w.root.join("old_exports").join(name);
+    fs::remove_dir_all(folder.join("Other")).unwrap();
+    give_a_kit(&folder);
+}
+
+/// Gives the old export of `/co/` at `folder` a kit, its colours in the Note:
+/// a team's `Full` export with none, or one whose kit the Note does not name,
+/// has a Warning.
+fn give_a_kit(folder: &Path) {
+    let colours = "\r\nKit Colours:\r\n- 1st player: 035 110 061 - 198 198 198\r\n";
+    let note = crate::test_exports::note("/co/") + colours;
+    fs::write(folder.join("co Note.txt"), note).unwrap();
+    crate::test_support::complete_old(folder);
 }
 
 /// `version`'s fixture save at the game's own layout under `documents`

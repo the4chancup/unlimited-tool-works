@@ -32,8 +32,10 @@ use crate::ahead::read_ahead;
 use crate::cancel::RunCancel;
 use crate::cli::{ABORTED, CLEAN, ERRORS, INVALID, UpgradeArgs};
 use crate::messages::{Code, INPUT, OUTPUT, extract_failed, issue_message, tool_message};
-use crate::source::{self, SourceFailure};
-use crate::staging::{claim_staging, finish_staging, write_output_file, write_planned};
+use crate::source::{self, FolderListing, SourceFailure};
+use crate::staging::{
+    PlannedWrite, claim_staging, finish_staging, write_output_file, write_planned,
+};
 
 mod read;
 
@@ -101,12 +103,16 @@ fn drops_content(message: &Message) -> bool {
 /// `message` as a member is shown it, by the run and by the window's read alike: one that keeps
 /// an upgrade from being clean drops the export, since the upgrade then writes nothing.
 pub(crate) fn as_reported(mut message: Message) -> Message {
-    if message.scope.export_id().is_some()
-        && (drops_content(&message) || message.severity >= Severity::Error)
-    {
+    if message.scope.export_id().is_some() && stops_export(&message) {
         message.disposition = Disposition::DropExport;
     }
     message
+}
+
+/// Whether `message` keeps an upgrade from being clean, by [`verdict`]'s rule: a Warning that
+/// drops a folder does, as an Error does.
+pub(crate) fn stops_export(message: &Message) -> bool {
+    drops_content(message) || message.severity >= Severity::Error
 }
 
 /// What the run upgrades: a team's export or the referee package. The
@@ -671,41 +677,81 @@ pub(crate) fn output_issues(
         }
     };
     let mut metadata = BTreeMap::new();
-    let mut entries = Vec::new();
-    for (path, size) in &files {
+    for (path, _) in &files {
         if is_small_metadata(path) {
             metadata.insert(
                 path.clone(),
                 fs::read(output.join(path)).map_err(|error| error.to_string()),
             );
         }
-        entries.push(ListedEntry {
-            path: path.clone(),
-            kind: ListedKind::File { size: *size },
-        });
     }
-    for path in &folders {
-        entries.push(ListedEntry {
-            path: path.clone(),
-            kind: ListedKind::Folder,
-        });
+    match listing_issues(display_name, (files, folders), metadata, version) {
+        Ok(issues) => issues,
+        Err(failure) => {
+            events.message(extract_failed(OUTPUT, failure));
+            Vec::new()
+        }
     }
+}
+
+/// What the run will report on the output of `read`, found with nothing written: the shared
+/// validation's issues on the files `read` plans, as [`output_issues`] finds them on the
+/// files written. The validation reads no size, and of the files' contents only the list's,
+/// a root file.
+pub(crate) fn planned_findings(read: &ExportRead) -> Vec<Message> {
+    let mut files = Vec::new();
+    let mut metadata = BTreeMap::new();
+    for (name, bytes) in &read.root_files {
+        if is_small_metadata(name) {
+            metadata.insert((*name).to_owned(), Ok(bytes.clone()));
+        }
+        files.push(((*name).to_owned(), 0));
+    }
+    for write in &read.planned {
+        let output = match write {
+            PlannedWrite::Copy { output, .. } | PlannedWrite::Bytes { output, .. } => output,
+        };
+        files.push((output.clone(), 0));
+    }
+    let folders = read.folders.values().cloned().collect();
+    match listing_issues(&read.output_name, (files, folders), metadata, read.version) {
+        Ok(issues) => issues
+            .iter()
+            .map(|issue| issue_message(issue, OUTPUT))
+            .collect(),
+        Err(failure) => vec![extract_failed(OUTPUT, failure)],
+    }
+}
+
+/// The shared validation's issues on an output named `display_name` that holds `files` and
+/// `folders`, `metadata` the contents of its small metadata files. The `Err` is a listing that
+/// cannot be parsed.
+fn listing_issues(
+    display_name: &str,
+    (files, folders): FolderListing,
+    metadata: BTreeMap<String, Result<Vec<u8>, String>>,
+    version: PesVersion,
+) -> Result<Vec<ValidationIssue>, SourceFailure> {
+    let files = files.into_iter().map(|(path, size)| ListedEntry {
+        path,
+        kind: ListedKind::File { size },
+    });
+    let folders = folders.into_iter().map(|path| ListedEntry {
+        path,
+        kind: ListedKind::Folder,
+    });
     let listing = CanonicalListing {
         display_name: display_name.to_owned(),
-        entries,
+        entries: files.chain(folders).collect(),
     };
     let metadata = SmallMetadata { files: metadata };
-    let parsed = match parse_listing(listing, metadata) {
-        Ok(parsed) => parsed,
-        Err(error) => {
-            let (path, error) = match error {
-                SourceError::Path { path, error } => (path, error.to_string()),
-                SourceError::Collision { path, error } => (path, error.to_string()),
-            };
-            events.message(extract_failed(OUTPUT, SourceFailure { path, error }));
-            return Vec::new();
-        }
-    };
+    let parsed = parse_listing(listing, metadata).map_err(|error| {
+        let (path, error) = match error {
+            SourceError::Path { path, error } => (path, error.to_string()),
+            SourceError::Collision { path, error } => (path, error.to_string()),
+        };
+        SourceFailure { path, error }
+    })?;
     let context = ValidationContext {
         version,
         // On, as the compiler's default has it: a file type no step
@@ -717,7 +763,7 @@ pub(crate) fn output_issues(
         installed_common_textures: BTreeSet::new(),
         installed_portrait_slots: None,
     };
-    parsed.validate(&context).issues
+    Ok(parsed.validate(&context).issues)
 }
 
 #[cfg(test)]

@@ -50,8 +50,8 @@ fn having(row: &Row, wanted: impl Fn(Severity) -> bool) -> bool {
 /// with errors, the rows that cannot be read, the ready rows with warnings.
 /// An unread row (the Save field reads no team export) counts in `old exports`
 /// alone. A row whose body is messages — a refused or stopped read, or an
-/// upgraded folder that already exists — counts in `cannot be read` alone, and a row with an Error is never ready, so it never
-/// counts in `with warnings`.
+/// upgraded folder that already exists — counts in `cannot be read` alone, and a row with
+/// errors is one read and not ready, so it never counts in `with warnings`.
 pub(crate) fn counts(reads: &Reads) -> Vec<StripCount> {
     let rows = reads.rows();
     let ready = reads.ready();
@@ -62,8 +62,9 @@ pub(crate) fn counts(reads: &Reads) -> Vec<StripCount> {
     ));
     let with_errors = rows
         .iter()
-        .filter(|&row| {
-            matches!(row.body, RowBody::Lines(_)) && having(row, |w| w >= Severity::Error)
+        .zip(ready)
+        .filter(|&(row, &ready)| {
+            !ready && matches!(&row.body, RowBody::Lines(lines) if !lines.is_empty())
         })
         .count();
     let cannot_be_read = rows
