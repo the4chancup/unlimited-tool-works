@@ -869,6 +869,56 @@ fn the_range_count_ends_the_teams_row_where_browse_ends() {
     );
 }
 
+/// Asserts that the run's progress bar is painted full up to `share` of
+/// its width: from the bar's left end and as high, its corners round where
+/// it meets the bar's and square at its right end.
+fn assert_bar_filled(scene: &Scene, shapes: &[egui::epaint::ClippedShape], share: f32) {
+    let visuals = scene.window.ctx.global_style().visuals.clone();
+    // The bar is 14 points high, as no other rect of these colours is.
+    let painted = |fill: egui::Color32| {
+        let rects: Vec<&egui::epaint::RectShape> = shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(rect) if rect.fill == fill && rect.rect.height() == 14.0 => {
+                    Some(rect)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(rects.len(), 1, "one 14-point rect in {fill:?}: {rects:?}");
+        rects[0]
+    };
+    let bar = painted(visuals.extreme_bg_color);
+    let filled = painted(visuals.selection.bg_fill);
+    assert!(
+        (filled.rect.min - bar.rect.min).length() <= 0.1,
+        "the fill starts at the bar's left end: {:?} in {:?}",
+        filled.rect,
+        bar.rect
+    );
+    assert!(
+        (filled.rect.width() - bar.rect.width() * share).abs() <= 0.5,
+        "the fill is {share} of the bar: {:?} in {:?}",
+        filled.rect,
+        bar.rect
+    );
+    let radius = bar.corner_radius;
+    assert!(
+        radius.nw > 0 && radius.sw > 0,
+        "premise: the bar's corners are round ({radius:?})"
+    );
+    assert_eq!(
+        filled.corner_radius,
+        egui::CornerRadius {
+            nw: radius.nw,
+            sw: radius.sw,
+            ne: 0,
+            se: 0,
+        },
+        "the fill's corners"
+    );
+}
+
 // SE-GUI-89
 #[test]
 fn a_range_run_writes_one_picture_per_team_and_reports_it() {
@@ -909,7 +959,10 @@ fn a_range_run_writes_one_picture_per_team_and_reports_it() {
         } else {
             Vec::new()
         };
-        let nodes = nodes_of(scene.draw_with(events));
+        let Scene {
+            tool, ctx, window, ..
+        } = &mut scene;
+        let (_, nodes, shapes) = window.frame(events, |ui| tool.view(ui, ctx));
         let name = display_name(&team_entry(&scene.tool.view, id).name);
         assert_eq!(
             line_starting(&nodes, "Writing "),
@@ -921,6 +974,10 @@ fn a_range_run_writes_one_picture_per_team_and_reports_it() {
             .find(|node| node.role() == Role::ProgressIndicator)
             .unwrap_or_else(|| panic!("a progress bar on frame {frame}"));
         assert_eq!(bar.numeric_value(), Some(bar_value), "frame {frame}'s bar");
+        // At 1 and 2 of 3 written: at none, the fill has no width to read.
+        if k > 1 {
+            assert_bar_filled(&scene, &shapes, (k - 1) as f32 / 3.0);
+        }
         assert!(has_button(&nodes, "Stop"), "Stop on frame {frame}");
         assert_eq!(files_so_far(&folder), written, "after frame {frame}");
     }
@@ -1024,11 +1081,15 @@ fn stop_ends_the_run_with_the_pictures_written_so_far() {
         line_starting(&nodes, "Writing 1 of 3: ").is_some(),
         "Stop pressed on the first frame"
     );
-    let nodes = scene.draw();
+    let nodes = scene.range_nodes();
     assert!(
         label_value(&nodes, "Stopped before any picture was written"),
         "{:?}",
         line_starting(&nodes, "Stopped")
+    );
+    assert!(
+        !label_value(&nodes, &none.display().to_string()),
+        "no folder named when nothing was written to it"
     );
     assert!(!has_button(&nodes, "Open folder"));
     assert!(has_button(&nodes, "Close"));

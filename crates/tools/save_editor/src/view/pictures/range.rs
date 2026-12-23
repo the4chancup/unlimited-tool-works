@@ -25,7 +25,7 @@ use std::path::Path;
 
 use pes_savefile::EditFile;
 use pes_savefile::model::names::display_name;
-use studio_core::widgets::{add_enabled, dialog_form, modal, modal_buttons, modal_sentence_gap};
+use studio_core::widgets::{dialog_form, modal, modal_buttons, modal_sentence_gap};
 
 use super::dialog::{folder_row, picture_boxes, save_picture};
 use super::{PictureOptions, picture_file_name};
@@ -367,7 +367,7 @@ fn picking(
     let width = ui.min_rect().width();
     modal_buttons(ui, |ui| {
         let cancel = ui.button("Cancel").clicked();
-        let save = add_enabled(ui, count > 0, egui::Button::new("Save pictures")).clicked();
+        let save = ui.button("Save pictures").clicked();
         if cancel {
             Asked::Close
         } else if save {
