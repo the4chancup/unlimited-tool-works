@@ -129,7 +129,10 @@ pub struct Tool {
     /// the write: its rows the grid's, its readiness Upgrade's enabling, and
     /// which of their upgraded folders exist.
     reads: Reads,
-    /// The grid's detail window state, kept across frames.
+    /// The look the member picked with the toggle, kept for the session; `None`
+    /// until then, when the count of exports chooses.
+    look: Option<view::Look>,
+    /// The detail window's state, one for both looks, kept across frames.
     detail: export_grid::Detail,
     /// Opens the file manager. A double-click on a cell opens the cell's old
     /// folder, or shows its old file in its folder; a cell with neither opens
@@ -192,6 +195,10 @@ pub struct Tool {
     run_started: Instant,
     /// The log panel at the window's bottom.
     log_panel: LogPanel,
+    /// Whether the log's start is settled: at the end of the first read it is
+    /// collapsed when, open, it leaves some rows out of view. After that only the
+    /// member opens and closes it.
+    log_start_decided: bool,
 }
 
 impl Tool {
@@ -212,6 +219,7 @@ impl Tool {
             exports_drop: ExportsDrop::new("the old_exports folder", gui_run::is_export),
             picks: BTreeMap::new(),
             reads: Reads::default(),
+            look: None,
             detail: export_grid::Detail::default(),
             file_manager: Box::new(export_grid::open_in_file_manager),
             catalog: messages::catalog(),
@@ -232,6 +240,7 @@ impl Tool {
             run_line: None,
             run_started: Instant::now(),
             log_panel: LogPanel::new(TOOL_ID),
+            log_start_decided: false,
         }
     }
 

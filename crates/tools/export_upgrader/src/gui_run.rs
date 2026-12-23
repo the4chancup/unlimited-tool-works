@@ -212,7 +212,7 @@ impl Tool {
 
     /// The exports `old_exports`' last listing holds; none before the first and
     /// when it failed.
-    fn listed(&self) -> &[PathBuf] {
+    pub(crate) fn listed(&self) -> &[PathBuf] {
         match &self.exports {
             Some(Ok(paths)) => paths,
             Some(Err(_)) | None => &[],

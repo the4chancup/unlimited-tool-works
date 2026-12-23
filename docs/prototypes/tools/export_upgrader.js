@@ -39,7 +39,7 @@ const EXPORT_UPGRADER_CSS = `
   /* The arguments: one row under the title bar, a line under it. */
   .eu-args { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
   .eu-args .fld { flex: 1; min-width: 120px; }
-  /* The exports path: cut at the row's edge when it is too long, then whole in its tooltip. */
+  /* The exports path: cut before the look toggle when it is too long, then whole in its tooltip. */
   .eu-args { white-space: nowrap; }
   .eu-args > .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   /* A larger window keeps the arguments and the Files look's legend at their default width,
@@ -633,7 +633,7 @@ function flowOf(x) {
   gapAfter(R);
   edge(note, node(R, "colors", x.files.Note.dst, "plain", [x.files.Note], { what: "file", slot: "Note" }), "plain");
   edge(node(L, "po", "Portraits/", "plain", [x.portraits], { what: "portraits", slot: "" }),
-    node(R, "po", `Portraits/01.dds … ${pad(x.portraits.count)}.dds`, "plain", [x.portraits], { what: "portraits", slot: "" }), "plain");
+    node(R, "po", "Portraits/", "plain", [x.portraits], { what: "portraits", slot: "" }), "plain");
   for (const name of ["Logo", "Common", "Collar"]) file(name);
   leftOut();
   return placed();
