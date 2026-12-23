@@ -27,6 +27,7 @@ use crate::output::savefile::EditMode;
 use crate::reader::is_archive;
 use crate::save_question::SaveQuestion;
 use crate::settings::{SavefilePath, TeamCompilerSettings, from_table};
+use crate::written_menus::WrittenMenus;
 use crate::{Asked, check, compile, upgrade};
 
 // The exit codes are the command line's contract with scripts
@@ -153,6 +154,9 @@ pub(crate) struct RunInputs {
     /// What the pictures a compile converts come to in the game's video memory: a compile
     /// adds to it, and a check reads it. The window gives all its runs the same one.
     pub(crate) made_sizes: Arc<MadeSizes>,
+    /// Where a compile leaves the kits' menu icons and colors it wrote, for the window's cells.
+    /// Each run has its own.
+    pub(crate) written_menus: Arc<WrittenMenus>,
 }
 
 /// The `compiler` subcommand and its own subcommands.
@@ -271,7 +275,8 @@ pub(crate) fn gui_asked(matches: &clap::ArgMatches) -> anyhow::Result<Asked> {
 /// running-PES probe `compile`'s savefile step asks: the real process list, or a test's.
 /// `cancel` is the window's Cancel, which only `compile` reads; the command line's is never
 /// cancelled. `made_sizes` is where `compile` leaves the window's checks the sizes of the
-/// textures it makes; the command line's is read by nothing. `question` is what the window's
+/// textures it makes, and `written_menus` where it leaves the window's cells the kits' menu
+/// colors it writes; the command line's are read by nothing. `question` is what the window's
 /// `compile` asks at the savefile step while the save's own game runs; the command line, which
 /// has `--edit-mode-closed` for that, gives none.
 pub(crate) fn run(
@@ -280,6 +285,7 @@ pub(crate) fn run(
     running: fn() -> Vec<RunningPes>,
     cancel: &Arc<RunCancel>,
     made_sizes: &Arc<MadeSizes>,
+    written_menus: &Arc<WrittenMenus>,
     question: Option<&Arc<SaveQuestion>>,
 ) -> Result<u8, CliError> {
     let command = TeamCompilerCommand::from_arg_matches(matches)
@@ -321,6 +327,7 @@ pub(crate) fn run(
             create_teams_list(&settings.teams_list_path, ctx.paths().data_dir.as_deref());
             let inputs = RunInputs {
                 made_sizes: Arc::clone(made_sizes),
+                written_menus: Arc::clone(written_menus),
                 ..resolve_inputs(
                     exports_root,
                     args.source.exports,
@@ -666,6 +673,7 @@ fn resolve_inputs(
         exports,
         timestamps,
         made_sizes: Arc::default(),
+        written_menus: Arc::default(),
     })
 }
 
@@ -851,6 +859,7 @@ mod tests {
                 &matches,
                 &ctx,
                 Vec::new,
+                &Arc::default(),
                 &Arc::default(),
                 &Arc::default(),
                 None,

@@ -14,7 +14,7 @@ use studio_core::{Disposition, ExportId, Scope};
 use uniparam::UniformParameter;
 
 use super::*;
-use crate::bins::{TeamColorBin, UniColorBin};
+use crate::bins::{KitMenu, TeamColorBin, UniColorBin};
 use crate::messages::{Code, tool_message};
 use crate::plan::{EffectiveTeamKitFpc, TeamKitEdits};
 use crate::processing::Entry;
@@ -1737,6 +1737,83 @@ fn a_failed_kit_task_leaves_uni_color_bin_as_the_working_bin() {
         bin == bundled_uni_color(),
         "the failed kit's entry is not applied"
     );
+}
+
+#[test]
+fn the_menus_kept_are_what_each_team_s_record_holds_once_written() {
+    let team = |export_id, team_id, coverage, slots: &[KitSlot]| TeamKits {
+        export_id: ExportId(export_id),
+        team_id,
+        coverage,
+        edits: TeamKitEdits {
+            fpc: EffectiveTeamKitFpc::Unknown,
+            collar: None,
+        },
+        slots: slots.to_vec(),
+        configless: Vec::new(),
+    };
+    let teams = [
+        team(3, 714, ExportCoverage::Full, &[KitSlot::P1, KitSlot::P2]),
+        team(4, 790, ExportCoverage::Midcup, &[]),
+        // Past the last record of the bin.
+        team(5, 921, ExportCoverage::Midcup, &[]),
+    ];
+    // The bundled record of 714, whose kits' pairs all differ, cut to p1, p2 and p3; 790's, a
+    // placeholder, given p3 alone.
+    let mut uni_color = UniColorBin::read(bundled_uni_color()).unwrap();
+    uni_color.keep_kits(714, &[0, 1, 2]).unwrap();
+    let p3 = KitColorEntry {
+        kit: 2,
+        icon: 7,
+        colors: [[1, 2, 3], [4, 5, 6]],
+    };
+    uni_color.set_kit(790, &p3).unwrap();
+
+    let temp = scratch("writer_written_menus");
+    let kept = Arc::new(WrittenMenus::default());
+    let sink = OutputSink::cpk(temp.path().join("cup.cpk"));
+    let mut output =
+        CpkOutput::new(sink, BTreeMap::new(), "", None).with_written_menus(Arc::clone(&kept));
+    let p1 = TaskBatch {
+        uni_color: Some((
+            714,
+            KitColorEntry {
+                kit: 0,
+                ..tracer_g1()
+            },
+        )),
+        ..batch(0, &["kit/kit.ftex"], Some("kit"))
+    };
+    output.submit(p1).unwrap();
+    // p2's task failed.
+    output.submit(batch(1, &[], None)).unwrap();
+    let bins = WorkingBins {
+        uni_color,
+        ..bundled()
+    };
+    let edits = BinsEdits {
+        team_kits: &teams,
+        ..BinsEdits::empty()
+    };
+    let templates = Templates::embedded();
+    let finished = output.finish(PesVersion::Pes21, bins, edits, &templates);
+    assert!(finished.unwrap().0.team);
+
+    let menu = |icon, colors| KitMenu { colors, icon };
+    let full = BTreeMap::from([
+        (
+            KitSlot::P1,
+            menu(11, [[0xc1, 0x12, 0x00], [0x41, 0x41, 0x41]]),
+        ),
+        (
+            KitSlot::P2,
+            menu(3, [[0x08, 0x2d, 0xa2], [0xec, 0x00, 0x00]]),
+        ),
+    ]);
+    let midcup = BTreeMap::from([(KitSlot::P3, menu(7, [[1, 2, 3], [4, 5, 6]]))]);
+    let expected = BTreeMap::from([(ExportId(3), full), (ExportId(4), midcup)]);
+    assert_eq!(kept.take(), expected);
+    assert_eq!(kept.take(), BTreeMap::new(), "taken once");
 }
 
 #[test]

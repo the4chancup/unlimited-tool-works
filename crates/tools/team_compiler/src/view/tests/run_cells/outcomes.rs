@@ -1,7 +1,13 @@
 //! What a run's tasks leave on the cells and the team label once they end.
 
+use std::collections::BTreeMap;
+
+use kit_config::KitSlot;
+
 use super::super::grid::codes;
 use super::*;
+use crate::bins::KitMenu;
+use crate::check::live::rows::{self, KIT_COLUMNS};
 use crate::row_actions::RowAction;
 use crate::view::toolbar::summary;
 
@@ -418,6 +424,157 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
         tool.run_log.is_running()
     });
     finish_check(&mut tool, &ctx);
+}
+
+/// Where the menu icon of a kit's cell comes from once a run has ended.
+#[derive(Clone, Copy)]
+enum Icon {
+    Check,
+    Run,
+    Nowhere,
+}
+
+/// /co/'s kits, a column each, GK first: whether the kit's `colors.txt` is there, how its task
+/// in the run ended, if it had one, whether the bin the run wrote holds the kit, and the icon its
+/// cell then shows.
+const KITS: [(bool, Option<FolderStatus>, bool, Icon); 10] = [
+    (true, Some(FolderStatus::Done), true, Icon::Check),
+    (true, Some(FolderStatus::Error), true, Icon::Run),
+    (true, Some(FolderStatus::Error), false, Icon::Nowhere),
+    (true, None, true, Icon::Check),
+    (false, Some(FolderStatus::Done), true, Icon::Run),
+    (false, Some(FolderStatus::DoneWithWarning), true, Icon::Run),
+    (false, Some(FolderStatus::DoneWithErrors), true, Icon::Run),
+    (false, Some(FolderStatus::Done), false, Icon::Nowhere),
+    (false, Some(FolderStatus::Error), true, Icon::Run),
+    (false, None, true, Icon::Nowhere),
+];
+
+/// The menu icon the run of the kits' tests writes for the kit at `column`, unlike any other's.
+fn run_menu(column: usize) -> KitMenu {
+    let shade = column as u8;
+    KitMenu {
+        colors: [[shade, 1, 2], [3, 4, shade]],
+        icon: shade,
+    }
+}
+
+/// The menu icons of /co/'s kit cells, GK first, then that of /a/'s K1.
+fn kit_icons(tool: &mut Tool) -> Vec<Option<KitIcon>> {
+    let rows = tool.rows();
+    let co = (0..KITS.len()).map(|column| kit(row(rows, "/co/"), column));
+    co.chain([kit(row(rows, "/a/"), 1)])
+        .map(|cell| cell.unwrap().kit_icon)
+        .collect()
+}
+
+/// A run in flight over /co/'s `KITS` and /a/'s p1, which lists no colours, its tasks ended and
+/// its menus left for its `Complete`, still to come; then the icons the check gives.
+fn kits_run(
+    test: &str,
+) -> (
+    ScratchFolder,
+    ToolContext,
+    Tool,
+    crossbeam_channel::Sender<()>,
+    Vec<Option<KitIcon>>,
+) {
+    let folder = |column: usize| match column {
+        0 => "g1".to_owned(),
+        column => format!("p{column}"),
+    };
+    let (temp, ctx, mut tool, release) = compiling(test, |root| {
+        install_pes(root);
+        ringless_export(root, "a Midcup Grid", &["09 - A"]);
+        add_kit(root, "a Midcup Grid", "p1");
+        let exports = root.join("exports");
+        fs::remove_file(exports.join("a Midcup Grid/Kits/p1/colors.txt")).unwrap();
+        for (column, (listed, ..)) in KITS.into_iter().enumerate() {
+            let kit = folder(column);
+            add_kit(root, "co Midcup Map", &kit);
+            if !listed {
+                let kits = exports.join("co Midcup Map/Kits");
+                fs::remove_file(kits.join(kit).join("colors.txt")).unwrap();
+            }
+        }
+    });
+    let checked = kit_icons(&mut tool);
+    let listed = KITS.map(|(listed, ..)| listed.then(tracer_icon));
+    assert_eq!(checked[..KITS.len()], listed, "premise");
+    assert_eq!(checked[KITS.len()], None, "premise: /a/'s");
+
+    let mut events = vec![started(1, "co Midcup Map"), started(2, "a Midcup Grid")];
+    let mut ended = |export, kit: &str, outcome| {
+        let path = format!("Kits/{kit}");
+        events.push(status(export, &path, FolderStatus::Processing));
+        events.push(status(export, &path, outcome));
+    };
+    let mut menus = BTreeMap::new();
+    for (column, (_, outcome, holds, _)) in KITS.into_iter().enumerate() {
+        if let Some(outcome) = outcome {
+            ended(1, &folder(column), outcome);
+        }
+        if holds {
+            menus.insert(KIT_COLUMNS[column].0, run_menu(column));
+        }
+    }
+    ended(2, "p1", FolderStatus::Done);
+    tool.run_log.append_test_events(events);
+    tool.tick(&ctx);
+    let written = tool.run_log.written_menus();
+    written.keep(ExportId(1), menus);
+    let a_menus = BTreeMap::from([(KitSlot::P1, run_menu(KITS.len()))]);
+    written.keep(ExportId(2), a_menus);
+    (temp, ctx, tool, release, checked)
+}
+
+// TC-GUI-10
+#[test]
+fn a_kit_s_cell_shows_its_run_s_menu_icon_from_the_run_s_complete_to_the_next_compile() {
+    let (_temp, ctx, mut tool, release, checked) = kits_run("run_cells_kit_icons");
+    let run_icon = |column| Some(rows::kit_icon(&run_menu(column)));
+    let mut expected: Vec<Option<KitIcon>> = KITS
+        .into_iter()
+        .enumerate()
+        .map(|(column, (.., shown))| match shown {
+            Icon::Check => checked[column],
+            Icon::Run => run_icon(column),
+            Icon::Nowhere => None,
+        })
+        .collect();
+    expected.push(run_icon(KITS.len()));
+    assert_eq!(kit_icons(&mut tool), checked, "nothing is written yet");
+
+    // The last event, so only `Complete` itself can have the rows built again.
+    tool.run_log.append_test_events([written(3)]);
+    tool.tick(&ctx);
+    assert_eq!(kit_icons(&mut tool), expected, "at the run's Complete");
+    end_run(&mut tool, &ctx, release);
+    assert_eq!(kit_icons(&mut tool), expected, "after the check at its end");
+    tool.start_check(&ctx, Reach::Every);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(kit_icons(&mut tool), expected, "after a later check");
+
+    let mode = crate::cli::Mode::Normal;
+    tool.run_log
+        .start_compile(&ctx, mode, &[], Vec::new, &Arc::default());
+    assert_eq!(kit_icons(&mut tool), checked, "the next compile's start");
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-10
+#[test]
+fn a_run_that_wrote_nothing_leaves_every_kit_s_menu_icon_the_check_s() {
+    let (_temp, ctx, mut tool, release, checked) = kits_run("run_cells_kit_icons_unwritten");
+    tool.run_log.append_test_events([written(0)]);
+    tool.tick(&ctx);
+    assert_eq!(kit_icons(&mut tool), checked, "at the run's Complete");
+    end_run(&mut tool, &ctx, release);
+    assert_eq!(kit_icons(&mut tool), checked, "after the run");
 }
 
 // TC-GUI-13

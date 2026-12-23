@@ -24,10 +24,11 @@ use teams_list::{TeamName, TeamsList};
 use vtree::{ScopePath, fold_name};
 
 use self::sizes::{Sizes, sizes, with_size};
+use crate::bins::KitMenu;
 use crate::id_cell::unknown_team_tooltip;
 use crate::reader::{ExportSource, SourceKind};
 use crate::row_actions::{RowAction, action_buttons, tag_buttons};
-use crate::validation::{CheckedSource, KitMenu};
+use crate::validation::CheckedSource;
 
 /// What the row of the export named `file_name` (its folder's or archive's name) shows in
 /// place of its cells when `message` is one of the two that leave it none: an export whose
@@ -350,6 +351,14 @@ pub(crate) fn outline(worst: Option<Severity>) -> Option<Outline> {
     }
 }
 
+/// `menu` as a kit's cell shows it.
+pub(crate) fn kit_icon(menu: &KitMenu) -> KitIcon {
+    KitIcon {
+        number: menu.icon,
+        colors: menu.colors.map(|[r, g, b]| Color32::from_rgb(r, g, b)),
+    }
+}
+
 /// Where an export's findings land: the folders behind its cells.
 pub(crate) struct Layout {
     /// Each player folder and the slots it backs (two referee slots may share one).
@@ -370,8 +379,8 @@ pub(crate) struct Layout {
     portrait_files: BTreeMap<u8, FileDescriptor>,
     /// Each kit's main texture.
     kit_textures: BTreeMap<KitSlot, FileDescriptor>,
-    /// Each kept kit's menu colors and menu icon, by slot; filled from the check where the
-    /// layout is a validated export's, empty for one drawn from a listing alone.
+    /// [`CheckedSource::kit_menus`] where the layout is a validated export's; empty for one drawn
+    /// from a listing alone.
     kit_menus: BTreeMap<KitSlot, KitMenu>,
 }
 
@@ -573,10 +582,9 @@ fn draft_layout(parsed: &ParsedAestheticsExport) -> Layout {
             .kits
             .iter()
             .filter_map(|kit| {
-                let (head, _) = split_folder_name(kit.path.name());
                 let main = kit_textures(kit)
                     .find(|file| stem(file.path.name()).eq_ignore_ascii_case("kit"))?;
-                Some((KitSlot::parse(head)?, main.clone()))
+                Some((kit_folder_slot(kit)?, main.clone()))
             })
             .collect()
     };
@@ -588,10 +596,7 @@ fn draft_layout(parsed: &ParsedAestheticsExport) -> Layout {
         kits: draft
             .kits
             .iter()
-            .filter_map(|kit| {
-                let (head, _) = split_folder_name(kit.path.name());
-                Some((KitSlot::parse(head)?, kit.path.clone()))
-            })
+            .filter_map(|kit| Some((kit_folder_slot(kit)?, kit.path.clone())))
             .collect(),
         portraits,
         portraits_folder: draft
@@ -604,6 +609,13 @@ fn draft_layout(parsed: &ParsedAestheticsExport) -> Layout {
         kit_textures,
         kit_menus: BTreeMap::new(),
     }
+}
+
+/// The slot the name of the kit folder `kit` claims, read as validation reads it: `p1` for
+/// `p1 - Home`. `None` for a name that claims none.
+pub(crate) fn kit_folder_slot(kit: &FolderDraft) -> Option<KitSlot> {
+    let (head, _) = split_folder_name(kit.path.name());
+    KitSlot::parse(head)
 }
 
 /// The file standing for `checked`'s export in its boxes: a referee export's marker
@@ -916,10 +928,7 @@ fn lines(
                 let texture = layout.kit_textures.get(slot);
                 let measured = folder.and_then(|folder| sizes.kits.get(folder));
                 let cell = Cell {
-                    kit_icon: layout.kit_menus.get(slot).map(|menu| KitIcon {
-                        number: menu.icon,
-                        colors: menu.colors.map(|[r, g, b]| Color32::from_rgb(r, g, b)),
-                    }),
+                    kit_icon: layout.kit_menus.get(slot).map(kit_icon),
                     top: boxes.map_or(TopBox::Empty, |boxes| boxes.kit(texture)),
                     ..disk.cell((*text).to_owned(), messages, blocked, folder)
                 };

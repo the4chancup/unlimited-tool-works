@@ -551,9 +551,10 @@ struct Found<'a> {
 
 impl Found<'_> {
     /// Sends the step that `read`, the exports just checked, makes (`send_step`). The findings on
-    /// the installed kits are added to them first.
+    /// the installed kits and the dropped kits' menu colors are added to them first.
     fn send(&mut self, mut read: Vec<CheckedSource>) -> bool {
         self.installed_kits.check(&mut read);
+        self.installed_kits.add_dropped_menus(&mut read);
 
         let paths = read
             .iter()

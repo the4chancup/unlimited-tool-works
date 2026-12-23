@@ -5,13 +5,14 @@
 
 use std::collections::BTreeMap;
 
-use export_grid::{CellState, Outline, Position, Row, RowBody};
+use export_grid::{CellState, KitIcon, Outline, Position, Row, RowBody};
 use kit_config::KitSlot;
 use studio_core::{Disposition, ExportId, FolderStatus, Message, PipelineEvent, Scope};
 use vtree::ScopePath;
 
+use crate::bins::KitMenu;
 use crate::check::live::rows::{
-    KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, outline, scope_target, target,
+    KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, kit_icon, outline, scope_target, target,
 };
 use crate::view::skipped;
 
@@ -37,7 +38,10 @@ pub(crate) struct RunCells {
     placed: usize,
     /// `Complete`'s files written; `None` until it comes.
     files_written: Option<usize>,
-    /// Bumped on each change to `rows`, for the outcome rows' rebuild.
+    /// What the `UniColor.bin` the run wrote holds of each export's kits, by the export's row
+    /// key; empty until `Complete`.
+    kit_menus: BTreeMap<String, BTreeMap<KitSlot, KitMenu>>,
+    /// Bumped on each change to `rows` or `kit_menus`, for the outcome rows' rebuild.
     version: u64,
 }
 
@@ -152,9 +156,19 @@ impl RunCells {
         };
     }
 
-    /// `Complete`'s files written.
-    pub(crate) fn complete(&mut self, files_written: usize) {
+    /// `Complete`'s files written, and `written_menus`, the kits' menu icons and colors the run
+    /// wrote, by export.
+    pub(crate) fn complete(
+        &mut self,
+        files_written: usize,
+        written_menus: BTreeMap<ExportId, BTreeMap<KitSlot, KitMenu>>,
+    ) {
         self.files_written = Some(files_written);
+        self.kit_menus = written_menus
+            .into_iter()
+            .filter_map(|(export_id, menus)| Some((self.exports.get(&export_id)?.clone(), menus)))
+            .collect();
+        self.version += 1;
     }
 
     /// Whether the run that ended keeps its outcomes: it sent a `Complete` that
@@ -164,7 +178,7 @@ impl RunCells {
         self.files_written.is_some_and(|written| written > 0)
     }
 
-    /// How many changes `rows` has seen: the count the outcome rows rebuild on.
+    /// How many changes `rows` and `kit_menus` have seen: the count the outcome rows rebuild on.
     pub(crate) fn version(&self) -> u64 {
         self.version
     }
@@ -337,7 +351,8 @@ impl RunCells {
 /// `rows` with the run's outcomes over them: each cell the run reached shows its
 /// tasks' worst ended outcome once none is in flight, the label its export's once
 /// `ExportProcessed` came, and a run's finding joins its cell's messages after the
-/// check's, raising its cell's or the label's ring and never lowering one. The lines Copy
+/// check's, raising its cell's or the label's ring and never lowering one. Once the run has
+/// written its files, a kit's cell shows the menu icon [`shown_icon`] picks. The lines Copy
 /// messages copies are made again with the run's findings among them. An export the run
 /// dropped whole keeps the check's row ([`RowRun::dropped`]), and so does one that `rows` say the
 /// next compile skips ([`skipped`]): a check after the run can find its team's second export, and
@@ -363,6 +378,16 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
                                 continue;
                             };
                             let run_cell = run.cells.get(&place);
+                            if let CellPlace::Kit(slot) = place
+                                && cells.keeps_outcomes()
+                            {
+                                let menus = cells.kit_menus.get(&row.key);
+                                cell.kit_icon = shown_icon(
+                                    cell.kit_icon,
+                                    run_cell.and_then(|run| run.outcome),
+                                    menus.and_then(|menus| menus.get(&slot)).map(kit_icon),
+                                );
+                            }
                             cell.processing_since = run_cell
                                 .filter(|run| run.worked_on())
                                 .and_then(|run| run.processing_since);
@@ -414,6 +439,27 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
             row
         })
         .collect()
+}
+
+/// The menu icon of a kit's cell once a run has written its files: `checked`, the check's, or
+/// `written`, the one the `UniColor.bin` written holds at the kit's slot.
+///
+/// - The kit's task failed: `written` alone, since the pair its `colors.txt` lists was not.
+/// - It ended otherwise: `checked` first, so a pair listed after the compile shows at once.
+/// - The run had no task for the kit: `checked` alone. The kit is dropped, or newer than the
+///   compile, and an entry at its slot is not its own.
+fn shown_icon(
+    checked: Option<KitIcon>,
+    outcome: Option<TaskOutcome>,
+    written: Option<KitIcon>,
+) -> Option<KitIcon> {
+    match outcome {
+        Some(TaskOutcome::Error) => written,
+        Some(TaskOutcome::Done | TaskOutcome::DoneWithWarning | TaskOutcome::DoneWithErrors) => {
+            checked.or(written)
+        }
+        None => checked,
+    }
 }
 
 /// The place of the cell at `index` of column group `group` on line `line_index`
@@ -697,7 +743,7 @@ mod tests {
         let mut cells = RunCells::default();
         cells.export_started(ExportId(1), "co Midcup Map");
         cells.processed(ExportId(1));
-        cells.complete(3);
+        cells.complete(3, BTreeMap::new());
         assert!(cells.keeps_outcomes(), "premise: the run wrote files");
         assert!(!cells.rows.is_empty(), "premise: the run reached a row");
         cells.reset();

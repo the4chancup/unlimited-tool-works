@@ -2,6 +2,9 @@
 
 The team's name has the messages about the whole export, its logo and its shared folders.
 
+The strip at the foot of a kit's cell is its icon in the game's menus, in the kit's two colors. For a
+kit without a `colors.txt`, it shows after a compile.
+
 Click a cell to keep its window open while you fix something, and press Esc to close it. A
 double-click opens the cell's folder.
 

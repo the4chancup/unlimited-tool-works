@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::ops::Range;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
 
 use aesthetics_export::ExportCoverage;
@@ -29,6 +30,7 @@ use crate::plan::TeamKits;
 use crate::plan::patch::{self as plan_patch, PlannedPatchTeam};
 use crate::processing::TaskBatch;
 use crate::templates::Templates;
+use crate::written_menus::WrittenMenus;
 
 /// The manifest's per-team writes beside the tasks' own: the `TeamColor.bin` colors, the
 /// `UniColor.bin`/`UniformParameter.bin` kits and the shared-IDs records.
@@ -119,6 +121,8 @@ pub(crate) struct CpkOutput {
     /// followed by the referee template tree; `None` when the run writes no tree (test mode,
     /// or a run without a refs export).
     referees: Option<Referees>,
+    /// Where `finish_team` keeps the kits' menu icons and colors it writes.
+    written_menus: Arc<WrittenMenus>,
     /// The entries written across the run's outputs, and their bytes: the sink's, the parts'
     /// and the refs CPK's, for the run's files-written counts.
     written: OutputCounts,
@@ -245,6 +249,7 @@ impl CpkOutput {
             bins_prefix: bins_prefix.to_owned(),
             parts,
             referees: None,
+            written_menus: Arc::default(),
             written: OutputCounts::default(),
         }
     }
@@ -259,6 +264,14 @@ impl CpkOutput {
     pub(crate) fn with_referees(self, referees: Referees) -> CpkOutput {
         CpkOutput {
             referees: Some(referees),
+            ..self
+        }
+    }
+
+    /// The same output, keeping the kits' menu icons and colors it writes in `written_menus`.
+    pub(crate) fn with_written_menus(self, written_menus: Arc<WrittenMenus>) -> CpkOutput {
+        CpkOutput {
+            written_menus,
             ..self
         }
     }
@@ -471,7 +484,8 @@ impl CpkOutput {
     /// `team_colors` (team id, colors) set in its team's record; then `UniColor.bin`, built on
     /// `bins`' the same way, each `Full` export's team of `team_kits` keeping only its kit
     /// tasks' kits in its record, then each committed kit's entry merged into its team's record
-    /// in commit order; then each planned shared-IDs record, the planned assignment whatever
+    /// in commit order, and what the records of `team_kits` then hold kept in `written_menus`;
+    /// then each planned shared-IDs record, the planned assignment whatever
     /// the folders' tasks' outcomes, then each record the bins CPK held for a team with none
     /// planned (`WorkingBins::shared_ids`); with parts, the teams parts are finished after
     /// the sink, the slots left over written as the placeholder (no part and no placeholder
@@ -611,6 +625,14 @@ impl CpkOutput {
         }
         for (team_id, entry) in std::mem::take(&mut self.kit_colors) {
             bin.set_kit(team_id, &entry)?;
+        }
+        for team in team_kits {
+            match bin.menus(team.team_id) {
+                Ok(menus) => self.written_menus.keep(team.export_id, menus),
+                // An installed bin can lack the team, which is no reason to fail the compile: the
+                // window's cells go without.
+                Err(error) => log::debug!("team {}'s menu colors: {error:#}", team.team_id),
+            }
         }
         self.add_bin(paths::UNI_COLOR, &bin.into_bytes(), &mut messages)?;
         // Each planned shared-IDs record, the planned assignment whatever the folders'

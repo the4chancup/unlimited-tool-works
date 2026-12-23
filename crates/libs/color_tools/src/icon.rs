@@ -53,9 +53,12 @@ const V_ARMS: &[Polygon] = &[V_LEFT, V_RIGHT];
 /// The cross: the centre stripe over the chest band.
 const CROSS: &[Polygon] = &[CENTER_STRIPE, CHEST_BAND];
 
+/// How many menu icons there are: their numbers run from 0 to one below it.
+pub const ICONS: u8 = 24;
+
 /// The 24 icon patterns in `icon_<N>` order: 0 to 17 on the kit's first menu color, 18 to 23
 /// the color-swapped twins of 3, 4, 5, 6, 9 and 17 on the second.
-const PATTERNS: [Pattern; 24] = [
+const PATTERNS: [Pattern; ICONS as usize] = [
     // 0: plain.
     Pattern {
         ground: 0,
