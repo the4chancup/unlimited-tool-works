@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- A player wearing another's face by a link file, in the Compiler and the Export upgrader (`copylink`, now its check in the
-  game, `copy17`).
+- A player wearing another's face by a link file, in the Compiler and the Export upgrader (`copylink`, now `copyupgrade`, with a
+  check in the game, `copyboots`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
@@ -5599,22 +5599,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **copycompile** the Compiler: the three checks, no face folder, the patch's `base_copy_id` (TC-STR-21, TC-SAV-20,
           TC-MOD-112). Merged 2026-12-23 (`23aa8d749`, Opus 5.6), its spec sections moved
         - [ ] **S1copycompile** the SWE-2 loop's first round over `copycompile` (Tier 1), then Astra's loop
-        - [ ] **copyupgrade** [after copycompile, copylook/copy17] the upgrader's step 8: the link written from the save's record, and the Warning
-          when his old face folder holds a face (EU-SET-12, EU-SET-13, EU-SET-18). Its brief is drafted (`.tmp/lead/brief_copyupgrade.md`).
-          It also drops a stray `.copy` file of an old export (`face_high.copy`): since `copycompile` the upgrader takes it for a link
-          and refuses the export. No old export on the maintainer's PC holds one
-          Left to settle in the plan: whether an ID counts with the base-copy flag clear, on PES 2015 to 2018, whose records hold that
-          flag. In a census of 16 real saves (2026-12-23, `.tmp/lead/copy_census.txt`), one PES 2018 save has 833 such players, 314 of
-          them with the ID 3146336, which looks like no player's, and the PES 2016 saves have pairs of teammates naming each other. But
-          in another PES 2018 save, /sp/'s PUNISHED MESSI copies 7511 with the flag clear. `copy17` says what the game shows for each. If it
-          needs the flag, `apply-patch` must set it for a link too
+        - [~] **copyupgrade** [after copycompile] the upgrader's step 8: the link written from the save's record, and the Warning
+          when his old face folder holds a face (EU-SET-12, EU-SET-13, EU-SET-18). An Opus sidekick, in `4cc-studio-temp/sk_wiring`, branch
+          `sk/copyupgrade`. It also drops a stray `.copy` file of an old export (`face_high.copy`): since `copycompile` the upgrader takes it
+          for a link and refuses the export. No old export on the maintainer's PC holds one
+          - [ ] **copyids** [after copylook/copy18] which IDs of the save count. In a census of 16 real saves (2026-12-23,
+            `.tmp/lead/copy_census.txt`), one PES 2018 save has 833 players whose record names another with the base-copy flag clear, 314
+            of them the ID 3146336. No player has that ID, and on PES 2017 a player who copied it had no preview in the roster and no
+            boots. Until `copy18` answers, the upgrader takes every ID but 0 and his own
           - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), then Astra's loop, in one with `S1copycompile`'s
         - [ ] **copylook** [after copyupgrade] in game, on PES 2021: a player with a link and a boots model shows the copied face and
-          his own boots
-          - [~] **copy17** the same on PES 2017, ahead of the code, since the rule rests on what PES 2021 showed: whether a copied face
-            covers a player's own face folder, and the boots packed in it. The compile's patch was given its copies by hand
-            (`.tmp/lead/ingame_copy_setup.py`). It also tells whether the base-copy flag matters, and what an ID that no player has
-            shows. A SWE-2.1 run since 2026-12-23 16:12 (`.tmp/lead/ingame_copy/run17.log`)
+          his own boots, and one with a link and no boots has some
+          - [x] **copy17** the same on PES 2017, ahead of the code (2026-12-23, `.tmp/lead/ingame_copy/run/findings.md`): a copy covers the
+            player's own face folder and the boots in it, a teammate's face model is copied too, and the base-copy flag changes nothing
+          - [~] **copyboots** what boots a copying player has on PES 2017 when his boots ID is 0, as it is in a `Full` export that brings none.
+            In `copy17` one who copied Messi had no boots at all, and one who copied a teammate had the game's own. If a copied stock player
+            leaves him barefoot, the Compiler gives him a stock pair. A SWE-2.1 run (`.tmp/lead/ingame_copyboots/run17.log`)
+          - [ ] **copy18** [after copylook/copyboots] on PES 2018, the one version whose real saves hold many copies with the flag clear: whether the flag
+            matters there, and what the IDs 608 and 3146336 show
       - [ ] c4 the spec moved (the inventory's S22-S54 …), help and catalog texts (among them
         `messages/catalog.rs`'s "motions and names on PES 2018 to 2021, aesthetics on PES 2015
         to 2017", wrong since c1), the drafts' message rows, the library parity re-run and its

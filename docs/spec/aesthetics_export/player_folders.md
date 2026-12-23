@@ -249,9 +249,9 @@ referee export, since a referee has no record in the save to write it to.
 every file of his goes where it goes under that marker (above): his other models into his boots,
 and on PES 2015 to 2017 his boots and gloves into folders of their own. The game draws the copied
 face in place of his face folder, so whatever we packed there would never be seen: in PES 2017's
-Edit mode (2026-12-23) a player whose boots were in his face folder had the copied head and no
-feet, while the boots of one who had them in a folder of their own showed. His body keeps the skin
-colour his own settings give it.
+Edit mode (2026-12-23) neither the head nor the boots of a player's face folder were drawn under a
+copy, while the same boots in a folder of their own were. His body keeps the skin colour his own
+settings give it.
 
 A link stands when his `settings.toml` is refused: the patch then holds no look for him, and still
 carries the copy, as it carries the boots and gloves IDs his links give. Such an entry does not
