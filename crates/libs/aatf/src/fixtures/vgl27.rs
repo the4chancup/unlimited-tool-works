@@ -31,14 +31,7 @@ fn rules() -> Rules {
 ///   ban, so the preset-3 3-4-3 stands).
 fn legalize(mut records: Records) -> Records {
     // Premises on the sample as written.
-    let dribbling = |records: &mut Records, slot: u8| records.player_mut(slot).stats.dribbling;
-    assert_eq!(dribbling(&mut records, 2), 99);
-    assert_eq!(dribbling(&mut records, 10), 99);
-    assert_eq!(dribbling(&mut records, 5), 88);
-    assert_eq!(dribbling(&mut records, 9), 88);
-    assert_eq!(dribbling(&mut records, 20), 88);
-    assert_eq!(dribbling(&mut records, 0), 74);
-    assert_eq!(dribbling(&mut records, 11), 74);
+    assert_sample_tiers(&mut records);
     assert_eq!(records.team.tactics.set_pieces.captain, 10);
     assert_eq!(records.team.tactics.auto.preset_change, Some(false));
     for slot in [5, 8, 14, 17, 20] {
@@ -57,16 +50,7 @@ fn legalize(mut records: Records) -> Records {
         (11, "goalkeeper", 189),
     ] {
         records.player_mut(slot).basic.height = height;
-        let view = records.view();
-        let player = view.player(slot).expect("a filled slot").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &view),
-                &player,
-                tier,
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
+        records.apply_tier(&rules, slot, tier);
     }
     for (slot, height) in [
         (1, 180),
@@ -87,16 +71,7 @@ fn legalize(mut records: Records) -> Records {
         (22, 175),
     ] {
         records.player_mut(slot).basic.height = height;
-        let view = records.view();
-        let player = view.player(slot).expect("a filled slot").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &view),
-                &player,
-                "regular",
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
+        records.apply_tier(&rules, slot, "regular");
     }
     records
 }
@@ -130,44 +105,20 @@ fn the_legal_team_reports_nothing() {
     assert_eq!(problems(&rules, &legal_team()), vec![]);
 }
 
-/// For every tier of the file, a player of that tier in the legal team,
-/// his stats, form, injury resistance and weak foot broken, is legal
-/// again after `apply_tier`.
 #[test]
 fn apply_tier_then_check_reports_nothing_for_every_tier() {
     let rules = rules();
-    let tiers: Vec<&str> = rules
-        .ruleset()
-        .tiers
-        .iter()
-        .map(|tier| tier.id.as_str())
-        .collect();
-    assert_eq!(tiers, ["gold", "silver", "bronze", "goalkeeper", "regular"]);
-    for (tier, slot) in [
-        ("gold", 2),
-        ("silver", 5),
-        ("bronze", 9),
-        ("goalkeeper", 0),
-        ("regular", 12),
-    ] {
-        let mut records = legal_records();
-        let entry = records.player_mut(slot);
-        set_tier_record(entry, 55, 2, 3);
-        entry.stats.weak_foot_usage = 0;
-        entry.stats.weak_foot_accuracy = 0;
-        let broken = records.view();
-        assert!(!problems(&rules, &broken).is_empty(), "{tier} {slot}");
-        let player = broken.player(slot).expect("filled").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &broken),
-                &player,
-                tier,
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
-        assert_eq!(problems(&rules, &records.view()), vec![], "{tier} {slot}");
-    }
+    assert_every_tier_applies(
+        &rules,
+        legal_records,
+        &[
+            ("gold", 2),
+            ("silver", 5),
+            ("bronze", 9),
+            ("goalkeeper", 0),
+            ("regular", 12),
+        ],
+    );
 }
 
 /// A rating between two tiers' targets is placed by expected rating:
@@ -236,17 +187,10 @@ fn a_goalkeeper_rated_99_is_a_goalkeeper() {
     let rules = rules();
     let mut records = legal_records();
     let view = records.view();
-    let keeper = view.player(0).expect("slot 0").clone();
+    let keeper = player(&view, 0);
     assert_eq!(keeper.position, Some(position("GK")));
     assert_eq!(keeper.height, 189);
-    rules
-        .apply_tier(
-            &reading(&rules, &view),
-            &keeper,
-            "gold",
-            records.player_mut(0),
-        )
-        .expect("gold applies");
+    records.apply_tier(&rules, 0, "gold");
     let found = problems(&rules, &records.view());
     assert_eq!(found.len(), 23, "{found:?}");
     let mut names: Vec<&str> = found

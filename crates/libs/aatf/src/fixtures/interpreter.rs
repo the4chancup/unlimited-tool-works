@@ -397,16 +397,7 @@ fn a_tiers_name_color_is_checked_and_written() {
         (3, "regular"),
         (4, "regular"),
     ] {
-        let view = records.view();
-        let player = view.player(slot).expect("filled").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &view),
-                &player,
-                tier,
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
+        records.apply_tier(&rules, slot, tier);
     }
     assert_eq!(name_colors(&records.view()), 0);
     assert!(
@@ -1284,16 +1275,7 @@ fn apply_tier_resolves_specials_against_the_written_name_color() {
     let applied = |name: &str, tier: &str| {
         let mut records = Records::sample();
         records.player_mut(3).name = name.to_string();
-        let view = records.view();
-        let player = view.player(3).expect("slot 3").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &view),
-                &player,
-                tier,
-                records.player_mut(3),
-            )
-            .expect("the tier applies");
+        records.apply_tier(&rules, 3, tier);
         records
     };
     // `gold` onto a colourless name: abilities at the gold rate plus 1,

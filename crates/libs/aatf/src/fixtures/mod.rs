@@ -87,6 +87,97 @@ impl Records {
             .find(|player| player.id == id)
             .unwrap_or_else(|| panic!("roster slot {slot} is filled"))
     }
+
+    /// Writes tier `tier`'s targets into the record of roster `slot`
+    /// (`Rules::apply_tier`), read from the team as it stands.
+    fn apply_tier(&mut self, rules: &Rules, slot: u8, tier: &str) {
+        let view = self.view();
+        rules
+            .apply_tier(
+                &reading(rules, &view),
+                player(&view, slot),
+                tier,
+                self.player_mut(slot),
+            )
+            .expect("the tier applies");
+    }
+
+    /// Gives the player at roster `slot` the skill cards `names`.
+    fn give_skills(&mut self, slot: u8, names: &[&str]) {
+        for name in names {
+            let Card::Skill(index) = card(name) else {
+                unreachable!("a skill name")
+            };
+            self.player_mut(slot).skills.skills[usize::from(index)] = true;
+        }
+    }
+
+    /// Re-registers the sample's two left backs (slots 15 and 22) as right
+    /// backs, the A moving with the registration, the first step of each
+    /// VTL cup's legal team. Checks the sample's captain and goalkeepers
+    /// too, which those teams keep.
+    fn right_backs_for_vtl(&mut self) {
+        assert_eq!(self.team.tactics.set_pieces.captain, 10);
+        for slot in [0, 11] {
+            assert_eq!(self.player_mut(slot).positions.registered, position("GK").0);
+        }
+        for slot in [15, 22] {
+            let positions = &mut self.player_mut(slot).positions;
+            assert_eq!(positions.registered, position("LB").0);
+            positions.registered = position("RB").0;
+            positions.playable[playable_at("LB")] = 0;
+            positions.playable[playable_at("RB")] = 2;
+        }
+    }
+}
+
+/// Checks that `records` still rate the sample's golds (slots 2 and 10),
+/// silvers (5, 9 and 20) and goalkeepers (0 and 11) as such, by their
+/// dribbling.
+fn assert_sample_tiers(records: &mut Records) {
+    for (slot, dribbling) in [
+        (2, 99),
+        (10, 99),
+        (5, 88),
+        (9, 88),
+        (20, 88),
+        (0, 74),
+        (11, 74),
+    ] {
+        let held = records.player_mut(slot).stats.dribbling;
+        assert_eq!(held, dribbling, "slot {slot}");
+    }
+}
+
+/// Breaks the player at roster `slot` of `records`, a team legal under
+/// `rules`: his stats, form, injury resistance, weak foot and name. The
+/// team is legal again once `tier`, his own, is applied to him.
+fn assert_tier_applies(rules: &Rules, mut records: Records, tier: &str, slot: u8) {
+    let entry = records.player_mut(slot);
+    set_tier_record(entry, 55, 2, 3);
+    entry.stats.weak_foot_usage = 0;
+    entry.stats.weak_foot_accuracy = 0;
+    entry.name = "NO COLOUR".to_string();
+    assert!(
+        !problems(rules, &records.view()).is_empty(),
+        "{tier} {slot}"
+    );
+    records.apply_tier(rules, slot, tier);
+    assert_eq!(problems(rules, &records.view()), vec![], "{tier} {slot}");
+}
+
+/// [`assert_tier_applies`] for every tier of `rules`, on the team `legal`
+/// makes: `cases` holds each tier's id, in the file's order, and the roster
+/// slot of a player of that tier.
+fn assert_every_tier_applies(rules: &Rules, legal: fn() -> Records, cases: &[(&str, u8)]) {
+    let tiers = rules.ruleset().tiers.iter().map(|tier| tier.id.as_str());
+    assert!(
+        tiers.eq(cases.iter().map(|(tier, _)| *tier)),
+        "a case for every tier, in the file's order"
+    );
+    for &(tier, slot) in cases {
+        assert_tier_applies(rules, legal(), tier, slot);
+    }
 }
 
 /// `entry` at a tier's targets: every ability at `rate`, his form and

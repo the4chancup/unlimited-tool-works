@@ -123,14 +123,7 @@ const SSSSSS: &[(u8, &str)] = &[
 /// ceiling).
 fn legalize(mut records: Records, heights: &[u8; 23], medals: &[(u8, &str)]) -> Records {
     // Premises on the sample as written.
-    let dribbling = |records: &mut Records, slot: u8| records.player_mut(slot).stats.dribbling;
-    assert_eq!(dribbling(&mut records, 2), 99);
-    assert_eq!(dribbling(&mut records, 10), 99);
-    assert_eq!(dribbling(&mut records, 5), 88);
-    assert_eq!(dribbling(&mut records, 9), 88);
-    assert_eq!(dribbling(&mut records, 20), 88);
-    assert_eq!(dribbling(&mut records, 0), 74);
-    assert_eq!(dribbling(&mut records, 11), 74);
+    assert_sample_tiers(&mut records);
     assert_eq!(records.player_mut(0).basic.height, 189);
     assert_eq!(records.player_mut(11).basic.height, 189);
     {
@@ -152,16 +145,7 @@ fn legalize(mut records: Records, heights: &[u8; 23], medals: &[(u8, &str)]) -> 
     }
     let rules = rules();
     for (slot, tier) in tiers {
-        let view = records.view();
-        let player = view.player(slot).expect("a filled slot").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &view),
-                &player,
-                tier,
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
+        records.apply_tier(&rules, slot, tier);
     }
     records
 }

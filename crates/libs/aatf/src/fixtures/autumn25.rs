@@ -123,43 +123,19 @@ fn the_sample_team_made_legal_reports_nothing() {
     assert_eq!(problems(&rules, &team), vec![]);
 }
 
-/// For every tier of the file, a player of that tier in the made-legal
-/// team — his stats, form, injury resistance and weak foot broken — is
-/// legal again after `apply_tier`.
 #[test]
 fn apply_tier_then_check_reports_nothing_for_every_tier() {
     let rules = Rules::from_data_block(AUTUMN25).expect("Autumn 25 loads");
-    let tiers: Vec<&str> = rules
-        .ruleset()
-        .tiers
-        .iter()
-        .map(|tier| tier.id.as_str())
-        .collect();
-    assert_eq!(tiers, ["gold", "silver", "goalkeeper", "regular"]);
-    for (tier, slot) in [
-        ("gold", 2),
-        ("silver", 5),
-        ("goalkeeper", 0),
-        ("regular", 12),
-    ] {
-        let mut records = legal_records();
-        let entry = records.player_mut(slot);
-        set_tier_record(entry, 55, 2, 3);
-        entry.stats.weak_foot_usage = 0;
-        entry.stats.weak_foot_accuracy = 0;
-        let broken = records.view();
-        assert!(!problems(&rules, &broken).is_empty(), "{tier} {slot}");
-        let player = broken.player(slot).expect("filled").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &broken),
-                &player,
-                tier,
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
-        assert_eq!(problems(&rules, &records.view()), vec![], "{tier} {slot}");
-    }
+    assert_every_tier_applies(
+        &rules,
+        legal_records,
+        &[
+            ("gold", 2),
+            ("silver", 5),
+            ("goalkeeper", 0),
+            ("regular", 12),
+        ],
+    );
 }
 
 /// `card_limits` reports each tier's economy on a member nothing but
