@@ -172,38 +172,15 @@ fn edited(
     team
 }
 
-/// Every height system of the page and every medal system reports
-/// nothing: Height, Manlet, Universal and GigaHeight's own variant (2x
-/// 210, 5x 185, 10x 180, 6x 175, drawing exactly the 50) on the GGSS
-/// medals, and each medal system on the Giga heights.
+/// GigaHeight's own variant (2x 210, 5x 185, 10x 180, 6x 175, drawing
+/// exactly the 50) reports nothing. The other legal teams are in
+/// `a_legal_team_of_each_height_system_names_it_and_reports_nothing` and
+/// its medal systems' counterpart.
 #[test]
-fn the_legal_teams_report_nothing() {
+fn a_legal_team_of_gigaheights_two_210_variant_reports_nothing() {
     let rules = rules();
     assert_eq!(rules.ruleset().name, "Divegrass Before Christmas 7");
-    for (name, heights) in [
-        ("Height", &HEIGHT),
-        ("Manlet", &MANLET),
-        ("Universal", &UNIVERSAL),
-        ("GigaHeight 2x210", &GIGA_210),
-    ] {
-        assert_eq!(
-            problems(&rules, &legal_team(heights, GGSS)),
-            vec![],
-            "{name}"
-        );
-    }
-    for (name, medals) in [
-        ("GGG", GGG),
-        ("GGSS", GGSS),
-        ("GSSSS", GSSSS),
-        ("SSSSSS", SSSSSS),
-    ] {
-        assert_eq!(
-            problems(&rules, &legal_team(&GIGA, medals)),
-            vec![],
-            "{name}"
-        );
-    }
+    assert_eq!(problems(&rules, &legal_team(&GIGA_210, GGSS)), vec![]);
 }
 
 /// A registered goalkeeper at 189 counts as 185 in every system: under
@@ -1315,18 +1292,23 @@ fn a_team_no_system_is_within_15_cm_of_is_read_under_the_last() {
     assert_eq!(check.height_system.as_deref(), Some("giga"));
 }
 
-/// A legal team's check names the systems it was read under and nothing
-/// else: each height system with the GGSS medals, each medal system on
-/// the GigaHeight table; a medal count no system has names no medal
-/// system.
-#[test]
-fn a_legal_teams_check_names_its_medal_and_height_systems() {
-    let rules = rules();
-    let named = |medal: &str, height: &str| TeamCheck {
+/// The check of a legal team read under the medal system labelled `medal`
+/// and the height system `height`: nothing is off.
+fn legal_check(medal: &str, height: &str) -> TeamCheck {
+    TeamCheck {
         violations: vec![],
         medal_system: Some(medal.to_string()),
         height_system: Some(height.to_string()),
-    };
+    }
+}
+
+// Each team takes seconds to check, and a test has 180 on a machine that
+// other tests keep busy: hence one test by height system, one by medals.
+
+/// With the GGSS medals.
+#[test]
+fn a_legal_team_of_each_height_system_names_it_and_reports_nothing() {
+    let rules = rules();
     for (heights, system) in [
         (&HEIGHT, "height"),
         (&MANLET, "manlet"),
@@ -1337,16 +1319,23 @@ fn a_legal_teams_check_names_its_medal_and_height_systems() {
             rules
                 .check_team(&legal_team(heights, GGSS))
                 .expect("the check runs"),
-            named("GGSS", system),
+            legal_check("GGSS", system),
             "{system}"
         );
     }
+}
+
+/// On the GigaHeight table; a medal count no system has names no medal
+/// system. GGSS is with the height systems.
+#[test]
+fn a_legal_team_of_each_medal_system_names_it_and_reports_nothing() {
+    let rules = rules();
     for (medals, label) in [(GGG, "GGG"), (GSSSS, "GSSSS"), (SSSSSS, "SSSSSS")] {
         assert_eq!(
             rules
                 .check_team(&legal_team(&GIGA, medals))
                 .expect("the check runs"),
-            named(label, "giga"),
+            legal_check(label, "giga"),
             "{label}"
         );
     }
