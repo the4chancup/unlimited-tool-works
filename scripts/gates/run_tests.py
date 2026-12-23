@@ -254,7 +254,7 @@ def main(argv: list[str]) -> int:
     # The build's diagnostics go to the terminal; its JSON lines name the executables.
     build = subprocess.run(
         ["cargo", "test", "--workspace", "--no-run", "--message-format=json-render-diagnostics"],
-        cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        check=False, cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding="utf-8")
     if build.returncode != 0:
         return build.returncode
     selected = [b for b in binaries(build.stdout, pkgs) if b.package in wanted]
@@ -290,7 +290,7 @@ def main(argv: list[str]) -> int:
           f"{wall:.0f} s, {JOBS} at once")
     if failed:
         return 1
-    return subprocess.run(["cargo", "test", "--workspace", "--doc"], cwd=ROOT,
+    return subprocess.run(["cargo", "test", "--workspace", "--doc"], check=False, cwd=ROOT,
                           env=temp_env).returncode
 
 

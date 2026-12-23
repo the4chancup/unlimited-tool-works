@@ -51,7 +51,7 @@ def listing(path, keep_artifacts=False):
     `keep_artifacts` leaves the OS artifacts (`is_artifact`) in, for a reader that
     counts them the way a folder's walk shows them."""
     run = subprocess.run([SEVEN_ZIP, "l", "-slt", "-ba", "-p", path],
-                         capture_output=True, timeout=600)
+                         check=False, capture_output=True, timeout=600)
     if run.returncode != 0:
         tail = (run.stderr or run.stdout).decode("utf-8", "replace").strip().splitlines()
         raise RuntimeError(tail[-1] if tail else f"exit {run.returncode}")

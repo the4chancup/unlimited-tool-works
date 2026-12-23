@@ -1,6 +1,6 @@
 """Render uniform-model UVs of both engines over kit texture space and print per-mesh bounds.
 Evidence only; PES17 .model via ModelFile, PES21 .fmdl via FmdlFile (19to16 converter libs)."""
-import os, sys, glob
+import os, sys
 sys.path.insert(0, r'C:\Data\4cc\Tools_4cc\4cc-aet-converter-19to16\Engines\lib')
 import ModelFile, FmdlFile
 from PIL import Image, ImageDraw

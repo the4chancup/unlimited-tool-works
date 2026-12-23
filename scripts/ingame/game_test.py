@@ -1,6 +1,5 @@
 """Tests of `game`: the launch's refusal of an install whose CPK list names a missing CPK, and
 `pad-serve` closing AntiMicroX before it plugs the pad in."""
-import os
 import struct
 import sys
 import tempfile

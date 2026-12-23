@@ -142,13 +142,11 @@ def census(path):
         fhdr, _, frecs = c.record_array(s[1] + fields_off, f"s1.g{i}.fields")
         u3, u4 = struct.unpack("<2I", fhdr)
         print(f"    fields @ {s[1] + fields_off}: hdr unk3={u3} unk4={u4}, {len(frecs)} fields")
-        vcount = None
         for j, (_, f) in enumerate(frecs):
             foff, dtype, dfmt, fcount, u5 = struct.unpack("<5I", f)
             size = {3: 4, 4: 8, 5: 12, 6: 16, 8: 4, 9: 4}[dfmt]
             c.take(s[1] + foff, size * fcount, f"s1.g{i}.f{j}(type{dtype})")
             print(f"      field {j}: type={dtype} fmt={dfmt} count={fcount} unk5={u5} data @ {s[1] + foff} .. {s[1] + foff + size * fcount}")
-            vcount = fcount
         _, _, fds = c.record_array(s[1] + fdesc_off, f"s1.g{i}.fdesc")
         assert len(fds) == 1
         fstart, u6, ffmt, fvcount, lod_levels, lod_off = struct.unpack("<6I", fds[0][1])

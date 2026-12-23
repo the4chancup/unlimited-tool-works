@@ -85,7 +85,7 @@ class LowPriorityTest(unittest.TestCase):
 
     def test_the_command_s_exit_code_is_returned(self):
         run = subprocess.run(
-            [sys.executable, str(SCRIPT), sys.executable, "-c", "raise SystemExit(3)"]
+            [sys.executable, str(SCRIPT), sys.executable, "-c", "raise SystemExit(3)"], check=False
         )
         self.assertEqual(run.returncode, 3)
 

@@ -38,7 +38,7 @@ def main(args: list[str]) -> int:
     git_dir = git("rev-parse", "--path-format=absolute", "--git-common-dir")
     return subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
                            wsl_path(str(SCRIPT)), wsl_path(git_dir), commit,
-                           str(TRIM_GB)]).returncode
+                           str(TRIM_GB)], check=False).returncode
 
 
 if __name__ == "__main__":

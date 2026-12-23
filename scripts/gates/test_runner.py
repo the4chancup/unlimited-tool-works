@@ -177,7 +177,7 @@ def main(argv: list[str]) -> int:
     # is tiny and nowhere near the cap.
     if not kernel32.AssignProcessToJobObject(job, kernel32.GetCurrentProcess()):
         raise ctypes.WinError(ctypes.get_last_error())
-    child = subprocess.run([exe, *args])
+    child = subprocess.run([exe, *args], check=False)
     # Both handles stay open for the runner's life: `KILL_ON_JOB_CLOSE` kills
     # every member the moment the last handle closes — closing the job here
     # would kill the runner itself, and the timeout-kill path relies on it.

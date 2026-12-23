@@ -45,7 +45,7 @@ class VetError(Exception):
 
 
 def git(*args: str) -> bytes:
-    result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True)
+    result = subprocess.run(["git", *args], check=False, cwd=ROOT, capture_output=True)
     if result.returncode != 0:
         raise VetError(f"git {' '.join(args)}: {result.stderr.decode(errors='replace').strip()}")
     return result.stdout

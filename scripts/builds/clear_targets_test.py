@@ -64,7 +64,7 @@ class ClearTargets(unittest.TestCase):
         not under the scratch folder."""
         self.under_scratch(self.script, self.repo, self.temp,
                            *[self.temp / name for name in names])
-        return subprocess.run([sys.executable, str(self.script), *names], cwd=self.repo,
+        return subprocess.run([sys.executable, str(self.script), *names], check=False, cwd=self.repo,
                               capture_output=True, text=True, timeout=120,
                               env={**os.environ, **GIT_ENV})
 

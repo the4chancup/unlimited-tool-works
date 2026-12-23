@@ -1,5 +1,6 @@
 """Tests of `saves`: when it refuses to touch the live saves, and what a put keeps."""
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -64,6 +65,15 @@ class Saves(unittest.TestCase):
         src = self.scratch / "new_edit"
         src.write_bytes(b"new edit")
         return src
+
+    def test_a_failed_tasklist_is_no_sign_that_the_game_is_closed(self):
+        failing = [sys.executable, "-c", "raise SystemExit(1)"]
+        run = subprocess.run
+        with (
+            mock.patch.object(saves.subprocess, "run", lambda _args, **kwargs: run(failing, **kwargs)),
+            self.assertRaises(subprocess.CalledProcessError),
+        ):
+            saves.running("pes2021.exe")
 
     def test_put_refuses_when_the_live_edit_is_kept_nowhere(self):
         src = self.new_edit()

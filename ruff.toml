@@ -1,0 +1,10 @@
+# What `ruff check` looks for in this repository's scripts. The set is short on purpose: each
+# rule finds a mistake, none a matter of style.
+#
+#   F        what pyflakes finds: a name nothing defines, an import or a variable nothing reads.
+#   PLW1510  a `subprocess.run` that does not say whether a failed command counts. With
+#            `check=True` a failed command raises; `check=False` says the caller reads the exit
+#            status itself, or does not need it.
+
+[lint]
+select = ["F", "PLW1510"]

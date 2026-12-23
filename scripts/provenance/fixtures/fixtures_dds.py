@@ -33,7 +33,7 @@ opaque.save(src_opaque)
 
 
 def run(*args):
-    out = subprocess.run([TEXCONV, *args], capture_output=True, text=True, cwd=WORK)
+    out = subprocess.run([TEXCONV, *args], check=False, capture_output=True, text=True, cwd=WORK)
     if out.returncode != 0:
         print(out.stdout, out.stderr)
         raise SystemExit("texconv failed")

@@ -23,7 +23,7 @@ root = str(ROOT)
 flags = release.remap_flags(home, cargo_home, rustup_home, root, str(target))
 print("flags:", *flags, sep="\n  ")
 windows = release.PLATFORMS["windows"]
-build = subprocess.run(release.build_args(flags, windows.triple), cwd=ROOT)
+build = subprocess.run(release.build_args(flags, windows.triple), check=False, cwd=ROOT)
 if build.returncode != 0:
     sys.exit(f"build failed ({build.returncode})")
 exe = target / windows.built

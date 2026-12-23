@@ -68,7 +68,7 @@ bc6h_source = WORK / "bc6h.png"
 gradient(32, 16, alpha=False).save(bc6h_source, format="PNG")
 completed = subprocess.run(
     [TEXCONV, "-f", "BC6H_UF16", "-y", "-o", str(WORK), str(bc6h_source)],
-    capture_output=True,
+    check=False, capture_output=True,
     text=True,
 )
 assert completed.returncode == 0, completed.stdout + completed.stderr
@@ -79,7 +79,7 @@ single_source = WORK / "single_level.png"
 gradient(12, 12, alpha=False).save(single_source, format="PNG")
 completed = subprocess.run(
     [TEXCONV, "-f", "BC3_UNORM", "-dx9", "-m", "1", "-y", "-o", str(WORK), str(single_source)],
-    capture_output=True,
+    check=False, capture_output=True,
     text=True,
 )
 assert completed.returncode == 0, completed.stdout + completed.stderr

@@ -1,7 +1,6 @@
 """Build the archives fixtures: a small export-like tree (real tiny PES files plus text), then
 the same tree packed by 7-Zip as .7z (LZMA2 solid), .zip (Deflate), stored .zip, encrypted .7z
 and .zip, and by PowerShell's Compress-Archive. New files only."""
-import os
 import shutil
 import subprocess
 from pathlib import Path

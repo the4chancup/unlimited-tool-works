@@ -481,6 +481,8 @@ Rules for the justfile, so it stays a command list and not a second build system
   keep working without it; the justfile is the definition, not a requirement to build. `maturin`
   (`pip install maturin`) is the same kind of tool for `just bindings`; `scripts/gates/bindings_check.py`
   runs it and reads the wheel path from its output, so the recipe never hardcodes `target/wheels`.
+  So is ruff (`pip install ruff`), a Python analyzer: the commit wrapper runs `ruff check` on a commit that changes
+  a script, and `ruff.toml` says what it looks for.
   Pillow and psutil (`pip install pillow psutil`) are the same for `just test`: the drafts
   tooling's tests (`scripts/drafts/draft_compare_test.py`) measure text ink in images through
   Pillow, and `scripts/builds/clear_caches_test.py` tests a check that reads processes through

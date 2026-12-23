@@ -64,7 +64,7 @@ def builder_dependents(builder: str, target: str) -> list[str]:
     run = subprocess.run(
         ["cargo", "tree", "--workspace", "-i", builder, "--target", target,
          "-e", "normal,build", "--depth", "1", "--prefix", "none"],
-        capture_output=True, text=True,
+        check=False, capture_output=True, text=True,
     )
     # A builder no package of the lock file uses is cargo's error, not the check's.
     if run.returncode != 0 and "did not match any packages" in run.stderr:

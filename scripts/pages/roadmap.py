@@ -339,7 +339,7 @@ def unnamed_running(old: str | None, new: str) -> list[str]:
 
 def head_worklog() -> str | None:
     """The worklog at HEAD, which the next commit changes; `None` where HEAD holds none."""
-    shown = subprocess.run(["git", "show", f"HEAD:{WORKLOG}"], capture_output=True,
+    shown = subprocess.run(["git", "show", f"HEAD:{WORKLOG}"], check=False, capture_output=True,
                            text=True, encoding="utf-8")
     return shown.stdout if shown.returncode == 0 else None
 

@@ -66,7 +66,7 @@ def sha(p: Path) -> str:
 
 
 def running(proc: str) -> bool:
-    out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {proc}"], capture_output=True, text=True).stdout
+    out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {proc}"], check=True, capture_output=True, text=True).stdout
     return proc in out.lower()
 
 

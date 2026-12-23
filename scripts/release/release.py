@@ -200,7 +200,7 @@ def listing_paths(slt: str) -> set[str]:
 def pack(seven_z: str, archive: Path, cwd: Path, names: list[str]) -> set[str]:
     """Pack `names` (relative to `cwd`) into the .7z `archive`, the Windows bundle's and
     the symbols' format (the Linux archive is `pack_tar`'s). Returns the listing's entries."""
-    if subprocess.run([seven_z, "a", "-t7z", "-mx=9", str(archive), *names], cwd=cwd).returncode:
+    if subprocess.run([seven_z, "a", "-t7z", "-mx=9", str(archive), *names], check=False, cwd=cwd).returncode:
         raise Refusal(f"7z a failed ({archive.name})")
     listing = subprocess.run(
         [seven_z, "l", "-slt", str(archive)], cwd=cwd, capture_output=True, text=True, check=True
@@ -354,7 +354,7 @@ def write_notices(path: Path, platform: str) -> None:
         run = subprocess.run([
             "cargo", "about", "generate", "--locked", "--fail", "--format", "json",
             "-m", str(ROOT / "crates/studio/Cargo.toml"), "-c", str(config), "-o", str(about),
-        ], cwd=ROOT)
+        ], check=False, cwd=ROOT)
         if run.returncode:
             raise Refusal("cargo about generate failed")
         notices = third_party_notices(json.loads(about.read_text(encoding="utf-8")), ROOT)
@@ -539,14 +539,14 @@ def release(version: str) -> None:
     rustup_home = os.environ.get("RUSTUP_HOME")
     flags = remap_flags(home, cargo_home, rustup_home, str(ROOT), str(target))
     build = subprocess.run(
-        build_args(flags, plat.triple), cwd=ROOT, env=c_flags_env(flags, platform, dict(os.environ))
+        build_args(flags, plat.triple), check=False, cwd=ROOT, env=c_flags_env(flags, platform, dict(os.environ))
     )
     if build.returncode != 0:
         raise Refusal("cargo build --release --locked -p studio failed")
     exe = target / plat.built
     check_exe(exe, machine_prefixes(target), platform)
     help_text = subprocess.run(
-        [str(exe), "--help"], cwd=ROOT, capture_output=True, text=True
+        [str(exe), "--help"], check=False, cwd=ROOT, capture_output=True, text=True
     ).stdout
     name = exe_name(help_text)
     if name is None:
@@ -577,12 +577,12 @@ def release(version: str) -> None:
             if objcopy is None:
                 raise Refusal("objcopy not found: `objcopy` is not on PATH (binutils provides it)")
             if subprocess.run(
-                [objcopy, "--only-keep-debug", str(exe), str(debug)]
+                [objcopy, "--only-keep-debug", str(exe), str(debug)], check=False
             ).returncode:
                 raise Refusal(f"objcopy --only-keep-debug failed ({exe.name})")
             if subprocess.run(
                 [objcopy, "--strip-debug", f"--add-gnu-debuglink={debug}",
-                 str(exe), str(top / binary)]
+                 str(exe), str(top / binary)], check=False
             ).returncode:
                 raise Refusal(f"objcopy --strip-debug failed ({binary})")
             readelf = shutil.which("readelf")
@@ -590,7 +590,7 @@ def release(version: str) -> None:
                 raise Refusal("readelf not found: `readelf` is not on PATH (binutils provides it)")
             headers = subprocess.run(
                 [readelf, "--section-headers", "--wide", str(top / binary)],
-                capture_output=True,
+                check=False, capture_output=True,
                 text=True,
             )
             if headers.returncode:

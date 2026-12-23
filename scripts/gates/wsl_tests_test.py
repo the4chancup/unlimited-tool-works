@@ -70,7 +70,7 @@ class BashScript(unittest.TestCase):
             "import sys\nraise SystemExit(1 if sys.stdin.read() else 0)\n", encoding="utf-8")
 
     def run_bash(self, tests: list[str]) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(["bash", "-s"], input=wsl_tests.bash_script(str(self.root), tests),
+        return subprocess.run(["bash", "-s"], check=False, input=wsl_tests.bash_script(str(self.root), tests),
                               capture_output=True, text=True, env={**os.environ, "HOME": str(self.home)})
 
     def venv(self) -> None:
