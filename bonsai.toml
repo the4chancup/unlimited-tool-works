@@ -85,6 +85,12 @@ name = "the wait-bound gate"
 changed = ["scripts/**/*_test.py"]
 run = ["python", "scripts/gates/wait_bounds.py"]
 
+# Its rules are in `ruff.toml`. It takes a moment over every script.
+[[commit.check]]
+name = "the Python analyzer"
+changed = ["**/*.py", "ruff.toml"]
+run = ["ruff", "check"]
+
 # rustfmt run on a file alone cannot read the workspace's edition (`Cargo.toml`,
 # `[workspace.package]`), and without it parses as Rust 2015.
 [[commit.check]]

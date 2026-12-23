@@ -40,7 +40,7 @@ put("l8_nvtt1.dds", nvtt)
 dec_dir = WORK / "dec"
 dec_dir.mkdir()
 out = subprocess.run([TEXCONV, "-nologo", "-y", "-f", "R8G8B8A8_UNORM", "-dx10", "-m", "1",
-                      "-o", str(dec_dir), str(src)], capture_output=True, text=True)
+                      "-o", str(dec_dir), str(src)], check=False, capture_output=True, text=True)
 if out.returncode != 0:
     print(out.stdout, out.stderr)
     raise SystemExit("texconv failed")

@@ -44,7 +44,7 @@ def main() -> int:
     build = ["maturin", "build", "--release", "--manifest-path",
              "crates/libs/python_bindings/Cargo.toml"]
     print("bindings_check: " + " ".join(build))
-    result = subprocess.run(build, cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    result = subprocess.run(build, check=False, cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
     output = result.stdout + result.stderr
     if result.returncode != 0:
         print(output)
@@ -68,7 +68,7 @@ def main() -> int:
         smoke = [args.python, str(SMOKE)]
         print("bindings_check: PYTHONPATH=" + temp)
         print("bindings_check: " + " ".join(smoke))
-        return subprocess.run(smoke, cwd=ROOT, env=env).returncode
+        return subprocess.run(smoke, check=False, cwd=ROOT, env=env).returncode
 
 
 if __name__ == "__main__":

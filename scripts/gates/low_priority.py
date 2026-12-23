@@ -61,7 +61,7 @@ def main() -> int:
         sys.exit(__doc__)
     if os.environ.get("UTW_PRIORITY") != "normal":
         lower_this_process()
-    return subprocess.run(sys.argv[1:]).returncode
+    return subprocess.run(sys.argv[1:], check=False).returncode
 
 
 if __name__ == "__main__":

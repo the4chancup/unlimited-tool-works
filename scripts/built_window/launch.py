@@ -22,7 +22,7 @@ print("started")
 # A first start can take longer (a virus scan reads a new exe), so `place` is tried until the window shows.
 for _ in range(15):
     placed = subprocess.run([sys.executable, str(Path(__file__).with_name("gui.py")), "place"],
-                            capture_output=True, text=True)
+                            check=False, capture_output=True, text=True)
     if placed.returncode == 0:
         break
     time.sleep(2)

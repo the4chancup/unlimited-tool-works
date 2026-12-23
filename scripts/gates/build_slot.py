@@ -203,9 +203,9 @@ def main(argv: list[str]) -> int:
     if not argv:
         sys.exit(__doc__)
     if argv[:2] == ["cargo", "fmt"]:
-        return subprocess.run(argv).returncode
+        return subprocess.run(argv, check=False).returncode
     with slot(" ".join(argv)):
-        return subprocess.run(argv).returncode
+        return subprocess.run(argv, check=False).returncode
 
 
 if __name__ == "__main__":

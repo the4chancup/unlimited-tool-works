@@ -54,7 +54,7 @@ assert not DEST.exists(), f"{DEST} exists: look at it first"
 readme = (ROOT / "resources/bundle/README.txt").read_text(encoding="utf-8")
 assert release.readme_names_version(readme, VERSION), \
     f"resources/bundle/README.txt's first line does not end with the version {VERSION}"
-help_text = subprocess.run([str(EXE), "--help"], capture_output=True, text=True).stdout
+help_text = subprocess.run([str(EXE), "--help"], check=False, capture_output=True, text=True).stdout
 name = release.exe_name(help_text)
 assert name, "no usage line in --help"
 for bat in release.LAUNCHERS:

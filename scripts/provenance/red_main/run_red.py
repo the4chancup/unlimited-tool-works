@@ -69,7 +69,7 @@ shutil.copytree(export, target / "exports_to_add" / export.name)
 with open(here / "red_run.log", "wb") as log:
     run = subprocess.run(
         [str(target / "Engines" / "embed" / "python.exe"), "Engines/compiler_main.py", "0", "--no-pause"],
-        cwd=target,
+        check=False, cwd=target,
         stdin=subprocess.DEVNULL,
         stdout=log,
         stderr=subprocess.STDOUT,

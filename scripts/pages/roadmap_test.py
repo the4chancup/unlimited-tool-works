@@ -723,7 +723,7 @@ class Timeline(unittest.TestCase):
         cy = circles(svg)
         self.assertEqual(ys[0], 0)                               # first line on the row's circle
         self.assertEqual(cy["B"], cy["A"] + ys[-1] + 22 + 8)     # B below A's last line
-        self.assertIn(f'font-weight="600">A</text>', svg)
+        self.assertIn('font-weight="600">A</text>', svg)
         self.assertRegex(svg, r'<text x="\d+" y="0" [^>]*font-weight="600">A</text>')
 
     def test_a_wrapped_line_fills_its_column_before_it_breaks(self) -> None:

@@ -160,7 +160,7 @@ class BuildSlotTest(unittest.TestCase):
         done = subprocess.run(
             [sys.executable, str(SCRIPT), sys.executable, "-c", code,
              str(self.folder / "utw_build_slots")],
-            capture_output=True, text=True, env=env, timeout=120)
+            check=False, capture_output=True, text=True, env=env, timeout=120)
         self.assertEqual(done.returncode, 3, done.stderr)
         held, count = done.stdout.split()
         self.assertRegex(held, r"^\d+_\d+$")

@@ -93,7 +93,7 @@ class Main(unittest.TestCase):
                    "runpy.run_path(sys.argv[0], run_name='__main__')\n")
         release = Path(wsl_gates.__file__).resolve().parents[1] / "release"
         ran = subprocess.run([sys.executable, "-c", blocked, wsl_gates.__file__, str(release)],
-                             capture_output=True, text=True, timeout=120)
+                             check=False, capture_output=True, text=True, timeout=120)
         self.assertEqual(ran.returncode, 0, ran.stderr)
         self.assertTrue(ran.stdout.startswith("wsl.exe "), ran.stdout)
 
@@ -146,7 +146,7 @@ class Script(unittest.TestCase):
     def run_script(self, commit: str, code: int = 0) -> subprocess.CompletedProcess[str]:
         env = {**os.environ, "HOME": str(self.home), "FAKE_CODE": str(code)}
         return subprocess.run(["bash", str(wsl_gates.SCRIPT), str(self.source / ".git"), commit,
-                               "30"], capture_output=True, text=True, env=env)
+                               "30"], check=False, capture_output=True, text=True, env=env)
 
     def just_ran(self) -> str:
         return (self.home / "just_ran").read_text(encoding="utf-8").strip()

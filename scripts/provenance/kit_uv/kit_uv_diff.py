@@ -1,7 +1,7 @@
 """Rasterize UV coverage of each kit garment class for PES17 and PES21, report per-island bounding
 boxes (2048-px units) and write diff images (red = 17 only, green = 21 only, grey = both).
 Evidence only, for the pre-Fox/Fox kit layout decision."""
-import os, sys, glob, collections
+import os, sys, glob
 sys.path.insert(0, r'C:\Data\4cc\Tools_4cc\4cc-aet-converter-19to16\Engines\lib')
 import ModelFile, FmdlFile
 from PIL import Image, ImageDraw

@@ -1,7 +1,6 @@
 """Tests of `studio_variants.py` over upgraded exports built in the test:
 `python scripts/library_parity/studio_variants_test.py`."""
 
-import os
 import struct
 import sys
 import tempfile

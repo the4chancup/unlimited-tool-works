@@ -49,7 +49,7 @@ def main() -> int:
     command = ["cargo", "check", "--target", "wasm32-unknown-unknown"]
     for name in crates:
         command += ["-p", name]
-    return subprocess.run(command, cwd=ROOT).returncode
+    return subprocess.run(command, check=False, cwd=ROOT).returncode
 
 
 if __name__ == "__main__":

@@ -47,7 +47,7 @@ def main(version: str) -> int:
     command = ["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
                wsl_path(str(root / "scripts/release/wsl/build.sh")),
                wsl_path(git_dir), commit, version, wsl_path(str(dist))]
-    if subprocess.run(command).returncode:
+    if subprocess.run(command, check=False).returncode:
         print(f"error: the WSL build failed, as said above (a first build needs the setup: {SETUP})",
               file=sys.stderr)
         return 1

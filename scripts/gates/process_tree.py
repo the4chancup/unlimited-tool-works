@@ -60,7 +60,7 @@ def kill_tree(proc: subprocess.Popen) -> None:
     kill: only the session reaches one. A process-group kill is never used here, since a
     `proc` started without a group of its own shares the caller's."""
     if os.name == "nt":
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], check=False, capture_output=True)
     elif os.getsid(proc.pid) == proc.pid:
         kill_session(proc.pid)
     else:

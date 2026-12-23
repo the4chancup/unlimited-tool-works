@@ -81,7 +81,7 @@ def run_one(job):
         command.insert(4, "--loose")
     started = time.monotonic()
     try:
-        run = subprocess.run(command, capture_output=True, timeout=1800)
+        run = subprocess.run(command, check=False, capture_output=True, timeout=1800)
         code, output = run.returncode, (run.stdout + run.stderr).decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
         code, output = "timeout", ""

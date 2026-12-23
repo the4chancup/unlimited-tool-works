@@ -90,7 +90,7 @@ def main() -> int:
     js = "\n".join([constants, builders, clone, human, readable, DRIVER])
     js_path = blocks / "ruleset_summary_goldens.js"
     js_path.write_text(js, encoding="utf-8")
-    result = subprocess.run(["node", str(js_path), str(blocks), str(OUT), *NAMES])
+    result = subprocess.run(["node", str(js_path), str(blocks), str(OUT), *NAMES], check=False)
     return result.returncode
 
 

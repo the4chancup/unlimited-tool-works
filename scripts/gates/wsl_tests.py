@@ -130,7 +130,7 @@ def main(tests: list[str]) -> int:
         # command line, which mangles a script's quotes and `$`.
         return subprocess.run(
             ["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash", "-s"],
-            input=script.encode("utf-8"),
+            check=False, input=script.encode("utf-8"),
         ).returncode
     finally:
         if windows_link is not None:

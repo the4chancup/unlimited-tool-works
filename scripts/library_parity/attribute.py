@@ -173,7 +173,7 @@ def archive_folders(source):
     """An archive's `(kind dir, folder name) -> [file names below it]`, lowercased kind dirs,
     from `7z l -slt` (folders listed with no files are present with an empty list)."""
     if source not in ARCHIVE_LISTINGS:
-        listing = subprocess.run([SEVEN_ZIP, "l", "-slt", "-ba", source], capture_output=True, text=True,
+        listing = subprocess.run([SEVEN_ZIP, "l", "-slt", "-ba", source], check=False, capture_output=True, text=True,
                                  encoding="utf-8", errors="replace").stdout
         folders = defaultdict(list)
         for block in listing.split("\n\n"):

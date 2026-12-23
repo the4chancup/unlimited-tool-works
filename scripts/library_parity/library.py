@@ -115,7 +115,7 @@ def prepare_bin(exe, worker, version):
 def run(command, log_path, cwd=None):
     started = time.monotonic()
     try:
-        completed = subprocess.run(command, capture_output=True, timeout=3600, cwd=cwd)
+        completed = subprocess.run(command, check=False, capture_output=True, timeout=3600, cwd=cwd)
         code = completed.returncode
         output = (completed.stdout + completed.stderr).decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
@@ -291,7 +291,7 @@ def run_one(index, path, exe, parity_exe, worker):
         report = os.path.join(job, "parity.tsv")
         parity = subprocess.run(
             [parity_exe, str(version), patches, out, report, os.path.join(job, "ids.tsv")],
-            capture_output=True, text=True)
+            check=False, capture_output=True, text=True)
         if parity.returncode != 0:
             classes["parity_tool_failed"] += 1
             with open(os.path.join(job, "parity_error.txt"), "w", encoding="utf-8", newline="\n") as handle:
