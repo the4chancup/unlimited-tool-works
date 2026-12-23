@@ -10002,7 +10002,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
                     - [~] **CK230A** the checkpoint pipeline over main past `bd6775862`, at `230a9bc16`, since 2026-12-23 03:29
-                      (`.tmp/lead/pipeline_230a9bc1.log`): the mesh split, the save question, the link to the Save editor
+                      (`.tmp/lead/pipeline_230a9bc1.log`): the mesh split, the save question, the link to the Save editor.
+                      `save_editor` is answered: no mutant was missed, and the three lines it reported were exclusions whose
+                      code had moved since. Each was ruled again, and every entry of `.cargo/extra_mutants.toml` now matches
+                      a mutant (`.tmp/lead/stale_exclusions.py`). Left: `studio_core` and `team_compiler`
                     - [x] **CKBD67** the checkpoint pipeline over main past `588e89b2b`, 2026-12-23 02:12 to 02:47 at `bd6775862`
                       (`.tmp/lead/pipeline_bd677586.log`): the frameless buttons (`FRAME0`). Its gates passed here and on the
                       VPS, and no mutant was left alive
@@ -11173,7 +11176,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         slices need it
       - [~] **updrop** an old export dropped on the window copied into `old_exports` (EU-GUI-09), through the Compiler's own code,
         shared
-      - [ ] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06)
+      - [ ] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export again, alone.
+        Drafted on 2026-12-23, its card `upgrader-export-type` on the UI decisions page
       - [ ] **saveargs** [after eachflags, updrop] Upgrade without the save, with its dialog, the Save field's Browse button, and the field
         red while the save lacks a listed team (EU-GUI-05, EU-GUI-10, a part of EU-GUI-04). The switch makes an unread row
         upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml` (`bc79upgrader`) and tests that

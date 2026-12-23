@@ -149,8 +149,12 @@ const mark = (c, status, code, note) => Object.assign(c, { status, codes: code ?
 function oldExport(key, name, o = {}) {
   const count = o.players || SLOTS;
   const player = n => `${pad(n)} - Player ${pad(n)}`;
-  const x = { key, name, old: o.old || `${key} Aesthetics Export VGL26`, archive: !!o.archive,
-    tag: o.tag || "Full", guess: o.guess || "the name carries no tag: Full",
+  const old = o.old || `${key} Aesthetics Export VGL26`;
+  // Full or Midcup, as the upgrade takes it from the name: a second word that is one of them holds
+  // it (`held`), "midcup" or "additions" anywhere makes it Midcup, and any other name is Full.
+  const [held] = (old.split(" ")[1] || "").match(/^(Full|Midcup)$/) || [];
+  const [hint] = old.match(/midcup|additions/i) || [];
+  const x = { key, name, old, archive: !!o.archive, held: !!held, hint, tag: held || (hint ? "Midcup" : "Full"),
     label: { status: "fullOk", codes: [] }, special: o.special || null,
     faces: {}, boots: {}, gloves: {}, kits: {}, files: {}, left: o.left || [], shared: [] };
   for (let n = 1; n <= count; n++)
@@ -209,19 +213,18 @@ function sampleExports() {
       ["Faces/XXX05 - Snuffy old", "a second face folder for player 05"],
       ["Other/readme.txt", "a file the old compiler did not use"]] });
   mark(egg.faces[9], "warning", "roster_slot_empty", "The save's roster has no player on slot 09: the folder gets no settings.toml");
-  const co = oldExport("co", "/co/", { old: "co Spring.zip", archive: true, tag: "Full",
+  const co = oldExport("co", "/co/", { old: "co Spring.zip", archive: true,
     boots: [["1265", "Studs", [10]]], gloves: [["2985", "Latex", [1]]], collars: false,
     kits: [["GK", "#30a050", "#101010"], ["K1", "#f0f0f0", "#c02020"]] });
   const at = oldExport("@", "/@/", { old: "@  Aesthetics Export VGL26", special: "noTeam" });
-  const a = oldExport("a", "/a/", { boots: [["0140", "Geta", [8, 9]]], tag: "Midcup", players: 11,
-    guess: "the name says \"additions\": Midcup", old: "a additions VGL26" });
+  const a = oldExport("a", "/a/", { boots: [["0140", "Geta", [8, 9]]], players: 11, old: "a additions VGL26" });
   mark(a.files.Note, "error", "unmigrated_content", "Line 14, \"Kit 2 colours: #GG0000\", does not read as colors");
   const an = oldExport("an", "/an/", { boots: [["0240", "Paws", [3]]] });
   for (const [n, c] of Object.entries(an.faces)) c.status = n <= 9 ? "fullOk" : n <= 16 ? "checking" : "unchecked";
   for (const c of everyCell(an)) if (!Object.values(an.faces).includes(c)) c.status = "unchecked";
   an.label.status = "checking";
   const b = oldExport("b", "/b/", { old: "b Full Aesthetics Export Autumn26", special: "newFormat" });
-  const adv = oldExport("adv", "/adv/", { gloves: [["0740", "Gauntlets", [1]]] });
+  const adv = oldExport("adv", "/adv/", { old: "adv Midcup Aesthetics Export VGL26", gloves: [["0740", "Gauntlets", [1]]] });
   mark(adv.kits.K2, "warning", "kit_without_config", "The Note gives this kit and Kit Configs holds no config for it: a placeholder the compiler fills");
   const biz = oldExport("biz", "/biz/", { boots: [["0890", "Loafers", [9, 10, 11]]], special: "exists" });
   const more = ["3", "aco", "bant", "d", "diy"].map((key, i) => oldExport(key, `/${key}/`, {
@@ -262,17 +265,17 @@ const BLOCKS = {
 const blocked = x => x.special && !(x.special === "noTeam" && S.loose)
   ? BLOCKS[x.special](x) : null;
 const hasError = x => everyCell(x).some(c => c.status === "error");
-const eligible = x => !blocked(x) && !hasError(x) && !everyCell(x).some(c => ["unchecked", "checking"].includes(c.status));
+const eligible = x => !blocked(x) && !hasError(x) && !x.reading && !everyCell(x).some(c => ["unchecked", "checking"].includes(c.status));
 const outName = x => {
-  const [team, ...rest] = x.old.replace(/\.(zip|7z)$/, "").split(" ").filter(Boolean);
-  const words = rest.filter(w => !/^(full|midcup|additions)$/i.test(w));
-  const name = [team, x.tag, ...words].filter(Boolean).join(" ");
-  return name === x.old ? name + " upgraded" : name;
+  const old = x.old.replace(/\.(zip|7z)$/, "");
+  const [team, ...rest] = old.split(" ").filter(Boolean);
+  const name = [team, x.held ? null : x.tag, ...rest].filter(Boolean).join(" ");
+  return name === old ? name + " upgraded" : name;
 };
 // What a cell shows: not written while its export cannot be (an error cell
 // keeps its outline, so the eye finds what to fix), else the run's outcome,
 // else what the reading found.
-const shown = (x, c) => c === x.label ? labelOut(x) || c.status
+const shown = (x, c) => x.reading ? "checking" : c === x.label ? labelOut(x) || c.status
   : blocked(x) || x.failed ? (c.status === "error" ? "error" : "blocked") : c.out || c.status;
 function labelOut(x) {
   if (blocked(x)) return "error";
@@ -437,12 +440,29 @@ function labelCell(x, span) {
     rowspan: String(span), style: lookStyle(l) + "; position:relative", "data-scope": x.name,
     ...detailEvents(x, at) }, x.name, pinEl(at));
 }
-// The row's own choice, right of the last line: Full or Midcup, prefilled with
-// the name's guess. sample: a combo; the first draft had a pair of buttons.
-function tagCell(x, span) {
-  return h("td", { class: "tc-acts act", rowspan: String(span) },
-    combo([["Full", "Full"], ["Midcup", "Midcup"]], x.tag,
-      v => { x.tag = v; }, { title: "The upgraded export's name says Full or Midcup. Prefilled: " + x.guess, disabled: !!S.run }));
+// The row's own choice, right of the last line: Full or Midcup, prefilled from
+// the old name. sample: a combo; the first draft had a pair of buttons.
+const tagCell = (x, span) => h("td", { class: "tc-acts act", rowspan: String(span) }, tagCombo(x, ["Full", "Midcup"]));
+// Greyed when the old name holds the choice, while its export is read and during a run.
+function tagCombo(x, [full, midcup]) {
+  const busy = x.reading || x.label.status === "checking" || S.run;
+  const title = x.held ? `The old name already says ${x.tag}. To change it, rename the old export.`
+    : busy ? "Available once the read or the upgrade ends"
+    : "Full is everything the team has. Midcup only adds to what is installed.\n"
+      + (x.hint ? `The old name says "${x.hint}", so it starts as Midcup.` : "The old name says neither, so it starts as Full.");
+  return combo([["Full", full], ["Midcup", midcup]], x.tag, v => pickTag(x, v), { title, disabled: x.held || !!busy });
+}
+// The choice decides kits and settings too, not the name alone, so its export is read again, by
+// itself. As any read's, its end takes the last run's outcomes off the view.
+// sample: how long the read takes.
+function pickTag(x, tag) {
+  x.tag = tag; x.reading = true;
+  setTimeout(() => {
+    x.reading = false; clearOutcomes(); S.finished = false; S.last = null; render();
+  }, 900);
+}
+function clearOutcomes() {
+  for (const x of rows()) { delete x.failed; for (const c of everyCell(x)) { delete c.out; delete c.busy; } }
 }
 function rowAct(x) {
   if (x.special === "newFormat")
@@ -639,8 +659,7 @@ function flowBlock(x) {
       why ? h("span", { style: `color:${ERR}` }, why) : h("span", { class: "mono path" }, "exports/" + outName(x)),
       why ? rowAct(x) : null,
       h("span", { style: "flex:1" }),
-      why || x.refs ? null : combo([["Full", "Full export"], ["Midcup", "Midcup export"]], x.tag, v => { x.tag = v; },
-        { title: "Prefilled: " + x.guess, disabled: !!S.run })));
+      why || x.refs ? null : tagCombo(x, ["Full export", "Midcup export"])));
   if (why) return h("div", { class: "eu-export", "data-panel": "export-" + x.key }, head);
   const flow = flowOf(x);
   const map = h("div", { class: "eu-flow", style: `height:${flow.height}px` });
@@ -803,6 +822,7 @@ function toolbar() {
   // read it is off too, saying "Waiting for the old exports to be read"; here /an/ is always
   // half read, to show that state, so Upgrade ignores it.
   const off = run ? null : all.some(x => !x.refs) && !S.loose && !savefile() ? "Fill in the Save field first"
+    : all.some(x => x.reading) ? "Waiting for the old exports to be read"
     : all.some(eligible) ? null : "No old export is ready to upgrade";
   const strip = run ? `Upgrading · ${mmss(run.elapsed)} · ${run.done} of ${run.tasks.length} folders written`
     : S.copying.length ? `Copying ${S.copying[0]}…`
@@ -855,7 +875,7 @@ function askRun() {
 const BUSY = 6;
 function startRun() {
   if (S.run) return;
-  for (const x of rows()) { delete x.failed; for (const c of everyCell(x)) { delete c.out; delete c.busy; } }
+  clearOutcomes();
   const lines = [];
   for (const x of rows()) if (!blocked(x) && hasError(x)) { x.failed = true;
     lines.push(line("Error", x, cellAt(x.key, "label"), "migration_not_clean", x.name)); }
