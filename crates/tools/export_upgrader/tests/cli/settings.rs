@@ -1,14 +1,20 @@
 //! The `settings.toml` generation (the `spec/export_upgrader.md` "Player settings"
 //! scenarios): the save record's values as keys, the folder-claimed and
 //! coverage ID rules, the name rule, the missing custom model and the value
-//! no key can hold.
+//! no key can hold, and the link to the player whose face the record copies.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
+use aesthetics_export::{
+    CanonicalListing, ListedEntry, ListedKind, SmallMetadata, ValidationContext, is_small_metadata,
+    parse_listing,
+};
 use pes_savefile::EditFile;
 use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_savefile::settings_toml::{IngameFaceSettings, NameSetting, PlayerSettings};
 use pes_version::PesVersion;
+use teams_list::TeamId;
 
 use crate::carried::mtl;
 use crate::common::Sandbox;
@@ -436,4 +442,221 @@ fn a_refused_face_value_is_reported_only_for_a_folder_marking_the_face() {
     let marked = settings(&sandbox, "co Full Spring/Players/06 - Crocs/settings.toml");
     assert_eq!(marked.appearance.motion.goal_celebration_2, None);
     assert!(marked.appearance.motion.goal_celebration_1.is_some());
+}
+
+/// Sets whose face `id`'s record copies: `copied`'s, or no one's when it is his own ID.
+fn copies(file: &mut EditFile, id: u32, copied: u32) {
+    file.player_mut(id).unwrap().appearance.base_copy_id = copied;
+}
+
+/// EU-SET-12's "co Spring" and its save "EDIT".
+fn copying_export(sandbox: &Sandbox) {
+    boots(sandbox, "co Spring/Boots/k0430 - Crocs");
+    for folder in ["XXX06 - B", "XXX07 - C"] {
+        face(sandbox, &format!("co Spring/Faces/{folder}"));
+    }
+    sandbox.write("co Spring/Faces/XXX07 - C/ingame_face", b"");
+    // No face in it: read as a copy, his own ID would give him a link.
+    sandbox.write("co Spring/Faces/XXX08 - D/portrait.dds", b"portrait");
+    sandbox.save_edited("EDIT", PesVersion::Pes21, |file| {
+        wears(file, 71405, 430, 0);
+        for (id, copied) in [
+            (71405, 101334),
+            (71406, 7511),
+            (71407, 101334),
+            (71408, 71408),
+        ] {
+            copies(file, id, copied);
+        }
+        // A lip size no key can hold (EU-SET-09): a value of the `ingame_face.toml`
+        // that slot 05's link replaces.
+        let face = &mut file.player_mut(71405).unwrap().appearance.ingame_face;
+        face.set(IngameFaceField::LipSize, 15).unwrap();
+    });
+    sandbox.complete_old("co Spring");
+}
+
+/// The `.copy` links and `ingame_face.toml` files of the players in the export `output`.
+fn face_files(sandbox: &Sandbox, output: &str) -> Vec<String> {
+    let mut listing = sandbox.listing(&format!("{output}/Players"));
+    listing.retain(|path| path.ends_with(".copy") || path.ends_with("ingame_face.toml"));
+    listing
+}
+
+/// The report lines of `run` holding `code`.
+fn lines_of(run: &crate::common::Run, code: &str) -> Vec<String> {
+    run.stdout()
+        .lines()
+        .filter(|line| line.contains(code))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The codes the Compiler's validation reports on the export folder `output` of a PES 21
+/// `/co/`, team 714.
+fn compiler_findings(sandbox: &Sandbox, output: &str) -> Vec<&'static str> {
+    let root = sandbox.path(output);
+    let mut entries = Vec::new();
+    let mut metadata = BTreeMap::new();
+    for path in sandbox.listing(output) {
+        let full = root.join(&path);
+        let kind = if full.is_dir() {
+            ListedKind::Folder
+        } else {
+            let bytes = fs::read(&full).unwrap();
+            let size = bytes.len() as u64;
+            if is_small_metadata(&path) {
+                metadata.insert(path.clone(), Ok(bytes));
+            }
+            ListedKind::File { size }
+        };
+        entries.push(ListedEntry { path, kind });
+    }
+    let listing = CanonicalListing {
+        display_name: output.to_owned(),
+        entries,
+    };
+    let context = ValidationContext {
+        version: PesVersion::Pes21,
+        strict_file_type_check: true,
+        pass_through: false,
+        installed_common_textures: BTreeSet::new(),
+        installed_portrait_slots: None,
+        team_id: Some(TeamId::new(714).unwrap()),
+    };
+    let parsed = parse_listing(listing, SmallMetadata { files: metadata }).unwrap();
+    let report = parsed.validate(&context);
+    report.issues.iter().map(|issue| issue.code).collect()
+}
+
+// EU-SET-12
+#[test]
+fn a_player_copying_another_gets_his_link_unless_he_has_a_face_of_his_own() {
+    let sandbox = Sandbox::new("set_copies");
+    copying_export(&sandbox);
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT");
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    assert_eq!(
+        face_files(&sandbox, "co Full Spring"),
+        ["05 - Crocs/101334.copy", "07 - C/101334.copy"]
+    );
+    for path in ["05 - Crocs/boots.fmdl", "06 - B/fcl_hair.fmdl"] {
+        assert!(
+            sandbox
+                .path(&format!("co Full Spring/Players/{path}"))
+                .is_file(),
+            "{path}"
+        );
+    }
+    let link = sandbox.path("co Full Spring/Players/05 - Crocs/101334.copy");
+    assert_eq!(fs::read(link).unwrap(), b"", "the link is an empty file");
+    assert_eq!(
+        lines_of(&run, "base_copy_"),
+        ["- co Spring: Warning base_copy_beside_face at Faces/XXX06 - B (id=7511)"]
+    );
+    assert_eq!(lines_of(&run, "settings_value_refused"), [""; 0]);
+    assert_eq!(lines_of(&run, "copy_link_"), [""; 0]);
+    assert_eq!(lines_of(&run, "migration_"), ["- Info migration_clean"]);
+}
+
+// EU-SET-12
+#[test]
+fn the_compiler_accepts_the_links_with_the_team_known() {
+    let sandbox = Sandbox::new("set_copies_compiled");
+    copying_export(&sandbox);
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT");
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    assert!(
+        sandbox
+            .path("co Full Spring/Players/05 - Crocs/101334.copy")
+            .is_file(),
+        "premise: the export holds a link"
+    );
+    let mut findings = compiler_findings(&sandbox, "co Full Spring");
+    findings.retain(|code| code.starts_with("copy_link_"));
+    assert_eq!(findings, [""; 0]);
+}
+
+// EU-SET-13
+#[test]
+fn an_upgrade_without_the_save_writes_no_copy_link() {
+    let sandbox = Sandbox::new("set_copies_loose");
+    copying_export(&sandbox);
+    let sixth = "co Full Spring/Players/06 - B";
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT");
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    let mut with_save = sandbox.listing(sixth);
+    // The one file of his that comes from the save.
+    with_save.retain(|path| path != "settings.toml");
+    assert_eq!(
+        lines_of(&run, "base_copy_beside_face").len(),
+        1,
+        "premise: the save says that he copies another player"
+    );
+
+    let input = sandbox.arg("co Spring");
+    let output = sandbox.arg("loose");
+    let run = sandbox.run(&["upgrade", &input, "--loose", "-o", &output]);
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    let mut without = sandbox.listing(&format!("loose/{sixth}"));
+    without.retain(|path| path != "settings.toml");
+    assert!(without.contains(&"fcl_hair.fmdl".to_owned()), "{without:?}");
+    assert_eq!(without, with_save);
+    let links: Vec<String> = sandbox
+        .listing("loose/co Full Spring")
+        .into_iter()
+        .filter(|path| path.ends_with(".copy"))
+        .collect();
+    assert_eq!(links, [""; 0]);
+    assert_eq!(lines_of(&run, "base_copy_"), [""; 0]);
+}
+
+// EU-SET-18
+#[test]
+fn a_link_to_a_player_of_the_saves_own_teams_is_reported() {
+    let sandbox = Sandbox::new("set_copies_teammate");
+    sandbox.write("co Spring/Boots/k0430 - Crocs/boots.model", b"model");
+    sandbox.write("co Spring/Boots/k0430 - Crocs/boots.mtl", &mtl(&[]));
+    sandbox.write(
+        "co Spring/Faces/XXX10 - B/face.xml",
+        b"<config><model level=\"0\" type=\"parts\" path=\"model/character/uniform/common/XXX/cap.model\" material=\"model/character/uniform/common/XXX/cap.mtl\"/></config>",
+    );
+    sandbox.write("co Spring/Common/cap.model", b"cap");
+    sandbox.write("co Spring/Common/cap.mtl", &mtl(&[]));
+    sandbox.save_edited("EDIT17", PesVersion::Pes17, |file| {
+        for id in 71401..=71423 {
+            wears(file, id, 0, 0);
+        }
+        wears(file, 71409, 430, 0);
+        copies(file, 71409, 71402);
+        copies(file, 71410, 7511);
+        file.player_mut(71402).unwrap().name = "snuffy".to_owned();
+        file.player_mut(71409).unwrap().name = "moonman".to_owned();
+    });
+    sandbox.complete_old("co Spring");
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT17");
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    assert_eq!(
+        face_files(&sandbox, "co Full Spring"),
+        ["09 - Crocs/71402.copy"]
+    );
+    assert!(
+        sandbox
+            .path("co Full Spring/Players/10 - B/face.xml")
+            .is_file()
+    );
+    let mut lines = lines_of(&run, "base_copy_");
+    lines.sort();
+    assert_eq!(
+        lines,
+        [
+            "- co Spring: Info base_copy_of_save_player (slot=09, name=moonman, id=71402, copied=snuffy, team=/co/)",
+            "- co Spring: Warning base_copy_beside_face at Faces/XXX10 - B (id=7511)",
+        ]
+    );
+    assert_eq!(lines_of(&run, "migration_"), ["- Info migration_clean"]);
 }

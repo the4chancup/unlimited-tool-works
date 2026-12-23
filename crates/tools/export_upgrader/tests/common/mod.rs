@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use crossbeam_channel::unbounded;
 use export_upgrader::Tool;
-use export_upgrader::test_exports::{OldRequirement, complete_old};
+use export_upgrader::test_exports::{OldRequirement, clear_copied_faces, complete_old};
 use pes_version::PesVersion;
 use studio_core::{
     AppPaths, CliError, EventLines, PipelineEvent, PipelineEventEnvelope, Settings, StudioTool,
@@ -54,12 +54,11 @@ impl Sandbox {
     }
 
     /// Writes the PES 21 fixture save (a valid encrypted `EDIT00000000`, which
-    /// holds `/co/`, 714) at `relative`, and returns its path.
+    /// holds `/co/`, 714), its players copying no one's face, at `relative`, and
+    /// returns its path.
     pub fn save(&self, relative: &str) -> PathBuf {
-        let path = self.path(relative);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(&path, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
-        path
+        self.save_edited(relative, PesVersion::Pes21, |_| {});
+        self.path(relative)
     }
 
     /// Writes `bytes` at `relative`, parent folders created.
@@ -69,8 +68,9 @@ impl Sandbox {
         fs::write(&path, bytes).unwrap();
     }
 
-    /// Writes `version`'s fixture save at `relative` with `edit` applied to
-    /// its model first (a real encrypted `EDIT00000000` still).
+    /// Writes `version`'s fixture save at `relative`, its players copying no
+    /// one's face, with `edit` applied to its model first (a real encrypted
+    /// `EDIT00000000` still).
     pub fn save_edited(
         &self,
         relative: &str,
@@ -79,6 +79,7 @@ impl Sandbox {
     ) {
         let mut file =
             pes_savefile::EditFile::from_bytes(&pes_savefile::fixture_save(version)).unwrap();
+        clear_copied_faces(&mut file);
         edit(&mut file);
         let path = self.path(relative);
         fs::create_dir_all(path.parent().unwrap()).unwrap();

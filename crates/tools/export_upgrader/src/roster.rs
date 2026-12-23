@@ -1,11 +1,12 @@
 //! The team's roster as the save records it: each rostered player's display
 //! name, his worn boots and gloves IDs for pairing the item folders with
-//! their wearers, and his player ID for reading his record when
-//! `settings.toml` is generated.
+//! their wearers, the player whose face he copies, and his player ID for
+//! reading his record when `settings.toml` is generated.
 
 use std::collections::BTreeMap;
 
 use pes_savefile::EditFile;
+use pes_savefile::model::PlayerEntry;
 use pes_savefile::model::names::display_name;
 
 /// One rostered player of the resolved team, as the save records him (step 2).
@@ -23,6 +24,50 @@ pub(crate) struct RosteredPlayer {
     /// The custom gloves ID his appearance record wears (the wearer map of
     /// the item folders' migration).
     pub(crate) gloves_id: u32,
+    /// The player whose face the game shows on him; `None` when he copies no
+    /// one.
+    pub(crate) copies: Option<CopiedPlayer>,
+}
+
+/// The player another player's record copies the face of.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct CopiedPlayer {
+    /// His player ID.
+    pub(crate) id: u32,
+    /// Who he is, when he plays in one of the save's own teams. `None` for any
+    /// other ID, a stock player's or one no player has.
+    pub(crate) of_save: Option<SavePlayer>,
+}
+
+/// A player of one of the save's teams, by the names the save gives.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct SavePlayer {
+    /// His name, its colour codes stripped.
+    pub(crate) name: String,
+    /// His team's name, its colour codes stripped (`/co/`).
+    pub(crate) team: String,
+}
+
+/// The ID of the player whose face `player`'s record copies, `None` when it
+/// copies no one: the ID is 0 or his own. The record's base-copy flag
+/// (`edit_flags.base_copy`) is not read, because the game shows the copy with
+/// the flag clear too.
+fn copied_id(player: &PlayerEntry) -> Option<u32> {
+    let id = player.appearance.base_copy_id;
+    (id != 0 && id != player.id).then_some(id)
+}
+
+/// The player `id` of the save's team numbered `id / 100`; `None` when `save`
+/// holds no such team or its roster does not hold him.
+fn save_player(save: &EditFile, id: u32) -> Option<SavePlayer> {
+    let team = save.team(id / 100)?;
+    if !team.roster.iter().any(|slot| slot.player_id == id) {
+        return None;
+    }
+    Some(SavePlayer {
+        name: display_name(&save.player(id)?.name),
+        team: display_name(&team.name),
+    })
 }
 
 /// The resolved team's rostered players by slot (1-23), read by player ID
@@ -63,6 +108,10 @@ impl Roster {
                         name: display_name(&player.name),
                         boots_id: player.appearance.boots_id,
                         gloves_id: player.appearance.gloves_id,
+                        copies: copied_id(player).map(|id| CopiedPlayer {
+                            id,
+                            of_save: save_player(save, id),
+                        }),
                     },
                 );
             }
@@ -84,7 +133,12 @@ mod tests {
 
     /// The PES 21 fixture save with `edit` applied to its model, saved back.
     fn edited_save(edit: impl FnOnce(&mut EditFile)) -> EditFile {
-        let mut file = EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21))
+        edited_save_of(PesVersion::Pes21, edit)
+    }
+
+    /// `edited_save` of `version`'s fixture save.
+    fn edited_save_of(version: PesVersion, edit: impl FnOnce(&mut EditFile)) -> EditFile {
+        let mut file = EditFile::from_bytes(&pes_savefile::fixture_save(version))
             .expect("the fixture save loads");
         edit(&mut file);
         file
@@ -108,6 +162,68 @@ mod tests {
         );
         // 71523's entry contributes nothing: the slot it replaced is empty.
         assert!(roster.get(6).is_none());
+    }
+
+    #[test]
+    fn a_record_copies_the_player_its_id_names_unless_it_is_his_own() {
+        let save = edited_save(|file| {
+            for (id, copied) in [
+                (71401, 71401),
+                (71402, 0),
+                (71403, 7511),
+                (71404, 71402),
+                (71405, 71503),
+                (71406, 71504),
+            ] {
+                file.player_mut(id).unwrap().appearance.base_copy_id = copied;
+            }
+            file.player_mut(71402).unwrap().name = "\u{11}c789922ffsnuffy".to_owned();
+            file.player_mut(71503).unwrap().name = "Drawfag".to_owned();
+            // 71504 keeps his record and leaves his team's roster.
+            let team = file.team_mut(715).unwrap();
+            let entry = team.roster.iter_mut().find(|slot| slot.player_id == 71504);
+            entry.unwrap().player_id = 0;
+        });
+        assert!(save.player(71504).is_some(), "premise: his record stays");
+        let roster = Roster::read(&save, 714);
+        let of_save = |name: &str, team: &str| {
+            Some(SavePlayer {
+                name: name.to_owned(),
+                team: team.to_owned(),
+            })
+        };
+        for (slot, expected) in [
+            (1, None),
+            (2, None),
+            (3, Some((7511, None))),
+            (4, Some((71402, of_save("snuffy", "/co/")))),
+            (5, Some((71503, of_save("Drawfag", "/d/")))),
+            (6, Some((71504, None))),
+        ] {
+            let expected = expected.map(|(id, of_save)| CopiedPlayer { id, of_save });
+            assert_eq!(roster.get(slot).unwrap().copies, expected, "slot {slot}");
+        }
+    }
+
+    #[test]
+    fn a_record_copies_whatever_its_base_copy_flag_says() {
+        let save = edited_save_of(PesVersion::Pes17, |file| {
+            for (id, flag) in [(71401, false), (71402, true)] {
+                let player = file.player_mut(id).unwrap();
+                player.appearance.base_copy_id = 7511;
+                player.edit_flags.base_copy = Some(flag);
+            }
+        });
+        let save = EditFile::from_bytes(&save.to_bytes(&[7; 320]).unwrap()).unwrap();
+        for (id, flag) in [(71401, false), (71402, true)] {
+            let stored = save.player(id).unwrap().edit_flags.base_copy;
+            assert_eq!(stored, Some(flag), "premise: {id}'s flag");
+        }
+        let roster = Roster::read(&save, 714);
+        for slot in [1, 2] {
+            let copied = roster.get(slot).unwrap().copies.as_ref();
+            assert_eq!(copied.map(|copied| copied.id), Some(7511), "slot {slot}");
+        }
     }
 
     #[test]

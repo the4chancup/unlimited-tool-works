@@ -5,6 +5,7 @@
 //! `exe_dir` the test's scratch root; its requests receiver kept, so a test
 //! reads what a click asked of the shell.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -312,6 +313,7 @@ fn give_a_kit(folder: &Path) {
 /// (`<documents>/KONAMI/<game folder>[/<account>]/save/<file>`), as
 /// `save_editor`'s `game_save_at` places it; `account` the account folder's
 /// name where the version keeps them, `None` the tests' `444444444444444444`.
+/// Its players copy no one's face.
 fn game_save(documents: &Path, version: PesVersion, account: Option<&str>) -> PathBuf {
     let layout = pes_savefile::discovery::save_layout(version);
     let mut path = documents.join("KONAMI").join(layout.game_folder);
@@ -321,8 +323,22 @@ fn game_save(documents: &Path, version: PesVersion, account: Option<&str>) -> Pa
     path.push("save");
     path.push(layout.file_name);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, pes_savefile::fixture_save(version)).unwrap();
+    fs::write(&path, own_faces_save(version)).unwrap();
     path
+}
+
+/// The bytes of `version`'s fixture save with its players copying no one's face,
+/// encoded once for all the tests of a run.
+fn own_faces_save(version: PesVersion) -> Vec<u8> {
+    static SAVES: Mutex<BTreeMap<PesVersion, Vec<u8>>> = Mutex::new(BTreeMap::new());
+    let encode = || {
+        let bytes = pes_savefile::fixture_save(version);
+        let mut save = pes_savefile::EditFile::from_bytes(&bytes).unwrap();
+        crate::test_exports::clear_copied_faces(&mut save);
+        save.to_bytes(&[7; 320]).unwrap()
+    };
+    let mut saves = SAVES.lock().unwrap();
+    saves.entry(version).or_insert_with(encode).clone()
 }
 
 /// The save at `path` edited as `tests/cli`'s `wears` does: each

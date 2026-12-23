@@ -5,6 +5,8 @@
 use std::fs;
 use std::path::Path;
 
+use pes_savefile::EditFile;
+
 use crate::carried::under;
 use crate::naming::coverage_choice;
 
@@ -115,6 +117,15 @@ fn is_content(path: &str) -> bool {
     path.split_once('/').is_some_and(|(top, _)| {
         !top.eq_ignore_ascii_case("other") && !top.eq_ignore_ascii_case("logo")
     })
+}
+
+/// Makes every player of `save` copy no one's face. All but a few players of the PES 21 fixture
+/// save copy player 7511's, which would put a `.copy` link where a test expects the player's own
+/// look. A test of the link sets the copies it is about afterwards.
+pub fn clear_copied_faces(save: &mut EditFile) {
+    for player in save.players_mut() {
+        player.appearance.base_copy_id = player.id;
+    }
 }
 
 /// A Team Note naming `team` (`/co/`): its `Team:` line.

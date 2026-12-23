@@ -165,6 +165,15 @@ pub(crate) enum Code {
     /// (step 8; `slot`, `name`, `key` the ID's own, `id` the worn ID,
     /// `written` the hide ID written). The run stays clean.
     CustomModelHidden,
+    /// A player whose record copies another player's face has a face of his
+    /// own in his face folder: the face stays and no link is written, though
+    /// the game showed the copy (`id`, the copied player's).
+    BaseCopyBesideFace,
+    /// A `.copy` link names a player of one of the save's own teams, whose ID
+    /// another save may give to someone else (`slot` and `name`, the player
+    /// who copies; `id`, `copied` and `team`, the copied player's ID, name and
+    /// team).
+    BaseCopyOfSavePlayer,
     /// A stored value no key of a `settings.toml` or `ingame_face.toml` the
     /// upgrade writes for the player can hold, left out of that file
     /// (`slot`, `name`, `key` the dotted key, `value` the stored value as
@@ -218,6 +227,8 @@ impl Code {
             Code::CustomModelNotWorn => "custom_model_not_worn",
             Code::CustomModelUnpaired => "custom_model_unpaired",
             Code::CustomModelHidden => "custom_model_hidden",
+            Code::BaseCopyBesideFace => "base_copy_beside_face",
+            Code::BaseCopyOfSavePlayer => "base_copy_of_save_player",
             Code::SettingsValueRefused => "settings_value_refused",
             Code::SettingsNotGenerated => "settings_not_generated",
             Code::CoverageTagChosen => "coverage_tag_chosen",
@@ -260,6 +271,8 @@ impl Code {
         Code::CustomModelNotWorn,
         Code::CustomModelUnpaired,
         Code::CustomModelHidden,
+        Code::BaseCopyBesideFace,
+        Code::BaseCopyOfSavePlayer,
         Code::SettingsValueRefused,
         Code::SettingsNotGenerated,
         Code::CoverageTagChosen,
@@ -621,6 +634,18 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         Severity::Warning,
         r#"In the save, a rostered player the output gives a folder wears a custom boots or gloves ID (above 100) that no migrated folder claims."#,
         r#"His `settings.toml` gets the hide ID of its kind (55 for boots, 11 for gloves), which the game shows as no model, the way a face folder carrying his whole body wants it. If a boots or gloves folder was meant, add it to the old export and upgrade again."#,
+    ),
+    (
+        "base_copy_beside_face",
+        Severity::Warning,
+        r#"In the save, a player who has a face of his own in the export copies another player's face, which the game showed over it."#,
+        r#"His own face is kept and the copy is not written. To give him the copied face instead, take the face's files out of his folder in the upgraded export and add there an empty file named after the copied player's ID plus `.copy` (`7511.copy`)."#,
+    ),
+    (
+        "base_copy_of_save_player",
+        Severity::Info,
+        r#"In the save, a player copies the face of another cup player, whose ID starts with the number that this save gives his team."#,
+        r#"The copy is written with that ID. If the cup you compile for numbers that team otherwise, rename the `.copy` file to the ID the copied player has in that cup."#,
     ),
     (
         "settings_value_refused",

@@ -5,8 +5,14 @@ fn the_stray_file_rule() {
     let fox_boots = Some((ItemKind::Boots, Engine::Fox));
     let fox_gloves = Some((ItemKind::Gloves, Engine::Fox));
     // A file `classify` reads as no known kind and that is no `.txt`
-    // note is a stray wherever it sits.
-    for name in ["face.mtl.backup", "materials.mtl.bak", "junk.doc"] {
+    // note is a stray wherever it sits, and so is a `.copy` file.
+    for name in [
+        "face.mtl.backup",
+        "materials.mtl.bak",
+        "junk.doc",
+        "face_high.copy",
+        "7511.copy.txt",
+    ] {
         assert!(is_stray(name, None), "{name}");
         assert!(is_stray(name, fox_boots), "{name}");
     }
