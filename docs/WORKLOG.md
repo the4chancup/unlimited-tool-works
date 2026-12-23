@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- A player wearing another's face by a link file, in the Compiler and the Export upgrader (`copylink`, now `copycompile`, with
-  its check in the game, `copy17`).
+- A player wearing another's face by a link file, in the Compiler and the Export upgrader (`copylink`, now its check in the
+  game, `copy17`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
@@ -5585,8 +5585,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       S64-S66, S68, and GLOSSARY's D1 and D2), its Acceptance written first → verify: the
       gates; TC-SAV-12 (a PES 17 compile writes no patch) rewritten; the library parity's
       difference classes re-diagnosed
-      - [x] c0 the Acceptance (2026-11-01): `plans/team_compiler/README.md` "8.36c scope",
-        SE-PAT-07 to 11, EU-SET-12, 13; four DECISIONS entries; reviewed
+      - [x] c0 the Acceptance (2026-11-01): SE-PAT-07 to 11, EU-SET-12, 13; four DECISIONS entries; reviewed
         (`.tmp/0_0_2/s36c/rulings_c0.md`)
       - [x] c1 the patch's look: `pes_savefile` and `apply-patch` (`[appearance]`, the two IDs
         over 14 bits, `base_copy_id`). Done 2026-11-01 (SWE-2, merged `81301b9e`)
@@ -5597,11 +5596,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [~] **copylink** (step c3) the `<id>.copy` link, by which a player wears another's face and hair, in the Compiler
         and the Export upgrader: the last scenarios of either tool that nothing builds yet. What the plan left open was settled on
         2026-12-23 (DECISIONS "a player who wears a copy gets no face folder"). Two slices, one after the other:
-        - [~] **copycompile** the Compiler: the three checks, no face folder, the patch's `base_copy_id` (TC-STR-21, TC-SAV-20,
-          TC-MOD-112). An Opus sidekick, in `4cc-studio-temp/sk_wiring`, branch `sk/copylink`
-          - [ ] **S1copycompile** its SWE-2 loop's first round (Tier 1), then Astra's loop
+        - [x] **copycompile** the Compiler: the three checks, no face folder, the patch's `base_copy_id` (TC-STR-21, TC-SAV-20,
+          TC-MOD-112). Merged 2026-12-23 (`23aa8d749`, Opus 5.6), its spec sections moved
+        - [ ] **S1copycompile** the SWE-2 loop's first round over `copycompile` (Tier 1), then Astra's loop
         - [ ] **copyupgrade** [after copycompile, copylook/copy17] the upgrader's step 8: the link written from the save's record, and the Warning
           when his old face folder holds a face (EU-SET-12, EU-SET-13, EU-SET-18). Its brief is drafted (`.tmp/lead/brief_copyupgrade.md`).
+          It also drops a stray `.copy` file of an old export (`face_high.copy`): since `copycompile` the upgrader takes it for a link
+          and refuses the export. No old export on the maintainer's PC holds one
           Left to settle in the plan: whether an ID counts with the base-copy flag clear, on PES 2015 to 2018, whose records hold that
           flag. In a census of 16 real saves (2026-12-23, `.tmp/lead/copy_census.txt`), one PES 2018 save has 833 such players, 314 of
           them with the ID 3146336, which looks like no player's, and the PES 2016 saves have pairs of teammates naming each other. But

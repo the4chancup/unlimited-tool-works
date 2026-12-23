@@ -209,7 +209,7 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
 
   | Where the file sits | Admits | Otherwise |
   |---|---|---|
-  | directly in a player folder | model content, shared and `.common` links, the `fpc_on` and `fpc_off` markers, `settings.toml` and `ingame_face.toml` (the marker's old spellings `ingame_face` and `ingame_face.txt` are `ingame_face_marker_renamed`, not disallowed) | `file_type_disallowed` |
+  | directly in a player folder | model content, shared and `.common` links, in a team export a `.copy` link, the `fpc_on` and `fpc_off` markers, `settings.toml` and `ingame_face.toml` (the marker's old spellings `ingame_face` and `ingame_face.txt` are `ingame_face_marker_renamed`, not disallowed) | `file_type_disallowed` |
   | anywhere below a player folder's subfolder (a player folder of its own, `player_folders.md` "Subfolders") | model content but the per-player singletons (`face.xml`, the face diffs, `fcl_hair_sim.fclo`, which count in the root alone), links (a shared link read as the root's; a `.common` link stands for the `Common/` file at the link's own path below the player folder, `spec/model_format.md` "Link files") | `file_type_disallowed` |
   | anywhere in a shared folder (its subfolders are its own, `player_folders.md` "Subfolders") | model content (below a subfolder, but the singletons, as below a player folder's), `.common` links | `file_type_disallowed` |
   | directly in a kit folder | textures, `config.toml`, `colors.txt`, the `pre-fox`, `fox` and `icon_<N>` markers | `file_type_disallowed` |
@@ -566,6 +566,12 @@ pub struct ValidationContext {
     // hold in the export's team's Common output: a texture `.common` link naming one is not
     // `common_link_missing` (empty when the lookup cannot be made)
     pub installed_common_textures: BTreeSet<String>,
+    // The team's slots whose portrait the installed CPKs loaded before it hold; `None` when
+    // that lookup cannot be made, and a `Midcup` export then reports no `portrait_missing`
+    pub installed_portrait_slots: Option<BTreeSet<PlayerSlot>>,
+    // Makes a folder's slots into player ids, one of which its `.copy` link may not name;
+    // `None` (the team not known) and such a link is not looked for
+    pub team_id: Option<TeamId>,
 }
 
 // ---- Errors. A listing that cannot become a tree: the consumer's `export_extract_failed`.
@@ -655,6 +661,7 @@ pub enum FileKind {
     Bin,                      // `.bin`: a game bin (`face_diff.bin`) or a glTF buffer; deep glTF parsing tells them apart
     SharedLink(SharedKind),   // `Crocs.boots`, `Longhair.face`, `Keeper gloves.gloves`
     CommonLink,               // `<name>.common`: stands in for `Common/<name>`
+    CopyLink,                 // `7511.copy`: the player wears player 7511's face
     Marker(Marker),
     Metadata(MetadataFile),
     Other,
@@ -710,6 +717,8 @@ pub struct PlayerFolder {
                                     //   of link kind, resolved against the Common folder by the pipeline
     pub ingame_face: Option<FileDescriptor>,  // the folder's ingame_face.toml: its presence
                                             //   marks the in-game face, its keys set the face
+    pub base_copy: Option<u32>,     // the player id its `.copy` link names; like `ingame_face`,
+                                    //   it means no face folder (`has_no_face_folder`)
     pub fpc: Option<FpcDirective>,  // normalized fpc_on/fpc_off directive
     pub portrait: Option<FileDescriptor>,
     pub settings: Option<FileDescriptor>,  // settings.toml

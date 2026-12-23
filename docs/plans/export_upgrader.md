@@ -14,7 +14,7 @@ What exists of this is in `spec/export_upgrader.md` "What it does", steps 1 to 1
 
 Step 8 gains the base copy (with worklog 8.36c). A player whose record in the savefile copies
 another player (a base-copy id neither 0 nor his own) gets that id's `<id>.copy` link in his
-folder (`plans/aesthetics_export/player_folders.md` "Player folders (the Studio export
+folder (`spec/aesthetics_export/player_folders.md` "Player folders (the Studio export
 format)"), because the copy lives only in the save and the `.ted` and would otherwise be
 cleared by the first patch.
 

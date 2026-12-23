@@ -34,6 +34,7 @@ Players/
 │   │                          *.materials.toml.common or *.mtl.common link pulls the file of
 │   │                          that name from Common/ — see the Unified model format plan)
 │   ├── ingame_face.toml      (the in-game face; marks the folder)
+│   ├── 7511.copy             (link file: he wears player 7511's face, with no face of his own here)
 │   ├── fpc_on                (optional empty marker: apply the FPC preset at compile time; see `fpc_toggle.md` "FPC toggle")
 │   ├── settings.toml         (the player's settings: they compile into the aesthetics patch the save takes; see below)
 │   ├── jessie/  shorts/  ...
@@ -167,8 +168,9 @@ The face-classified parts split into two groups with different fates:
 
 Remaining gloves parts are relocated to **player-specific gloves folders** (`glove_l`,
 `glove_r`), and the rerouted arbitrary-named models plus any explicit boots models form the
-**player-specific boots folder**. This is the one case where pre-Fox produces player-exclusive
-boots/gloves folders with IDs from the per-team block scheme and savefile writes.
+**player-specific boots folder**. Only here and under a `.copy` link (below) does pre-Fox
+produce player-exclusive boots/gloves folders, with IDs from the per-team block scheme and
+savefile writes.
 
 PES 17 does not draw these gloves on an outfield player, nor those of a shared folder he links (Edit
 mode, 2026-12-04). The glove models, his sleeves and the save's outfield gloves setting, which draws
@@ -176,8 +178,8 @@ the game's own gloves, make no difference. On a player with a face folder a shar
 do draw (2026-10-15). The compiler reports nothing, because the face folder that would show the gloves would
 take the in-game face away, and no PES 15-17 export on record gives such a player gloves.
 
-Without `ingame_face.toml`, a player with boots/gloves but no face models keeps a blank face
-folder (the FPC requirement: see the pipeline walkthrough).
+Without `ingame_face.toml` or a `.copy` link, a player with boots/gloves but no face models keeps
+a blank face folder (the FPC requirement: see the pipeline walkthrough).
 
 **`ingame_face` with shared links.** A boots/gloves link with no local parts of that category
 resolves as usual: on either engine the player simply wears the shared folder's ID, since nothing
@@ -211,6 +213,55 @@ uses is copied in with it (its textures stay in the team's Common output, which 
 A **face** link under `ingame_face.toml` is contradictory (the marker suppresses the face folder
 the link would fill) and drops the player folder with `ingame_face_explicit_face_model`, exactly
 like explicitly-named local face models.
+
+**A base copy: the `<id>.copy` link file.** A player folder holding an empty file named after a
+player id with the `.copy` extension (`5223.copy`; a stray `.txt` suffix is accepted, as for every
+link file) wears that player's face and hair the game's own way: the aesthetics patch writes the
+id as his base copy (Team TOML's `base_copy_id`) instead of clearing it.
+
+Members use copies on purpose, for a player with no face of his own: a stock player's face,
+another board's player, a teammate cloned (a census of PES 2019 cup saves, 2026-10-31: /sp/'s
+NGUBU copying 101334, /4ccseeks/'s nineteen MR. MEESEEKS copying their #02, VGL 15's Backup 1
+copying all of /akg/).
+
+A copy is the face category's link: at most one in a folder, and refused beside any face of
+the player's own (a face model, a `.face` link, an `ingame_face.toml`), since the game shows the
+copy over his own face and the two contradict each other. The id is a number other than 0 and
+the player's own id (both are the record's "no copy"). Whether a stock id exists in the game's
+database is not checked, the compiler having no database to look in.
+
+Each refusal is an Error that drops the player folder, as the other link rules do
+(`shared_link_duplicate`, `ingame_face_explicit_face_model`):
+
+- `copy_link_duplicate` for links to two ids (two spellings of one id count once, as two links
+  naming one shared folder do);
+- `copy_link_with_face` for a copy beside a face of his own, the face models being the ones
+  `ingame_face_explicit_face_model` names;
+- `copy_link_id_invalid` for a name that is not a number, is 0, or is the id of a player the
+  folder maps to (a folder that `players.txt` maps to several players is checked against each;
+  a teammate's id is a valid copy).
+
+The link counts directly in the player folder alone, as `settings.toml` and the markers do: a
+player has one base copy. In a subfolder it is `file_type_disallowed`, and so it is anywhere in a
+referee export, since a referee has no record in the save to write it to.
+
+**A player who wears a copy gets no face folder**, as one with `ingame_face.toml` gets none, and
+every file of his goes where it goes under that marker (above): his other models into his boots,
+and on PES 2015 to 2017 his boots and gloves into folders of their own. The game draws the copied
+face in place of his face folder, so whatever we packed there would never be seen: in PES 2017's
+Edit mode (2026-12-23) a player whose boots were in his face folder had the copied head and no
+feet, while the boots of one who had them in a folder of their own showed. His body keeps the skin
+colour his own settings give it.
+
+A link stands when his `settings.toml` is refused: the patch then holds no look for him, and still
+carries the copy, as it carries the boots and gloves IDs his links give. Such an entry does not
+make the record his (his appearance id stays as the save has it), because the look in that record
+is not one his export describes.
+
+A file rather than a `settings.toml` key: the folder listing shows that a player wears a copy,
+where a key would leave a folder that looks empty until its settings are opened. The export also
+already names what a player wears by file (models, `.face`, `.boots` and `.gloves` links), while
+Team TOML holds the ids they become (`boots_id`, `gloves_id`, `base_copy_id`).
 
 **Subfolders.** A subfolder of a player folder, of any name and at any depth, is a player folder
 of its own whose output is merged into the root player's:
@@ -261,9 +312,9 @@ nothing to name.
   Two models in different subfolders may each have a `skin.dds` of their own: the lookup
   namespace of `texture_stem_conflict` is one folder, not the player folder with its subfolders,
   and a collision is solved by keeping a texture beside the models that use it.
-- **Only the root's markers and settings count.** `ingame_face.toml`, `fpc_on`, `fpc_off` and
-  `settings.toml` are read directly in the player folder alone; inside a subfolder each is
-  `file_type_disallowed`, an old-spelling marker the same.
+- **Only the root's markers and settings count.** `ingame_face.toml`, `fpc_on`, `fpc_off`,
+  `settings.toml` and a `.copy` link are read directly in the player folder alone; inside a
+  subfolder each is `file_type_disallowed`, an old-spelling marker the same.
 - **Shared links count at any depth.** A shared link (`.face`, `.boots`, `.gloves`) below a
   subfolder combines with the tree as a root link combines with local models, and the
   one-per-category rule (`shared_link_duplicate`) counts the whole tree, two links naming one
@@ -413,8 +464,8 @@ boots and gloves are separate ID'd folders with one model each: `boots`, `glove_
 every extra part has to be merged into one of those. Pre-Fox needs none of it: the typed
 `face.xml` absorbs any number of entries of any type, and `.common` links stay runtime references.
 
-**Exception (`ingame_face.toml`)**: with no face folder emitted, non-face parts are relocated to
-player-specific folders:
+**Exception (`ingame_face.toml` or a `.copy` link)**: with no face folder emitted, non-face
+parts are relocated to player-specific folders:
 
 - Multiple boots models are merged into one. On Fox this is `fmdl` mesh merging. On pre-Fox it is
   `pes_model::ops::merge`, the native counterpart over the `.model` + `.mtl` pair, with its own

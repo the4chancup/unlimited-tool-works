@@ -801,8 +801,9 @@ entry holds:
   task.
 - **`base_copy_id`**, the id of the player whose face and hair he copies. `apply` writes it
   as his base copy with the flag left as the save holds it, whereas an `[appearance]` entry
-  without one gets its copy cleared to his own id ("Applying a look", below). The
-  player-folder link that fills it is the plan's.
+  without one gets its copy cleared to his own id ("Applying a look", below). A
+  `<id>.copy` link in his player folder fills it (`spec/aesthetics_export/player_folders.md`
+  "Player folders (the Studio export format)", its base copy paragraph).
 - **the `name` and `shirt_name` of the players of an export with the `write_names` marker**
   at its root (typically an autopilot team, whose tactical export carries placeholder
   names). It is applied whole, with no team picker: a managed team's export has no marker,
@@ -882,6 +883,9 @@ player's face and hair over his own:
 - The game shows a copied face with the face edit flag clear as with it set (the same save,
   that flag alone cleared), and over the player's own `face.fpk` too (two players with one
   each, flag set and clear, given a base copy).
+- PES 17's Edit mode (2026-12-23) shows the copy over the player's own face CPK too, and with the
+  base-copy flag clear as with it set. So `apply` leaves that flag as it is. PES 2015, 2016 and
+  2018, whose records hold it too, were not tried.
 
 A census of 125 Fox saves on the maintainer's machine (2026-10-14,
 `.tmp/phase_05/5_4/base_copy_census.txt`) found such an id on 0 to 26 players of each real PES

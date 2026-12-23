@@ -507,9 +507,9 @@ Compile-time flow:
 
 If a local savefile is configured, the compiler applies that patch to it through `pes_savefile`
 (decrypt, apply, re-encrypt, `.bak`). An entry's `[appearance]` also makes the record the
-player's own, his appearance id and base copy set to his own id. The patch is what a DLC builder
-hands to the savefile builder, who applies it in the save editor; the compiler has no other
-savefile write path (see "Post-processing" in the [Compiler
+player's own, his appearance id set to his own id, and his base copy too unless a `.copy` link
+names another player. The patch is what a DLC builder hands to the savefile builder, who applies
+it in the save editor; the compiler has no other savefile write path (see "Post-processing" in the [Compiler
 spec](../team_compiler/pipeline.md)).
 
 ---

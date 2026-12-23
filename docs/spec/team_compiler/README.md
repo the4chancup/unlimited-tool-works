@@ -491,6 +491,20 @@ TC-STR-20  GIVEN /co/ slots 05, 06 and 07 holding, in turn, ingame_face.toml, a 
                 neither reports a disallowed file nor a finding on 05; the CPK holds no
                 face/real/71405/ path and a blank face package for 71406 and 71407, as for
                 a folder with no marker
+TC-STR-21  GIVEN /co/ player folders holding, in turn: 101334.copy beside face_high.fmdl,
+                 beside Round.face (Faces/Round/ holding a face model), and beside an
+                 ingame_face.toml; 101334.copy and 7511.copy; 0.copy; 71405.copy in slot 05;
+                 Bob.copy; 101334.copy.txt alone, in slot 09; and 71402.copy (a teammate)
+                 alone, in slot 06
+           WHEN the export is checked
+           THEN the first three report copy_link_with_face, the fourth copy_link_duplicate,
+                the fifth, sixth and seventh copy_link_id_invalid, each dropping its folder;
+                slot 09's and slot 06's links resolve with no finding; GIVEN players.txt
+                mapping slot 09's folder to 09 and 10 and its link renamed 71410.copy THEN
+                copy_link_id_invalid drops it; GIVEN 101334.copy in a subfolder of a player
+                folder, or in a referee's folder THEN file_type_disallowed is reported and
+                drops the folder; GIVEN the one in a subfolder with pass_through on THEN the folder is
+                kept, the link gives him no copy, and no other finding names it
 TC-STR-22  GIVEN /co/ slot 05 holding face_high.fmdl and kit1_u0714p1.dds; Common/ holding a
                  folder u0XXXp0/ with two textures; and slot 06 holding face_high.fmdl,
                  U0714P1.dds and u0XXXg_back.dds
@@ -1527,6 +1541,18 @@ TC-MOD-111 GIVEN slot 05 holding the same two .model parts of its fcl_hair model
            WHEN the export is compiled for PES 21
            THEN one fcl_hair.fmdl is packed, fmdl_merged is reported for it once, and no
                 skl_merge_conflict
+TC-MOD-112 GIVEN slot 05 holding 101334.copy, a model of no part's name (torso), a boots
+                 model and a glove, and no face
+           WHEN it is compiled for PES 21 and for PES 17
+           THEN the CPK holds no face folder for 71405, and the package it holds for his boots
+                has both models, as the same folder with ingame_face.toml in place of the
+                link gives; his patch entry holds base_copy_id = 101334 and that boots id;
+                GIVEN his settings.toml refused THEN the entry holds the two ids and no
+                [appearance]; GIVEN further folders holding, in turn, textures alone, two models
+                naming a texture nobody supplies, a model beside a linked boots folder, and for
+                PES 17 a model linked from Common/, a model per kit and a face.xml THEN the
+                findings and the CPK are those of the same export with ingame_face.toml in place
+                of each link
 ```
 
 **Textures**
@@ -3062,6 +3088,14 @@ TC-SAV-19  GIVEN a /co/ export whose slot 05 holds a settings.toml setting skin_
                 flag clear; GIVEN the export carrying the write_names marker and slot 05's
                 settings.toml also setting name = "Snuffy" THEN the entry and the savefile's
                 71405 carry the name Snuffy (restates TC-SAV-12)
+TC-SAV-20  GIVEN a /co/ export whose slot 05 holds 101334.copy and a settings.toml, and no
+                 face, and a savefile whose 71405 record holds base copy 7511 with the
+                 base-copy flag set (PES 18) and as it is (PES 21)
+           WHEN it is compiled for PES 18, and for PES 21
+           THEN each patch's 71405 entry holds base_copy_id = 101334 beside its
+                [appearance], and in each savefile his base-copy id is 101334, PES 18's flag
+                still set; GIVEN the link then taken out and the export compiled again THEN his
+                base-copy id is 71405 and PES 18's flag is clear
 TC-SAV-21  GIVEN a savefile whose 71405 to 71408 records each hold an appearance block no
                  template default matches, and boots 7; and a Full /co/ export whose slot 05
                  holds boots.fmdl and a settings.toml with a key of the wrong type, slot 06 an

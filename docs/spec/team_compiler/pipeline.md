@@ -291,16 +291,16 @@ adapted throughout to the new export format.
    `player_` name and `export_move.py`'s Portraits pass applies the version-specific final
    name.
 
-   An `ingame_face` marker emits **no face folder at all**, its boots and gloves parts going to
-   player-specific folders on both engines (the categorization, rerouting and merge rules are
-   "`ingame_face` marker" in the [Aesthetics export
+   An `ingame_face` marker or a `.copy` link emits **no face folder at all**, his boots and gloves
+   parts going to player-specific folders on both engines (the categorization, rerouting and
+   merge rules are "`ingame_face` marker" in the [Aesthetics export
    spec](../aesthetics_export/player_folders.md)).
 
-   Without `ingame_face`, a player with boots/gloves but no face models still gets a (blank)
+   Without either, a player with boots/gloves but no face models still gets a (blank)
    face folder: the absence of the default PES face is the final element of FPC, so the folder
    must exist (the rule of Red's unreleased development branch; released Red generates no face
    folder, packing only those members ship). That holds for every roster-mapped player folder
-   without the marker and without a face model, whatever else it holds: a portrait alone,
+   without the marker, a `.copy` link or a face model, whatever else it holds: a portrait alone,
    textures alone, a boots link alone, an empty `face/`, nothing. Referee folders follow the
    same rule: referees are full FPC, and a referee without a face model is one whose
    full-body model, split as boots, brings his head (`referees.md` "Referee export

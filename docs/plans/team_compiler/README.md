@@ -214,7 +214,9 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
                 one ends; GIVEN the .7z's team is not on the teams list THEN its label shows
                 team_name_unknown and its other cells are blocked before its deep check; GIVEN a
                 disabled .7z beside another THEN its row does not wait for the other's deep
-                check; GIVEN a Midcup export with a full-body player, whose team has
+                check; GIVEN Threads at 1 and a .7z whose name comes before a folder export's THEN
+                the folder export is still checked first; GIVEN a Midcup export with a full-body
+                player, whose team has
                 a kit that the installed CPKs hold no config for THEN its row shows the Warning
                 kit_config_fpc_unpatched
 TC-GUI-05  GIVEN the view open on an exports folder
@@ -775,45 +777,6 @@ TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating =
            THEN the aesthetics patch gives 71405 the star rating 0 and the other five 7;
            GIVEN instead slot 05's model a .model whose .mtl uses kitN/shirt.dds, or a Common/ model
                 that uses it, linked from his folder, THEN his star rating is 7 too
-```
-
-**8.36c scope.** What exists of this is in `spec/team_compiler/README.md` "Acceptance", "The
-full-look patch": every compiled player's look goes into the patch on every engine, and the
-CPK carries no player table.
-
-Left here is c3, the `<id>.copy` link (`plans/aesthetics_export/player_folders.md`, its base
-copy paragraph; its findings in `messages.md` "Catalog"). A player folder holding `<id>.copy`
-gives him that player as his base copy, and the patch entry's `base_copy_id` carries it.
-
-```
-TC-SAV-20  GIVEN a /co/ export whose slot 05 holds 101334.copy and a settings.toml, and no
-                 face, and a savefile whose 71405 record holds base copy 7511 with the
-                 base-copy flag set (PES 18) and as it is (PES 21)
-           WHEN it is compiled for PES 18, and for PES 21
-           THEN each patch's 71405 entry holds base_copy_id = 101334 beside its
-                [appearance], and in each savefile his base-copy id is 101334, PES 18's flag
-                still set
-TC-STR-21  GIVEN /co/ player folders holding, in turn: 101334.copy beside face_high.fmdl,
-                 beside Round.face (Faces/Round/ holding a face model), and beside an
-                 ingame_face.toml; 101334.copy and 7511.copy; 0.copy; 71405.copy in slot 05;
-                 Bob.copy; 101334.copy.txt alone, in slot 09; and 71402.copy (a teammate)
-                 alone, in slot 06
-           WHEN the export is checked
-           THEN the first three report copy_link_with_face, the fourth copy_link_duplicate,
-                the fifth, sixth and seventh copy_link_id_invalid, each dropping its folder;
-                slot 09's and slot 06's links resolve with no finding; GIVEN players.txt
-                mapping slot 09's folder to 09 and 10 and its link renamed 71410.copy THEN
-                copy_link_id_invalid drops it; GIVEN 101334.copy in a subfolder of a player
-                folder, or in a referee's folder THEN file_type_disallowed is reported and
-                drops the folder
-TC-MOD-112 GIVEN slot 05 holding 101334.copy, a model of no part's name (torso) and a boots
-                 model, and no face
-           WHEN it is compiled for PES 21 and for PES 17
-           THEN the CPK holds no face folder for 71405, and the package it holds for his boots
-                has both models, as the same folder with ingame_face.toml in place of the
-                link gives; his patch entry holds base_copy_id = 101334 and that boots id;
-                GIVEN his settings.toml refused THEN the entry holds the two ids and no
-                [appearance]
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

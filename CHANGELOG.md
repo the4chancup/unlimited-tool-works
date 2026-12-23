@@ -50,6 +50,8 @@
   images of your own beside it (`body_mip2.png`), and a list of values in the texture's name
   now fades them (`body_mips_alpha255-255-127-0.png`), so a model can show or hide with the
   camera's distance.
+- **Compiler**: a player can now wear another player's face. Put an empty file named after that
+  player's ID (`7511.copy`) in his folder.
 - **Save editor**: typing the start of a nation's name in the open Nation list now picks it,
   as typing its ID does, and Escape in the open list now puts back the nation it opened on.
 - **Save editor**: under DBC7, a team's formation picture and its medals on the Gameplan pitch

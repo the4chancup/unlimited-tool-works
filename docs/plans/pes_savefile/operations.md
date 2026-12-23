@@ -225,13 +225,6 @@ production of the file).
 
 Still open:
 
-- **The `<id>.copy` link into `base_copy_id`** (worklog 8.36c3). A player folder's
-  `<id>.copy` link (`plans/aesthetics_export/player_folders.md` "Player folders (the Studio
-  export format)", its base copy paragraph) fills the entry's `base_copy_id`. The key exists
-  already: `apply` writes it as his base copy with the flag left as the save holds it, where
-  an `[appearance]` entry without one gets its base copy cleared to his own id. A copy shows in
-  game with the flag clear (`spec/pes_savefile/operations.md`, "Applying a look also makes the
-  record his").
 - **The in-game checks of 8.36d**: that a compiled look shows on a player whose edit flags
   are clear. The patch leaves them as the save holds them, so if one is needed it is set,
   as a compiler-owned value.

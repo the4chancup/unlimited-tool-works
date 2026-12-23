@@ -9,53 +9,6 @@ What exists of this is in `spec/aesthetics_export/player_folders.md` "Player fol
 The Export upgrader generates all the root files from the old Team Note txt and `Logo/` folder when
 migrating.
 
-**A base copy: the `<id>.copy` link file.** A player folder holding an empty file named after a
-player id with the `.copy` extension (`5223.copy`; a stray `.txt` suffix is accepted, as for every
-link file) wears that player's face and hair the game's own way: the aesthetics patch writes the
-id as his base copy (Team TOML's `base_copy_id`) instead of clearing it.
-
-Members use copies on purpose, for a player with no face of his own: a stock player's face,
-another board's player, a teammate cloned (a census of PES 2019 cup saves, 2026-10-31: /sp/'s
-NGUBU copying 101334, /4ccseeks/'s nineteen MR. MEESEEKS copying their #02, VGL 15's Backup 1
-copying all of /akg/).
-
-A copy is the face category's link: at most one in a folder, and refused beside any face of
-the player's own (a face model, a `.face` link, an `ingame_face.toml`), since the game shows the
-copy over his own face and the two contradict each other. The id is a number other than 0 and
-the player's own id (both are the record's "no copy"). Whether a stock id exists in the game's
-database is not checked, the compiler having no database to look in.
-
-Each refusal is an Error that drops the player folder, as the other link rules do
-(`shared_link_duplicate`, `ingame_face_explicit_face_model`):
-
-- `copy_link_duplicate` for links to two ids (two spellings of one id count once, as two links
-  naming one shared folder do);
-- `copy_link_with_face` for a copy beside a face of his own, the face models being the ones
-  `ingame_face_explicit_face_model` names;
-- `copy_link_id_invalid` for a name that is not a number, is 0, or is the id of a player the
-  folder maps to (a folder that `players.txt` maps to several players is checked against each;
-  a teammate's id is a valid copy).
-
-The link counts directly in the player folder alone, as `settings.toml` and the markers do: a
-player has one base copy. In a subfolder it is `file_type_disallowed`, and so it is anywhere in a
-referee export, since a referee has no record in the save to write it to.
-
-**A player who wears a copy gets no face folder**, as one with `ingame_face.toml` gets none
-(`spec/aesthetics_export/player_folders.md` "Player folders (the Studio export format)"), and the
-parts it would hold go where that marker sends them: his other models into his boots, and on PES
-2015 to 2017 his boots and gloves into folders of their own. The game draws the copied face in
-place of his face folder, so whatever we packed there would never be seen.
-
-A link stands when his `settings.toml` is refused: the patch then holds no look for him, and still
-carries the copy, as it carries the boots and gloves IDs his links give. Such an entry does not
-make the record his (his appearance id stays as the save has it), because the look in that record
-is not one his export describes.
-
-A file rather than a `settings.toml` key: the folder listing shows that a player wears a copy,
-where a key would leave a folder that looks empty until its settings are opened. The export also
-already names what a player wears by file (models, `.face`, `.boots` and `.gloves` links), while
-Team TOML holds the ids they become (`boots_id`, `gloves_id`, `base_copy_id`).
-
 ## Complete export (an aesthetics export with its tactical file and its music)
 
 A team's aesthetics export may carry:

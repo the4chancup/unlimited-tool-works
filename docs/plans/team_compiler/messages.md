@@ -36,16 +36,6 @@ What exists of this is in `spec/team_compiler/messages.md` "Message structure".
 
 What exists of this is in `spec/team_compiler/messages.md` "Catalog".
 
-With the `<id>.copy` link (8.36c3; `plans/aesthetics_export/player_folders.md`, its base copy
-paragraph), three rows join "Player folders and shared model folders", beside
-`shared_link_duplicate`:
-
-| ID | Sev | Condition | Consequence |
-|---|---|---|---|
-| `copy_link_duplicate` | E | player folder holds `<id>.copy` links to more than one id (context: the links) | folder discarded (`DropFolder`) |
-| `copy_link_with_face` | E | a `<id>.copy` link beside a face of the player's own: a face model, a `.face` link or an `ingame_face.toml` (context: the link, the face) | folder discarded (`DropFolder`) |
-| `copy_link_id_invalid` | E | a `.copy` link whose name is not a number, is 0, or is the id of a player the folder maps to (context: the link) | folder discarded (`DropFolder`) |
-
 **Export level**
 
 | ID | Sev | Condition | Consequence |

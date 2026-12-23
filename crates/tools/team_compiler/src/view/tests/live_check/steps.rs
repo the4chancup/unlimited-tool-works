@@ -385,7 +385,7 @@ fn a_changed_setting_has_every_export_read_though_a_check_had_read_some() {
     assert!(line_unreadable(&mut tool, "/a/"), "read again");
 }
 
-// TC-GUI-06
+// TC-GUI-04
 #[test]
 fn the_exports_of_one_team_take_their_results_together() {
     let temp = sandbox("view_steps_team");
