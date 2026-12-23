@@ -1,6 +1,7 @@
 //! The unsaved-changes prompt (RE-GUI-15): "Save changes to <name>?"
-//! with Save, Discard and Cancel, met by a template pick, an Open, or a
-//! window close on a dirty document.
+//! ("Save changes?" for a ruleset with no name) with Save, Discard and
+//! Cancel, met by a template pick, an Open, or a window close on a dirty
+//! document.
 
 use std::path::PathBuf;
 
@@ -51,33 +52,29 @@ pub(crate) fn show(
         return;
     }
     let mut answer = None;
-    let name = view
-        .document
-        .as_ref()
-        .map(|document| document.ruleset.name.clone())
-        .unwrap_or_default();
+    let title = match &view.document {
+        Some(document) if !document.ruleset.name.is_empty() => {
+            format!("Save changes to {}?", document.ruleset.name)
+        }
+        _ => "Save changes?".to_string(),
+    };
     // The body returns false: a clicked answer decides below what
     // happens, and only a dismissal (Esc, the backdrop) counts as
     // Cancel.
-    let dismissed = modal(
-        ui,
-        "ruleset_unsaved",
-        format!("Save changes to {name}?"),
-        |ui| {
-            modal_buttons(ui, |ui| {
-                if ui.button("Cancel").clicked() {
-                    answer = Some(Answer::Cancel);
-                }
-                if ui.button("Discard").clicked() {
-                    answer = Some(Answer::Discard);
-                }
-                if ui.button("Save").clicked() {
-                    answer = Some(Answer::Save);
-                }
-            });
-            false
-        },
-    );
+    let dismissed = modal(ui, "ruleset_unsaved", title, |ui| {
+        modal_buttons(ui, |ui| {
+            if ui.button("Cancel").clicked() {
+                answer = Some(Answer::Cancel);
+            }
+            if ui.button("Discard").clicked() {
+                answer = Some(Answer::Discard);
+            }
+            if ui.button("Save").clicked() {
+                answer = Some(Answer::Save);
+            }
+        });
+        false
+    });
     if dismissed {
         answer = Some(Answer::Cancel);
     }

@@ -547,6 +547,18 @@ fn a_template_just_picked_meets_no_prompt() {
     assert_name(&tool.view, "/vg/ League 27");
 }
 
+// A ruleset whose name was cleared has none to show, so the title asks
+// without one.
+#[test]
+fn the_prompt_asks_without_a_name_when_the_ruleset_has_none() {
+    let (dir, ctx, mut window) = prompt_setup("prompt_no_name");
+    let mut view = dirty_view(&ctx, &dir);
+    edit_ruleset(&mut view, |ruleset| ruleset.name = String::new());
+    menu_click(&mut window, &mut view, &ctx, "File", "Open…");
+    let frame = window.draw(&mut view, &ctx);
+    assert!(drawn(&frame.nodes, "Save changes?"));
+}
+
 // The prompt's title draws in the window-title style (the drafts'
 // `.window .title`): 14 points in the strong colour, not `Heading`'s 15,
 // which a page's heading keeps.
