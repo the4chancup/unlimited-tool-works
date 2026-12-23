@@ -543,9 +543,9 @@ Loading the seven files only for their names took about 30 ms in a test build, w
 that draws the Save editor paid, since nextest runs each test in its own process. The table costs an edit when a file's `name` changes, which the
 test catches.
 
-The parity runs checked all of them but VTL12 Friendlies ("Development phase and verification";
-DBC7's, `plans/aatf_rules.md` "Development phase and verification"), whose run is still to come
-(`plans/aatf_rules.md` "VTL12 Friendlies").
+The parity runs checked all of them ("Development phase and verification"; DBC7's,
+`plans/aatf_rules.md` "Development phase and verification"; VTL12 Friendlies', "VTL12 Friendlies"
+there).
 
 `libs/aatf` keeps the latest two rulesets of each kind of cup with an organization of its own,
 the 4cc's own (the official AATF), VGL (/vg/ League) and VTL (/vt/ League), and one more, DBC7

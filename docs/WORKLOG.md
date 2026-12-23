@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
-  checks in the game, now `copy18`, and the reviews.
+  checks in the game and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
@@ -5470,9 +5470,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Four things that teams set are not modelled: the preset switch, the automatic lineup, the rivals and the banners (DECISIONS "what a Team TOML
       still misses of a Texport"; `plans/pes_savefile/operations.md` "Team TOML"). PES 15 and 16 were not read
     - [~] **presetswitch** Switch Preset Tactics (PES 19 to 21) read, written and carried by the Team TOML, as `switch_preset_tactics`. First of the
-      four: a team brought into another save by a Team TOML can end with one preset out of three, and nothing says so. An Opus sidekick on
-      `sk/presetswitch` since 2026-12-23 19:37 (`4cc-studio-temp/tedcensus/.tmp/brief_presetswitch.md`). With it the schema generator stops writing
-      `fields.rs`, whose hand edits it would undo
+      four: a team brought into another save by a Team TOML can end with one preset out of three, and nothing says so. With it the schema generator
+      stops writing `fields.rs`, whose hand edits it would undo. An Opus sidekick wrote it on `sk/presetswitch` (2026-12-23,
+      `4cc-studio-temp/tedcensus/.tmp/sk_presetswitch.report.md`); the lead has read the whole diff and written its documents there, uncommitted.
+      Before the merge: `just draft-help`, the lead's own wrong versions, and the full checks of the four crates. The merge also closes the open
+      issue on `derive_savefile_schema.py` and `fields.rs`, below
+      - [ ] **S1presetswitch** [after presetswitch] its SWE-2 loop's first round (Tier 1). Its brief is written, but for the folder and the
+        commit, known at the merge (`.tmp/lead/S1presetswitch_brief.md`). Astra's round after it reads the shirt number too (`A1fshirt`)
       - [ ] **presetcheck** a check of it in the VGL rulesets, and its row in the Tactics screen: waits for the maintainer
         (`switch-preset-check`)
     - [ ] **teamlooks** in game, on PES 19 or 21: the choices of Auto Lineup Select and their values, what the four bytes before the banner texts do,
@@ -5644,9 +5648,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             this line's commit; its seven wrong versions are red (`.tmp/process/stockpair_checks.log`)
             - [ ] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief; then Astra's loop, in one with
               `S1copycompile`'s
-          - [~] **copy18** on PES 2018, the one version whose real saves hold many copies with the flag clear: whether the flag
+          - [/] **copy18** on PES 2018, the one version whose real saves hold many copies with the flag clear: whether the flag
             matters there, and what the IDs 608 and 3146336 show. It also shows whether boots ID 61 looks like ID 0's pair, and whether a
-            copying player wears it. A SWE-2.1 run since 2026-12-23 18:16 (`.tmp/lead/ingame_copyboots/run18.log`)
+            copying player wears it. A first look (2026-12-23, `.tmp/lead/ingame_copyboots/run18/findings.md`) settled none of it: no copy
+            showed, flag set or clear, but nor did boots ID 61 on a player who copies nobody. All were placeholders nobody ever edited, whose records
+            the game may not read at all (PES 2017 did show copies on such players). A second look is ready, on edited players and with
+            a black skin as the sign that a record is read (`.tmp/lead/ingame_copyboots/brief_copy18c.md`)
       - [ ] c4 the spec moved (the inventory's S22-S54 …), help and catalog texts (among them
         `messages/catalog.rs`'s "motions and names on PES 2018 to 2021, aesthetics on PES 2015
         to 2017", wrong since c1), the drafts' message rows, the library parity re-run and its
@@ -10562,13 +10569,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       slices of `A1findings` still owed, and of `A1held`'s for the four squad branches merged in. `marker`, `collars`
       and `conflict` had Astra's round before the merge, so their files are read here for what the merge did to them
     - The merge into main waits for these rounds and not for Astra's, whose queue is long, because every day on a
-      branch adds conflicts. The three Tier 1 parts get Astra's loop over main instead, before the release that ships
-      them:
-      - [ ] **A1ftextures** [after N1ftextures] the textures a Fox model names
-      - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, for what the merge changed in the files of
-        `marker`, `collars` and `conflict`, which had their round before it
-      - [ ] **A1fshirt** the four squad branches, which no paid round has read, the shirt number imported
-        into the save first (Tier 1)
+      branch adds conflicts. The Tier 1 parts get Astra's loop over main instead, before the release that ships them:
+      - [x] **A1ftextures** 2026-12-23, split by tier. The model task, which writes the file, is read in `A1fcompile`. The check
+        of a missing texture gives Warnings alone, so it is Tier 2 and gone to `areas/compchecks`
+      - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, over all that the merge changed in it: `marker`, `collars` and
+        `conflict` had their round before it. Its brief is written (`4cc-studio-temp/review_a1dec/.tmp/a1fcompile.md`)
+      - [ ] **A1fshirt** [after S1presetswitch] the shirt number imported into the save (Tier 1), in one round with the preset switch, since
+        both change what a Team TOML's import writes. The other three squad branches are Tier 2, read with their areas: the first run in
+        `areas/shell`, the Ruleset editor's undo in `areas/rulesets`, the player that `check-aatf` names in `areas/saveeditor`
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs
     - [x] **N1ftextures** 2026-12-22 (Tier 1), the textures a Fox model names, found missing by `check` before a compile. Ten of
@@ -12431,10 +12439,10 @@ points there.
 - [x] **DRV081** 2026-12-23, the project moved to version 0.9.0 of the cycle, and the mutation driver restarted on it, on this
   PC and on the VPS. Since 0.8.2 the cycle runs a mutant again on this PC when the VPS counted it as caught only because its
   test was killed for memory
-  - [/] **HOLDGONE** the maintainer's hold on the PC lane was gone at 02:51 on 2026-12-23, and who took it off is not known: no
-    session's commands show it (`.tmp/lead/who_released.txt`). The lane took runs until 03:02, when the lead held it again.
-    Whether it stays is asked on the questions page (`pc-lane-hold`). The cycle's lead ruled out its own tests, which ran at
-    that minute: with a decoy hold in place, none of them touched it
+  - [/] **HOLDGONE** the maintainer's hold on the PC lane, which stays until they release it: they held the lane again at 20:06
+    on 2026-12-23. They had taken the hold off themselves at 02:51 that day, in a terminal. No session's commands showed
+    it, so the lead had put it back at 03:02. Once they release it again, the lead doesn't put it back, and `SEWHOLE` and
+    `ckrecord` can start
   - [ ] **killednote** the first time the VPS kills a test so, the cycle's lead is told what the driver printed and where it
     filed the mutant
 - [x] **XMSORT** 2026-12-23 (`555e07605`), the one survivor of `extra_mutants`' whole run (`0d7f46563`): `list` without its
