@@ -2,7 +2,7 @@
 //! `old_exports` listing, the Save field, the read's rows, the run's log —
 //! and reports the clicks that ask for work (`Intent`). `gui_run` holds the
 //! listing and save discovery the window reads, the read of each listed
-//! export, and the `upgrade --all` run a click starts.
+//! export, and the run a click starts.
 
 use std::io;
 use std::time::Duration;
@@ -21,7 +21,7 @@ use crate::messages::TOOL_ID;
 /// A click's ask of the tool, reported for it to act on: the view is
 /// render-only, so a click never starts a run itself.
 pub(crate) enum Intent {
-    /// Upgrade: the run of `upgrade --all` over `old_exports` starts.
+    /// Upgrade: a run over the exports in `old_exports` starts.
     Upgrade,
     /// Cancel, or the close prompt's Cancel and close: the run in flight
     /// stops at its next check.

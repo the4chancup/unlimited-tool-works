@@ -1,8 +1,10 @@
 //! The run's own checks: an Upgrade click the argument parser refuses
-//! still reaches the log, and after a cancel the grid, the strip's line and
+//! still reaches the log, a referee export is upgraded without the save its
+//! team exports take, and after a cancel the grid, the strip's line and
 //! Switch to the Compiler show what the run wrote before it stopped.
 
 use std::fs;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -11,12 +13,13 @@ use studio_core::{PipelineEvent, Severity, ShellRequest};
 
 use super::outcome::{colours, label_rects};
 use super::{
-    at_export, button, centre, clean_old_export, click, draw, draw_empty, fills_over, game_save,
-    open, painted, press, read_to_end, release, released_run, replace_save, save_field,
-    scripted_run, tick, tick_until_done, toggled, written,
+    Window, at_export, bad_note_export, button, centre, clean_old_export, click, draw, draw_empty,
+    fills_over, game_save, open, painted, press, read_to_end, release, released_run, replace_save,
+    save_field, scripted_run, tick, tick_until_done, toggled, tree, upgrade_to_end, wear, written,
 };
+use crate::cli::UpgradeArgs;
 use crate::messages::INPUT;
-use crate::test_support::complete_old_with_a_face;
+use crate::test_support::{complete_old_with_a_face, test_ctx};
 
 // EU-GUI-01
 #[test]
@@ -27,6 +30,8 @@ fn an_upgrade_the_parser_refuses_is_an_error_line_in_the_log() {
     let refs = w.root.join("old_exports/refs 2026");
     fs::create_dir_all(&refs).unwrap();
     complete_old_with_a_face(&refs);
+    // The team export is the one whose command takes the field's text.
+    clean_old_export(&w, "co Spring");
     draw_empty(&mut w);
     // `--savefile` followed by another flag: the parse fails before the
     // run starts, and the member reads why in the log.
@@ -47,6 +52,196 @@ fn an_upgrade_the_parser_refuses_is_an_error_line_in_the_log() {
             && texts.iter().any(|text| text.contains("'--savefile")),
         "the log paints the parse error: {texts:?}"
     );
+}
+
+/// A clean referee export at `old_exports/<name>`, its `refs.txt` spelled as
+/// `players.txt` is not.
+fn referee_export(w: &Window, name: &str) {
+    let folder = w.root.join("old_exports").join(name);
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("refs.txt"), b"1 arbiter\n").unwrap();
+    complete_old_with_a_face(&folder);
+}
+
+/// The files the `upgrade` command writes for `old_exports/<name>` alone,
+/// given `save` as its `--savefile`.
+fn written_alone(w: &Window, name: &str, save: Option<&Path>) -> Vec<(String, Vec<u8>)> {
+    let output = w.root.join("reference").join(name);
+    let args = UpgradeArgs {
+        exports: vec![w.root.join("old_exports").join(name)],
+        all: None,
+        savefile: save.map(Path::to_path_buf),
+        loose: false,
+        coverage: None,
+        output: Some(output.clone()),
+    };
+    let (ctx, _events) = test_ctx();
+    let exit = crate::upgrade::run(&args, &ctx, &Arc::default()).unwrap();
+    assert_eq!(exit, 0, "premise: {name} alone is written");
+    tree(&output)
+}
+
+/// The window's old exports read to the end, then Upgrade clicked and its
+/// run ticked to the end.
+fn read_and_upgrade(w: &mut Window) {
+    draw_empty(w);
+    read_to_end(w);
+    let nodes = draw_empty(w);
+    assert!(
+        !button(&nodes, "Upgrade").is_disabled(),
+        "Upgrade is enabled"
+    );
+    upgrade_to_end(w, &nodes);
+}
+
+/// Asserts that the one row labelled `label` is painted in `colour`.
+fn assert_row(w: &mut Window, label: &str, colour: egui::Color32) {
+    let nodes = draw_empty(w);
+    let labels = label_rects(&nodes, label);
+    assert_eq!(labels.len(), 1, "the {label} row");
+    assert!(
+        fills_over(&w.window.shapes, labels[0], colour),
+        "the {label} row's outcome"
+    );
+}
+
+/// Asserts that the run's end published the notice `text`.
+fn assert_notice(w: &Window, text: &str) {
+    match w.requests.try_recv() {
+        Ok(ShellRequest::Notify(notice)) => assert_eq!(notice.text, text),
+        other => panic!("the run's end sends a notice, not {other:?}"),
+    }
+}
+
+// EU-GUI-07
+#[test]
+fn a_referee_export_alone_is_upgraded_with_no_save() {
+    let mut w = open("run_refs_alone", PesVersion::Pes21);
+    referee_export(&w, "refs 2026");
+    let alone = written_alone(&w, "refs 2026", None);
+    read_and_upgrade(&mut w);
+
+    assert_eq!(w.tool.save_text, "", "premise: no save found");
+    let out = tree(&w.root.join("exports"));
+    assert_eq!(out, alone, "{:?}", w.tool.lines);
+    let players = (
+        "refs 2026 upgraded/players.txt".to_owned(),
+        b"01 arbiter\n".to_vec(),
+    );
+    assert!(out.contains(&players), "players.txt from refs.txt: {out:?}");
+    assert_notice(&w, "Upgraded 1 export");
+}
+
+// EU-GUI-07
+#[test]
+fn a_team_and_a_referee_export_are_each_written_as_alone() {
+    // The second name sorts after the referees', so a referee export's command
+    // is the run's first; its Note names `/co/`.
+    for (test, team, label) in [
+        ("run_team_and_refs", "co Spring", "/co/"),
+        ("run_refs_and_team", "spring co", "/spring/"),
+    ] {
+        let mut w = open(test, PesVersion::Pes21);
+        // An export with a logo is completed with player 05's folder, whose
+        // settings hold the boots the save has him wear.
+        let logo = "Logo/emblem_0XXX_r_ll.png";
+        let old = w.root.join("old_exports").join(team);
+        fs::create_dir_all(old.join("Logo")).unwrap();
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/co Spring");
+        fs::copy(fixture.join(logo), old.join(logo)).unwrap();
+        clean_old_export(&w, team);
+        referee_export(&w, "refs 2026");
+        let save = game_save(&w.documents, PesVersion::Pes21, None);
+        wear(&save, &[(71405, 5, 0)]);
+        let mut alone = written_alone(&w, team, Some(&save));
+        let from_the_save = alone.iter().any(|(path, bytes)| {
+            path.ends_with("settings.toml")
+                && String::from_utf8_lossy(bytes).contains("\nboots_id = 5")
+        });
+        assert!(from_the_save, "premise: {alone:?}");
+        alone.extend(written_alone(&w, "refs 2026", None));
+        read_and_upgrade(&mut w);
+
+        let out = tree(&w.root.join("exports"));
+        assert_eq!(out, alone, "{:?}", w.tool.lines);
+        let (done, ..) = colours(&w);
+        assert_row(&mut w, label, done);
+        assert_row(&mut w, "/refs/", done);
+        assert_notice(&w, "Upgraded 2 exports");
+    }
+}
+
+// EU-GUI-07
+#[test]
+fn a_save_that_does_not_load_refuses_the_team_exports_alone() {
+    let mut w = open("run_refs_bad_save", PesVersion::Pes21);
+    clean_old_export(&w, "co Spring");
+    referee_export(&w, "refs 2026");
+    let alone = written_alone(&w, "refs 2026", None);
+    let not_a_save = w.root.join("EDIT00000000");
+    fs::write(&not_a_save, b"no save").unwrap();
+    replace_save(&mut w, &not_a_save.display().to_string());
+    read_and_upgrade(&mut w);
+
+    let out = tree(&w.root.join("exports"));
+    assert_eq!(out, alone, "{:?}", w.tool.lines);
+    let refusals: Vec<_> = w.tool.lines[w.tool.read_len..]
+        .iter()
+        .filter(|line| line.severity == Severity::Error)
+        .collect();
+    let [refusal] = refusals[..] else {
+        panic!("the team export's refusal alone: {refusals:?}")
+    };
+    assert_eq!(refusal.head, "Error - co Spring - ");
+    let reason = format!("cannot read the savefile {}: ", not_a_save.display());
+    assert!(refusal.body.starts_with(&reason), "{}", refusal.body);
+    // An export the read could not open keeps the read's look.
+    let (done, full_ok, ..) = colours(&w);
+    assert_row(&mut w, "/co/", full_ok);
+    assert_row(&mut w, "/refs/", done);
+    assert_notice(&w, "Upgraded 1 export");
+}
+
+#[test]
+fn a_click_that_cannot_make_its_commands_starts_no_run() {
+    // `old_exports` changed since its read: gone, or holding a team export
+    // that the empty Save field gives no save.
+    let remove: fn(&Window) = |w| fs::remove_dir_all(w.root.join("old_exports")).unwrap();
+    let add_a_team: fn(&Window) = |w| clean_old_export(w, "co Spring");
+    for (test, change, reason) in [
+        ("run_folder_gone", remove, "does not exist"),
+        ("run_team_unread", add_a_team, "'--savefile"),
+    ] {
+        let mut w = open(test, PesVersion::Pes21);
+        referee_export(&w, "refs 2026");
+        draw_empty(&mut w);
+        read_to_end(&mut w);
+        change(&w);
+        let nodes = draw_empty(&mut w);
+        let upgrade = button(&nodes, "Upgrade");
+        assert!(!upgrade.is_disabled(), "premise: enabled by the read");
+        click(&mut w, upgrade);
+
+        assert!(w.tool.run.is_none(), "{test}: no run");
+        let last = w.tool.lines.last().expect("the log's last line");
+        assert_eq!(last.severity, Severity::Error);
+        assert!(last.body.contains(reason), "{test}: {}", last.body);
+        assert!(!w.root.join("exports").exists(), "{test}: nothing written");
+    }
+}
+
+// EU-GUI-07
+#[test]
+fn an_export_not_written_leaves_the_referee_export_its_own_outcome() {
+    let mut w = open("run_refs_after_error", PesVersion::Pes21);
+    bad_note_export(&w);
+    referee_export(&w, "refs 2026");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    read_and_upgrade(&mut w);
+
+    let (done, _, _, error, _) = colours(&w);
+    assert_row(&mut w, "/co/", error);
+    assert_row(&mut w, "/refs/", done);
 }
 
 // EU-GUI-08

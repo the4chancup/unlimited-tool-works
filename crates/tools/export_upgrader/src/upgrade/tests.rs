@@ -900,6 +900,92 @@ fn refs_pair(test: &str) -> (PathBuf, PathBuf) {
     (root, folder)
 }
 
+/// The arguments of `upgrade <export> -o <output>`, with `--savefile` when
+/// `save` is given.
+fn args_into(export: &Path, save: Option<&Path>, output: &Path) -> UpgradeArgs {
+    UpgradeArgs {
+        exports: vec![export.to_path_buf()],
+        all: None,
+        savefile: save.map(Path::to_path_buf),
+        loose: false,
+        coverage: None,
+        output: Some(output.to_path_buf()),
+    }
+}
+
+#[test]
+fn a_save_that_does_not_load_refuses_only_the_exports_naming_it() {
+    let root = scratch("run_each_bad_save");
+    let (team, refs, out) = (
+        root.join("co Spring"),
+        root.join("refs 2026"),
+        root.join("out"),
+    );
+    complete_old(&team);
+    complete_old(&refs);
+    let not_a_save = root.join("EDIT");
+    fs::write(&not_a_save, b"no save").unwrap();
+    let team_args = args_into(&team, Some(&not_a_save), &out);
+    let refs_args = args_into(&refs, None, &out);
+    let save = load_save(&team_args);
+    let error = save.as_ref().err().expect("premise: no save").to_string();
+
+    let (ctx, events_rx) = test_ctx();
+    let exports = [(team.as_path(), &team_args), (refs.as_path(), &refs_args)];
+    let exit = run_each(&exports, &save, &ctx, &Arc::default());
+    drop(ctx);
+
+    assert_eq!(exit, INVALID, "the refusal's exit code");
+    let (mut refused, mut printed) = (Vec::new(), Vec::new());
+    for envelope in events_rx.iter() {
+        match envelope.event {
+            PipelineEvent::ExportRefused { name, reason } => refused.push((name, reason)),
+            PipelineEvent::Output(line) => printed.push(line),
+            _ => {}
+        }
+    }
+    assert_eq!(refused, [("co Spring".to_owned(), error)]);
+    assert_eq!(
+        printed.last().map(String::as_str),
+        Some("Upgraded: 1. Not upgraded: 1.")
+    );
+    assert!(out.join("refs 2026 upgraded/players.txt").is_file());
+    assert_eq!(fs::read_dir(&out).unwrap().count(), 1, "one export written");
+}
+
+#[test]
+fn a_referee_export_is_never_read_with_the_team_exports_save() {
+    // Its `.model` makes it a pre-Fox export, whose edit-hair file refuses it.
+    // Read with a PES 21 save it would be a Fox one, where the file is allowed.
+    let root = scratch("run_each_referee_save");
+    let (refs, out) = (root.join("refs 2026"), root.join("out"));
+    let face = refs.join("Players/arbiter/face");
+    fs::create_dir_all(&face).unwrap();
+    fs::write(face.join("face.model"), b"face").unwrap();
+    fs::write(face.join("face_edithair.xml"), b"<config/>").unwrap();
+    fs::write(refs.join("refs.txt"), b"01 arbiter\n").unwrap();
+    let save = EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+    let args = args_into(&refs, None, &out);
+
+    let (ctx, events_rx) = test_ctx();
+    let exports = [(refs.as_path(), &args)];
+    let exit = run_each(&exports, &Ok(Some(save)), &ctx, &Arc::default());
+    drop(ctx);
+
+    assert_eq!(exit, ERRORS);
+    let errors: Vec<String> = events_rx
+        .iter()
+        .filter_map(|envelope| match envelope.event {
+            PipelineEvent::Message(message) if message.scope.export_id().is_some() => {
+                (message.severity >= Severity::Error).then(|| message.code.code.to_string())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(errors, ["edithair_unsupported"]);
+    assert!(!out.join("refs 2026 upgraded").exists());
+}
+
 #[test]
 fn a_run_cancelled_between_exports_keeps_the_written_one_whole_and_starts_no_other() {
     let (root, folder) = refs_pair("run_cancel_between");
