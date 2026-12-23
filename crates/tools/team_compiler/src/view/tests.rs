@@ -823,6 +823,7 @@ mod close;
 mod compile;
 mod compile_menu;
 mod detail;
+mod end_notice;
 mod exports_drop;
 mod fixes;
 mod grid;

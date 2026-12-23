@@ -519,6 +519,40 @@ impl Tool {
         });
     }
 
+    /// Says in the status bar how the compile that ended with `exit_code` went: the exports it
+    /// compiled, or that the log says why there are none. Nothing for a compile that stopped
+    /// for its Cancel, which the member chose, nor for the DpFileList upgrade.
+    fn notice_end(&self, ctx: &ToolContext, exit_code: Option<u8>) {
+        let Some(exports) = self.run_log.compiled_exports() else {
+            return;
+        };
+        let failure = if !cli::ran_through(exit_code) {
+            // Not "no export": a failed install leaves its CPKs in the output folder.
+            Some("The compile failed: check the log")
+        } else if exports == 0 {
+            Some("No export compiled: check the log")
+        } else {
+            None
+        };
+        if let Some(text) = failure {
+            ctx.notify(Notice {
+                text: text.to_owned(),
+                kind: NoticeKind::Error,
+                action: None,
+            });
+            return;
+        }
+        let noun = if exports == 1 { "export" } else { "exports" };
+        ctx.notify(Notice {
+            text: format!("Compiled {exports} {noun}"),
+            kind: NoticeKind::Success,
+            action: cli::output_folder(ctx).ok().map(|folder| NoticeAction {
+                label: "Open output".to_owned(),
+                effect: ActionEffect::OpenFolder(folder),
+            }),
+        });
+    }
+
     /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells, the
     /// compile column, the picked sort or the Sizes unit changed since it was built: the
     /// check's rows with the run's outcomes over them, in the sort's order, then the
@@ -882,6 +916,8 @@ impl StudioTool for Tool {
     /// A close waiting for the run's end goes to the shell however the run ended, its last
     /// line already in the log (`RunClose::run_ended`).
     ///
+    /// A compile's end is told by a notice (`notice_end`).
+    ///
     /// The copy of an export dropped on the window is reported once it ends, during a run too.
     ///
     /// A compile's question about the save, asked while another tool is shown, is told by a notice
@@ -928,6 +964,7 @@ impl StudioTool for Tool {
             let clean = exit_code == Some(0) && !self.run_log.cancelled();
             let mut closing = clean && self.autorun == Autorun::Running && close_on_success(ctx);
             self.autorun = Autorun::Idle;
+            self.notice_end(ctx, exit_code);
             // The game starts before the close is asked: a start that fails keeps the window
             // open for its error line.
             if let Some((mode, game)) = self.run_log.ended_compile()

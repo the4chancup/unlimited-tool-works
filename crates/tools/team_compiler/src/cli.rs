@@ -415,6 +415,12 @@ pub(crate) fn verdict(outcome: anyhow::Result<Option<Severity>>) -> Result<u8, C
         .map_err(|error| CliError::new(ABORTED, error))
 }
 
+/// Whether a run that ended with `exit_code` went through to its end, Errors or not: neither
+/// refused nor aborted, and no crash, which has no code.
+pub(crate) fn ran_through(exit_code: Option<u8>) -> bool {
+    matches!(exit_code, Some(CLEAN | ERRORS))
+}
+
 /// The run's exit code: 1 when some export had an Error, 3 when the run hit a Fatal finding,
 /// else 0, warnings and notes included.
 fn exit_code(worst: Option<Severity>) -> u8 {

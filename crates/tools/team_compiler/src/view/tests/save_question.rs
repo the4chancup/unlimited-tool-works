@@ -31,7 +31,7 @@ fn last_line(tool: &mut Tool, ctx: &ToolContext) -> String {
 }
 
 /// The notices among the requests `requests` holds.
-fn notices(requests: &Receiver<ShellRequest>) -> Vec<Notice> {
+pub(super) fn notices(requests: &Receiver<ShellRequest>) -> Vec<Notice> {
     requests
         .try_iter()
         .filter_map(|request| match request {
@@ -205,6 +205,7 @@ fn a_notice_asks_once_while_another_tool_is_shown() {
     );
     tool.run_log.answer_save(false);
     last_line(&mut tool, &ctx);
+    assert_eq!(notices(&requests).len(), 1, "the compile's end has its own");
 
     // The next compile's question gets a notice of its own.
     tool.run_log = RunLog::in_flight_asking(&ctx);

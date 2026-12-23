@@ -23088,3 +23088,12 @@ Why: it was left out on 2026-11-27 until its tests were optimized and the driver
 Both are done. Its last whole run was on 2026-11-28, and everything merged into the Save editor since, which writes members' saves, has
 been measured by no run. The run is a long one, but nobody waits on it: a checkpoint's own jobs go before it.
 Plan: `RUNBOOK.md` "Mutation runs and the VPS", which no longer names an exception.
+
+## 2026-12-23 — team_compiler — a compile's end is told by a notice, a failed one too
+Decision: a compile started in the window ends with `Compiled N exports` and Open output in the status bar. One that gave nothing says
+`No export compiled: check the log`, one refused or aborted `The compile failed: check the log`. A
+compile stopped by its Cancel has no notice.
+Why: the plans and the draft had the first for a finished compile, and nothing for the others. A member who went to another tool or
+window would wait for a notice that never came. The Export upgrader already says so when it upgraded
+nothing.
+Plan: `plans/team_compiler/gui.md`, the run strip in "Toolbar"; TC-GUI-51.

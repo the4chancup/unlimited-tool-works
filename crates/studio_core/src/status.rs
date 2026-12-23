@@ -129,7 +129,7 @@ pub fn until_next_second(elapsed: Duration) -> Duration {
 /// an event worth keeping is also a finding in a log.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Notice {
-    /// What happened (`Compiled 48 teams`).
+    /// What happened (`Compiled 48 exports`).
     pub text: String,
     /// The notice's kind, set by its publisher: it picks the bright colour the
     /// text is drawn in (`theme::notice_color`), so every publisher says one.
@@ -143,7 +143,7 @@ pub struct Notice {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoticeKind {
     /// Something asked for is done: a file written (`settings.toml written`), a compile
-    /// finished (`Compiled 48 teams`). Drawn in the palette's `success`, the draft's green.
+    /// finished (`Compiled 48 exports`). Drawn in the palette's `success`, the draft's green.
     Success,
     /// A change of state to know about, neither finished nor broken: `Switched to PES
     /// 2021, which is running`, `Updated to v1.4.0`. Drawn in the theme's link blue.

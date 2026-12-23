@@ -2578,7 +2578,7 @@ function renderDraftControls() {
             v === "counts" ? { done: 3, total: 10, elapsed: 45 } : { elapsed: 45 }; })),
     // sample wording: the notices' texts and the fake windows' text.
     button("Notice without action", () => publishNotice("Teams list is read-only", null, "warning")),
-    button("Notice with action", () => publishNotice("Compiled 48 teams",
+    button("Notice with action", () => publishNotice("Compiled 48 exports",
       { label: "Open output", run: openOutputStub }, "success")),
     // gui.md "Status bar", "After an update": the first start of a new version.
     button("First start after an update", () => publishNotice("Updated to v0.0.2 pre-alpha",
@@ -2988,8 +2988,8 @@ function startCompile() {
     if (a.done >= a.total) {
       clearInterval(compileTimer); compileTimer = null;
       delete S.activities["compiler"];
-      appendLog([{ severity: "Info", code: null, scope: null, text: "Info - Compiled 48 teams" }]);
-      publishNotice("Compiled 48 teams", { label: "Open output", run: openOutputStub }, "success");
+      appendLog([{ severity: "Info", code: null, scope: null, text: "Info - Compiled 48 exports" }]);
+      publishNotice("Compiled 48 exports", { label: "Open output", run: openOutputStub }, "success");
       return;
     }
   }, 250);

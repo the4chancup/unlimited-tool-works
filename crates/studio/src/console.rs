@@ -1184,7 +1184,7 @@ mod tests {
         tx.send(ShellRequest::SettingsChanged).unwrap();
         tx.send(ShellRequest::Close).unwrap();
         tx.send(ShellRequest::Notify(Notice {
-            text: "Compiled 48 teams".to_owned(),
+            text: "Compiled 48 exports".to_owned(),
             kind: NoticeKind::Success,
             action: None,
         }))
@@ -1192,7 +1192,7 @@ mod tests {
         drop(tx);
         let mut out = Vec::new();
         print_notices(rx, None, &mut out).unwrap();
-        assert_eq!(out, b"Switched to PES 2019\nCompiled 48 teams\n");
+        assert_eq!(out, b"Switched to PES 2019\nCompiled 48 exports\n");
     }
 
     /// A run's log in a fresh file of `dir`, and the file's path to read it back.
@@ -1275,7 +1275,7 @@ mod tests {
         let (log, path) = run_log(&dir);
         let (tx, rx) = unbounded();
         tx.send(ShellRequest::Notify(Notice {
-            text: "Compiled 48 teams".to_owned(),
+            text: "Compiled 48 exports".to_owned(),
             kind: NoticeKind::Success,
             action: None,
         }))
@@ -1285,8 +1285,8 @@ mod tests {
         let mut out = Vec::new();
         print_notices(rx, Some(&log), &mut out).unwrap();
 
-        assert_eq!(out, b"Compiled 48 teams\n");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "Compiled 48 teams\n");
+        assert_eq!(out, b"Compiled 48 exports\n");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "Compiled 48 exports\n");
     }
 
     #[test]

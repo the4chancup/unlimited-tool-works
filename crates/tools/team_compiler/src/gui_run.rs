@@ -94,6 +94,11 @@ struct CompileStrip {
     progress: Option<(usize, usize)>,
     /// `Complete`'s files written and their bytes.
     written: Option<(usize, u64)>,
+    /// The exports that entered the run so far (`ExportStarted`).
+    started_exports: usize,
+    /// The exports the run compiled, once its `Complete` came: those started but the ones a
+    /// finding refused whole, and none when the run put no file in place.
+    compiled_exports: usize,
     /// `None` while the compile runs.
     end: Option<CompileEnd>,
 }
@@ -109,6 +114,8 @@ impl CompileStrip {
             metrics: None,
             progress: None,
             written: None,
+            started_exports: 0,
+            compiled_exports: 0,
             end: None,
         }
     }
@@ -134,10 +141,16 @@ impl CompileStrip {
             PipelineEvent::Complete {
                 files_written,
                 bytes_written,
+                skipped_exports,
                 ..
-            } => self.written = Some((*files_written, *bytes_written)),
-            PipelineEvent::ExportStarted { .. }
-            | PipelineEvent::ExportNamed { .. }
+            } => {
+                self.written = Some((*files_written, *bytes_written));
+                if *files_written > 0 {
+                    self.compiled_exports = self.started_exports - skipped_exports;
+                }
+            }
+            PipelineEvent::ExportStarted { .. } => self.started_exports += 1,
+            PipelineEvent::ExportNamed { .. }
             | PipelineEvent::ExportsExpected { .. }
             | PipelineEvent::ExportProcessed { .. }
             | PipelineEvent::FolderStatus { .. }
@@ -443,6 +456,14 @@ impl RunLog {
         self.ended_compile.clone()
     }
 
+    /// How many exports the compile that last ended compiled, for the tick that saw the end,
+    /// as `ended_compile`. `None` too for a compile that stopped for its Cancel.
+    pub(crate) fn compiled_exports(&self) -> Option<usize> {
+        self.ended_compile.as_ref()?;
+        let compile = self.compile.as_ref()?;
+        matches!(compile.end, Some(CompileEnd::Finished(_))).then_some(compile.compiled_exports)
+    }
+
     /// While a compile runs: its latest `Progress` as `(processed, total)`, `None` before
     /// one came, and the time since its start at `now`. `None` with no compile in flight.
     pub(crate) fn compile_activity(
@@ -706,6 +727,28 @@ impl RunLog {
             )),
             ended_compile: None,
             run_cells: RunCells::default(),
+        }
+    }
+
+    /// A log whose compile, in `ctx`'s window, is `command`, which gets the compile's Cancel.
+    #[cfg(test)]
+    pub(crate) fn in_flight_running(
+        ctx: &ToolContext,
+        command: impl FnOnce(&ToolContext, &RunCancel) -> Result<u8, studio_core::CliError>
+        + Send
+        + 'static,
+    ) -> RunLog {
+        let cancel = Arc::new(RunCancel::default());
+        let given = Arc::clone(&cancel);
+        RunLog {
+            run: Some(CommandRun::start(ctx, move |ctx| command(ctx, &given))),
+            cancel: Some(cancel),
+            compile: Some(CompileStrip::new(
+                cli::Mode::Normal,
+                Game::of(ctx),
+                Instant::now(),
+            )),
+            ..RunLog::default()
         }
     }
 
