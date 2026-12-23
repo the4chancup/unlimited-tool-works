@@ -27,7 +27,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use aesthetics_export::{FileKind, Marker, classify};
+use aesthetics_export::{FileKind, Marker, RefSlot, classify, roster_entries};
 use studio_core::{Disposition, Message, Scope};
 
 use crate::carried::under;
@@ -86,6 +86,66 @@ pub(crate) fn players_txt(refs_txt: &[u8]) -> Option<String> {
     Some(out)
 }
 
+/// Whether `files` are in the refs compiler's layout, whose referee folders
+/// stand directly at the root: no path is under `Players/`.
+fn is_root_layout(files: &[String]) -> bool {
+    !files.iter().any(|file| under(file, "Players").is_some())
+}
+
+/// The referee folder `file` lies in, as its input path, and the file's path
+/// below it; `None` for a file no referee folder holds. A referee folder is a
+/// direct subfolder of `Players/` (any letter case) or, in the `root_layout`
+/// ([`is_root_layout`]), a root folder `OLD_FOLDERS` does not list.
+fn split_referee_folder(file: &str, root_layout: bool) -> Option<(&str, &str)> {
+    let below = if let Some(rest) = under(file, "Players") {
+        rest.split_once('/')?.1
+    } else {
+        let (name, below) = file.split_once('/')?;
+        let known = OLD_FOLDERS
+            .iter()
+            .any(|known| name.eq_ignore_ascii_case(known));
+        if !root_layout || known {
+            return None;
+        }
+        below
+    };
+    Some((&file[..file.len() - below.len() - 1], below))
+}
+
+/// The name of the referee folder at the input path `folder`.
+pub(crate) fn folder_name(folder: &str) -> &str {
+    folder.rsplit('/').next().unwrap_or(folder)
+}
+
+/// Each referee slot (1 to 35) that `list`, the text [`players_txt`] makes,
+/// names, with its folder's input path as `files` spells it; `None` when no
+/// file of `files` lies in a folder of that name. The lines count as the
+/// output's validation counts them: a line needs a slot in range and a folder
+/// name, the first line of a slot stands, and a name finds its folder in any
+/// letter case.
+pub(crate) fn slot_folders(list: &str, files: &[String]) -> BTreeMap<u8, Option<String>> {
+    let root_layout = is_root_layout(files);
+    let folders: BTreeMap<String, &str> = files
+        .iter()
+        .filter_map(|file| split_referee_folder(file, root_layout))
+        .map(|(folder, _)| (vtree::fold_name(folder_name(folder)), folder))
+        .collect();
+    let mut slots = BTreeMap::new();
+    for entry in roster_entries(list) {
+        let slot = entry
+            .slot
+            .and_then(|slot| RefSlot::new(u8::try_from(slot).ok()?));
+        if let (Some(slot), Some(name)) = (slot, entry.folder_name) {
+            slots.entry(slot.get()).or_insert_with(|| {
+                folders
+                    .get(&vtree::fold_name(&name))
+                    .map(|folder| (*folder).to_owned())
+            });
+        }
+    }
+    slots
+}
+
 /// Step 9's root files and step 12's referee folders: the root roster file
 /// (`refs.txt` or `refs list.txt`, any letter case — both consumed when
 /// both exist) consumed (not copied: `run` writes `players.txt` from what
@@ -107,27 +167,18 @@ pub(crate) fn referee_folders(
     // Each referee folder's files by its name as written: input path and
     // path below the folder, in input order.
     let mut folders: BTreeMap<&str, Vec<(&str, &str)>> = BTreeMap::new();
-    // The refs compiler's layout stands the referee folders directly at the
-    // root instead of under `Players/`; it is the layout only when no
-    // `Players/` path exists.
-    let root_layout = !files.iter().any(|file| under(file, "Players").is_some());
+    let root_layout = is_root_layout(files);
     for file in files {
         if file.eq_ignore_ascii_case("refs.txt") || file.eq_ignore_ascii_case("refs list.txt") {
             plan.consumed.insert(file.clone());
         } else if file.eq_ignore_ascii_case("ref_marker.dds") {
             plan.copies.push((file.clone(), file.clone()));
             plan.consumed.insert(file.clone());
-        } else if let Some(rest) = under(file, "Players")
-            && let Some((name, below)) = rest.split_once('/')
-        {
-            folders.entry(name).or_default().push((file, below));
-        } else if root_layout
-            && let Some((name, below)) = file.split_once('/')
-            && !OLD_FOLDERS
-                .iter()
-                .any(|known| name.eq_ignore_ascii_case(known))
-        {
-            folders.entry(name).or_default().push((file, below));
+        } else if let Some((folder, below)) = split_referee_folder(file, root_layout) {
+            folders
+                .entry(folder_name(folder))
+                .or_default()
+                .push((file, below));
         }
     }
     for (name, folder_files) in folders {
@@ -475,6 +526,49 @@ mod tests {
     #[test]
     fn players_txt_of_bytes_that_are_not_utf8_is_none() {
         assert_eq!(players_txt(b"\xFF\xFE"), None);
+    }
+
+    /// `slot_folders` of `list` over `files`.
+    fn slots(list: &str, files: &[&str]) -> Vec<(u8, Option<String>)> {
+        let files: Vec<String> = files.iter().map(|file| (*file).to_owned()).collect();
+        slot_folders(list, &files).into_iter().collect()
+    }
+
+    #[test]
+    fn slot_folders_takes_a_slot_s_first_line_with_a_name() {
+        // Slot 2's first line stands although it names no folder. A file in
+        // `Players/` itself and the root's `Common/` are no referee's folder.
+        let list = "00 arbiter\n01 ARBITER\n02 offside\n02 arbiter\n03\nx arbiter\n\
+                    04 readme.txt\n05 common\n35 arbiter\n36 arbiter\n261 arbiter\n";
+        let files = [
+            "Common/a.dds",
+            "players/Arbiter/b.fmdl",
+            "players/Arbiter/face/a.fmdl",
+            "players/readme.txt",
+        ];
+        let arbiter = || Some("players/Arbiter".to_owned());
+        assert_eq!(
+            slots(list, &files),
+            [
+                (1, arbiter()),
+                (2, None),
+                (4, None),
+                (5, None),
+                (35, arbiter())
+            ]
+        );
+    }
+
+    #[test]
+    fn slot_folders_reads_root_folders_only_without_players() {
+        let list = "01 arbiter\n02 common\n";
+        let root = ["Common/a.dds", "arbiter/face/a.fmdl"];
+        assert_eq!(
+            slots(list, &root),
+            [(1, Some("arbiter".to_owned())), (2, None)]
+        );
+        let both = [root[0], root[1], "Players/offside/a.fmdl"];
+        assert_eq!(slots(list, &both), [(1, None), (2, None)]);
     }
 
     #[test]

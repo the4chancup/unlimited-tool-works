@@ -15,6 +15,7 @@ pub use draft::{
     AestheticsExportDraft, ExportKind, FileDescriptor, FolderDraft, RawRoster, RawRosterEntry,
 };
 pub use identity::{ExportCoverage, coverage, split_after_first_word, tagged_name, team_name};
+pub use roster::roster_entries;
 
 use crate::conventions::{
     CONTENT_FOLDERS, ContentFolder, classify, is_logo_texture, is_os_artifact,
