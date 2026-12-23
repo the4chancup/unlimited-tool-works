@@ -536,10 +536,18 @@ EU-GUI-05  GIVEN EU-GUI-01's folder, the loose switch ticked
 EU-GUI-06  GIVEN EU-GUI-01's folder, its name carrying no tag, and a second export beside it
            WHEN Midcup is picked in its combo
            THEN its row alone is read again, its label's window then names the Midcup output, and
-                its cells show what `upgrade --coverage midcup` reports; WHEN Upgrade is clicked
-                THEN the output is that command's and the report's source is `flag`; GIVEN the
-                combo left alone THEN no --coverage is passed and the source is the name's;
-                GIVEN an export whose name carries Midcup THEN its combo is greyed on Midcup
+                its cells show what `upgrade --coverage midcup` reports, and whether Upgrade is
+                enabled follows from that; WHEN Upgrade is clicked THEN the output is that
+                command's and the report's source is `flag`; GIVEN the combo left alone, or Full
+                picked again after Midcup, THEN no --coverage is passed and the source is the name's;
+                GIVEN an export whose name carries Midcup THEN its combo is greyed on Midcup; GIVEN
+                one whose name says Additions THEN its combo starts on Midcup, and its tooltip says
+                that word decided it; GIVEN Midcup picked for a second export while the first is
+                read THEN the second is read next, and both keep their pick; GIVEN another save or
+                exports folder after the pick, or no save until then, THEN the export is read with
+                its pick; GIVEN a run in flight, or every export being read, THEN every combo is
+                greyed; GIVEN a pick after a run THEN every row shows its read again once the picked
+                export's ends
 EU-GUI-07  GIVEN a referee export in old_exports and no save picked
            WHEN the view is drawn and Upgrade clicked
            THEN its row has no Full or Midcup combo, Upgrade is enabled, and the output is
@@ -551,8 +559,15 @@ EU-GUI-17  GIVEN an old referee export whose refs.txt names 35 slots, one folder
                  them, with a ref_marker.dds, a Common folder and a Note
            WHEN the Grid is drawn
            THEN its row has two lines, a cell for each of the 35 slots, List, Marker and Common, and
-                1 out; the window of each of the two slots names both; GIVEN a refs.txt that leaves a
-                slot out THEN that slot's place is an empty square
+                1 out; the window of each of the two slots names both, and every cell's window gives
+                where it comes from and where it goes; WHEN Upgrade is clicked THEN every cell but
+                the count's turns Upgraded; GIVEN a finding in the folder two slots share THEN it is
+                on both cells; GIVEN a refs.txt that leaves a slot out, or that is not UTF-8 and so
+                gives none, THEN the place of each slot not given is an empty square; GIVEN a slot
+                given twice THEN its cell is the first line's; GIVEN a slot whose folder is missing
+                THEN its cell's window opens nothing; GIVEN the referees' folders at the export's
+                root and not in Players THEN the cells are the same; GIVEN the export as an archive
+                THEN a cell's window selects the archive
 EU-GUI-19  GIVEN EU-GUI-17's export
            WHEN Files is picked
            THEN each referee folder is one box on each side, the two slots named in one

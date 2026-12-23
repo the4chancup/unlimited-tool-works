@@ -449,7 +449,7 @@ function tagCombo(x, [full, midcup]) {
   const title = x.held ? `The old name already says ${x.tag}. To change it, rename the old export.`
     : busy ? "Available once the read or the upgrade ends"
     : "Full is everything the team has. Midcup only adds to what is installed.\n"
-      + (x.hint ? `The old name says "${x.hint}", so it starts as Midcup.` : "The old name says neither, so it starts as Full.");
+      + (x.hint ? `The old name says "${x.hint}", so it starts as Midcup.` : "The old name does not say Midcup or Additions, so it starts as Full.");
   return combo([["Full", full], ["Midcup", midcup]], x.tag, v => pickTag(x, v), { title, disabled: x.held || !!busy });
 }
 // The choice decides kits and settings too, not the name alone, so its export is read again, by
