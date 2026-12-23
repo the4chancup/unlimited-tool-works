@@ -28,6 +28,8 @@ use crate::source;
 use crate::staging::PlannedWrite;
 use crate::upgrade::{self, ExportRead, ReadOutcome};
 
+mod referee;
+
 /// An export of `old_exports`, and what the member picked for it.
 pub(crate) struct ListedExport {
     /// The export's folder or archive.
@@ -367,9 +369,9 @@ fn stopped_row(
     }
 }
 
-/// A read that ended `ReadOutcome::Read`: a referee export's label alone,
-/// every finding on it; a team export's label, its Face, Boots and Gloves
-/// lines, each finding on the one cell its old path belongs to, and its
+/// A read that ended `ReadOutcome::Read`: a referee export's label and its
+/// two lines ([`referee::lines`]); a team export's label, its Face, Boots and
+/// Gloves lines, each finding on the one cell its old path belongs to, and its
 /// `choice`. `path` is the export's own and `output` the folder the run writes
 /// into, for the windows' From and To.
 fn read_outcome_row(
@@ -397,12 +399,16 @@ fn read_outcome_row(
         .file_name()
         .map(|folder| format!("{}/{}", folder.to_string_lossy(), read.output_name));
     if referee {
+        let (mut lines, label_messages) = referee::lines(read, findings, path, &label);
+        if !ready {
+            unwritten(&mut lines);
+        }
         return ReadRow {
             row: Row {
                 key,
-                label: export_label(found_cell(label, findings), path, to),
+                label: export_label(found_cell(label, label_messages), path, to),
                 id: None,
-                body: RowBody::Lines(Vec::new()),
+                body: RowBody::Lines(lines),
                 actions: Vec::new(),
                 choice: None,
                 tick: None,
@@ -524,9 +530,8 @@ fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Pl
     {
         return Place::Kit(slot);
     }
-    let path = match &finding.scope {
-        Scope::File { path, .. } | Scope::Folder { path, .. } => path.as_str(),
-        _ => return Place::Label,
+    let Some(path) = finding_path(finding) else {
+        return Place::Label;
     };
     for (slot, folder) in &read.faces {
         if within(path, folder) {
@@ -569,6 +574,14 @@ fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Pl
     Place::Label
 }
 
+/// The input path a finding is about; `None` for one about no file or folder.
+fn finding_path(finding: &Message) -> Option<&str> {
+    match &finding.scope {
+        Scope::File { path, .. } | Scope::Folder { path, .. } => Some(path.as_str()),
+        Scope::Run | Scope::Export { .. } | Scope::RosterEntry { .. } => None,
+    }
+}
+
 /// Whether `path` is `folder` or lies inside it: `folder`, then a `/` or
 /// nothing.
 fn within(path: &str, folder: &str) -> bool {
@@ -595,25 +608,12 @@ fn face_line(
             if !read.folders.contains_key(&slot) {
                 return Position::Empty;
             }
-            let mut cell = found_cell(
-                format!("{slot:02}"),
-                slots.get(&slot).cloned().unwrap_or_default(),
-            );
-            cell.title = Some(format!("{label} face {slot:02}"));
-            cell.from = read
-                .faces
-                .get(&slot)
-                .map(|face| vec![face.clone()])
-                .unwrap_or_default();
-            cell.to = read.folders.get(&slot).cloned();
-            cell.open = cell_open(
-                path,
-                archive,
-                read.faces
-                    .get(&slot)
-                    .map(|face| Open::Folder(path.join(face))),
-            );
-            Position::Cell(Box::new(cell))
+            let messages = slots.get(&slot).cloned().unwrap_or_default();
+            let face = read.faces.get(&slot).map(String::as_str);
+            let to = read.folders.get(&slot).cloned();
+            Position::Cell(Box::new(slot_cell(
+                slot, "face", messages, face, to, path, label,
+            )))
         })
         .collect();
     let mut portrait = found_cell(
@@ -640,6 +640,55 @@ fn face_line(
     }
 }
 
+/// The cell of a player's or a referee's `slot`, holding `messages`. `what`
+/// names the slot in its window's title (`face`, `referee`), `from` is its
+/// folder's input path, which a double-click opens, and `to` its output path.
+/// `path` is the export's own and `label` the row label's text.
+fn slot_cell(
+    slot: u8,
+    what: &str,
+    messages: Vec<Message>,
+    from: Option<&str>,
+    to: Option<String>,
+    path: &Path,
+    label: &str,
+) -> Cell {
+    let mut cell = found_cell(format!("{slot:02}"), messages);
+    cell.title = Some(format!("{label} {what} {slot:02}"));
+    cell.from = from.map(str::to_owned).into_iter().collect();
+    cell.to = to;
+    cell.open = cell_open(
+        path,
+        source::is_archive(path),
+        from.map(|folder| Open::Folder(path.join(folder))),
+    );
+    cell
+}
+
+/// The wide cell of a file or folder at the export's root, holding `messages`:
+/// `text` its name in the row, `from` its input path and `to` where it is
+/// written. `open` says how a double-click opens it: `Open::Folder` for a
+/// folder, `Open::Select` for a file. `path` is the export's own and `label`
+/// the row label's text.
+fn root_cell(
+    text: &str,
+    messages: Vec<Message>,
+    from: &str,
+    to: Option<String>,
+    open: fn(PathBuf) -> Open,
+    path: &Path,
+    label: &str,
+) -> Cell {
+    let mut cell = found_cell(text.to_owned(), messages);
+    cell.width = Width::Wide;
+    cell.text_size = TextSize::Word;
+    cell.title = Some(format!("{label} file {text}"));
+    cell.from = vec![from.to_owned()];
+    cell.to = to;
+    cell.open = cell_open(path, source::is_archive(path), Some(open(path.join(from))));
+    cell
+}
+
 /// The row's `Boots` line: each worn boots folder's ID in four digits under
 /// its wearers, the Note cell — or its empty place — in the portraits
 /// group, and Logo, Common and Collar on the kit group. `path` is the
@@ -654,15 +703,9 @@ fn boots_line(
     path: &Path,
     label: &str,
 ) -> Line {
-    let archive = source::is_archive(path);
     let portraits = if let Some(note_path) = note_path {
-        let mut cell = found_cell("Note".to_owned(), note);
-        cell.width = Width::Wide;
-        cell.text_size = TextSize::Word;
-        cell.title = Some(format!("{label} file Note"));
-        cell.from = vec![note_path.to_owned()];
-        cell.to = note_to(read);
-        cell.open = cell_open(path, archive, Some(Open::Select(path.join(note_path))));
+        let to = note_to(read);
+        let cell = root_cell("Note", note, note_path, to, Open::Select, path, label);
         Position::Cell(Box::new(cell))
     } else {
         Position::Empty
@@ -695,35 +738,34 @@ fn gloves_line(
     path: &Path,
     label: &str,
 ) -> Line {
-    let portraits = if left_out.is_empty() {
-        Position::Empty
-    } else {
-        let mut cell = found_cell(format!("{} out", left_out.len()), left_out);
-        cell.width = Width::Wide;
-        cell.text_size = TextSize::Word;
-        cell.title = Some(format!("{label} left"));
-        cell.from = cell
-            .messages
-            .iter()
-            .filter_map(|message| match &message.scope {
-                Scope::File { path, .. } | Scope::Folder { path, .. } => {
-                    Some(path.as_str().to_owned())
-                }
-                _ => None,
-            })
-            .collect();
-        cell.to = Some(LEFT_OUT_TO.to_owned());
-        Position::Cell(Box::new(cell))
-    };
     item_line(
         read,
         ItemKind::Gloves,
         worn,
-        vec![portraits],
+        vec![left_out_position(left_out, label)],
         vec![Position::Empty; 10],
         path,
         label,
     )
+}
+
+/// The cell counting what the upgrade leaves out, holding `left_out`, or
+/// `Empty` when it leaves nothing out. `label` is the row label's text.
+fn left_out_position(left_out: Vec<Message>, label: &str) -> Position {
+    if left_out.is_empty() {
+        return Position::Empty;
+    }
+    let mut cell = found_cell(format!("{} out", left_out.len()), left_out);
+    cell.width = Width::Wide;
+    cell.text_size = TextSize::Word;
+    cell.title = Some(format!("{label} left"));
+    cell.from = cell
+        .messages
+        .iter()
+        .filter_map(|message| finding_path(message).map(str::to_owned))
+        .collect();
+    cell.to = Some(LEFT_OUT_TO.to_owned());
+    Position::Cell(Box::new(cell))
 }
 
 /// A Boots or Gloves line: its players group from the worn folders, then
@@ -868,28 +910,34 @@ fn team_file_positions(
     path: &Path,
     label: &str,
 ) -> Vec<Position> {
-    let archive = source::is_archive(path);
     let mut positions: Vec<Position> = TEAM_FILES
         .into_iter()
         .map(|(text, segment)| {
-            let Some(folder) = segment_of(read, segment) else {
-                return Position::EmptyWide;
-            };
-            let mut cell = found_cell(
-                text.to_owned(),
-                team_files.get(text).cloned().unwrap_or_default(),
-            );
-            cell.width = Width::Wide;
-            cell.text_size = TextSize::Word;
-            cell.title = Some(format!("{label} file {text}"));
-            cell.from = vec![folder.clone()];
-            cell.to = carried_to(read, &folder);
-            cell.open = cell_open(path, archive, Some(Open::Folder(path.join(&folder))));
-            Position::Cell(Box::new(cell))
+            let messages = team_files.get(text).cloned().unwrap_or_default();
+            carried_position(read, (text, segment), messages, path, label)
         })
         .collect();
     positions.extend(std::iter::repeat_n(Position::Empty, 4));
     positions
+}
+
+/// A carried root folder's wide cell, holding `messages`, or `EmptyWide` where
+/// the export holds no file under it. `text` is the cell's and `segment` the
+/// folder's name, any letter case. `path` is the export's own and `label` the
+/// row label's text.
+fn carried_position(
+    read: &ExportRead,
+    (text, segment): (&str, &str),
+    messages: Vec<Message>,
+    path: &Path,
+    label: &str,
+) -> Position {
+    let Some(folder) = segment_of(read, segment) else {
+        return Position::EmptyWide;
+    };
+    let to = carried_to(read, &folder);
+    let cell = root_cell(text, messages, &folder, to, Open::Folder, path, label);
+    Position::Cell(Box::new(cell))
 }
 
 /// The first segment of the export file lying under `segment`, as the

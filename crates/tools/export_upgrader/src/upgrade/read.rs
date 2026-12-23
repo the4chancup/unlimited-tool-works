@@ -33,7 +33,7 @@ use crate::model_names::rename_models;
 use crate::naming::output_name;
 use crate::note;
 use crate::players::{WornFolder, path_scope, player_folders};
-use crate::referees::{find_refs_txt, players_txt, referee_folders};
+use crate::referees::{find_refs_txt, players_txt, referee_folders, slot_folders};
 use crate::roster::Roster;
 use crate::settings::{SettingsFiles, loose_settings_files, settings_files};
 use crate::source::{self, OldExport};
@@ -92,6 +92,9 @@ pub(crate) struct ExportRead {
     /// Each slot's player folder path (`Players/05 - A`), created even when
     /// no file lands in it.
     pub(crate) folders: BTreeMap<u8, String>,
+    /// Each referee slot the list names, with its folder ([`slot_folders`]);
+    /// empty for a team export.
+    pub(crate) referees: BTreeMap<u8, Option<String>>,
 }
 
 /// Reads the export `invocation` approved, with the run's save: opened and
@@ -313,8 +316,10 @@ pub(crate) fn read_export(
     // Step 9: the referee roster becomes the root `players.txt`; a
     // `refs.txt` that is not UTF-8 is unmigrated content and none is
     // written, the output validation then reporting the missing roster.
+    let mut referees = BTreeMap::new();
     match refs_txt {
         Some((_, Some(text))) => {
+            referees = slot_folders(&text, &export.files);
             root_files.push(("players.txt", text.into_bytes()));
         }
         Some((path, None)) => {
@@ -660,6 +665,7 @@ pub(crate) fn read_export(
         faces,
         worn,
         folders,
+        referees,
     })))
 }
 

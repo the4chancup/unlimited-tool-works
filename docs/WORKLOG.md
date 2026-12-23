@@ -45,10 +45,11 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`).
+- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), now the Full or Midcup
+  choice (`coveragepick`).
 - The review rounds owed: the free ones (`LOWSWE`, with the limit they met, `FREELIMIT`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint under way (`CK230A`).
+- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoints (`CK230A`, `CK6DE8`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
@@ -10000,11 +10001,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK230A** the checkpoint pipeline over main past `bd6775862`, at `230a9bc16`, since 2026-12-23 03:29
+                    - [~] **CK6DE8** the checkpoint pipeline over main past `230a9bc16`, at `6de89adce`, since 2026-12-23 05:28
+                      (`.tmp/lead/pipeline_6de89adc.log`): the upgrader's `eachflags`, `updrop`, `droplock` and `refsrow`
+                    - [~] **CK230A** the checkpoint pipeline over main past `bd6775862`, at `230a9bc16`, 2026-12-23 03:29 to 05:22
                       (`.tmp/lead/pipeline_230a9bc1.log`): the mesh split, the save question, the link to the Save editor.
                       `studio_core` left none. `save_editor` is answered: no mutant was missed, and the three lines it reported were exclusions whose
                       code had moved since. Each was ruled again, and every entry of `.cargo/extra_mutants.toml` now matches
-                      a mutant (`.tmp/lead/stale_exclusions.py`). Left: `team_compiler`
+                      a mutant (`.tmp/lead/stale_exclusions.py`). Its gates passed here and on the VPS. Left, in `team_compiler`: a test of the
+                      save question's two sentences (`save_question.rs`), and `with_running_probe`'s `shown` (`lib.rs`)
                     - [x] **CKBD67** the checkpoint pipeline over main past `588e89b2b`, 2026-12-23 02:12 to 02:47 at `bd6775862`
                       (`.tmp/lead/pipeline_bd677586.log`): the frameless buttons (`FRAME0`). Its gates passed here and on the
                       VPS, and no mutant was left alive
@@ -11167,32 +11171,46 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), run in the `LOWSWE` queue 12:03 to 12:38,
           ruled with it 2026-12-21; its next round is `N1close`
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
-      `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
+      `docs/web/upgrade_explained.html` (EU-GUI-19, and EU-GUI-03's Files clauses)
     - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
       the Compiler and the close prompt are built already
       - [x] **eachflags** 2026-12-23 (`5aaef1613`), the run takes each export with its own flags, so that a referee export is
         upgraded from the window (EU-GUI-07). An Opus sidekick's, landed first time; the lead made `read_ahead` take any item, and
         gave a test a team that sorts after `refs`. Its checks pass and each wrong version is red (`.tmp/lead/verify_eachflags3.log`,
         `perturb_eachflags.log`, `perturb_eachflags3.log`)
-        - [ ] **S1eachflags** its free round (Tier 1: the upgrader's output), to brief
+        - [ ] **S1eachflags** its free round (Tier 1: the upgrader's output), in the `LOWSWE` queue, in two parts
+          (`4cc-studio-temp/review_upfinish/.tmp/S1eachflags_a.md`, `_b.md`)
         - [ ] **A1eachflags** its paid round, after it
       - [x] **updrop** 2026-12-23 (`b35fbd660`, merge `c35e530cb`), an old export dropped on the window is copied into `old_exports`
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
         checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
         (`perturb_updrop.log`). A drop from Explorer is still to be looked at, in the next test build
-        - [ ] **S1updrop** its free round (Tier 2), to brief
+        - [ ] **S1updrop** its free round (Tier 2), in the `LOWSWE` queue, in three parts
+          (`4cc-studio-temp/review_upfinish/.tmp/S1updrop_a.md`, `_b.md`, `_c.md`)
         - [ ] **A1updrop** its paid round, after it
-      - [ ] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export again, alone.
-        Drafted on 2026-12-23, its card `upgrader-export-type` on the UI decisions page
+      - [~] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export again, alone.
+        Drafted on 2026-12-23, its card `upgrader-export-type` on the UI decisions page. Built the same day by an Opus sidekick, in
+        `4cc-studio-temp/sk_stripclose` (report `.tmp/sidekick/sk_coveragepick.report.md` there), and with the lead for its review
       - [ ] **saveargs** [after eachflags, updrop] Upgrade without the save, with its dialog, the Save field's Browse button, and the field
         red while the save lacks a listed team (EU-GUI-05, EU-GUI-10, a part of EU-GUI-04). The switch makes an unread row
         upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml` (`bc79upgrader`) and tests that
-        row's `ready`
-      - [ ] **refusedrow** [after saveargs] the action beside an export that cannot be read (EU-GUI-04): Browse…, Move to exports, Open
-        the existing folder. The window does not look yet for an upgraded export already in `exports`
+        row's `ready`. Its brief is written (`.tmp/lead/brief_saveargs.md`), its card `upgrader-without-save` on the UI decisions page
+      - [ ] **refusedrow** [after saveargs] an export already in the UTW format, which the command too refuses by one finding, with Move
+        to exports beside it (EU-CLI-17, EU-GUI-18), and one whose upgraded folder is already in `exports`, with Open the existing
+        folder (EU-GUI-04). The window does not look for either yet
+      - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
+        copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
+        once, in a test. The lead's change; its tests pass and each wrong version is red (`.tmp/lead/droplock_full.log`)
+        - [ ] **S1droplock** its free round (Tier 2), with the next one queued
+      - [ ] **wrapperopen** a double-click on a cell of an old export whose content is inside one more folder opens a path that does not
+        exist, since the cell's path leaves that folder out (`grid_rows.rs`, `cell_open`)
       - [ ] **moremenu** [after coveragepick] the menu at the Upgrade button's arrow: the two folders, and Copy report
-      - [ ] **refsrow** [after eachflags] the referee export's row (EU-GUI-17), where the window shows its label alone. Drafted on 2026-12-23,
-        its card `upgrader-referee-row` on the UI decisions page
+      - [x] **refsrow** 2026-12-23 (merge `6de89adce`), a referee export's row has a cell for each of its 35 slots, then the list, the marker,
+        `Common` and what is left out (EU-GUI-17). An Opus sidekick's, landed first time; the lead added a test of a finding that
+        belongs on the label. The three crates' checks pass (`.tmp/lead/verify_refsrow.log`), and the lead's wrong versions are red but for two that
+        change nothing on real input (`perturb_refsrow.log`). Its card is `upgrader-referee-row` on the UI decisions page
+        - [ ] **S1refsrow** its free round (Tier 2), to be queued
+        - [ ] **A1refsrow** its paid round, after it
   - [x] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
     the Compiler's `run` land, ahead of the other slices (all merged by 2026-12-14); it waits only for

@@ -23121,3 +23121,29 @@ export copied into it. A dropped file that is no export makes nothing.
 Why: the plan said nothing of it. Refusing the drop would send the member to make an empty folder by hand, only for the same drop to
 work the second time.
 Plan: `plans/export_upgrader.md` "GUI" ("The folder"), EU-GUI-09.
+
+## 2026-12-23 — export_upgrader — what the window says when it upgrades without the save
+Decision: the dialog that asks before such an upgrade says to cancel, untick `Upgrade without the save` and pick the save. The greyed Save
+field and Browse button say to untick it too. A boots or gloves cell's window says `Without the save, the folder's ID gives them to player
+07`. The dialog's Upgrade is greyed while the toolbar's would be.
+Why: the dialog said only to cancel and pick the save, which cannot be done while the box is ticked, since Browse is then greyed. The
+cell's window said what the save has the player wear, where no save was read. An export can be copied into `old_exports` while the dialog
+is open, and Upgrade there would take half of it.
+Plan: `plans/export_upgrader.md` "GUI" ("The arguments", "The detail window", "Upgrading without the save asks first"), EU-GUI-05; the
+draft shows it.
+
+## 2026-12-23 — export_upgrader — an export already upgraded is refused by one finding
+Decision: an export already in the UTW format stops with one Error, `already_upgraded`, in the command and in the window, whose row has Move to
+exports. A team's export is one when its root has a `Players` or `Kits` folder and none of the old format's own (`Faces`, `Kit Configs`, `Kit
+Textures`, `Collars`, `Logo`, `Other`), a referee export when it has a `players.txt` and no `refs.txt` or `refs list.txt`.
+Why: the upgrade took such a folder for an old export and gave an Error for each of its players' files, hundreds of lines that never said what was
+wrong. The Team Note is no sign of an old export here, because the `notes.txt` an upgrade writes counts as one. The rule tells apart all
+23 upgraded and 53 old team exports kept from past cups; no upgraded referee export was among them.
+Plan: `plans/export_upgrader.md` "CLI" and "GUI" ("An export that cannot be read"), EU-CLI-17, EU-GUI-18.
+
+## 2026-12-23 — export_upgrader — the window looks for upgraded folders at the end of every read
+Decision: at the end of each read, one export's included, the window looks whether `exports` already holds each export's upgraded folder, and
+such a row says so in place of its cells. While one does, `exports` is watched, and the row comes back once its folder has gone.
+Why: the read did not look, so an export upgraded earlier showed Ready and was refused only by the run. Looking as part of each export's own
+read was passed over: after a run, picking Full or Midcup reads one export again, and all the others the run wrote would have gone back to Ready.
+Plan: `plans/export_upgrader.md` "GUI" ("An export that cannot be read"), EU-GUI-04.

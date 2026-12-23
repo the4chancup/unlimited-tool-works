@@ -107,8 +107,17 @@ What exists of this is in `spec/export_upgrader.md` "CLI". Step 13 adds `--conve
 UTW export-upgrader upgrade [<export>...] [--all <DIR>] [--savefile <EDIT> | --loose] [--coverage full|midcup] [--convert-to-gltf] [-o <dir>]
 ```
 
-Two additions to the built commands (the coverage tag and the staging folder's sweep are
+Three additions to the built commands (the coverage tag and the staging folder's sweep are
 built: `spec/export_upgrader.md` "CLI"):
+
+- **An export already upgraded** stops at its read with one Error, `already_upgraded`, and nothing is
+  written. Today each of its player files is an `unmigrated_content` Error, hundreds of lines that never say what is
+  wrong.
+  - A team's export is one when its root has a `Players` or `Kits` folder and none of the folders only
+    the old format has: `Faces`, `Kit Configs`, `Kit Textures`, `Collars`, `Logo`, `Other`.
+  - A referee export is one when its root has a `players.txt` and neither `refs.txt` nor
+    `refs list.txt`.
+  - The Team Note says nothing here: the `notes.txt` an upgrade writes counts as one.
 
 - **Several exports at once.** `upgrade` takes one or more exports, with one `--savefile` or
   `--loose` for all of them. It is for an organizer moving a cup's library (about 50 teams)
@@ -209,7 +218,8 @@ members use (`quick_upgrade.bat`) reads the same two.
   shows `No old exports found`, the folder's path and the drop's invitation.
 - **The arguments**, one row under the title bar:
   - **Save**, prefilled with the newest save `pes_savefile::discovery` finds for the
-    selected PES version (empty when it finds none), with a Browse button. It follows the
+    selected PES version (empty when it finds none), with a Browse button, whose file picker
+    opens in that save's folder (in the system's own choice when there is none). It follows the
     selected version's discovered save until the member edits or picks one; a version selected
     during a run is followed once the run has ended. One save serves
     every export, since a cup's teams come from one save. The field turns red while any
@@ -217,9 +227,11 @@ members use (`quick_upgrade.bat`) reads the same two.
     row says so (below).
   - **Upgrade without the save**, the `--loose` switch, its tooltip saying what loose does
     (each boots or gloves folder goes to the player at its ID's position in the team's old
-    block of 25, and no player's looks are read). Ticked, it disables the save field, keeping
-    its value for when it is unticked, because a member trying both ways would pick the save
-    again, and an export refused for its team is read again with no save.
+    block of 25, and no player's looks are read). Ticked, it disables the save field and
+    Browse, whose tooltips then say to untick it to use a save, and every export is read again
+    with no save. The field keeps its value for when it is unticked, because a member trying
+    both ways would pick the save again.
+  - The field, Browse and the switch are greyed during a run.
   - `into` and the `exports` folder's path, as text: where every upgraded export goes.
   - At the row's right end, the **look toggle**, `Files | Grid` (below).
 - **Two looks, one set of cells.**
@@ -275,11 +287,15 @@ members use (`quick_upgrade.bat`) reads the same two.
   column:
   - a team the save does not hold: **Browse…**, the Save field's own, since picking another
     save resolves it (ticking the loose switch does too);
-  - an export already in the Studio format: **Move to exports**, which moves it into
-    `exports` as it is;
-  - an upgraded export already in `exports`: **Open the existing folder**, so the member
-    sees what the earlier run made and renames or removes it. The path comes from the
-    error's field, never parsed from its text, which a Windows path's `:` would break.
+  - an export already in the UTW format ("CLI", `already_upgraded`): **Move to exports**, which moves
+    it into `exports` as it is. A notice and a log line say when it cannot be moved, as when
+    `exports` holds one of its name;
+  - an export whose upgraded folder is already in `exports`: **Open the existing folder**, so the
+    member sees what the earlier run made and renames or removes it. The window looks for those
+    folders of every export at the end of each read, one export's included, because after a run the
+    exports it wrote would otherwise read as ready again. While a row shows this message, the
+    `exports` folder is watched too, and the row is back, with nothing read again, a second after
+    its folder has gone.
 - **Full or Midcup** is a combo at each row's right (in Files, at the block's head, where
   no column title names it, so its entries read Full export and Midcup export),
   prefilled with the name's guess. Its tooltip says what the two are, then what in the name
@@ -305,7 +321,9 @@ members use (`quick_upgrade.bat`) reads the same two.
   - It shows the old paths a cell is read from and the path it is written to, its state, its
     findings, who wears a boots or gloves folder (and so whether it moves or stays shared),
     the list of what is left out for the count's cell, and **Open the old folder**, which opens
-    the old export's folder whichever cell the window is on.
+    the old export's folder whichever cell the window is on. On an export read
+    without the save, the window of a boots or gloves cell says that the folder's ID gives it to
+    that player.
   - It has no top box, since the upgrader has no 3D preview to keep the text below.
   - A label's window also offers **Copy messages**, the export's log lines.
   - A double-click opens the old path the cell is read from first: a folder, or a file's
@@ -363,9 +381,11 @@ members use (`quick_upgrade.bat`) reads the same two.
   dialog before the run. The save is where the players' looks live (skin colour, build,
   strip style, the in-game faces) and the old exports hold none of it, so an upgrade
   without it carries none, and a compile of the result gives those players the default
-  look. The dialog says that and the remedy (cancel, and pick the save the teams were made
-  in). Its Upgrade stays disabled until `I understand the players' looks will be lost` is
-  ticked, and Cancel returns to the view, the switch still ticked. It is asked on every
+  look. The dialog says that and the remedy (cancel, untick the switch, and pick the save the
+  teams were made in). Its Upgrade stays disabled until `I understand the players' looks will be
+  lost` is ticked, and also while the toolbar's would be, with the same tooltip: an export
+  can be copied into `old_exports` behind the dialog. Cancel, Esc or a click outside returns to
+  the view, the switch still ticked. It is asked on every
   such run, because each run's loss is its own. The CLI asks nothing: `--loose` is already
   the opt-in step 11 requires, and a prompt would stall a script.
 - **A referee export** (its name's first word `refs`) takes no save: its row is read and
@@ -435,6 +455,12 @@ EU-CLI-15  GIVEN two exports named, the second of a team the save lacks
                 nothing an old export holds, a name that is no team, an archive that does not
                 open, an archive whose Note does not read, a referee export with no
                 `refs.txt` or an unreadable one) THEN each counts as done once
+EU-CLI-17  GIVEN the output of EU-CLI-01's upgrade, which holds a `notes.txt`, and EU-REF-01's
+           WHEN each is upgraded, as a folder and as a .zip
+           THEN `already_upgraded` is the only finding but the verdict, nothing is written, and the
+                exit code is 1; GIVEN an old export with a `Players` or `Kits` folder beside a folder
+                only the old format has, or an old referee export with its folders in `Players` and
+                its `refs.txt` THEN it is upgraded as any
 ```
 
 **Phase 8 scope.** Phase 8 delivers the view ("GUI"). What a scenario observes is what a frame
@@ -488,13 +514,25 @@ EU-GUI-04  GIVEN two exports, one of a team the save does not hold, one whose up
                 field is red, its tooltip naming the team, and Browse… beside its message
                 opens the same file picker as the Save field's; the second's carries Open
                 the existing folder beside its message; Upgrade is disabled; WHEN the loose switch
-                is ticked THEN the first is read and Upgrade is enabled
+                is ticked THEN the first is read and Upgrade is enabled; WHEN the second's folder is
+                removed from exports THEN its cells are back without a read; GIVEN two exports
+                upgraded by a run WHEN the other tag is picked for one and it has been read again
+                THEN the other's row says its folder exists
+EU-GUI-18  GIVEN an export already in the UTW format in old_exports
+           WHEN the view is drawn
+           THEN its row is one line in the error colour that says so, with Move to exports; WHEN
+                that is clicked THEN the export is in exports, unchanged, no longer in old_exports
+                nor in the grid, and a notice says it was moved; GIVEN exports holding one of its
+                name THEN nothing is moved, and a notice and a line in the log say why
 EU-GUI-05  GIVEN EU-GUI-01's folder, the loose switch ticked
            WHEN Upgrade is clicked
            THEN the loose dialog opens and no run starts, its Upgrade disabled until its box is
                 ticked; WHEN Cancel is clicked THEN the view is back, the switch still ticked;
                 WHEN the box is ticked and the dialog's Upgrade clicked THEN the output is the
-                one `upgrade --loose` writes for that export
+                one `upgrade --loose` writes for that export; GIVEN old_exports changed while the
+                dialog is open THEN its Upgrade is disabled until the exports have been read
+                again; WHEN the window of a boots cell is opened THEN it says the folder's ID gives
+                them to its player, not that the save does
 EU-GUI-06  GIVEN EU-GUI-01's folder, its name carrying no tag, and a second export beside it
            WHEN Midcup is picked in its combo
            THEN its row alone is read again, its label's window then names the Midcup output, and
@@ -514,8 +552,10 @@ EU-GUI-17  GIVEN an old referee export whose refs.txt names 35 slots, one folder
            WHEN the Grid is drawn
            THEN its row has two lines, a cell for each of the 35 slots, List, Marker and Common, and
                 1 out; the window of each of the two slots names both; GIVEN a refs.txt that leaves a
-                slot out THEN that slot's place is an empty square; WHEN Files is picked THEN each
-                referee folder is one box on each side, the two slots named in one
+                slot out THEN that slot's place is an empty square
+EU-GUI-19  GIVEN EU-GUI-17's export
+           WHEN Files is picked
+           THEN each referee folder is one box on each side, the two slots named in one
 EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
            WHEN Cancel is clicked
            THEN the run stops, every export exports holds is whole (as its own `upgrade` writes
@@ -546,8 +586,9 @@ EU-GUI-09  GIVEN an empty old_exports, whose view shows its path and the drop's 
                 are listed and read, the originals untouched; WHEN they are dropped again THEN
                 nothing is copied, and a notice and a log line name each; WHEN a .txt is dropped
                 THEN it is refused the same way; GIVEN old_exports is missing THEN dropping an
-                export makes it, and dropping a .txt does not; GIVEN an upgrade in flight THEN the
-                copy goes on, and the strip shows the upgrade's line; WHEN files are dragged
+                export makes it, and dropping a .txt does not; GIVEN it cannot be made THEN the drop
+                fails, a notice and a log line giving the system's reason; GIVEN an upgrade in flight
+                THEN the copy goes on, and the strip shows the upgrade's line; WHEN files are dragged
                 over the window THEN the list's area is outlined, the legend left out
 EU-GUI-10  manual  GIVEN the view open
                    WHEN the Save field's Browse button is clicked
