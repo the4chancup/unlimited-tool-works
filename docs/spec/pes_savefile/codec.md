@@ -122,7 +122,8 @@ pub struct VersionSchema {
 pub fn schema_for(version: PesVersion) -> &'static VersionSchema;
 ```
 
-`F` and `T` are the field vocabularies in `schema/fields.rs` (generated with the tables):
+`F` and `T` are the field vocabularies in `schema/fields.rs`, which is written by hand (the generator
+writes the tables alone):
 
 - `PlayerField` (scalar variants plus `PlayablePosition(u8)`, `ComStyle(u8)`, `Skill(u8)`)
 - `PlayerText` (`Name`, `ShirtName`)
@@ -132,13 +133,14 @@ pub fn schema_for(version: PesVersion) -> &'static VersionSchema;
 - `TacticsField` (`TeamId`, `Preset { preset, field: PresetField }`, `Formation { preset,
   formation, slot, part: FormationPart }`, `Instruction { preset, side: InstructionSide, index,
   part: InstructionPart }`, `Starting(u8)`, `Bench(u8)`, `PlayerToJoinAttack(u8)`,
-  `ManMarking { preset, slot }`, the set-piece takers, `Captain`, the auto flags)
+  `ManMarking { preset, slot }`, the set-piece takers, `Captain`, the auto flags, `SwitchPresets`)
 
-Three kinds of field the reference never reads are measured instead and enter the generator as
+Some fields the reference never reads are measured instead and enter the generator as
 its `MEASURED_FIELDS` table, so a regeneration keeps them:
 
 - the man-marking runs (every version);
 - PES 15's three auto flags;
+- PES 19 to 21's preset switch, one bit (`model.md` "The tactics record");
 - the team record's ids:
   - on PES 17 and 18, its manager id (the u32 at +4) and home stadium id (the u16 at +10),
     which the reference reads only from PES 19 on;

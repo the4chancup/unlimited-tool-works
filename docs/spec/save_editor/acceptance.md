@@ -59,7 +59,10 @@ SE-TOML-04 GIVEN a Team TOML whose only content is [team] id, [players.03] name 
            WHEN it is imported into the PES 21 fixture save
            THEN slot 3 of that team carries the name and the key's value, his edited-player flag
                 is set since his name changed, and every other byte of the payload, the
-                player's other appearance fields included, is unchanged
+                player's other appearance fields included, is unchanged; WHEN one whose only
+                content is [team] id and [tactics] switch_preset_tactics = true is imported
+                into the PES 19 fixture save, for a team with the setting off, THEN that
+                setting is on and every other byte of the payload is unchanged
 SE-TOML-05 GIVEN a Team TOML, exported from the PES 21 fixture save, of a team both fixture
                 saves hold, one of whose players has a goal celebration and a shirt number
                 above PES 18's top

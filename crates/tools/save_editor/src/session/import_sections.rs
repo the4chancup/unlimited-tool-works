@@ -300,6 +300,10 @@ mod tests {
                 "tactics.players_to_join_attack",
                 &tactics.players_to_join_attack,
             ),
+            key(
+                "tactics.switch_preset_tactics",
+                &tactics.switch_preset_tactics,
+            ),
             key("tactics.auto", &tactics.auto),
             key("tactics.presets", &tactics.presets),
         ]

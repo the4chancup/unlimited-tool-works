@@ -479,6 +479,7 @@ fn put_appearance(
 /// The 405-byte tactics block both formats carry, into `tactics`, read in
 /// file order. Fields the exporting version's tactics schema does not store
 /// are left `None` — the block carries their bytes anyway on every version.
+/// Switch Preset Tactics is `None` too: the block has no byte for it.
 fn tactics_block(block: &[u8], version: PesVersion) -> Result<TacticsSection, LegacyError> {
     debug_assert_eq!(block.len(), TACTICS);
     let tactic = schema_for(version).tactic;
@@ -956,6 +957,8 @@ mod tests {
                 .all(|preset| preset.instructions.is_some())
         );
         assert!(doc.tactics.auto.attack_defence_levels.is_some());
+        // PES 19 stores the preset switch, but the block has no byte for it.
+        assert_eq!(doc.tactics.switch_preset_tactics, None);
 
         let mut bytes = NIGHTLY.to_vec();
         bytes[3..5].copy_from_slice(b"16");

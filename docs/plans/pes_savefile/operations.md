@@ -21,12 +21,10 @@ aesthetics.
 What exists of this is in `spec/pes_savefile/operations.md` "Team TOML". Planned on top of it:
 
 **The settings a Team TOML still misses.** Everything the crate models survives the trip from a Texport through a Team TOML, but for what is left
-out on purpose (the bench's last nine places, the shirt numbers of empty roster slots, bits no version uses). Four things that teams set in game
+out on purpose (the bench's last nine places, the shirt numbers of empty roster slots, bits no version uses). Three things that teams set in game
 are not modelled, so a team brought into another save keeps what the slot held before:
 
-- **Switch Preset Tactics** (PES 19 and later), as `switch_preset_tactics` in `[tactics]`. It comes first: with it off the game offers a team one
-  of its three presets, and the VGL rules require it on (`spec/aatf_rules.md` "VGL26").
-- **Auto Lineup Select** (PES 17 and later), beside it. Which value stands for which of the game's choices is known for two of them
+- **Auto Lineup Select** (PES 17 and later), beside `switch_preset_tactics` in `[tactics]`. Which value stands for which of the game's choices is known for two of them
   (`spec/pes_savefile/model.md` "The tactics record"); a look in game gives the others before the key is named.
 - **The three rivals**, in `[team]`, by team ID.
 - **The four banner texts**, in `[team]`. Four bytes before the texts are 0 on a team without banners and 0, 1, 2, 3 on most teams with them. A look in

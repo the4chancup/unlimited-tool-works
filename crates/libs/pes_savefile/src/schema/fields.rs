@@ -359,6 +359,9 @@ pub enum TacticsField {
     AutoPresetChange,
     /// Auto attack/defence level change.
     AutoAttackDefenceLevels,
+    /// Switch Preset Tactics: all three presets can be used in a match
+    /// (PES 19+). One bit; the rest of its byte is not modelled.
+    SwitchPresets,
     /// Starting eleven position `n`: roster slot.
     Starting(u8),
     /// Bench order entry `n`: roster slot.

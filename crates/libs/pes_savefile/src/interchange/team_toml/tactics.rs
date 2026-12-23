@@ -10,7 +10,9 @@ use crate::interchange::team_toml::{
     SetPiecesSection, SlidersSection, StyleSection, TacticsSection, TeamTomlError,
 };
 use crate::model::instruction::Instruction;
-use crate::model::tactics::{AdvancedInstruction, FormationSlot, SUBSTITUTION_CHOICES, bench_fill};
+use crate::model::tactics::{
+    AdvancedInstruction, FormationSlot, SUBSTITUTION_CHOICES, TacticsPreset, bench_fill,
+};
 use crate::model::team::TeamEntry;
 use crate::schema::TacticsSchema;
 use crate::schema::fields::{PresetField, TacticsField};
@@ -23,7 +25,6 @@ use super::items::{
 };
 use super::labels;
 
-#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn emit_tactics(
     out: &mut String,
     tactics: &TacticsSection,
@@ -49,6 +50,13 @@ pub(super) fn emit_tactics(
         tactics.players_to_join_attack.map(slots_text),
         "[]",
         "roster slots, numbered as the [players.NN] tables; 0 = nobody",
+    );
+    emit(
+        out,
+        "switch_preset_tactics",
+        tactics.switch_preset_tactics.map(|v| v.to_string()),
+        "false",
+        "PES 19 and later; true = all three presets can be used in a match",
     );
     let sp = &tactics.set_pieces;
     out.push('\n');
@@ -137,117 +145,120 @@ pub(super) fn emit_tactics(
         "PES 17 and later",
     );
     for (i, preset) in tactics.presets.iter().enumerate() {
-        let n = i + 1;
-        out.push_str(&format!("\n[tactics.preset_{n}]\n"));
+        emit_preset(out, i + 1, preset)?;
+    }
+    Ok(())
+}
+
+/// `[tactics.preset_<n>]` and its sub-tables.
+fn emit_preset(out: &mut String, n: usize, preset: &PresetSection) -> Result<(), TeamTomlError> {
+    out.push_str(&format!("\n[tactics.preset_{n}]\n"));
+    emit(
+        out,
+        "man_marking",
+        preset.man_marking.map(slots_text),
+        "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
+        "for each starter, in starting_eleven's order, the opponent's starter he marks (1 to 11); 0 = nobody",
+    );
+    out.push_str(&format!("\n[tactics.preset_{n}.style]\n"));
+    let style = &preset.style;
+    let switches: [Option<bool>; 7] = [
+        style.attacking_style,
+        style.attacking_zone,
+        style.buildup,
+        style.positioning,
+        style.defensive_style,
+        style.containment_area,
+        style.pressure,
+    ];
+    for ((key, pair), value) in labels::STYLE_SWITCHES.iter().zip(switches) {
+        let text = value.map(|on| format!("\"{}\"", pair[usize::from(on)]));
         emit(
             out,
-            "man_marking",
-            preset.man_marking.map(slots_text),
-            "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
-            "for each starter, in starting_eleven's order, the opponent's starter he marks (1 to 11); 0 = nobody",
+            key,
+            text,
+            &format!("\"{}\"", pair[0]),
+            &format!("\"{}\" | \"{}\"", pair[0], pair[1]),
         );
-        out.push_str(&format!("\n[tactics.preset_{n}.style]\n"));
-        let style = &preset.style;
-        let switches: [Option<bool>; 7] = [
-            style.attacking_style,
-            style.attacking_zone,
-            style.buildup,
-            style.positioning,
-            style.defensive_style,
-            style.containment_area,
-            style.pressure,
-        ];
-        for ((key, pair), value) in labels::STYLE_SWITCHES.iter().zip(switches) {
-            let text = value.map(|on| format!("\"{}\"", pair[usize::from(on)]));
-            emit(
-                out,
-                key,
-                text,
-                &format!("\"{}\"", pair[0]),
-                &format!("\"{}\" | \"{}\"", pair[0], pair[1]),
-            );
-        }
-        emit(
-            out,
-            "fluid",
-            style.fluid.map(|v| v.to_string()),
-            "false",
-            "PES 16 and later",
-        );
-        out.push_str(&format!("\n[tactics.preset_{n}.sliders]\n"));
-        let sliders = &preset.sliders;
-        emit(
-            out,
-            "support_range",
-            sliders.support_range.map(|v| v.to_string()),
-            "1",
-            "1 to 10",
-        );
-        emit(
-            out,
-            "defensive_line",
-            sliders.defensive_line.map(|v| v.to_string()),
-            "1",
-            "1 to 10",
-        );
-        emit(
-            out,
-            "compactness",
-            sliders.compactness.map(|v| v.to_string()),
-            "1",
-            "1 to 10",
-        );
-        emit(
-            out,
-            "numbers_in_attack",
-            sliders.numbers_in_attack.map(|v| v.to_string()),
-            "1",
-            "1 few, 2 medium, 3 many",
-        );
-        emit(
-            out,
-            "numbers_in_defence",
-            sliders.numbers_in_defence.map(|v| v.to_string()),
-            "1",
-            "1 few, 2 medium, 3 many",
-        );
-        for (f, formation) in preset.formations.iter().enumerate() {
-            let Some(players) = formation else { continue };
-            if n == 1 && f == 0 {
-                out.push_str(
-                    "\n# players: where each starting_eleven player stands, in its order\n",
-                );
-                out.push_str(&padded(
-                    &format!("[tactics.preset_{n}.formation_{}]", f + 1),
-                    "formation_1 kick-off, formation_2 in possession, formation_3 out of possession",
-                ));
-                out.push('\n');
-            } else {
-                out.push('\n');
-                out.push_str(&format!("[tactics.preset_{n}.formation_{}]\n", f + 1));
-            }
-            out.push_str("players = [\n");
-            for slot in players.iter() {
-                let entry = slot_text(
-                    slot,
-                    &format!("tactics.preset_{n}.formation_{}.players", f + 1),
-                )?;
-                out.push_str(&format!("    {entry},\n"));
-            }
-            out.push_str("]\n");
-        }
-        if let Some(instructions) = &preset.instructions {
-            out.push('\n');
+    }
+    emit(
+        out,
+        "fluid",
+        style.fluid.map(|v| v.to_string()),
+        "false",
+        "PES 16 and later",
+    );
+    out.push_str(&format!("\n[tactics.preset_{n}.sliders]\n"));
+    let sliders = &preset.sliders;
+    emit(
+        out,
+        "support_range",
+        sliders.support_range.map(|v| v.to_string()),
+        "1",
+        "1 to 10",
+    );
+    emit(
+        out,
+        "defensive_line",
+        sliders.defensive_line.map(|v| v.to_string()),
+        "1",
+        "1 to 10",
+    );
+    emit(
+        out,
+        "compactness",
+        sliders.compactness.map(|v| v.to_string()),
+        "1",
+        "1 to 10",
+    );
+    emit(
+        out,
+        "numbers_in_attack",
+        sliders.numbers_in_attack.map(|v| v.to_string()),
+        "1",
+        "1 few, 2 medium, 3 many",
+    );
+    emit(
+        out,
+        "numbers_in_defence",
+        sliders.numbers_in_defence.map(|v| v.to_string()),
+        "1",
+        "1 few, 2 medium, 3 many",
+    );
+    for (f, formation) in preset.formations.iter().enumerate() {
+        let Some(players) = formation else { continue };
+        if n == 1 && f == 0 {
+            out.push_str("\n# players: where each starting_eleven player stands, in its order\n");
             out.push_str(&padded(
-                &format!("[tactics.preset_{n}.instructions]"),
-                "PES 17 and later; names converted to the target version's on import",
+                &format!("[tactics.preset_{n}.formation_{}]", f + 1),
+                "formation_1 kick-off, formation_2 in possession, formation_3 out of possession",
             ));
             out.push('\n');
-            let attack: Vec<String> = instructions.attack.iter().map(instruction_text).collect();
-            let defence: Vec<String> = instructions.defence.iter().map(instruction_text).collect();
-            out.push_str(&format!("attack = [{}]\n", attack.join(", ")));
-            out.push_str(&format!("defence = [{}]\n", defence.join(", ")));
+        } else {
+            out.push('\n');
+            out.push_str(&format!("[tactics.preset_{n}.formation_{}]\n", f + 1));
         }
+        out.push_str("players = [\n");
+        for slot in players.iter() {
+            let entry = slot_text(
+                slot,
+                &format!("tactics.preset_{n}.formation_{}.players", f + 1),
+            )?;
+            out.push_str(&format!("    {entry},\n"));
+        }
+        out.push_str("]\n");
+    }
+    if let Some(instructions) = &preset.instructions {
+        out.push('\n');
+        out.push_str(&padded(
+            &format!("[tactics.preset_{n}.instructions]"),
+            "PES 17 and later; names converted to the target version's on import",
+        ));
+        out.push('\n');
+        let attack: Vec<String> = instructions.attack.iter().map(instruction_text).collect();
+        let defence: Vec<String> = instructions.defence.iter().map(instruction_text).collect();
+        out.push_str(&format!("attack = [{}]\n", attack.join(", ")));
+        out.push_str(&format!("defence = [{}]\n", defence.join(", ")));
     }
     Ok(())
 }
@@ -356,6 +367,7 @@ pub(super) fn parse_tactics(item: &Item) -> Result<TacticsSection, TeamTomlError
         players_to_join_attack: opt(table, "tactics", "players_to_join_attack", |item, key| {
             slots::<3>(item, key, "an array of three integers")
         })?,
+        switch_preset_tactics: opt(table, "tactics", "switch_preset_tactics", boolean)?,
         ..TacticsSection::default()
     };
     if let Some(item) = table.get("set_pieces") {
@@ -416,6 +428,7 @@ pub(super) fn parse_tactics(item: &Item) -> Result<TacticsSection, TeamTomlError
             "starting_eleven",
             "bench_order",
             "players_to_join_attack",
+            "switch_preset_tactics",
             "set_pieces",
             "auto",
             "preset_1",
@@ -657,7 +670,6 @@ pub(super) fn instruction_entries(
     Ok(entries)
 }
 
-#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn apply_tactics(
     section: &TacticsSection,
     schema: &TacticsSchema,
@@ -707,6 +719,16 @@ pub(super) fn apply_tactics(
         )?
     {
         tactics.players_to_join_attack = join;
+    }
+    if let Some(switch) = section.switch_preset_tactics
+        && gated(
+            notes,
+            foreign,
+            schema.has(TacticsField::SwitchPresets),
+            "tactics.switch_preset_tactics",
+        )?
+    {
+        tactics.switch_presets = Some(switch);
     }
     let sp = &section.set_pieces;
     let takers = &mut tactics.set_pieces;
@@ -803,146 +825,160 @@ pub(super) fn apply_tactics(
         tactics.auto.attack_defence_levels = Some(levels);
     }
     for (i, preset) in section.presets.iter().enumerate() {
-        let n = i + 1;
         let target = &mut tactics.presets[i];
-        if let Some(marking) = preset.man_marking
-            && gated(
-                notes,
-                foreign,
-                schema.has(TacticsField::ManMarking { preset: 0, slot: 0 }),
-                &format!("tactics.preset_{n}.man_marking"),
-            )?
+        apply_preset(i + 1, preset, schema, to, foreign, target, notes)?;
+    }
+    Ok(())
+}
+
+/// `[tactics.preset_<n>]` and its sub-tables applied onto `target`, that
+/// preset of the team.
+fn apply_preset(
+    n: usize,
+    preset: &PresetSection,
+    schema: &TacticsSchema,
+    to: PesVersion,
+    foreign: bool,
+    target: &mut TacticsPreset,
+    notes: &mut Vec<ImportNote>,
+) -> Result<(), TeamTomlError> {
+    if let Some(marking) = preset.man_marking
+        && gated(
+            notes,
+            foreign,
+            schema.has(TacticsField::ManMarking { preset: 0, slot: 0 }),
+            &format!("tactics.preset_{n}.man_marking"),
+        )?
+    {
+        target.man_marking = marking;
+    }
+    let style = &preset.style;
+    let target_style = &mut target.style;
+    let switches: [(Option<bool>, PresetField, &str, &mut bool); 7] = [
+        (
+            style.attacking_style,
+            PresetField::AttackingStyle,
+            "attacking_styles",
+            &mut target_style.attacking_style,
+        ),
+        (
+            style.attacking_zone,
+            PresetField::AttackingZone,
+            "attacking_area",
+            &mut target_style.attacking_zone,
+        ),
+        (
+            style.buildup,
+            PresetField::Buildup,
+            "build_up",
+            &mut target_style.buildup,
+        ),
+        (
+            style.positioning,
+            PresetField::Positioning,
+            "positioning",
+            &mut target_style.positioning,
+        ),
+        (
+            style.defensive_style,
+            PresetField::DefensiveStyle,
+            "defensive_styles",
+            &mut target_style.defensive_style,
+        ),
+        (
+            style.containment_area,
+            PresetField::ContainmentArea,
+            "containment_area",
+            &mut target_style.containment_area,
+        ),
+        (
+            style.pressure,
+            PresetField::Pressure,
+            "pressuring",
+            &mut target_style.pressure,
+        ),
+    ];
+    for (value, field, name, target) in switches {
+        let path = format!("tactics.preset_{n}.style.{name}");
+        if let Some(value) = value
+            && gated(notes, foreign, schema.has_preset(field), &path)?
         {
-            target.man_marking = marking;
+            *target = value;
         }
-        let style = &preset.style;
-        let target_style = &mut target.style;
-        let switches: [(Option<bool>, PresetField, &str, &mut bool); 7] = [
-            (
-                style.attacking_style,
-                PresetField::AttackingStyle,
-                "attacking_styles",
-                &mut target_style.attacking_style,
-            ),
-            (
-                style.attacking_zone,
-                PresetField::AttackingZone,
-                "attacking_area",
-                &mut target_style.attacking_zone,
-            ),
-            (
-                style.buildup,
-                PresetField::Buildup,
-                "build_up",
-                &mut target_style.buildup,
-            ),
-            (
-                style.positioning,
-                PresetField::Positioning,
-                "positioning",
-                &mut target_style.positioning,
-            ),
-            (
-                style.defensive_style,
-                PresetField::DefensiveStyle,
-                "defensive_styles",
-                &mut target_style.defensive_style,
-            ),
-            (
-                style.containment_area,
-                PresetField::ContainmentArea,
-                "containment_area",
-                &mut target_style.containment_area,
-            ),
-            (
-                style.pressure,
-                PresetField::Pressure,
-                "pressuring",
-                &mut target_style.pressure,
-            ),
-        ];
-        for (value, field, name, target) in switches {
-            let path = format!("tactics.preset_{n}.style.{name}");
-            if let Some(value) = value
-                && gated(notes, foreign, schema.has_preset(field), &path)?
-            {
-                *target = value;
-            }
+    }
+    if let Some(fluid) = style.fluid {
+        let path = format!("tactics.preset_{n}.style.fluid");
+        if gated(
+            notes,
+            foreign,
+            schema.has_preset(PresetField::FluidFormation),
+            &path,
+        )? {
+            target.style.fluid = Some(fluid);
         }
-        if let Some(fluid) = style.fluid {
-            let path = format!("tactics.preset_{n}.style.fluid");
-            if gated(
-                notes,
-                foreign,
-                schema.has_preset(PresetField::FluidFormation),
-                &path,
-            )? {
-                target.style.fluid = Some(fluid);
-            }
-        }
-        let sliders = &preset.sliders;
-        let target_sliders = &mut target.sliders;
-        let slider_pairs: [(Option<u8>, PresetField, &str, &mut u8); 5] = [
-            (
-                sliders.support_range,
-                PresetField::SupportRange,
-                "support_range",
-                &mut target_sliders.support_range,
-            ),
-            (
-                sliders.defensive_line,
-                PresetField::DefensiveLine,
-                "defensive_line",
-                &mut target_sliders.defensive_line,
-            ),
-            (
-                sliders.compactness,
-                PresetField::Compactness,
-                "compactness",
-                &mut target_sliders.compactness,
-            ),
-            (
-                sliders.numbers_in_attack,
-                PresetField::NumbersInAttack,
-                "numbers_in_attack",
-                &mut target_sliders.numbers_in_attack,
-            ),
-            (
-                sliders.numbers_in_defence,
-                PresetField::NumbersInDefence,
-                "numbers_in_defence",
-                &mut target_sliders.numbers_in_defence,
-            ),
-        ];
-        for (value, field, name, target) in slider_pairs {
-            let path = format!("tactics.preset_{n}.sliders.{name}");
-            if let Some(value) = value
-                && gated(notes, foreign, schema.has_preset(field), &path)?
-            {
-                *target = value;
-            }
-        }
-        for (f, formation) in preset.formations.iter().enumerate() {
-            if let Some(players) = formation {
-                target.formations[f].players = *players;
-            }
-        }
-        if let Some(instructions) = &preset.instructions
-            && schema.instructions.is_some()
+    }
+    let sliders = &preset.sliders;
+    let target_sliders = &mut target.sliders;
+    let slider_pairs: [(Option<u8>, PresetField, &str, &mut u8); 5] = [
+        (
+            sliders.support_range,
+            PresetField::SupportRange,
+            "support_range",
+            &mut target_sliders.support_range,
+        ),
+        (
+            sliders.defensive_line,
+            PresetField::DefensiveLine,
+            "defensive_line",
+            &mut target_sliders.defensive_line,
+        ),
+        (
+            sliders.compactness,
+            PresetField::Compactness,
+            "compactness",
+            &mut target_sliders.compactness,
+        ),
+        (
+            sliders.numbers_in_attack,
+            PresetField::NumbersInAttack,
+            "numbers_in_attack",
+            &mut target_sliders.numbers_in_attack,
+        ),
+        (
+            sliders.numbers_in_defence,
+            PresetField::NumbersInDefence,
+            "numbers_in_defence",
+            &mut target_sliders.numbers_in_defence,
+        ),
+    ];
+    for (value, field, name, target) in slider_pairs {
+        let path = format!("tactics.preset_{n}.sliders.{name}");
+        if let Some(value) = value
+            && gated(notes, foreign, schema.has_preset(field), &path)?
         {
-            target.attack_instructions = Some(encode_side(
-                to,
-                instructions.attack,
-                notes,
-                &format!("tactics.preset_{n}.instructions.attack"),
-            ));
-            target.defence_instructions = Some(encode_side(
-                to,
-                instructions.defence,
-                notes,
-                &format!("tactics.preset_{n}.instructions.defence"),
-            ));
+            *target = value;
         }
+    }
+    for (f, formation) in preset.formations.iter().enumerate() {
+        if let Some(players) = formation {
+            target.formations[f].players = *players;
+        }
+    }
+    if let Some(instructions) = &preset.instructions
+        && schema.instructions.is_some()
+    {
+        target.attack_instructions = Some(encode_side(
+            to,
+            instructions.attack,
+            notes,
+            &format!("tactics.preset_{n}.instructions.attack"),
+        ));
+        target.defence_instructions = Some(encode_side(
+            to,
+            instructions.defence,
+            notes,
+            &format!("tactics.preset_{n}.instructions.defence"),
+        ));
     }
     Ok(())
 }

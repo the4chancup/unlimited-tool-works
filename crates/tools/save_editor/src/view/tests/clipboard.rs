@@ -1346,6 +1346,9 @@ fn a_gameplan_survives_the_document() {
                 preset_change: flipped(ours.auto.preset_change),
                 attack_defence_levels: flipped(ours.auto.attack_defence_levels),
             };
+            // PES 17 does not store the preset switch, so there it stays
+            // absent on both.
+            target.tactics.switch_presets = ours.switch_presets.map(|on| !on);
             through_text(&document)
                 .apply(version, &mut target, &mut [])
                 .unwrap();
@@ -1358,6 +1361,7 @@ fn a_gameplan_survives_the_document() {
                 "{label}"
             );
             assert_eq!(theirs.auto, ours.auto, "{label}");
+            assert_eq!(theirs.switch_presets, ours.switch_presets, "{label}");
             assert_eq!(theirs.presets, ours.presets, "{label}");
             let first_twelve: [u8; 12] = ours.bench_order[..12].try_into().unwrap();
             assert_eq!(
@@ -1800,12 +1804,13 @@ fn a_paste_from_another_version_ends_its_notice_with_the_dropped_count() {
 }
 
 // A note that is not a dropped key — here an instruction PES 17 lacks,
-// written off — turns the tail into "left out or changed to fit".
+// written off — turns the tail into "left out or changed to fit". The copy
+// is PES 18's, whose Gameplan holds no key PES 17 lacks.
 // SE-GUI-72
 #[test]
 fn a_paste_leaving_a_value_changed_says_so_in_its_notice() {
-    let (mut window21, mut view21) = open_window(&fixture(PesVersion::Pes21, "clip_tail_mixed_21"));
-    for instruction in [Instruction::WingBack, Instruction::Anchoring] {
+    let (mut window18, mut view18) = open_window(&fixture(PesVersion::Pes18, "clip_tail_mixed_18"));
+    for instruction in [Instruction::WingBack, Instruction::FalseWinger] {
         assert_eq!(
             encode(PesVersion::Pes17, instruction),
             None,
@@ -1813,7 +1818,7 @@ fn a_paste_leaving_a_value_changed_says_so_in_its_notice() {
         );
     }
     let stored = |instruction| AdvancedInstruction {
-        instruction: encode(PesVersion::Pes21, instruction).expect("a PES 21 instruction"),
+        instruction: encode(PesVersion::Pes18, instruction).expect("a PES 18 instruction"),
         player: 0,
     };
     let set_instructions = |view: &mut SaveView, instructions| {
@@ -1858,15 +1863,15 @@ fn a_paste_leaving_a_value_changed_says_so_in_its_notice() {
         (
             [
                 stored(Instruction::WingBack),
-                stored(Instruction::Anchoring),
+                stored(Instruction::FalseWinger),
             ],
             2,
             "were",
         ),
     ] {
-        set_instructions(&mut view21, instructions);
-        click_team_row(&mut window21, &mut view21, 701);
-        let copied = copy(&mut window21, &mut view21);
+        set_instructions(&mut view18, instructions);
+        click_team_row(&mut window18, &mut view18, 701);
+        let copied = copy(&mut window18, &mut view18);
         assert_eq!(
             notes_of(&view17, &copied),
             count,

@@ -442,6 +442,7 @@ strip = false                   # PES 17 only
 starting_eleven = [1, 11, 4, 2, 6, 5, 10, 3, 7, 8, 9] # roster slots, numbered as the [players.NN] tables
 bench_order = [12, 13, ...]     # the bench: 12 roster slots, numbered as the [players.NN] tables; 0 = nobody
 players_to_join_attack = [0, 0, 0]                   # roster slots, numbered as the [players.NN] tables; 0 = nobody
+switch_preset_tactics = true    # PES 19 and later; true = all three presets can be used in a match
 
 [tactics.set_pieces]            # roster slots, numbered as the [players.NN] tables; 0 = nobody
 free_kick_long = 4
@@ -615,8 +616,8 @@ pub struct TeamSection { pub id: Option<u32>, pub name: Option<String>, pub shor
     pub color_2: Option<TeamColor>, pub kit_slots: Option<[KitSlot; 10]>, pub edit_flags: TeamEditFlagsSection }
 pub struct TeamEditFlagsSection { pub name: Option<bool>, pub short_name: Option<bool>, pub stadium: Option<bool>, pub strip: Option<bool> }
 pub struct TacticsSection { pub starting_eleven: Option<[u8; 11]>, pub bench_order: Option<[u8; 12]>,
-    pub players_to_join_attack: Option<[u8; 3]>, pub set_pieces: SetPiecesSection, pub auto: AutoSection,
-    pub presets: [PresetSection; 3] }
+    pub players_to_join_attack: Option<[u8; 3]>, pub switch_preset_tactics: Option<bool>,
+    pub set_pieces: SetPiecesSection, pub auto: AutoSection, pub presets: [PresetSection; 3] }
 pub struct SetPiecesSection { /* the seven takers, `Option<u8>` each, names as in `SetPieceTakers` */ }
 pub struct AutoSection { pub substitution: Option<u8>, pub offside_trap: Option<bool>, pub preset_change: Option<bool>, pub attack_defence_levels: Option<bool> }
 pub struct PresetSection { pub man_marking: Option<[u8; 11]>, pub style: StyleSection, pub sliders: SlidersSection,

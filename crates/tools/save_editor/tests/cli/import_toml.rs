@@ -13,6 +13,9 @@ use crate::{GAME_SAVE, Sandbox, WritingCommand, own_game_runs, payload, payload_
 const CO: u32 = 714;
 const CO_SLOT_3: u32 = 71403;
 
+/// A team of the PES 19 fixture that has Switch Preset Tactics off.
+const SWITCH_OFF: u32 = 711;
+
 impl Sandbox {
     /// `export-toml --team <id>` of the save at `save` into `relative`, asserting it worked.
     fn export(&self, save: &str, id: u32, relative: &str) {
@@ -37,6 +40,17 @@ impl Sandbox {
             "--out",
             &self.arg(out),
         ])
+    }
+
+    /// Imports a document of `text` from `EDIT` into `OUT`, asserting that it raises no
+    /// message and that `OUT` is `EDIT` with `change` made and nothing else.
+    fn assert_minimal_import(&self, text: &str, change: impl FnOnce(&mut EditFile)) {
+        fs::write(self.path("minimal.toml"), text).unwrap();
+        let run = self.import("minimal.toml", "EDIT", "OUT");
+        assert_eq!(run.exit_code(), 0);
+        assert!(run.messages().is_empty(), "{:?}", run.messages());
+        let expected = payload_after(&self.path("EDIT"), change);
+        assert_eq!(payload(&self.path("OUT")), expected);
     }
 }
 
@@ -96,24 +110,32 @@ fn a_minimal_document_writes_its_keys_and_nothing_else() {
     assert!(!player.edit_flags.player);
     // `neck_length = 2` in the file is stored as 2 + 7.
     assert_ne!(player.appearance.neck_length, 9);
-    fs::write(
-        sandbox.path("minimal.toml"),
-        format!(
+    sandbox.assert_minimal_import(
+        &format!(
             "[team]\nid = {CO}\n\n[players.03]\nname = \"PATCH\"\n\n[players.03.appearance.physique]\nneck_length = 2\n"
         ),
-    )
-    .unwrap();
+        |file| {
+            let player = file.player_mut(CO_SLOT_3).unwrap();
+            player.name = "PATCH".to_owned();
+            player.edit_flags.player = true;
+            player.appearance.neck_length = 9;
+        },
+    );
 
-    let run = sandbox.import("minimal.toml", "EDIT", "OUT");
-    assert_eq!(run.exit_code(), 0);
-    assert!(run.messages().is_empty(), "{:?}", run.messages());
-    let expected = payload_after(&sandbox.path("EDIT"), |file| {
-        let player = file.player_mut(CO_SLOT_3).unwrap();
-        player.name = "PATCH".to_owned();
-        player.edit_flags.player = true;
-        player.appearance.neck_length = 9;
-    });
-    assert_eq!(payload(&sandbox.path("OUT")), expected);
+    // A key of the tactics record, on the first version that stores it.
+    sandbox.fixture(PesVersion::Pes19, "EDIT");
+    let switch = |save: &str| {
+        let file = EditFile::load(&sandbox.path(save)).unwrap();
+        file.team(SWITCH_OFF).unwrap().tactics.switch_presets
+    };
+    assert_eq!(switch("EDIT"), Some(false), "premise: the switch is off");
+    sandbox.assert_minimal_import(
+        &format!("[team]\nid = {SWITCH_OFF}\n\n[tactics]\nswitch_preset_tactics = true\n"),
+        |file| {
+            file.team_mut(SWITCH_OFF).unwrap().tactics.switch_presets = Some(true);
+        },
+    );
+    assert_eq!(switch("OUT"), Some(true));
 }
 
 // SE-TOML-05
