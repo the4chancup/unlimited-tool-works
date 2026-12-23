@@ -1207,8 +1207,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`4cc-studio-temp/review_viewedge/.tmp/S1viewedge.md`) for the review queue (`LOWSWE`)
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in six parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b1.md` to `_b3.md`, `_c1.md`, `_c2.md`) for the review queue (`LOWSWE`);
-         after the loop, Astra's one round (Tier 2). Part a is ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): two
-         concerns accepted, one on a real input, a click on a greyed button that closes the pinned window. Its fixes wait for the other parts
+         after the loop, Astra's one round (Tier 2). Parts a and b1 are ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): three
+         concerns accepted, one on a real input, a click on a greyed button that closes the pinned window. Their fixes wait for the other parts
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
          - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
@@ -4493,9 +4493,12 @@ and no phase closes with one outstanding.
     indices copied at emit) each failed its test's own assertion, `fmdl`'s 233 tests pass, clippy, fmt,
     the pinned exclusions and `tend clones --diff` clean (`.tmp/lead/checks_a1fix.log`). The lead
     corrected one comment (the v pair's gap, 2^-12, is under half the step between halves at 1.0)
-  - [ ] **pesfallback** [after tests] `pes_model`'s split has the same fallback for when nothing fits a
-    component: it becomes the same error when that crate's survivors are answered, so that the two
-    splits refuse alike
+  - [x] **pesfallback** 2026-12-23, by the lead (`14ee864d6`, merge `5422b2d9a`): `pes_model`'s split had the same fallback for
+    when nothing fits a component, and now refuses such a mesh as `fmdl`'s does. Its test failed first
+    (`4cc-studio-temp/held_music/.tmp/pesfallback_red.log`) and takes the place of the three that held the fallback, one wrong version is
+    red (`perturb_pesfallback.log`), and the full checks passed with `model_convert`'s (`.tmp/lead/verify_pesfallback.log`)
+    - [ ] **S1pesfallback** its SWE-2 round (Tier 1), briefed (`4cc-studio-temp/review_n2runcells/.tmp/S1pesfallback.md`), in the
+      `LOWSWE` queue; Astra's round joins `A1panicfix`'s
 - [x] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
@@ -11015,7 +11018,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           sample team (`4cc-studio-temp/sk_vtl12ffix2/.tmp/perturb_all_1222.log`), `aatf`'s full checks passed
           (`.tmp/lead/verify_vtl12ffix2.log`). Its `mincards` group is also `mincards`' red run, which its commit lacked
       - [ ] **A1vtl12f** [after fix] the tier 2 paid round on Astra, over the ruleset, its fixtures and
-        the fix
+        the fix, with the helpers every ruleset's fixtures now share (`FIXDUP`)
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
       as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
       is read against that commit. Shared before `parity` and `A1vtl12f`
@@ -12402,10 +12405,11 @@ points there.
   citations of tests of a look or of nothing the window shows dropped. The audit reads 0 new.
   TC-GUI-17, the manual launch in the game, is unproven now: only its tests' citations counted it
   proven, and its in-game check was never logged
-- [ ] **FIXDUP** the rulesets' fixture files copy the same tests: `apply_tier_then_check` and the
-  team-legalizing skeleton stand in nine files under `crates/libs/aatf/src/fixtures/` (`tend clones
-  --diff b955fac71` in `sk_vtl12ffix`, 48 copies the VTL12 Friendlies file repeated), against
-  CONTRIBUTING's test-helper rule; one helper in `fixtures/mod.rs` each file calls with its tiers
+- [x] **FIXDUP** 2026-12-23, by the lead (`6f9526047`, merge `8e5675761`): the rulesets' fixture files no longer copy each
+  other. The test of every tier and the steps that make the sample team legal stood in up to nine files under
+  `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
+  wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
+  (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
 - [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's
   "fatal: unable to write .git/index" after writing the branch's five files into main's working tree,
   with no merge left in progress. The lead put the five back at HEAD (each equal to the branch's) and
@@ -12438,13 +12442,13 @@ points there.
   (`4cc-studio-temp/held_music/.tmp/frame0_red.log`), five wrong versions red (`perturb_frame0.log`), the full checks passed
   (`.tmp/lead/verify_frame0.log`)
   - [ ] **frame0look** the buttons under the pointer in the built window, with the next test build
-  - [ ] **S1frame0** its SWE-2 round, `S1noname`'s diff with it
-- [ ] **NOSEANGLE** open: `pes_savefile`'s `IngameFace::set_nose` refuses a nose angle the layout
-  cannot hold (outside -1 to 1, or any angle but 0 on PES 2016 to 2021) as `CodecError::ValueTooWide`,
-  carrying the angle's size and the nose field's 6 bits, so its message reads "value 1 does not fit in
-  6 bits", which is false: the refusal is about the angle, not a width. Found by `s1uw1fixfix`'s
-  sidekick (`model/ingame_face.rs`, `set_nose`); its own error, or a message naming the angle, is
-  still to choose
+  - [ ] **S1frame0** its SWE-2 round, `S1noname`'s diff with it, briefed (`4cc-studio-temp/review_n2runcells/.tmp/S1frame0.md`), in
+    the `LOWSWE` queue
+- [x] **NOSEANGLE** 2026-12-23, closed with no change, since nobody can meet it: `pes_savefile`'s `IngameFace::set_nose`
+  refuses a nose angle the layout cannot hold with a message about a width ("value 1 does not fit in 6 bits"), found by
+  `s1uw1fixfix`'s sidekick. No file reaches that refusal: a settings file's angle outside -1 to 1 is refused as it is read
+  (`settings_toml/keys.rs`, `Pes15NoseAngle`), and one for PES 2016 to 2021 is refused or left out with a note before
+  the setter runs (`settings_toml/mod.rs`, `held_in`; `team_toml/player/mod.rs`). Only a mistake in our own code would
 - [x] **MUT21DA** resolved 2026-12-17: the checkpoint pipeline on `21da4fd17` passed every gate on
   Linux, then failed on its mutation run (log `.tmp/pipeline_21da4fd1.log`), so nothing newer
   than `0878cca8` counted as gated. It passed on `5f5ae7d4c` with `recheckpath`'s fix, on both systems,
