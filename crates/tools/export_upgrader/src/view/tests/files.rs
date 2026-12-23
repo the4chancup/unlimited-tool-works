@@ -78,7 +78,7 @@ fn assert_each_finding_has_a_box(row: &Row, map: &ExportMap) {
 
 /// A team export with a folder of each kind, on a save where slot 05 wears boots 430
 /// and gloves 432, slots 03 and 04 boots 431, and slot 06 boots 434, a folder with no
-/// model in it.
+/// model in it. Its first kit, the keeper's, has a texture and no config.
 fn team_window(test: &str) -> Window {
     let mut w = open(test, PesVersion::Pes21);
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
@@ -89,6 +89,7 @@ fn team_window(test: &str) -> Window {
         &[
             ("co Note.txt", KIT_NOTE.as_bytes()),
             ("Kit Configs/XXX_DEF_1st_realUni.bin", &config),
+            ("Kit Textures/u0XXXg1.dds", b"kit"),
             ("Kit Textures/u0XXXp1.dds", b"kit"),
             ("Faces/XXX05 - Ann/face_high.fmdl", b"face"),
             ("Faces/XXX03 - Bob/face_high.fmdl", b"face"),
@@ -172,6 +173,7 @@ fn a_team_s_map_joins_each_old_folder_to_every_place_it_goes() {
             "Boots/k0434 ? Players/06 - PLACEHOLDER",
             "Gloves/g0432 - Mitts > Players/05 - Ann",
             "Kit Configs/ > Kits/p1",
+            "Kit Textures/ > Kits/g1",
             "Kit Textures/ > Kits/p1",
             "co Note.txt ? Kits/g1",
             "co Note.txt ? Kits/p1",
