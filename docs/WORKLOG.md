@@ -48,7 +48,6 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The survivors of the mutation runs (`MUTCORE`), and the checkpoint (`CK50D4`).
 - What only the Save editor's window writes, seen in PES 2021 (`PES21GAME/window`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
@@ -66,7 +65,7 @@ below, and only there: a copy kept here fell behind.
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
   (`ruleslines`), Multi-team AATF's report (`aatflist`).
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
-  (`FMDLSURV`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
+  (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
   (`UNTRIAGED`).
 - How the work runs: the hold on the PC's mutation runs (`HOLDGONE`), the shared rules' branch (`SHAREBRANCH`).
 
@@ -3703,7 +3702,7 @@ and no phase closes with one outstanding.
     mutants_diff`, `just extra-mutants` is `tend extra_mutants`, and `just gates-remote` and `just
     remote` are `tend remote_gates`. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the
     build slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
-- [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
+- [/] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
   `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
   Each gets a test, an exclusion naming its equivalence, or a design finding
   (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
@@ -10010,10 +10009,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK50D4** the gates over main past `6de89adce`, at `50d4f37cc`, 2026-12-23
+                    - [x] **CK50D4** the gates over main past `6de89adce`, at `50d4f37cc`, 2026-12-23
                       (`.tmp/lead/pipeline_50d4f37c.log`, with no mutants): what `CKC6AF` covered, then the upgrader's `readychecks` and Files
-                      look. They passed here and on the VPS. The mutants of the lines changed since `c6af9b874` still run
-                      (`.tmp/lead/mutants_50d4f37c.log`)
+                      look. They passed here and on the VPS. The mutants of the lines changed since `c6af9b874` ran until 10:34
+                      (`.tmp/lead/mutants_50d4f37c.log`), and all their survivors are answered (`ck50surv`)
+                      - [x] **ck50surv** 2026-12-23, by the lead (merges `d14a47e3e` and `4117921d5`). Of `export_grid`'s 29, 22 got a test, in
+                        where the map draws its titles, a second message, a box's text and note, and its legend. One was a statement
+                        nothing needed, and went. Two are equal mutants and four were exclusions gone stale, all of the title row's flags,
+                        whose code had moved. `export_upgrader`'s three got a test: a finding on a referee's list line with no cell stands on
+                        the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
+                        `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
+                        `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
                       - [ ] **ckrecord** [after HOLDGONE] a checkpoint with its mutants, which the hold on the PC lane keeps from ending: its
                         base is `6de89adce` until one does
                     - [x] **CKC6AF** the checkpoint pipeline over main past `6de89adce`, at `c6af9b874`, 2026-12-23
@@ -10023,7 +10029,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       for the hold on that lane, so the lead tested it by hand, caught (`.tmp/lead/perturb_ck6afcore.log`), and stopped the
                       run (its results: `.tmp/lead/ck6af_results/`)
                       - [ ] **S1ck6afsurv** the SWE-2 round over those answers (`21f80f89c`: a test's bound and an exclusion, in
-                        `export_upgrader`), in one brief with the answers to `CK50D4`'s survivors, once its mutants have run
+                        `export_upgrader`), in one brief with `CK50D4/ck50surv`
+                        (`4cc-studio-temp/sk_stripclose/.tmp/S1ck50surv.md`), last in the review queue (`LOWSWE`)
                     - [x] **CK0A38** the checkpoint pipeline over main past `6de89adce`, at `0a38b7da5`, 2026-12-23 06:49 to 07:43
                       (`.tmp/lead/pipeline_0a38b7da.log`): the upgrader's `coveragepick`, `moremenu` and `saveargs`, and the Compiler's `rowfixes`.
                       Its gates passed here and on the VPS, but `export_upgrader`'s 185 mutants went untested, since one of its tests failed in
