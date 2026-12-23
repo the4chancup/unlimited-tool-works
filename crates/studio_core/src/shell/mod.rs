@@ -494,6 +494,16 @@ impl StudioApp {
         while let Ok(request) = self.requests.try_recv() {
             match request {
                 ShellRequest::SwitchTool(id) => self.switch_to(id.as_str()),
+                ShellRequest::OpenInTool { tool, path } => {
+                    self.switch_to(&tool);
+                    // A tool that cannot be shown (an unknown one, one with no window) is
+                    // not switched to, and gets no file.
+                    if let Some(shown) = self.tools.get_mut(self.active)
+                        && shown.id() == tool
+                    {
+                        shown.open_file(&path, &self.ctx);
+                    }
+                }
                 // A settings write queues this; the save is best-effort, at the next frame.
                 ShellRequest::SettingsChanged => self.save_settings(),
                 // A close prompt's answer: sent back through the window's own close

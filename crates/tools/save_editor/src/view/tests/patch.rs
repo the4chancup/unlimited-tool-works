@@ -401,5 +401,6 @@ const TWO_TEAM_ROWS: [[&str; 3]; 6] = [
 ];
 
 mod apply;
+mod handed_over;
 mod panel;
 mod preview;

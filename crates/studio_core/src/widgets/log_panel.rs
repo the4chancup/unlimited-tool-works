@@ -3,12 +3,14 @@
 //! filterable, and stuck to the bottom until the member scrolls up; a long line wraps
 //! under the text after its head (`Severity - <source> - `, or `Severity - ` for a line
 //! about no export or not a finding), and each finding's message code links to its row
-//! in the help. The panel reports the line under the
+//! in the help. A line may end in a link that opens a file in another tool. The panel
+//! reports the line under the
 //! pointer and the line clicked, and the tool decides what they stand for (the
 //! Compiler's lines stand for the grid's cells). The tool may also give a line a
 //! right-click menu of its own.
 
 use std::cell::Cell;
+use std::path::PathBuf;
 
 use super::BottomDock;
 use crate::events::{EventLines, Message, MessageCode, PipelineEvent, Severity, message_body};
@@ -33,6 +35,22 @@ pub struct LogLine {
     pub head: String,
     /// The rest: a finding's `message_body`, its code first; any other line's text.
     pub body: String,
+    /// The link drawn after the body, `None` on most lines. It is no part of [`LogLine::text`].
+    pub link: Option<LogLink>,
+}
+
+/// A link at the end of a log line whose remedy is one click away: it opens a file in
+/// another tool.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LogLink {
+    /// The link's text.
+    pub label: &'static str,
+    /// Its tooltip.
+    pub tip: &'static str,
+    /// The id of the tool that opens the file.
+    pub tool: &'static str,
+    /// The file.
+    pub file: PathBuf,
 }
 
 impl LogLine {
@@ -68,6 +86,7 @@ impl LogLine {
                 code: None,
                 head: format!("{} - {} - ", Severity::Error.name(), source(name)),
                 body: reason.clone(),
+                link: None,
             }),
             PipelineEvent::Output(text) if text.is_empty() => None,
             _ => Some(LogLine::plain(Severity::Info, text)),
@@ -87,6 +106,7 @@ impl LogLine {
             code: Some(message.code.clone()),
             head,
             body: message_body(message),
+            link: None,
         }
     }
 
@@ -97,6 +117,7 @@ impl LogLine {
             code: None,
             head: format!("{} - ", severity.name()),
             body: text.into(),
+            link: None,
         }
     }
 
@@ -154,9 +175,11 @@ struct Follow {
 pub struct LogResponse {
     /// The message code whose help link was clicked.
     pub help: Option<MessageCode>,
+    /// The link at a line's end that was clicked.
+    pub link: Option<LogLink>,
     /// The line under the pointer.
     pub hovered: Option<usize>,
-    /// The line clicked anywhere but on its help link.
+    /// The line clicked anywhere but on its links.
     pub clicked: Option<usize>,
 }
 
@@ -197,7 +220,7 @@ impl LogPanel {
     }
 
     /// [`LogPanel::show`], with `menu` called once for each line drawn: its index in
-    /// `lines`, and the whole line's response, its code's link included. A tool gives a
+    /// `lines`, and the whole line's response, its links included. A tool gives a
     /// line a right-click menu by handing that response to
     /// [`context_menu`](crate::widgets::context_menu); a line it gives none opens
     /// nothing.
@@ -327,6 +350,9 @@ fn body(
                         if drawn.help.is_some() {
                             response.help = drawn.help;
                         }
+                        if drawn.link_clicked {
+                            response.link = line.link.clone();
+                        }
                     }
                     if follow.snap {
                         ui.scroll_to_cursor(Some(egui::Align::BOTTOM));
@@ -405,22 +431,25 @@ fn line_color(severity: Severity, visuals: &egui::Visuals) -> Option<egui::Color
 
 /// What the pointer did on one drawn line.
 struct LineResponse {
-    /// The response a line's menu opens on: the whole line's, its code's link included.
+    /// The response a line's menu opens on: the whole line's, its links included.
     whole: egui::Response,
     hovered: bool,
-    /// Clicked anywhere but on the help link.
+    /// Clicked anywhere but on a link.
     clicked: bool,
     /// The code whose help link was clicked.
     help: Option<MessageCode>,
+    /// Whether the link at the line's end was clicked.
+    link_clicked: bool,
 }
 
 /// One line of the body: monospace, severity-colored, at least as wide as the body,
 /// sensing the pointer and clicks as a whole, for the tool to act on. The head is drawn
 /// first. The body wraps beside it, so its later rows start under the body's first
 /// character, never under the head. A body starting with the line's code draws the
-/// code as a link to its catalog row in the help (ST-HELP-03): a click on the link
-/// opens the help and is not the line's click. `index` is the line's place in the log,
-/// which keeps its identity from frame to frame.
+/// code as a link to its catalog row in the help (ST-HELP-03). The line's own link, when
+/// it has one, stands a space after the body. A click on either link is not the line's
+/// click. `index` is the line's place in the log, which keeps its identity from frame to
+/// frame.
 fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
     let color = line_color(line.severity, ui.visuals());
     let rich = |text: &str| {
@@ -431,8 +460,9 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
         }
     };
     let mut help = None;
-    let mut link = None;
-    // A `Ui` built with a sense senses below the widgets drawn in it, so the link takes
+    let mut code_link = None;
+    let mut end_link = None;
+    // A `Ui` built with a sense senses below the widgets drawn in it, so a link takes
     // its own clicks.
     let row = ui.scope_builder(
         egui::UiBuilder::new()
@@ -453,16 +483,29 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
                 if let Some(code) = &line.code
                     && let Some(after_code) = rest.strip_prefix(code.code.as_ref())
                 {
-                    let code_link = ui
+                    let link = ui
                         .link(egui::RichText::new(code.code.as_ref()).monospace())
                         .on_hover_text("Open the help at this message");
-                    if code_link.clicked() {
+                    if link.clicked() {
                         help = Some(code.clone());
                     }
-                    link = Some(code_link);
+                    code_link = Some(link);
                     rest = after_code;
                 }
-                ui.label(rich(rest))
+                let Some(link) = &line.link else {
+                    return ui.label(rich(rest));
+                };
+                let font = egui::TextStyle::Monospace.resolve(ui.style());
+                ui.spacing_mut().item_spacing.x =
+                    ui.fonts_mut(|fonts| fonts.glyph_width(&font, ' '));
+                let text = ui.label(rich(rest));
+                // Whole on the next row when the rest of this one is too short for it.
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+                end_link = Some(
+                    ui.link(egui::RichText::new(link.label).monospace())
+                        .on_hover_text(link.tip),
+                );
+                text
             });
             head | body.inner
         },
@@ -470,18 +513,20 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
     // The text's labels are selectable, so they take the clicks and the hover on the
     // text from the row beneath them.
     let text = row.response | row.inner;
-    // A click on the link is the help's, never the line's, while a right-click on it
+    // A click on a link is the link's, never the line's, while a right-click on it
     // reaches the response the line's menu is handed, as one anywhere else on the line
     // does.
     let clicked = text.clicked();
-    let whole = match link {
-        Some(link) => text | link,
-        None => text,
-    };
+    let link_clicked = end_link.as_ref().is_some_and(egui::Response::clicked);
+    let whole = [code_link, end_link]
+        .into_iter()
+        .flatten()
+        .fold(text, |whole, link| whole | link);
     LineResponse {
         hovered: whole.hovered(),
         clicked,
         help,
+        link_clicked,
         whole,
     }
 }

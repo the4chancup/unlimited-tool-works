@@ -14,8 +14,8 @@ use crossbeam_channel::Receiver;
 use export_grid::{CellKey, Row};
 use pes_version::PesVersion;
 use studio_core::{
-    CommandRun, EventLines, LogLine, Message, PipelineEvent, PipelineEventEnvelope, Polled,
-    RunningPes, Severity, ToolContext, elapsed_text,
+    CommandRun, EventLines, LogLine, LogLink, Message, PipelineEvent, PipelineEventEnvelope,
+    Polled, RunningPes, Severity, ToolContext, elapsed_text,
 };
 
 use crate::cancel::RunCancel;
@@ -565,7 +565,10 @@ impl RunLog {
                 _ => {}
             }
         }
-        if let Some(line) = LogLine::from_event(&mut self.formatter, &envelope.event, &label) {
+        if let Some(mut line) = LogLine::from_event(&mut self.formatter, &envelope.event, &label) {
+            if let PipelineEvent::Message(message) = &envelope.event {
+                line.link = apply_link(message);
+            }
             self.lines.push(line);
         }
     }
@@ -608,6 +611,21 @@ impl RunLog {
     pub(crate) fn clear_cells(&mut self) {
         self.run_cells.reset();
     }
+}
+
+/// The link a `savefile_missing` line ends in: the Save editor, opened with the patch the
+/// finding names. `None` for any other finding.
+fn apply_link(message: &Message) -> Option<LogLink> {
+    if message.code.code != Code::SavefileMissing.as_str() {
+        return None;
+    }
+    let (_, patch) = message.context.iter().find(|(key, _)| *key == "patch")?;
+    Some(LogLink {
+        label: "Apply in Save editor",
+        tip: "Opens the Save editor with this run's patch",
+        tool: "save-editor",
+        file: PathBuf::from(patch),
+    })
 }
 
 /// The `Dpfl` a `DpFileList.bin` finding of `code` sets — a run's message in `append_event`, a

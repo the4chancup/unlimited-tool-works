@@ -706,6 +706,10 @@ Like the settings menu it is **assembled from the tools**, not written centrally
   That frame (header row, chevron, divider and its grip) is the widget's own part, apart from
   the lines it holds: the Save editor's Live AATF list (`plans/save_editor.md` "Configurable
   AATF rules") docks in it too.
+- **A line may end in a link that opens a file in another tool** (`LogLine::link`), for a message
+  whose remedy is there: the Compiler's `savefile_missing` opens its patch in the Save editor.
+  The link stays on one row, the next one when the line's last has no room for it, and a click on
+  it is not the line's click. A copy of the log leaves it out.
 - **Capped display**: only the last few hundred lines are rendered (egui text rendering is not
   optimized for thousands of lines). Full logs are written to disk (`issues.log`, `suggestions.log`)
   as before.

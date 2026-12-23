@@ -275,8 +275,8 @@ pub(crate) fn show(
     let ui = &mut edge_to_edge(ui);
     // The dock claims the bottom first (`spec/core/gui.md` "Shell layout"), the
     // toolbar the row above it, and the legend and the grid take what is left. A
-    // clicked message code is a shell request, not a pipeline call: the view
-    // stays render-only. A line acting for a cell offers the cell's Open folder from a
+    // clicked message code and a line's own link are shell requests, not pipeline
+    // calls: the view stays render-only. A line acting for a cell offers the cell's Open folder from a
     // right-click; the others open no menu.
     let mut chosen = None;
     let mut menu_open = false;
@@ -295,6 +295,9 @@ pub(crate) fn show(
     });
     if let Some(code) = on_log.help {
         ctx.open_help(HelpTarget::message(&code));
+    }
+    if let Some(link) = on_log.link {
+        ctx.open_in_tool(link.tool, &link.file);
     }
     // A check's line acts for its cell: resting on it opens the cell's window, and a click
     // on a Warning or Error line goes to the cell. An Info takes no click. While a line's

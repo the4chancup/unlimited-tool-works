@@ -51,7 +51,9 @@ export's root adds the players' names.
 
 After an install, or with `--mode sideload`, the patch is applied to your save, and the save you
 had is kept beside it with `.bak` added to its name (`EDIT00000000.bak`, or `EDIT.bin.bak` on PES
-2015). To apply it to another save, use `UTW save-editor apply-patch`.
+2015). To apply it to another save, use `UTW save-editor apply-patch`. When no save is found, the
+window's log says so in a line that ends in **Apply in Save editor**. Click it, open your save in
+the Save editor if none is open, then click **Apply** and **Save**.
 
 While that PES version is running and the savefile is its own save (`EDIT00000000`, `EDIT.bin` on
 PES 2015, in its folder under `Documents\KONAMI`), close its Edit mode and add

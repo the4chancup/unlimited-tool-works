@@ -838,9 +838,10 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         CatalogSeverity::Warning,
         r#"The run's patch holds entries (each compiled player's look and his boots and gloves IDs, and his name and shirt name for an export marked `write_names`) and no savefile is configured or found. A configured path naming a folder is `savefile_invalid` instead."#,
         concat!(
-            "The save step is skipped. Apply the patch by hand with `",
+            "The save step is skipped. To apply the patch to a save yourself, click Apply in Save editor at \
+             the end of the message in the window's log, or use `",
             studio_core::exe_name!(),
-            " save-editor apply-patch`."
+            " save-editor apply-patch` from a terminal."
         ),
     ),
     (

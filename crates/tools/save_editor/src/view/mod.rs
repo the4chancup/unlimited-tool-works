@@ -273,6 +273,9 @@ pub(crate) struct SaveView {
     /// tool's first frame, or a save closing) and kept while it stays up,
     /// never a scan a frame; `open` drops it, so the next stay looks again.
     welcome_discovered: Option<file_menu::Found>,
+    /// The aesthetics patch another tool handed over while no save was open: the welcome
+    /// panel asks for the save it goes to, and the next save opened opens with it.
+    waiting_patch: Option<PathBuf>,
     /// The last 10 saves opened or saved, newest first — `Tool::view` reads
     /// the `recent_files` setting into the list at start and writes it back
     /// when the list moves (`pub(crate)` so it and the crate root's tests
@@ -645,6 +648,7 @@ impl SaveView {
             discover: file_menu::default_discover(),
             discovered: None,
             welcome_discovered: None,
+            waiting_patch: None,
             recents: Vec::new(),
             last_folder: None,
             refusal: None,
@@ -797,6 +801,9 @@ impl SaveView {
                 }
                 self.session = Some(session);
                 self.generation += 1;
+                if let Some(patch) = self.waiting_patch.take() {
+                    self.show_patch(patch);
+                }
             }
             Err(error) => {
                 self.refusal = Some(Refusal {
@@ -805,6 +812,22 @@ impl SaveView {
                 });
             }
         }
+    }
+
+    /// Shows the aesthetics patch at `path` in its panel, over the open save. With none
+    /// open the patch waits for the next one (`waiting_patch`).
+    pub(crate) fn open_patch(&mut self, path: &Path) {
+        if self.session.is_some() {
+            self.show_patch(path.to_owned());
+        } else {
+            self.waiting_patch = Some(path.to_owned());
+        }
+    }
+
+    /// Reads the patch at `path` into its panel and makes that the open one.
+    fn show_patch(&mut self, path: PathBuf) {
+        self.patch.load(path, &self.recorder);
+        self.panel = Some(Panel::Patch);
     }
 
     /// The open save's half of the view back to a start's — called by an

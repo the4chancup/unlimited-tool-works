@@ -53,6 +53,7 @@ pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
             code: None,
             head: format!("{} - {} - ", Severity::Error.name(), row.label.text),
             body: message.text.clone(),
+            link: None,
         });
         cells.push(CellKey {
             row: row.key.clone(),

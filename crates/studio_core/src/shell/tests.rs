@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crossbeam_channel::{TryRecvError, bounded, unbounded};
@@ -65,6 +66,30 @@ fn a_switch_to_an_unknown_tool_changes_nothing() {
     ctx.switch_to_tool("zz");
     apply_requests(&mut app);
     assert_eq!(app.active, 1);
+}
+
+#[test]
+fn a_file_opened_in_a_tool_shows_that_tool_and_reaches_it_alone() {
+    let Shell {
+        mut app,
+        ctx,
+        calls,
+        _dir,
+        ..
+    } = shell();
+    assert_eq!(app.active, 0, "premise: the first tool is shown");
+    ctx.open_in_tool("b", Path::new("out/patch.toml"));
+    apply_requests(&mut app);
+    assert_eq!(app.active, 1);
+    assert_eq!(calls[1].opened(), [PathBuf::from("out/patch.toml")]);
+
+    // The tool already shown gets the next file too, and an unknown one gets none.
+    ctx.open_in_tool("b", Path::new("out/second.toml"));
+    ctx.open_in_tool("zz", Path::new("out/third.toml"));
+    apply_requests(&mut app);
+    assert_eq!(app.active, 1);
+    assert_eq!(calls[1].opened().len(), 2);
+    assert!(calls[0].opened().is_empty());
 }
 
 #[test]

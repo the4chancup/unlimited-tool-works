@@ -68,6 +68,67 @@ fn a_log_line_arriving_keeps_the_scroll_area_at_the_bottom() {
     );
 }
 
+/// Each link the frame drew with the label of the Save editor's.
+fn apply_links(nodes: &[accesskit::Node]) -> Vec<&accesskit::Node> {
+    nodes
+        .iter()
+        .filter(|node| node.label() == Some("Apply in Save editor"))
+        .collect()
+}
+
+// TC-GUI-50
+#[test]
+fn the_line_of_a_save_not_found_opens_the_patch_in_the_save_editor() {
+    let temp = sandbox("view_log_apply_link");
+    let root = temp.path();
+    install_pes(root);
+    // The sandbox's `savefile_path` names a file that is not there.
+    let (ctx, requests) = crate::testing::tool_context_with_requests(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    assert!(
+        apply_links(&nodes).is_empty(),
+        "no line has it before a run"
+    );
+    click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+
+    let linked: Vec<&str> = tool
+        .run_log
+        .lines()
+        .iter()
+        .filter(|line| line.link.is_some())
+        .map(|line| line.code.as_ref().expect("a finding's line").code.as_ref())
+        .collect();
+    assert_eq!(linked, ["savefile_missing"]);
+    // The log follows its new lines to the bottom over the first frames.
+    let mut nodes = Vec::new();
+    for _ in 0..3 {
+        nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    }
+    let links = apply_links(&nodes);
+    assert_eq!(links.len(), 1);
+    while requests.try_recv().is_ok() {}
+    click_on(&mut window, links[0], |window, events| {
+        window.frame(events, |ui| tool.view(ui, &ctx)).1
+    });
+
+    let patch = root.join("output").join("aesthetics_patch.toml");
+    assert!(patch.is_file(), "premise: the run wrote its patch");
+    assert_eq!(
+        requests.try_iter().collect::<Vec<_>>(),
+        [ShellRequest::OpenInTool {
+            tool: "save-editor".to_owned(),
+            path: patch,
+        }]
+    );
+}
+
 /// /co/'s export with a disallowed file in player 03's folder and an orphaned shared boots
 /// folder, the sandbox's /egg/, and a referee export whose folder backing slots 01 and 35
 /// holds a disallowed file.
