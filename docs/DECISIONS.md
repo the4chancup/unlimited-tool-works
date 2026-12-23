@@ -23222,3 +23222,13 @@ Why: a compile writes the players' looks into the save, which can be open in the
 had been opened, so the old looks came back without a word (a test showed it). A question was passed over, because every other answer
 loses either the compile's looks or the member's edits.
 Plan: `plans/save_editor.md` "Writing a save while its game runs", SE-GUI-117.
+
+## 2026-12-23 — team_compiler — a compile that could not install says so in its notice
+Decision: when the exports compiled but their CPK could not be installed, the notice reads `Compiled 1 export, but not into the game: check
+the log`, in the error colour, and keeps Open output. Four findings make it so: `pes_folder_not_found`, `dpfilelist_missing` as an Error,
+`deploy_target_unwritable` and `old_cpk_locked`.
+Why: the run goes on without installing, so its end was the green `Compiled 1 export`, with the Error in the log alone. A member then looks
+for the change in a game that never got it. It happens to a new member whose PES is not in its usual folder, since the first start
+asks for the version and not for the folder, and to anyone who compiles again while PES runs. `The compile failed` was passed over: the CPK is
+made, and the member may only need to close the game and compile again.
+Plan: `plans/team_compiler/gui.md`, the run strip in "Toolbar"; TC-GUI-51.

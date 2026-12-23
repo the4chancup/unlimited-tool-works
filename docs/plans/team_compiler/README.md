@@ -353,9 +353,12 @@ TC-GUI-51  GIVEN two exports that compile and one skipped whole
            WHEN a compile started in the window ends
            THEN the status bar's notice reads "Compiled 2 exports", its Open output opening the output folder
                 ("Compiled 1 export" for one); GIVEN every export skipped, or nothing written, THEN it reads
-                "No export compiled: check the log"; GIVEN the compile refused, or its install failed, THEN
-                "The compile failed: check the log", either with no action; GIVEN a Cancel the run
-                stopped for, or the DpFileList upgrade, THEN no notice
+                "No export compiled: check the log"; GIVEN the compile refused, or stopped before its end, THEN
+                "The compile failed: check the log", either with no action; GIVEN the exports compiled
+                but the CPK not installed (pes_folder_not_found, dpfilelist_missing as an Error,
+                deploy_target_unwritable or old_cpk_locked) THEN "Compiled 2 exports, but not into the
+                game: check the log", an error, with Open output; GIVEN a Cancel the run stopped
+                for, or the DpFileList upgrade, THEN no notice
 TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exports folder beside the app
            WHEN Upgrade on its row is clicked
            THEN the export is in old_exports, created for it, its row leaves the grid and the Export

@@ -519,14 +519,15 @@ impl Tool {
     }
 
     /// Says in the status bar how the compile that ended with `exit_code` went: the exports it
-    /// compiled, or that the log says why there are none. Nothing for a compile that stopped
-    /// for its Cancel, which the member chose, nor for the DpFileList upgrade.
+    /// compiled, whether they could not be installed into the game, or that the log says why
+    /// there are none. Nothing for a compile that stopped for its Cancel, which the member
+    /// chose, nor for the DpFileList upgrade.
     fn notice_end(&self, ctx: &ToolContext, exit_code: Option<u8>) {
         let Some(exports) = self.run_log.compiled_exports() else {
             return;
         };
         let failure = if !cli::ran_through(exit_code) {
-            // Not "no export": a failed install leaves its CPKs in the output folder.
+            // Not "no export": a run that failed at the save leaves its CPKs in the output folder.
             Some("The compile failed: check the log")
         } else if exports == 0 {
             Some("No export compiled: check the log")
@@ -542,9 +543,18 @@ impl Tool {
             return;
         }
         let noun = if exports == 1 { "export" } else { "exports" };
+        let compiled = format!("Compiled {exports} {noun}");
+        let (text, kind) = if self.run_log.not_installed() {
+            (
+                format!("{compiled}, but not into the game: check the log"),
+                NoticeKind::Error,
+            )
+        } else {
+            (compiled, NoticeKind::Success)
+        };
         ctx.notify(Notice {
-            text: format!("Compiled {exports} {noun}"),
-            kind: NoticeKind::Success,
+            text,
+            kind,
             action: cli::output_folder(ctx).ok().map(|folder| NoticeAction {
                 label: "Open output".to_owned(),
                 effect: ActionEffect::OpenFolder(folder),

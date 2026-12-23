@@ -48,7 +48,7 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- Release 0.1.0's own steps: a compile that could not install saying so (`REL010/notinstalled`).
+- PES 2021's own way of saving, in the Save editor's question and every text on it (`PES21GAME/leaveedit`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
@@ -10774,7 +10774,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         game in two runs
       - Fix database needs no look: it changed nothing but four flags, which `readback`'s players had clear when the game showed them
         (`diff_flags_after.txt`)
-    - [ ] **leaveedit** PES 2021 writes its save on leaving Edit mode even with nothing changed there (`window`'s second
+    - [~] **leaveedit** PES 2021 writes its save on leaving Edit mode even with nothing changed there (`window`'s second
       run: the file changed, its players' contents did not). The Save editor's question says to leave Edit mode only "If you changed
       anything" in it: with Edit mode open and untouched, leaving it after Reload and Save would then write the game's old copy
       over what the editor saved (not seen yet). PES 2017 leaves the file alone then (DECISIONS, 2026-10-29); 2018 to 2020 are not measured.
@@ -11448,17 +11448,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       screen cannot show, such as what a red cell means after a compile, or which save an upgrade needs. Both crates' tests and
       `studio`'s pass (`winhelp_tests.log` in `4cc-studio-temp/held_music/.tmp/`, `.tmp/lead/winhelp_verify.log`), two wrong versions red.
       - [ ] **S1winhelp** its free round (Tier 3, a text), briefed, in the `LOWSWE` queue, in `4cc-studio-temp/held_music`
-    - [ ] **S1wiring** its SWE-2 loop's first round (Tier 2), in three parts: the shell, the bundle and the messages, the texts. Briefs in
-      `.tmp/lead/r14/`, their worktree `4cc-studio-temp/review_r14`
-  - [~] **notinstalled** a compile that could not install says a green `Compiled 1 export` all the same, its Error in the log alone. Met in
-    `wiring`'s look on a first start with no PES in its usual folder (`pes_folder_not_found`), the likeliest slip of a new member, now that
-    the first start asks no folder. `dpfilelist_missing` and `deploy_target_unwritable` end the same way: the CPK stays in the output folder. The
-    notice is to say, in the error colour, that it is not in the game (`notice_end` in the Compiler's `lib.rs`; TC-GUI-51; the draft's `publishNotice`)
+    - [ ] **S1wiring** its SWE-2 loop's first round (Tier 2), in three parts: the shell, the bundle and the messages, the texts. In the
+      `LOWSWE` queue, in `4cc-studio-temp/review_r14` (don't move it)
+  - [x] **notinstalled** 2026-12-23, by the lead: a compile that could not install ended with a green `Compiled 1 export`, its Error in the log
+    alone. Met in `wiring`'s look, on a first start with no PES in its usual folder. The notice now says, in the error colour, that the
+    export is not in the game (TC-GUI-51, DECISIONS that day). Four findings end so, the old CPK in use by a running game among them. The crate's tests
+    and clippy pass, nine wrong versions red (`.tmp/lead/ni_checks.log`)
+    - [ ] **S1notinstalled** its SWE-2 round (Tier 2), its brief to be written with `leaveedit`'s
+    - [ ] **notinstalledlook** the notice in the built window and its card on `ui_decisions.html`, in the next test build
   - [x] **savestale** 2026-12-23, by the lead: a compile's looks were lost when the save it wrote was open in the Save editor, whose
     next Save put the old ones back (a test showed it). When the file has changed since the editor read or wrote it, Save now
     reads it again and adds the unsaved changes (SE-GUI-117, DECISIONS that day). The crate's tests pass (`.tmp/lead/savestale_green.log`), six wrong
     versions red (`perturb_savestale.log`)
-    - [ ] **S1savestale** its SWE-2 loop's first round (Tier 1: it writes a member's save), then Astra
+    - [ ] **S1savestale** its SWE-2 loop's first round (Tier 1: it writes a member's save), in the `LOWSWE` queue, in
+      `4cc-studio-temp/review_r14`, then Astra
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:

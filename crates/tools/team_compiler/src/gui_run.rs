@@ -99,6 +99,8 @@ struct CompileStrip {
     /// The exports the run compiled, once its `Complete` came: those started but the ones a
     /// finding refused whole, and none when the run put no file in place.
     compiled_exports: usize,
+    /// Whether a finding said the CPKs could not be installed ([`stopped_install`]).
+    not_installed: bool,
     /// `None` while the compile runs.
     end: Option<CompileEnd>,
 }
@@ -116,6 +118,7 @@ impl CompileStrip {
             written: None,
             started_exports: 0,
             compiled_exports: 0,
+            not_installed: false,
             end: None,
         }
     }
@@ -150,11 +153,11 @@ impl CompileStrip {
                 }
             }
             PipelineEvent::ExportStarted { .. } => self.started_exports += 1,
+            PipelineEvent::Message(message) => self.not_installed |= stopped_install(message),
             PipelineEvent::ExportNamed { .. }
             | PipelineEvent::ExportsExpected { .. }
             | PipelineEvent::ExportProcessed { .. }
             | PipelineEvent::FolderStatus { .. }
-            | PipelineEvent::Message(_)
             | PipelineEvent::Output(_)
             | PipelineEvent::ExportRefused { .. }
             | PipelineEvent::UnmigratedContentFound => {}
@@ -464,6 +467,14 @@ impl RunLog {
         matches!(compile.end, Some(CompileEnd::Finished(_))).then_some(compile.compiled_exports)
     }
 
+    /// Whether the latest compile left its CPKs in the output folder because they could not be
+    /// installed ([`stopped_install`]).
+    pub(crate) fn not_installed(&self) -> bool {
+        self.compile
+            .as_ref()
+            .is_some_and(|compile| compile.not_installed)
+    }
+
     /// While a compile runs: its latest `Progress` as `(processed, total)`, `None` before
     /// one came, and the time since its start at `now`. `None` with no compile in flight.
     pub(crate) fn compile_activity(
@@ -632,6 +643,20 @@ impl RunLog {
     pub(crate) fn clear_cells(&mut self) {
         self.run_cells.reset();
     }
+}
+
+/// Whether `message` says that a compile's CPKs could not be installed, which leaves them in the
+/// output folder. Only an Error does: `dpfilelist_missing` is a Warning in a run that was never
+/// going to install.
+fn stopped_install(message: &Message) -> bool {
+    message.severity == Severity::Error
+        && [
+            Code::PesFolderNotFound.as_str(),
+            Code::DpfilelistMissing.as_str(),
+            Code::DeployTargetUnwritable.as_str(),
+            Code::OldCpkLocked.as_str(),
+        ]
+        .contains(&message.code.code.as_ref())
 }
 
 /// The link a `savefile_missing` line ends in: the Save editor, opened with the patch the
