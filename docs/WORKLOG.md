@@ -44,8 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
-  boots of a player who copies a stock one (`stockpair`), the checks in the game, now `copy18`, the mutants of both halves (`CK1737`)
-  and the reviews.
+  checks in the game, now `copy18`, the mutants of both halves (`CK1737`) and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
@@ -4245,13 +4244,15 @@ and no phase closes with one outstanding.
       players' and the tactics' too, between PES 17, 19 and 21. The attack's ATKa-8, shown by its drill: with the stadium or the colours of
       such a file dropped, every test passed (`.tmp/lead/perturb_atka8.log`). The code was right. The crate's tests and clippy pass, six wrong
       versions red (`.tmp/lead/ft_checks.log`)
-      - [ ] **S1foreignteam** its SWE-2 round (Tier 1's tests), with the next review of `pes_savefile`
+      - [ ] **S1foreignteam** its SWE-2 round (Tier 1's tests), in `S1stockpair`'s brief
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
   measures and tests nothing, and is now `scripts/provenance/kit_uv/number_atlas/remap_fit.py`. Four wrong versions are red
   (`.tmp/lead/testlist/perturb.log`)
   - [ ] **S1testlist** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
+- [ ] **S1pesclose** the free round (Tier 3) of a fix made by the lead on 2026-12-23 (`ec92741a0`): `game.py close` looks for up to 30 seconds
+  before it says that PES still runs, where it looked once after two. It rides with the next review of scripts, as `S1pylint`
 - [ ] **P1waitbound_rs** one paid round over the Rust tests' wait bounds changed on
   2026-11-28 (`78670b85`, and the `source.rs` marker in `32e17c76`): waits in test code that
   now give up after 120 s (`crates/studio/src/`'s `instance.rs`, `console.rs` and
@@ -5611,15 +5612,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), in two parts, queued after `S1copycompile`'s; then Astra's loop, in one
             with that one's
         - [ ] **copylook** in game, on PES 2021: a player with a link and a boots model shows the copied face and
-          his own boots, and one with a link and no boots has some
+          his own boots, and one with a link and no boots has the plain white pair (ID 61, which nobody has seen on such a player yet)
           - [x] **copy17** the same on PES 2017, ahead of the code (2026-12-23, `.tmp/lead/ingame_copy/run/findings.md`): a copy covers the
             player's own face folder and the boots in it, a teammate's face model is copied too, and the base-copy flag changes nothing
           - [x] **copyboots** the boots of a copying player on PES 2017 (2026-12-23, `.tmp/lead/ingame_copyboots/run17/findings.md`): with boots ID 0,
             as in a `Full` export that brings none, he is barefoot when he copies a stock player and has the default white pair when he
             copies a teammate. With an ID of his own he wears that pair
-          - [~] **stockpair** a copying player is never left with boots ID 0: applying the patch writes 61, the white pair that ID 0 gives anyone
-            else, which every version from 2015 to 2021 holds in its own archives. In `apply-patch` and not in the Compiler, because only it
-            sees the save, whose own ID a `Midcup` export keeps. By the lead, then with `S1copycompile`'s review loop
+          - [x] **stockpair** a copying player is never left with boots ID 0: applying the patch writes 61, by its texture the white pair that
+            ID 0 gives anyone else (SE-PAT-14, DECISIONS "a player who copies another never keeps boots ID 0"). 2026-12-23, by the lead, with
+            this line's commit; its seven wrong versions are red (`.tmp/process/stockpair_checks.log`)
+            - [ ] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief; then Astra's loop, in one with
+              `S1copycompile`'s
           - [~] **copy18** on PES 2018, the one version whose real saves hold many copies with the flag clear: whether the flag
             matters there, and what the IDs 608 and 3146336 show. A SWE-2.1 run, which waits for a free session
             (`.tmp/lead/ingame_copyboots/run18.log`)

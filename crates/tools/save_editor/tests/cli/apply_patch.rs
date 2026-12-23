@@ -674,6 +674,55 @@ fn a_base_copy_id_links_him_and_the_flag_stands_or_clears() {
     assert_eq!(player.edit_flags.base_copy, Some(false));
 }
 
+// SE-PAT-14
+#[test]
+fn a_player_given_a_copy_and_no_boots_gets_the_plain_pair() {
+    for version in [PesVersion::Pes17, PesVersion::Pes21] {
+        let sandbox = Sandbox::new(&format!("patch_copy_boots_{}", version.number()));
+        sandbox.fixture(version, "EDIT");
+        // Slots 03 to 06: the save's boots, the entry's boots, the entry's copy, the boots
+        // each ends with.
+        let cases = [
+            (3, 12, Some(0), Some(7511), 61),
+            (4, 0, None, Some(7511), 61),
+            (5, 0, Some(12), Some(7511), 12),
+            (6, 12, Some(0), None, 0),
+        ];
+        set_up_save(&sandbox, "EDIT", |file| {
+            for (slot, saved, ..) in cases {
+                let player = file.player_mut(CO * 100 + u32::from(slot)).unwrap();
+                player.appearance.boots_id = saved;
+                player.appearance.gloves_id = 0;
+            }
+        });
+        let players = cases.map(|(slot, _, boots_id, base_copy_id, _)| {
+            let entry = PatchPlayer {
+                boots_id,
+                base_copy_id,
+                appearance: Some(template(version, &[])),
+                ..bare()
+            };
+            (slot, entry)
+        });
+        let text = patch_text(
+            version,
+            ALLOCATION_SCHEME_VERSION,
+            vec![team(CO, "/co/", BTreeMap::from(players))],
+        );
+        fs::write(sandbox.path("patch.toml"), &text).unwrap();
+
+        let run = sandbox.apply("patch.toml", "EDIT", "OUT");
+        assert_eq!(run.exit_code(), 0, "{version:?}: {:?}", run.messages());
+
+        let after = EditFile::load(&sandbox.path("OUT")).unwrap();
+        for (slot, _, _, _, boots) in cases {
+            let player = after.player(CO * 100 + u32::from(slot)).unwrap();
+            assert_eq!(player.appearance.boots_id, boots, "{version:?} slot {slot}");
+            assert_eq!(player.appearance.gloves_id, 0, "{version:?} slot {slot}");
+        }
+    }
+}
+
 // SE-PAT-09
 #[test]
 fn a_boots_only_patch_writes_the_id_and_nothing_else() {

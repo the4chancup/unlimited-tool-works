@@ -887,6 +887,18 @@ player's face and hair over his own:
   base-copy flag clear as with it set. So `apply` leaves that flag as it is. PES 2015, 2016 and
   2018, whose records hold it too, were not tried.
 
+**A player given a base copy never keeps boots ID 0.** With that ID, one who copies a player of
+the game's own is barefoot, while one who copies a teammate has the plain white pair that ID 0
+gives everyone else (PES 17's Edit mode, 2026-12-23). So when an entry holds `base_copy_id` and
+his boots ID would end at 0, `apply` writes 61. Judging by its texture, that is the same white
+pair, and the game's own files hold it on every version from 2015 to 2021. The low IDs would not
+do, because they come from the cup's pack, which an install can lack. Any other ID stays, the one
+that hides an FPC player's boots included.
+
+`apply` does this and not the Compiler, because the 0 can be the save's own: a `Midcup` export
+that brings him no boots writes no `boots_id`, and only `apply` sees the save. So a patch can
+still read `boots_id = 0` beside a `base_copy_id`.
+
 A census of 125 Fox saves on the maintainer's machine (2026-10-14,
 `.tmp/phase_05/5_4/base_copy_census.txt`) found such an id on 0 to 26 players of each real PES
 21 cup save, up to 117 on PES 19 and 988 on PES 18; counted are ids neither 0 nor the player's

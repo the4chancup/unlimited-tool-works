@@ -23277,3 +23277,14 @@ else's face without a word. In 16 real saves, 28 players copied a cup player: 21
 ID was passed over, since the upgrader reads no teams list and doesn't know the save the export will be compiled for. A `face.xml` can name models of
 `Common/`, and a link in its place would take that face away without a word.
 Plan: `plans/export_upgrader.md` "What it does"; EU-SET-18.
+
+## 2026-12-23 — pes_savefile — a player who copies another never keeps boots ID 0
+
+Decision: when an aesthetics patch gives a player a base copy and his boots ID would end at 0, applying it writes 61. Any other ID stays, and so
+does the 0 of a player given no copy. It holds for the Compiler's own write to the save and for the Save editor's Apply aesthetics patch.
+Why: on PES 2017 (Edit mode, 2026-12-23) a player with boots ID 0 who copies one of the game's own players is barefoot, and a `Full` export that
+brings him no boots writes that 0. ID 61 looks, from its texture, like the white pair ID 0 gives everyone else, and it is in the game's own files on
+every version from 2015 to 2021. Nobody has seen it in game on a player with a copy yet (`copylook`). ID 20, which the look in game used, comes
+from the cup's pack, so an install can lack it. Writing the ID in the Compiler was passed over: a `Midcup` export that brings no boots keeps the save's ID, which can be 0,
+and only the step that applies the patch sees the save.
+Plan: `spec/pes_savefile/operations.md` "Aesthetics patch (new)"; SE-PAT-14.

@@ -34,6 +34,10 @@ pub const ALLOCATION_SCHEME_VERSION: u32 = 1;
 /// the range a patch's `boots_id`/`gloves_id` takes, not `settings.toml`'s stock band.
 const MODEL_ID_MAX: u16 = 16383;
 
+/// The boots a player given a base copy gets in place of ID 0: the plain white pair the game
+/// shows for ID 0, under an ID of its own, which every version's own files hold.
+const PLAIN_BOOTS_ID: u32 = 61;
+
 /// The first line of a generated `aesthetics_patch.toml`.
 const HEADER: &str = "# aesthetics_patch.toml, written by the Compiler: apply it with the Save editor's Savefile > Apply aesthetics patch\n";
 
@@ -333,7 +337,8 @@ impl AestheticsPatch {
     /// model IDs and base copy as his entry holds them — an entry's
     /// `[appearance]` makes the record his too (appearance id set to his own
     /// id; base copy set to his own id and the base-copy flag cleared, unless
-    /// the entry names a `base_copy_id`). Every refusal runs
+    /// the entry names a `base_copy_id`, which also puts a plain stock pair
+    /// in place of boots ID 0). Every refusal runs
     /// before any write: a version or allocation-scheme mismatch, and in
     /// pass 1 each player's names against the version's text fields, each
     /// `Some` appearance key against its range in the version and the
@@ -420,7 +425,9 @@ impl AestheticsPatch {
 /// the flag, `base_copy` unset — unless the entry's `base_copy_id` links
 /// him to another player, which is written as his base copy with the flag
 /// left as the save holds it. The `Some` model IDs land in the appearance
-/// block's boots and gloves fields. A `Some` name or shirt name sets the
+/// block's boots and gloves fields; a player the entry links to another who is
+/// then left with boots ID 0, the entry's or the save's, gets
+/// `PLAIN_BOOTS_ID`. A `Some` name or shirt name sets the
 /// edited-player flag, as the Save editor's own name edit does (PES 2019
 /// shows a name only with it set); the other edit flags but `base_copy`
 /// are not touched. The copy is encoded into a scratch record of the
@@ -521,6 +528,10 @@ fn build(
     }
     if let Some(id) = patch.boots_id {
         next.appearance.boots_id = u32::from(id);
+    }
+    // Boots ID 0 leaves a player who copies one of the game's own barefoot.
+    if patch.base_copy_id.is_some() && next.appearance.boots_id == 0 {
+        next.appearance.boots_id = PLAIN_BOOTS_ID;
     }
     if let Some(id) = patch.gloves_id {
         next.appearance.gloves_id = u32::from(id);
