@@ -651,7 +651,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "nested_folders_fixed",
         Severity::Warning,
         r#"The export's content sits one level too deep, inside a single folder."#,
-        r#"Found in the upgraded export, which is still written."#,
+        r#"Found in the upgraded export. This does not stop the upgrade."#,
     ),
     (
         "nested_root_ambiguous",
@@ -675,7 +675,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "refs_txt_ignored",
         Severity::Warning,
         r#"A referee export holds both `players.txt` and the old `refs.txt` name."#,
-        r#"Found in the upgraded export, which is still written."#,
+        r#"Found in the upgraded export. This does not stop the upgrade."#,
     ),
     (
         "source_read_failed",
@@ -849,7 +849,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "kits_folder_missing",
         Severity::Warning,
         r#"A team's `Full` export has no kits."#,
-        r#"Found in the upgraded export, which is still written. The compiler would replace the team's kits with placeholders."#,
+        r#"Found in the upgraded export. This does not stop the upgrade. The compiler would replace the team's kits with placeholders."#,
     ),
     (
         "kit_folder_invalid",
@@ -891,13 +891,13 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "kit_all_unused",
         Severity::Warning,
         r#"`Kits/all/` is present but no kit folder inherits from it."#,
-        r#"Found in the upgraded export, which is still written."#,
+        r#"Found in the upgraded export. This does not stop the upgrade."#,
     ),
     (
         "kit_textures_inherited",
         Severity::Info,
         r#"A kit lacks texture names that `Kits/all/` provides."#,
-        r#"Found in the upgraded export, which is still written."#,
+        r#"Found in the upgraded export. This does not stop the upgrade."#,
     ),
     (
         "portrait_name_invalid",
@@ -909,7 +909,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "portrait_missing",
         Severity::Warning,
         r#"In PES 2017 to 2021, a player of an export upgraded as `Full` has no portrait."#,
-        r#"Found in the upgraded export, which is still written."#,
+        r#"Found in the upgraded export. This does not stop the upgrade."#,
     ),
     (
         "logo_missing",
@@ -945,7 +945,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "notes_found",
         Severity::Info,
         r#"The export's root holds a non-empty `notes.txt`."#,
-        r#"Found in the upgraded export, which is still written."#,
+        r#"Found in the upgraded export. This does not stop the upgrade."#,
     ),
     (
         "notes_encoding_invalid",
@@ -1351,7 +1351,7 @@ mod tests {
         );
         assert_eq!(
             row.3,
-            "Found in the upgraded export, which is still written."
+            "Found in the upgraded export. This does not stop the upgrade."
         );
         let row = CATALOG
             .iter()

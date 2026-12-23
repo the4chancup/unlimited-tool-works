@@ -85,7 +85,7 @@ fn one_export_is_shown_in_files_with_its_two_names_and_every_box_ready() {
     }
 }
 
-// EU-GUI-01, EU-GUI-03
+// EU-GUI-03
 #[test]
 fn the_count_of_exports_picks_the_look_until_the_member_does() {
     let mut w = open_unpicked("look_count");

@@ -2017,7 +2017,7 @@ const BUILD_HELP = {
         },
         {
           "code": "nested_folders_fixed",
-          "effect": "Found in the upgraded export, which is still written.",
+          "effect": "Found in the upgraded export. This does not stop the upgrade.",
           "severity": "Warning",
           "when": "The export's content sits one level too deep, inside a single folder."
         },
@@ -2041,7 +2041,7 @@ const BUILD_HELP = {
         },
         {
           "code": "refs_txt_ignored",
-          "effect": "Found in the upgraded export, which is still written.",
+          "effect": "Found in the upgraded export. This does not stop the upgrade.",
           "severity": "Warning",
           "when": "A referee export holds both `players.txt` and the old `refs.txt` name."
         },
@@ -2215,7 +2215,7 @@ const BUILD_HELP = {
         },
         {
           "code": "kits_folder_missing",
-          "effect": "Found in the upgraded export, which is still written. The compiler would replace the team's kits with placeholders.",
+          "effect": "Found in the upgraded export. This does not stop the upgrade. The compiler would replace the team's kits with placeholders.",
           "severity": "Warning",
           "when": "A team's `Full` export has no kits."
         },
@@ -2257,13 +2257,13 @@ const BUILD_HELP = {
         },
         {
           "code": "kit_all_unused",
-          "effect": "Found in the upgraded export, which is still written.",
+          "effect": "Found in the upgraded export. This does not stop the upgrade.",
           "severity": "Warning",
           "when": "`Kits/all/` is present but no kit folder inherits from it."
         },
         {
           "code": "kit_textures_inherited",
-          "effect": "Found in the upgraded export, which is still written.",
+          "effect": "Found in the upgraded export. This does not stop the upgrade.",
           "severity": "Info",
           "when": "A kit lacks texture names that `Kits/all/` provides."
         },
@@ -2275,7 +2275,7 @@ const BUILD_HELP = {
         },
         {
           "code": "portrait_missing",
-          "effect": "Found in the upgraded export, which is still written.",
+          "effect": "Found in the upgraded export. This does not stop the upgrade.",
           "severity": "Warning",
           "when": "In PES 2017 to 2021, a player of an export upgraded as `Full` has no portrait."
         },
@@ -2311,7 +2311,7 @@ const BUILD_HELP = {
         },
         {
           "code": "notes_found",
-          "effect": "Found in the upgraded export, which is still written.",
+          "effect": "Found in the upgraded export. This does not stop the upgrade.",
           "severity": "Info",
           "when": "The export's root holds a non-empty `notes.txt`."
         },
