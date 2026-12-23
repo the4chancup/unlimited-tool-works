@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use super::*;
 use crate::file::EditFile;
 use crate::interchange::team_toml::{TeamToml, TeamTomlError};
@@ -2336,6 +2338,94 @@ fn a_minimal_document_writes_only_its_keys() {
     }
     assert_eq!(players, expected, "only slot 3's keys changed");
     assert_eq!(&target, team, "no team field was written");
+}
+
+/// Every value `document` writes, by its dotted key, as its text spells it.
+fn written_values(document: &TeamToml) -> BTreeMap<String, String> {
+    fn walk(path: &str, item: &toml_edit::Item, values: &mut BTreeMap<String, String>) {
+        if let Some(table) = item.as_table_like() {
+            for (key, item) in table.iter() {
+                let path = if path.is_empty() {
+                    key.to_owned()
+                } else {
+                    format!("{path}.{key}")
+                };
+                walk(&path, item, values);
+            }
+        } else if let Some(value) = item.as_value() {
+            let text = value.clone().decorated("", "").to_string();
+            values.insert(path.to_owned(), text);
+        }
+    }
+    let text = document.to_toml().expect("to_toml");
+    let parsed: toml_edit::DocumentMut = text.parse().expect("its own text parses");
+    let mut values = BTreeMap::new();
+    walk("", parsed.as_item(), &mut values);
+    values
+}
+
+/// A team taken to another version keeps every value that version stores: its own, its
+/// tactics' and its players'. The values are read back by the export, never by the import
+/// under test, and onto a blank team with other players, so that a value left out shows.
+/// A value the target cannot store has its note, but for an edit flag that marks nothing.
+#[test]
+fn a_team_taken_to_another_version_keeps_every_value_it_stores() {
+    // A name brought in marks its team or player as edited, so that the game shows it, and
+    // the document's version is its own.
+    let changes_by_itself = |key: &str| {
+        key == "pes_version" || key == "team.edit_flags.name" || key.ends_with(".edit_flags.player")
+    };
+    let versions = [PesVersion::Pes17, PesVersion::Pes19, PesVersion::Pes21];
+    let files = versions.map(|version| open(version).0);
+    let mut lost = Vec::new();
+    for (source, target) in [(2, 0), (0, 1), (1, 2)] {
+        let (from, to) = (versions[source], versions[target]);
+        let (source_file, target_file) = (&files[source], &files[target]);
+        let source_team = source_file.team(701).expect("team 701 is in every fixture");
+        let refs: Vec<&PlayerEntry> = source_file.players().iter().collect();
+        let document = TeamToml::from_team(from, source_team, &refs).expect("from_team");
+
+        let mut team = TeamEntry {
+            id: source_team.id,
+            roster: source_team.roster.clone(),
+            ..TeamEntry::default()
+        };
+        let mut players = foreign_players(target_file, &team);
+        // A skill the document's version lacks stays as the target player has it.
+        for player in &mut players {
+            player.skills = Default::default();
+        }
+        let notes = document
+            .apply(to, &mut team, &mut players)
+            .expect("a foreign apply is notes, not errors");
+        let refs: Vec<&PlayerEntry> = players.iter().collect();
+        let after = written_values(&TeamToml::from_team(to, &team, &refs).expect("from_team"));
+
+        let noted_paths: Vec<&str> = notes
+            .iter()
+            .filter_map(|note| match note {
+                ImportNote::NotInThisVersion { path }
+                | ImportNote::NotEncodable { path, .. }
+                | ImportNote::Capped { path, .. }
+                | ImportNote::TextCropped { path, .. } => Some(path.as_str()),
+                ImportNote::EmptySlot { .. } => None,
+            })
+            .collect();
+        for (key, value) in written_values(&document) {
+            let kept = after.get(&key);
+            // A note on one skill of a list names it after the list's key.
+            let noted = noted_paths
+                .iter()
+                .any(|path| *path == key || path.starts_with(&format!("{key}.")));
+            let clear_flag = key.contains(".edit_flags.") && value == "false" && kept.is_none();
+            if kept != Some(&value) && !noted && !clear_flag && !changes_by_itself(&key) {
+                lost.push(format!(
+                    "{from:?} to {to:?}, {key}: {value} became {kept:?}"
+                ));
+            }
+        }
+    }
+    assert_eq!(lost, Vec::<String>::new());
 }
 
 /// A PES 21 document on a PES 18 target converts — a face type over the

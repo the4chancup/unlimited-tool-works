@@ -4231,9 +4231,11 @@ and no phase closes with one outstanding.
     cycle, and for the likeliest reason 1.0.0 is late: SWE-2.1 High, one run a part, in four parts
     (`4cc-studio-temp/review_attack/.tmp/attack/attack_a.md` to `_d.md`, their common file beside them), one after the other from
     2026-12-23 (`.tmp/lead/attack_run.log`)
-    - [ ] **foreignteam** a test that a Team TOML from another PES version keeps each team value both versions store. The attack's ATKa-8,
-      shown by its drill: with the stadium or the colours of such a file dropped, every test passes (`.tmp/lead/perturb_atka8.log`). The
-      code itself is right today. The expected values come from the file, never from the conversion
+    - [x] **foreignteam** 2026-12-23, by the lead: a test that a Team TOML from another PES version keeps every value both versions store, the
+      players' and the tactics' too, between PES 17, 19 and 21. The attack's ATKa-8, shown by its drill: with the stadium or the colours of
+      such a file dropped, every test passed (`.tmp/lead/perturb_atka8.log`). The code was right. The crate's tests and clippy pass, six wrong
+      versions red (`.tmp/lead/ft_checks.log`)
+      - [ ] **S1foreignteam** its SWE-2 round (Tier 1's tests), with the next review of `pes_savefile`
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
