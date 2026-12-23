@@ -55,6 +55,7 @@ use crate::reader::{self, ContentSource, ExportSource, SourceFailure, SourceKind
 use crate::settings::SavefilePath;
 use crate::templates::{self, Templates};
 use crate::validation::{AfterCheck, run_budget, run_pool, validation_pass};
+use crate::written_menus::WrittenMenus;
 
 /// Where a compile puts what it writes, decided on the command line before the run starts.
 #[derive(Debug, PartialEq, Eq)]
@@ -420,6 +421,9 @@ struct PlannedRun {
     compress_dds: bool,
     /// Where the tasks keep the sizes of the textures they make (`CompileContext::made_sizes`).
     made_sizes: Arc<MadeSizes>,
+    /// Where the writer keeps the kits' menu icons and colors it writes
+    /// (`RunInputs::written_menus`).
+    written_menus: Arc<WrittenMenus>,
 }
 
 /// What the run's output mode means for `plan`: whether the `overrides/` folder applies,
@@ -511,6 +515,7 @@ fn plan(
         manifest: report.manifest,
         compress_dds: inputs.settings.compresses_dds(version),
         made_sizes: Arc::clone(&inputs.made_sizes),
+        written_menus: Arc::clone(&inputs.written_menus),
     })
 }
 
@@ -547,6 +552,7 @@ fn build(
         manifest,
         compress_dds,
         made_sizes,
+        written_menus,
     } = planned;
     let tasks = manifest.tasks;
     let task_count = tasks.len();
@@ -624,7 +630,8 @@ fn build(
             TEST_BINS_PREFIX,
         ),
     };
-    let mut output = CpkOutput::new(sink, overrides, bins_prefix, parts);
+    let mut output =
+        CpkOutput::new(sink, overrides, bins_prefix, parts).with_written_menus(written_menus);
     // Test mode writes no referee template tree: it is no export's, as the overrides are not.
     let referees = match (mode, refs) {
         (OutputMode::Normal { .. }, Some(refs)) => {
@@ -2532,6 +2539,7 @@ mod tests {
             exports: Vec::new(),
             timestamps: false,
             made_sizes: Arc::default(),
+            written_menus: Arc::default(),
         }
     }
 

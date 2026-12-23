@@ -797,12 +797,8 @@ fn an_installed_kit_the_compile_cannot_change_is_a_warning_on_its_team_s_row() {
     let root = temp.path();
     install_pes(root);
     // The installed bin holds no kit config, for the full-body values to go into.
-    let installed = fs::File::create(root.join("PES/download/4cc_08_bins.cpk")).unwrap();
-    let mut cpk = cpk::CpkWriter::new(installed, "test").unwrap();
     let configs = uniparam::UniformParameter::new().write();
-    cpk.add(crate::paths::UNIFORM_PARAMETER, &configs, None)
-        .unwrap();
-    cpk.finish().unwrap();
+    install_bin(root, crate::paths::UNIFORM_PARAMETER, &configs);
     list_teams(root);
     for name in PAIR {
         add_rostered(root, name);
@@ -843,6 +839,35 @@ fn the_installed_bins_are_opened_for_an_export_that_changes_the_installed_kits_a
     tool.start_check(&ctx, Reach::Changed);
     finish_check(&mut tool, &ctx);
     assert_eq!(bins_opened(root), 1, "a collar");
+}
+
+#[test]
+fn a_dropped_kit_and_an_installed_kit_s_edits_open_the_installed_bins_once_between_them() {
+    let temp = sandbox("view_installed_kits_dropped");
+    let root = temp.path();
+    install_pes(root);
+    list_teams(root);
+    add_rostered(root, PAIR[0]);
+    add_kit(root, PAIR[0], "p1");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    assert_eq!(bins_opened(root), 0, "a kept kit");
+
+    let config = format!("{}/Kits/p1/config.toml", PAIR[0]);
+    add_file(root, &config, b"not toml [");
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(bins_opened(root), 1, "a dropped kit");
+
+    add_with_collar(root, PAIR[1]);
+    tool.start_check(&ctx, Reach::Every);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(
+        bins_opened(root),
+        2,
+        "once more, for the kit and the collar"
+    );
 }
 
 /// Asserts that the steps taken since `rows_version` was `before` are those of one check of every

@@ -11,7 +11,7 @@ use std::time::Instant;
 use aesthetics_export::test_exports::Requirement;
 use crossbeam_channel::{Receiver, unbounded};
 use egui::accesskit;
-use export_grid::{Cell, IdCell, Position, RowBody, Tone, TopBox};
+use export_grid::{Cell, IdCell, KitIcon, Position, RowBody, Tone, TopBox};
 use pes_version::PesVersion;
 use studio_core::{
     AppPaths, Disposition, ExportId, Message, MessageCode, Scope, Settings, ShellRequest,
@@ -250,6 +250,28 @@ fn add_kit(root: &Path, export: &str, folder: &str) {
         &tracer().join("Kits/g1"),
         &root.join("exports").join(export).join("Kits").join(folder),
     );
+}
+
+/// The menu icon `number` in `colors`, as a kit cell carries it.
+fn kit_icon(number: u8, colors: [[u8; 3]; 2]) -> KitIcon {
+    KitIcon {
+        number,
+        colors: colors.map(|[r, g, b]| egui::Color32::from_rgb(r, g, b)),
+    }
+}
+
+/// The menu icon and colours an `add_kit` kit lists.
+fn tracer_icon() -> KitIcon {
+    kit_icon(11, [[0xc1, 0x12, 0x00], [0x41, 0x41, 0x41]])
+}
+
+/// Installs `4cc_08_bins.cpk` into the game `install_pes` made under `root`, holding the bin
+/// `bytes` at the game path `path` and nothing else.
+fn install_bin(root: &Path, path: &str, bytes: &[u8]) {
+    let installed = fs::File::create(root.join("PES/download/4cc_08_bins.cpk")).unwrap();
+    let mut cpk = cpk::CpkWriter::new(installed, "test").unwrap();
+    cpk.add(path, bytes, None).unwrap();
+    cpk.finish().unwrap();
 }
 
 /// Writes `bytes` to `path` under `root`'s exports, its folders created.

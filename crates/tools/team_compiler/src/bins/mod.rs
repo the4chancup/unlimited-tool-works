@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 
 use anyhow::{Context, ensure};
+use color_tools::icon::ICONS;
 use kit_config::KitSlot;
 use pes_version::PesVersion;
 use uniparam::UniformParameter;
@@ -199,6 +200,16 @@ impl KitColorEntry {
     }
 }
 
+/// A kit's menu colors and menu icon number: what the kit's `UniColor.bin` entry holds, and what
+/// the grid's cell for the kit shows.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct KitMenu {
+    /// The kit's two menu colors, first then second.
+    pub(crate) colors: [Rgb; KIT_COLORS],
+    /// The menu icon's number, 0 to 23.
+    pub(crate) icon: u8,
+}
+
 /// The game's ten kit slots, which `kit_slot` looks a kit number up in.
 const KIT_SLOTS: [KitSlot; 10] = [
     KitSlot::P1,
@@ -288,6 +299,35 @@ impl UniColorBin {
     /// ascending: the kits the game offers the team. A placeholder record holds none. A team
     /// with no record is an error.
     pub(crate) fn kits(&self, team_id: u16) -> anyhow::Result<Vec<u8>> {
+        let mut numbers: Vec<u8> = self.held(team_id)?.iter().map(|kit| kit[0]).collect();
+        numbers.sort_unstable();
+        Ok(numbers)
+    }
+
+    /// The menu icon and colors of each kit `team_id`'s record holds, by slot; none for a
+    /// placeholder record. Left out:
+    ///
+    /// - an entry whose number no slot has (`kit_slot`);
+    /// - one whose icon number no pattern stands for, which an installed file can hold and
+    ///   `color_tools` cannot draw.
+    ///
+    /// A team with no record is an error.
+    pub(crate) fn menus(&self, team_id: u16) -> anyhow::Result<BTreeMap<KitSlot, KitMenu>> {
+        let menus = self
+            .held(team_id)?
+            .into_iter()
+            .filter(|[_, icon, ..]| *icon < ICONS)
+            .filter_map(|[number, icon, r1, g1, b1, r2, g2, b2]| {
+                let colors = [[r1, g1, b1], [r2, g2, b2]];
+                Some((kit_slot(number)?, KitMenu { colors, icon }))
+            })
+            .collect();
+        Ok(menus)
+    }
+
+    /// The entries of the kits `team_id`'s record holds (`held_kits` of its counted entries), in
+    /// the record's order. A team with no record is an error.
+    fn held(&self, team_id: u16) -> anyhow::Result<Vec<[u8; KIT_ENTRY]>> {
         let record = self.records.record(team_id)?;
         let (count, entries) = record[HEADER..]
             .split_first()
@@ -295,12 +335,7 @@ impl UniColorBin {
         // The rest of the record is exactly `KIT_ENTRIES` entries.
         let (entries, _) = entries.as_chunks::<KIT_ENTRY>();
         let counted = usize::from(*count).min(KIT_ENTRIES);
-        let mut numbers: Vec<u8> = held_kits(&entries[..counted])
-            .iter()
-            .map(|kit| kit[0])
-            .collect();
-        numbers.sort_unstable();
-        Ok(numbers)
+        Ok(held_kits(&entries[..counted]))
     }
 
     /// Applies `edit` to the kits `team_id`'s record holds (`held_kits` of its counted
@@ -777,6 +812,37 @@ mod tests {
         let bin = WorkingBins::bundled(PesVersion::Pes21, &Templates::embedded()).uni_color;
         assert_eq!(bin.kits(100).unwrap(), Vec::<u8>::new(), "the placeholder");
         assert_eq!(bin.kits(714).unwrap(), [0, 1, 2, 3, 4, 5, 6, 0x10]);
+    }
+
+    #[test]
+    fn a_record_s_menus_are_its_kits_that_have_a_slot_and_an_icon_with_a_pattern() {
+        let with_icon = |number, icon| [number, icon, number, 1, 2, 3, 4, 5];
+        let entries = [
+            with_icon(0x10, 23),
+            with_icon(1, 24),
+            with_icon(0x11, 3),
+            with_icon(2, 0),
+            // Past the count.
+            with_icon(3, 3),
+        ];
+        let bin = one_record_bin(uni_record(100, 4, &entries));
+        let menu = |number, icon| KitMenu {
+            colors: [[number, 1, 2], [3, 4, 5]],
+            icon,
+        };
+        assert_eq!(
+            bin.menus(100).unwrap(),
+            BTreeMap::from([(KitSlot::P3, menu(2, 0)), (KitSlot::G1, menu(0x10, 23))])
+        );
+        let error = bin.menus(101).unwrap_err();
+        assert_eq!(error.to_string(), "UniColor.bin has no record for team 101");
+
+        let bundled = WorkingBins::bundled(PesVersion::Pes21, &Templates::embedded()).uni_color;
+        assert_eq!(
+            bundled.menus(100).unwrap(),
+            BTreeMap::new(),
+            "the placeholder"
+        );
     }
 
     #[test]

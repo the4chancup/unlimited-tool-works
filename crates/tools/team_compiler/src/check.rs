@@ -4,11 +4,14 @@
 
 pub(crate) mod live;
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use aesthetics_export::{ExportCoverage, ExportIdentity};
+use kit_config::KitSlot;
 use studio_core::{Disposition, Message, Scope, Severity, ToolContext};
 
+use self::live::rows::kit_folder_slot;
 use crate::bins::WorkingBins;
 use crate::bins::installed::{self, InstalledPaths};
 use crate::bins::kit_configs::installed_kit_warnings;
@@ -76,8 +79,10 @@ fn validate(
     Ok(pass)
 }
 
-/// The installed kit configs, as one check warns about them. The templates and the installed
-/// bins are opened once, for the first export the check comes to that changes any (`team_kits`).
+/// What one check reads of the installed kits: their configs, which it warns about, and the menu
+/// colors of the kits a finding dropped from the exports. The templates and the installed bins
+/// are opened once, for the first export the check comes to that needs them (`team_kits`,
+/// `dropped_kits`).
 pub(crate) struct InstalledKits<'a> {
     inputs: &'a RunInputs,
     /// Whether the exports hold a refs export that is not disabled.
@@ -110,19 +115,64 @@ impl<'a> InstalledKits<'a> {
         if teams.is_empty() {
             return;
         }
-        let opened = self
-            .bins
-            .get_or_insert_with(|| installed_bins(self.inputs, self.referees, self.data_dir));
-        let Some(bins) = opened else {
+        let version = self.inputs.common.pes_version;
+        let Some(bins) = self.opened() else {
             return;
         };
         for (messages, team) in teams {
-            match installed_kit_warnings(bins, &team, self.inputs.common.pes_version) {
+            match installed_kit_warnings(bins, &team, version) {
                 Ok(warnings) => messages.extend(warnings),
                 Err(error) => log::debug!("team {}'s installed kits: {error:#}", team.team_id),
             }
         }
     }
+
+    /// Adds to the `kit_menus` of each team export of `sources` the menu icon and colors that the
+    /// `UniColor.bin` a `compile` builds on holds for each kit a finding dropped from the export.
+    /// Nothing for a kit it has no entry for, nor when the bins cannot be opened
+    /// (`installed_bins`).
+    pub(crate) fn add_dropped_menus(&mut self, sources: &mut [CheckedSource]) {
+        for checked in sources {
+            let Some((team_id, dropped)) = dropped_kits(checked) else {
+                continue;
+            };
+            let Some(bins) = self.opened() else {
+                return;
+            };
+            match bins.uni_color.menus(team_id) {
+                Ok(mut menus) => {
+                    menus.retain(|slot, _| dropped.contains(slot));
+                    checked.kit_menus.append(&mut menus);
+                }
+                Err(error) => log::debug!("team {team_id}'s installed menu colors: {error:#}"),
+            }
+        }
+    }
+
+    /// The bins, opened at the first call; `None` when they cannot be (`installed_bins`).
+    fn opened(&mut self) -> Option<&mut WorkingBins> {
+        self.bins
+            .get_or_insert_with(|| installed_bins(self.inputs, self.referees, self.data_dir))
+            .as_mut()
+    }
+}
+
+/// The team ID of `checked`'s export and the slots of the kit folders a finding dropped from it:
+/// those its listing holds and the validated export lacks. `None` with no such slot, and for an
+/// export that is not a team's or was dropped whole.
+fn dropped_kits(checked: &CheckedSource) -> Option<(u16, BTreeSet<KitSlot>)> {
+    let resolved = checked.resolved.as_ref()?;
+    let ExportIdentity::Team { id, .. } = &resolved.identity else {
+        return None;
+    };
+    let kept = &resolved.export.kits.kits;
+    let listed = &checked.parsed.as_ref()?.draft.kits;
+    let dropped: BTreeSet<KitSlot> = listed
+        .iter()
+        .filter_map(kit_folder_slot)
+        .filter(|slot| !kept.contains_key(slot))
+        .collect();
+    (!dropped.is_empty()).then(|| (id.get(), dropped))
 }
 
 /// The PES folder of each `installed_bins` call, for the test that counts a check's.

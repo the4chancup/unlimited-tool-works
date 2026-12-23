@@ -31,7 +31,7 @@ use vtree::ScopePath;
 
 use crate::bins::installed::InstalledPaths;
 use crate::bins::shared_ids::SharedIds;
-use crate::bins::{KIT_COLORS, Rgb, TEAM_COLORS};
+use crate::bins::{KitMenu, Rgb, TEAM_COLORS};
 use crate::check::live::rows::pictured_files;
 use crate::cli::RunInputs;
 use crate::deep;
@@ -83,10 +83,14 @@ pub(crate) struct CheckedSource {
     /// gives one); `None` when the export has no such file, is a referee export, or a
     /// finding dropped it before its identity was resolved. Read only beside `resolved`.
     pub(crate) team_colors: Option<Vec<Rgb>>,
-    /// Each kept kit's menu colors and menu icon, by slot: a kit whose `colors.txt` gives
-    /// two colors is in it, a kit without such a file is not (`kit_menus` says why). Empty
-    /// when the export is a referee export, or a finding dropped it before its identity was
-    /// resolved. Read only beside `resolved`.
+    /// The menu colors and menu icon the check knows of the export's kits, by slot:
+    ///
+    /// - a kit in `resolved` is there when its `colors.txt` gives two colors (`kit_menus`);
+    /// - one a finding dropped is there, in the window's check alone, when the bins a compile
+    ///   would build on hold an entry for it (`InstalledKits::add_dropped_menus`).
+    ///
+    /// Empty when the export is a referee export, or a finding dropped it before its identity
+    /// was resolved. Read only beside `resolved`.
     pub(crate) kit_menus: BTreeMap<KitSlot, KitMenu>,
     /// The text of the root `notes.txt` validation kept, its BOM removed; `None` when the
     /// export has no such note or a finding dropped it before its identity was resolved.
@@ -146,15 +150,6 @@ pub(crate) enum AfterCheck {
     KeepForTasks,
     /// Its pictures read out of it (`CheckedSource::pictures`), then let go: the window.
     ReadPictures,
-}
-
-/// A kept kit's menu colors and menu icon number: what the kit's `UniColor.bin` entry
-/// writes, and what the grid's cell for the kit shows.
-pub(crate) struct KitMenu {
-    /// The kit's two menu colors, first then second.
-    pub(crate) colors: [Rgb; KIT_COLORS],
-    /// The menu icon's number, 0 to 23.
-    pub(crate) icon: u8,
 }
 
 /// The run's memory budget, at the share of the available memory the settings give.
@@ -1654,6 +1649,7 @@ mod tests {
     use studio_core::Severity;
 
     use super::*;
+    use crate::bins::KIT_COLORS;
     use crate::testing::{resolved, resolved_with_check, resolved_with_issues, scratch};
 
     /// The export `co Midcup Pool` whose slots 01 to `count` each link their own shared folder of
@@ -2592,6 +2588,7 @@ mod tests {
             exports: Vec::new(),
             timestamps: false,
             made_sizes: Arc::default(),
+            written_menus: Arc::default(),
         };
         let sources = reader::discover(&exports, &[]).unwrap().sources;
         let pool = rayon::ThreadPoolBuilder::new()
@@ -2896,6 +2893,7 @@ mod tests {
                 exports: Vec::new(),
                 timestamps: false,
                 made_sizes: Arc::default(),
+                written_menus: Arc::default(),
             };
             assert_eq!(
                 installed_portrait_slots(&inputs, installed, team_id),

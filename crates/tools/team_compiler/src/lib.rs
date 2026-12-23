@@ -45,6 +45,7 @@ mod upgrade;
 mod user_face_xml;
 mod validation;
 mod view;
+mod written_menus;
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -1088,8 +1089,16 @@ impl StudioTool for Tool {
     }
 
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError> {
-        let (cancel, made_sizes) = (Arc::default(), Arc::default());
-        cli::run(matches, ctx, self.running, &cancel, &made_sizes, None)
+        let (cancel, made_sizes, written_menus) = (Arc::default(), Arc::default(), Arc::default());
+        cli::run(
+            matches,
+            ctx,
+            self.running,
+            &cancel,
+            &made_sizes,
+            &written_menus,
+            None,
+        )
     }
 
     /// A quick compile, or what a restart as administrator was asked for ([`cli::gui_asked`]),

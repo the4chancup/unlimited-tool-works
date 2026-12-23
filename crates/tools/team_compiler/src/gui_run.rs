@@ -25,6 +25,7 @@ use crate::messages::{Code, TOOL_ID};
 use crate::run_cells::RunCells;
 use crate::save_question::SaveQuestion;
 use crate::view::mode_label;
+use crate::written_menus::WrittenMenus;
 use crate::{cli, upgrade};
 
 /// The bytes of the run strip's `MB`, as the app's other `MB` texts count them.
@@ -258,6 +259,9 @@ pub(crate) struct RunLog {
     /// when a compile starts, kept once it ends having written files, and cleared
     /// after a run that wrote nothing ([`Self::clear_cells`]).
     run_cells: RunCells,
+    /// Where the latest compile leaves the kits' menu icons and colors it wrote, which
+    /// `run_cells` takes at its `Complete`.
+    written_menus: Arc<WrittenMenus>,
 }
 
 /// The findings of a check's `rows` as the log shows them: `row_log_lines` row by row.
@@ -308,6 +312,8 @@ impl RunLog {
         let question = Arc::new(SaveQuestion::new(ctx.clone()));
         self.save_question = Some(Arc::clone(&question));
         let made_sizes = Arc::clone(made_sizes);
+        let written_menus = Arc::new(WrittenMenus::default());
+        self.written_menus = Arc::clone(&written_menus);
         self.run = Some(CommandRun::start(ctx, move |ctx| {
             cli::run(
                 &matches,
@@ -315,6 +321,7 @@ impl RunLog {
                 running,
                 &cancel,
                 &made_sizes,
+                &written_menus,
                 Some(&question),
             )
         }));
@@ -592,7 +599,8 @@ impl RunLog {
                     self.run_cells.queue(envelope.event.clone());
                 }
                 PipelineEvent::Complete { files_written, .. } => {
-                    self.run_cells.complete(*files_written);
+                    self.run_cells
+                        .complete(*files_written, self.written_menus.take());
                 }
                 _ => {}
             }
@@ -752,6 +760,7 @@ impl RunLog {
             )),
             ended_compile: None,
             run_cells: RunCells::default(),
+            written_menus: Arc::default(),
         }
     }
 
@@ -861,6 +870,13 @@ impl RunLog {
                 event,
             });
         }
+    }
+
+    /// Where the run in flight leaves the kits' menu icons and colors it wrote: a test puts there
+    /// what its `Complete` hands over.
+    #[cfg(test)]
+    pub(crate) fn written_menus(&self) -> &WrittenMenus {
+        &self.written_menus
     }
 
     /// A log whose `dpfl` is `Other`, as a drained `dpfilelist_not_official` or

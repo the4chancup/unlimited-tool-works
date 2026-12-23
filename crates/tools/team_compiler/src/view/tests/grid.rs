@@ -2,9 +2,9 @@
 //! log lines, and the message shown in place of a row's cells.
 
 use egui::Color32;
-use export_grid::KitIcon;
 
 use super::*;
+use crate::bins::{KitColorEntry, UniColorBin};
 
 /// The codes of `cell`'s findings.
 pub(super) fn codes(cell: &Cell) -> Vec<&str> {
@@ -348,7 +348,8 @@ fn a_full_export_without_a_keeper_kit_draws_no_gk_cell() {
 }
 
 // A kept kit whose `colors.txt` gives two colors carries its menu icon and those
-// colors; one without two listed colors, or dropped by a finding, carries none.
+// colors; one without two listed colors carries none, nor does a dropped one with no installed
+// game to look in.
 // TC-GUI-10
 #[test]
 fn a_kit_cell_carries_its_menu_icon_and_menu_colours() {
@@ -382,6 +383,45 @@ fn a_kit_cell_carries_its_menu_icon_and_menu_colours() {
     let p3 = kit(team, 3).unwrap();
     assert_eq!(p3.outline, Some(Outline::Error), "p3");
     assert_eq!(p3.kit_icon, None, "p3");
+}
+
+// The installed record holds p1 to p3, each with a pair of its own that is neither the one the
+// kits list nor the bundled record's, and no p9.
+// TC-GUI-10
+#[test]
+fn a_dropped_kit_s_cell_alone_carries_its_installed_menu_icon_and_colours() {
+    let temp = sandbox("view_grid_dropped_kit_menu");
+    let root = temp.path();
+    install_pes(root);
+    let bundled = crate::templates::Templates::embedded().uni_color().to_vec();
+    let mut bin = UniColorBin::read(bundled).unwrap();
+    for kit in 0..3 {
+        let entry = KitColorEntry {
+            kit,
+            icon: 7,
+            colors: [[kit, 1, 2], [kit, 3, 4]],
+        };
+        bin.set_kit(714, &entry).unwrap();
+    }
+    install_bin(root, crate::paths::UNI_COLOR, &bin.into_bytes());
+    list_teams(root);
+    add_player(root, "co Midcup Kits", "01 - A");
+    for folder in ["p1", "p2", "p3", "p9"] {
+        add_kit(root, "co Midcup Kits", folder);
+    }
+    fs::remove_file(root.join("exports/co Midcup Kits/Kits/p2/colors.txt")).unwrap();
+    for folder in ["p3", "p9"] {
+        let config = format!("co Midcup Kits/Kits/{folder}/config.toml");
+        add_file(root, &config, b"not toml [");
+    }
+
+    let rows = checked_rows(root);
+    let icon = |column| kit(row(&rows, "/co/"), column).unwrap().kit_icon;
+    assert_eq!(icon(1), Some(tracer_icon()), "p1, kept, its colors listed");
+    assert_eq!(icon(2), None, "p2, kept, none listed");
+    let installed = kit_icon(7, [[2, 1, 2], [2, 3, 4]]);
+    assert_eq!(icon(3), Some(installed), "p3, dropped");
+    assert_eq!(icon(9), None, "p9, dropped, not in the installed record");
 }
 
 // A referee export has no team record, so its kits carry no menu icon however many

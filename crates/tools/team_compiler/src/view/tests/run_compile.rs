@@ -535,3 +535,63 @@ fn a_finding_only_the_compile_gives_joins_its_cell() {
         "the compile's finding is listed once: {codes:?}"
     );
 }
+
+/// The menu icon and colours of the kit `UniColor.bin` numbers `number` in the record of /co/,
+/// team 714, of the CPK a compile installed under `root`.
+fn written_icon(root: &Path, number: u8) -> KitIcon {
+    let file = fs::File::open(root.join("PES/download/4cc_99_test.cpk")).unwrap();
+    let mut cpk = cpk::CpkArchive::open(file).unwrap();
+    let mut entries = cpk.entries().iter();
+    let entry = entries
+        .find(|entry| entry.path == crate::paths::UNI_COLOR)
+        .unwrap()
+        .clone();
+    let bin = cpk.read(&entry).unwrap();
+    // The team's ID in four bytes, the count of kits in one, then eight bytes a kit.
+    let record = &bin[(714 - 100) * 85..][..85];
+    let (kits, _) = record[5..].as_chunks::<8>();
+    let [_, icon, r1, g1, b1, r2, g2, b2] = *kits[..usize::from(record[4])]
+        .iter()
+        .find(|kit| kit[0] == number)
+        .unwrap();
+    kit_icon(icon, [[r1, g1, b1], [r2, g2, b2]])
+}
+
+// TC-GUI-10
+#[test]
+fn a_kit_s_cell_shows_the_colours_a_compile_wrote_until_its_colors_txt_lists_two() {
+    let colors = "co Full Kits/Kits/p1/colors.txt";
+    let (temp, ctx, mut tool, mut window, nodes) =
+        checked_window("run_compile_kit_colours", |root| {
+            list_teams(root);
+            add_player(root, "co Full Kits", "05 - A");
+            for folder in ["g1", "p1", "p2"] {
+                add_kit(root, "co Full Kits", folder);
+            }
+            fs::remove_file(root.join("exports").join(colors)).unwrap();
+            // The check reads the whole header; the pixel data cut short fails p2's task.
+            let texture = fs::read(tracer().join("Kits/g1/kit.dds")).unwrap();
+            add_file(root, "co Full Kits/Kits/p2/kit.dds", &texture[..200]);
+            complete(&root.join("exports/co Full Kits"), PesVersion::Pes21, &[]);
+        });
+    let cells = |tool: &mut Tool| [1, 2].map(|slot| kit(row(tool.rows(), "/co/"), slot).cloned());
+    let icons = |tool: &mut Tool| cells(tool).map(|cell| cell.unwrap().kit_icon);
+    assert_eq!(icons(&mut tool), [None, Some(tracer_icon())], "before it");
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    let [_, p2] = cells(&mut tool);
+    let ring = p2.unwrap().outline;
+    assert_eq!(ring, Some(Outline::Error), "premise: p2's task failed");
+    let [taken, left] = [0, 1].map(|number| written_icon(temp.path(), number));
+    let missing = kit_icon(taken.number, [[255, 0, 255], [0, 0, 0]]);
+    assert_ne!(taken, missing, "premise: p1's texture gives a pair");
+    assert_ne!(left, tracer_icon(), "premise: p2's pair was not written");
+    assert_eq!(icons(&mut tool), [Some(taken), Some(left)], "after it");
+
+    add_file(temp.path(), colors, b"#0a1b2c\n#d4e5f6\n");
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    let listed = kit_icon(11, [[0x0a, 0x1b, 0x2c], [0xd4, 0xe5, 0xf6]]);
+    assert_eq!(icons(&mut tool), [Some(listed), Some(left)], "listed since");
+}
