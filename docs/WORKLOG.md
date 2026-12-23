@@ -43,12 +43,12 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The Compiler's window: a compile that did not update the save (`rows/save`), its exports checked again when their folder
+- The Compiler's window: what a member does from an export's row (`rows`), its exports checked again when their folder
   changes (`watcher`), Sizes (`sizes`), Cancel and the run strip (`cancel`), its cells during a run (`run`).
 - The Export upgrader's detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, with the limit they met, `FREELIMIT`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`).
+- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint under way (`CK230A`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
@@ -838,7 +838,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          wrong versions red (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_waitbar.log`), its full checks passed
          (`.tmp/lead/verify_waitbar.log`), the draft following. Seen in the built window with `droplook`: compiling four exports, 14
          cells moved at most
-       - [~] **save** what a member can do when a compile did not update the save: answer a question while the game runs, and
+       - [/] **save** (built, its reviews and looks left) what a member can do when a compile did not update the save: answer a question while the game runs, and
          follow a link to the Save editor when no save is found (`plans/team_compiler/gui.md` "Row actions"; TC-GUI-49, TC-GUI-50)
          - [x] **savedraft** 2026-12-23, both drafted, and every state walked with no page error (captures in
            `.tmp/lead/savestep`). Its card is `save-step-question-and-link` on the UI decisions page. The draft's Save editor
@@ -850,16 +850,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`.tmp/lead/verify_saveask.log`). Not seen in the built window yet
            - [ ] **S1saveask** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
              `4cc-studio-temp/fix_postruncheck` (don't move it)
-           - [ ] **A1saveask** [after S1saveask] Astra's one round (Tier 2), `savelink`'s with it
+           - [ ] **A1saveask** [after S1saveask] Astra's one round (Tier 2), `savelink`'s and `endnotice`'s with it
            - [ ] **saveasklook** the question and its notice in the built window beside the draft, with the next test build
          - [x] **savelink** a compile that finds no save says so in a log line that ends in Apply in Save editor, which opens the
            Save editor on the compile's patch, or on its start panel asking for a save first (TC-GUI-50). Merged 2026-12-23 (`7b8a7784d`),
            the lead's own. 14 wrong versions red (`4cc-studio-temp/held_music/.tmp/perturb_savelink.log`), its full checks
            passed (`verify_savelink.log` beside it). Not seen in the built window yet
-           - [ ] **S1savelink** its SWE-2 loop's first round (Tier 2), with `XMSORT`'s test. Astra's is `A1saveask`
+           - [ ] **S1savelink** its SWE-2 loop's first round (Tier 2), with `XMSORT`'s test, briefed in two parts, in the `LOWSWE`
+             queue, in `4cc-studio-temp/sk_vtl12ffix2` (don't move it). Astra's is `A1saveask`
            - [ ] **savelinklook** the line, its link and the Save editor's two answers to it, in the built window, with the next test build
-       - [ ] **endnotice** the notice at a compile's end (`Compiled 48 teams`, with Open output), which `plans/core/gui.md` and the
-         draft have and no code publishes: found 2026-12-23 while drafting `save`
+       - [x] **endnotice** the status bar's notice at a compile's end: `Compiled N exports`, with Open output, or that the log says why
+         there are none (TC-GUI-51). Found 2026-12-23 while drafting `save`: the plans had it and no code published it. Merged the
+         same day (`2f7a39de0`, merge `cbcbcb925`), the lead's own. 9 wrong versions red
+         (`4cc-studio-temp/held_music/.tmp/perturb_endnotice.log`), its full checks passed (`verify_endnotice.log` beside it)
+         - [ ] **S1endnotice** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
+           `4cc-studio-temp/sk_vtl12ffix2` (don't move it). Astra's is `A1saveask`
+         - [ ] **endnoticelook** the notice's three texts in the built window, with the next test build
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Merged 2026-12-12 (`sk/gridids`, `fe347d5bc`): Opus, landed first time; the lead's review
        found the row's cells skipped on Enter's frame (fixed, its test seen red), the window resolving the
@@ -9981,6 +9987,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK230A** the checkpoint pipeline over main past `bd6775862`, at `230a9bc16`, since 2026-12-23 03:29
+                      (`.tmp/lead/pipeline_230a9bc1.log`): the mesh split, the save question, the link to the Save editor
                     - [x] **CKBD67** the checkpoint pipeline over main past `588e89b2b`, 2026-12-23 02:12 to 02:47 at `bd6775862`
                       (`.tmp/lead/pipeline_bd677586.log`): the frameless buttons (`FRAME0`). Its gates passed here and on the
                       VPS, and no mutant was left alive
