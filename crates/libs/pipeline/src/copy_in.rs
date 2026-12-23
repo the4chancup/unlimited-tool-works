@@ -5,6 +5,8 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use crate::retry_while_locked;
+
 /// What follows an export's name while it is being copied in. What lists the exports folder
 /// passes over a name ending so: it is a copy not done yet, or one cut short.
 pub const COPYING: &str = ".copying";
@@ -61,13 +63,21 @@ pub fn copy_in(source: &Path, folder: &Path) -> Result<(), CopyInError> {
     copied
 }
 
-/// Gives the whole copy at `copying` its own name, `target`. The name is looked for again: it may
-/// have been taken during a long copy, and a rename replaces a file without a word.
+/// Gives the whole copy at `copying` its own name, `target`. The name is looked for again before
+/// each attempt: it may have been taken meanwhile, and a rename replaces a file without a word.
 fn put_in_place(copying: &Path, target: &Path) -> Result<(), CopyInError> {
-    if target.try_exists()? {
+    let mut taken = false;
+    retry_while_locked(|| {
+        taken = target.try_exists()?;
+        if taken {
+            return Ok(());
+        }
+        fs::rename(copying, target)
+    })?;
+    if taken {
         return Err(CopyInError::NameTaken);
     }
-    Ok(fs::rename(copying, target)?)
+    Ok(())
 }
 
 /// Copies the folder or the file `source` to `target`.
@@ -266,6 +276,23 @@ mod tests {
         refused(&root.join("co Full"), &root.join("exports"), |error| {
             matches!(error, CopyInError::Failed(_))
         });
+    }
+
+    /// An antivirus may still read a file just copied, and Windows then refuses to rename its
+    /// folder. The time is a floor, which a slow machine only passes by more.
+    #[cfg(windows)]
+    #[test]
+    fn a_copy_another_program_holds_is_renamed_again_until_it_gives_up() {
+        let root = scene("copy_in_locked");
+        let _held = uncopyable(&root.join(FACE));
+        let begun = std::time::Instant::now();
+        let error = put_in_place(&root.join("co Full"), &root.join("exports/co Full")).unwrap_err();
+        assert!(matches!(error, CopyInError::Failed(_)), "{error:?}");
+        assert!(begun.elapsed().as_secs() >= 1, "{:?}", begun.elapsed());
+        assert!(
+            !root.join("exports/co Full").exists(),
+            "nothing took the name"
+        );
     }
 
     #[test]

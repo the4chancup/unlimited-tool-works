@@ -5,10 +5,10 @@
 //! place kept.
 
 use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 
 use anyhow::anyhow;
+use pipeline::retry_while_locked;
 use studio_core::{CliError, Disposition};
 
 use crate::messages::{INPUT, read_failed};
@@ -179,24 +179,6 @@ pub(crate) fn finish_staging(staging: &Path, output: &Path, clean: bool) -> Resu
     }
 }
 
-/// `step` retried while it fails with `PermissionDenied` — 20 attempts,
-/// 100 ms apart: on Windows a folder whose files were just written can stay
-/// open for a moment in another process (an antivirus scan holds it
-/// briefly), and a clean run should not be lost to a lock that clears by
-/// itself ("CLI" in `spec/export_upgrader.md`). Any other error kind
-/// returns at once.
-fn retry_while_locked(mut step: impl FnMut() -> io::Result<()>) -> io::Result<()> {
-    for attempt in 1..=20 {
-        match step() {
-            Err(error) if error.kind() == io::ErrorKind::PermissionDenied && attempt < 20 => {
-                std::thread::sleep(std::time::Duration::from_millis(100));
-            }
-            result => return result,
-        }
-    }
-    unreachable!("every attempt returns or retries")
-}
-
 #[cfg(test)]
 mod tests {
     use std::io::Write;
@@ -253,32 +235,6 @@ mod tests {
             .share_mode(FILE_SHARE_READ)
             .open(path)
             .unwrap()
-    }
-
-    // The lock is dropped by the step itself after its first refusal, not by a
-    // thread after a delay: a delayed release raced the 1.9 s retry window and
-    // lost it on a loaded machine.
-    #[cfg(windows)]
-    #[test]
-    fn a_locked_rename_is_retried_until_the_lock_clears() {
-        let root = scratch("staging_locked_once");
-        fs::create_dir_all(root.join("staging")).unwrap();
-        let held = root.join("staging/held.txt");
-        fs::write(&held, b"held").unwrap();
-        let mut lock = Some(held_without_delete(&held));
-        let mut attempts = 0;
-
-        retry_while_locked(|| {
-            attempts += 1;
-            let renamed = fs::rename(root.join("staging"), root.join("output"));
-            if renamed.is_err() {
-                drop(lock.take());
-            }
-            renamed
-        })
-        .unwrap();
-        assert_eq!(attempts, 2, "refused while locked, then renamed");
-        assert_eq!(fs::read(root.join("output/held.txt")).unwrap(), b"held");
     }
 
     #[cfg(windows)]

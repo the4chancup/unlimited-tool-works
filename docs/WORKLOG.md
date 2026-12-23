@@ -11195,9 +11195,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **refusedrow** [after saveargs] an export already in the UTW format, which the command too refuses by one finding, with Move
         to exports beside it (EU-CLI-17, EU-GUI-18), and one whose upgraded folder is already in `exports`, with Open the existing
         folder (EU-GUI-04). The window does not look for either yet
-      - [ ] **droplock** an export dropped on the window is once in a while refused with `Access is denied`: the copy's last step renames
-        its folder, which Windows refuses while an antivirus still reads a file just written. The upgrade retries its own rename for that
-        reason (`staging.rs`, `retry_while_locked`), the drop does not (`pipeline`'s `copy_in.rs`). Seen once in a test, 2026-12-23
+      - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
+        copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
+        once, in a test. The lead's change; its tests pass and each wrong version is red (`.tmp/lead/droplock_full.log`)
+        - [ ] **S1droplock** its free round (Tier 2), with the next one queued
       - [ ] **wrapperopen** a double-click on a cell of an old export whose content is inside one more folder opens a path that does not
         exist, since the cell's path leaves that folder out (`grid_rows.rs`, `cell_open`)
       - [ ] **moremenu** [after coveragepick] the menu at the Upgrade button's arrow: the two folders, and Copy report

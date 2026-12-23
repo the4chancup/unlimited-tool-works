@@ -28,7 +28,7 @@ functions = ["processes", "image_path", "probe"]
 replaced = ["processes", "image_path", "probe"]
 
 [[code]]
-file = "crates/tools/export_upgrader/src/staging.rs"
+file = "crates/libs/pipeline/src/locked.rs"
 functions = ["retry_while_locked"]
 
 [[code]]
@@ -374,27 +374,32 @@ catches = ["crates/studio_core/src/updater/install.rs: remove_temp_folder"]
 [[test]]
 file = "crates/tools/export_upgrader/src/staging.rs"
 name = "held_without_delete"
-why = "a `#[cfg(windows)]` helper the two lock tests share; no test itself"
+why = "a `#[cfg(windows)]` helper of the lock test; no test itself"
 
 [[test]]
-file = "crates/tools/export_upgrader/src/staging.rs"
+file = "crates/libs/pipeline/src/copy_in.rs"
+name = "a_copy_another_program_holds_is_renamed_again_until_it_gives_up"
+catches = ["crates/libs/pipeline/src/locked.rs: retry_while_locked"]
+
+[[test]]
+file = "crates/libs/pipeline/src/locked.rs"
 name = "a_locked_rename_is_retried_until_the_lock_clears"
-catches = ["crates/tools/export_upgrader/src/staging.rs: retry_while_locked"]
+catches = ["crates/libs/pipeline/src/locked.rs: retry_while_locked"]
 
 [[test]]
 file = "crates/tools/export_upgrader/src/staging.rs"
 name = "finish_staging_aborts_when_the_lock_stays"
-catches = ["crates/tools/export_upgrader/src/staging.rs: retry_while_locked"]
+catches = ["crates/libs/pipeline/src/locked.rs: retry_while_locked"]
 
 [[test]]
 file = "crates/tools/export_upgrader/tests/cli/cli.rs"
 name = "a_staging_folder_whose_removal_fails_aborts_the_run"
-catches = ["crates/tools/export_upgrader/src/staging.rs: retry_while_locked"]
+catches = ["crates/libs/pipeline/src/locked.rs: retry_while_locked"]
 
 [[test]]
 file = "crates/tools/export_upgrader/src/upgrade/tests.rs"
 name = "a_publish_whose_rename_fails_reports_no_verdict_line"
-catches = ["crates/tools/export_upgrader/src/staging.rs: retry_while_locked"]
+catches = ["crates/libs/pipeline/src/locked.rs: retry_while_locked"]
 
 [[test]]
 file = "crates/tools/team_compiler/src/bins/installed.rs"
