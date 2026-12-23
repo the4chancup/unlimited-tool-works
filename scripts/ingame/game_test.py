@@ -1,5 +1,5 @@
-"""Tests of `game`: the launch's refusal of an install whose CPK list names a missing CPK, and
-`pad-serve` closing AntiMicroX before it plugs the pad in."""
+"""Tests of `game`: the launch's refusal of an install whose CPK list names a missing CPK, `close`
+waiting for the game to end, and `pad-serve` closing AntiMicroX before it plugs the pad in."""
 import struct
 import sys
 import tempfile
@@ -73,6 +73,32 @@ class MissingCpks(unittest.TestCase):
             game.cmd_launch(install)
         popen.assert_called_once()
         self.assertEqual(popen.call_args.args[0], [f"{self.install}/PES2021.exe"])
+
+
+@unittest.skipUnless(sys.platform == "win32", SKIP)
+class ClosesTheGame(unittest.TestCase):
+    def close(self, looks_alive: int) -> None:
+        """`cmd_close` on a game still listed at `looks_alive` looks after it is killed, on a clock
+        that only the waits move."""
+        clock = [0.0]
+        looks = iter([[77]] * (1 + looks_alive))
+
+        def pids_of(name):
+            return next(looks, []) if name == "pes2017.exe" else []
+
+        with mock.patch.object(game, "pids_of", side_effect=pids_of), \
+                mock.patch.object(game.time, "monotonic", side_effect=lambda: clock[0]), \
+                mock.patch.object(game.time, "sleep", side_effect=lambda s: clock.__setitem__(0, clock[0] + s)), \
+                mock.patch.object(game.subprocess, "run"), mock.patch("builtins.print"):
+            game.cmd_close({"proc": "pes2017.exe"})
+
+    def test_one_slow_to_end_is_given_its_time(self):
+        self.close(looks_alive=5)
+
+    def test_one_that_never_ends_is_reported(self):
+        with self.assertRaises(SystemExit) as stopped:
+            self.close(looks_alive=1000)
+        self.assertIn("pes2017.exe still running", str(stopped.exception))
 
 
 @unittest.skipUnless(sys.platform == "win32", SKIP)

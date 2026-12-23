@@ -4238,7 +4238,8 @@ and no phase closes with one outstanding.
   - [~] **attack** the round by a model of another family, which looks for the easiest way for a wrong file to reach a member past the
     cycle, and for the likeliest reason 1.0.0 is late: SWE-2.1 High, one run a part, in four parts
     (`4cc-studio-temp/review_attack/.tmp/attack/attack_a.md` to `_d.md`, their common file beside them), one after the other from
-    2026-12-23 (`.tmp/lead/attack_run.log`)
+    2026-12-23 (`.tmp/lead/attack_run.log`). Parts a and b are ruled (`.tmp/lead/attack_rulings.md`): no wrong file found. What
+    the suite writes on a PES version where nobody has seen it work in the game is now under "Pending looks"
     - [x] **foreignteam** 2026-12-23, by the lead: a test that a Team TOML from another PES version keeps every value both versions store, the
       players' and the tactics' too, between PES 17, 19 and 21. The attack's ATKa-8, shown by its drill: with the stadium or the colours of
       such a file dropped, every test passed (`.tmp/lead/perturb_atka8.log`). The code was right. The crate's tests and clippy pass, six wrong
@@ -12211,8 +12212,10 @@ one of them means that page).
   picker shows for each. The face types past the ones real saves hold: which draw; PES 2017; harness
 - The same two on PES 2021: the edited flag, and the keeper as Counter Target, Defensive's target and
   Anchoring's; PES 2021; `lookahead1/attack`; harness
-- The keeper as Defensive's target, and the list that Upgrade DpFileList writes loading a cup's CPK, on an install whose
-  list is the game's own (`DPFL19`); PES 2019; `lookahead1/attack`; harness
+- A `.model` collar converted; boots and hair on PES 2021's skeleton beside the version's own; the face types
+  past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
+  DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
+  `lookahead1/attack`; harness
 - The versions no cup plays now, one session each, in this order. PES 2018: the edited flag, a team's manager ID (+0x04) and
   stadium ID (+0x0A), the keeper as a target, a `.model` collar converted, boots and hair on PES 2021's skeleton beside the
   version's own, the list Upgrade DpFileList writes. PES 2020: the same but for the two IDs, and the advanced

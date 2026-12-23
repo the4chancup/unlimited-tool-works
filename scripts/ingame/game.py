@@ -675,9 +675,12 @@ def cmd_close(game: dict[str, str]) -> None:
         for pid in pids_of(name):
             subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, check=False)
             print(f"killed {name} {pid}")
+    deadline = time.monotonic() + 30
     time.sleep(2)
-    if pids_of(game["proc"]):
-        raise SystemExit(f"{game['proc']} still running")
+    while pids_of(game["proc"]):
+        if time.monotonic() > deadline:
+            raise SystemExit(f"{game['proc']} still running")
+        time.sleep(1)
 
 
 def main(args: list[str]) -> int:
