@@ -48,6 +48,12 @@ description = "in check_inputs: timestamps: false becomes true | removed: false"
 why = "the window hands check_inputs to validate, and only check::run and compile read timestamps"
 
 [[exclude]]
+path = "crates/tools/team_compiler/src/lib.rs"
+kind = "bool"
+description = "in with_running_probe: shown: false becomes true | removed: false"
+why = "tick alone reads it, for the notice of a compile that asks about the save, and takes it back to false; no compile runs before the first tick, so none can ask in the one tick that would read true"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/deep/materials.rs"
 kind = "bool"
 description = "in insert_link: self.textures.insert_link arg 1: true becomes false | removed: true"

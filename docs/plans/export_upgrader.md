@@ -352,9 +352,14 @@ members use (`quick_upgrade.bat`) reads the same two.
     upgrade has written an export it takes the accent colour, the view's one blue button, until the
     next run starts, because the upgraded exports are already in the Compiler's folder and
     it is the next step.
-  - **Upgrade** is a split button. Its arrow opens Open old_exports folder, Open exports
-    folder and **Copy report** (the run's lines as the log shows them, for a member
-    asking for help in the cup's thread). Upgrade is enabled once any export is ready,
+  - **Upgrade** is a split button. Its arrow, greyed during a run, opens a menu:
+    - **Open old_exports folder** and **Open exports folder** create the folder first when it is
+      missing, since a file manager asked for a missing folder opens another one instead. A folder
+      that cannot be created is a line in the log.
+    - **Copy report** puts every line of the log on the clipboard, whatever the log's filter is set
+      to, for a member asking for help in the cup's thread.
+
+    Upgrade is enabled once any export is ready,
     and during the run it reads Cancel. A change in `old_exports` disables it until the exports
     have been read again, because the run upgrades whatever the folder holds: half of an export
     still being copied in would land in `exports`, and that folder would then block the upgrade
@@ -536,10 +541,18 @@ EU-GUI-05  GIVEN EU-GUI-01's folder, the loose switch ticked
 EU-GUI-06  GIVEN EU-GUI-01's folder, its name carrying no tag, and a second export beside it
            WHEN Midcup is picked in its combo
            THEN its row alone is read again, its label's window then names the Midcup output, and
-                its cells show what `upgrade --coverage midcup` reports; WHEN Upgrade is clicked
-                THEN the output is that command's and the report's source is `flag`; GIVEN the
-                combo left alone THEN no --coverage is passed and the source is the name's;
-                GIVEN an export whose name carries Midcup THEN its combo is greyed on Midcup
+                its cells show what `upgrade --coverage midcup` reports, and whether Upgrade is
+                enabled follows from that; WHEN Upgrade is clicked THEN the output is that
+                command's and the report's source is `flag`; GIVEN the combo left alone, or Full
+                picked again after Midcup, THEN no --coverage is passed and the source is the name's;
+                GIVEN an export whose name carries Midcup THEN its combo is greyed on Midcup; GIVEN
+                one whose name says Additions THEN its combo starts on Midcup, and its tooltip says
+                that word decided it; GIVEN Midcup picked for a second export while the first is
+                read THEN the second is read next, and both keep their pick; GIVEN another save or
+                exports folder after the pick, or no save until then, THEN the export is read with
+                its pick; GIVEN a run in flight, or every export being read, THEN every combo is
+                greyed; GIVEN a pick after a run THEN every row shows its read again once the picked
+                export's ends
 EU-GUI-07  GIVEN a referee export in old_exports and no save picked
            WHEN the view is drawn and Upgrade clicked
            THEN its row has no Full or Midcup combo, Upgrade is enabled, and the output is
@@ -551,8 +564,15 @@ EU-GUI-17  GIVEN an old referee export whose refs.txt names 35 slots, one folder
                  them, with a ref_marker.dds, a Common folder and a Note
            WHEN the Grid is drawn
            THEN its row has two lines, a cell for each of the 35 slots, List, Marker and Common, and
-                1 out; the window of each of the two slots names both; GIVEN a refs.txt that leaves a
-                slot out THEN that slot's place is an empty square
+                1 out; the window of each of the two slots names both, and every cell's window gives
+                where it comes from and where it goes; WHEN Upgrade is clicked THEN every cell but
+                the count's turns Upgraded; GIVEN a finding in the folder two slots share THEN it is
+                on both cells; GIVEN a refs.txt that leaves a slot out, or that is not UTF-8 and so
+                gives none, THEN the place of each slot not given is an empty square; GIVEN a slot
+                given twice THEN its cell is the first line's; GIVEN a slot whose folder is missing
+                THEN its cell's window opens nothing; GIVEN the referees' folders at the export's
+                root and not in Players THEN the cells are the same; GIVEN the export as an archive
+                THEN a cell's window selects the archive
 EU-GUI-19  GIVEN EU-GUI-17's export
            WHEN Files is picked
            THEN each referee folder is one box on each side, the two slots named in one
@@ -664,7 +684,10 @@ EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
                 window's Open the old folder is clicked THEN the old
                 export's folder opens, not the cell's own path; WHEN a
                 player cell with no face folder is double-clicked THEN
-                nothing opens, in the folder export and the archive alike
+                nothing opens, in the folder export and the archive alike; GIVEN
+                the folder export's content inside one more folder, and its face
+                folders in a Faces inside Faces, WHEN a cell is double-clicked
+                THEN the path that opens has those folders in it
 EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
            WHEN the run has written the first and moves on to the second
            THEN the first one's label shows Upgraded while the run still goes, and the
@@ -681,6 +704,16 @@ EU-GUI-16  GIVEN the view open on old_exports holding one export, read
                 another read follows it; GIVEN an upgrade in flight WHEN the folder changes
                 THEN the read waits for the upgrade's end; WHEN another PES version is selected
                 THEN the Save field keeps the upgrade's save and no read starts until its end
+EU-GUI-20  GIVEN neither old_exports nor the exports folder there
+           WHEN the arrow of the Upgrade button is clicked
+           THEN a menu opens above it with Open old_exports folder, Open exports folder and Copy
+                report; WHEN either folder is picked THEN it is created and opens in the file
+                manager, and the menu closes; GIVEN the folder already there THEN it opens as it is;
+                GIVEN a folder that cannot be created THEN nothing opens and a line in the log says
+                why; GIVEN the log's filter set to Errors WHEN Copy report is picked THEN the
+                clipboard holds every line of the log; WHEN an entry is picked with the keyboard
+                THEN the menu closes too; WHEN the pointer rests on the arrow THEN its tooltip
+                says what the menu holds; GIVEN an upgrade in flight THEN the arrow is disabled
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's

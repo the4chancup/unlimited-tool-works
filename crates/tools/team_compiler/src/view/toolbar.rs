@@ -7,7 +7,7 @@ use std::time::Instant;
 use export_grid::{Cell, CellState, Colouring, Row, Unit, cell_places, megabytes};
 use studio_core::widgets::{
     StripCount, StripPart, add_enabled, counts, menu_above, menu_separator, resting_edge,
-    show_strip,
+    show_strip, split_arrow, split_main,
 };
 use studio_core::{LogFilter, LogPanel, Severity, ToolContext};
 
@@ -20,11 +20,6 @@ use crate::view::{GridDetail, Intent};
 
 /// The room between the strip and the button (the draft's `.tc-bar` gap).
 const GAP: f32 = 8.0;
-/// The room between the split button's main part and its arrow (the draft's `.tc-split`
-/// gap): the two meet as one control.
-const SPLIT_GAP: f32 = 1.0;
-/// The main part's smallest width (the draft's `.tc-split button:first-child`).
-const MAIN_MIN_WIDTH: f32 = 150.0;
 /// The disabled tooltip of the sideload menu entry and of the main part while its picked
 /// sideload mode has no runtime on the selected PES version.
 const SIDELOAD_UNSERVED_TIP: &str = "No runtime serves sideloaded files on PES 2015 and 2016";
@@ -368,22 +363,7 @@ pub(crate) fn show(
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let mode = &mut detail.mode;
                 let mut intent = None;
-                // The draft's `.tc-split`: the arrow at the row's right edge, the main
-                // part meeting it at its left, their shared corners square. The gap
-                // between them is the arrow's own advance, so SPLIT_GAP is set first.
-                let radius = ui.visuals().widgets.inactive.corner_radius;
-                ui.spacing_mut().item_spacing.x = SPLIT_GAP;
-                let arrow = add_enabled(
-                    ui,
-                    !running,
-                    egui::Button::new("\u{23f7}").corner_radius(egui::CornerRadius {
-                        nw: 0,
-                        sw: 0,
-                        ..radius
-                    }),
-                )
-                .on_hover_text("Compile options");
-                ui.spacing_mut().item_spacing.x = GAP;
+                let arrow = split_arrow(ui, !running, "Compile options");
                 let state = compile_state(log, *mode, served, rows);
                 let label = match state {
                     CompileState::Cancel => "Cancel",
@@ -397,13 +377,7 @@ pub(crate) fn show(
                         add_enabled(
                             ui,
                             matches!(state, CompileState::Enabled | CompileState::Cancel),
-                            egui::Button::new(label)
-                                .min_size(egui::vec2(MAIN_MIN_WIDTH, 0.0))
-                                .corner_radius(egui::CornerRadius {
-                                    ne: 0,
-                                    se: 0,
-                                    ..radius
-                                }),
+                            split_main(ui, label),
                         )
                     })
                     .inner;

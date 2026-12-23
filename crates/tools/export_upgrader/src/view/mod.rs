@@ -14,10 +14,10 @@ use export_grid::{
     RowPick, StateWords, Unit, Width, WindowLook, drop_outline, empty_state, path_label,
 };
 use studio_core::widgets::{
-    add_enabled, add_enabled_ui, checkbox, edge_to_edge, resting_edge, show_strip, text_box,
-    text_box_error,
+    add_enabled, add_enabled_ui, checkbox, edge_to_edge, menu_above, menu_separator, resting_edge,
+    show_strip, split_arrow, split_main, text_box, text_box_error,
 };
-use studio_core::{HelpTarget, Severity, ToolContext};
+use studio_core::{HelpTarget, LogLine, Severity, ToolContext};
 
 use self::loose_question::LooseQuestion;
 use crate::Tool;
@@ -46,6 +46,10 @@ pub(crate) enum Intent {
     /// Full or Midcup, picked in a row's combo: the row's export is read again
     /// as the one picked.
     Pick(RowPick),
+    /// Open old_exports folder, in the Upgrade button's menu.
+    OpenOldExports,
+    /// Open exports folder, in the Upgrade button's menu.
+    OpenExports,
 }
 
 /// The grid's column groups, the Compiler's: a player's 23 positions, the
@@ -381,7 +385,31 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent>
     asked
 }
 
+/// The menu of the Upgrade button's arrow: the two folders, and Copy report,
+/// which puts every line of the log on the clipboard, `lines`, whatever the
+/// log's filter hides. The `Intent` of the folder picked, when one was.
+fn more_menu(ui: &mut egui::Ui, lines: &[LogLine]) -> Option<Intent> {
+    let mut intent = None;
+    if ui.button("Open old_exports folder").clicked() {
+        intent = Some(Intent::OpenOldExports);
+        ui.close();
+    }
+    if ui.button("Open exports folder").clicked() {
+        intent = Some(Intent::OpenExports);
+        ui.close();
+    }
+    menu_separator(ui);
+    if ui.button("Copy report").clicked() {
+        let report: Vec<String> = lines.iter().map(LogLine::text).collect();
+        ui.ctx().copy_text(report.join("\n"));
+        ui.close();
+    }
+    intent
+}
+
 /// The toolbar, a bottom panel above the log, right to left:
+/// - the arrow of the Upgrade button, which opens its menu ([`more_menu`]),
+///   disabled while a run goes;
 /// - `Upgrade`, disabled with its reason as the tip while something holds it
 ///   back (`Tool::upgrade_off`); while a run goes it reads `Cancel`, enabled,
 ///   with no tip. With `Upgrade without the save` ticked its click opens the
@@ -397,15 +425,14 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool)
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let arrow = split_arrow(ui, !running, "Open a folder, or copy the report");
+                let picked = menu_above(&arrow, |ui| more_menu(ui, &tool.lines)).flatten();
                 let off = if running { None } else { tool.upgrade_off() };
                 // egui pairs a release with the id pressed, so Cancel and Upgrade are two ids.
                 let upgrade = ui
                     .push_id(running, |ui| {
-                        add_enabled(
-                            ui,
-                            off.is_none(),
-                            egui::Button::new(if running { "Cancel" } else { "Upgrade" }),
-                        )
+                        let label = if running { "Cancel" } else { "Upgrade" };
+                        add_enabled(ui, off.is_none(), split_main(ui, label))
                     })
                     .inner;
                 let upgrade = match off {
@@ -437,7 +464,7 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool)
                 }
                 let parts = strip::parts(tool);
                 show_strip(ui, &parts, &mut tool.log_panel);
-                if !upgrade.clicked() {
+                let clicked = if !upgrade.clicked() {
                     None
                 } else if running {
                     Some(Intent::Cancel)
@@ -446,7 +473,8 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool)
                     None
                 } else {
                     Some(Intent::Upgrade)
-                }
+                };
+                clicked.or(picked)
             })
             .inner
         })

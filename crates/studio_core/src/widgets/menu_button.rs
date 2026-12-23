@@ -1,11 +1,13 @@
 //! The toolbars' menu button: egui's menu button, its label ending in the
 //! drafts' arrow and its entries meeting, the popup a plain button opens
-//! above itself (`menu_above`), the menu a right-click opens
+//! above itself (`menu_above`), the split button whose arrow is such a button
+//! (`split_arrow`, `split_main`), the menu a right-click opens
 //! (`context_menu`), and the separator between groups of entries.
 
 use egui::containers::menu::{MenuButton, MenuConfig, menu_style};
 
 use super::combo::rows_meet;
+use super::enabled::add_enabled;
 
 /// The style `menu_button`, `menu_above` and `context_menu` draw a menu in:
 /// egui's `menu_style` with the entries meeting (`combo::rows_meet` says why).
@@ -62,8 +64,8 @@ pub fn menu_button<R>(
 /// outside it closes it, and a click on the widget while it is open closes
 /// it too. Styled as `menu_button`'s menu is, so its entries
 /// meet the same way and it takes the same least width; for a button that
-/// opens its menu upward rather than under itself (the Compile button's
-/// arrow, the log sitting below the toolbar).
+/// opens its menu upward rather than under itself (a [`split_arrow`], the log
+/// sitting below the toolbar).
 pub fn menu_above<R>(
     response: &egui::Response,
     add_contents: impl FnOnce(&mut egui::Ui) -> R,
@@ -77,6 +79,47 @@ pub fn menu_above<R>(
             add_contents(ui)
         })
         .map(|inner| inner.inner)
+}
+
+/// The room between a split button's main part and its arrow (the draft's
+/// `.tc-split` gap): the two meet as one control.
+const SPLIT_GAP: f32 = 1.0;
+/// The main part's smallest width (the draft's `.tc-split
+/// button:first-child`).
+const SPLIT_MAIN_MIN_WIDTH: f32 = 150.0;
+
+/// The arrow of a split button, whose menu [`menu_above`] draws. `ui` is a
+/// right-to-left row, and the next widget added to it is the main part
+/// ([`split_main`]), which the arrow meets, their shared corners square.
+/// `tooltip` says what the menu holds, and shows only while `enabled`.
+pub fn split_arrow(ui: &mut egui::Ui, enabled: bool, tooltip: &str) -> egui::Response {
+    let radius = ui.visuals().widgets.inactive.corner_radius;
+    // The gap at the arrow's left is the arrow's own advance.
+    let spacing = std::mem::replace(&mut ui.spacing_mut().item_spacing.x, SPLIT_GAP);
+    let arrow = add_enabled(
+        ui,
+        enabled,
+        egui::Button::new("\u{23f7}").corner_radius(egui::CornerRadius {
+            nw: 0,
+            sw: 0,
+            ..radius
+        }),
+    )
+    .on_hover_text(tooltip);
+    ui.spacing_mut().item_spacing.x = spacing;
+    arrow
+}
+
+/// The main part of a split button, reading `label`: the button to add at the
+/// left of its [`split_arrow`].
+pub fn split_main<'a>(ui: &egui::Ui, label: &'a str) -> egui::Button<'a> {
+    egui::Button::new(label)
+        .min_size(egui::vec2(SPLIT_MAIN_MIN_WIDTH, 0.0))
+        .corner_radius(egui::CornerRadius {
+            ne: 0,
+            se: 0,
+            ..ui.visuals().widgets.inactive.corner_radius
+        })
 }
 
 /// The menu a right-click on `response`'s widget opens, at the pointer:
@@ -495,6 +538,53 @@ mod tests {
             (anchor.min.y - menu.max.y - 2.0).abs() <= 0.5,
             "the menu's bottom 2 points above the button's top: {menu:?} on {anchor:?}"
         );
+    }
+
+    #[test]
+    fn a_split_button_s_parts_meet_and_the_next_widget_stands_a_gap_away() {
+        let ctx = accessible_context();
+        let radius = ctx.global_style().visuals.widgets.inactive.corner_radius.nw;
+        assert!(radius > 0, "premise: a button's corners are round");
+        for (label, enabled, widened) in [
+            ("Upgrade", true, false),
+            ("Upgrade", false, false),
+            ("Compile for sideloading, then some", true, true),
+        ] {
+            let mut contents = |ui: &mut egui::Ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let arrow = split_arrow(ui, enabled, "More");
+                    let main = split_main(ui, label);
+                    [arrow, ui.add(main), ui.button("Next")]
+                })
+                .inner
+            };
+            let (shapes, [arrow, main, next]) =
+                crate::widgets::test_support::frame(&ctx, Vec::new(), &mut contents);
+            assert_eq!(arrow.enabled(), enabled, "{label}");
+            assert_eq!(arrow.rect.left() - main.rect.right(), 1.0, "{label}");
+            assert_eq!(main.rect.left() - next.rect.right(), 8.0, "{label}");
+            assert_eq!(main.rect.width() > 150.0, widened, "{:?}", main.rect);
+            assert!(main.rect.width() >= 150.0, "{:?}", main.rect);
+            // The corners of the frame painted for each part: left and right.
+            let corners = |part: &egui::Response| {
+                shapes
+                    .iter()
+                    .find_map(|shape| match shape {
+                        egui::Shape::Rect(shape)
+                            if shape.rect.center().distance(part.rect.center()) < 1.0 =>
+                        {
+                            let corner = shape.corner_radius;
+                            Some([(corner.nw, corner.sw), (corner.ne, corner.se)])
+                        }
+                        _ => None,
+                    })
+                    .expect("a button paints its frame")
+            };
+            let (round, square) = ((radius, radius), (0, 0));
+            assert_eq!(corners(&main), [round, square], "{label}");
+            assert_eq!(corners(&arrow), [square, round], "{label}");
+        }
     }
 
     #[test]

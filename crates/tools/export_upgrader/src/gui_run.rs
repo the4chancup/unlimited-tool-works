@@ -21,6 +21,7 @@
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -34,7 +35,7 @@ use studio_core::{
     PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext, until_next_second,
 };
 
-use export_grid::{CellKey, Row, RowPick};
+use export_grid::{CellKey, Open, Row, RowPick};
 use teams_list::TeamName;
 
 use crate::cancel::RunCancel;
@@ -498,24 +499,59 @@ impl Tool {
         self.exports = Some(upgrade::exports_in(&folder));
     }
 
-    /// Takes the files and folders dropped in a frame, the exports to be copied
-    /// into `old_exports`. When an export is among them and the folder is
-    /// missing, it is created, and listed before the copy starts: the listing's
-    /// watch is what sees the copy.
-    pub(crate) fn take_dropped(&mut self, ctx: &ToolContext, dropped: &[egui::DroppedFileHandle]) {
+    /// Creates `old_exports` when it is missing, and lists it then: the
+    /// listing's watch is what sees an export put in it.
+    fn create_old_exports(&mut self, ctx: &ToolContext) -> io::Result<()> {
         let folder = old_exports(ctx);
-        let mut created = Ok(());
-        if dropped.iter().any(|file| is_export(file.path())) && !folder.exists() {
-            created = fs::create_dir_all(&folder);
-            self.list_old_exports(ctx);
+        if folder.exists() {
+            return Ok(());
         }
-        let folder = created.map(|()| folder);
+        let created = fs::create_dir_all(&folder);
+        self.list_old_exports(ctx);
+        created
+    }
+
+    /// Takes the files and folders dropped in a frame, the exports to be copied
+    /// into `old_exports`. When an export is among them, a missing folder is
+    /// created before the copy starts.
+    pub(crate) fn take_dropped(&mut self, ctx: &ToolContext, dropped: &[egui::DroppedFileHandle]) {
+        let mut created = Ok(());
+        if dropped.iter().any(|file| is_export(file.path())) {
+            created = self.create_old_exports(ctx);
+        }
+        let folder = created.map(|()| old_exports(ctx));
         let refusals = self.exports_drop.take(ctx, dropped, folder);
         self.log_refusals(refusals);
     }
 
+    /// Opens `old_exports` in the file manager, as `open_folder` says.
+    pub(crate) fn open_old_exports(&mut self, ctx: &ToolContext) {
+        let created = self.create_old_exports(ctx);
+        self.open_folder(old_exports(ctx), created);
+    }
+
+    /// Opens the exports folder in the file manager, as `open_folder` says.
+    pub(crate) fn open_exports(&mut self, ctx: &ToolContext) {
+        let folder = exports_folder(ctx);
+        let created = fs::create_dir_all(&folder);
+        self.open_folder(folder, created);
+    }
+
+    /// Opens `folder` in the file manager once `created`, since a file manager
+    /// asked for a missing folder opens another one instead. A folder that
+    /// could not be created is a line in the log.
+    fn open_folder(&mut self, folder: PathBuf, created: io::Result<()>) {
+        match created {
+            Ok(()) => (self.file_manager)(&Open::Folder(folder)),
+            Err(error) => {
+                let refusal = format!("cannot create the folder {}: {error}", folder.display());
+                self.log_refusals([refusal]);
+            }
+        }
+    }
+
     /// Adds an `Error - ` line at the log's end for each of `refusals`: what a
-    /// drop did not copy, and why.
+    /// drop did not copy or which folder did not open, and why.
     pub(crate) fn log_refusals(&mut self, refusals: impl IntoIterator<Item = String>) {
         let lines = refusals.into_iter();
         self.lines

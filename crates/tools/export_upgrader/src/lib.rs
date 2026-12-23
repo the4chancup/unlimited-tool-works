@@ -100,9 +100,9 @@ pub struct Tool {
     /// `cargo test`.
     discover: Discover,
     /// `old_exports`'s listing, made on the window's first frame, again once
-    /// the folder has changed, and when a drop creates it: `exports_in`'s
-    /// exports in its order, or why the folder cannot be read. `None` before
-    /// the first.
+    /// the folder has changed, and when a drop or Open old_exports folder
+    /// creates it: `exports_in`'s exports in its order, or why the folder
+    /// cannot be read. `None` before the first.
     exports: Option<io::Result<Vec<PathBuf>>>,
     /// Makes each listing's watch: `gui_run::watch_old_exports` in the window,
     /// none under `cargo test`.
@@ -126,7 +126,8 @@ pub struct Tool {
     /// folder, or shows its old file in its folder; a cell with neither opens
     /// nothing. A click on the window's Open the old folder opens the
     /// export's folder, whichever cell the window is on. For an archive, both
-    /// show the archive in its folder. It is
+    /// show the archive in its folder. The Upgrade button's menu opens
+    /// `old_exports` and the exports folder. It is
     /// [`export_grid::open_in_file_manager`]; a test replaces it with a
     /// recorder, since a test cannot open the file manager.
     file_manager: Box<dyn FnMut(&export_grid::Open)>,
@@ -147,7 +148,8 @@ pub struct Tool {
     formatter: EventLines,
     /// The log's lines: the read's lines first, then the run's events
     /// through the formatter and the closing lines `Ended` brings. A drop that
-    /// copied nothing adds its line at the end.
+    /// copied nothing and a folder that could not be opened each add a line at
+    /// the end.
     lines: Vec<LogLine>,
     /// How many of `lines` are the read's: its cell lines, then each stopped
     /// read's `Error - ` line. A run start drops what follows.
@@ -263,6 +265,8 @@ impl StudioTool for Tool {
             Some(view::Intent::Browse) => self.browse(ctx),
             Some(view::Intent::Cancel) => self.cancel_run(),
             Some(view::Intent::Pick(pick)) => self.pick_coverage(ctx, pick),
+            Some(view::Intent::OpenOldExports) => self.open_old_exports(ctx),
+            Some(view::Intent::OpenExports) => self.open_exports(ctx),
             None => {}
         }
     }

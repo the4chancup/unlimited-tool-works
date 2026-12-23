@@ -32,6 +32,7 @@ mod detail;
 mod exports_drop;
 mod list;
 mod log;
+mod more_menu;
 mod outcome;
 mod referee;
 mod rows;

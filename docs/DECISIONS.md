@@ -23147,3 +23147,12 @@ such a row says so in place of its cells. While one does, `exports` is watched, 
 Why: the read did not look, so an export upgraded earlier showed Ready and was refused only by the run. Looking as part of each export's own
 read was passed over: after a run, picking Full or Midcup reads one export again, and all the others the run wrote would have gone back to Ready.
 Plan: `plans/export_upgrader.md` "GUI" ("An export that cannot be read"), EU-GUI-04.
+
+## 2026-12-23 — export_upgrader — the Upgrade button's menu copies the whole log, and creates a folder it opens
+Decision: Copy report, in the menu of the Upgrade button's arrow, copies every line of the log, whatever its filter is set to. Open
+old_exports folder and Open exports folder create the folder first when it is missing. The arrow's tooltip says `Open a folder, or copy the
+report`, and it is greyed during a run.
+Why: the plan gave Copy report the run's lines alone, while the Compiler's plan says this menu offers the same as its own, which copies the
+whole log. The findings of the read are what a member asking for help needs, and before any run they are all the log holds. A file manager
+asked for a missing folder opens another one instead.
+Plan: `plans/export_upgrader.md` "GUI" ("The toolbar"), EU-GUI-20; the draft shows the tooltip.

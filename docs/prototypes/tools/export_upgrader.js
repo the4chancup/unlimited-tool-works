@@ -449,7 +449,7 @@ function tagCombo(x, [full, midcup]) {
   const title = x.held ? `The old name already says ${x.tag}. To change it, rename the old export.`
     : busy ? "Available once the read or the upgrade ends"
     : "Full is everything the team has. Midcup only adds to what is installed.\n"
-      + (x.hint ? `The old name says "${x.hint}", so it starts as Midcup.` : "The old name says neither, so it starts as Full.");
+      + (x.hint ? `The old name says "${x.hint}", so it starts as Midcup.` : "The old name does not say Midcup or Additions, so it starts as Full.");
   return combo([["Full", full], ["Midcup", midcup]], x.tag, v => pickTag(x, v), { title, disabled: x.held || !!busy });
 }
 // The choice decides kits and settings too, not the name alone, so its export is read again, by
@@ -839,7 +839,8 @@ function toolbar() {
   const main = button(run ? "Cancel" : "Upgrade", run ? cancelRun : askRun,
     { disabled: !!off, title: off });
   main.id = "upgrade-btn";
-  const arrow = button("⏷", e => { e.stopPropagation(); moreMenu(e.currentTarget); }, { disabled: !!run });
+  const arrow = button("⏷", e => { e.stopPropagation(); moreMenu(e.currentTarget); },
+    { disabled: !!run, title: run ? null : "Open a folder, or copy the report" });
   return h("div", { class: "tc-bar", "data-panel": "run" },
     h("span", { class: "strip mono", id: "upgrade-progress" }, strip),
     // The step after an upgrade. Always there; once a run has finished it
@@ -860,7 +861,7 @@ function moreMenu(btn) {
     item("Open old_exports folder", `The file manager opens on ${EXE_FOLDER}\\old_exports.`),
     item("Open exports folder", `The file manager opens on ${EXE_FOLDER}\\exports.`),
     h("div", { class: "sep", style: "margin:5.5px 0" }),
-    item("Copy report", "The run's lines, as the log shows them, are put on the clipboard."));
+    item("Copy report", "Every line of the log is put on the clipboard, whatever its filter is set to."));
   document.getElementById("win").append(m);
   m.style.left = left - m.offsetWidth + "px"; m.style.top = top - m.offsetHeight + "px";
 }
