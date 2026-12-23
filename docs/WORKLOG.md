@@ -43,9 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The Compiler's window: what a member does from an export's row (`rows`), its exports checked again when their folder
-  changes (`watcher`), Sizes (`sizes`), Cancel and the run strip (`cancel`), its cells during a run (`run`).
-- The Export upgrader's detail window (`detail`).
+- The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
+  during a run (`run`).
+- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), a run that takes each
+  export with its own flags (`eachflags`) and the drop (`updrop`) first.
 - The review rounds owed: the free ones (`LOWSWE`, with the limit they met, `FREELIMIT`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint under way (`CK230A`).
@@ -56,7 +57,8 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.1.0 (`REL010`), with the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor tested in PES 2021 (`PES21GAME`);
   what 0.0.3, skipped, left to it (`REL003`).
-- The Compiler: the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the 35 pre-Fox exports PES 21 still
+- The Compiler: its exports checked again when their folder changes (`watcher`) and Sizes (`sizes`), both built and waiting on
+  reviews, the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the 35 pre-Fox exports PES 21 still
   refused (`n1cic2`), the suite's own collars (`collarids`).
 - The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`), the game's own import of its
   Texports (`k5d`).
@@ -986,7 +988,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          tests; the help hit line's nine (`help_window.rs` `draw_topic`'s guards and clip, `hit_line_rect`,
          the search's trim and lowercase, `table_paragraph`'s width) to `S1hitline`'s; the settings rows'
          two and `has_settings_view` to `S1gridsettings`'s (ruled there, in `s1gridsettingsfix`); `grid.rs` `typed_id`'s three to `S2gridids`'s (tested in `s2grididsfix`)
-     - [~] **watcher** the exports folder watched, unchanged exports keeping their rows, and a `.7z`
+     - [/] **watcher** (built, its reviews left) the exports folder watched, unchanged exports keeping their rows, and a `.7z`
        checked shallowly first (`plans/team_compiler/gui.md` "Live validation"; DECISIONS 2026-12-22),
        sliced on 2026-12-22 after timing the check on 23 real exports
        - [x] **folderwatch** 2026-12-22, `FolderWatch` in `libs/pipeline`, on `notify` 9.0.0: whether anything under a
@@ -1187,7 +1189,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
          `run` has landed and the lead has watched a run there; the card's build has its own exports, all
          passing
-     - [~] **sizes** Sizes and sorting (`plans/team_compiler/gui.md` "Sizes and sorting", TC-GUI-28 to 31;
+     - [/] **sizes** (built, its reviews left) Sizes and sorting (`plans/team_compiler/gui.md` "Sizes and sorting", TC-GUI-28 to 31;
        draft `sizeFill`, `sizeOf`, `sizeLook`, `sizesBlock`). Its code map: a SWE-2 Flash search from
        2026-12-14 06:14 in `4cc-studio-temp/search_sizes` at `86f19d7d0` (brief `.tmp/sizes_search.md` there,
        findings `.tmp/sizes_search.md.findings.md`), ended 06:19: every listed file already carries its size
@@ -1219,7 +1221,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          plan and TC-GUI-28 have them, between Player and Kit as the grid's columns stand. Done 2026-12-14
          06:35; captured at both default sizes (`.tmp/draft_shots/20261214-063441-…`): the four kinds and
          Not measured yet fit on one line at the smallest, the controls still at the right end
-       - [~] **sizes2** [after sizes1] Disk | VRAM: the VRAM size read from headers (a DDS's payload, a WESYS
+       - [/] **sizes2** [after sizes1] Disk | VRAM: the VRAM size read from headers (a DDS's payload, a WESYS
          file's unpacked length, a texture in a picture format as DXT1 or DXT5 from its header's
          alpha), and the compile's real sizes after. In two slices:
          - [x] **sizes2a** the VRAM sizes the check's deep pass reads from the texture bytes it already holds
@@ -1290,7 +1292,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          (`.tmp/lead/rulings_n2sizes.md`): 2 of 4 accepted, a test gap and a wrong comment, which ends the slices' reviews
        - [x] **n2sizesfix** [after N2sizes] 2026-12-22, its fixes by the lead (`fc5292270`, merge `c613da429`): one row of a
          test, seen red on the wrong version, and two comments
-       - [~] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
+       - [/] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does.
          By an Opus sidekick, 2026-12-22 (`475986ee5`, merge `4b3852fc5`; its report and every wrong version's red run in
          `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first time. A balls export, or an archive that cannot be read, is never measured, so the
@@ -1301,7 +1303,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **detailgaps** 2026-12-22 (`8ed7cbea5`, merge `904acf3e4`), the detail window's lines no longer 3 points apart where
            the draft stacks them, in the Compiler and the Export upgrader. By the lead; eight wrong versions red, the full
            checks passed (`.tmp/lead/verify_detailgaps.log`), seen in the built window. `S1sizes4` reviews it too
-         - [~] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2), over `sizes4` and `detailgaps`
+         - [ ] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2), over `sizes4` and `detailgaps`, in two parts,
+           briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_s1sizesfix_b` (don't move it)
          - [ ] **A1sizes4** [after S1sizes4, GRID/rest/sizes/sizes2/sizes2b/S1sizes2b] Astra's one round (Tier 2), over
            this slice and `sizes2b` together
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -11165,11 +11168,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           ruled with it 2026-12-21; its next round is `N1close`
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
-    - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the
-      Full and Midcup combo, an unreadable export's actions, a drop onto the view, Switch to the
-      Compiler, the close prompt and Browse (EU-GUI-04 to 07, 09, 10). The loose switch makes an
-      unread row upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml`
-      (`bc79upgrader`) and tests that row's `ready`
+    - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
+      the Compiler and the close prompt are built already
+      - [~] **eachflags** the run takes each export with its own flags, where every export got the Save field's. A referee
+        export, which the command refuses with a save, can then be upgraded from the window (EU-GUI-07), and the next two
+        slices need it
+      - [~] **updrop** an old export dropped on the window copied into `old_exports` (EU-GUI-09), through the Compiler's own code,
+        shared
+      - [ ] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06)
+      - [ ] **saveargs** [after eachflags, updrop] Upgrade without the save, with its dialog, the Save field's Browse button, and the field
+        red while the save lacks a listed team (EU-GUI-05, EU-GUI-10, a part of EU-GUI-04). The switch makes an unread row
+        upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml` (`bc79upgrader`) and tests that
+        row's `ready`
+      - [ ] **refusedrow** [after saveargs] the action beside an export that cannot be read (EU-GUI-04): Browse…, Move to exports, Open
+        the existing folder. The window does not look yet for an upgraded export already in `exports`
+      - [ ] **moremenu** [after coveragepick] the menu at the Upgrade button's arrow: the two folders, and Copy report
+      - [ ] **refsrow** the referee export's row, drafted first (8.17b)
   - [x] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
     the Compiler's `run` land, ahead of the other slices (all merged by 2026-12-14); it waits only for
