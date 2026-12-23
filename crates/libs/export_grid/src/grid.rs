@@ -24,6 +24,8 @@ use crate::detail::{
 };
 use crate::rows::{Columns, GridButton, IdCell, Line, Row, RowBody, RowChoice, RowMessage, Tone};
 
+pub(crate) mod map;
+
 /// A square position's side, and a line's height.
 const SQUARE: f32 = 26.0;
 /// The room between two cells, across and down (the draft table's `border-spacing`).

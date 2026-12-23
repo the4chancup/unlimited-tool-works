@@ -36,6 +36,7 @@ pub use detail::{
 pub use empty::{empty_state, path_label};
 #[cfg(not(target_arch = "wasm32"))]
 pub use exports_drop::{ExportsDrop, drop_outline};
+pub use grid::map::{ExportMap, MapBox, MapKind, MapLine};
 pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendContent, LegendEntry, legend};
 pub use rows::{
