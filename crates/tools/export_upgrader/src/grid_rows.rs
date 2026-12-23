@@ -455,8 +455,9 @@ fn stopped_row(
 
 /// A read that ended `ReadOutcome::Read`: a referee export's label and its
 /// two lines ([`referee::lines`]); a team export's label, its Face, Boots and
-/// Gloves lines, each finding on the one cell its old path belongs to, and its
-/// `choice`. `path` is the export's own and `output` the folder the run writes
+/// Gloves lines, each finding on the one cell its path belongs to, and its
+/// `choice`. The findings are the read's own and those the run would report on
+/// what it writes. `path` is the export's own and `output` the folder the run writes
 /// into, for the label's window.
 fn read_outcome_row(
     key: String,
@@ -474,11 +475,10 @@ fn read_outcome_row(
         .chain(&read.steps)
         .chain(&read.fallback)
         .cloned()
+        .chain(upgrade::planned_findings(read))
         .map(upgrade::as_reported)
         .collect();
-    let ready = !findings
-        .iter()
-        .any(|finding| finding.severity >= Severity::Error);
+    let ready = !findings.iter().any(upgrade::stops_export);
     let to = output
         .file_name()
         .map(|folder| format!("{}/{}", folder.to_string_lossy(), read.output_name));
@@ -567,18 +567,19 @@ const TEAM_FILES: [(&str, &str); 3] = [
 
 /// Where a finding lands: the first rule that matches wins.
 enum Place {
-    /// The player slot (1-23) whose kept face folder the finding's path is
-    /// or lies in: the Face line's player position.
+    /// The player slot (1-23) whose kept face folder, or whose player folder
+    /// in the output, the finding's path is or lies in: the Face line's player
+    /// position.
     Slot(u8),
     /// A path under `Portraits/`: the Face line's portraits cell.
     Portraits,
     /// The Note's own path: the Boots line's Note cell.
     Note,
-    /// A path under `Logo/`, `Common/` or `Collars/`: that file's cell on
-    /// the Boots line's kit group.
+    /// A path under `Logo/`, `Common/` or `Collars/`, or a `logo_missing`:
+    /// that file's cell on the Boots line's kit group.
     TeamFile(&'static str),
-    /// A kit config's or texture's slot, or a `kit_without_config`'s `slot`
-    /// context: that kit's cell on the Face line.
+    /// A kit config's or texture's slot, a kit's folder in the output, or a
+    /// `kit_without_config`'s `slot` context: that kit's cell on the Face line.
     Kit(KitSlot),
     /// A path that is or lies in a worn folder's input path: that folder's
     /// cell under each of its wearers, on its kind's line.
@@ -595,11 +596,13 @@ enum Place {
 }
 
 /// The cell a finding stands on, the first rule that matches winning: a
-/// `kit_without_config` on the kit its `slot` context names; a kept face
-/// folder's slot; a worn folder's cell under each wearer; `Portraits/`; a
-/// kit config's or texture's slot; the Note's own path; `Logo/`, `Common/`
-/// or `Collars/`; any other `leftover_dropped` on the left-out cell; every
-/// other finding on the label. First segments compare letter case aside.
+/// `kit_without_config` on the kit its `slot` context names; a `logo_missing`
+/// on the Logo; a kept face folder's slot, or a player folder's; a worn folder's
+/// cell under each wearer; `Portraits/`; a kit config's or texture's slot, or a
+/// kit folder's; the Note's own path; `Logo/`, `Common/` or `Collars/`; any other
+/// `leftover_dropped` on the left-out cell; every other finding on the label, and
+/// one on a team's file whose cell the row does not have. First segments compare
+/// letter case aside.
 fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Place {
     if finding.code.code.as_ref() == messages::Code::KitWithoutConfig.as_str()
         && let Some(slot) = finding
@@ -610,10 +613,13 @@ fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Pl
     {
         return Place::Kit(slot);
     }
+    if finding.code.code.as_ref() == "logo_missing" && segment_of(read, "logo").is_some() {
+        return Place::TeamFile("Logo");
+    }
     let Some(path) = finding_path(finding) else {
         return Place::Label;
     };
-    for (slot, folder) in &read.faces {
+    for (slot, folder) in read.faces.iter().chain(&read.folders) {
         if within(path, folder) {
             return Place::Slot(*slot);
         }
@@ -639,12 +645,16 @@ fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Pl
         && let Some((slot, _, _)) = kits::texture_slot(last)
     {
         return Place::Kit(slot);
+    } else if first == "Kits"
+        && let Some(slot) = path.split('/').nth(1).and_then(KitSlot::parse)
+    {
+        return Place::Kit(slot);
     }
     if note_path.is_some_and(|note| path == note) {
         return Place::Note;
     }
     for (text, segment) in TEAM_FILES {
-        if first.eq_ignore_ascii_case(segment) {
+        if first.eq_ignore_ascii_case(segment) && segment_of(read, segment).is_some() {
             return Place::TeamFile(text);
         }
     }
@@ -1240,7 +1250,7 @@ fn portraits_held(read: &ExportRead) -> usize {
 }
 
 /// The note every cell but the label carries while the export's read left a
-/// finding at Error or Fatal (`ready` false): the export is not written until
+/// finding that stops it (`ready` false): the export is not written until
 /// the red cell is fixed — the draft's words.
 const UNWRITTEN: &str = "An export with an Error is not written: fix the red cell first";
 
@@ -1300,11 +1310,14 @@ fn found_cell(text: String, messages: Vec<Message>) -> Cell {
     }
 }
 
-/// The ring a cell's findings call for: the worst one's — Error or Fatal red,
-/// Warning amber, Info or none no ring.
+/// The ring a cell's findings call for: red for one that stops the export, an
+/// Error or a Warning that drops content; else a Warning's amber; Info or none
+/// no ring.
 fn outline_of(messages: &[Message]) -> Option<Outline> {
+    if messages.iter().any(upgrade::stops_export) {
+        return Some(Outline::Error);
+    }
     match messages.iter().map(|message| message.severity).max() {
-        Some(Severity::Error | Severity::Fatal) => Some(Outline::Error),
         Some(Severity::Warning) => Some(Outline::Warning),
         _ => None,
     }
@@ -1321,4 +1334,35 @@ pub(crate) fn key_of(path: &Path, name: &str) -> String {
 /// The label's text: the name's `/xx/` team name, else the name itself.
 fn label_text(name: &str) -> String {
     team_name(name).map_or_else(|| name.to_owned(), |team| team.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use studio_core::Disposition;
+
+    use super::*;
+
+    #[test]
+    fn a_warning_that_stops_the_export_is_ringed_as_an_error_is() {
+        let warning = |disposition| {
+            let scope = Scope::Export {
+                export_id: messages::OUTPUT,
+            };
+            let mut message = messages::tool_message(
+                messages::Code::CoverageTagChosen,
+                scope,
+                disposition,
+                vec![],
+            );
+            message.severity = Severity::Warning;
+            message
+        };
+        for (disposition, outline) in [
+            (Disposition::Keep, Outline::Warning),
+            (Disposition::DropFolder, Outline::Error),
+        ] {
+            let cell = found_cell("05".to_owned(), vec![warning(disposition)]);
+            assert_eq!(cell.outline, Some(outline), "{disposition:?}");
+        }
+    }
 }

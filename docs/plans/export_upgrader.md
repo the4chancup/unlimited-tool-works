@@ -363,6 +363,13 @@ members use (`quick_upgrade.bat`) reads the same two.
     - **Copy report** puts every line of the log on the clipboard, whatever the log's filter is set
       to, for a member asking for help in the cup's thread.
 
+    An export is **ready** when it has been read and the run would write it. So the read also runs the
+    checks the run makes on its finished output (the spec's "Verification"), on the files it plans to write, and their
+    findings stand on the row like any other: a missing logo is red before the run, on the Logo cell, or on the label
+    when the export has no `Logo/`. A Warning that keeps the output from being written is ringed red too, as an
+    Error is. We do not leave these checks to the run alone, because the window then called an export ready that
+    the run refused. Only a fault of the disk or of a file being read can still stop a ready export.
+
     Upgrade is enabled once any export is ready,
     and during the run it reads Cancel. A change in `old_exports` disables it until the exports
     have been read again, because the run upgrades whatever the folder holds: half of an export
@@ -540,6 +547,12 @@ EU-GUI-18  GIVEN an export already in the UTW format in old_exports
                 nor in the grid, and a notice says it was moved; GIVEN exports holding one of its
                 name THEN nothing is moved, and a notice and a line in the log say why; WHILE a run
                 goes THEN Move to exports is disabled
+EU-GUI-21  GIVEN two team exports with no tag in their names, one with no Logo folder and one whose Logo folder holds no
+                 logo
+           WHEN they have been read
+           THEN logo_missing stands on the first's label and on the second's Logo cell, the strip counts
+                both with errors and Upgrade is disabled; WHEN Midcup is picked for the first THEN, once
+                it has been read again, it has no such finding and Upgrade writes it
 EU-GUI-05  GIVEN EU-GUI-01's folder, the loose switch ticked
            WHEN Upgrade is clicked
            THEN the loose dialog opens, saying what the players lose and how to keep it, and no

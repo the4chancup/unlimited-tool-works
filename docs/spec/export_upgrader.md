@@ -1315,8 +1315,8 @@ run on the output), and exits with the Compiler's mapping (`spec/team_compiler/s
 `.upgrading` appended, beside where the output goes. The shared validation reads it there, and
 the verdict then renames it to the output when the run is clean or removes it when not
 ("Verification": nothing is written). We stage rather than validate an in-memory listing
-because the validation reads files from disk, as the compile does, and a rename is one step: no
-reader ever sees a half-written output under the output's name.
+because what is checked is then what the member gets, as the compile will read it, and a rename is
+one step: no reader ever sees a half-written output under the output's name.
 
 A staging folder an earlier run left (a write that failed, a rename or removal the verdict
 could not finish) is removed by the next run of the same output, reported as an Info
@@ -1405,7 +1405,8 @@ references. `model_convert` is not a dependency: only step 13, the glTF pass, ne
 For each migration the upgrader lists the staging folder it wrote ("CLI") into canonical
 `vtree::ScopePath` entries plus the small metadata files read from it, parses that listing back
 through `aesthetics_export::parse_listing` as `ParsedAestheticsExport`, runs the shared
-validation, and reports every scoped issue.
+validation, and reports every scoped issue. The window's read makes the same check with nothing
+written, on a listing of the files the run would write.
 
 The validation is for the savefile's version (in loose mode, PES 16 when the export holds a
 `.model` file outside its leftovers, step 10, and PES 21 otherwise) in a fixed context, not the

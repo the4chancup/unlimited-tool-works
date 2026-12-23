@@ -374,10 +374,8 @@ fn referee_folders_at_the_root_have_their_cells() {
             Some(Open::Folder(export.join("arbiter")))
         )
     );
-    assert_eq!(
-        one.notes,
-        ["Refs list.txt gives this folder to slots 01, 02."]
-    );
+    let shared = "Refs list.txt gives this folder to slots 01, 02.";
+    assert_eq!(one.notes, [shared, UNWRITTEN]);
     assert_eq!(cell(&w, "List").from, ["Refs list.txt"]);
     // `Common` is every referee's, so the list's third line names no folder.
     assert_eq!(paths(cell(&w, "03")), (vec![], None, None));
@@ -432,8 +430,12 @@ fn a_slot_whose_folder_is_missing_has_a_cell_that_opens_nothing() {
     assert_eq!(found, ["01", "02", "03", "List"]);
     for slot in ["02", "03"] {
         assert_eq!(paths(cell(&w, slot)), (vec![], None, None), "{slot}");
-        assert!(cell(&w, slot).notes.is_empty(), "no folder to share");
+        assert_eq!(cell(&w, slot).notes, [UNWRITTEN], "no folder to share");
     }
+    // What the run would find in the list it writes: each line stops the export.
+    let missing = |message: &Message| message.code.code.as_ref() == "players_txt_target_missing";
+    assert_eq!(holders(&w, missing), ["02", "03"]);
+    assert_eq!(w.tool.reads.ready(), [false]);
 }
 
 // EU-GUI-17

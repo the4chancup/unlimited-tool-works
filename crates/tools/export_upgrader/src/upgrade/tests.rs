@@ -5,6 +5,7 @@ use super::*;
 use crate::cancel::RunCancel;
 use crate::messages::{UnmigratedReason, unmigrated};
 use crate::players::path_scope;
+use crate::test_exports::OldRequirement::{Kits, Logo};
 use crate::test_support::{complete_old, file_count, progress_events, scratch, test_ctx};
 use vtree::ScopePath;
 
@@ -822,6 +823,81 @@ fn the_read_s_findings_are_the_upgrade_s_input_findings_in_order() {
         .map(as_reported)
         .collect();
     assert_eq!(sent, expected);
+}
+
+/// What the read of `export` says the run will report on its output, and what the run does
+/// report, each as a member is shown it. Without a `save`, a team's export is read loose.
+fn output_findings(export: &Path, save: Option<&Path>, output: &Path) -> [Vec<Message>; 2] {
+    let mut args = args_into(export, save, output);
+    args.loose = save.is_none() && !is_referee_export(&source::source_name(export));
+    let invocation = check_export(export, &args).unwrap();
+    let loaded = save.map(|save| EditFile::load(save).unwrap());
+    let read = read_export(&invocation, &args, loaded.as_ref()).unwrap();
+    let ReadOutcome::Read(read) = read else {
+        panic!("the read of {} stopped", export.display())
+    };
+    let planned = planned_findings(&read)
+        .into_iter()
+        .map(as_reported)
+        .collect();
+    let (ctx, events_rx) = test_ctx();
+    run(&args, &ctx, &Arc::default()).unwrap();
+    drop(ctx);
+    let reported = events_rx
+        .iter()
+        .filter_map(|envelope| match envelope.event {
+            PipelineEvent::Message(message) if message.scope.export_id() == Some(OUTPUT) => {
+                Some(message)
+            }
+            _ => None,
+        })
+        .collect();
+    [planned, reported]
+}
+
+#[test]
+fn a_read_says_what_the_run_will_report_on_its_output() {
+    let root = scratch("read_output_findings");
+    let save = root.join("EDIT");
+    fs::write(&save, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+    // Each export's name, its files, what it lacks and a code the output has: a copied file the
+    // check refuses; no logo; no kits; a player with no file, no name and no save, whose folder
+    // is then empty; and a referee export whose list names a missing folder.
+    let note: (&str, &[u8]) = ("co Note.txt", b"Team: /co/\r\n");
+    let face: (&str, &[u8]) = ("Faces/XXX05 - Bob/face_high.fmdl", b"face");
+    let refused: (&str, &[u8]) = ("Faces/XXX05 - Bob/alt/face.xml", b"<config/>");
+    let list: (&str, &[u8]) = ("refs.txt", b"1 arbiter\n2 offside\n");
+    let referee: (&str, &[u8]) = ("Players/arbiter/boots.fmdl", b"boots");
+    let empty: (&str, &[u8]) = ("Faces/XXX05/", b"");
+    for (name, files, without, code) in [
+        ("co Autumn", [note, face], vec![Kits], "kits_folder_missing"),
+        ("co Spring", [note, refused], vec![], "file_type_disallowed"),
+        ("co Summer", [note, face], vec![Logo], "logo_missing"),
+        ("co Winter", [note, empty], vec![], "portrait_missing"),
+        (
+            "refs Spring",
+            [list, referee],
+            vec![],
+            "players_txt_target_missing",
+        ),
+    ] {
+        let export = root.join("old").join(name);
+        for (path, bytes) in files {
+            let file = export.join(path);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            if path.ends_with('/') {
+                fs::create_dir(file).unwrap();
+            } else {
+                fs::write(file, bytes).unwrap();
+            }
+        }
+        crate::test_exports::complete_old(&export, &without);
+        let save = (!["co Winter", "refs Spring"].contains(&name)).then_some(save.as_path());
+        let [planned, reported] = output_findings(&export, save, &root.join("out"));
+        assert_eq!(planned, reported, "{name}");
+        let found = planned.iter().any(|message| message.code.code == code);
+        assert!(found, "{name}: no {code} in {planned:?}");
+    }
 }
 
 #[test]

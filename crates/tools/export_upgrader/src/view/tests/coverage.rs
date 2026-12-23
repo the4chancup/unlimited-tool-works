@@ -6,14 +6,15 @@ use std::fs;
 use std::path::PathBuf;
 
 use egui::accesskit::{Node, Role};
+use export_grid::{Cell, cell_places};
 use pes_version::PesVersion;
 
 use super::detail::archive_export;
 use super::outcome::{colours, label_rects};
 use super::{
     Window, bad_note_export, button, centre, clean_old_export, click, draw_empty, fills_over,
-    game_save, grid_row, minimal_old_export, open, read_to_end, released_run, replace_save,
-    tick_until_done, tooltip_shows, tree, upgrade_to_end, written_alone,
+    game_save, grid_row, minimal_old_export, open, painted, read_to_end, released_run,
+    replace_save, tick_until_done, tooltip_shows, tree, upgrade_to_end, written_alone,
 };
 use crate::cli::Coverage;
 use crate::test_support::complete_old_with_a_face;
@@ -60,6 +61,19 @@ pub(super) fn pick(w: &mut Window, index: usize, option: &str) -> Vec<Node> {
     let is_item = |node: &&Node| node.role() == Role::Button && node.label() == Some(option);
     let item = list.iter().find(is_item).expect("the open list's item");
     click(w, item)
+}
+
+/// The texts of `name`'s cells that hold a `code` finding, its label first.
+fn holders(w: &Window, name: &str, code: &str) -> Vec<String> {
+    let has = |cell: &Cell| {
+        cell.messages
+            .iter()
+            .any(|message| message.code.code == code)
+    };
+    cell_places(grid_row(w, name))
+        .filter(|(_, cell)| has(cell))
+        .map(|(_, cell)| cell.text.clone())
+        .collect()
 }
 
 /// Where `name`'s label window says the export goes.
@@ -344,6 +358,62 @@ fn a_pick_s_read_says_whether_its_export_is_ready() {
     pick(&mut w, 0, "Midcup");
     read_to_end(&mut w);
     assert_eq!(w.tool.reads.ready(), [true, true]);
+}
+
+// EU-GUI-21
+#[test]
+fn an_export_whose_output_would_be_refused_is_red_before_the_run() {
+    let mut w = open("coverage_no_logo", PesVersion::Pes21);
+    for name in ["co Spring", "co Winter"] {
+        clean_old_export(&w, name);
+        fs::remove_dir_all(w.root.join("old_exports").join(name).join("Logo")).unwrap();
+    }
+    // `co Winter` has a `Logo` folder with no logo in it.
+    let logo = w.root.join("old_exports/co Winter/Logo");
+    fs::create_dir(&logo).unwrap();
+    fs::write(logo.join("readme.txt"), b"x").unwrap();
+    read_with_a_save(&mut w);
+    assert_eq!(holders(&w, "co Spring", "logo_missing"), ["/co/"]);
+    assert_eq!(holders(&w, "co Winter", "logo_missing"), ["Logo"]);
+    assert_eq!(w.tool.reads.ready(), [false, false]);
+    let nodes = draw_empty(&mut w);
+    assert!(button(&nodes, "Upgrade").is_disabled());
+    assert!(painted(&w).iter().any(|text| text == "2 with errors"));
+
+    // A Midcup export keeps the installed logo.
+    pick(&mut w, 0, "Midcup");
+    read_to_end(&mut w);
+    assert!(holders(&w, "co Spring", "logo_missing").is_empty());
+    assert_eq!(w.tool.reads.ready(), [true, false]);
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    assert!(w.root.join("exports/co Midcup Spring").is_dir());
+}
+
+// EU-GUI-21
+#[test]
+fn a_finding_of_the_output_stands_on_the_cell_it_is_about() {
+    let mut w = open("coverage_output_cells", PesVersion::Pes21);
+    clean_old_export(&w, "co Spring");
+    let export = w.root.join("old_exports/co Spring");
+    // A file no player folder may hold, and one texture for two kits: it goes to `Kits/all/`.
+    let face = export.join("Faces/XXX05 - A/alt");
+    fs::create_dir_all(&face).unwrap();
+    fs::write(face.join("face.xml"), b"<config/>").unwrap();
+    let configs = export.join("Kit Configs");
+    let config = |kit: &str| configs.join(format!("XXX_DEF_{kit}_realUni.bin"));
+    fs::copy(config("1st"), config("GK1st")).unwrap();
+    fs::create_dir(export.join("Kit Textures")).unwrap();
+    for kit in ["p1", "g1"] {
+        let texture = format!("Kit Textures/u0XXX{kit}_back.dds");
+        fs::write(export.join(texture), b"back").unwrap();
+    }
+    read_with_a_save(&mut w);
+    assert_eq!(holders(&w, "co Spring", "file_type_disallowed"), ["05"]);
+    assert_eq!(
+        holders(&w, "co Spring", "kit_textures_inherited"),
+        ["GK", "K1"]
+    );
 }
 
 // EU-GUI-06

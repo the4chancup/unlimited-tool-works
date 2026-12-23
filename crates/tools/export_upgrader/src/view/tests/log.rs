@@ -11,11 +11,10 @@ use pes_version::PesVersion;
 
 use super::{
     Window, bad_note_export, bad_note_window, button, centre, click_cell, copy_dir, draw,
-    draw_empty, fixture_export, game_save, grid_row, labeled, minimal_old_export, old_export, open,
-    press, read_directly, read_to_end, reads, release, released_run, replace_save, rest,
-    tick_until_done, wear, window_on,
+    draw_empty, fixture_export, game_save, give_a_kit, grid_row, labeled, minimal_old_export,
+    old_export, open, press, read_directly, read_to_end, reads, release, released_run,
+    replace_save, rest, tick_until_done, wear, window_on,
 };
-use crate::test_support::complete_old_with_a_face;
 
 /// A node's bounds as an `egui::Rect`, when it has them.
 fn node_rect(node: &accesskit::Node) -> Option<egui::Rect> {
@@ -471,8 +470,7 @@ fn copy_messages_puts_the_export_s_lines_on_the_clipboard() {
         &clean,
     );
     fs::remove_dir_all(clean.join("Other")).unwrap();
-    fs::write(clean.join("co Note.txt"), "Team: /co/\r\n").unwrap();
-    complete_old_with_a_face(&clean);
+    give_a_kit(&clean);
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);

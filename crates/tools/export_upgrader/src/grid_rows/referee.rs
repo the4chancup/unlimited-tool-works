@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use export_grid::{Line, Open, Position};
-use studio_core::Message;
+use studio_core::{Message, Scope};
 
 use super::{carried_position, finding_path, left_out_position, root_cell, slot_cell, within};
 use crate::carried::under;
@@ -14,10 +14,11 @@ use crate::upgrade::ExportRead;
 
 /// Where a finding lands: the first rule that matches wins.
 enum Place {
-    /// A path that is or lies in a slot's folder: the cell of every slot the
-    /// list gives that folder to.
+    /// A path that is or lies in a slot's folder, the old one or the output's:
+    /// the cell of every slot the list gives that folder to. Or one line of the
+    /// output's list: its slot's cell.
     Slots(Vec<u8>),
-    /// The list's own path.
+    /// The list's own path, or a line of it with no slot in the row.
     List,
     /// The marker's path, in any letter case.
     Marker,
@@ -87,13 +88,23 @@ pub(super) fn lines(
 /// The cell a finding stands on, [`Place`]'s rules in order; `list` is the
 /// list's path.
 fn place_of(finding: &Message, read: &ExportRead, list: &str) -> Place {
+    if let Scope::RosterEntry { slot, .. } = &finding.scope {
+        let slot = slot.and_then(|slot| u8::try_from(slot).ok());
+        return match slot {
+            Some(slot) if read.referees.contains_key(&slot) => Place::Slots(vec![slot]),
+            _ => Place::List,
+        };
+    }
     let Some(path) = finding_path(finding) else {
         return Place::Label;
     };
     let sharing: Vec<u8> = read
         .referees
         .iter()
-        .filter(|(_, folder)| folder.as_ref().is_some_and(|folder| within(path, folder)))
+        .filter(|(_, folder)| {
+            let folder = folder.as_deref();
+            folder.is_some_and(|folder| within(path, folder) || within(path, &output_of(folder)))
+        })
         .map(|(slot, _)| *slot)
         .collect();
     if !sharing.is_empty() {
@@ -109,6 +120,11 @@ fn place_of(finding: &Message, read: &ExportRead, list: &str) -> Place {
     } else {
         Place::Label
     }
+}
+
+/// The output's folder for a slot's `folder`.
+fn output_of(folder: &str) -> String {
+    format!("Players/{}", folder_name(folder))
 }
 
 /// Whether `path` is the root's `ref_marker.dds`, in any letter case.
@@ -132,7 +148,7 @@ fn slot_positions(
             };
             let messages = messages.get(&slot).cloned().unwrap_or_default();
             let folder = folder.as_deref();
-            let to = folder.map(|folder| format!("Players/{}", folder_name(folder)));
+            let to = folder.map(output_of);
             let mut cell = slot_cell(read, slot, "referee", messages, folder, to, label);
             cell.notes
                 .extend(folder.and_then(|folder| shared_note(read, folder, list)));
