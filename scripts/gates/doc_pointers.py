@@ -101,6 +101,9 @@ CUT = re.compile(
     rf"{PATH}\)?(?:'s)?(?: 20\d\d-\d\d-\d\d,?)?"
     rf"(?: \(?{TITLES}(?:,|,? and|,? or))?(?: \(?\"[^\"]*)?$"
 )
+# What every `PATH` holds. A line without it starts no pointer, and most lines are without it, so
+# the two patterns above are not tried on them.
+NAMED = re.compile(rf"\.md|\.html|{'|'.join(BARE)}")
 COMMENT = re.compile(r"\s*//[/!]?\s*")
 HASH = re.compile(r"\s*#+\s*")
 QUOTED = re.compile(TITLE)
@@ -174,6 +177,8 @@ def pointers(source: str, text: str) -> list[Pointer]:
     lines = text.splitlines()
     found = []
     for index, line in enumerate(lines):
+        if not NAMED.search(line):
+            continue
         # A pointer may wrap onto the next lines; it is read whole, from the line it starts on.
         joined = line.rstrip()
         following = index + 1
@@ -243,12 +248,16 @@ def problems(root: Path, found: list[Pointer]) -> list[str]:
     # can come back in its 8.3 short form (`RUNNER~1` on CI), which `relative_to` does not match.
     root = root.resolve()
     cache: dict[Path, set[str]] = {}
+    targets: dict[tuple[str, str], Path | None] = {}
     out = []
     for pointer in found:
         if pointer.path.startswith(".tmp/"):
             out.append(f"{pointer.source}:{pointer.line}: `{pointer.path}` points into the scratch folder, which no clone has")
             continue
-        target = resolve(root, pointer.source, pointer.path)
+        named = (str(Path(pointer.source).parent), pointer.path)
+        if named not in targets:
+            targets[named] = resolve(root, pointer.source, pointer.path)
+        target = targets[named]
         where = f"{pointer.source}:{pointer.line}"
         if target is None:
             in_docs = pointer.source.startswith("docs/") or pointer.source == "AGENTS.md"

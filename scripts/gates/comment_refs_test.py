@@ -369,6 +369,18 @@ class MainTest(unittest.TestCase):
         )
         self.assertEqual(code, 1)
 
+    def test_named_files_alone_are_read(self):
+        files = {"crates/x/src/lib.rs": "// the core plan\n", "scripts/x.py": "# Phase 8 renamed it\n"}
+        code, lines = self.summary(files, ("scripts/x.py",))
+        self.assertEqual(
+            lines,
+            [
+                "scripts/x.py:1: plan: # Phase 8 renamed it",
+                "1 comment or docstring line citing the project's history",
+            ],
+        )
+        self.assertEqual(code, 1)
+
     def test_several_hits_take_the_plural_summary(self):
         code, lines = self.summary(
             {"crates/x/src/lib.rs": "// the core plan\n// Phase 8 renamed it\n"})

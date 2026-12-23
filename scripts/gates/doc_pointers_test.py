@@ -57,6 +57,12 @@ class Pointers(unittest.TestCase):
             [("docs/RUNBOOK.md", "One"), ("docs/WORKLOG.md", "Two")],
         )
 
+    def test_every_form_of_a_name_starts_a_pointer_alone_on_its_line(self) -> None:
+        for name in ("docs/spec/a.md", "maintainer/roadmap.html", *ROOT_DOCS):
+            with self.subTest(name=name):
+                found = pointers("docs/x.md", f'First.\nSee `{name}` "Title".\nLast.\n')
+                self.assertEqual([(p.line, p.path, p.title) for p in found], [(2, ROOT_DOCS.get(name, name), "Title")])
+
     def test_a_quote_without_a_file_is_no_pointer(self) -> None:
         self.assertEqual(pointers("x.md", 'the word "One" alone'), [])
 
@@ -227,6 +233,11 @@ class Problems(unittest.TestCase):
 
     def test_a_path_resolves_beside_its_file_first(self) -> None:
         self.assertEqual(self.check("docs/spec/core/README.md", '`gui.md` "Grid"'), [])
+
+    def test_one_path_in_two_folders_names_the_file_of_each(self) -> None:
+        found = pointers("docs/spec/core/README.md", '`gui.md` "Grid"')
+        found += pointers("docs/plans/core/README.md", '`gui.md` "Cancellation"')
+        self.assertEqual(problems(self.root, found), [])
 
     def test_a_missing_file_fails_in_docs_only(self) -> None:
         self.assertEqual(

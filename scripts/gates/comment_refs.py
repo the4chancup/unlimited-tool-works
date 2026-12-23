@@ -1,7 +1,7 @@
 """List code comments and Python docstring lines that point at the project's history instead
 of standing on their own.
 
-    python scripts/gates/comment_refs.py [--count]
+    python scripts/gates/comment_refs.py [--count] [<file>...]
 
 CONTRIBUTING.md "Code style", "A comment stands on its own": a comment never cites a plan,
 DECISIONS.md, the worklog or the log, a step, a review round or concern, an agent, a
@@ -10,8 +10,8 @@ README, the commit a mutation run was made at, or who decided and when. This
 script reads the whole-line comments of every tracked Rust, TOML and Python file (Rust
 `//`, `///`, `//!`; TOML and Python `#`) and prints `path:line: kind: text` for each one
 matching a pattern below. `--count` prints the number of hits per crate under `crates/`,
-per top-level folder or root file elsewhere. Exit 1 when anything matches, 0 when nothing
-does.
+per top-level folder or root file elsewhere. With files named, it reads those of them alone, as
+a commit does with the ones it changes. Exit 1 when anything matches, 0 when nothing does.
 
 A Python file's docstrings (module, class and function) are read too. Only the kinds that are
 history by nature apply to them (`step`, `review`, `history`, `attribution`): a docstring names
@@ -237,7 +237,10 @@ def main(argv: list[str]) -> int:
     count = "--count" in argv
     per_folder: Counter[str] = Counter()
     total = 0
+    named = {arg for arg in argv if arg != "--count"}
     for path in tracked_files():
+        if named and path not in named:
+            continue
         text = (ROOT / path).read_text(encoding="utf-8", errors="replace")
         for number, kind, comment in hits_in(path, text):
             total += 1

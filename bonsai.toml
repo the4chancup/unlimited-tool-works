@@ -79,6 +79,7 @@ run = ["python", "scripts/gates/doc_pointers.py"]
 [[commit.check]]
 name = "the comment gate"
 changed = ["**/*.rs", "**/*.toml", "**/*.py"]
+give = "present"
 run = ["python", "scripts/gates/comment_refs.py"]
 
 [[commit.check]]

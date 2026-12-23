@@ -4253,6 +4253,10 @@ and no phase closes with one outstanding.
   - [ ] **S1testlist** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
 - [ ] **S1pesclose** the free round (Tier 3) of a fix made by the lead on 2026-12-23 (`ec92741a0`): `game.py close` looks for up to 30 seconds
   before it says that PES still runs, where it looked once after two. It rides with the next review of scripts, as `S1pylint`
+- [x] **gatefast** 2026-12-23, with this line's commit: a commit waits about 23 seconds less for the doc-pointer and comment gates. The
+  first skips the lines that name no document, and the second reads only the files a commit changes. The patch is the cycle's lead's, the tests this
+  project's: eight wrong versions are red, and both test files pass here and on Linux
+  - [ ] **S1gatefast** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
 - [ ] **P1waitbound_rs** one paid round over the Rust tests' wait bounds changed on
   2026-11-28 (`78670b85`, and the `source.rs` marker in `32e17c76`): waits in test code that
   now give up after 120 s (`crates/studio/src/`'s `instance.rs`, `console.rs` and
