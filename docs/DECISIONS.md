@@ -23170,3 +23170,12 @@ has it, blocked or grey, and counts as skipped. The compile's outcomes come back
 Why: the outcomes stayed over whatever the later check found. When a new version of a team's export was copied in after a compile, the first
 kept its green cells and was not counted as skipped, though the next compile would take neither.
 Plan: `plans/team_compiler/gui.md` "Cell states", TC-GUI-12.
+
+## 2026-12-23 — export_upgrader — a referee folder the list does not name is left out, and the upgrade goes on
+Decision: a referee folder that no line of `refs.txt` names is a leftover: `leftover_dropped` names it once, as a folder, no step reads
+what is in it, and the export is upgraded. Until now the output's validation reported it (`player_unlisted`), which refused the export.
+Why: nine of the maintainer's referee exports since Spring 25 hold such folders, up to 12 of 13, so the upgrader refused most of the recent
+ones, after the window had called them Ready. Red reads only the folders the list names, so the rule for leftovers already covered them.
+Carrying them over instead would keep them at hand in the new format, but each compile would then warn about every one, and the old export
+still holds them.
+Plan: `spec/export_upgrader.md` step 10 ("Leftovers"), EU-REP-06; `plans/export_upgrader.md` EU-GUI-17.

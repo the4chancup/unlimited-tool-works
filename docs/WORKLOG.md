@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`). A test build and its looks
-  come next, then the Files look.
+- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`). The Files look is
+  last.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK0A38`).
@@ -764,7 +764,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            A click on a greyed button or choice no longer closes the pinned window, a press on Disable released on the Enable in its
            place does nothing, and Disable's tooltip no longer promises that the other export compiles. The checks pass
            (`.tmp/lead/verify_rowfixes.log`, `verify_rowfixes2.log`) and each wrong version is red (`perturb_grid.log`, `perturb_compiler.log`,
-           `perturb_c2.log` in `4cc-studio-temp/held_music/.tmp/`). Not yet looked at in the built window: that waits for the next test build
+           `perturb_c2.log` in `4cc-studio-temp/held_music/.tmp/`). Seen in the built window (`testbuild10`)
          - [ ] **S1rowfixes** the loop's second round, over `rowfixes`, which the round rule asks for: its brief to be written, for the
            `LOWSWE` queue
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
@@ -11184,8 +11184,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1stripclose** its SWE-2 loop's first round (shipped code): `S1close`'s part B
           (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), run in the `LOWSWE` queue 12:03 to 12:38,
           ruled with it 2026-12-21; its next round is `N1close`
-    - [ ] **testbuild10** the test build that the looks below wait for, `0.1.0-test.10`, made and looked at by the lead before `files`
-      starts, since a fault found later would change code the reviews have read. Each is looked at in the built window:
+    - [x] **testbuild10** 2026-12-23, `0.1.0-test.10` and its looks, by the lead, on copies of real exports. Two faults, fixed in
+      `lookfixes` and seen gone in `0.1.0-test.11`. The captures are in `.tmp/lead/look10/shots/`. Looked at, the rest as drafted:
       - the upgrader: a referee export's row (`refsrow`) and its upgrade (`eachflags`); a pick in the Full or Midcup combo
         (`coveragepick`); a double-click on a cell of a wrapped export (`wrapperopen`); a drop from Explorer (`updrop`); the Upgrade
         button's menu (`moremenu`); the arguments row at 1280 points, the red field, the dialog and the system's file picker
@@ -11193,6 +11193,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - the Compiler: a greyed button clicked with a window pinned, and two exports of one team after a compile (`rowfixes`);
         the save question's gap (`savegap`)
       - the shell: a notice's X under the pointer
+      - not looked at: what Copy report puts on the clipboard, since it would have replaced what the maintainer had there
+      - the Save field's Browse button and a row's both opened Windows' file picker in PES 2017's save folder, and a save picked
+        in it filled the field. The proof line:
+        EU-GUI-10 manual: checked 2026-12-23
+      - [x] **lookfixes** 2026-12-23 (merge `e5d95fa79`), the two faults of the looks, by the lead. A referee export was refused when
+        `Players` held a folder its `refs.txt` does not list, as most of the real ones since Spring 25 do: such a folder is now left
+        out with a Warning (EU-REP-06), and eight real exports upgrade that could not (`.tmp/lead/look10/refs_out/`). A double-click
+        on a cell opened Documents, since the path given to Explorer held `/`. The two crates' checks pass
+        (`.tmp/lead/verify_lookfixes.log`), and each wrong version is red (`perturb_lookfixes_core.log`, `perturb_lookfixes_up.log` in
+        `4cc-studio-temp/held_music/.tmp/`). Its card is `upgrader-left-out-referees` on the UI decisions page
+        - [ ] **S1lookfixes** its free round (Tier 1: it decides what the upgrade writes), its brief to write
+        - [ ] **A1lookfixes** its paid round, after it
+    - [ ] **readychecks** an export the window calls Ready can still be refused by its run, since the checks of the finished output
+      (`logo_missing`, for one) run at the write alone. The strip then counts it nowhere (`2 written to exports · 2 with
+      warnings`, of three). To settle: whether the read can run those checks, and what the strip says. Before `files`
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-19, and EU-GUI-03's Files clauses)
     - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
@@ -11207,7 +11222,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **updrop** 2026-12-23 (`b35fbd660`, merge `c35e530cb`), an old export dropped on the window is copied into `old_exports`
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
         checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
-        (`perturb_updrop.log`). A drop from Explorer is still to be looked at, in the next test build
+        (`perturb_updrop.log`). Seen in the built window (`testbuild10`)
         - [ ] **S1updrop** its free round (Tier 2), in the `LOWSWE` queue, in three parts
           (`4cc-studio-temp/review_upfinish/.tmp/S1updrop_a.md`, `_b.md`, `_c.md`)
         - [ ] **A1updrop** its paid round, after it
@@ -11222,8 +11237,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         and the field red while the save lacks a listed team (EU-GUI-05, a part of EU-GUI-04). An Opus sidekick's, landed first time; the
         lead added a test of Cancel during such a run and reworded `wearer_assumed`, which named the command line's flags in the window.
         The two crates' checks pass over the merge with main (`.tmp/lead/verify_saveargs.log`), and the lead's wrong versions are red
-        (`perturb_saveargs.log`). `unread_row`'s exclusion is gone. Not yet looked at in the built window, nor the system's file picker
-        (EU-GUI-10, manual): both wait for the next test build. Its card is `upgrader-without-save` on the UI decisions page
+        (`perturb_saveargs.log`). `unread_row`'s exclusion is gone. Seen in the built window (`testbuild10`).
+        Its card is `upgrader-without-save` on the UI decisions page
         - [ ] **S1saveargs** its free round (Tier 1: the switch decides what the upgrade writes), in the `LOWSWE` queue, in four parts
           (`4cc-studio-temp/review_upargs/.tmp/S1saveargs_a.md` to `_d.md`)
         - [ ] **A1saveargs** its paid round, after it
@@ -11232,9 +11247,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         whose upgraded folder is already in `exports`, with Open the existing folder (EU-GUI-04). An Opus sidekick's, landed first
         time; the lead made an upgraded export that holds `Kits` alone count as one, and added a test of a row with an Error that
         comes back. The two crates' checks pass over the merge with main (`.tmp/lead/verify_refusedrow.log`), and the lead's wrong
-        versions are red (`4cc-studio-temp/sk_stripclose/.tmp/perturb_lead.log`, `perturb_lead_cli.log`). Not yet looked at in the built
-        window: that waits for the next test build. Its card is `upgrader-refused-rows` on the UI decisions page
-        - [ ] **S1refusedrow** its free round (Tier 1: it decides what is upgraded, and moves a member's export), its brief to write
+        versions are red (`4cc-studio-temp/sk_stripclose/.tmp/perturb_lead.log`, `perturb_lead_cli.log`). Seen in the built window (`testbuild10`).
+        Its card is `upgrader-refused-rows` on the UI decisions page
+        - [ ] **S1refusedrow** its free round (Tier 1: it decides what is upgraded, and moves a member's export), in the `LOWSWE` queue, in three
+          parts (`4cc-studio-temp/review_dec23/.tmp/S1refusedrow_a.md`, `_b.md`, `_c.md`)
         - [ ] **A1refusedrow** its paid round, after it
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
@@ -11247,7 +11263,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **moremenu** 2026-12-23 (merge `932ad2411`), the menu at the Upgrade button's arrow: the two folders, each created when it is
         missing, and Copy report, which copies the whole log (EU-GUI-20). The Compiler's split button is now a widget of `studio_core`
         that both windows use. The lead's; the three crates' checks pass (`.tmp/lead/verify_moremenu.log`), and each wrong version is
-        red (`perturb_moremenu.log`). Not yet looked at in the built window: that waits for the next test build
+        red (`perturb_moremenu.log`). Seen in the built window (`testbuild10`)
         - [ ] **S1moremenu** its free round (Tier 2), in the `LOWSWE` queue (`4cc-studio-temp/review_upargs/.tmp/S1moremenu.md`)
         - [ ] **A1moremenu** its paid round, after it
       - [x] **refsrow** 2026-12-23 (merge `6de89adce`), a referee export's row has a cell for each of its 35 slots, then the list, the marker,
