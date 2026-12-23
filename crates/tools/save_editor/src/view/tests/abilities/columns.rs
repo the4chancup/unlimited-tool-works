@@ -587,6 +587,28 @@ fn a_window_resize_asks_for_no_discarded_pass() {
     );
 }
 
+// A window snapped from its full width to its least, 960 points, is laid
+// out once at the old zoom before the UI scales down: the pane is then 320
+// narrower than the narrowest one shown. The view draws in it, its first
+// column at the draft's 344 points and the content's 6-point inset, not at
+// the little the two fixed columns leave: Skills starts 8 after it.
+#[test]
+fn the_first_column_keeps_its_width_in_a_pane_too_narrow_for_three() {
+    let (mut view, mut window) = positions_view("narrowed_pane", DEFAULT_PANE.x - 320.0);
+    let nodes = draw(&mut window, &mut view);
+    // Each title stands at one inset from its column's left edge.
+    let width = label_bounds(&nodes, "Skills").x0 - 8.0 - label_bounds(&nodes, "General info").x0;
+    assert!(
+        (width - 350.0).abs() <= 0.5,
+        "the first column {width} wide, not 350"
+    );
+    let stats = label_bounds(&nodes, "Ability stats").x0;
+    assert!(
+        stats > f64::from(window.screen.x),
+        "premise: the pane has no room for the third column (its title at {stats})"
+    );
+}
+
 // The three columns' first frames' tops stand where the Appearance
 // screen's first groups' do (`GROUP_GAP` under the title's line), so a
 // switch between the screens moves no frame line.

@@ -470,13 +470,64 @@ fn detail_scroll_free(nodes: &[accesskit::Node]) -> bool {
         .any(|node| node.role() == Role::ScrollBar && node.bounds().is_some_and(|b| b.x0 > 300.0))
 }
 
+/// The middle height of the one `position` text painted from `left`, where
+/// the List layout's labels start.
+fn list_text_centre(shapes: &[egui::epaint::ClippedShape], position: &str, left: f64) -> f64 {
+    let centres: Vec<f32> = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape)
+                if shape.galley.text() == position
+                    && (f64::from(shape.pos.x) - left).abs() <= 0.5 =>
+            {
+                Some(shape.pos.y + shape.galley.size().y / 2.0)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(centres.len(), 1, "{position}'s text at {left}: {centres:?}");
+    f64::from(centres[0])
+}
+
+/// Asserts the List layout outlines `registered`'s row alone: 3 points
+/// clear of its label and of its last rating, 1 above and below the
+/// squares, the cell so outlined centred in the panel.
+fn assert_list_outlines(
+    window: &Headless,
+    nodes: &[accesskit::Node],
+    shapes: &[egui::epaint::ClippedShape],
+    registered: &str,
+) {
+    let strokes = outlines(shapes);
+    assert_eq!(strokes.len(), 1, "one row outlined");
+    let outline = strokes[0].rect;
+    let label = label_bounds(nodes, registered);
+    let last = row_ratings(nodes, label)[2].bounds().expect("bounds");
+    for (edge, drawn, expected) in [
+        ("left", outline.min.x, label.x0 - 3.0),
+        ("right", outline.max.x, last.x1 + 3.0),
+        ("top", outline.min.y, last.y0 - 1.0),
+        ("bottom", outline.max.y, last.y1 + 1.0),
+    ] {
+        assert!(
+            (f64::from(drawn) - expected).abs() <= 0.25,
+            "{registered}'s outline's {edge} edge at {drawn}, not {expected}"
+        );
+    }
+    let panel = group_frame(window, nodes, shapes, "Playable positions");
+    assert!(
+        (outline.center().x - panel.center().x).abs() <= 0.25,
+        "the List cells centred in the panel ({outline:?} in {panel:?})"
+    );
+}
+
 // The layout toggle under the Playable positions title (the draft's
 // `#pos-layout`), Pitch held on a fresh editor: Left starts each of the
 // five rows' first cells at one left edge, the block the widest row
 // makes centred in the panel; List draws the 13 positions one a row in
 // the draft's `POS_LIST` order, each label's left edge at one x, its
-// C B A right of it. The detail pane shows whole in all three at the
-// default window.
+// C B A right of it, the registered position's row outlined. The detail
+// pane shows whole in all three at the default window.
 // SE-GUI-85
 #[test]
 fn the_layout_toggle_picks_one_of_three_grids() {
@@ -491,6 +542,22 @@ fn the_layout_toggle_picks_one_of_three_grids() {
         ["Pitch", "Left", "List"],
         "the toggle reads Pitch Left List"
     );
+    // Each segment is its word with 5 points on both sides.
+    let font = egui::TextStyle::Body.resolve(&window.ctx.global_style());
+    for segment in &segments {
+        let word = segment.label().expect("a segment's word");
+        let text = window.ctx.fonts_mut(|fonts| {
+            fonts
+                .layout_no_wrap(word.to_owned(), font.clone(), egui::Color32::WHITE)
+                .size()
+                .x
+        });
+        let width = segment.bounds().expect("bounds").width();
+        assert!(
+            (width - f64::from(text) - 10.0).abs() <= 0.5,
+            "{word}'s segment {width} wide over a {text} wide word"
+        );
+    }
     assert_eq!(
         segments[0].toggled(),
         Some(accesskit::Toggled::True),
@@ -548,7 +615,7 @@ fn the_layout_toggle_picks_one_of_three_grids() {
     // label's left edge at the column's x, its three ratings right of it
     // and on its row.
     click(&mut window, layout_segments(&nodes)[2], &mut view);
-    let nodes = draw(&mut window, &mut view);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(
         layout_segments(&nodes)[2].toggled(),
         Some(accesskit::Toggled::True),
@@ -577,7 +644,16 @@ fn the_layout_toggle_picks_one_of_three_grids() {
             ratings[0].bounds().expect("bounds").x0 >= label.x1 - 1.0,
             "{position}'s ratings right of its label"
         );
+        // The node is the label cell's click target; the text painted in
+        // it is centred on the row's squares.
+        let square = ratings[0].bounds().expect("bounds");
+        let text_centre = list_text_centre(&shapes, position, label.x0);
+        assert!(
+            (text_centre - (square.y0 + square.y1) / 2.0).abs() <= 0.5,
+            "{position}'s text centred on its squares ({text_centre} vs {square:?})"
+        );
     }
+    assert_list_outlines(&window, &nodes, &shapes, "CB");
     // The first row's square stands centred in the grid's List-height
     // region — ~46 under the title here — and the rows at the draft's
     // pitch.

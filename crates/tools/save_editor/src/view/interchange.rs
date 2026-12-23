@@ -26,9 +26,7 @@ use anyhow::anyhow;
 use pes_savefile::EditFile;
 use pes_savefile::file::fresh_salt;
 use pes_savefile::interchange::legacy::{read_squad, read_tactics};
-use pes_savefile::interchange::team_toml::labels::{
-    ABILITY_STATS, card_name, instruction, stat_name,
-};
+use pes_savefile::interchange::team_toml::labels::{card_name, instruction, stat_name};
 use pes_savefile::interchange::team_toml::{ImportNote, TeamToml, TeamTomlError};
 use pes_savefile::interchange::texport::Texport;
 use pes_savefile::model::names::display_name;
@@ -727,12 +725,11 @@ fn note_value(value: &str) -> String {
     }
 }
 
-/// `note`'s key in words, as the views name it at the save's `version`: an
-/// ability stat or Form by its name in that game, a skill or COM style by
-/// its card name, a motion, an edit flag and a preset's instructions with
-/// what they belong to, any other key (another stat included: `Playing
-/// attitude`, as the Presentation group labels it) by its last part
-/// (`Manager ID`); an empty slot's note is `Empty roster slot`.
+/// `note`'s key in words, as the views name it at the save's `version`: a
+/// stat by its name in that game, a skill or COM style by its card name, a
+/// motion, an edit flag and a preset's instructions with what they belong
+/// to, any other key by its last part (`Manager ID`); an empty slot's note
+/// is `Empty roster slot`.
 fn note_subject(version: PesVersion, note: &ImportNote) -> String {
     let Some(path) = note_path(note) else {
         return "Empty roster slot".to_owned();
@@ -740,7 +737,7 @@ fn note_subject(version: PesVersion, note: &ImportNote) -> String {
     let parts: Vec<&str> = path.rsplit('.').collect();
     let last = parts[0];
     match parts.get(1).copied().unwrap_or("") {
-        "stats" if ABILITY_STATS.contains(&last) || last == "form" => stat_name(version, last),
+        "stats" => stat_name(version, last),
         "skills" | "com_styles" => card_name(last),
         "motion" => format!("{} motion", key_words(last)),
         "edit_flags" => format!("{} edit flag", key_words(last)),
