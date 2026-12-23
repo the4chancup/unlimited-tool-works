@@ -1195,9 +1195,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **A1rundrop** 2026-12-22, gone to Neon as a part of `N1runcells` (Tier 2, never started)
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
-         fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
-         `run` has landed and the lead has watched a run there; the card's build has its own exports, all
-         passing
+         fine so far, and the verdict waits for such a run). Its card is on the tasks page
+         (`compile-run-grid`), with three real exports that pass. The lead watched them compile on 2026-12-23,
+         in test.15: each cell gets its bar, then turns green, 745 files in two seconds
      - [/] **sizes** (built, its reviews left) Sizes and sorting (`plans/team_compiler/gui.md` "Sizes and sorting", TC-GUI-28 to 31;
        draft `sizeFill`, `sizeOf`, `sizeLook`, `sizesBlock`). Its code map: a SWE-2 Flash search from
        2026-12-14 06:14 in `4cc-studio-temp/search_sizes` at `86f19d7d0` (brief `.tmp/sizes_search.md` there,
@@ -8346,9 +8346,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   the organizer's yes to the run's closing question (`plans/team_compiler/pipeline.md` "6.
   Post-processing"), from `team.toml` at the export's root (DECISIONS 2026-11-17); its
   scenarios first
-  - [ ] before it: the maintainer's "universal export" (the Team TOML and music in one
+  - [ ] **uniexport** before it: the maintainer's "universal export" (the Team TOML and music in one
     export), remembered as devised but written nowhere; to be talked through with the
-    maintainer when its time comes (2026-11-17)
+    maintainer when its time comes (2026-11-17). Asked on the questions page, 2026-12-23
+    (`universal-export-when`): now, after the patch, or both after 0.1.0
 - [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
   (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
   merged and reviewed with it (`heldpitch`). Seen right in the built window at 100% and at 200%
