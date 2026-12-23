@@ -4231,6 +4231,9 @@ and no phase closes with one outstanding.
     cycle, and for the likeliest reason 1.0.0 is late: SWE-2.1 High, one run a part, in four parts
     (`4cc-studio-temp/review_attack/.tmp/attack/attack_a.md` to `_d.md`, their common file beside them), one after the other from
     2026-12-23 (`.tmp/lead/attack_run.log`)
+    - [ ] **foreignteam** a test that a Team TOML from another PES version keeps each team value both versions store. The attack's ATKa-8,
+      shown by its drill: with the stadium or the colours of such a file dropped, every test passes (`.tmp/lead/perturb_atka8.log`). The
+      code itself is right today. The expected values come from the file, never from the conversion
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -10776,7 +10779,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **leaveedit** 2026-12-23, by the lead: PES 2021 writes its save on leaving Edit mode even with nothing changed there, so the Save
       editor's question, both command lines and the help now say to leave Edit mode whenever it is open, on every version (DECISIONS that day).
       Both crates' tests, clippy and `studio`'s help tests pass, one wrong version red (`.tmp/lead/le_checks.log`)
-      - [ ] **S1leaveedit** its SWE-2 round (Tier 2, texts), in one brief with `S1notinstalled`
+      - [ ] **S1leaveedit** its SWE-2 round (Tier 2, texts), in `S1notinstalled`'s brief
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -11449,8 +11452,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     alone. Met in `wiring`'s look, on a first start with no PES in its usual folder. The notice now says, in the error colour, that the
     export is not in the game (TC-GUI-51, DECISIONS that day). Four findings end so, the old CPK in use by a running game among them. The crate's tests
     and clippy pass, nine wrong versions red (`.tmp/lead/ni_checks.log`)
-    - [ ] **S1notinstalled** its SWE-2 round (Tier 2), in one brief with `S1leaveedit`
-    - [ ] **notinstalledlook** the notice in the built window and its card on `ui_decisions.html`, in the next test build
+    - [ ] **S1notinstalled** its SWE-2 round (Tier 2), in one brief with `S1leaveedit`, in the `LOWSWE` queue, in
+      `4cc-studio-temp/review_r15` (don't move it)
+    - [x] **notinstalledlook** 2026-12-23, seen in `0.1.0-test.15` on a first start with no PES folder (`.tmp/lead/look15/shots/`): red, with
+      Open output. That build is the one the tasks page has the maintainer try, in place of `0.1.0-test.13`
   - [x] **savestale** 2026-12-23, by the lead: a compile's looks were lost when the save it wrote was open in the Save editor, whose
     next Save put the old ones back (a test showed it). When the file has changed since the editor read or wrote it, Save now
     reads it again and adds the unsaved changes (SE-GUI-117, DECISIONS that day). The crate's tests pass (`.tmp/lead/savestale_green.log`), six wrong
