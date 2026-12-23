@@ -11,19 +11,24 @@ fn end_run_alone(tool: &mut Tool, ctx: &ToolContext, release: &crossbeam_channel
     });
 }
 
-// TC-GUI-12
-#[test]
-fn an_export_copied_in_after_the_last_check_shows_its_outcomes_at_the_step_that_reads_it() {
-    let (temp, ctx, mut tool, release) = compiling("run_cells_steps_copied_in", |_| {});
+/// The exports of `copied_in_and_compiled`'s scene: the folder has a player 01, the archive a
+/// player 05.
+const FOLDER: &str = "a Midcup Grid";
+const ARCHIVE: &str = "egg Midcup Cup.7z";
+
+/// `compiling`'s scene with `FOLDER` and `ARCHIVE` copied in after the last check, and compiled by
+/// a run that has ended. The last value is how often the rows had been replaced by then: the check
+/// after the run is started, and no step of it is waited for.
+fn copied_in_and_compiled(test: &str) -> (ScratchFolder, ToolContext, Tool, u64) {
+    let (temp, ctx, mut tool, release) = compiling(test, |_| {});
     let root = temp.path();
-    let (folder, archive) = ("a Midcup Grid", "egg Midcup Cup.7z");
     fs::remove_dir_all(root.join("exports/egg Midcup Tracer")).unwrap();
-    ringless_export(root, folder, &["01 - A"]);
-    add_archive(root, "egg Midcup Tracer.7z", archive);
+    ringless_export(root, FOLDER, &["01 - A"]);
+    add_archive(root, "egg Midcup Tracer.7z", ARCHIVE);
     let mut events = Vec::new();
     for (id, export, player) in [
-        (1, folder, "Players/01 - A"),
-        (2, archive, "Players/05 - The Chad Stormworks Player"),
+        (1, FOLDER, "Players/01 - A"),
+        (2, ARCHIVE, "Players/05 - The Chad Stormworks Player"),
     ] {
         events.extend([
             started(id, export),
@@ -37,20 +42,43 @@ fn an_export_copied_in_after_the_last_check_shows_its_outcomes_at_the_step_that_
     tool.tick(&ctx);
     let before = tool.live_check.rows_version();
     end_run_alone(&mut tool, &ctx, &release);
+    (temp, ctx, tool, before)
+}
 
+// TC-GUI-12
+#[test]
+fn an_export_copied_in_after_the_last_check_shows_its_outcomes_at_the_step_that_reads_it() {
+    let (_temp, ctx, mut tool, before) = copied_in_and_compiled("run_cells_steps_copied_in");
     // The first step, the shallow check's, then /co/'s and /a/'s in either order.
     steps_up_to(&mut tool, &ctx, before + 4);
     let done = (CellState::Done, None);
-    let shown = look(player(keyed(tool.rows(), folder), 1).unwrap());
+    let shown = look(player(keyed(tool.rows(), FOLDER), 1).unwrap());
     assert_eq!(shown, done, "the folder's");
-    let read = deep_checked(keyed(tool.live_check.rows(), archive));
+    let read = deep_checked(keyed(tool.live_check.rows(), ARCHIVE));
     assert!(!read, "premise: not read");
     next_step(&mut tool, &ctx);
-    let shown = look(player(keyed(tool.rows(), archive), 5).unwrap());
+    let shown = look(player(keyed(tool.rows(), ARCHIVE), 5).unwrap());
     assert_eq!(shown, done, "the archive's");
     finish_check(&mut tool, &ctx);
-    let shown = look(player(keyed(tool.rows(), archive), 5).unwrap());
+    let shown = look(player(keyed(tool.rows(), ARCHIVE), 5).unwrap());
     assert_eq!(shown, done, "once the check has ended");
+}
+
+// TC-GUI-12
+#[test]
+fn a_run_s_outcomes_wait_for_the_next_check_when_the_one_after_it_is_replaced() {
+    let (_temp, ctx, mut tool, before) = copied_in_and_compiled("run_cells_steps_replaced");
+    steps_up_to(&mut tool, &ctx, before + 1);
+    for export in [FOLDER, ARCHIVE] {
+        let read = has_cells(keyed(tool.rows(), export));
+        assert!(!read, "premise: {export} has no cells yet");
+    }
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    for (export, slot) in [(FOLDER, 1), (ARCHIVE, 5)] {
+        let shown = look(player(keyed(tool.rows(), export), slot).unwrap());
+        assert_eq!(shown, (CellState::Done, None), "{export}");
+    }
 }
 
 // TC-GUI-12

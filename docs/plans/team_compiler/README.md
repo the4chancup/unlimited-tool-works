@@ -235,8 +235,8 @@ TC-GUI-06  GIVEN the view open on two checked exports
                 being typed into it, with no check of it running; WHEN an export of the same team
                 as one of them is copied in or deleted THEN that one is checked again too; WHEN
                 an export holding a collar is copied in, changed or deleted THEN the others
-                holding one are checked again too; WHEN a referee export that is not disabled
-                appears or goes, a setting the check reads
+                holding one are checked again too; WHEN the first referee export that is not
+                disabled comes or the last one goes, a setting the check reads
                 changes, or a compile ends THEN every export is checked again; WHEN that check is
                 refused, or another is asked for before it has listed the folder, THEN the next
                 one checks every export too; WHEN a check has some exports left to check THEN the
