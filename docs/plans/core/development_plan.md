@@ -31,9 +31,7 @@ PES 2019. Every other tool
 prepared and perfected by then goes out with it, and the ones that are not follow in later
 releases. We do not make 1.0.0 wait for the last phase: those three are the tools the cups'
 work needs, and every other tool replaces a legacy tool that keeps working until then.
-"First release" in the plans means 1.0.0, so a "first-release" feature may land after 0.1.0;
-whether each such feature still has to be in 1.0.0 is being gone through (`WORKLOG.md`,
-`ONEZERO`).
+"First release" in the plans means 1.0.0, so a "first-release" feature may land after 0.1.0.
 
 **`0.x` releases are test releases.** They go to a restricted group of testers, who are told in
 person of every change that reaches them, so everything can still change. No released surface

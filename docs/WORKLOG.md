@@ -50,6 +50,7 @@ below, and only there: a copy kept here fell behind.
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK50D4`).
 - The places most likely to panic on a member's file (`PANICS`).
+- What could still go wrong on the way to 1.0.0 (`lookahead1`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
 **Started, paused**
@@ -4190,7 +4191,7 @@ and no phase closes with one outstanding.
   Since Cargo refuses dependency cycles between crates, coupling can only show inside a
   crate or through shared data and texts kept in step by hand. Whether the other tools'
   level 3 follows depends on what the pilot finds.
-- [ ] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
+- [~] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
   maintainer, 2026-11-28). It starts from the two outcomes that count as failure
   (DECISIONS 2026-11-28 "a look-ahead starts from two
   outcomes"): 1.0.0 late for the coming Winter Cup's end, and a crash or malformed output
@@ -4201,9 +4202,9 @@ and no phase closes with one outstanding.
   what "perfected" means for each of the three, for the maintainer to correct, and what is
   left on each. Of Phase 16's own items, 1.0.0 must hold the Linux bundle tested on a real
   machine, `UTW update` and the web guide (DECISIONS 2026-11-30 "1.0.0 holds three of Phase
-  16's items"). It waited for the first pass of the development cycle's periodic review,
-  which ended 2026-12-22, so it is ready to start: the card on "perfected" comes first. What
-  it works from on this project's side is built:
+  16's items"). Started 2026-12-23. What "perfected" means is on the questions page since then
+  (`one-zero-perfected`, with whether glTF and the copy of a team's looks must be in 1.0.0), and what is left on each tool
+  is listed once it is answered. Next, the four findings below are ruled. What it works from on this project's side:
   - [x] **guards** 2026-11-28 for the second outcome: for each kind of file the suite
     writes, the check the program runs on what it wrote, and what a member sees when it
     fails, by a SWE-2 lookup (`.tmp/lead/cycle/guards_findings.md`, file and line for
