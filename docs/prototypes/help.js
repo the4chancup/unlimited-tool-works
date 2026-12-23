@@ -1851,7 +1851,7 @@ const BUILD_HELP = {
           "code": "leftover_dropped",
           "effect": "It is not written, but the run stays clean.",
           "severity": "Warning",
-          "when": "Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`)."
+          "when": "Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a referee's folder that `refs.txt` does not list)."
         },
         {
           "code": "mtl_stray_text_dropped",

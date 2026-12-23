@@ -577,7 +577,8 @@ EU-GUI-17  GIVEN an old referee export whose refs.txt names 35 slots, one folder
                 1 out; the window of each of the two slots names both, and every cell's window gives
                 where it comes from and where it goes; WHEN Upgrade is clicked THEN every cell but
                 the count's turns Upgraded; GIVEN a finding in the folder two slots share THEN it is
-                on both cells; GIVEN a refs.txt that leaves a slot out, or that is not UTF-8 and so
+                on both cells; GIVEN a folder that refs.txt does not list THEN it counts once in the
+                count's cell; GIVEN a refs.txt that leaves a slot out, or that is not UTF-8 and so
                 gives none, THEN the place of each slot not given is an empty square; GIVEN a slot
                 given twice THEN its cell is the first line's; GIVEN a slot whose folder is missing
                 THEN its cell's window opens nothing; GIVEN the referees' folders at the export's

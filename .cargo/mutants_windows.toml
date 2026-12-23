@@ -47,7 +47,8 @@ replaced = ["set_relaunch", "set_relaunch_values"]
 
 [[code]]
 file = "crates/studio_core/src/files.rs"
-functions = ["select_command"]
+functions = ["select_command", "explorer_path"]
+replaced = ["explorer_path"]
 
 [[code]]
 file = "crates/dev/test_runner/src/job.rs"
@@ -131,7 +132,7 @@ why = """\
 file = "crates/studio_core/src/files.rs"
 function = "folder_command"
 why = """\
-    its `cfg` picks the program's name; its one extra mutant, `command.arg(folder);`, is killed \
+    its `cfg`s pick the program's name and respell the folder for explorer; its one extra mutant, `command.arg(folder);`, is killed \
     on Linux by `open_folder_runs_the_system_s_file_manager_on_the_folder`, which asserts the \
     arguments\
 """
@@ -294,11 +295,7 @@ catches = [
 [[test]]
 file = "crates/studio_core/src/files.rs"
 name = "open_folder_runs_the_system_s_file_manager_on_the_folder"
-why = """\
-    its `#[cfg(windows)] let` only picks the program name the same test asserts on Linux, and \
-    `folder_command`'s `#[cfg(windows)]` line holds no mutant; the function's one extra mutant is \
-    killed by the same test's argument assertion\
-"""
+catches = ["crates/studio_core/src/files.rs: explorer_path"]
 
 [[test]]
 file = "crates/studio_core/src/files.rs"

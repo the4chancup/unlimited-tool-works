@@ -32,7 +32,7 @@ use crate::model_names::rename_models;
 use crate::naming::output_name;
 use crate::note;
 use crate::players::{WornFolder, path_scope, player_folders};
-use crate::referees::{find_refs_txt, players_txt, referee_folders, slot_folders};
+use crate::referees::{find_refs_txt, players_txt, referee_folders, slot_folders, unlisted_files};
 use crate::roster::Roster;
 use crate::settings::{SettingsFiles, loose_settings_files, settings_files};
 use crate::source::{self, OldExport};
@@ -340,9 +340,11 @@ pub(crate) fn read_export(
     // `refs.txt` that is not UTF-8 is unmigrated content and none is
     // written, the output validation then reporting the missing roster.
     let mut referees = BTreeMap::new();
+    let mut unlisted = BTreeMap::new();
     match refs_txt {
         Some((_, Some(text))) => {
             referees = slot_folders(&text, &export.files);
+            unlisted = unlisted_files(&text, &export.files);
             root_files.push(("players.txt", text.into_bytes()));
         }
         Some((path, None)) => {
@@ -383,6 +385,7 @@ pub(crate) fn read_export(
             if export.files.iter().any(|file| {
                 file.to_ascii_lowercase().ends_with(".model")
                     && !is_leftover(file, invocation.referees, referees_at_root)
+                    && !unlisted.contains_key(file)
             }) {
                 PesVersion::Pes16
             } else {
@@ -399,7 +402,13 @@ pub(crate) fn read_export(
     // carried folders, the kit magic, the model renames, the `.mtl`
     // rewrites and the `face.xml` respells: `run`'s findings, then every
     // file copied and written.
-    let files = export.files.clone();
+    // No step sees a referee folder the list does not name.
+    let files: Vec<String> = export
+        .files
+        .iter()
+        .filter(|file| !unlisted.contains_key(*file))
+        .cloned()
+        .collect();
     let folders = export.folders.clone();
     // A model every vertex of which sits past the far checks' 5000 units
     // is dropped before the folders are planned: the compiler refuses
@@ -620,7 +629,24 @@ pub(crate) fn read_export(
     // steps' `leftovers` sets), dropped with a Warning that keeps the run
     // clean.
     let mut fallback = Vec::new();
+    let mut unlisted_reported = BTreeSet::new();
     for file in &export.files {
+        // One finding for the whole folder: its files are not what is wrong
+        // with it.
+        if let Some(folder) = unlisted.get(file) {
+            if unlisted_reported.insert(folder) {
+                fallback.push(tool_message(
+                    Code::LeftoverDropped,
+                    Scope::Folder {
+                        export_id: INPUT,
+                        path: path_scope(folder),
+                    },
+                    Disposition::DropFolder,
+                    vec![],
+                ));
+            }
+            continue;
+        }
         // A team export's Note is consumed (the root files above); a referee
         // export's is a leftover (step 9), as `is_leftover` reads it.
         if !invocation.referees && note_path.as_deref() == Some(file.as_str()) {

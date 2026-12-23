@@ -263,6 +263,30 @@ fn a_slot_the_list_leaves_out_is_an_empty_place() {
 
 // EU-GUI-17
 #[test]
+fn a_folder_the_list_does_not_name_counts_once_as_left_out() {
+    let w = read_window(
+        "referee_unlisted",
+        &[
+            ("refs.txt", b"1 arbiter\n"),
+            ("Players/arbiter/boots.fmdl", b"boots"),
+            ("Players/offside/boots.fmdl", b"boots"),
+            ("Players/offside/portrait.dds", b"portrait"),
+        ],
+    );
+    let text = |text: &str| texts(&w).iter().flatten().flatten().any(|at| at == text);
+    assert!(text("01") && text("1 out"), "{:?}", texts(&w));
+    let path = "Players/offside";
+    assert_eq!(
+        holders(&w, |message| dropped_at(
+            std::slice::from_ref(message),
+            path
+        )),
+        ["1 out"]
+    );
+}
+
+// EU-GUI-17
+#[test]
 fn a_finding_in_a_shared_folder_is_on_each_of_its_slots() {
     let w = read_window(
         "referee_shared_finding",

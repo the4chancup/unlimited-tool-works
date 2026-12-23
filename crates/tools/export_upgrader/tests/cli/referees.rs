@@ -157,23 +157,32 @@ fn referee_export(sandbox: &Sandbox) {
 
 // EU-REP-06
 #[test]
-fn a_referee_folder_the_roster_does_not_list_stops_the_upgrade() {
-    let sandbox = Sandbox::new("ref_unlisted");
-    sandbox.write("refs Spring/refs.txt", b"01 arbiter\n");
-    sandbox.write("refs Spring/Players/arbiter/boots.fmdl", b"boots");
-    sandbox.write("refs Spring/Players/eiki/boots.fmdl", b"boots");
+fn a_referee_folder_the_list_does_not_name_is_left_out() {
+    // `eiki` holds what would stop the upgrade or change it if anything read his
+    // folder: a refused `face/face/`, and a `.model`, a pre-Fox export's.
+    for (name, players) in [("ref_unlisted", "Players/"), ("ref_unlisted_root", "")] {
+        let sandbox = Sandbox::new(name);
+        let folder = |path: &str| format!("refs Spring/{players}{path}");
+        sandbox.write("refs Spring/refs.txt", b"01 arbiter\n");
+        sandbox.write(&folder("arbiter/boots.fmdl"), b"boots");
+        sandbox.write(&folder("arbiter/hair.xml"), b"<config/>");
+        sandbox.write(&folder("eiki/boots/boots.fmdl"), b"boots");
+        sandbox.write(&folder("eiki/face/face/face.fmdl"), b"face");
+        sandbox.write(&folder("eiki/old.model"), b"model");
 
-    let run = upgrade(&sandbox, "refs Spring");
-    let stdout = run.stdout();
-    assert_eq!(run.exit_code(), 1, "{stdout}");
-    assert!(
-        stdout.contains(
-            "- refs Spring upgraded: Warning player_unlisted at Players/eiki: export skipped\n"
-        ),
-        "{stdout}"
-    );
-    assert!(stdout.contains("migration_not_clean"), "{stdout}");
-    sandbox.assert_nothing_written("refs Spring upgraded", &stdout);
+        let run = upgrade(&sandbox, "refs Spring");
+        let stdout = run.stdout();
+        assert_eq!(run.exit_code(), 0, "{stdout}");
+        let left_out = format!("Warning leftover_dropped at {players}eiki: folder left out\n");
+        assert_eq!(stdout.matches(&left_out).count(), 1, "{stdout}");
+        assert_eq!(stdout.matches("eiki").count(), 1, "{stdout}");
+        assert!(stdout.contains("migration_clean"), "{stdout}");
+        assert_eq!(
+            sandbox.listing("refs Spring upgraded/Players"),
+            ["arbiter", "arbiter/boots.fmdl", "arbiter/hair.xml"],
+            "{stdout}"
+        );
+    }
 }
 
 // EU-REF-02
