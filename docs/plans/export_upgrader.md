@@ -546,8 +546,9 @@ EU-GUI-09  GIVEN an empty old_exports, whose view shows its path and the drop's 
                 are listed and read, the originals untouched; WHEN they are dropped again THEN
                 nothing is copied, and a notice and a log line name each; WHEN a .txt is dropped
                 THEN it is refused the same way; GIVEN old_exports is missing THEN dropping an
-                export makes it, and dropping a .txt does not; GIVEN an upgrade in flight THEN the
-                copy goes on, and the strip shows the upgrade's line; WHEN files are dragged
+                export makes it, and dropping a .txt does not; GIVEN it cannot be made THEN the drop
+                fails, a notice and a log line giving the system's reason; GIVEN an upgrade in flight
+                THEN the copy goes on, and the strip shows the upgrade's line; WHEN files are dragged
                 over the window THEN the list's area is outlined, the legend left out
 EU-GUI-10  manual  GIVEN the view open
                    WHEN the Save field's Browse button is clicked

@@ -45,7 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`).
+- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), now the Full or Midcup
+  choice (`coveragepick`) and the referee export's row (`refsrow`).
 - The review rounds owed: the free ones (`LOWSWE`, with the limit they met, `FREELIMIT`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint under way (`CK230A`).
@@ -11167,23 +11168,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), run in the `LOWSWE` queue 12:03 to 12:38,
           ruled with it 2026-12-21; its next round is `N1close`
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
-      `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
+      `docs/web/upgrade_explained.html` (the Files clauses of EU-GUI-03 and EU-GUI-17)
     - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
       the Compiler and the close prompt are built already
       - [x] **eachflags** 2026-12-23 (`5aaef1613`), the run takes each export with its own flags, so that a referee export is
         upgraded from the window (EU-GUI-07). An Opus sidekick's, landed first time; the lead made `read_ahead` take any item, and
         gave a test a team that sorts after `refs`. Its checks pass and each wrong version is red (`.tmp/lead/verify_eachflags3.log`,
         `perturb_eachflags.log`, `perturb_eachflags3.log`)
-        - [ ] **S1eachflags** its free round (Tier 1: the upgrader's output), to brief
+        - [ ] **S1eachflags** its free round (Tier 1: the upgrader's output), in the `LOWSWE` queue
+          (`4cc-studio-temp/review_upfinish/.tmp/S1eachflags.md`)
         - [ ] **A1eachflags** its paid round, after it
       - [x] **updrop** 2026-12-23 (`b35fbd660`, merge `c35e530cb`), an old export dropped on the window is copied into `old_exports`
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
         checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
         (`perturb_updrop.log`). A drop from Explorer is still to be looked at, in the next test build
-        - [ ] **S1updrop** its free round (Tier 2), to brief
+        - [ ] **S1updrop** its free round (Tier 2), in the `LOWSWE` queue, in two parts
+          (`4cc-studio-temp/review_upfinish/.tmp/S1updrop_a.md`, `_b.md`)
         - [ ] **A1updrop** its paid round, after it
-      - [ ] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export again, alone.
-        Drafted on 2026-12-23, its card `upgrader-export-type` on the UI decisions page
+      - [~] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export again, alone.
+        Drafted on 2026-12-23, its card `upgrader-export-type` on the UI decisions page. With an Opus sidekick since then, in
+        `4cc-studio-temp/sk_stripclose` (brief `.tmp/brief_coveragepick.md` there)
       - [ ] **saveargs** [after eachflags, updrop] Upgrade without the save, with its dialog, the Save field's Browse button, and the field
         red while the save lacks a listed team (EU-GUI-05, EU-GUI-10, a part of EU-GUI-04). The switch makes an unread row
         upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml` (`bc79upgrader`) and tests that
@@ -11191,8 +11195,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **refusedrow** [after saveargs] the action beside an export that cannot be read (EU-GUI-04): Browse…, Move to exports, Open
         the existing folder. The window does not look yet for an upgraded export already in `exports`
       - [ ] **moremenu** [after coveragepick] the menu at the Upgrade button's arrow: the two folders, and Copy report
-      - [ ] **refsrow** [after eachflags] the referee export's row (EU-GUI-17), where the window shows its label alone. Drafted on 2026-12-23,
-        its card `upgrader-referee-row` on the UI decisions page
+      - [~] **refsrow** [after eachflags] the referee export's row (EU-GUI-17), where the window shows its label alone. Drafted on 2026-12-23,
+        its card `upgrader-referee-row` on the UI decisions page. With an Opus sidekick since then, in `4cc-studio-temp/held_music`
+        (brief `.tmp/brief_refsrow.md` there). The scenario's Files clause is built with `files`
   - [x] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
     the Compiler's `run` land, ahead of the other slices (all merged by 2026-12-14); it waits only for
