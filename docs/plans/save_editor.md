@@ -1534,13 +1534,20 @@ game ever writes that file.
   game wrote nothing, and the undo history stays as after any Save. When the game changed
   it, the history is cleared: an undo restores whole records, and an entry older than the
   game's changes would write its record back over them.
+- **An open save that a compile changed.** A compile writes the players' looks into the save, which
+  may be open here. So with no game running, Save first checks whether the open file was written
+  since this editor read or wrote it, by the file's write time and size. If it was, Save reads it
+  again and adds the unsaved changes, as Reload and Save does and with its notice. It does not
+  write the save as it was opened, because that would put the old looks back without a word. Nor
+  does it ask, because every other answer loses one side's changes. Save as onto another file still
+  replaces that file whole.
 - **The command line**, which cannot ask, takes `--edit-mode-closed`, the member's word that
   Edit mode is closed. That is the one state that keeps the write with no step in game after
   it, a step a run from a script or a launcher cannot remind the member of
   (`spec/save_editor.md` "CLI", "Writing a save").
 - The Compiler's savefile step follows the same rule (`spec/team_compiler/pipeline.md`
   "Savefile update").
-- Scenario: SE-GUI-21 (the Acceptance section).
+- Scenarios: SE-GUI-21 and SE-GUI-117 (the Acceptance section).
 
 ---
 
@@ -4118,6 +4125,15 @@ SE-GUI-21  manual  GIVEN the game's own save open while its game runs, a player 
                         selected together and the game trading one of them to another team while
                         the dialog waits THEN after Reload and Save the next edit through the
                         selection reaches the players their slots now hold
+SE-GUI-117 GIVEN a save open with one player's height changed and no game running, and the boots
+                 of that player and of another written into the file by a compile
+           WHEN Ctrl+S is pressed
+           THEN the file holds both boots and the height, the view shows them, and the notice
+                says the file was read again; WHEN the height is changed again and Ctrl+S
+                pressed THEN the notice is a plain Save's; GIVEN the file deleted instead THEN
+                Save writes it anew; GIVEN the game's own save, written by the game since it was
+                opened here, WHEN Save is clicked while the game runs THEN SE-GUI-21's question
+                shows and nothing is written
 SE-GUI-22  GIVEN the save open with "Aesthetics from exports" on and "Edit aesthetics
                 anyway" off (every start of the tool)
            WHEN the Appearance section (open), the team operations menu, the Savefile menu

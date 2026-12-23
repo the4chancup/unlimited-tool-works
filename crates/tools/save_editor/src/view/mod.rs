@@ -1749,17 +1749,25 @@ fn save_as(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>) {
 /// Writes the open save to `target`: the running-game question first while
 /// `target` is the game's own save and its PES runs (`session::
 /// writes_running_game_save`; its Reload and Save then writes to `target`),
-/// else the write. Answers whether the file was written.
+/// else the write, which reads the open file again first when something else
+/// changed it (`Session::changed_outside`): a compile writes the players'
+/// looks into the save that may be open here. Answers whether the file was
+/// written.
 fn save_to(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>, target: PathBuf) -> bool {
-    let Some(version) = view.session.as_ref().map(|session| session.version()) else {
+    let Some(session) = view.session.as_ref() else {
         return false;
     };
+    let version = session.version();
+    let changed_outside = session.changed_outside(&target);
     if crate::session::writes_running_game_save(&running(), version, &target) {
         view.edit_mode_question = Some(EditModeQuestion {
             game: version,
             target,
         });
         return false;
+    }
+    if changed_outside {
+        return reload_now(view, &target);
     }
     write_now(view, running, &target)
 }
@@ -1779,12 +1787,13 @@ fn write_now(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>, target:
 }
 
 /// `session.reload_and_save(target)` — the running-game dialog's Reload
-/// and Save, which asked first — with `write_now`'s handling: the recent
+/// and Save, which asked first, and a Save onto the open file
+/// changed outside this editor — with `write_now`'s handling: the recent
 /// file, the refusal, the `.bak` clause; the notice reads `read again and
 /// saved with your changes`, the file read again and the file written
 /// being `target` alike. A written file's members are resolved
 /// again (`resolve_members_again`): the file read again holds whatever
-/// the game wrote, rosters included.
+/// the game or the compile wrote, rosters included.
 pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
     let Some(session) = view.session.as_mut() else {
         return false;

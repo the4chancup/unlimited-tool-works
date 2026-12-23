@@ -48,7 +48,6 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- What only the Save editor's window writes, seen in PES 2021 (`PES21GAME/window`).
 - Release 0.1.0's own steps: the Compiler's and the Export upgrader's windows in every build (`REL010/wiring`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
@@ -68,7 +67,7 @@ below, and only there: a copy kept here fell behind.
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
   (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
   (`UNTRIAGED`).
-- How the work runs: the hold on the PC's mutation runs (`HOLDGONE`), the shared rules' branch (`SHAREBRANCH`).
+- How the work runs: the hold on the PC's mutation runs (`HOLDGONE`).
 
 The last commit to pass the checkpoint is `refs/checkpoints/gated`: `tend checkpoint status` prints it, with how far HEAD is
 past it.
@@ -10766,21 +10765,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       PES 2021 lacks; the Switch Preset Tactics row beside it is another byte, `pes_savefile/model.md`).
       Formation 3's own positions show only with fluid formation on, so they went unseen. A control
       team's preset 1 differed, as it should. The live save was put back (`f23b28df…`)
-    - [~] **window** [after readback] what only the window writes: a record moved in the player list
-      (never seen in game), Reload and Save over the game's own write (P66, here on PES 2021), and
-      Fix database's flag clears. Since 2026-12-23, with `0.1.0-test.13`, on copies of the save `readback` showed in the game:
-      - Fix database needs no look: it cleared the four visual flags on the cup players that had them, and changed nothing else
-        (`.tmp/lead/pes21game/win/diff_flags_after.txt`). `readback`'s four players had them clear, and the game showed their looks
-      - the move writes what SE-GUI-08 says: slot 1's record on slot 3, the numbers, the captain, the faces and the hair where they
-        were, the other 219 teams unchanged (`check_moved.py` in `.tmp/lead/pes21game/`)
-      - the game shows the moved team as the save has it: the four players' values, the numbers and the captain, by SWE-2.1 High on
-        2026-12-23, 10:12 to 10:55 (`brief_win21.md` there, its report `win/run/window.md`). It wrote its own changes by itself on leaving
-        Edit mode. Reload and Save was not reached: the PC's display went to 200% during the run, so the picture of the editor's
-        question showed no buttons, and the run stopped as its brief says
-      - a second run, 11:01 to 11:42 (`brief_win21b.md` there, its report `win/run2/window2.md`), showed the game's own change after a
-        restart and the editor's question whole, but the script's click on Reload and Save was lost, so nothing was saved
-      - in flight since 11:44: Reload and Save again (`brief_win21c.md` there), the script clicking until the save changes
-    - [ ] **leaveedit** [after window] PES 2021 writes its save on leaving Edit mode even with nothing changed there (`window`'s second
+    - [x] **window** 2026-12-23, what only the window writes, seen in the game on copies of the save `readback` showed there, four runs by
+      SWE-2.1 High (all in `.tmp/lead/pes21game/win/`, the last report `run4/window4.md`):
+      - a record moved in the player list (SE-GUI-08): the game shows the moved team as the save has it
+      - Reload and Save over the game's own write (P66, SE-GUI-21): the game shows its own change to one player, the editor's to
+        another, and the editor's value where both had changed a third. The file differs from the game's in the editor's two values
+        alone (`diff_after.txt`). The press itself was made with the game closed, because the script's clicks were lost beside the running
+        game in two runs
+      - Fix database needs no look: it changed nothing but four flags, which `readback`'s players had clear when the game showed them
+        (`diff_flags_after.txt`)
+    - [ ] **leaveedit** PES 2021 writes its save on leaving Edit mode even with nothing changed there (`window`'s second
       run: the file changed, its players' contents did not). The Save editor's question says to leave Edit mode only "If you changed
       anything" in it: with Edit mode open and untouched, leaving it after Reload and Save would then write the game's old copy
       over what the editor saved (not seen yet). PES 2017 leaves the file alone then (DECISIONS, 2026-10-29); 2018 to 2020 are not measured.
@@ -11465,12 +11459,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       The Compiler's still lacks the `quick_compile.bat` launch, which `wiring` adds
       - [ ] **S1winhelp** its free round (Tier 3, a text), briefed, in the `LOWSWE` queue, in `4cc-studio-temp/held_music`
     - [ ] **S1wiring** its SWE-2 loop's first round (Tier 2), once merged
-  - [ ] **savestale** [after wiring] a save changed on disk while the Save editor has it open. A compile writes the players' looks into the
-    game's save, and with both windows in one program a member can have that save open meanwhile. From reading the code
-    (`session/mod.rs`, `save_to`), the editor's next Save writes the whole save it opened, so the compile's looks are lost with nothing said.
-    First a test that shows it, then the fix: a Save that finds the file changed since it was opened or written reads it again and
-    adds the unsaved changes, as Reload and Save does (`reload_and_save`), and its notice says so. The bundle's readme warns
-    of it until then
+  - [x] **savestale** 2026-12-23, by the lead: a compile's looks were lost when the save it wrote was open in the Save editor, whose
+    next Save put the old ones back (a test showed it). When the file has changed since the editor read or wrote it, Save now
+    reads it again and adds the unsaved changes (SE-GUI-117, DECISIONS that day). The crate's tests pass (`.tmp/lead/savestale_green.log`), six wrong
+    versions red (`perturb_savestale.log`)
+    - [ ] **S1savestale** its SWE-2 loop's first round (Tier 1: it writes a member's save), then Astra
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
@@ -12192,8 +12185,8 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
-- [/] **SHAREBRANCH** whether the leads' changes to claude-config-share go straight on its main branch or on a branch: waits
-  on the maintainer's card `config-share-branch`. Until then this project's lead commits there on a branch
+- [x] **SHAREBRANCH** 2026-12-23: claude-config-share has a lead of its own now, the cycle's, which merges its branches. A change this
+  project needs there is a request to that lead
 - [x] **CITFLAGS** 2026-12-19, last merge `39121aacd`: the citation audit's 80 new flags of
   2026-12-18, and the 7 its fixes raised, ruled (`scripts/gates/citation_rulings.md`) and fixed in
   four slices (`citfixeu`, `citfixrest`, `citfixtc`, `citfixeu11`) and `a1tcsurvfix`: scenarios

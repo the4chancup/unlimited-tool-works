@@ -242,3 +242,25 @@ fn a_reload_and_save_resolves_the_members_against_the_games_roster() {
         "the player who left the slot is untouched"
     );
 }
+
+// The game wrote its save since the editor opened it (Edit mode left once):
+// while it runs, Save still asks first, since Edit mode may be open again.
+// SE-GUI-21, SE-GUI-117
+#[test]
+fn a_save_onto_a_file_the_running_game_changed_still_asks() {
+    let path = crate::test_support::game_save(PesVersion::Pes21, "save_changed_running");
+    let mut view = SaveView::new();
+    view.open(&path);
+    game_writes(&path, |file| {
+        file.player_mut(70101).unwrap().name = "GAME".to_owned();
+    });
+    let before = std::fs::read(&path).unwrap();
+
+    assert!(!save(&mut view, &pes21_running), "nothing is written yet");
+
+    assert!(view.edit_mode_question.is_some(), "the question waits");
+    assert!(
+        std::fs::read(&path).unwrap() == before,
+        "the file is as it was"
+    );
+}

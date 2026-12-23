@@ -5,6 +5,7 @@
 //! shortcuts, Ctrl+O, Ctrl+W and Ctrl+Shift+S, and Save as's write, `.bak`
 //! and running-game question.
 
+mod changed_file;
 mod running;
 
 use std::cell::{Cell, RefCell};
