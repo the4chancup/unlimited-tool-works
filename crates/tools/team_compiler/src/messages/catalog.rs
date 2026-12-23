@@ -1302,7 +1302,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "players_txt_target_missing",
         CatalogSeverity::Error,
-        r#"A `players.txt` line names a folder that does not exist."#,
+        r#"A `players.txt` line names a folder that does not exist. `closest`, if given, is probably the name meant."#,
         r#"That line of `players.txt` is ignored."#,
     ),
     (
@@ -1368,13 +1368,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "link_target_missing",
         CatalogSeverity::Error,
-        r#"A link file names a shared folder that does not exist."#,
+        r#"A link file names a shared folder that does not exist. `closest`, if given, is probably the name meant."#,
         r#"The folder is left out."#,
     ),
     (
         "common_link_missing",
         CatalogSeverity::Error,
-        r#"A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before this compile's own holds it at the team's Common path."#,
+        r#"A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before this compile's own holds it at the team's Common path. `closest`, if given, is probably the name meant."#,
         r#"The folder is left out."#,
     ),
     (
@@ -1440,7 +1440,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_folder_invalid",
         CatalogSeverity::Error,
-        r#"A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`)."#,
+        r#"A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`). `closest`, if given, is probably the name meant."#,
         r#"The kit is left out."#,
     ),
     (

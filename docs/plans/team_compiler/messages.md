@@ -13,8 +13,6 @@ What exists of this is in `spec/team_compiler/messages.md` "Message structure".
   stay complete.
 - **No blocking console prompts**: unknown team ID becomes the grid's inline-editable ID cell
   (including its reassignment confirmation; see the GUI section).
-- **A failed name lookup names the nearest existing name**, in its text too when the finding
-  carries one (its `closest` field): "no shared boots folder `Croc`; `Crocs` exists".
 - **A finding carries the context its text needs.** The texts Phase 8 writes must say the fix,
   so each finding's context holds what its text names. What exists of this is in
   `spec/team_compiler/messages.md` "Catalog": the context of `players_txt_invalid`, `player_number_duplicate`,

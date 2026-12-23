@@ -23315,3 +23315,13 @@ Why: the rule is the development cycle's own since its version 0.9.4. The rounds
 the changes of one window work together. Reading all that changed since `v0.0.2` would pay again for code that a reviewer of another
 family has already read.
 Plan: `RUNBOOK.md` "Review rounds" edited, "The areas of tier 2".
+
+## 2026-12-23 — team_compiler, export_upgrader — a finding's fixed text says what its `closest` field is
+
+Decision: four of the five findings that can carry a `closest` name end their text with one fixed sentence, "`closest`, if given, is probably the
+name meant." The plan had each text built from the finding's own names ("no shared boots folder `Croc`; `Crocs` exists").
+Why: the window and the log already print the finding's fields above the text, so the names are on screen, and what a member lacked was what
+`closest` means. A text built per finding would need a second kind of catalog row, and the help's Messages topic, which has no finding to take
+the names from, could not show it. The fifth, `file_type_disallowed`, goes without: a misspelled marker is one case of the many its long text covers,
+and one more line pushed its Rename button out of view on a player with two such findings.
+Plan: `spec/team_compiler/messages.md` "Message structure"; the sentence in `plans/team_compiler/messages.md` is gone.

@@ -1317,7 +1317,7 @@ const BUILD_HELP = {
           "code": "players_txt_target_missing",
           "effect": "That line of `players.txt` is ignored.",
           "severity": "Error",
-          "when": "A `players.txt` line names a folder that does not exist."
+          "when": "A `players.txt` line names a folder that does not exist. `closest`, if given, is probably the name meant."
         },
         {
           "code": "player_unlisted",
@@ -1383,13 +1383,13 @@ const BUILD_HELP = {
           "code": "link_target_missing",
           "effect": "The folder is left out.",
           "severity": "Error",
-          "when": "A link file names a shared folder that does not exist."
+          "when": "A link file names a shared folder that does not exist. `closest`, if given, is probably the name meant."
         },
         {
           "code": "common_link_missing",
           "effect": "The folder is left out.",
           "severity": "Error",
-          "when": "A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before this compile's own holds it at the team's Common path."
+          "when": "A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before this compile's own holds it at the team's Common path. `closest`, if given, is probably the name meant."
         },
         {
           "code": "link_target_dropped",
@@ -1455,7 +1455,7 @@ const BUILD_HELP = {
           "code": "kit_folder_invalid",
           "effect": "The kit is left out.",
           "severity": "Error",
-          "when": "A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`)."
+          "when": "A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`). `closest`, if given, is probably the name meant."
         },
         {
           "code": "kit_slot_duplicate",
@@ -2138,7 +2138,7 @@ const BUILD_HELP = {
           "code": "players_txt_target_missing",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "A `players.txt` line names a folder that does not exist."
+          "when": "A `players.txt` line names a folder that does not exist. `closest`, if given, is probably the name meant."
         },
         {
           "code": "player_unlisted",
@@ -2204,13 +2204,13 @@ const BUILD_HELP = {
           "code": "link_target_missing",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "A link file names a shared folder that does not exist."
+          "when": "A link file names a shared folder that does not exist. `closest`, if given, is probably the name meant."
         },
         {
           "code": "common_link_missing",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before the compile's own holds it at the team's Common path."
+          "when": "A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before the compile's own holds it at the team's Common path. `closest`, if given, is probably the name meant."
         },
         {
           "code": "link_target_dropped",
@@ -2276,7 +2276,7 @@ const BUILD_HELP = {
           "code": "kit_folder_invalid",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`)."
+          "when": "A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`). `closest`, if given, is probably the name meant."
         },
         {
           "code": "kit_slot_duplicate",

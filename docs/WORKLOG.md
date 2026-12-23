@@ -48,8 +48,6 @@ below, and only there: a copy kept here fell behind.
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
-- The places most likely to panic on a member's file (`PANICS`).
-- The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
 **Started, paused**
 
@@ -64,6 +62,7 @@ below, and only there: a copy kept here fell behind.
   Texports (`k5d`).
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
   (`ruleslines`), Multi-team AATF's report (`aatflist`).
+- The places most likely to panic on a member's file (`PANICS`), fixed and waiting on a paid review.
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
   (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
   (`UNTRIAGED`).
@@ -4121,7 +4120,7 @@ and no phase closes with one outstanding.
     (`4cc-studio-temp/review_s1fncap/.tmp/s1fncap_rulings.md`): 1 accepted, `Cargo.toml`'s comment
     restating CONTRIBUTING's rule without its "or", now a pointer to it; and the three texts say
     "lines of code", as clippy counts
-- [~] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
+- [/] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
   `pes_model` and `apk`. The lint cannot tell a checked index from an unchecked one, so the
@@ -4266,7 +4265,7 @@ and no phase closes with one outstanding.
   A change to a shipped crate's tests alone takes the tier of the code it tests (RUNBOOK
   "Review rounds", DECISIONS 2026-11-30), Tier 2 here. Its SWE-2.1 round is done: 3 of 7
   accepted, none changing a real run's outcome
-- [~] **ANSWERS1211** the maintainer's eight answers on `questions.html`, 2026-12-11 evening (verbatim in
+- [x] **ANSWERS1211** the maintainer's eight answers on `questions.html`, 2026-12-11 evening (verbatim in
   `.tmp/lead/answers_2026-12-11.md`): `form-conditioning`, `copyswap-close-cross` (with the windows' title
   bars darker, in the player list's colour as the maintainer then said, not black), `copyswap-width`,
   `copyswap-position`, `comparator-second-save`, `astra-last-rounds`, `swe-runs-limit`,
@@ -5338,14 +5337,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] 8.22 after 0.0.2: the accepted usability items outside the grid (2026-10-25, P1, P2,
     P6, P10-P14; DECISIONS "Usability proposals P1-P14 accepted"; 2026-10-26, P18-P20, P22,
     P32-P36, h to j), each its own commit:
-    - [ ] 8.22a the finding line's disposition phrase (`plans/core/architecture.md` "Every
+    - [x] 8.22a the finding line's disposition phrase (`plans/core/architecture.md` "Every
       finding line says what was lost") → verify: a CLI test per phrase, the pinned lines
       updated
       - [x] **phrase** 2026-12-04 a finding's line ends with what was left out. SWE-2 Flash, simplified by the lead: `a7fa68b84`, merged into
         `sk/findings` (`f67b60a7e`). Both drafts' logs show it (`6100efe19`). On main since 2026-12-22 (`39b0dd632`)
         - [x] **S1phrase** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: two accepted, fixed in `4dc549ffc`. A failed face, boots or gloves package
           now says `part left out`. Then the batched Astra round
-    - [/] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
+    - [x] 8.22b the `closest` context field on five codes (`spec/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
       - [x] **closest** the field, built on the branch `sk/closest` (`4891ac973`), on main since 2026-12-22
@@ -5353,9 +5352,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `c194db56a`
         - [x] **S2closest** the second, which ends the SWE loop: four accepted, fixed in `cfd4b8a93` and merged
           into `sk/findings`. Then one Astra round, batched with the branches' others
-    - [/] 8.22c the deep check runs every check whose inputs exist before a compile
+      - [x] **closesttext** 2026-12-23, with this line's commit, by the lead: the texts of four of the five findings, in the Compiler and the
+        Export upgrader, say what `closest` is, which the window and the log show as a bare field (`.tmp/process/closesttext_checks2.log`)
+        - [ ] **S1closesttext** its free round (Tier 2, texts), which rides with the next brief over the Compiler's window or its checks
+    - [x] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal). Every slice is built on
-      `sk/findings`, on main since 2026-12-22 (`39b0dd632`); the batched Astra round is owed. The course was: first an audit of
+      `sk/findings`, on main since 2026-12-22 (`39b0dd632`); its paid round is `REL010/areas/compchecks`. The course was: first an audit of
       every code the catalog marks "reported by `compile`", each kept with its reason or
       moved; then `fmdl_texture_not_found`'s lookup shared by both callers → verify: the
       audit's list; a deep check reporting a missing texture with no compile, a test pair
@@ -5396,7 +5398,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`kit_config_version_clamped`), is reported by `check`. The lead's, `e5d8a9035` on `sk/findings`
         - [x] **S1kitconfigs** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `c6d705b58`, one rejected.
           Then the batched Astra round
-    - [ ] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
+    - [x] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
       (`plans/team_compiler/messages.md`) → verify: a test each, and the full-body team not
       warned
       - [x] **misplaced** a warning on a boots, glove or hand model that its name makes part of the
@@ -5415,7 +5417,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `8362828e1`
         - [x] **S2saveearly** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in
           `43fb0a617`. Then one Astra round, batched with the branches' others
-    - [/] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
+    - [x] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
       "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
       the settings file set to none). Built on the branch `sk/firstrun` (`3e29bcff6`, on main since 2026-12-22 in `39b0dd632`),
       compared with its draft in the built window.
@@ -5423,10 +5425,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the window replaces `quick_compile.bat`; the early releases keep theirs, so nothing is built for it now
       - [x] **S1firstrun** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in `2a0fcffd1`.
         Then one Astra round, batched with the other branches' after 0.0.3's
-    - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
+    - [x] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
-      - [/] **context** the five findings an export's files give: which cause, which other folder, which
+      - [x] **context** the five findings an export's files give: which cause, which other folder, which
         format, which names. Built (`4c34e690c`) and merged into `sk/findings`, in `4cc-studio-temp/sk_squad_s3b`
         - [x] **S1context** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in
           `97f959c0f` and merged. Then the batched Astra round
@@ -5634,7 +5636,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             with that one's
         - [ ] **copylook** in game, on PES 2021: a copying player has boots with ID 61, which nobody has seen on such a player yet, and is
           barefoot with ID 0. In the same run as 8.23a, whose test save has three players for it. No CPK goes with it: PES 2021 is only on the
-          external drive, where nothing is installed, and boots compiled for a player are drawn by their ID as the game's own are
+          external drive, where nothing is installed, and boots compiled for a player are drawn by their ID as the game's own are. The save holds a
+          sign that the game reads these records: players 5 to 7 of the same team are black-skinned by theirs, and an earlier run in this
+          game showed it (`.tmp/pes21patch/run/findings.md`). The brief has the run see it again before anything else
           - [x] **copy17** the same on PES 2017, ahead of the code (2026-12-23, `.tmp/lead/ingame_copy/run/findings.md`): a copy covers the
             player's own face folder and the boots in it, a teammate's face model is copied too, and the base-copy flag changes nothing
           - [x] **copyboots** the boots of a copying player on PES 2017 (2026-12-23, `.tmp/lead/ingame_copyboots/run17/findings.md`): with boots ID 0,
@@ -10083,6 +10087,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [x] **CK2057** the gates over main past `a7828ff57`, at `cdecea500`, with the upgrader's Cancel (`stripcancel`) and the
+                      Switch Preset Tactics of a Team TOML (`presetswitch`): passed 2026-12-23 at the first try, here and on the VPS, run with no
+                      mutants (`.tmp/process/pipeline_1223i.log`). No mutant of the lines changed since `a7828ff57` was missed
+                      (`.tmp/process/mutants_1223i.log`), so the next mutation run starts at `cdecea500`
                     - [x] **CK1929** the gates over main past `0fc971711`, at `a7828ff57`, with the boots of a player who copies another
                       (`stockpair`): passed 2026-12-23 at the second try, here and on the VPS, run with no mutants
                       (`.tmp/process/pipeline_1223h.log`). The first try failed on one test (`RWSTALL`). No mutant of the lines changed
@@ -12272,6 +12280,9 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
+**On hold** from the end of `copy18`'s second look, until the maintainer allows OBS again: every look below that runs a game, and those of
+8.23a with `copylook`, `k5d` and `teamlooks`.
+
 - Facts the suite writes by on PES 2017 that were measured on another version or read from a census
   (`lookahead1/attack`; each checked on a copy of a cup save, one session). A team's kit slots: a strip added
   in the game's Edit > Teams > Strip goes into the ten slots at +0x1C of its record, where the Save editor writes
@@ -12357,11 +12368,9 @@ points there.
   `timeout`, wrapped around it, was what did not end; the first had no wrapper, so its cause is not found.
   It now runs with `ssh -n`, which gives it no input to wait for, and no wrapper, and has not hung since.
   Looked into again only if that form hangs too
-- [ ] **HOOKFROZEN** open: twice a check that the Devin CLI runs before a command was found suspended for
-  good, its parent gone: one from 2026-12-22 06:29, one from 2026-12-23 15:12. Neither had run an instruction, since only
-  `python.exe` and one Windows DLL were loaded in it. So whatever started it created it suspended, and ended before letting it
-  go. Why it ended is not found. Nothing waited on either, and both ended once resumed (`.tmp/lead/resume_pids.py`). Looked into
-  again if one holds up a run
+- [x] **HOOKFROZEN** 2026-12-23, its cause fixed outside this repository: a check that the Devin CLI runs before a command was found
+  suspended for good, its parent gone, once on 2026-12-22 and several times on 2026-12-23. The checks' time limit was too short for a loaded
+  machine, as the cycle's lead found, and is 60 seconds now. Nothing waited on any of them
 - [ ] **CLONESDEL** open: `tend clones --diff <base>` fails on a diff that deletes a tracked file,
   in the cycle's version this project is on. Its fix is in the cycle's main, not yet in a version.
   Until this project moves to a version that holds it, a slice's emptied file is deleted only after

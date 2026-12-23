@@ -759,7 +759,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "players_txt_target_missing",
         Severity::Error,
-        r#"A `players.txt` line names a folder that does not exist."#,
+        r#"A `players.txt` line names a folder that does not exist. `closest`, if given, is probably the name meant."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -825,13 +825,13 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "link_target_missing",
         Severity::Error,
-        r#"A link file names a shared folder that does not exist."#,
+        r#"A link file names a shared folder that does not exist. `closest`, if given, is probably the name meant."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
         "common_link_missing",
         Severity::Error,
-        r#"A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before the compile's own holds it at the team's Common path."#,
+        r#"A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before the compile's own holds it at the team's Common path. `closest`, if given, is probably the name meant."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -897,7 +897,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "kit_folder_invalid",
         Severity::Error,
-        r#"A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`)."#,
+        r#"A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`). `closest`, if given, is probably the name meant."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -1415,5 +1415,24 @@ mod tests {
             "A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, it is a `.copy` link in a referee export, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml`, a `.copy` link or a per-player file."
         );
         assert_eq!(row.3, "The run is not clean, so nothing is written.");
+    }
+
+    // The window and the log print the `closest` field as it is, so the text says what it is.
+    #[test]
+    fn a_missing_name_s_text_says_what_closest_is() {
+        for code in [
+            "players_txt_target_missing",
+            "link_target_missing",
+            "common_link_missing",
+            "kit_folder_invalid",
+        ] {
+            let row = CATALOG.iter().find(|row| row.0 == code).unwrap();
+            assert!(
+                row.2
+                    .ends_with(" `closest`, if given, is probably the name meant."),
+                "{code}: {}",
+                row.2
+            );
+        }
     }
 }

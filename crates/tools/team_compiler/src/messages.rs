@@ -1628,6 +1628,23 @@ mod tests {
         assert_eq!(severity("source_read_failed"), "Error or Fatal");
     }
 
+    // The window and the log print the `closest` field as it is, so the text says what it is.
+    #[test]
+    fn a_missing_name_s_text_says_what_closest_is() {
+        for code in [
+            "players_txt_target_missing",
+            "link_target_missing",
+            "common_link_missing",
+            "kit_folder_invalid",
+        ] {
+            let (.., when, _) = CATALOG.iter().find(|row| row.0 == code).unwrap();
+            assert!(
+                when.ends_with(" `closest`, if given, is probably the name meant."),
+                "{code}: {when}"
+            );
+        }
+    }
+
     // Two rows pinned word for word, so a later edit does not drift the member-facing
     // wording back into the code's vocabulary; the whole-catalog guard is `studio`'s
     // `every_catalog_row_is_written_for_a_member`.

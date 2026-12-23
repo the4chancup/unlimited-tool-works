@@ -88,7 +88,9 @@ Principles:
     `ingame_face.toml` directly in a player folder, and `pre-fox` or `fox` directly in a kit folder.
 
   One character in three may differ, counted on the longer name; past that there is no field. The
-  finding and its drop stay: a wrong guess compiled silently would be worse than the miss.
+  finding and its drop stay: a wrong guess compiled silently would be worse than the miss. The window
+  and the log print the field as it is (`closest=Crocs`), so the texts of the first four end by saying
+  what it is. `file_type_disallowed`'s does not: a misspelled marker is one case of the many it covers.
 - **Consequences are explicit**: `Disposition` records whether the finding keeps content (of itself, or
   because `pass_through` is on), drops a file, a part of a player's models, a normalized roster slot, a
   folder or an export, or aborts the run. Severity remains a
