@@ -85,6 +85,7 @@ pub struct TeamTactics {
     pub players_to_join_attack: [u8; 3],  // roster slots
     pub auto: TeamAutoFlags,              // auto sub, offside trap, preset change (15+);
                                           // attack/defence levels (17+)
+    pub switch_presets: Option<bool>,     // Switch Preset Tactics (19+)
 }
 
 pub struct TacticsPreset {
@@ -691,18 +692,25 @@ the tables' bits (`codec.md` "Reference readings the derivation flagged").
 
 ### The tactics record
 
-The tables cover 4,120 of the record's 5,024 bits on 17 to 21 (4,088 of 4,128 on 15, 4,112
-of 4,160 on 16, where no uncovered bit is set in any save). On 17 to 21 the uncovered bits
-that real saves set are these:
+The tables cover 4,121 of the record's 5,024 bits on 19 to 21 and 4,120 on 17 and 18 (4,088 of
+4,128 on 15, 4,112 of 4,160 on 16, where no uncovered bit is set in any save). The one bit more
+is byte 537's bit 0, Switch Preset Tactics:
+
+- It was measured on 21, where turning the setting from On to Off cleared it. It is set in 1,529 of
+  8,388 PES 19 records and 1,185 of 3,180 PES 21 ones.
+- It is a team's own from PES 19 on: 4ccEditor's source says so, and in VGL 27's Friendlies save
+  (PES 19) it is set on 32 of the 39 named VGL teams. Of the other seven, six hold little more than
+  a lineup.
+- On 17 and 18 the byte is 0 on every team: by 4ccEditor's account the game held one setting for all
+  of them.
+- The field is that bit alone, because the byte's other bits were not measured: a save with one of
+  them set opens, and keeps it.
+
+On 17 to 21 the uncovered bits that real saves set are these:
 
 - Bytes 516 to 523 on 19 to 21 are lineup slots 32 to 39 of the wiki's 40-byte lineup at 0x1E4
   (the tables cover slots 0 to 31 as the starting eleven and the bench). On PES 20, 218 of 220
   records hold exactly 32 to 39 there.
-- Byte 537 bit 0 is Switch Preset Tactics (measured on 21: On to Off cleared it; set in 1,529
-  of 8,388 PES 19 records and 1,185 of 3,180 PES 21 ones). It is a team's own from PES 19 on:
-  4ccEditor's source says so, and in VGL 27's Friendlies save (PES 19) it is set on 32 of the 39
-  named VGL teams. Of the other seven, six hold little more than a lineup. On 17 and 18 the
-  byte is 0 on every team: by 4ccEditor's account the game held one setting for all of them.
 - Byte 539 is Auto Lineup Select (measured on 21: "Unedited" is 0 and the next entry right,
   "By Ability", is 2, on which the game re-picked the lineup at once and swapped two lineup
   bytes; the other entries were not stepped through). On 17/18 that setting is byte 530 bit 1

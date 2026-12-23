@@ -436,6 +436,8 @@ const OFFSIDE_TRAP_LABEL: &str = "Offside trap";
 const PRESET_CHANGE_LABEL: &str = "Preset change";
 /// The attack/defence-levels checkbox's label.
 const ATTACK_DEFENCE_LABEL: &str = "Attack/defence levels";
+/// The preset switch's name in the game's tactics menu.
+const SWITCH_PRESETS_LABEL: &str = "Switch Preset Tactics";
 
 /// The preset selector (the draft's `presetSel`, in the tab's `tacbar`
 /// beside the menus that act on the shown preset): "Preset" then 1, 2
@@ -1263,6 +1265,11 @@ pub fn tactics_term(
         ),
         TacticsField::AutoAttackDefenceLevels => (
             ATTACK_DEFENCE_LABEL.to_owned(),
+            on_off(old).to_owned(),
+            on_off(new).to_owned(),
+        ),
+        TacticsField::SwitchPresets => (
+            SWITCH_PRESETS_LABEL.to_owned(),
             on_off(old).to_owned(),
             on_off(new).to_owned(),
         ),

@@ -1016,6 +1016,11 @@ pub(crate) static TACTICS: TacticsSchema = TacticsSchema {
             bit_offset: 4304,
             bit_width: 8,
         },
+        FieldSpec {
+            field: TacticsField::SwitchPresets,
+            bit_offset: 4296,
+            bit_width: 1,
+        },
     ],
     arrays: &[
         ArraySpec {

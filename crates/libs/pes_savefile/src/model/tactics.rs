@@ -27,6 +27,9 @@ pub struct TeamTactics {
     pub players_to_join_attack: [u8; 3],
     /// The automatic-settings flags.
     pub auto: TeamAutoFlags,
+    /// Switch Preset Tactics: whether all three presets can be used in a
+    /// match, or one alone (PES 19+).
+    pub switch_presets: Option<bool>,
 }
 
 /// The nine bench entries past the twelve, as the game writes them: the
@@ -343,6 +346,11 @@ impl TeamEntry {
                     .attack_defence_levels
                     .ok_or_else(|| codec::missing(field))?,
             ),
+            TacticsField::SwitchPresets => u32::from(
+                self.tactics
+                    .switch_presets
+                    .ok_or_else(|| codec::missing(field))?,
+            ),
             TacticsField::Starting(i) => u32::from(
                 *self
                     .tactics
@@ -489,6 +497,9 @@ impl TeamEntry {
             }
             TacticsField::AutoAttackDefenceLevels => {
                 self.tactics.auto.attack_defence_levels = Some(codec::boolean(field, value)?);
+            }
+            TacticsField::SwitchPresets => {
+                self.tactics.switch_presets = Some(codec::boolean(field, value)?);
             }
             TacticsField::Starting(i) => {
                 *self

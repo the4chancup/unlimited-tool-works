@@ -20,4 +20,5 @@ save cannot hold exactly; the color written is then the nearest one it can.
   motion, and the team's colors and kits);
 - **Gameplan** (the lineup, the set-piece takers and captain, the players who
   join the attack, the automatic settings' substitution, offside trap, preset
-  change and attack/defence levels, and the three presets).
+  change and attack/defence levels, the three presets, and on PES 2019 and later
+  the game's Switch Preset Tactics setting).

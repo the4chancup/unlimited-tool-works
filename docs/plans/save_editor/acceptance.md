@@ -485,9 +485,9 @@ SE-GUI-72  GIVEN a copy made in one Save editor window (a player's stats, a team
                 row, on a preset and on a formation THEN each puts its copy on the clipboard;
                 WHEN a PES 21 player's stats are pasted onto a PES 17 player THEN the notice
                 reads `<A>'s stats pasted onto <B>; <n> values PES 2017 does not store were
-                left out.`, n the number of keys PES 17 lacks, and WHEN a Gameplan holding an
-                instruction PES 17 lacks is pasted THEN its notice ends `1 value was left out
-                or changed to fit PES 2017.`
+                left out.`, n the number of keys PES 17 lacks, and WHEN a PES 18 Gameplan
+                holding an instruction PES 17 lacks is pasted THEN its notice ends `1 value
+                was left out or changed to fit PES 2017.`
 SE-GUI-57  GIVEN a player's Height field being typed in
            WHEN Up is pressed once
            THEN the value is one more; a drag over the field moves it as before

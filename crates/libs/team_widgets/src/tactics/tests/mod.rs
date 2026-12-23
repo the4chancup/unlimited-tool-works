@@ -1951,8 +1951,8 @@ fn the_instructions_terms() {
     );
 }
 
-/// The remaining terms: the automatic settings, the lists and the join
-/// pick, the tactics record's team id.
+/// The remaining terms: the automatic settings, the preset switch, the
+/// lists and the join pick, the tactics record's team id.
 #[test]
 fn the_rest_of_the_terms() {
     let version = PesVersion::Pes21;
@@ -1984,6 +1984,14 @@ fn the_rest_of_the_terms() {
             "Attack/defence levels".to_owned(),
             "off".to_owned(),
             "on".to_owned()
+        )
+    );
+    assert_eq!(
+        term(TacticsField::SwitchPresets, 1, 0),
+        (
+            "Switch Preset Tactics".to_owned(),
+            "on".to_owned(),
+            "off".to_owned()
         )
     );
     assert_eq!(

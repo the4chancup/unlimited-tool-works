@@ -8,8 +8,11 @@ list of bit slots, each None (a constant zero bit) or (byte, bit) naming the rec
 it came from. `data[current_byte]`, shifts, masks, `+`/`|` and `read_data*(start, bits, ...)` are
 evaluated on those slots, every assignment to a model field records which record bits feed which
 field bits, and each field must end up one contiguous LSB-first run. The result is written as
-`fields.rs` and `pes15.rs` .. `pes20.rs`; the plan section "Schema-driven save codec" in
-`docs/spec/pes_savefile/codec.md` holds the method and the checks made against real saves.
+`pes15.rs` .. `pes20.rs`; "Schema-driven save codec" in `docs/spec/pes_savefile/codec.md` holds
+the method and the checks made against real saves.
+
+The enums those tables name are in `fields.rs`, which is written by hand: a field added to a
+vocabulary below needs its variant there.
 """
 import re
 import subprocess
@@ -381,104 +384,104 @@ FUNCTIONS = {
 
 
 
-# ---- vocabularies: derived path -> (variant, doc) ----------------------------------------------
+# ---- vocabularies: derived path -> variant -----------------------------------------------------
 PLAYER = {
-    "id": ("Id", "The player id (team id x 100 + slot for cup players)."),
-    "nation": ("Nationality", "Nationality id."),
-    "height": ("Height", "Height in cm."),
-    "weight": ("Weight", "Weight in kg."),
-    "gc1": ("GoalCelebration1", "First goal celebration."),
-    "gc2": ("GoalCelebration2", "Second goal celebration."),
-    "atk": ("AttackingProwess", "Attacking Prowess."),
-    "def": ("DefensiveProwess", "Defensive Prowess."),
-    "gk": ("Goalkeeping", "Goalkeeping."),
-    "drib": ("Dribbling", "Dribbling."),
-    "mo_fk": ("FreeKickMotion", "Free kick motion."),
-    "finish": ("Finishing", "Finishing."),
-    "lowpass": ("LowPass", "Low Pass."),
-    "loftpass": ("LoftedPass", "Lofted Pass."),
-    "header": ("Heading", "Heading."),
-    "form": ("Form", "Form, 1 to 8 stored 0 to 7."),
-    "b_edit_player": ("EditedPlayer", "The player was created or edited."),
-    "swerve": ("Swerve", "Swerve."),
-    "catching": ("Catching", "Catching."),
-    "clearing": ("Clearing", "Clearing."),
-    "reflex": ("Reflexes", "Reflexes."),
-    "injury": ("InjuryResistance", "Injury Resistance."),
-    "b_edit_basicset": ("EditedBasicSettings", "The basic settings were edited."),
-    "body_ctrl": ("BodyControl", "Body Control."),
-    "phys_cont": ("PhysicalContact", "Physical Contact."),
-    "kick_pwr": ("KickingPower", "Kicking Power."),
-    "exp_pwr": ("ExplosivePower", "Explosive Power."),
-    "mo_armd": ("ArmMovementDribbling", "Arm movement while dribbling."),
-    "b_edit_regpos": ("EditedRegisteredPosition", "The registered position was edited."),
-    "age": ("Age", "Age."),
-    "reg_pos": ("RegisteredPosition", "Registered position, GK 0 to CF 12."),
-    "play_style": ("PlayingStyle", "Playing style, a version-specific index (see `convert`)."),
-    "ball_ctrl": ("BallControl", "Ball Control."),
-    "ball_win": ("BallWinning", "Ball Winning."),
-    "weak_acc": ("WeakFootAccuracy", "Weak Foot Accuracy."),
-    "jump": ("Jump", "Jump."),
-    "mo_armr": ("ArmMovementRunning", "Arm movement while running."),
-    "mo_ck": ("CornerKickMotion", "Corner kick motion."),
-    "cover": ("Coverage", "Coverage."),
-    "weak_use": ("WeakFootUsage", "Weak Foot Usage."),
-    "play_pos[]": ("PlayablePosition", "Playable position rating for position `n` (0 none, 1 C, 2 B, 3 A), CF 0 to GK 12."),
-    "mo_hunchd": ("HunchingDribbling", "Hunching while dribbling."),
-    "mo_hunchr": ("HunchingRunning", "Hunching while running."),
-    "mo_pk": ("PenaltyKickMotion", "Penalty kick motion."),
-    "place_kick": ("PlaceKicking", "Place Kicking."),
-    "b_edit_playpos": ("EditedPlayablePositions", "The playable positions were edited."),
-    "b_edit_ability": ("EditedAbilities", "The abilities were edited."),
-    "b_edit_skill": ("EditedSkills", "The skills were edited."),
-    "stamina": ("Stamina", "Stamina."),
-    "speed": ("Speed", "Speed."),
-    "b_edit_style": ("EditedPlayingStyle", "The playing style was edited."),
-    "b_edit_com": ("EditedComStyles", "The COM playing styles were edited."),
-    "b_edit_motion": ("EditedMotion", "The motions were edited."),
-    "b_base_copy": ("BaseCopy", "The player is a base copy of another."),
-    "strong_foot": ("StrongerFoot", "Stronger foot (0 right, 1 left)."),
-    "com_style[]": ("ComStyle", "COM playing style `n` (0 Trickster to 6 Long Ranger)."),
-    "play_skill[]": ("Skill", "Player skill `n` (0 Scissors Feint to 40 Through Passing)."),
-    "star": ("Star", "Star rating (PES 19+)."),
-    "mo_drib": ("DribblingMotion", "Dribbling motion (PES 20+)."),
-    "tight_pos": ("TightPossession", "Tight Possession (PES 20+)."),
-    "aggres": ("Aggression", "Aggression (PES 20+)."),
-    "play_attit": ("PlayingAttitude", "Playing attitude (PES 20+)."),
-    "strong_hand": ("StrongerHand", "Stronger hand (PES 20+)."),
-    "appearance_id": ("AppearanceId", "The id of the player whose appearance the block holds: the player's own, or -1 (all bits set) on a stripped Fox save, where the database tables decide the look."),
-    "b_edit_face": ("EditedFace", "The face was edited."),
-    "b_edit_hair": ("EditedHair", "The hairstyle was edited."),
-    "b_edit_phys": ("EditedPhysique", "The physique was edited."),
-    "b_edit_strip": ("EditedStrip", "The strip style was edited."),
-    "boot_id": ("BootsId", "Boots model id."),
-    "glove_id": ("GlovesId", "Gloves model id (any player; 0 = normal hands)."),
-    "copy_id": ("BaseCopyId", "Base copy player id (the player's own id when unset)."),
-    "neck_len": ("NeckLength", "Neck length."),
-    "neck_size": ("NeckSize", "Neck size."),
-    "shldr_hi": ("ShoulderHeight", "Shoulder height."),
-    "shldr_wid": ("ShoulderWidth", "Shoulder width."),
-    "chest": ("Chest", "Chest measurement."),
-    "waist": ("Waist", "Waist size."),
-    "arm_size": ("ArmSize", "Arm size."),
-    "arm_len": ("ArmLength", "Arm length."),
-    "thigh": ("Thigh", "Thigh size."),
-    "calf": ("Calf", "Calf size."),
-    "leg_len": ("LegLength", "Leg length."),
-    "head_len": ("HeadLength", "Head length."),
-    "head_wid": ("HeadWidth", "Head width."),
-    "head_dep": ("HeadDepth", "Head depth."),
-    "wrist_col_l": ("WristTapeColorLeft", "Left wrist tape colour."),
-    "wrist_col_r": ("WristTapeColorRight", "Right wrist tape colour."),
-    "wrist_tape": ("WristTaping", "Wrist taping."),
-    "spec_col": ("SpectaclesColor", "Spectacles frame colour."),
-    "spec_style": ("SpectaclesStyle", "Spectacles style."),
-    "sleeve": ("Sleeves", "Sleeves."),
-    "inners": ("Inners", "Long-sleeved inners."),
-    "socks": ("Socks", "Sock length."),
-    "undershorts": ("Undershorts", "Undershorts."),
-    "untucked": ("Untucked", "Shirttail out."),
-    "ankle_tape": ("AnkleTaping", "Ankle taping."),
+    "id": "Id",
+    "nation": "Nationality",
+    "height": "Height",
+    "weight": "Weight",
+    "gc1": "GoalCelebration1",
+    "gc2": "GoalCelebration2",
+    "atk": "AttackingProwess",
+    "def": "DefensiveProwess",
+    "gk": "Goalkeeping",
+    "drib": "Dribbling",
+    "mo_fk": "FreeKickMotion",
+    "finish": "Finishing",
+    "lowpass": "LowPass",
+    "loftpass": "LoftedPass",
+    "header": "Heading",
+    "form": "Form",
+    "b_edit_player": "EditedPlayer",
+    "swerve": "Swerve",
+    "catching": "Catching",
+    "clearing": "Clearing",
+    "reflex": "Reflexes",
+    "injury": "InjuryResistance",
+    "b_edit_basicset": "EditedBasicSettings",
+    "body_ctrl": "BodyControl",
+    "phys_cont": "PhysicalContact",
+    "kick_pwr": "KickingPower",
+    "exp_pwr": "ExplosivePower",
+    "mo_armd": "ArmMovementDribbling",
+    "b_edit_regpos": "EditedRegisteredPosition",
+    "age": "Age",
+    "reg_pos": "RegisteredPosition",
+    "play_style": "PlayingStyle",
+    "ball_ctrl": "BallControl",
+    "ball_win": "BallWinning",
+    "weak_acc": "WeakFootAccuracy",
+    "jump": "Jump",
+    "mo_armr": "ArmMovementRunning",
+    "mo_ck": "CornerKickMotion",
+    "cover": "Coverage",
+    "weak_use": "WeakFootUsage",
+    "play_pos[]": "PlayablePosition",
+    "mo_hunchd": "HunchingDribbling",
+    "mo_hunchr": "HunchingRunning",
+    "mo_pk": "PenaltyKickMotion",
+    "place_kick": "PlaceKicking",
+    "b_edit_playpos": "EditedPlayablePositions",
+    "b_edit_ability": "EditedAbilities",
+    "b_edit_skill": "EditedSkills",
+    "stamina": "Stamina",
+    "speed": "Speed",
+    "b_edit_style": "EditedPlayingStyle",
+    "b_edit_com": "EditedComStyles",
+    "b_edit_motion": "EditedMotion",
+    "b_base_copy": "BaseCopy",
+    "strong_foot": "StrongerFoot",
+    "com_style[]": "ComStyle",
+    "play_skill[]": "Skill",
+    "star": "Star",
+    "mo_drib": "DribblingMotion",
+    "tight_pos": "TightPossession",
+    "aggres": "Aggression",
+    "play_attit": "PlayingAttitude",
+    "strong_hand": "StrongerHand",
+    "appearance_id": "AppearanceId",
+    "b_edit_face": "EditedFace",
+    "b_edit_hair": "EditedHair",
+    "b_edit_phys": "EditedPhysique",
+    "b_edit_strip": "EditedStrip",
+    "boot_id": "BootsId",
+    "glove_id": "GlovesId",
+    "copy_id": "BaseCopyId",
+    "neck_len": "NeckLength",
+    "neck_size": "NeckSize",
+    "shldr_hi": "ShoulderHeight",
+    "shldr_wid": "ShoulderWidth",
+    "chest": "Chest",
+    "waist": "Waist",
+    "arm_size": "ArmSize",
+    "arm_len": "ArmLength",
+    "thigh": "Thigh",
+    "calf": "Calf",
+    "leg_len": "LegLength",
+    "head_len": "HeadLength",
+    "head_wid": "HeadWidth",
+    "head_dep": "HeadDepth",
+    "wrist_col_l": "WristTapeColorLeft",
+    "wrist_col_r": "WristTapeColorRight",
+    "wrist_tape": "WristTaping",
+    "spec_col": "SpectaclesColor",
+    "spec_style": "SpectaclesStyle",
+    "sleeve": "Sleeves",
+    "inners": "Inners",
+    "socks": "Socks",
+    "undershorts": "Undershorts",
+    "untucked": "Untucked",
+    "ankle_tape": "AnkleTaping",
 }
 # The fields the ingame-face run carries (`schema/ingame_face.rs`): they leave the per-version
 # tables and the `PlayerField` enum for `IngameFace` accessors, so no byte has two owners.
@@ -496,8 +499,11 @@ WIDTH_FIXES = {(18, "mo_armd"): 3}
 # each preset's eleven-byte man-marking run within a preset block (byte i is own
 # formation slot i's assignment: the marked opponent's formation slot, 0xFF
 # none); the three presets sit one preset_stride apart, and PES 21 shares PES
-# 20's tables. "auto_flags": PES 15's three auto-flag bytes, in the order PES
-# 16's derived walk reads them. "team_ids": (field, byte, bit width) of the team
+# 20's tables. "tactics": (field, byte, bit width) of the tactics record's other
+# fields. PES 15's are its three auto-flag bytes, in the order PES 16's derived
+# walk reads them. PES 19 and 20's is Switch Preset Tactics: turning it off on
+# PES 2021 cleared bit 0 of the byte, and the byte's other bits were not measured,
+# so the field is that bit alone. "team_ids": (field, byte, bit width) of the team
 # record ids the reference reads from PES 19 on at most. PES 17 and 18 keep them at
 # PES 19's offsets: on the reference saves the u32 at +4 equals the team id on 218
 # of 220 PES 17 teams and 200 of 202 PES 18 ones, and the u16 at +10 equals the
@@ -506,12 +512,14 @@ WIDTH_FIXES = {(18, "mo_armd"): 3}
 # 210 PES 15 teams and 158 of 192 PES 16 ones (and PES 17's on 166 of 192).
 MEASURED_FIELDS = {
     "man_marking": {15: 0x73, 16: 0x73, 17: 0x95, 18: 0x95, 19: 0x95, 20: 0x95},
-    "auto_flags": {
+    "tactics": {
         15: [
-            ("auto_substitution", 0x1FE),
-            ("auto_offside_trap", 0x1FF),
-            ("auto_preset_change", 0x200),
+            ("auto_substitution", 0x1FE, 8),
+            ("auto_offside_trap", 0x1FF, 8),
+            ("auto_preset_change", 0x200, 8),
         ],
+        19: [("switch_presets", 537, 1)],
+        20: [("switch_presets", 537, 1)],
     },
     "team_ids": {
         15: [("stadium_id", 6, 16)],
@@ -520,108 +528,64 @@ MEASURED_FIELDS = {
         18: [("manager_id", 4, 32), ("stadium_id", 10, 16)],
     },
 }
-PLAYER_TEXT = {"name": ("Name", "The player name, UTF-8, colour codes included."),
-               "shirt_name": ("ShirtName", "The shirt name, single-byte text.")}
+PLAYER_TEXT = {"name": "Name",
+               "shirt_name": "ShirtName"}
 TEAM = {
-    "id": ("Id", "The team id."),
-    "manager_id": ("ManagerId", "Manager id (PES 17+)."),
-    "stadium_id": ("StadiumId", "Home stadium id."),
-    "b_edit_name": ("EditedName", "The team name was edited."),
-    "b_edit_shortname": ("EditedShortName", "The short name was edited (PES 15)."),
-    "b_edit_stadium": ("EditedStadium", "The home stadium was edited (PES 20+)."),
-    "b_edit_strip": ("EditedStrip", "The strips were edited (PES 17)."),
-    "color1_red": ("Color1Red", "First team colour, red, 6 bits."),
-    "color1_green": ("Color1Green", "First team colour, green, 6 bits."),
-    "color1_blue": ("Color1Blue", "First team colour, blue, 6 bits."),
-    "color2_red": ("Color2Red", "Second team colour, red, 6 bits."),
-    "color2_green": ("Color2Green", "Second team colour, green, 6 bits."),
-    "color2_blue": ("Color2Blue", "Second team colour, blue, 6 bits."),
-    "stripBlock[].stripNumber": ("KitSlotNumber", "Kit slot `n`: kit number from 0, or 0x80 for a goalkeeper kit."),
-    "stripBlock[].stripTeamId": ("KitSlotTeam", "Kit slot `n`: the bound team id x 0x40."),
+    "id": "Id",
+    "manager_id": "ManagerId",
+    "stadium_id": "StadiumId",
+    "b_edit_name": "EditedName",
+    "b_edit_shortname": "EditedShortName",
+    "b_edit_stadium": "EditedStadium",
+    "b_edit_strip": "EditedStrip",
+    "color1_red": "Color1Red",
+    "color1_green": "Color1Green",
+    "color1_blue": "Color1Blue",
+    "color2_red": "Color2Red",
+    "color2_green": "Color2Green",
+    "color2_blue": "Color2Blue",
+    "stripBlock[].stripNumber": "KitSlotNumber",
+    "stripBlock[].stripTeamId": "KitSlotTeam",
 }
-TEAM_TEXT = {"name": ("Name", "The team name, UTF-8."), "short_name": ("ShortName", "The three-letter short name.")}
-ROSTER = {"team_id": ("TeamId", "The team id the roster belongs to."),
-          "players[]": ("Player", "Roster slot `n`: player id, 0 when empty."),
-          "numbers[]": ("Number", "Roster slot `n`: shirt number.")}
+TEAM_TEXT = {"name": "Name", "short_name": "ShortName"}
+ROSTER = {"team_id": "TeamId",
+          "players[]": "Player",
+          "numbers[]": "Number"}
 TACTICS_SCALAR = {
-    "team_id": ("TeamId", "The team id the tactics belong to."),
-    "fk_taker_long": ("FreeKickTakerLong", "Long free kick taker (roster slot, 0xFF none)."),
-    "fk_taker_short": ("FreeKickTakerShort", "Short free kick taker."),
-    "fk_taker_2": ("FreeKickTakerSecond", "Second free kick taker."),
-    "ck_taker_left": ("CornerTakerLeft", "Left corner taker."),
-    "ck_taker_right": ("CornerTakerRight", "Right corner taker."),
-    "pk_taker": ("PenaltyTaker", "Penalty taker."),
-    "captain_ind": ("Captain", "Captain (roster slot)."),
-    "auto_substitution": ("AutoSubstitution", "Auto substitution setting."),
-    "auto_offside_trap": ("AutoOffsideTrap", "Auto offside trap."),
-    "auto_preset_change": ("AutoPresetChange", "Auto preset change."),
-    "auto_change_atk_def_levels": ("AutoAttackDefenceLevels", "Auto attack/defence level change."),
-    "starting11[]": ("Starting", "Starting eleven position `n`: roster slot."),
-    "bench_order[]": ("Bench", "Bench order entry `n`: roster slot."),
-    "players_to_join_attack[]": ("PlayerToJoinAttack", "Player `n` joining the attack."),
+    "team_id": "TeamId",
+    "fk_taker_long": "FreeKickTakerLong",
+    "fk_taker_short": "FreeKickTakerShort",
+    "fk_taker_2": "FreeKickTakerSecond",
+    "ck_taker_left": "CornerTakerLeft",
+    "ck_taker_right": "CornerTakerRight",
+    "pk_taker": "PenaltyTaker",
+    "captain_ind": "Captain",
+    "auto_substitution": "AutoSubstitution",
+    "auto_offside_trap": "AutoOffsideTrap",
+    "auto_preset_change": "AutoPresetChange",
+    "auto_change_atk_def_levels": "AutoAttackDefenceLevels",
+    "switch_presets": "SwitchPresets",
+    "starting11[]": "Starting",
+    "bench_order[]": "Bench",
+    "players_to_join_attack[]": "PlayerToJoinAttack",
 }
 PRESET = {
-    "attacking_style": ("AttackingStyle", "0 counter attack, 1 possession."),
-    "buildup": ("Buildup", "0 long pass, 1 short pass."),
-    "attacking_zone": ("AttackingZone", "0 centre, 1 wide."),
-    "positioning": ("Positioning", "0 maintain, 1 flexible."),
-    "defensive_style": ("DefensiveStyle", "0 frontline pressure, 1 all-out defence."),
-    "containment_area": ("ContainmentArea", "0 middle, 1 wide."),
-    "pressure": ("Pressure", "0 aggressive, 1 conservative."),
-    "fluid": ("FluidFormation", "Fluid formation on/off (PES 16+)."),
-    "support_range": ("SupportRange", "Support range, 1 to 10."),
-    "defensive_line": ("DefensiveLine", "Defensive line, 1 to 10."),
-    "compactness": ("Compactness", "Compactness, 1 to 10."),
-    "numbers_in_attack": ("NumbersInAttack", "Numbers in attack, 1 few to 3 many."),
-    "numbers_in_defense": ("NumbersInDefence", "Numbers in defence, 1 few to 3 many."),
+    "attacking_style": "AttackingStyle",
+    "buildup": "Buildup",
+    "attacking_zone": "AttackingZone",
+    "positioning": "Positioning",
+    "defensive_style": "DefensiveStyle",
+    "containment_area": "ContainmentArea",
+    "pressure": "Pressure",
+    "fluid": "FluidFormation",
+    "support_range": "SupportRange",
+    "defensive_line": "DefensiveLine",
+    "compactness": "Compactness",
+    "numbers_in_attack": "NumbersInAttack",
+    "numbers_in_defense": "NumbersInDefence",
 }
 
 INDEXED = re.compile(r"^(.*)\[(\d+)\](.*)$")
-
-
-def emit_enum(out, name, doc, entries):
-    out.append(f"/// {doc}")
-    out.append("#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]")
-    out.append(f"pub enum {name} {{")
-    for variant, vdoc, payload in entries:
-        out.append(f"    /// {vdoc}")
-        out.append(f"    {variant}{payload},")
-    out.append("}")
-    out.append("")
-
-
-def fields_rs():
-    out = ["//! The version-neutral field vocabularies the schema tables name and the codec fills.",
-           "//! Indexed variants carry the element index (`Skill(3)`); the tables say where each",
-           "//! version stores it.", ""]
-    entries = []
-    for path, (variant, doc) in PLAYER.items():
-        entries.append((variant, doc, "(u8)" if "[]" in path else ""))
-    emit_enum(out, "PlayerField", "A bit-run field of the player record (the appearance record on PES 15/16).", entries)
-    emit_enum(out, "PlayerText", "A text field of the player record.", [(v, d, "") for v, d in PLAYER_TEXT.values()])
-    entries = [(v, d, "(u8)" if "[]" in p else "") for p, (v, d) in TEAM.items()]
-    emit_enum(out, "TeamField", "A bit-run field of the team record.", entries)
-    emit_enum(out, "TeamText", "A text field of the team record.", [(v, d, "") for v, d in TEAM_TEXT.values()])
-    entries = [(v, d, "(u8)" if "[]" in p else "") for p, (v, d) in ROSTER.items()]
-    emit_enum(out, "RosterField", "A field of the roster record.", entries)
-    entries = [(v, d, "(u8)" if "[]" in p else "") for p, (v, d) in TACTICS_SCALAR.items()]
-    preset_doc = "/// The preset (0 to 2).\n        preset: u8,"
-    entries.insert(1, ("Preset", "Per-preset setting `field` of preset `preset` (0 to 2).",
-                       " {\n        " + preset_doc + "\n        /// The setting within the preset.\n        field: PresetField,\n    }"))
-    entries.insert(2, ("Formation", "Formation `formation` (0 kick-off, 1 in possession, 2 out of possession) of preset `preset`, player `slot` (0 to 10).",
-                       " {\n        " + preset_doc + "\n        /// The formation (0 kick-off, 1 in possession, 2 out of possession).\n        formation: u8,"
-                       "\n        /// The player slot (0 to 10).\n        slot: u8,\n        /// Which value of the slot.\n        part: FormationPart,\n    }"))
-    entries.insert(3, ("Instruction", "Advanced instruction `index` (0 or 1) on `side` of preset `preset`.",
-                       " {\n        " + preset_doc + "\n        /// Attacking or defending instruction.\n        side: InstructionSide,"
-                       "\n        /// The instruction index (0 or 1).\n        index: u8,\n        /// Which value of the instruction.\n        part: InstructionPart,\n    }"))
-    entries.insert(4, ("ManMarking", "Man-marking assignment of own formation slot `slot` in preset `preset`: the marked opponent's formation slot, 0xFF none.",
-                       " {\n        " + preset_doc + "\n        /// The own formation slot (0 to 10).\n        slot: u8,\n    }"))
-    emit_enum(out, "TacticsField", "A field of the tactics record.", entries)
-    emit_enum(out, "PresetField", "A per-preset tactics setting.", [(v, d, "") for v, d in PRESET.values()])
-    emit_enum(out, "FormationPart", "Which value of a formation slot.", [("Position", "Position, GK 0 to CF 12.", ""), ("X", "Horizontal coordinate.", ""), ("Y", "Vertical coordinate.", "")])
-    emit_enum(out, "InstructionSide", "Attacking or defending instruction.", [("Attack", "An attacking instruction.", ""), ("Defence", "A defending instruction.", "")])
-    emit_enum(out, "InstructionPart", "Which value of an advanced instruction.", [("Instruction", "The instruction id (version-specific meaning).", ""), ("PlayerId", "The targeted player, for instructions that take one.", "")])
-    return "\n".join(out).rstrip() + "\n"
 
 
 def split_rows(fields, vocab, texts_vocab):
@@ -631,7 +595,7 @@ def split_rows(fields, vocab, texts_vocab):
         if f["kind"] == "none":
             continue
         if f["kind"] == "string":
-            texts.append((texts_vocab[f["field"]][0], f["byte_offset"], f["len"]))
+            texts.append((texts_vocab[f["field"]], f["byte_offset"], f["len"]))
             continue
         m = INDEXED.match(f["field"])
         if m and m.group(3) == "":
@@ -641,11 +605,11 @@ def split_rows(fields, vocab, texts_vocab):
             base = f"{m.group(1)}[]{m.group(3)}"
             groups[base].append((int(m.group(2)), f["bit_offset"], f["width"]))
         else:
-            scalars.append((vocab[f["field"]][0], f["bit_offset"], f["width"]))
+            scalars.append((vocab[f["field"]], f["bit_offset"], f["width"]))
     arrays, loose = [], []
     for base, items in groups.items():
         items.sort()
-        variant = vocab[base][0]
+        variant = vocab[base]
         indices = [i for i, _, _ in items]
         widths = {w for _, _, w in items}
         regular = (indices == list(range(len(items))) and len(widths) == 1 and len(items) > 1
@@ -723,7 +687,7 @@ def tactics_rs(name, rec, doc, man_marking_bit):
                 for part in ("pos", "x", "y"):
                     assert fields[f"presets[{p}].formations[{f}].players[{k}].{part}"]["width"] == 8
     preset_rows = []
-    for cpp, (variant, _) in PRESET.items():
+    for cpp, variant in PRESET.items():
         if f"presets[0].{cpp}" not in fields:
             continue
         o = [off(f"presets[{p}].{cpp}") for p in range(3)]
@@ -864,8 +828,8 @@ def version_rs(version, spec, walks):
     rec = walks[spec["tactics"]]
     rec = dict(rec, fields=[{"field": "team_id", "kind": "bits", "bit_offset": 0, "width": 32}] + rec["fields"])
     rec["fields"] += [
-        {"field": name, "kind": "bits", "bit_offset": byte * 8, "width": 8}
-        for name, byte in MEASURED_FIELDS["auto_flags"].get(version, [])
+        {"field": name, "kind": "bits", "bit_offset": byte * 8, "width": width}
+        for name, byte, width in MEASURED_FIELDS["tactics"].get(version, [])
     ]
     body += tactics_rs("TACTICS", rec, f"The {label} tactics record.",
                        MEASURED_FIELDS["man_marking"][version] * 8)
@@ -922,7 +886,6 @@ def main():
             derived[str(version)][name] = walk.result()
             print(f"{version} {name}: {len(walk.result()['fields'])} fields, size {walk.cb}")
     out_dir.mkdir(parents=True, exist_ok=True)
-    write(out_dir / "fields.rs", fields_rs())
     for version, spec in VERSIONS.items():
         write(out_dir / f"pes{version}.rs", version_rs(version, spec, derived[str(version)]))
         print(f"wrote pes{version}.rs")

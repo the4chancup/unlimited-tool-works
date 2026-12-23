@@ -144,6 +144,7 @@ impl TeamToml {
                     captain: Some(tactics.set_pieces.captain),
                 },
                 players_to_join_attack: Some(tactics.players_to_join_attack),
+                switch_preset_tactics: tactics.switch_presets,
                 auto: AutoSection {
                     substitution: tactics.auto.substitution,
                     offside_trap: tactics.auto.offside_trap,
@@ -939,6 +940,57 @@ mod tests {
         assert!(text.lines().any(|l| l == line), "{line}\n{text}");
     }
 
+    /// `switch_preset_tactics` is written right after `players_to_join_attack`
+    /// and imports on and off alike; without the key the team keeps its own
+    /// value. PES 17, which does not store it, writes the commented example.
+    #[test]
+    fn the_preset_switch_is_carried_and_left_alone_when_absent() {
+        let line = |on: bool| {
+            let body = format!("switch_preset_tactics = {on}");
+            let gap = " ".repeat(32 - body.len());
+            format!(
+                "{body}{gap}# PES 19 and later; true = all three presets can be used in a match\n"
+            )
+        };
+        let text_of = |version, team| {
+            TeamToml::from_team(version, team, &[])
+                .expect("from_team")
+                .to_toml()
+                .expect("to_toml")
+        };
+        let (file, _) = open(PesVersion::Pes19);
+        let team_with = |on: bool| {
+            file.teams()
+                .iter()
+                .find(|team| team.tactics.switch_presets == Some(on))
+                .expect("premise: the fixture has teams with it on and with it off")
+        };
+        for on in [true, false] {
+            let text = text_of(PesVersion::Pes19, team_with(on));
+            let (above, below) = text.split_once(&line(on)).expect("the emitted line");
+            assert!(
+                above
+                    .lines()
+                    .last()
+                    .is_some_and(|line| line.starts_with("players_to_join_attack = ")),
+                "{above}"
+            );
+            for (text, expected) in [(text.clone(), on), (format!("{above}{below}"), !on)] {
+                let mut target = team_with(!on).clone();
+                let notes = TeamToml::parse(&text)
+                    .expect("parses")
+                    .apply(PesVersion::Pes19, &mut target, &mut [])
+                    .expect("applies");
+                assert!(notes.is_empty(), "{notes:?}");
+                assert_eq!(target.tactics.switch_presets, Some(expected), "{text}");
+            }
+        }
+
+        let (file, _) = open(PesVersion::Pes17);
+        let text = text_of(PesVersion::Pes17, file.teams().first().expect("a team"));
+        assert!(text.contains(&format!("\n# {}", line(false))), "{text}");
+    }
+
     /// The manager id follows the team, as the base copy id follows the
     /// player: a `manager_id` equal to the file's `[team] id` names the
     /// source team's own coach record, so the import writes the target's
@@ -1351,45 +1403,38 @@ mod tests {
     /// across versions and an error within — `has` and `has_preset` both.
     #[test]
     fn a_version_gated_tactics_field_is_a_note_across_versions_and_an_error_within() {
-        let (file, _) = open(PesVersion::Pes15);
-        let team = file.teams().first().expect("a team");
-
-        for text in [
-            "pes_version = 19\n\n[tactics.auto]\nattack_defence_levels = true\n",
-            "pes_version = 19\n\n[tactics.preset_1.style]\nfluid = true\n",
+        for (version, table, key) in [
+            (PesVersion::Pes15, "tactics.auto", "attack_defence_levels"),
+            (PesVersion::Pes15, "tactics.preset_1.style", "fluid"),
+            (PesVersion::Pes17, "tactics", "switch_preset_tactics"),
         ] {
-            let doc = TeamToml::parse(text).expect("parses");
-            let mut target = team.clone();
-            let mut players = file.players().to_vec();
-            let notes = doc
-                .apply(PesVersion::Pes15, &mut target, &mut players)
-                .expect("a foreign gated key is a note");
-            let path = if text.contains("attack_defence_levels") {
-                "tactics.auto.attack_defence_levels"
-            } else {
-                "tactics.preset_1.style.fluid"
+            let (file, _) = open(version);
+            let team = file.teams().first().expect("a team");
+            let keys = format!("[{table}]\n{key} = true\n");
+            let path = format!("{table}.{key}");
+            let own = u16::from(version);
+            let import = |text: &str| {
+                let doc = TeamToml::parse(text).expect("parses");
+                let mut target = team.clone();
+                let mut players = file.players().to_vec();
+                let outcome = doc.apply(version, &mut target, &mut players);
+                assert_eq!(&target, team, "{text:?}");
+                outcome
             };
+
+            let notes = import(&format!("pes_version = 19\n\n{keys}"))
+                .expect("a foreign gated key is a note");
             assert_eq!(
                 notes,
-                vec![ImportNote::NotInThisVersion {
-                    path: path.to_string()
-                }]
+                vec![ImportNote::NotInThisVersion { path: path.clone() }]
             );
-            assert_eq!(&target, team, "{text:?}");
-        }
-
-        for text in [
-            "[tactics.auto]\nattack_defence_levels = true\n",
-            "pes_version = 15\n\n[tactics.preset_1.style]\nfluid = true\n",
-        ] {
-            let doc = TeamToml::parse(text).expect("parses");
-            let mut target = team.clone();
-            let mut players = file.players().to_vec();
-            let err = doc
-                .apply(PesVersion::Pes15, &mut target, &mut players)
-                .expect_err("a same-version gated key is an error");
-            assert!(matches!(err, TeamTomlError::NotInThisVersion { .. }));
-            assert_eq!(&target, team, "{text:?}");
+            for text in [keys.clone(), format!("pes_version = {own}\n\n{keys}")] {
+                let err = import(&text).expect_err("a same-version gated key is an error");
+                assert!(
+                    matches!(&err, TeamTomlError::NotInThisVersion { path: at } if *at == path),
+                    "{text:?}: {err:?}"
+                );
+            }
         }
     }
 

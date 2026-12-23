@@ -1431,6 +1431,90 @@ fn pes15_auto_flags_literals() {
     assert!(team.tactics.auto.attack_defence_levels.is_none());
 }
 
+/// The tactics a record holds, on an entry that carries its team id alone.
+fn tactics_entry(rec: &[u8], schema: &TacticsSchema) -> TeamEntry {
+    let mut team = TeamEntry {
+        id: tactics_id(rec, schema),
+        ..TeamEntry::default()
+    };
+    read_tactics_into(&mut team, rec, schema).expect("decode tactics");
+    team
+}
+
+/// Where Switch Preset Tactics sits in a PES 19 to 21 tactics record: bit 0
+/// of this byte.
+const PRESET_SWITCH_BYTE: usize = 537;
+
+/// Every team's Switch Preset Tactics is bit 0 of its record's byte 537 on
+/// PES 19 to 21, and absent on the versions before.
+#[test]
+fn the_preset_switch_reads_its_own_bit() {
+    for version in FIXTURES {
+        let payload = payload(version);
+        let schema = schema_for(version);
+        let stored = matches!(
+            version,
+            PesVersion::Pes19 | PesVersion::Pes20 | PesVersion::Pes21
+        );
+        let mut seen = Vec::new();
+        for i in 0..count(&payload, &schema.tactics) {
+            let rec = record(&payload, &schema.tactics, schema.tactic.size, i);
+            let team = tactics_entry(rec, schema.tactic);
+            let expected = stored.then(|| rec[PRESET_SWITCH_BYTE] & 1 == 1);
+            assert_eq!(
+                team.tactics.switch_presets, expected,
+                "{version:?} team {}",
+                team.id
+            );
+            seen.push(expected);
+        }
+        if stored {
+            assert!(
+                seen.contains(&Some(true)) && seen.contains(&Some(false)),
+                "premise: the {version:?} fixture has a team with it on and one with it off"
+            );
+        }
+    }
+}
+
+/// Writing Switch Preset Tactics changes its one bit and nothing else of
+/// the record. The byte's other bits have no known meaning, so a record
+/// with them set reads, and keeps them.
+#[test]
+fn the_preset_switch_writes_its_own_bit() {
+    for version in [PesVersion::Pes19, PesVersion::Pes20, PesVersion::Pes21] {
+        let payload = payload(version);
+        let schema = schema_for(version);
+        let mut rec = record(&payload, &schema.tactics, schema.tactic.size, 0).to_vec();
+        for (byte, on, flipped) in [
+            (0x00, false, 0x01),
+            (0x01, true, 0x00),
+            (0xFE, false, 0xFF),
+            (0xFF, true, 0xFE),
+        ] {
+            rec[PRESET_SWITCH_BYTE] = byte;
+            let mut team = tactics_entry(&rec, schema.tactic);
+            assert_eq!(
+                team.tactics.switch_presets,
+                Some(on),
+                "{version:?} byte {byte:#04x}"
+            );
+            team.tactics.switch_presets = Some(!on);
+            let mut written = rec.clone();
+            write_tactics(&team, &mut written, schema.tactic).expect("encode tactics");
+            let changed: Vec<(usize, u8)> = (0..rec.len())
+                .filter(|&i| written[i] != rec[i])
+                .map(|i| (i, written[i]))
+                .collect();
+            assert_eq!(
+                changed,
+                [(PRESET_SWITCH_BYTE, flipped)],
+                "{version:?} byte {byte:#04x}"
+            );
+        }
+    }
+}
+
 /// A man-marking byte (and a PES 15 auto flag) writes into its measured run
 /// and reads back, no other record byte touched.
 #[test]

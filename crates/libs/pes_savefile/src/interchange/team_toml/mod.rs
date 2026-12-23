@@ -100,6 +100,8 @@ pub struct TacticsSection {
     pub set_pieces: SetPiecesSection,
     /// Roster slots that join the attack.
     pub players_to_join_attack: Option<[u8; 3]>,
+    /// Switch Preset Tactics (PES 19+).
+    pub switch_preset_tactics: Option<bool>,
     /// `[tactics.auto]`.
     pub auto: AutoSection,
     /// `[tactics.preset_1]` to `[tactics.preset_3]`.

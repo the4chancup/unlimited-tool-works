@@ -777,8 +777,7 @@ The rules page's "support settings" are read as substitution, offside trap and p
 its next rule allows auto attack/defence levels at fixed values, so that setting is left free.
 The page's "switch preset tactic", which must be on, is not one of them. It is the tactics
 menu's option offering all three presets instead of one. The save holds it for each team from
-PES 19 on (`pes_savefile/model.md` "The tactics record"), but the crate doesn't read it yet, so
-no ruleset checks it. `auto_preset_change` is the team's automatic preset
+PES 19 on (`pes_savefile/model.md` "The tactics record"), and no ruleset checks it. `auto_preset_change` is the team's automatic preset
 change during a match (the 4cc wiki's Edit-file page calls the byte "Auto change Preset
 Tactics"), a support setting, so it is off, as in VTL10 and VTL11; every team of the three PES 21
 cup saves holds it off.
