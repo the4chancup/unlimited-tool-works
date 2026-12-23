@@ -23069,3 +23069,14 @@ copy's. A member whose new version was refused, because the old one has the same
 would have compiled the old one. The buttons on a row already write their refusals to the log.
 Plan: `plans/team_compiler/gui.md` "Row actions", "The empty grid"; TC-GUI-47. The Compiler's draft writes no refusal to its log, these
 included.
+
+## 2026-12-23 — team_compiler — the Compiler's save question asks to leave Edit mode first
+Decision: when a compile reaches the savefile step while the save's own PES runs, the window asks `Update PES 2021's save?`, with the
+advice `If the game's Edit mode is open, leave it first: the game reads the save when Edit mode opens.` Skip, Esc and a click outside leave
+the save as it was. With another tool shown, a notice asks in the question's place. When no save is found, the log line's link opens the
+Save editor on the run's patch.
+Why: the draft of 2026-11-13 sent the member to Data Management > Load, a step nobody follows, which the Save editor's own question has
+since dropped (2026-12-07, P66). That question's condition, "if you changed anything", does not fit here: a member who sideloads often has
+Edit mode open to look at the players, and sees the new settings only once it is opened again. The question waits for the Compiler to be
+shown, because switching to it by itself would interrupt what the member is typing in another tool.
+Plan: `plans/team_compiler/gui.md` "Row actions"; TC-GUI-49, TC-GUI-50; `plans/save_editor.md`, the welcome panel.

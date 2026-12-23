@@ -43,6 +43,7 @@ each line saying what it waits on.
 
 **Being worked on now**
 
+- The Compiler, when a compile did not update the save (`save`): drafted, and being built.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): every crate's survivors are answered, `save_editor`'s
   last. Their review rounds are left.
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
@@ -1290,8 +1291,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          wrong versions red (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_waitbar.log`), its full checks passed
          (`.tmp/lead/verify_waitbar.log`), the draft following. Seen in the built window with `droplook`: compiling four exports, 14
          cells moved at most
-       - [ ] **save** the savefile step's findings: Apply in Save editor on `savefile_missing`, and the Edit mode
-         question in place of the skip
+       - [~] **save** what a member can do when a compile did not update the save: answer a question while the game runs, and
+         follow a link to the Save editor when no save is found (`plans/team_compiler/gui.md` "Row actions"; TC-GUI-49, TC-GUI-50)
+         - [x] **savedraft** 2026-12-23, both drafted, and every state walked with no page error (captures in
+           `.tmp/lead/savestep`). Its card is `save-step-question-and-link` on the UI decisions page. The draft's Save editor
+           could open no save from its welcome panel, fixed with it
+         - [ ] **saveask** the question at the savefile step, and the notice while another tool is shown
+         - [ ] **savelink** the log line's link, the switch to a tool with a file, and the Save editor opening on the patch
+       - [ ] **endnotice** the notice at a compile's end (`Compiled 48 teams`, with Open output), which `plans/core/gui.md` and the
+         draft have and no code publishes: found 2026-12-23 while drafting `save`
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Merged 2026-12-12 (`sk/gridids`, `fe347d5bc`): Opus, landed first time; the lead's review
        found the row's cells skipped on Enter's frame (fixed, its test seen red), the window resolving the

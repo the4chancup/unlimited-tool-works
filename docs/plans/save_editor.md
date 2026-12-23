@@ -591,6 +591,10 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     saves were found in Documents.";
   - *Recent files*: the recent saves, when there are any.
 
+  When the Compiler handed over a patch for which no save is open (`plans/team_compiler/gui.md`
+  "Row actions"), a line over them all asks for it: `Open the save to apply
+  aesthetics_patch.toml to`. The next save opened, whichever it is, opens with the patch panel.
+
   Its headings are in the strong colour, not the menu's weak one, since the panel has no
   commands above them to stand back from; their text starts where the entries' text does.
 

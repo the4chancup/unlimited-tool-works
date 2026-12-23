@@ -390,7 +390,8 @@ function sampleRows() {
 // dpfl: what the installed DpFileList.bin is, against the cup's official list
 // (TC-GUI-33): "official", "outdated", "not_official" or "cpk_missing". It is
 // checked when the view opens, with the exports, and again after an upgrade.
-const D = { writable: "yes", dataReadOnly: false, empty: false, closeOnSuccess: false, dpfl: "official" };
+const D = { writable: "yes", dataReadOnly: false, empty: false, closeOnSuccess: false, dpfl: "official",
+  noSave: false };
 // A compiling cell's bar, sliding left to right along its bottom edge,
 // entering and leaving it, once every 0.9 s. The upgrader's draft draws the
 // same grid from a copy of this machinery (export_upgrader.js, the same
@@ -1386,6 +1387,7 @@ function startRun(only) {
       // writes no save.
       if (!run.ids.length) return endRun();
       run.stage = "Updating the save";
+      if (D.noSave) { stopTimer(); appendLog([saveMissing()], L); return endRun(); }
       if (D.writable === "running") { stopTimer(); return askEditMode(run); }
     }
     else return endRun();
@@ -1399,13 +1401,26 @@ function stopRun() {
   stopTimer();
   toolActivity("compiler", null);
 }
+// The savefile step with no save to write (gui.md "Row actions", the save findings): the
+// finding's log line ends in the way to apply the patch by hand.
+const PATCH_PATH = "C:\\Tools\\UTW\\output\\aesthetics_patch.toml";
+const saveMissing = () => ({ severity: "Warning", code: "savefile_missing", scope: null,
+  text: `Warning - savefile_missing (patch=${PATCH_PATH}, command=UTW save-editor apply-patch)`,
+  action: { label: "Apply in Save editor", title: "Opens the Save editor with this run's patch",
+    run: () => switchToTool("save-editor", PATCH_PATH) } });
 // The savefile step with the save's own PES running (gui.md "Row actions",
-// the save findings): the Save editor's Edit mode question, in place of the
-// command line's --edit-mode-closed, opening on what the step writes, since
-// the member asked for a compile, not a save. Update save runs the step as
-// the flag does; Skip leaves the save as it was, the run going on to its end.
-// sample wording: the dialog's text and the log lines.
+// the save findings): the question, in place of the command line's
+// --edit-mode-closed, opening on what the step writes, since the member
+// asked for a compile, not a save. Update save runs the step as the flag
+// does; Skip leaves the save as it was, the run going on to its end.
+// With another tool shown, a notice says the compile waits, and the
+// question opens once the Compiler is shown (drawView).
 function askEditMode(run) {
+  if (!shellShows("compiler")) {
+    run.asks = publishNotice(`The Compiler asks: update PES ${shellPesVersion()}'s save?`,
+      { label: "Show", run: () => switchToTool("compiler") }, "info");
+    return;
+  }
   render();
   const go = write => {
     closeWindow();
@@ -1414,7 +1429,7 @@ function askEditMode(run) {
           text: `Info - savefile_written (path=${save}, teams=${run.ids.join(", ")})` }
       : { severity: "Warning", code: "savefile_skipped_pes_running", scope: null,
           text: `Warning - savefile_skipped_pes_running (path=${save}, `
-            + `version=${pes}, flag=--edit-mode-closed)` }], L);
+            + `version=${pes})` }], L);
     endRun();
     render();
   };
@@ -1422,12 +1437,9 @@ function askEditMode(run) {
   const save = savePath("C:\\Users\\Member\\Documents\\KONAMI", shellPesVersion(),
     "76561198012345678");
   window_(`Update ${pes}'s save?`, h("div", {},
-    h("p", {}, "The CPKs are installed. One step is left: writing each compiled team's aesthetics "
-      + `settings into ${pes}'s save. However, the game is running.`),
-    h("p", {}, "If the game's Edit mode is open, use its Data Management > Load once the save is "
-      + "updated, before you leave Edit mode. Leaving Edit mode after changing anything in it "
-      + "writes the game's own copy over the save, without the new settings."),
-    h("p", {}, "If Edit mode is closed, the new settings will show when you open it.")),
+    h("p", {}, "This puts the compiled teams' aesthetics settings into the save."),
+    h("p", {}, "If the game's Edit mode is open, leave it first: the game reads the save when "
+      + "Edit mode opens.")),
     [button("Skip", () => go(false)), button("Update save", () => go(true))], "edit-mode");
 }
 function endRun() {
@@ -1578,6 +1590,13 @@ function gotoCell(scope, l) {
 
 // ---- The view: the grid in what remains, the toolbar, the log at the bottom ----
 function drawView(center) {
+  if (S.run?.asks) {
+    // The notice goes however the member came here, its Show or the sidebar.
+    const { asks } = S.run;
+    S.run.asks = null;
+    if (noticeShown(asks)) dismissNotice();
+    setTimeout(askEditMode, 0, S.run);
+  }
   const oldLog = center.querySelector(".log-body");
   if (oldLog) S.logScroll = oldLog.scrollTop;
   // A redraw keeps the grid where the member scrolled it (egui keeps a
@@ -1619,6 +1638,8 @@ function draftControls() {
       combo([["official", "the official one"], ["outdated", "older: it lacks the run's CPKs"],
         ["not_official", "another layout"], ["cpk_missing", "naming a missing CPK"]],
         D.dpfl, v => { D.dpfl = v; dpflFinding(); })),
+    h("span", { title: "gui.md \"Row actions\", the save findings" },
+      cb("No save is found", D.noSave, v => D.noSave = v)),
     h("span", { title: "TC-GUI-07" },
       cb("The data folder is read-only", D.dataReadOnly, v => D.dataReadOnly = v)),
     h("span", { title: "gui.md \"Row actions\", the empty grid" },
@@ -1654,7 +1675,8 @@ const WALK = [
   ["TC-GUI-33", "set the installed DpFileList to older: the log gets dpfilelist_outdated, the blue Upgrade DpFileList appears beside Compile, and Compile is disabled (Compile for sideloading is not); its dialog lists the renames and the CPKs no longer loaded, each with a delete box; Upgrade logs what it did, the button goes and Compile is enabled again"],
   ["live check", "Check every export again: every cell reads Checking, then flips to its result as its check ends, scattered over the rows"],
   ["drop", "drag a folder or a .zip from the desktop onto the grid (or use the two Drop controls): a new name is copied in and checked live; a name already there is refused, naming it"],
-  ["Edit mode", "set the destination to \"locked: PES is running\" and Compile: once the CPKs are packed, the save's step asks whether to update the save; Update save does, Skip leaves it and logs why"],
+  ["Edit mode", "set the destination to \"locked: PES is running\" and Compile: once the CPKs are packed, the save's step asks whether to update the save; Update save does, Skip leaves it and logs why; switch to another tool before the CPKs are packed, and a notice says the compile waits, its Show opening the question"],
+  ["no save", "tick No save is found and Compile: the log's savefile_missing line ends in Apply in Save editor, which opens the Save editor with the patch, over the open save or, with none, once one is opened"],
   ["autorun", "Start as quick_compile.bat: the check runs, then Compile presses itself; with quick_compile_close_on_success ticked, the window would close at the end of a run with no error (the sample run ends with /adv/ done with errors, so it stays: untick /adv/ in the compile column first to see the close)"],
   ["row actions", "/b/ (old layout) offers Upgrade; /bant/ (NO_USE) is greyed with Enable; the two /biz/ exports clash: Disable on the folder, Move to unused on the archive; a right click on a row's label offers Compile only this export"],
 ];
@@ -1666,6 +1688,7 @@ function linkKeys() {
   if (S.column) k.column = "1";
   if (D.empty) k.empty = "1";
   if (D.writable !== "yes") k.dest = D.writable;
+  if (D.noSave) k.nosave = "1";
   if (D.dpfl !== "official") k.dpfl = D.dpfl;
   if (document.querySelector('[data-dlg="upgrade-dpfl"]')) k.dialog = "upgrade-dpfl";
   // A link opens the window pinned: a hover is no state a link can hold.
@@ -1682,6 +1705,7 @@ function linkOpen(scr, keys) {
   if (keys.mode !== undefined) { if (MODES[keys.mode]) S.mode = keys.mode; else linkWarn("mode=" + keys.mode); }
   if (keys.column !== undefined) S.column = keys.column === "1";
   if (keys.empty !== undefined) D.empty = keys.empty === "1";
+  if (keys.nosave !== undefined) D.noSave = keys.nosave === "1";
   if (keys.dest !== undefined) { if (BADGES[keys.dest]) D.writable = keys.dest; else linkWarn("dest=" + keys.dest); }
   // dpfl=<state>: the last run's preflight found the installed list so.
   if (keys.dpfl !== undefined) {
@@ -1704,6 +1728,7 @@ function linkOpen(scr, keys) {
     S.last = "Compile finished in 00:42 · 1184 files written (612 MB)";
     S.finished = true;
     S.compiled = true;
+    if (D.noSave) L.log.push(saveMissing());
   } else if (keys.run !== undefined) linkWarn("run=" + keys.run);
   const pick = (key, field, allowed) => {
     if (keys[key] === undefined) return;
@@ -1731,7 +1756,7 @@ registerTool({ id: "compiler", css: TEAM_COMPILER_CSS, draw: drawView,
   controls: draftControls, screen, linkKeys, linkOpen, onKey, closeRequest,
   // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
   shots: ["compiler/main", "compiler/main?detail=a.label", "compiler/main?detail=adv.player.11",
-    "compiler/main?run=done", "compiler/main?mode=sideload&column=1",
+    "compiler/main?run=done", "compiler/main?run=done&nosave=1", "compiler/main?mode=sideload&column=1",
     "compiler/main?empty=1", "compiler/main?dest=running", "compiler/main?dest=elevation",
     "compiler/main?mode=sideload&dest=running",
     "compiler/main?colour=sizes", "compiler/main?detail=adv.player.05&colour=sizes&sort=player",

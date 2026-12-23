@@ -326,6 +326,26 @@ TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/pla
                 row is being checked, or a compile runs, the buttons are greyed; GIVEN the same export as
                 an archive THEN no finding has a button; GIVEN a window not pinned, opened with a button
                 under the pointer, THEN a click pins its cell and renames nothing
+TC-GUI-49  GIVEN PES 2021 running, its own save found, and an export with a player
+           WHEN Compile for sideloading reaches the savefile step
+           THEN "Update PES 2021's save?" opens over the grid and the run waits, the save untouched; WHEN
+                Update save is clicked THEN the save holds the compiled look and the log names savefile_written;
+                WHEN Skip is clicked, Esc is pressed or the click falls outside THEN the save is as it was and the
+                log names savefile_skipped_pes_running with no flag; either way the run then ends as any other;
+                GIVEN the game changing the save while the question is open THEN Update save keeps that change;
+                GIVEN another tool shown when the step is reached THEN a notice asks in its place, its Show
+                opens the Compiler with the question, and the notice is gone, as it is when the sidebar is
+                used instead; GIVEN the window closed while the question is open THEN the save is as it was;
+                GIVEN the game not running, or a savefile_path that is not the game's own save, THEN nothing
+                is asked and the save is written
+TC-GUI-50  GIVEN no save configured or found, and an export with a player
+           WHEN a compile the game loads has ended
+           THEN the log's savefile_missing line ends in the link Apply in Save editor; WHEN it is clicked
+                with a save of the patch's version open in the Save editor THEN that tool is shown, its patch
+                panel listing the run's changes, nothing applied yet; GIVEN no save open there THEN the
+                welcome panel's first line reads "Open the save to apply aesthetics_patch.toml to", and the
+                panel opens with the save opened next; GIVEN a save of another version open THEN the panel
+                shows its refusal; no other line of the log has the link
 TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exports folder beside the app
            WHEN Upgrade on its row is clicked
            THEN the export is in old_exports, created for it, its row leaves the grid and the Export

@@ -379,23 +379,41 @@ second click would act on a name or a marker already gone.
   With the column shown, a clashing archive's **Move to unused** ends a little past the edge of
   the default window, and the grid scrolls sideways to it. Every other button fits. The
   columns are not narrowed for that one case.
-- **Save findings open the Save editor at their fix.** `savefile_missing` (the patch written,
-  no save to write it into) carries **Apply in Save editor**: the shell switches to the Save
-  editor with that patch loaded and its apply action ready, the member picking the save. It
-  needs a tool switch that carries an argument, the patch's path. The save is written by the Save
-  editor's own apply, the one save-writing path (`savefile_player_not_stripped` goes with the
-  stripped route, worklog 8.36c).
+- **A save the compile did not update is one click away.** When the run finds no save
+  (`savefile_missing`), its log line ends in a link, **Apply in Save editor**. The Save editor
+  opens with the run's patch in its Apply aesthetics patch panel, over the save that is open.
+  With none open, its welcome panel asks for the save, and the patch panel opens with it. The
+  save is written by the Save editor's own apply, the one save-writing path.
 
-  `savefile_skipped_pes_running` gets no button: the view asks the Save editor's Edit mode
-  question (`plans/save_editor.md` "Writing a save while its game runs") in place of the
-  command line's `--edit-mode-closed` (`spec/team_compiler/pipeline.md` "6. Post-processing"),
-  its **Update save** running the savefile step as the flag does and its **Skip** leaving the
-  save as it was. Its title asks whether to update the game's save, and its text opens on what
-  the step writes, the compiled teams' aesthetics settings into that save, before the Edit
-  mode advice: the Save editor asks after the member pressed Save, where here the member
-  pressed Compile, and the advice alone would leave them wondering which save it means. The question is drafted before it is
-  built. Until then the window's Compile runs without the flag, and the skip's catalog text,
-  which names the flag, is the command line's.
+  The link needs a tool switch that carries a file: `ctx.open_in_tool("save-editor", path)`
+  switches the view and hands the path to that tool's `StudioTool::open_file`.
+
+  When the save's own PES is running, the run stops at the savefile step and asks **Update PES
+  2021's save?**, the version the compile's:
+
+  > This puts the compiled teams' aesthetics settings into the save.
+  >
+  > If the game's Edit mode is open, leave it first: the game reads the save when Edit mode opens.
+
+  **Update save** runs the step as the command line's `--edit-mode-closed` does
+  (`spec/team_compiler/pipeline.md` "6. Post-processing"). **Skip** leaves the save as it was, and
+  so do Esc and a click outside the question; the log's `savefile_skipped_pes_running` then names
+  no flag, which the window has no use for.
+
+  The question does not copy the Save editor's (`plans/save_editor.md` "Writing a save while its
+  game runs"), which asks to leave Edit mode only of a member who changed something there. A
+  member who compiles for sideloading often has Edit mode open to look at the players, with
+  nothing changed, and would then not see the new settings until it is opened again. Leaving it
+  first covers both: the game writes any changes made there, the step reads them with the save
+  and adds the settings, and Edit mode shows them when it opens.
+
+  The question belongs to the Compiler's view, so while another tool is shown a notice says
+  `The Compiler asks: update PES 2021's save?`, its **Show** opening the Compiler. The run does
+  not bring its own view to the front, which would interrupt what the member is typing elsewhere.
+  The notice leaves once the Compiler is shown, by its Show or by the sidebar.
+
+  The question is asked during the run and not after it, so that the run's lines, its strip and
+  what follows its end (`run_pes`, a quick compile's close) all come after the answer.
 - **Disabled exports stay visible.** An export with its `NO_USE` marker is a greyed row with
   **Enable** (removing the marker) rather than left out of the grid, so what was disabled can
   be seen and undone.

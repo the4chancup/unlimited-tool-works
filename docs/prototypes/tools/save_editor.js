@@ -3481,6 +3481,7 @@ function openSave(key, path) {
   S.ix = { file: null, sections: { gameplay: true, aesthetics: true, tactics: true },
     applied: null, exportText: null };
   S.tedFile = null;
+  if (S.patchFile) { S.patchFile = null; S.panel = "patch"; patOpen(); }
   pushRecent(S.path);
   // The picker next starts where this save was opened from (settings: last_folder).
   S.lastFolder = folderOf(S.path);
@@ -3555,7 +3556,7 @@ function doRedo() {
 }
 // Unsaved changes = the model differs from the opened/last-saved bytes (the
 // dot's test too: a player is dirty while his entry differs).
-const dirty = () => JSON.stringify(S.save.teams) !== S.baseline;
+const dirty = () => !!S.save && JSON.stringify(S.save.teams) !== S.baseline;
 function dirtyPlayer(p) {
   return S.basePlayers[teamOf(p).id + ":" + p.slot] !== JSON.stringify(p);
 }
@@ -4025,7 +4026,8 @@ function closeSave() {
 // the File menu's opens in the middle of the view, framed and titled as a
 // dialog but blocking nothing, so the sidebar still switches tools. A
 // version's newest save carries its shortcut, as in the menu; the path is the
-// tooltip.
+// tooltip. A patch the Compiler handed over waits for the save, which the first
+// line asks for.
 function welcomePanel() {
   const entry = (label, shortcut, onclick, title) => h("button",
     { onclick, title, style: "display:flex; justify-content:space-between; gap:24px" },
@@ -4043,6 +4045,7 @@ function welcomePanel() {
   return h("div", { class: "start-page", "data-panel": "welcome" },
     h("div", { class: "window" }, h("div", { class: "title" }, "Save editor"),
       h("div", { class: "col" },
+        S.patchFile ? aligned("Open the save to apply " + S.patchFile.split("\\").pop() + " to") : null,
         entry("Open\u2026", "Ctrl+O", dlgChooseFile,
           "Pick a save file, starting in the folder of the last opened save (or else of the newest save found)"),
         h("div", { class: "sep" }),
@@ -10545,8 +10548,18 @@ function renderPanel() {
   return panelWindow(id, title, body);
 }
 
+// The Compiler's patch, from its log's Apply in Save editor: the patch panel opens on it over
+// the open save, or over the next one opened.
+function openFile(path) {
+  S.patchFile = path;
+  if (S.save) { S.patchFile = null; S.panel = "patch"; patOpen(); }
+}
 function firstShow() {
+  const patch = S.patchFile;
+  S.patchFile = null;
   openSave(D.sample); // the draft control's open save
+  // A patch handed over opens on the welcome panel, asking for its save (the link's save=none).
+  if (patch) { S.save = null; S.saveKey = null; S.path = null; S.patchFile = patch; }
   if (rulesetFellBack) {
     rulesetFellBack = false;
     setRuleset(EMBEDDED[0]);
@@ -10672,7 +10685,7 @@ function linkOpen(scr, keys) {
     else linkWarn("dialog=" + keys.dialog);
   }
 }
-registerTool({ id: "save-editor", css: SAVE_EDITOR_CSS, draw: renderView, firstShow, controls: draftControls, onKey, closeRequest, screen, linkKeys, linkOpen,
+registerTool({ id: "save-editor", css: SAVE_EDITOR_CSS, draw: renderView, firstShow, controls: draftControls, onKey, closeRequest, screen, linkKeys, linkOpen, openFile,
   titleDetail: () => S.path ? "[" + S.path + "]" : null,
   // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
   shots: ["save_editor/player?save=none", "save_editor/player", "save_editor/team?selteam=718",
