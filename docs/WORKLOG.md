@@ -112,7 +112,8 @@ each line saying what it waits on.
   the loop; its fixes are merged (`a1tcsurvfix`). The next checkpoint passed at `b35e1c05f` on 2026-12-22
   (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the one over the slices merged since passed too, with no
   mutant left alive (`CK37B6`). The one after passed at `018a1be67` and left fourteen alive, now answered (`CK018A`).
-  The latest passed at `2c89b8904` on 2026-12-23 and left one alive, now excluded (`CK2C89`), and the next one runs (`CK14EF`).
+  The one at `2c89b8904` passed on 2026-12-23 and left one alive, now excluded (`CK2C89`); the latest passed at
+  `14efc9f43` with none left alive (`CK14EF`), and the next one runs (`CK588E`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -10409,9 +10410,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK14EF** the checkpoint pipeline over main past `2c89b8904`, started 2026-12-23 01:24 at `14efc9f43`
+                    - [~] **CK588E** the checkpoint pipeline over main past `14efc9f43`, started 2026-12-23 01:52 at `588e89b2b`
+                      (`.tmp/lead/pipeline_588e89b2.log`): the positions' List layout, the long File menu and the prompt of a
+                      ruleset with no name
+                    - [x] **CK14EF** the checkpoint pipeline over main past `2c89b8904`, 2026-12-23 01:24 to 01:49 at `14efc9f43`
                       (`.tmp/lead/pipeline_14efc9f4.log`): the last crates' survivors answered, the start page after a refused file,
-                      the changes list's lines and the log's "1 line"
+                      the changes list's lines and the log's "1 line". Its gates passed here and on the VPS, and no mutant
+                      was left alive
                     - [x] **CK2C89** the checkpoint pipeline over main past `018a1be67`, 2026-12-23 00:02 to 01:17 at `2c89b8904`
                       (`.tmp/lead/pipeline_2c89b890.log`): the button that fixes a wrong name, the fixes from the looks at the
                       seventh test build, the VTL12 Friendlies fixtures, and the mutants answered since. Its gates passed here
@@ -12531,7 +12536,7 @@ points there.
 - [x] **ONELINE** 2026-12-23, by the lead (`6aed4e6b6`, merge `456ca73d9`): the log's heading says "1 line", and "0 of 1 line" with
   that line filtered out, where it said "1 lines", in the build and in the draft alike. Its test failed first and two wrong versions are red
   (`4cc-studio-temp/held_music/.tmp/oneline_red.log`, `perturb_oneline.log`), the full checks passed
-  (`.tmp/lead/verify_oneline.log`)
+  (`.tmp/lead/verify_oneline.log`). "1 line" seen in the built window (`0.1.0-test.8`, `.tmp/lead/look8/shots/20_crop.png`)
   - [ ] **S1oneline** its SWE-2 round, part k of `S1untriaged`'s, queued
 - [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
@@ -12590,7 +12595,13 @@ points there.
       draft's texts were reworded as the window has them, and the rail's tooltip shows over the whole row, where the draft has it on the
       mark alone: both are the maintainer's to keep or change (card `ruleset-draft-words`). Seen failing
       first (`.tmp/startcard_red.log` there), four wrong versions red (`.tmp/perturb_startcard.log`), the full checks passed
-      (`.tmp/lead/verify_startcard.log`). Not looked at in the built window yet: with the next test build
+      (`.tmp/lead/verify_startcard.log`). Seen in the built window (`0.1.0-test.8`, `.tmp/lead/look8/shots/`): ten recent files
+      without a scroll, the card grown to a refused file's lines, and both tooltips
+      - [x] **NONAME** 2026-12-23, by the lead (`64abf22b3`, merge `588e89b2b`), found by that look: with the Name box
+        cleared, the unsaved-changes prompt read "Save changes to ?". It now asks "Save changes?". Its test failed first
+        (`4cc-studio-temp/held_music/.tmp/noname_red.log`), two wrong versions red (`perturb_noname.log`), the full checks
+        passed (`.tmp/lead/verify_noname.log`)
+        - [ ] **S1noname** its SWE-2 round, some forty lines, to go with the next small fix's
       - [ ] **S1startcard** its SWE-2 round, part h of `S1untriaged`'s, queued
   - [x] **untriaged7a** 2026-12-23 (`0894f0d70`, merge `aed3bfcf5`): save_editor's changes table and formation pictures, by an
     Opus sidekick, 00:12 to 00:50, landed first time. Of 51 survivors, 36 answered by tests and 15 in code now gone; no
@@ -12601,8 +12612,8 @@ points there.
     - [x] **LINELEFT** 2026-12-23, by the lead (`2f430e107`, merge `88d3ecbcd`), found by that sidekick and in 0.0.2 too: with the unsaved
       changes list or the close prompt scrolled sideways, the lines between its rows ran past its left edge. They now start at the
       list's own left. Seen failing first (`4cc-studio-temp/sk_vtl12ffix2/.tmp/lineleft_red.log`), three wrong versions red
-      (`perturb_lineleft.log`), the full checks passed (`.tmp/lead/verify_lineleft.log`). Not looked at in the built window yet: with
-      the next test build
+      (`perturb_lineleft.log`), the full checks passed (`.tmp/lead/verify_lineleft.log`). Seen in the built window
+      (`0.1.0-test.8`), the list and the close prompt both scrolled (`.tmp/lead/look8/shots/13_crop.png`, `15_prompt_scrolled.png`)
       - [ ] **S1lineleft** its SWE-2 round, part j of `S1untriaged`'s, queued
   - [x] **untriaged7b** 2026-12-23 (`dd5140293`, merge `18c9edf0c`): save_editor's player screens, lists and settings, by another Opus
     sidekick, 00:14 to 01:11, landed first time. Of 80 survivors, 41 answered by tests, three of them written since the run, 36 in
@@ -12617,8 +12628,8 @@ points there.
       over about 400 points tall, showed a scroll bar for its first frames, so its top shortcuts jumped 10 points right and it kept the
       wider size. Its list now has its whole room from the first frame, and the exclusion that allowed for the jump is gone. Both tests
       failed first (`4cc-studio-temp/sk_vtl12ffix2/.tmp/listsettle_red.log`), five wrong versions red (`perturb_listsettle.log`), the
-      full checks passed (`.tmp/lead/verify_listsettle.log`). The menu is not looked at in the built window yet: with the next test
-      build
+      full checks passed (`.tmp/lead/verify_listsettle.log`). In the built window (`0.1.0-test.8`) a menu with ten recent files
+      looks the same in every capture from 49 ms after the click, with no scroll bar (`.tmp/lead/look8/shots/menu_*.png`)
       - [ ] **S1listsettle** the SWE-2 round over both, part l of `S1untriaged`'s, queued
   - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
     (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
