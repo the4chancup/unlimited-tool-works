@@ -45,10 +45,10 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`) and the controls it lacked (`finish`).
+- The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CKC6AF`).
+- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK50D4`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
@@ -10005,9 +10005,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CKC6AF** the checkpoint pipeline over main past `6de89adce`, at `c6af9b874`, since 2026-12-23
+                    - [~] **CK50D4** the gates over main past `6de89adce`, at `50d4f37cc`, since 2026-12-23
+                      (`.tmp/lead/pipeline_50d4f37c.log`, with no mutants): what `CKC6AF` covered, then the upgrader's `readychecks` and Files
+                      look. Beside it, the mutants of the lines changed since `c6af9b874` (`.tmp/lead/mutants_50d4f37c.log`)
+                      - [ ] **ckrecord** [after HOLDGONE] a checkpoint with its mutants, which the hold on the PC lane keeps from ending: its
+                        base is `6de89adce` until one does
+                    - [x] **CKC6AF** the checkpoint pipeline over main past `6de89adce`, at `c6af9b874`, 2026-12-23
                       (`.tmp/lead/pipeline_c6af9b87.log`): what `CK0A38` covered, then the upgrader's `refusedrow`, `lookfixes` and
-                      `argspath`, and the Python analyzer
+                      `argspath`, and the Python analyzer. Its gates passed here and on the VPS. Of its four survivors, two got a test and
+                      one is an equal mutant (`21f80f89c`). The fourth is in Windows-only code, which this PC's lane reruns: the run waited
+                      for the hold on that lane, so the lead tested it by hand, caught (`.tmp/lead/perturb_ck6afcore.log`), and stopped the
+                      run (its results: `.tmp/lead/ck6af_results/`)
                     - [x] **CK0A38** the checkpoint pipeline over main past `6de89adce`, at `0a38b7da5`, 2026-12-23 06:49 to 07:43
                       (`.tmp/lead/pipeline_0a38b7da.log`): the upgrader's `coveragepick`, `moremenu` and `saveargs`, and the Compiler's `rowfixes`.
                       Its gates passed here and on the VPS, but `export_upgrader`'s 185 mutants went untested, since one of its tests failed in
@@ -11245,10 +11253,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **filesbuild** 2026-12-23 (`1cf081e48`, `400356158`), the map made from an export's row, then the toggle between the two
         looks and the log collapsed at the start, by the lead. The checks pass (`.tmp/lead/verify_files.log`), and each wrong version
         is red (`perturb_filesmap.log`, `perturb_look.log` in `4cc-studio-temp/held_music/.tmp/`)
-      - [ ] **S1files** their free round (Tier 2: the window alone), `splitreads` with them
+      - [ ] **S1files** their free round (Tier 2: the window alone), `splitreads` and `fileswords` with them, in the `LOWSWE` queue, in
+        six parts (`4cc-studio-temp/review_files/.tmp/S1files_a.md` to `_f.md`)
       - [ ] **A1files** their paid round, after it
-    - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
-      the Compiler and the close prompt are built already
+    - [x] **finish** 2026-12-23, the controls the window still lacked (EU-GUI-04 to 07, 09, 10), in the slices below, all
+      merged; what is open below is their reviews
       - [x] **eachflags** 2026-12-23 (`5aaef1613`), the run takes each export with its own flags, so that a referee export is
         upgraded from the window (EU-GUI-07). An Opus sidekick's, landed first time; the lead made `read_ahead` take any item, and
         gave a test a team that sorts after `refs`. Its checks pass and each wrong version is red (`.tmp/lead/verify_eachflags3.log`,
