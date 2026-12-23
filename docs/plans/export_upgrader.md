@@ -192,7 +192,7 @@ built: `spec/export_upgrader.md` "CLI"):
 ## GUI
 
 The tool view upgrades every old export in the `old_exports` folder beside the app into the
-`exports` folder the Compiler reads, as `quick_upgrade.bat` does. Its draft is
+`exports` folder the Compiler reads. Its draft is
 `docs/prototypes/tools/export_upgrader.js` (`core/gui.md` "Prototypes before
 implementation"), whose second version the maintainer accepted. It reuses the Compiler's
 widgets: the grid, its cells and colours, the legend, the toolbar, the detail window and the
@@ -200,8 +200,7 @@ log panel are one shared widget, so the two tools read alike, and an upgrade's r
 checked in the next tool exactly as it was shown here.
 
 The view takes no path of its own (no drop target to fill, no Output into field), because
-the bundle's folders already say where old and new exports live, and the one launcher
-members use (`quick_upgrade.bat`) reads the same two.
+the bundle's folders already say where old and new exports live.
 
 - **The folder.** On opening, the view reads `old_exports` and lists every export in it (a
   folder, `.zip` or `.7z`), each read as the upgrade reads it up to the write, four at a

@@ -82,7 +82,7 @@ is upgraded once before you compile it. This page shows what changes and how the
 gets there.</p>
 
 <div class="callout">
-<p><strong>In one sentence:</strong> <code>quick_upgrade.bat</code> reads each export in
+<p><strong>In one sentence:</strong> the Export upgrader reads each export in
 <code>old_exports</code> together with the official save (the base save with the managers'
 <code>.ted</code> files imported), and writes a new copy in the UTW
 format into <code>exports</code>. The old export is never changed.</p>
@@ -125,7 +125,7 @@ upgraded one. Point at a box to follow only its lines.</p>
   aria-label="Map from the parts of an old export to the parts of an upgraded one">
   <text class="head" x="20" y="30">Old export (AET format)</text>
   <text class="head" x="660" y="30">Upgraded export (UTW format)</text>
-  <text class="note" x="460" y="30" text-anchor="middle">quick_upgrade.bat reads both</text>
+  <text class="note" x="460" y="30" text-anchor="middle">the Export upgrader reads both</text>
 
   <!-- the lines first, so the boxes sit on top of them -->
   <g id="edges">
@@ -284,12 +284,12 @@ boots and gloves accordingly.</p>
 </svg>
 <figcaption>Crocs is worn by two players, so it stays one shared folder and each wearer gets
 a link to it. Blades is worn by one player, so its files move into his folder. This is why
-the save you drop onto <code>quick_upgrade.bat</code> must be the official one: a save where
+the save you pick in the Export upgrader must be the official one: a save where
 a player wears other boots would sort them differently.</figcaption>
 </figure>
 
 <h2>Where the upgrade fits in your work</h2>
-<p>The same order as in the "For VGL's organizer" section of <code>README.txt</code>,
+<p>The same order as in the "For a cup's organizer" section of <code>README.txt</code>,
 drawn out.</p>
 <figure>
 <svg viewBox="0 0 1000 250" role="img" aria-label="The five steps from the managers' files to the official save">
@@ -301,8 +301,8 @@ drawn out.</p>
     <text x="52" y="67" class="head">The official save</text>
     <text class="sub" x="24" y="96">Import the managers'</text>
     <text class="sub" x="24" y="114">.ted files into the base</text>
-    <text class="sub" x="24" y="132">save, click Save, then</text>
-    <text class="sub" x="24" y="150">close the window.</text>
+    <text class="sub" x="24" y="132">save in the Save editor,</text>
+    <text class="sub" x="24" y="150">then save it.</text>
   </g>
   <path class="arrow" d="M186 115 L204 115" marker-end="url(#tip)"/>
   <g>
@@ -319,30 +319,30 @@ drawn out.</p>
     <rect class="stripe players" x="402" y="40" width="6" height="150" rx="2"/>
     <circle class="numdot" cx="428" cy="62" r="13"/><text class="num" x="428" y="67" text-anchor="middle">3</text>
     <text x="448" y="67" class="head">Upgrade</text>
-    <text class="sub" x="420" y="96">Drag the official save</text>
-    <text class="sub" x="420" y="114">onto quick_upgrade.bat.</text>
-    <text class="sub" x="420" y="132">The UTW copies land</text>
-    <text class="sub" x="420" y="150">in exports.</text>
+    <text class="sub" x="420" y="96">Pick the official save</text>
+    <text class="sub" x="420" y="114">in the Export upgrader,</text>
+    <text class="sub" x="420" y="132">click Upgrade. The UTW</text>
+    <text class="sub" x="420" y="150">copies go in exports.</text>
   </g>
   <path class="arrow" d="M578 115 L596 115" marker-end="url(#tip)"/>
   <g>
     <rect class="box" x="598" y="40" width="176" height="150" rx="2"/>
     <circle class="numdot" cx="620" cy="62" r="13"/><text class="num" x="620" y="67" text-anchor="middle">4</text>
     <text x="640" y="67" class="head">Compile</text>
-    <text class="sub" x="612" y="96">Close PES, double-click</text>
-    <text class="sub" x="612" y="114">quick_compile.bat: the</text>
-    <text class="sub" x="612" y="132">CPKs go into the game,</text>
-    <text class="sub" x="612" y="150">and a patch is written.</text>
+    <text class="sub" x="612" y="96">Close PES and click</text>
+    <text class="sub" x="612" y="114">Compile: the CPKs go</text>
+    <text class="sub" x="612" y="132">into the game, and a</text>
+    <text class="sub" x="612" y="150">patch is written.</text>
   </g>
   <path class="arrow" d="M774 115 L792 115" marker-end="url(#tip)"/>
   <g>
     <rect class="box save" x="794" y="40" width="196" height="150" rx="2"/>
     <circle class="numdot" cx="816" cy="62" r="13"/><text class="num" x="816" y="67" text-anchor="middle">5</text>
     <text x="836" y="67" class="head">Patch the save</text>
-    <text class="sub" x="808" y="96">The patch goes into the</text>
-    <text class="sub" x="808" y="114">official save: by itself</text>
-    <text class="sub" x="808" y="132">when it is the game's own</text>
-    <text class="sub" x="808" y="150">save, else one command.</text>
+    <text class="sub" x="808" y="96">The compile then puts the</text>
+    <text class="sub" x="808" y="114">patch into the official</text>
+    <text class="sub" x="808" y="132">save, once the Compiler's</text>
+    <text class="sub" x="808" y="150">Savefile setting names it.</text>
   </g>
   <text class="note" x="10" y="226">Step 3 upgrades each old export once; step 4 compiles every export in exports, each time it runs.</text>
 </svg>
@@ -355,19 +355,15 @@ it.</figcaption>
 <ul>
 <li><strong>Each export is upgraded whole or not at all.</strong> When something stops an
 export (a team the save does not hold, a file that cannot be read), nothing is written
-for it, and the window says why above the line that counts the exports upgraded. Fix the
-cause and run
-<code>quick_upgrade.bat</code> again.</li>
+for it, and the window says why. Fix the old export, and the window reads it again by itself.</li>
 <li><strong>Files the game never used are left out.</strong> Red never put the
 <code>Other</code> folder, backup copies or stray files into the game, so the upgrade leaves
 them out too and lists each one as a warning; the export still upgrades.</li>
 <li><strong>An export is upgraded once.</strong> If its folder is already in
-<code>exports</code>, the window lists it as not upgraded ("the output folder already
-exists") and leaves the folder as it is. Move upgraded exports out of
-<code>old_exports</code> once they are done.</li>
-<li><strong>The referee export takes no save.</strong> Its name starts with
-<code>refs</code>, and the "Upgrading old exports" section of <code>README.txt</code> has the
-one command that upgrades it.</li>
+<code>exports</code>, its row says so and the folder stays as it is. To upgrade it again, move
+that folder away first.</li>
+<li><strong>The referee export needs no save.</strong> Its name starts with
+<code>refs</code>, and it is upgraded with the others.</li>
 </ul>
 
 </main>

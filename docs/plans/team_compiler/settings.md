@@ -25,8 +25,7 @@ What exists of this is in `spec/team_compiler/settings.md` "Path resolution".
 ### CLI
 
 What exists of this is in `spec/team_compiler/settings.md` "CLI", the `--gui` form included,
-which `quick_compile.bat` runs once the Compiler's window is in every build (the core plan's
-"Launch modes").
+which `quick_compile.bat` runs (the core plan's "Launch modes").
 
 `check` and `compile` take `--timestamps`, off by default, for profiling a run: each finding
 line on stdout starts with the seconds since the run started, to the millisecond, when the

@@ -263,10 +263,19 @@ class Pure(unittest.TestCase):
             platform_name("darwin")
 
     def test_launcher_calls(self) -> None:
-        for bat in ("quick_compile.bat", "quick_upgrade.bat"):
+        for bat in LAUNCHERS:
             text = (ROOT / "resources/bundle" / bat).read_text(encoding="utf-8")
             self.assertTrue(launcher_calls(text, "UTW"), bat)
             self.assertFalse(launcher_calls(text, "UnlimitedToolWorks"), bat)
+
+    def test_quick_compile_starts_the_window_s_compile(self) -> None:
+        # `start ""` lets the batch file end at once: without it the console window would
+        # stay open behind the app's for as long as the app runs.
+        text = (ROOT / "resources/bundle/quick_compile.bat").read_text(encoding="utf-8")
+        self.assertEqual(
+            text.splitlines(),
+            ["@echo off", 'start "" "%~dp0UTW.exe" --gui compiler compile'],
+        )
 
     def test_readme_names_version(self) -> None:
         # The shipped readme against the workspace's version, which every release bumps with it.
@@ -278,23 +287,6 @@ class Pure(unittest.TestCase):
         # The program's name is not the script's to check: any name before the version.
         self.assertTrue(readme_names_version("UTW 1.0.0\n", "1.0.0"))
         self.assertFalse(readme_names_version("UTW 1.0.0.1\n", "1.0.0"))
-
-    def test_the_bundled_settings_name_a_builtin_ruleset(self) -> None:
-        settings = tomllib.loads(
-            (ROOT / "resources/bundle/data/settings.toml").read_text(encoding="utf-8")
-        )
-        # DBC7's, for DBC's window testers; a stem `aatf` does not build in would fall back
-        # to the first built-in with a notice on every start.
-        self.assertEqual(settings["save-editor"]["aatf_ruleset"], "dbc7")
-        # PES 2017, DBC's game, so the window opens on the save its testers bring.
-        self.assertEqual(settings["common"]["pes_version"], 17)
-        source = (ROOT / "crates/libs/aatf/src/templates.rs").read_text(encoding="utf-8")
-        blocks = source.split("const BLOCKS: ", 1)[1].split(" = &[", 1)[1].split("];", 1)[0]
-        stems = re.findall(r'\(\s*"([a-z0-9]+)",', blocks)
-        self.assertIn("autumn26", stems, "the stems are read from the table")
-        self.assertIn(settings["save-editor"]["aatf_ruleset"], stems)
-        self.assertIs(settings["compiler"]["multicpk_mode"], False)
-        self.assertEqual(settings["compiler"]["cpk_name"], "4cc_99_test")
 
     def test_expected_entries(self) -> None:
         self.assertEqual(
@@ -310,17 +302,14 @@ class Pure(unittest.TestCase):
                 "unlimited-tool-works-0.0.1/licenses/PHOSPHOR-LICENSE.txt",
                 "unlimited-tool-works-0.0.1/licenses/THIRD-PARTY-NOTICES.txt",
                 "unlimited-tool-works-0.0.1/quick_compile.bat",
-                "unlimited-tool-works-0.0.1/quick_upgrade.bat",
-                "unlimited-tool-works-0.0.1/data",
-                "unlimited-tool-works-0.0.1/data/settings.toml",
                 "unlimited-tool-works-0.0.1/exports",
                 "unlimited-tool-works-0.0.1/old_exports",
             },
         )
 
     def test_expected_entries_linux(self) -> None:
-        # No launcher: the two are batch files, and a Linux member starts the program
-        # from a terminal. The folders the commands work in ship all the same.
+        # No launcher: it is a batch file, and a Linux member starts the program from a
+        # terminal. The folders the tools work in ship all the same.
         self.assertEqual(
             expected_entries("utw", "0.0.1", "linux"),
             {
@@ -333,8 +322,6 @@ class Pure(unittest.TestCase):
                 "unlimited-tool-works-0.0.1/licenses/RobotoFlex-OFL.txt",
                 "unlimited-tool-works-0.0.1/licenses/PHOSPHOR-LICENSE.txt",
                 "unlimited-tool-works-0.0.1/licenses/THIRD-PARTY-NOTICES.txt",
-                "unlimited-tool-works-0.0.1/data",
-                "unlimited-tool-works-0.0.1/data/settings.toml",
                 "unlimited-tool-works-0.0.1/exports",
                 "unlimited-tool-works-0.0.1/old_exports",
             },
@@ -349,16 +336,16 @@ class Pure(unittest.TestCase):
         for license_file in LICENSES:
             self.assertTrue((ROOT / license_file).is_file(), license_file)
 
-    def test_the_bundle_ships_the_two_launchers_and_the_export_folders(self) -> None:
+    def test_the_bundle_ships_the_launcher_and_the_export_folders(self) -> None:
         # The names are pinned: the readme walks the member through them, so a bat
         # renamed in `resources/bundle/` or a folder named differently fails here,
         # not in a member's unpacked folder.
-        self.assertEqual(LAUNCHERS, ("quick_compile.bat", "quick_upgrade.bat"))
+        self.assertEqual(LAUNCHERS, ("quick_compile.bat",))
         self.assertEqual(EMPTY_FOLDERS, ("exports", "old_exports"))
         for bat in LAUNCHERS:
             self.assertTrue((ROOT / "resources/bundle" / bat).is_file(), bat)
         entries = expected_entries("UTW", "0.0.1", "windows")
-        for name in ("quick_compile.bat", "quick_upgrade.bat", "exports", "old_exports"):
+        for name in ("quick_compile.bat", "exports", "old_exports"):
             self.assertIn(f"unlimited-tool-works-0.0.1/{name}", entries)
 
     def test_sha256_line(self) -> None:
@@ -591,15 +578,12 @@ class Listing(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp)
             top = stage / f"{PACKAGE}-9.9.9"
-            (top / "data").mkdir(parents=True)
-            (top / "data/settings.toml").write_bytes(b"x")
-            (top / "licenses").mkdir()
+            (top / "licenses").mkdir(parents=True)
             (top / "exports").mkdir()
             (top / "old_exports").mkdir()
             for bundled in (
                 "Tiny.exe",
                 "quick_compile.bat",
-                "quick_upgrade.bat",
                 "README.txt",
                 "licenses/LICENSE-MIT",
                 "licenses/LICENSE-APACHE",
@@ -628,15 +612,13 @@ class Listing(unittest.TestCase):
             self.assertEqual(found, symbols_entries("Tiny"))
 
     def test_a_packed_tarball_lists_the_staged_set_and_marks_the_binary(self) -> None:
-        # The Linux bundle: the .7z's staged set less the two batch launchers, and a tar
+        # The Linux bundle: the .7z's staged set less the batch launcher, and a tar
         # keeps modes and ownership, so the binary must be executable and no member may
         # name an owner.
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp)
             top = stage / f"{PACKAGE}-9.9.9"
-            (top / "data").mkdir(parents=True)
-            (top / "data/settings.toml").write_bytes(b"x")
-            (top / "licenses").mkdir()
+            (top / "licenses").mkdir(parents=True)
             (top / "exports").mkdir()
             (top / "old_exports").mkdir()
             for bundled in (
@@ -657,7 +639,7 @@ class Listing(unittest.TestCase):
             self.assertEqual(members[top.name].mode, 0o755)
             self.assertEqual(members[f"{top.name}/Tiny"].mode, 0o755)
             self.assertEqual(members[f"{top.name}/README.txt"].mode, 0o644)
-            self.assertEqual(members[f"{top.name}/data"].mode, 0o755)
+            self.assertEqual(members[f"{top.name}/exports"].mode, 0o755)
             for member in members.values():
                 self.assertEqual(
                     (member.uid, member.gid, member.uname, member.gname),

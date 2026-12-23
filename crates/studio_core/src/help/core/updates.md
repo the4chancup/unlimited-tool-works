@@ -1,7 +1,6 @@
 The program looks for new versions when it starts and while it stays open, and offers the
-newest in the status bar. `Check for updates` in the settings turns this off. A launcher (a
-`.bat` file such as `quick_compile.bat`) or a command typed in a terminal only mentions a new
-version: start the program to install it.
+newest in the status bar. `Check for updates` in the settings turns this off. A command typed in a
+terminal only mentions a new version: start the program to install it.
 
 **Going back to the version you had**
 

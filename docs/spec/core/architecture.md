@@ -310,9 +310,8 @@ knows about it.
 The autorun's arguments go through the tool's own command-line parser (one grammar for both
 modes), and the shell hands the parsed command to the tool's `gui_run` (the trait below) before
 the window opens. A command the tool's `gui_run` does not take is refused with its message and
-exit code 2, and so is every command of a tool whose window this build does not open. A refusal
-comes before the log, the crash monitor and the session's recording start, so a refused launch
-leaves none of them behind. A launch that goes on opens the window on the tool and records it as
+exit code 2. A refusal comes before the log, the crash monitor and the session's recording
+start, so a refused launch leaves none of them behind. A launch that goes on opens the window on the tool and records it as
 the last tool, as a click on its sidebar entry does.
 
 A tool decides when the command runs. The Compiler keeps it until the first check of the exports

@@ -66,9 +66,7 @@ const LABEL_GAP: f32 = 6.0;
 const LABEL_END_PADDING: f32 = 6.0;
 /// Seconds between running-PES polls of the auto-switch.
 const PES_POLL_SECONDS: f64 = 5.0;
-/// The tooltip of every grayed entry: a tool of the suite this build does not have,
-/// or a registered tool whose window is not built yet. Either way its window is what
-/// is coming; how to run a tool from the command line is the help's to say.
+/// The tooltip of every grayed entry: a tool of the suite this build does not have.
 const PLANNED_TOOLTIP: &str = "Coming soon™";
 /// The repro bundle dialog's name: the `⚠` entry's label in the opened
 /// sidebar, its accessible name, open or not, and the dialog's title, so
@@ -86,13 +84,11 @@ pub(super) const HELP_LABEL: &str = "Help (WIP)";
 pub(super) const SETTINGS_LABEL: &str = "Settings (WIP)";
 
 /// What one frame of the sidebar draws from: the registered tools in sidebar
-/// order, the active one's index, the planned entries, the CLI-only ids and the
-/// tools' context.
+/// order, the active one's index, the planned entries and the tools' context.
 struct SidebarFrame<'a> {
     tools: &'a [Box<dyn StudioTool>],
     active: usize,
     planned: &'a [PlannedTool],
-    cli_only: &'a [&'static str],
     ctx: &'a ToolContext,
 }
 
@@ -185,22 +181,19 @@ impl Default for Sidebar {
 
 impl Sidebar {
     /// Draws the sidebar and returns the click's ask, if any. `tools` are in sidebar
-    /// order, `active` the index of the one on screen, `cli_only` the registered tools'
-    /// ids drawn as planned entries.
+    /// order, `active` the index of the one on screen.
     pub(super) fn show(
         &mut self,
         ui: &mut egui::Ui,
         tools: &[Box<dyn StudioTool>],
         active: usize,
         planned: &[PlannedTool],
-        cli_only: &[&'static str],
         ctx: &ToolContext,
     ) -> Option<SidebarClick> {
         let args = SidebarFrame {
             tools,
             active,
             planned,
-            cli_only,
             ctx,
         };
         let egui_ctx = ui.ctx().clone();
@@ -358,12 +351,7 @@ impl Sidebar {
         rail: bool,
         args: &SidebarFrame,
     ) -> Option<SidebarClick> {
-        let SidebarFrame {
-            tools,
-            active,
-            cli_only,
-            ..
-        } = args;
+        let SidebarFrame { tools, active, .. } = args;
         self.focus_label = None;
         self.selector_pressed = false;
         ui.scope_builder(
@@ -422,11 +410,6 @@ impl Sidebar {
                     .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
                     .show(ui, |ui| {
                         for (index, tool) in tools.iter().enumerate() {
-                            // A registered tool marked CLI-only is no tool entry: it is drawn
-                            // with the planned entries below (ST-SIDE-08).
-                            if cli_only.contains(&tool.id()) {
-                                continue;
-                            }
                             let active_tool = index == *active;
                             let response = entry_row(
                                 ui,
@@ -458,8 +441,6 @@ impl Sidebar {
                             }
                         }
                         for entry in drawn_planned(args) {
-                            // In the registry's order: a CLI-only tool's entry is here
-                            // (ST-SIDE-08).
                             let response = add_enabled_ui(ui, false, |ui| {
                                 entry_row(
                                     ui,
@@ -821,15 +802,11 @@ fn overlay_id() -> egui::Id {
 const OVERLAY_ORDER: egui::Order = egui::Order::Background;
 
 /// The planned entries the sidebar draws, in registry order: every entry whose
-/// id no registered window tool has (a window tool's own entry is drawn above;
-/// a CLI-only tool's is a planned entry, ST-SIDE-08).
+/// id no registered tool has (a registered tool's own entry is drawn above).
 fn drawn_planned<'a>(args: &'a SidebarFrame<'a>) -> impl Iterator<Item = &'a PlannedTool> {
-    args.planned.iter().filter(|entry| {
-        !args
-            .tools
-            .iter()
-            .any(|tool| tool.id() == entry.id && !args.cli_only.contains(&tool.id()))
-    })
+    args.planned
+        .iter()
+        .filter(|entry| !args.tools.iter().any(|tool| tool.id() == entry.id))
 }
 
 /// The widest body-text galley among the labels the open sidebar shows, since the overlay
@@ -848,9 +825,7 @@ fn widest_label(ui: &egui::Ui, args: &SidebarFrame) -> f32 {
         );
     };
     for tool in args.tools {
-        if !args.cli_only.contains(&tool.id()) {
-            measure(tool.label());
-        }
+        measure(tool.label());
     }
     for entry in drawn_planned(args) {
         measure(entry.label);

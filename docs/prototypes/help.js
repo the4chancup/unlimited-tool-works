@@ -32,7 +32,7 @@ const BUILD_HELP = {
       "title": "Updates",
       "topics": [
         {
-          "body": "The program looks for new versions when it starts and while it stays open, and offers the\nnewest in the status bar. `Check for updates` in the settings turns this off. A launcher (a\n`.bat` file such as `quick_compile.bat`) or a command typed in a terminal only mentions a new\nversion: start the program to install it.\n\n**Going back to the version you had**\n\nIf the new version does not work for you, close the program, then copy the\nprogram file (`UTW.exe` on Windows, `utw` on Linux) from the `old` folder over\nthe one in the program's folder. Only the version the last update replaced is\nkept there. The program will offer the new version again: `Skip this version`\nin the offer keeps it from doing so until a newer one is out.\n",
+          "body": "The program looks for new versions when it starts and while it stays open, and offers the\nnewest in the status bar. `Check for updates` in the settings turns this off. A command typed in a\nterminal only mentions a new version: start the program to install it.\n\n**Going back to the version you had**\n\nIf the new version does not work for you, close the program, then copy the\nprogram file (`UTW.exe` on Windows, `utw` on Linux) from the `old` folder over\nthe one in the program's folder. Only the version the last update replaced is\nkept there. The program will offer the new version again: `Skip this version`\nin the offer keeps it from doing so until a newer one is out.\n",
           "slug": "updating",
           "title": "Updating the program"
         }
@@ -943,19 +943,19 @@ const BUILD_HELP = {
         },
         {
           "code": "dpfilelist_not_official",
-          "effect": "A compile goes ahead anyway. Run `UTW compiler upgrade-dpfl` to see what the official list would change, and again with `--yes` to install it.",
+          "effect": "A compile goes ahead anyway. Click `Upgrade DpFileList`, in the Compiler's toolbar, to see what the official list would change and install it. In a terminal, `UTW compiler upgrade-dpfl` shows it, and the same with `--yes` installs it.",
           "severity": "Warning",
           "when": "The game's `DpFileList.bin` differs from the cup's official list (it is missing entries, it has entries the official list does not, or the order is different), while every CPK of this compile is listed."
         },
         {
           "code": "dpfilelist_cpk_missing",
-          "effect": "A compile goes ahead anyway, but the save step is skipped. Run `UTW compiler upgrade-dpfl` to see what it would change, and again with `--yes` to write a placeholder for each official entry missing its file.",
+          "effect": "A compile goes ahead anyway, but the save step is skipped. Click `Upgrade DpFileList`, in the Compiler's toolbar, to see what it would change and write a placeholder for each official entry missing its file. In a terminal, `UTW compiler upgrade-dpfl` shows it, and the same with `--yes` writes them.",
           "severity": "Warning",
           "when": "The game's `DpFileList.bin` names CPKs, other than this compile's own, with no file in `download/`, so the game rejects the whole `download/` folder and loads none of its CPKs."
         },
         {
           "code": "dpfilelist_outdated",
-          "effect": "A compile stops before compiling anything: nothing is installed or written, and the save is not touched. Run `UTW compiler upgrade-dpfl` to see what the official list would change, and again with `--yes` to install it. Then compile again.",
+          "effect": "A compile stops before compiling anything: nothing is installed or written, and the save is not touched. Click `Upgrade DpFileList`, in the Compiler's toolbar, to see what the official list would change and install it, then compile again. In a terminal, `UTW compiler upgrade-dpfl` shows it, and the same with `--yes` installs it.",
           "severity": "Fatal",
           "when": "The cup's official list names one or more CPKs of this compile that the game's older `DpFileList.bin` lacks."
         },
@@ -1544,7 +1544,7 @@ const BUILD_HELP = {
           "title": "What goes in an export"
         },
         {
-          "body": "**Cells**\n\nThe team's name has the messages about the whole export, its logo and its shared folders.\n\nClick a cell to keep its window open while you fix something, and press Esc to close it. A\ndouble-click opens the cell's folder.\n\nWhen someone else made the export, click its team's name, then **Copy messages**, and send them\nwhat you copied.\n\n**After a compile**\n\n- A red cell was compiled without the parts its errors are about.\n- A cell with only a red outline was left out whole.\n\n**Compiling only some exports**\n\n- For one export, right-click its team's name and click **Compile only this export**.\n- To leave some out, open the menu beside Compile, click **Show the compile column** and untick\n  them. They are ticked again when you hide the column or close the app.\n\nThe CPK then holds only what you compiled, and takes the place of the one in the game: the teams\nyou left out are not in it.\n\n**Sideloading**\n\nIt is for trying a change while the game runs, when a compile cannot replace the game's CPKs. The menu\nbeside Compile has it as **Compile for sideloading**. It writes loose files into the game's `livecpk`\nfolder, and the game reads them only through FoxDen (PES 2018 to 2021) or Sider (PES 2017).\n\n**Sizes**\n\nA player's size includes the shared models he wears, and a kit's includes the files it takes from\n`Kits/all`.\n",
+          "body": "**Cells**\n\nThe team's name has the messages about the whole export, its logo and its shared folders.\n\nClick a cell to keep its window open while you fix something, and press Esc to close it. A\ndouble-click opens the cell's folder.\n\nWhen someone else made the export, click its team's name, then **Copy messages**, and send them\nwhat you copied.\n\n**After a compile**\n\n- A red cell was compiled without the parts its errors are about.\n- A cell with only a red outline was left out whole.\n\n**Compiling only some exports**\n\n- For one export, right-click its team's name and click **Compile only this export**.\n- To leave some out, open the menu beside Compile, click **Show the compile column** and untick\n  them. They are ticked again when you hide the column or close the app.\n\nThe CPK then holds only what you compiled, and takes the place of the one in the game: the teams\nyou left out are not in it.\n\n**`quick_compile.bat`**\n\nDouble-click it, beside `UTW.exe`, to open this window and compile every export at once. With\n**Close after quick compile** on in the settings, the window then closes by itself unless something\nwent wrong. On Linux, `./utw --gui compiler compile` does the same.\n\n**Sideloading**\n\nIt is for trying a change while the game runs, when a compile cannot replace the game's CPKs. The menu\nbeside Compile has it as **Compile for sideloading**. It writes loose files into the game's `livecpk`\nfolder, and the game reads them only through FoxDen (PES 2018 to 2021) or Sider (PES 2017).\n\n**Sizes**\n\nA player's size includes the shared models he wears, and a kit's includes the files it takes from\n`Kits/all`.\n",
           "slug": "window",
           "title": "The window"
         },

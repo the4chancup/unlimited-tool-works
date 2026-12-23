@@ -192,11 +192,8 @@ unchanged, apart from the file's name and the slot numbers, which it always writ
 two digits (<code>01</code>, not <code>1</code>).</p>
 
 <h2>Upgrading an old referee export</h2>
-<p>The referee export takes no savefile, so <code>quick_upgrade.bat</code> lists it as not
-upgraded. Upgrade it with its own command instead: open a console in the folder that holds
-<code>UTW.exe</code> (step 4 of "Compiling" in <code>README.txt</code> shows how) and run this,
-with your export's name in place of <code>refs Spring</code>:</p>
-<pre class="block">UTW.exe export-upgrader upgrade "old_exports\refs Spring" -o exports</pre>
+<p>Put it in the <code>old_exports</code> folder beside <code>UTW.exe</code>, open the Export
+upgrader and click <strong>Upgrade</strong>. A referee export needs no savefile.</p>
 <p>The old export is never changed: the upgraded copy is written into
 <code>exports</code> under the same name. What the upgrade does:</p>
 <ul>

@@ -178,13 +178,13 @@ readme that has the organizer pick PES 2019.
 The tools' CLI is in 0.0.1's exe all the same, as every tool's is. They need no view for it,
 and the window stays as above, the two greyed out.
 
-The bundle's launchers run the CLI in their console window, as Red's own bat runs its CLI, and
+0.0.2's launchers run the CLI in their console window, as Red's own bat runs its CLI, and
 wait for a key at the end so the report can be read:
 
 - `quick_compile.bat` runs `compiler compile` over the bundle's `exports/` (through
   `UTW.exe`, "The project's name" below).
-  It takes its `--gui` form (`architecture.md` "Launch modes") when the Compiler's view
-  lands.
+  From 0.1.0 it opens the Compiler's window and compiles there (`architecture.md` "Launch
+  modes").
 - `quick_upgrade.bat` upgrades every export in the bundle's `old_exports/` (folders, `.zip`,
   `.7z`) into `exports/` against the savefile dropped onto it, in one run of the exe
   (`upgrade --all`, `plans/export_upgrader.md` "CLI"), which prints how many were upgraded
@@ -206,7 +206,7 @@ wait for a key at the end so the report can be read:
   tell that refusal from another, so the readme tells the member to move upgraded old exports
   out of `old_exports/`, which an organizer receiving exports over several days needs.
 
-  The bat goes when the Export upgrader's view lands.
+  0.1.0 drops the bat: the Export upgrader's window does its work.
 - Both pass `--log-file` (`architecture.md` "Launch modes"). The window shows the warnings
   and errors alone, and `compile_log.txt` or `upgrade_log.txt` beside the launcher holds the
   whole run, Info findings included, for reading afterwards and for posting when something

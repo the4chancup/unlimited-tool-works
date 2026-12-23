@@ -73,8 +73,6 @@ TOP.mkdir(parents=True)
 shutil.copyfile(EXE, TOP / f"{name}.exe")
 for bundled in release.LAUNCHERS + ("README.txt",):
     shutil.copyfile(ROOT / "resources/bundle" / bundled, TOP / bundled)
-(TOP / "data").mkdir()
-shutil.copyfile(ROOT / "resources/bundle/data/settings.toml", TOP / "data/settings.toml")
 (TOP / "licenses").mkdir()
 for license_file in release.LICENSES:
     shutil.copyfile(ROOT / license_file, TOP / "licenses" / Path(license_file).name)

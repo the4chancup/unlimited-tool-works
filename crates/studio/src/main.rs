@@ -126,28 +126,9 @@ const PLANNED: [PlannedTool; 14] = [
     },
 ];
 
-/// The registered tools this build shows on the sidebar only as planned entries, grayed
-/// and not clickable: the 0.0.1 preview's two tools whose views come later
-/// (`compiler`, `export-upgrader`). Their CLI and help chapter stay; the settings
-/// menu draws no section for them. The list goes when their views land.
-const CLI_ONLY: [&str; 2] = ["compiler", "export-upgrader"];
-
-/// The registered tools this build marks CLI-only, drawn on the sidebar as planned
-/// entries: `CLI_ONLY` on every build but the one handed to the VGL cup's organizer,
-/// whose version carries `vgl27` and opens the Compiler and the Export upgrader as
-/// window tools. The check is on the version, not a setting or a flag at start: a
-/// member's build cannot be switched into it, and the organizer's needs nothing done.
-fn cli_only(version: &str) -> &'static [&'static str] {
-    if version.contains("vgl27") {
-        &[]
-    } else {
-        &CLI_ONLY
-    }
-}
-
-/// The settings file's template: the bundle ships this same `data/settings.toml`, comments
-/// included, and a file written fresh starts from it.
-const SETTINGS_TEMPLATE: &str = include_str!("../../../resources/bundle/data/settings.toml");
+/// The text a fresh settings file is written from, comments included. A release ships no
+/// settings file: the first-run dialog's choice writes it.
+const SETTINGS_TEMPLATE: &str = include_str!("../../../resources/settings.toml");
 
 /// The registered tools, in sidebar order.
 fn tools() -> Vec<Box<dyn StudioTool>> {
@@ -643,22 +624,15 @@ fn run_gui_mode(
     let mut restart = None;
     let code = guard_gui(
         || match run_gui(
-            StudioApp::new(
-                tools,
-                &PLANNED,
-                cli_only(env!("CARGO_PKG_VERSION")),
-                ctx,
-                requests_rx,
-                user_config_dir(),
-            )
-            .with_log_file(
-                installed_log
-                    .as_ref()
-                    .map(|installed| installed.path.clone()),
-            )
-            .with_session_folder(session_folder)
-            .with_session_start(session_start)
-            .with_active_tool(autorun.map(|(tool, _)| tool)),
+            StudioApp::new(tools, &PLANNED, ctx, requests_rx, user_config_dir())
+                .with_log_file(
+                    installed_log
+                        .as_ref()
+                        .map(|installed| installed.path.clone()),
+                )
+                .with_session_folder(session_folder)
+                .with_session_start(session_start)
+                .with_active_tool(autorun.map(|(tool, _)| tool)),
         ) {
             Ok(program) => {
                 restart = program;
@@ -706,20 +680,14 @@ fn run_gui_mode(
 }
 
 /// Hands a `--gui <tool> <command>` launch's command to `tool` (`StudioTool::gui_run`).
-/// `Err` holds the line to print when the launch is refused: a tool this build shows only
-/// as a planned entry gets the line saying `--gui` comes later, with no call; a tool whose
-/// `gui_run` refuses gets `error: ` and the refusal's text.
+/// `Err` holds the line to print when `gui_run` refuses the launch: `error: ` and the
+/// refusal's text.
 fn start_autorun(
     tools: &mut [Box<dyn StudioTool>],
     tool: &str,
     matches: &ArgMatches,
     ctx: &ToolContext,
 ) -> Result<(), String> {
-    if cli_only(env!("CARGO_PKG_VERSION")).contains(&tool) {
-        return Err(format!(
-            "`--gui` comes in a later version. Run the command without it, or run `{EXE_NAME}` alone to open the window."
-        ));
-    }
     tools
         .iter_mut()
         .find(|registered| registered.id() == tool)
