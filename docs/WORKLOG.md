@@ -45,7 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), the Files look last.
+- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`). A test build and its looks
+  come next, then the Files look.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK0A38`).
@@ -2293,8 +2294,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     install's own `player-dummy.png` on the pitch and in the team picture, the drawing only
     without one (merged `cc113dc2`); its SWE-2 round S1dm (2 accepted, the loop ended): a
     range of pictures reads the game's copy once, and two test gaps, merged `c20681a1`.
-    - [ ] **rounds** the paid review of both commits, within release 0.0.3's Astra round over the Save editor
-      (`REL003`'s `C1ha`)
+    - [ ] **rounds** the paid review of both commits (Tier 2), a round of its own in Astra's queue, since release 0.0.3 was skipped
 13. [ ] **PITCH** The pitch from the game's own texture, as the placeholder portrait is (the maintainer,
     2026-11-21), the painted pitch staying for a member without the PES folder (DECISIONS
     2026-11-21 "the pitch is the game's own texture when the PES folder is set"). The texture
@@ -4180,9 +4180,11 @@ and no phase closes with one outstanding.
     - [ ] **A1panicfix** Astra's round over the three fix commits and that comment, after the
       queued ones (`.tmp/lead/astra_queue.md`); briefed in `4cc-studio-temp/review_a1panicfix`
       (`.tmp/a1panicfix.md` there)
-- [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
-  checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
-  have left
+- [x] **PYLINT** 2026-12-23 (merge `168000fd3`), a Python analyzer, ruff, reads the scripts at each commit that changes one (the
+  maintainer, 2026-12-18), with the attached cycle's rule set (`ruff.toml`). Of its 53 first findings one hid a fault: `saves.py` took a
+  failed `tasklist` for a closed game before it put back a live save. The changed scripts' tests pass, here and on Linux
+  - [ ] **S1pylint** its free round (Tier 3), which rides with the next review of scripts: one changed behaviour, the rest is
+    `check=False` written out
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -4200,11 +4202,11 @@ and no phase closes with one outstanding.
   Export upgrader and the Save editor perfected and whatever else is ready (DECISIONS
   2026-11-28 "1.0.0 is cut when the Winter Cup ends"), so the look-ahead first writes down
   what "perfected" means for each of the three, for the maintainer to correct, and what is
-  left on each. Which of Phase 16's own items 1.0.0 must hold is asked on
-  `maintainer/questions.html`; the answer lengthens or shortens the road. The look-ahead
-  was a step of the development cycle's periodic review and was to follow that review's
-  first pass, which is tracked outside this repository since 2026-12-16. What it works
-  from on this project's side is built:
+  left on each. Of Phase 16's own items, 1.0.0 must hold the Linux bundle tested on a real
+  machine, `UTW update` and the web guide (DECISIONS 2026-11-30 "1.0.0 holds three of Phase
+  16's items"). It waited for the first pass of the development cycle's periodic review,
+  which ended 2026-12-22, so it is ready to start: the card on "perfected" comes first. What
+  it works from on this project's side is built:
   - [x] **guards** 2026-11-28 for the second outcome: for each kind of file the suite
     writes, the check the program runs on what it wrote, and what a member sees when it
     fails, by a SWE-2 lookup (`.tmp/lead/cycle/guards_findings.md`, file and line for
@@ -11182,6 +11184,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1stripclose** its SWE-2 loop's first round (shipped code): `S1close`'s part B
           (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), run in the `LOWSWE` queue 12:03 to 12:38,
           ruled with it 2026-12-21; its next round is `N1close`
+    - [ ] **testbuild10** the test build that the looks below wait for, `0.1.0-test.10`, made and looked at by the lead before `files`
+      starts, since a fault found later would change code the reviews have read. Each is looked at in the built window:
+      - the upgrader: a referee export's row (`refsrow`) and its upgrade (`eachflags`); a pick in the Full or Midcup combo
+        (`coveragepick`); a double-click on a cell of a wrapped export (`wrapperopen`); a drop from Explorer (`updrop`); the Upgrade
+        button's menu (`moremenu`); the arguments row at 1280 points, the red field, the dialog and the system's file picker
+        (`saveargs`, EU-GUI-10); Move to exports, Open the existing folder and a row that comes back (`refusedrow`)
+      - the Compiler: a greyed button clicked with a window pinned, and two exports of one team after a compile (`rowfixes`);
+        the save question's gap (`savegap`)
+      - the shell: a notice's X under the pointer
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-19, and EU-GUI-03's Files clauses)
     - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
