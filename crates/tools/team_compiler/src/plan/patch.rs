@@ -101,9 +101,9 @@ pub(crate) struct PlannedPatchTeam {
 /// player a folder maps — `NN` his player id's slot — `appearance` his joined settings
 /// resolved to `version` (the template's defaults when the folder has none), his star rating 0
 /// when `loses_star_rating`, which reads `shows_kit`, says so, `name`/`shirt_name`
-/// the names rule's (`write_names` the export's marker), and `boots_id`/`gloves_id` his
-/// `rows`' provisionally, two players of one folder holding different ones when their
-/// slots' rows differ. A folder with a refused settings file
+/// the names rule's (`write_names` the export's marker), `base_copy_id` his folder's `.copy`
+/// link's, and `boots_id`/`gloves_id` his `rows`' provisionally, two players of one folder
+/// holding different ones when their slots' rows differ. A folder with a refused settings file
 /// (`settings_refused`) gives no look: his entry holds no `[appearance]` and none of the
 /// IDs his settings would resolve — the taskless rows' authored stock ID and marker or
 /// coverage default — the save keeping his whole look and his IDs, while an ID his
@@ -153,7 +153,7 @@ pub(super) fn patch_team(
                 shirt_name: names.shirt_name.clone(),
                 boots_id: None,
                 gloves_id: None,
-                base_copy_id: None,
+                base_copy_id: player.base_copy,
                 appearance: appearance.clone(),
             };
             for table in ItemTable::ALL {
@@ -293,6 +293,7 @@ mod tests {
             player_ids: vec![id],
             linked: Vec::new(),
             fpc: None,
+            base_copy: None,
             player_name: "A".to_owned(),
             settings: Some(PlayerSettings::default()),
             settings_refused,
@@ -362,6 +363,37 @@ mod tests {
             team.players[&5].appearance.is_some(),
             "the kept player's resolved look"
         );
+    }
+
+    /// Each player a folder is for gets the copy its link names, beside his look or, the
+    /// folder's settings file refused, alone.
+    #[test]
+    fn a_folder_s_copy_link_goes_into_each_of_its_players_entries() {
+        for refused in [false, true] {
+            let mut player = row_player(71405, refused);
+            player.player_ids = vec![71405, 71408];
+            player.base_copy = Some(7511);
+            let team = patch_team(
+                &[player],
+                &[],
+                714,
+                "/co/",
+                false,
+                PesVersion::Pes21,
+                &BTreeSet::new(),
+            )
+            .expect("the copy alone keeps his entry");
+            let entry = PatchPlayer {
+                base_copy_id: Some(7511),
+                appearance: default_entry().appearance.filter(|_| !refused),
+                ..default_entry()
+            };
+            assert_eq!(
+                team.players,
+                BTreeMap::from([(5, entry.clone()), (8, entry)]),
+                "refused: {refused}"
+            );
+        }
     }
 
     /// Each player id's entry gets the IDs of his rows provisionally, the task-gated

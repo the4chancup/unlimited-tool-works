@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use pes_version::PesVersion;
+use teams_list::TeamId;
 
 use crate::slots::PlayerSlot;
 
@@ -90,4 +91,8 @@ pub struct ValidationContext {
     /// installed, so a `Midcup` export reports no `portrait_missing`. A `Full` export ignores
     /// it.
     pub installed_portrait_slots: Option<BTreeSet<PlayerSlot>>,
+    /// The export's team, which makes its slots into player ids: a `.copy` link may not
+    /// name a player its own folder is for (`copy_link_id_invalid`). `None` when the team
+    /// is not known, and such a link is then not looked for.
+    pub team_id: Option<TeamId>,
 }

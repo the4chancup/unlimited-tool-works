@@ -65,6 +65,7 @@ fn context_for(version: pes_version::PesVersion) -> ValidationContext {
         pass_through: false,
         installed_common_textures: std::collections::BTreeSet::new(),
         installed_portrait_slots: None,
+        team_id: None,
     }
 }
 
@@ -75,6 +76,7 @@ fn report_for(version: pes_version::PesVersion, files: &[(&str, u64)]) -> Valida
 
 mod common_links;
 mod content_findings;
+mod copy_links;
 mod export_kind;
 mod kits;
 mod name_conflicts;

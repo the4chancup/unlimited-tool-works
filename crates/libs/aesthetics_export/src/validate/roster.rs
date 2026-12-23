@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use teams_list::TeamId;
+
 use crate::conventions::folder_slot;
 use crate::parse::{AestheticsExportDraft, ExportKind, RawRoster};
 use crate::slots::{PlayerSlot, RefSlot};
@@ -39,6 +41,18 @@ impl SlotMap {
             SlotMap::Team(map) => map.values().copied().collect(),
             SlotMap::Referees(map) => map.values().copied().collect(),
         }
+    }
+
+    /// The ids of the players the draft's folder `index` is for, one per slot mapping it.
+    /// Empty for a referee export, whose slots are no players, and with no `team`.
+    pub(crate) fn player_ids(&self, index: usize, team: Option<TeamId>) -> Vec<u32> {
+        let (SlotMap::Team(map), Some(team)) = (self, team) else {
+            return Vec::new();
+        };
+        map.iter()
+            .filter(|(_, folder)| **folder == index)
+            .map(|(slot, _)| slot.player_id(team))
+            .collect()
     }
 }
 

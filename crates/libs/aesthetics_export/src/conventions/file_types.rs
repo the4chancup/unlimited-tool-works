@@ -31,6 +31,10 @@ pub enum FileKind {
     SharedLink(SharedKind),
     /// A `<name>.common` link: stands in for `Common/<name>`.
     CommonLink,
+    /// An `<id>.copy` link: its player wears the face of the player whose id it names
+    /// (`7511.copy`). Any stem makes the kind, so that `Bob.copy` is reported as a link
+    /// with a bad id and not as an unknown file.
+    CopyLink,
     /// A marker file (empty or a `.txt` spelling of one).
     Marker(Marker),
     /// A metadata file: known name, handled outside the allowlist; a `.txt` one
@@ -208,6 +212,19 @@ pub fn common_link_name(name: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The player id a `.copy` link names: `7511.copy` and the tolerated `7511.copy.txt` alike
+/// give 7511. `None` when the stem is not ASCII digits alone, is 0 (no player's id) or does
+/// not fit a `u32`.
+pub(crate) fn copy_link_id(name: &str) -> Option<u32> {
+    let name = strip_suffix_ci(name, ".txt").unwrap_or(name);
+    let stem = strip_suffix_ci(name, ".copy")?;
+    // `parse` alone would take `+7511`.
+    if !stem.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    stem.parse().ok().filter(|id| *id != 0)
+}
+
 /// The `Common/` path a `.common` link at `link` stands for, below `Common/`: the link's
 /// path below `folder` (the player folder holding it) with `.common` (and a tolerated
 /// `.txt`) taken off its name (`jessie/body.fmdl.common` → `jessie/body.fmdl`; a link
@@ -265,13 +282,16 @@ fn strip_suffix_ci<'a>(name: &'a str, suffix: &str) -> Option<&'a str> {
     }
 }
 
-/// `.common` links, shared-folder links, markers — the groups the `.txt`
+/// `.common` links, `.copy` links, shared-folder links, markers — the groups the `.txt`
 /// tolerance applies to.
 fn link_or_marker(name: &str) -> Option<FileKind> {
     if let Some(stem) = strip_suffix_ci(name, ".common")
         && !stem.is_empty()
     {
         return Some(FileKind::CommonLink);
+    }
+    if strip_suffix_ci(name, ".copy").is_some_and(|stem| !stem.is_empty()) {
+        return Some(FileKind::CopyLink);
     }
     for (suffix, kind) in SHARED_LINKS {
         if let Some(stem) = strip_suffix_ci(name, suffix)
@@ -378,7 +398,7 @@ mod tests {
 
     #[test]
     fn classify_covers_the_convention_table() {
-        let cases: [(&str, FileKind); 62] = [
+        let cases: [(&str, FileKind); 67] = [
             ("Crocs.boots", FileKind::SharedLink(SharedKind::Boots)),
             ("Crocs.BOOTS.txt", FileKind::SharedLink(SharedKind::Boots)),
             ("Longhair.face", FileKind::SharedLink(SharedKind::Face)),
@@ -393,6 +413,11 @@ mod tests {
             ("ボ.common.txt", FileKind::CommonLink),
             (".common", FileKind::Other),
             (".common.txt", FileKind::Other),
+            ("7511.copy", FileKind::CopyLink),
+            ("7511.COPY.txt", FileKind::CopyLink),
+            ("Bob.copy", FileKind::CopyLink),
+            (".copy", FileKind::Other),
+            (".copy.txt", FileKind::Other),
             ("ingame_face", FileKind::Marker(Marker::OldIngameFace)),
             ("INGAME_FACE.txt", FileKind::Marker(Marker::OldIngameFace)),
             ("fpc_on", FileKind::Marker(Marker::FpcOn)),
@@ -468,6 +493,24 @@ mod tests {
     }
 
     #[test]
+    fn a_copy_link_names_a_player_by_ascii_digits_alone() {
+        for (stem, id) in [
+            ("7511", Some(7511)),
+            ("007511", Some(7511)),
+            ("4294967295", Some(u32::MAX)),
+            ("4294967296", None),
+            ("0", None),
+            ("+7511", None),
+            ("Bob", None),
+        ] {
+            for tail in [".copy", ".COPY.txt"] {
+                let name = format!("{stem}{tail}");
+                assert_eq!(copy_link_id(&name), id, "{name:?}");
+            }
+        }
+    }
+
+    #[test]
     fn a_common_link_stands_for_the_common_path_at_its_own_path_below_its_folder() {
         let path = |text: &str| ScopePath::new(text).unwrap();
         let folder = path("Players/05 - A");
@@ -504,8 +547,9 @@ mod tests {
         }
         // A `.txt` spelling Studio itself tolerates is no hidden file: the
         // link and marker names classify as their kind, not `Other`.
-        for name in ["Crocs.boots.txt", "fpc_on.txt"] {
+        for name in ["Crocs.boots.txt", "7511.copy.txt", "fpc_on.txt"] {
             assert_eq!(disallowed_case(name), "place", "{name:?}");
+            assert!(!is_txt_note(name), "{name:?}");
         }
     }
 

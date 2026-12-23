@@ -139,6 +139,7 @@ pub(super) fn common_models(
             | FileKind::Bin
             | FileKind::SharedLink(_)
             | FileKind::CommonLink
+            | FileKind::CopyLink
             | FileKind::Marker(_)
             | FileKind::Metadata(_)
             | FileKind::Other => {}

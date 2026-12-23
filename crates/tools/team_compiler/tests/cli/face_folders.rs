@@ -1,18 +1,30 @@
 //! `compile`'s face folder for each player on PES 2021: none for a player folder holding
-//! `ingame_face`, whose models the face would take go to the player's boots instead; a blank
-//! one, the bundled face diff alone, for every other player folder with no face model; and a
-//! face file in a folder with no face model, which nothing uses, reported by both commands.
+//! `ingame_face.toml` or a `.copy` link, whose models the face would take go to the player's
+//! boots instead; a blank one, the bundled face diff alone, for every other player folder with
+//! no face model; and a face file in a folder with no face model, which nothing uses, reported
+//! by both commands.
 
 use std::collections::BTreeMap;
 use std::fs;
 
+use pes_savefile::interchange::aesthetics_patch::{AestheticsPatch, PatchPlayer};
+use pes_version::PesVersion;
+
 use crate::common::Sandbox;
-use crate::compile::{cpk_entries, pes_settings, pes21_settings, tracer_player_file};
+use crate::compile::{
+    cpk_entries, pass_through_settings, pes_settings, pes21_settings, tracer_player_file,
+};
 use crate::models::{
     body_skl, boots_mesh_count, compile_clean, package_names, template, tracer_boots_mesh_count,
 };
-use crate::prefox_faces::{expected_face_xml, face_cpk, face_folder, nested_entries, small_dds};
-use crate::{TEAM_COLORS_MISSING, assert_row_says, clean_model, findings_of, patch_written};
+use crate::patch::read_patch;
+use crate::prefox_faces::{
+    card_materials, card_model, expected_face_xml, face_cpk, face_folder, nested_entries, small_dds,
+};
+use crate::{
+    TEAM_COLORS_MISSING, assert_row_says, clean_model, clean_model_naming_in, findings_of,
+    patch_written,
+};
 
 const BOOTS_05: &str = "Asset/model/character/boots/k0625/#Win/boots.fpk";
 const FACE_05: &str = "Asset/model/character/face/real/71405/#Win/face.fpk";
@@ -502,4 +514,259 @@ fn a_link_to_a_face_folder_holding_textures_alone_gives_no_face() {
             &template("face_diff.bin")
         )
     );
+}
+
+/// What a compile gives of the export `co Midcup Alike`.
+struct Compiled {
+    /// The export's findings.
+    findings: Vec<String>,
+    /// The CPK's entries by path.
+    entries: BTreeMap<String, Vec<u8>>,
+    patch: AestheticsPatch,
+}
+
+/// Compiles for PES `version`, in the sandbox `<name>_<version>_<asked>`, an export holding
+/// `files` by path, with the empty file `asked` (none for `""`) in each of its player folders.
+fn compiled(name: &str, version: u8, files: &[(&str, Vec<u8>)], asked: &str) -> Compiled {
+    let sandbox = Sandbox::new(&format!("{name}_{version}_{asked}"));
+    let export = "exports/co Midcup Alike";
+    for (path, bytes) in files {
+        sandbox.write(&format!("{export}/{path}"), bytes);
+        if path.starts_with("Players/") && !asked.is_empty() {
+            let folder: Vec<&str> = path.split('/').take(2).collect();
+            sandbox.write(&format!("{export}/{}/{asked}", folder.join("/")), b"");
+        }
+    }
+    let pes = PesVersion::from_number(version.into()).unwrap();
+    sandbox.complete_for(export, pes, &[]);
+    let run = sandbox.run(
+        &pes_settings(&sandbox, version),
+        &["compile", "--no-deploy"],
+    );
+    let lines = run.messages();
+    Compiled {
+        findings: findings_of(&lines, "co Midcup Alike")
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
+        entries: cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk")),
+        patch: read_patch(&sandbox),
+    }
+}
+
+/// Asserts a compile for PES `version` of `files` gives the same findings and the same CPK
+/// entries, no face among them, whether each player folder holds an `ingame_face.toml` or a
+/// `.copy` link. With neither, slot 05 has a face. Returns the compile with the link.
+fn assert_compiled_alike(name: &str, version: u8, files: &[(&str, Vec<u8>)]) -> Compiled {
+    let own = compiled(name, version, files, "");
+    let marked = compiled(name, version, files, "ingame_face.toml");
+    let linked = compiled(name, version, files, "101334.copy");
+    // On PES 17 a face is a CPK of its own (`71405.cpk`), on PES 21 a folder.
+    let holds = |compiled: &Compiled, face: &str| {
+        let paths = paths(&compiled.entries);
+        paths.iter().any(|path| path.contains(face))
+    };
+    assert!(
+        holds(&own, "/face/real/71405"),
+        "the premise, PES {version}"
+    );
+    assert!(!holds(&linked, "/face/real/"), "PES {version}");
+    assert_eq!(linked.findings, marked.findings, "PES {version}");
+    assert_eq!(
+        paths(&linked.entries),
+        paths(&marked.entries),
+        "PES {version}"
+    );
+    for (path, bytes) in &linked.entries {
+        assert!(*bytes == marked.entries[path], "PES {version}: {path}");
+    }
+    linked
+}
+
+/// The files of a player folder holding a model of no part's name (`torso`), a boots model and
+/// a glove, and no face, in the format PES `version` reads natively.
+fn torso_boots_and_glove(version: u8) -> Vec<(&'static str, Vec<u8>)> {
+    if version == 21 {
+        return vec![
+            (
+                "Players/05 - A/torso.fmdl",
+                tracer_player_file("boots.fmdl"),
+            ),
+            (
+                "Players/05 - A/boots.fmdl",
+                tracer_player_file("boots.fmdl"),
+            ),
+            (
+                "Players/05 - A/glove_l.fmdl",
+                tracer_player_file("glove_l.fmdl"),
+            ),
+        ];
+    }
+    vec![
+        ("Players/05 - A/torso.model", card_model()),
+        ("Players/05 - A/torso.mtl", card_materials()),
+        ("Players/05 - A/boots.model", card_model()),
+        ("Players/05 - A/boots.mtl", card_materials()),
+        ("Players/05 - A/glove_l.model", card_model()),
+        ("Players/05 - A/glove_l.mtl", card_materials()),
+        ("Players/05 - A/skin.dds", small_dds()),
+    ]
+}
+
+// TC-MOD-112
+#[test]
+fn a_copy_link_builds_no_face_folder_and_sends_the_models_to_the_boots() {
+    for version in [21, 17] {
+        let files = torso_boots_and_glove(version);
+
+        let linked = assert_compiled_alike("face_copy", version, &files);
+
+        // Both models are in the one package of his boots.
+        let merged = if version == 21 {
+            "Info fmdl_merged [Keep] at Players/05 - A (model=boots.fmdl)"
+        } else {
+            "Info model_merged [Keep] at Players/05 - A (model=boots.model)"
+        };
+        assert!(
+            linked.findings.iter().any(|line| line == merged),
+            "PES {version}: {:?}",
+            linked.findings
+        );
+        let entry = &linked.patch.teams[0].players[&5];
+        assert_eq!(entry.base_copy_id, Some(101334), "PES {version}");
+        assert_eq!(entry.boots_id, Some(625), "PES {version}");
+        assert!(entry.appearance.is_some(), "PES {version}");
+
+        // His `settings.toml` refused: the copy and the IDs his models get are kept.
+        let mut refused = files;
+        refused.push(("Players/05 - A/settings.toml", b"name = 5\n".to_vec()));
+        let refused = compiled("face_copy_refused", version, &refused, "101334.copy");
+        let expected = PatchPlayer {
+            appearance: None,
+            ..entry.clone()
+        };
+        assert_eq!(
+            refused.patch.teams[0].players[&5], expected,
+            "PES {version}"
+        );
+    }
+}
+
+// The cases beyond the scenario's own folder in which a player with no face folder is packed,
+// read or reported otherwise than one with his own, a folder each.
+// TC-MOD-112
+#[test]
+fn a_copy_link_sends_every_file_where_ingame_face_toml_does() {
+    let two_parts_naming_one_missing_texture =
+        clean_model_naming_in("dummy_nrm.dds", "missing.dds", "./");
+    let fox = [
+        torso_boots_and_glove(21),
+        vec![
+            // Textures alone: no package reads them.
+            ("Players/06 - B/skin.dds", tracer_player_file("shirt.dds")),
+            // Two parts of one package, so the texture is reported once.
+            (
+                "Players/07 - C/torso.fmdl",
+                two_parts_naming_one_missing_texture.clone(),
+            ),
+            (
+                "Players/07 - C/boots.fmdl",
+                two_parts_naming_one_missing_texture,
+            ),
+            // A model that is a boots part combines with the boots folder he links.
+            (
+                "Players/08 - D/torso.fmdl",
+                tracer_player_file("boots.fmdl"),
+            ),
+            ("Players/08 - D/Crocs.boots", Vec::new()),
+            ("Boots/Crocs/boots.fmdl", tracer_player_file("boots.fmdl")),
+        ],
+    ]
+    .concat();
+    let linked = assert_compiled_alike("face_copy_sites", 21, &fox);
+    for finding in [
+        "Warning file_not_used [Keep] at Players/06 - B (file=skin.dds)",
+        "Warning fmdl_texture_not_found [Keep] at Players/07 - C (model=boots.fmdl, texture=./missing.dds)",
+        "Info link_combined [Keep] at Players/08 - D (link=Crocs.boots)",
+    ] {
+        assert!(
+            linked.findings.iter().any(|line| line == finding),
+            "{finding}: {:#?}",
+            linked.findings
+        );
+    }
+
+    let pre_fox = [
+        torso_boots_and_glove(17),
+        vec![
+            ("Players/06 - B/skin.dds", small_dds()),
+            // His only model is a `Common/` one: a part of his boots, for which his texture is
+            // packed.
+            ("Players/07 - C/legs.model.common", Vec::new()),
+            ("Players/07 - C/skin.dds", small_dds()),
+            ("Common/legs.model", card_model()),
+            ("Common/legs.mtl", card_materials()),
+            ("Common/skin.dds", small_dds()),
+            // A model per kit, of which only the first is a boots part: the second is not read.
+            ("Players/08 - D/pants_kit1.model", card_model()),
+            ("Players/08 - D/pants_kit1.mtl", card_materials()),
+            ("Players/08 - D/pants_kit2.model", b"not a model".to_vec()),
+            ("Players/08 - D/skin.dds", small_dds()),
+            // A boots model combines with the boots folder he links, and with no face to name its
+            // models a `face.xml` is not read.
+            ("Players/09 - E/boots.model", card_model()),
+            ("Players/09 - E/boots.mtl", card_materials()),
+            ("Players/09 - E/skin.dds", small_dds()),
+            ("Players/09 - E/face.xml", b"not an xml".to_vec()),
+            ("Players/09 - E/Crocs.boots", Vec::new()),
+            ("Boots/Crocs/boots.model", card_model()),
+            ("Boots/Crocs/boots.mtl", card_materials()),
+            ("Boots/Crocs/skin.dds", small_dds()),
+        ],
+    ]
+    .concat();
+    let linked = assert_compiled_alike("face_copy_sites", 17, &pre_fox);
+    for finding in [
+        "Warning file_not_used [Keep] at Players/06 - B (file=skin.dds)",
+        "Warning kit_variant_model_left_out [Keep] at Players/08 - D (model=pants_kitN.model, used=pants_kit1.model)",
+        "Info face_file_not_used [Keep] at Players/09 - E (file=face.xml)",
+        "Info link_combined [Keep] at Players/09 - E (link=Crocs.boots)",
+    ] {
+        assert!(
+            linked.findings.iter().any(|line| line == finding),
+            "{finding}: {:#?}",
+            linked.findings
+        );
+    }
+}
+
+// The check resolves the export's team, so it knows slot 05's own id. A link kept out of its
+// place is reported as that alone, not as a file nothing reads too.
+// TC-STR-21
+#[test]
+fn check_reports_a_copy_link_to_the_player_s_own_id_and_one_in_a_subfolder() {
+    let sandbox = Sandbox::new("face_copy_check");
+    let export = "exports/co Midcup Links";
+    for path in [
+        "05 - A/71405.copy",
+        "06 - B/71402.copy",
+        "07 - C/parts/7511.copy",
+    ] {
+        sandbox.write(&format!("{export}/Players/{path}"), b"");
+    }
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pass_through_settings(&sandbox), &["check"]);
+
+    let lines = run.messages();
+    assert_eq!(
+        findings_of(&lines, "co Midcup Links"),
+        [
+            "Error copy_link_id_invalid [DropFolder] at Players/05 - A (link=71405.copy)",
+            "Error file_type_disallowed [PassedThrough] at Players/07 - C (file=parts/7511.copy, case=place)",
+            "Info export_identified [Keep] (team=/co/, id=714)",
+        ],
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 1, "{lines:#?}");
 }

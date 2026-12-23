@@ -651,6 +651,7 @@ fn structure_pass(
         pass_through: inputs.settings.pass_through,
         installed_common_textures: installed_link_textures(inputs, installed_stems.as_ref()),
         installed_portrait_slots: installed_portrait_slots(inputs, installed, team_id),
+        team_id,
     };
     StructurePass {
         report: parsed.validate(&context),
@@ -1344,10 +1345,10 @@ fn no_model_messages(
 /// A `.common` model link is reported like the model it brings in, naming the link: the
 /// fallback by the linked name's suffix, `skl_no_slot` when `Common/` holds the `.skl` of a
 /// slotless model's stem. The roles
-/// are `roles::player_file`'s, so a finding never disagrees with the routing: under
-/// `ingame_face` a model the hair would take is the boots', and no fallback. A pre-Fox target
-/// types a model by its name, so it reports neither the fallback nor `skl_no_slot`. A Fox
-/// target reports a folder's own `face.xml` (directly in it) as `xml_ignored_fox`: Fox has no
+/// are `roles::player_file`'s, so a finding never disagrees with the routing: for a player
+/// with no face folder a model the hair would take is the boots', and no fallback. A pre-Fox
+/// target types a model by its name, so it reports neither the fallback nor `skl_no_slot`. A
+/// Fox target reports a folder's own `face.xml` (directly in it) as `xml_ignored_fox`: Fox has no
 /// `face.xml`, and the folder's models compile as without it. A pre-Fox target reports a
 /// shared boots or gloves folder's own as `xml_ignored_shared`: its output is one model or a
 /// `glove.xml`, which no face xml drives. Then `file_not_used` on the export for each
@@ -1370,7 +1371,7 @@ fn model_name_messages(
             &folder.path,
             &folder.files,
             None,
-            folder.ingame_face.is_some(),
+            folder.has_no_face_folder(),
             &combined,
             engine,
         );
@@ -1608,8 +1609,8 @@ fn file_role_messages(
 /// unread for a reason that needs no `file_not_used`: a model another representation of its
 /// stem beats (TC-MOD-26); on PES 15-17 a Fox file the target has no counterpart for, an FMDL
 /// with no role, a `.skl` no converted FMDL pairs or a `.fclo`; a file the structure
-/// pass names when it is out of place (`file_type_disallowed`): a marker, a shared folder
-/// link, a metadata or no-kind file that is no `.txt` note (one is model content now), or
+/// pass names when it is out of place (`file_type_disallowed`): a marker, a shared folder or
+/// `.copy` link, a metadata or no-kind file that is no `.txt` note (one is model content now), or
 /// one outside the places a model folder admits a file with a role (`roles::role_position`).
 fn unread_for_a_known_reason(
     path: &ScopePath,
@@ -1626,9 +1627,11 @@ fn unread_for_a_known_reason(
     // A `.txt` note is admitted model content now, so the structure pass names it nowhere:
     // its `file_not_used` is the finding, like any other file no role takes.
     let named_by_the_structure_pass =
-        matches!(file.kind, FileKind::Marker(_) | FileKind::SharedLink(_))
-            || (matches!(file.kind, FileKind::Metadata(_) | FileKind::Other)
-                && !is_txt_note(file.path.name()))
+        matches!(
+            file.kind,
+            FileKind::Marker(_) | FileKind::SharedLink(_) | FileKind::CopyLink
+        ) || (matches!(file.kind, FileKind::Metadata(_) | FileKind::Other)
+            && !is_txt_note(file.path.name()))
             || !role_position(path, file);
     models.beaten(file) || other_engine_companion || named_by_the_structure_pass
 }

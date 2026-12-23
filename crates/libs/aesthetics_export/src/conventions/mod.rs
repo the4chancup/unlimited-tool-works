@@ -13,7 +13,7 @@ pub use file_types::{
     common_link_target, is_txt_note, texture_extensions,
 };
 pub(crate) use file_types::{
-    disallowed_case, icon_number, is_logo_texture, shared_link_name, strip_prefix_ci,
+    copy_link_id, disallowed_case, icon_number, is_logo_texture, shared_link_name, strip_prefix_ci,
 };
 pub(crate) use kit_token::names_kit_fallback;
 pub use kit_token::{

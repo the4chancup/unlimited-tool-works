@@ -71,6 +71,8 @@ pub(super) struct RowPlayer {
     pub(super) linked: Vec<ScopePath>,
     /// The folder's `fpc_on`/`fpc_off` marker; `None` when it has none.
     pub(super) fpc: Option<FpcDirective>,
+    /// The player id the folder's `.copy` link names; `None` when it has none.
+    pub(super) base_copy: Option<u32>,
     /// The folder's name part, which a `write_names` export's `name = true` resolves to.
     pub(super) player_name: String,
     /// The folder's settings, its `settings.toml` joined with its `ingame_face.toml`'s keys;

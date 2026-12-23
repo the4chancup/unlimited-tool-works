@@ -61,6 +61,7 @@ pub(crate) fn context() -> ValidationContext {
         pass_through: false,
         installed_common_textures: BTreeSet::new(),
         installed_portrait_slots: None,
+        team_id: None,
     }
 }
 

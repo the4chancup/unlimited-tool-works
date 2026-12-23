@@ -8,7 +8,7 @@ use vtree::ScopePath;
 
 use crate::FileKind;
 use crate::conventions::{
-    Marker, MetadataFile, SharedKind, classify, common_link_name, disallowed_case,
+    Marker, MetadataFile, SharedKind, classify, common_link_name, copy_link_id, disallowed_case,
     folder_player_name, is_boots, is_explicit_face, is_gloves, is_player_singleton, is_txt_note,
     mips_alpha, model_suffix, shared_link_name,
 };
@@ -47,6 +47,9 @@ pub struct PlayerFolder {
     /// face: the game draws it for this player, no face folder is emitted
     /// and the file's keys set the face.
     pub ingame_face: Option<FileDescriptor>,
+    /// The player id the folder's `<id>.copy` link names: the game draws that player's face
+    /// for this one, and no face folder is emitted. `None` when the folder has no link.
+    pub base_copy: Option<u32>,
     /// The normalized `fpc_on`/`fpc_off` directive; `None` when absent or when
     /// both markers are present.
     pub fpc: Option<FpcDirective>,
@@ -55,6 +58,15 @@ pub struct PlayerFolder {
     pub portrait: Option<FileDescriptor>,
     /// `settings.toml`.
     pub settings: Option<FileDescriptor>,
+}
+
+impl PlayerFolder {
+    /// Whether the player gets no face folder, because the game would draw it in place of the
+    /// face he asks for (`ingame_face`) or never draw it (`base_copy`). His other models then
+    /// go into his boots and gloves.
+    pub fn has_no_face_folder(&self) -> bool {
+        self.ingame_face.is_some() || self.base_copy.is_some()
+    }
 }
 
 /// A shared-folder link's target: `Crocs.boots` names `Boots/Crocs/`.
@@ -90,8 +102,12 @@ pub struct SharedModelFolder {
 /// `FolderDraft` → `PlayerFolder`, no checks: `check_player` reports the folder's
 /// findings and `validate_with` applies the drops. The folder's player name is its whole
 /// name under a roster file. Without one it is the label after the number when present,
-/// else the whole name.
-pub(crate) fn player_folder(draft: &FolderDraft, roster_file: bool) -> PlayerFolder {
+/// else the whole name. `kind` is the export's.
+pub(crate) fn player_folder(
+    draft: &FolderDraft,
+    kind: ExportKind,
+    roster_file: bool,
+) -> PlayerFolder {
     let name = draft.path.name();
     let player_name = if roster_file {
         name.to_owned()
@@ -101,6 +117,7 @@ pub(crate) fn player_folder(draft: &FolderDraft, roster_file: bool) -> PlayerFol
     let depth = draft.path.segments().count() + 1;
     let mut files = Vec::new();
     let mut ingame_face = None;
+    let mut base_copy = None;
     let mut fpc_on = false;
     let mut fpc_off = false;
     let mut portrait = None;
@@ -119,6 +136,9 @@ pub(crate) fn player_folder(draft: &FolderDraft, roster_file: bool) -> PlayerFol
             // A link file is no `files` entry; `links::player_links` resolves
             // the folder's links and `validate_with` rebuilds `links` from them.
             FileKind::SharedLink(_) => {}
+            FileKind::CopyLink if counts_as_copy_link(file, &draft.path, kind) => {
+                base_copy = copy_link_id(name);
+            }
             FileKind::Marker(Marker::OldIngameFace) => {}
             FileKind::Marker(Marker::FpcOn) => fpc_on = true,
             FileKind::Marker(Marker::FpcOff) => fpc_off = true,
@@ -138,6 +158,7 @@ pub(crate) fn player_folder(draft: &FolderDraft, roster_file: bool) -> PlayerFol
             | FileKind::MaterialsToml
             | FileKind::Bin
             | FileKind::CommonLink
+            | FileKind::CopyLink
             | FileKind::Marker(Marker::PreFox | Marker::Fox | Marker::Icon | Marker::WriteNames)
             | FileKind::Metadata(
                 MetadataFile::PlayersTxt
@@ -164,6 +185,7 @@ pub(crate) fn player_folder(draft: &FolderDraft, roster_file: bool) -> PlayerFol
         files,
         links: Vec::new(),
         ingame_face,
+        base_copy,
         fpc,
         portrait,
         settings,
@@ -396,7 +418,8 @@ fn player_below_allowed(file: &FileDescriptor) -> bool {
 /// Whether `file`, a file of a player folder, is a link where it sits: a shared
 /// link at any depth, read as one in the root, and a `.common` link at any depth,
 /// standing for the `Common/` file at its own path below the folder
-/// (`spec/model_format.md` "Link files").
+/// (`spec/model_format.md` "Link files"). A `.copy` link names a player and no file, so it
+/// is none here (`counts_as_copy_link`).
 pub(crate) fn counts_as_link(file: &FileDescriptor) -> bool {
     match file.kind {
         FileKind::SharedLink(_) | FileKind::CommonLink => true,
@@ -408,13 +431,27 @@ pub(crate) fn counts_as_link(file: &FileDescriptor) -> bool {
         | FileKind::Mtl
         | FileKind::MaterialsToml
         | FileKind::Bin
+        | FileKind::CopyLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
         | FileKind::Other => false,
     }
 }
 
-/// What a file directly in a player folder may be (allowlist row 1).
+/// Whether `file` of the player folder at `folder`, in an export of `kind`, is a `.copy` link
+/// where one counts: directly in the folder, of a team's player. A referee has no record in
+/// the save to write the copy to.
+fn counts_as_copy_link(file: &FileDescriptor, folder: &ScopePath, kind: ExportKind) -> bool {
+    file.kind == FileKind::CopyLink
+        && position(&file.path, folder) == Position::Direct
+        && match kind {
+            ExportKind::Team => true,
+            ExportKind::Referees => false,
+        }
+}
+
+/// What a file directly in a player folder may be (allowlist row 1), but for a `.copy` link,
+/// which only a team's folder may hold (`counts_as_copy_link`).
 fn player_direct_allowed(file: &FileDescriptor) -> bool {
     is_model_content(file)
         || matches!(
@@ -469,10 +506,12 @@ fn proto_layout_subfolder<'a>(
 
 /// A player folder's own findings, in the order the semantics list them: the
 /// prototype referee layout (alone when found), allowlist, duplicate links, missing
-/// targets, markers, stems, then the edit-hair files.
+/// targets, markers, `.copy` links, stems, then the edit-hair files. `own_ids` are the ids of
+/// the players the folder is for, empty when the team is not known.
 pub(crate) fn check_player(
     draft: &AestheticsExportDraft,
     folder: &FolderDraft,
+    own_ids: &[u32],
     context: &ValidationContext,
     issues: &mut Vec<ValidationIssue>,
 ) {
@@ -496,7 +535,9 @@ pub(crate) fn check_player(
     for file in &folder.files {
         let at = position(&file.path, &folder.path);
         let allowed = match at {
-            Position::Direct => player_direct_allowed(file),
+            Position::Direct => {
+                player_direct_allowed(file) || counts_as_copy_link(file, &folder.path, draft.kind())
+            }
             Position::Below => player_below_allowed(file),
         };
         if !allowed {
@@ -601,53 +642,113 @@ pub(crate) fn check_player(
     }
 
     // 7. `ingame_face.toml` plus explicit face content contradict.
-    let ingame_face = folder.files.iter().any(|file| {
+    let ingame_face = folder.files.iter().find(|file| {
         file.kind == FileKind::Metadata(MetadataFile::IngameFaceToml)
             && position(&file.path, &folder.path) == Position::Direct
     });
-    if ingame_face {
-        // A model is face content by its name wherever it sits, and so is a link: a face link
-        // and a model link count as links at any depth (`counts_as_link`).
-        let trigger = folder.files.iter().find(|file| match file.kind {
-            FileKind::SharedLink(SharedKind::Face) => true,
-            FileKind::SharedLink(SharedKind::Boots | SharedKind::Gloves) => false,
-            FileKind::Model(_) => {
-                model_suffix(stem(file.path.name())).is_some_and(is_explicit_face)
-            }
-            FileKind::CommonLink => {
-                common_link_name(file.path.name()).is_some_and(|name| is_explicit_model_file(&name))
-            }
-            FileKind::Texture
-            | FileKind::Skl
-            | FileKind::Fclo
-            | FileKind::Xml
-            | FileKind::Mtl
-            | FileKind::MaterialsToml
-            | FileKind::Bin
-            | FileKind::Marker(_)
-            | FileKind::Metadata(_)
-            | FileKind::Other => false,
-        });
-        if let Some(file) = trigger {
-            issues.push(issue_in(
-                context,
-                "ingame_face_explicit_face_model",
-                scope.clone(),
-                vec![("file", file.path.name().to_owned())],
-                Disposition::DropFolder,
-            ));
-        }
+    let explicit_face = explicit_face_file(folder);
+    if ingame_face.is_some()
+        && let Some(file) = explicit_face
+    {
+        issues.push(issue_in(
+            context,
+            "ingame_face_explicit_face_model",
+            scope.clone(),
+            vec![("file", file.path.name().to_owned())],
+            Disposition::DropFolder,
+        ));
     }
 
-    // 8. Texture stems collide within one folder of the player folder's tree, the
+    // 8. The `.copy` links.
+    let own_face = ingame_face.or(explicit_face);
+    copy_links(folder, draft.kind(), own_face, own_ids, context, issues);
+
+    // 9. Texture stems collide within one folder of the player folder's tree, the
     // root or one subfolder. A texture name resolves nearest first, in its model's
     // folder before each parent, so the root's `hair.dds` and a subfolder's are no
     // conflict. A texture `.common` link claims its linked name in the folder holding
     // it, because a link counts as the linked file being local.
     tree_stem_conflicts(folder, texture_claim, context, issues);
 
-    // 9. The edit-hair files.
+    // 10. The edit-hair files.
     edithair_files(folder, context, issues);
+}
+
+/// The first file of `folder` that needs a face folder: a `face_high`, `hair_high` or `oral`
+/// model, a `.common` link to one or a `.face` link. A model is face content by its name
+/// wherever it sits, and so is a link (`counts_as_link`).
+fn explicit_face_file(folder: &FolderDraft) -> Option<&FileDescriptor> {
+    folder.files.iter().find(|file| match file.kind {
+        FileKind::SharedLink(SharedKind::Face) => true,
+        FileKind::SharedLink(SharedKind::Boots | SharedKind::Gloves) => false,
+        FileKind::Model(_) => model_suffix(stem(file.path.name())).is_some_and(is_explicit_face),
+        FileKind::CommonLink => {
+            common_link_name(file.path.name()).is_some_and(|name| is_explicit_model_file(&name))
+        }
+        FileKind::Texture
+        | FileKind::Skl
+        | FileKind::Fclo
+        | FileKind::Xml
+        | FileKind::Mtl
+        | FileKind::MaterialsToml
+        | FileKind::Bin
+        | FileKind::CopyLink
+        | FileKind::Marker(_)
+        | FileKind::Metadata(_)
+        | FileKind::Other => false,
+    })
+}
+
+/// The findings of `folder`'s `.copy` links, in an export of `kind`: links to more than one id,
+/// a link beside `own_face`, the file giving the player a face of his own, and each link whose
+/// name is no player's id or is one of `own_ids`, the ids of the players the folder is for.
+fn copy_links(
+    folder: &FolderDraft,
+    kind: ExportKind,
+    own_face: Option<&FileDescriptor>,
+    own_ids: &[u32],
+    context: &ValidationContext,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let links: Vec<&str> = folder
+        .files
+        .iter()
+        .filter(|file| counts_as_copy_link(file, &folder.path, kind))
+        .map(|file| file.path.name())
+        .collect();
+    let Some(first) = links.first() else {
+        return;
+    };
+    let mut refuse = |code, issue_context| {
+        issues.push(issue_in(
+            context,
+            code,
+            IssueScope::Folder(folder.path.clone()),
+            issue_context,
+            Disposition::DropFolder,
+        ));
+    };
+
+    // Two spellings of one id (`7511.copy` and `7511.copy.txt`) are one link. Two bad names
+    // have no id to share.
+    let ids: BTreeSet<Option<u32>> = links.iter().map(|link| copy_link_id(link)).collect();
+    if ids.len() > 1 || (links.len() > 1 && ids.contains(&None)) {
+        refuse("copy_link_duplicate", vec![("links", links.join(", "))]);
+    }
+    if let Some(face) = own_face {
+        refuse(
+            "copy_link_with_face",
+            vec![
+                ("link", (*first).to_owned()),
+                ("face", face.path.name().to_owned()),
+            ],
+        );
+    }
+    for link in &links {
+        if copy_link_id(link).is_none_or(|id| own_ids.contains(&id)) {
+            refuse("copy_link_id_invalid", vec![("link", (*link).to_owned())]);
+        }
+    }
 }
 
 /// The name `file`, a file of a model folder (a player folder's or a shared one's), claims
