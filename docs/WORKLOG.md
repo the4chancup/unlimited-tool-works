@@ -45,9 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
   checks in the game and the reviews.
-- The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 
 **Started, paused**
 
@@ -66,6 +65,7 @@ below, and only there: a copy kept here fell behind.
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
   (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
   (`UNTRIAGED`).
+- What could still go wrong on the way to 1.0.0 (`lookahead1`): what is left on each tool, once the maintainer has said what 1.0.0 takes.
 - How the work runs: the hold on the PC's mutation runs (`HOLDGONE`).
 
 The last commit to pass the checkpoint is `refs/checkpoints/gated`: `tend checkpoint status` prints it, with how far HEAD is
@@ -4203,7 +4203,7 @@ and no phase closes with one outstanding.
   Since Cargo refuses dependency cycles between crates, coupling can only show inside a
   crate or through shared data and texts kept in step by hand. Whether the other tools'
   level 3 follows depends on what the pilot finds.
-- [~] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
+- [/] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
   maintainer, 2026-11-28). It starts from the two outcomes that count as failure
   (DECISIONS 2026-11-28 "a look-ahead starts from two
   outcomes"): 1.0.0 late for the coming Winter Cup's end, and a crash or malformed output
@@ -4235,11 +4235,13 @@ and no phase closes with one outstanding.
     killed mid-write leaves a truncated file under its real name for the save editor's
     member files (team TOML, the differences, rosters, a generated `settings.toml`), and no
     `livecpk/` tree at all, since the old tree is removed before the new one is moved in
-  - [~] **attack** the round by a model of another family, which looks for the easiest way for a wrong file to reach a member past the
+  - [x] **attack** 2026-12-23, the round by a model of another family, which looks for the easiest way for a wrong file to reach a member past the
     cycle, and for the likeliest reason 1.0.0 is late: SWE-2.1 High, one run a part, in four parts
     (`4cc-studio-temp/review_attack/.tmp/attack/attack_a.md` to `_d.md`, their common file beside them), one after the other from
-    2026-12-23 (`.tmp/lead/attack_run.log`). Parts a, b and c are ruled (`.tmp/lead/attack_rulings.md`), d runs: no wrong file found. What
-    the suite writes that a cup's PES version was never seen to read is now under "Pending looks"
+    2026-12-23 (`.tmp/lead/attack_run.log`), ruled in `.tmp/lead/attack_rulings.md`: no wrong file found. What
+    the suite writes that a cup's PES version was never seen to read is now under "Pending looks". The likeliest reasons to be late are glTF, if 1.0.0
+    must hold it (`one-zero-perfected` asks), and the tactical patch of 0.1.0, of which nothing is built (`uniexport`). The paid rounds still open, 21
+    and the seven areas, are counted again on 2027-01-03
     - [x] **foreignteam** 2026-12-23, by the lead: a test that a Team TOML from another PES version keeps every value both versions store, the
       players' and the tactics' too, between PES 17, 19 and 21. The attack's ATKa-8, shown by its drill: with the stadium or the colours of
       such a file dropped, every test passed (`.tmp/lead/perturb_atka8.log`). The code was right. The crate's tests and clippy pass, six wrong
@@ -11330,13 +11332,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `cancelRun` fixed to match, captures `.tmp/lead/canceldraft/`). SWE-2 Flash, 22:09 to about 22:29, in
         `4cc-studio-temp/sk_stripcancel` (brief `.tmp/brief_stripcancel.md`, my rulings `.tmp/lead_rulings.md`
         there). The crate's tests, clippy and fmt pass on my re-run (`.tmp/lead_verify.log` there)
-        - [~] **S1stripcancel** its SWE-2 loop's first round (Tier 1: what a cancelled upgrade leaves on disk), then Astra's, which
-          `A1parallelrun`'s brief takes in. Of its three parts, `a` is ruled (2026-12-23,
-          `.tmp/lead/lowswe_rulings/S1stripcancel_a_duck_rulings.md`): five accepted, none on a wrong file or result. Fixed by the lead with this line's commit:
+        - [/] **S1stripcancel** its SWE-2 loop's first round (Tier 1: what a cancelled upgrade leaves on disk), in three parts, all ruled on 2026-12-23
+          (`.tmp/lead/lowswe_rulings/S1stripcancel_{a,b,c}_duck_rulings.md`): eight accepted, none on a wrong file or result, so the loop ends. Then Astra's, which
+          `A1parallelrun`'s brief takes in. Part `a`, five accepted, fixed by the lead in `eb5fba768`:
           a run now gets its Cancel from the window that starts it, so the two cannot come apart, and three wrong versions are red
-          (`.tmp/lead/stripcancel_checks.log`). Part `b` is ruled too (2026-12-23, `.tmp/lead/lowswe_rulings/S1stripcancel_b_duck_rulings.md`): two accepted, both
+          (`.tmp/lead/stripcancel_checks.log`). Part `b`, two accepted, fixed in `cdecea500`: both
           on a test that cut the run at the first place it could. It now cuts the second export at its second file, and three wrong versions are red
-          (`.tmp/lead/stripcancel_b_perturb.log`). Part `c` runs
+          (`.tmp/lead/stripcancel_b_perturb.log`)
+          - [ ] **stripcancelc** part `c`'s one accepted: no test has an export end after the Cancel click and before the run's next check, as a small
+            one often does. The fix is in the tests alone, with the two nits of the same rulings, and `A1parallelrun` reads it
       - [x] **stripclose** 2026-12-13 `16c1d9fbf`, merged `0b756fbea`: the close prompt during a run, the
         Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`87dfd6f8e`; the Compiler's six
         close tests pass on it and three failed on its words swapped) and shared: the upgrader holds its close
