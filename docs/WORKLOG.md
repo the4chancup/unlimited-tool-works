@@ -10078,11 +10078,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [x] **CK1929** the gates over main past `0fc971711`, at `a7828ff57`, with the boots of a player who copies another
+                      (`stockpair`): passed 2026-12-23 at the second try, here and on the VPS, run with no mutants
+                      (`.tmp/process/pipeline_1223h.log`). The first try failed on one test (`RWSTALL`). No mutant of the lines changed
+                      since `0fc971711` was missed (`.tmp/process/mutants_1223g.log`), so the next mutation run starts at `a7828ff57`
                     - [x] **CK1737** the gates over main past `37324348f`, at `0fc971711`, with the copied face in the Compiler and the Export
                       upgrader (`copylink`): passed 2026-12-23, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223f.log`).
                       Of the mutants of the lines changed since `c25fd609a`, three were missed (`.tmp/process/mutants_1223e.log`), all of
-                      one function that only the Compiler's tests covered: it has a test in its own crate (`abb65ce52`). The next
-                      mutation run starts at `0fc971711`
+                      one function that only the Compiler's tests covered: it has a test in its own crate (`abb65ce52`)
                       - [ ] **S1facefolder** the SWE-2 round (Tier 1's tests) of that test and of the help's words on going back a version, both
                         in `abb65ce52`, in `S1stockpair`'s brief
                     - [x] **CK1543** the gates over main past `1803fbc58`, with the kit strips (`GRID/swatch/d`) and the row by row check's
@@ -12302,7 +12305,7 @@ points there.
   0.3 s, and a test that locked itself out would fail every time. The lead's census ran eight threads beside the gates in those minutes, and the
   suite took 402 s where it had taken 236 to 330. The same message once failed several unrelated tests of one run
   (`4cc-studio-temp/sk_seruled2/.tmp/seruled2_nextest.log`). The ten seconds are egui's own, in debug builds alone. Meanwhile the lead runs
-  nothing heavy beside the gates. Looked into again if it fails without such a load
+  nothing heavy beside the gates. The next run, with no such load beside it, passed (`CK1929`). Looked into again if it fails without one
 - [x] **SHAREBRANCH** 2026-12-23: claude-config-share has a lead of its own now, the cycle's, which merges its branches. A change this
   project needs there is a request to that lead
 - [x] **CITFLAGS** 2026-12-19, last merge `39121aacd`: the citation audit's 80 new flags of
