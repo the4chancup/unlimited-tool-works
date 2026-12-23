@@ -27,6 +27,8 @@ pub(crate) struct SourceFailure {
 /// An old export opened for reading (step 1): its name, and its files and
 /// folders below its root.
 pub(crate) struct OldExport {
+    /// The folder or the archive file.
+    pub(crate) path: PathBuf,
     /// The folder's name, or the archive file's stem.
     pub(crate) name: String,
     /// Every file below the root, OS artifacts and `*.fpk.xml` left out:
@@ -43,10 +45,10 @@ pub(crate) struct OldExport {
     reader: Reader,
 }
 
-/// What `read` reads through: the source folder's path, or the archive opened
-/// by `Archive::open`.
+/// What `read` reads through: the source folder, or the archive opened by
+/// `Archive::open`.
 enum Reader {
-    Folder(PathBuf),
+    Folder,
     Archive(Archive<File>),
 }
 
@@ -59,11 +61,7 @@ impl OldExport {
         let name = source_name(path);
         let (files, folders, reader) = if path.is_dir() {
             let (files, folders) = list_folder(path)?;
-            (
-                paths_only(files),
-                folders,
-                Reader::Folder(path.to_path_buf()),
-            )
+            (paths_only(files), folders, Reader::Folder)
         } else {
             let archive = Archive::open(path).map_err(|error| failure(path, &error))?;
             let files: Vec<String> = archive
@@ -89,6 +87,7 @@ impl OldExport {
         let (files, folders, flattened) = flatten_same_named(files, folders);
         check_paths(&files, &folders)?;
         Ok(OldExport {
+            path: path.to_path_buf(),
             name,
             files,
             folders,
@@ -102,30 +101,38 @@ impl OldExport {
     /// failure names `path` as given: the export-relative path the report
     /// scopes to.
     pub(crate) fn read(&mut self, path: &str) -> Result<Vec<u8>, SourceFailure> {
-        // The flattened same-named subfolder's level goes back on the path:
-        // `Faces/XXX15/x` is stored `Faces/Faces/XXX15/x` (the child's own
-        // spelling, `kit configs/x` → `Kit Configs/kit configs/x`).
-        let mut in_root = path.to_owned();
-        if let Some((top, _)) = path.split_once('/')
+        let stored = self.stored(path);
+        match &mut self.reader {
+            Reader::Folder => fs::read(self.path.join(stored)).map_err(|error| SourceFailure {
+                path: path.to_owned(),
+                error: error.to_string(),
+            }),
+            Reader::Archive(archive) => archive.read(&stored).map_err(|error| SourceFailure {
+                path: path.to_owned(),
+                error: error.to_string(),
+            }),
+        }
+    }
+
+    /// `path`, a path below the root, as the source stores it: under the
+    /// root's prefix, and with the level of a flattened same-named subfolder
+    /// put back. `Faces/XXX15/x` is stored `Faces/Faces/XXX15/x` (the child's
+    /// own spelling, `kit configs/x` → `Kit Configs/kit configs/x`).
+    fn stored(&self, path: &str) -> String {
+        if let Some((top, rest)) = path.split_once('/')
             && let Some((_, child)) = self.flattened.iter().find(|(name, _)| name.as_str() == top)
         {
-            in_root = format!("{child}/{}", &path[top.len() + 1..]);
+            return format!("{}{child}/{rest}", self.prefix);
         }
-        match &mut self.reader {
-            Reader::Folder(source) => {
-                let file = source.join(&self.prefix).join(in_root);
-                fs::read(&file).map_err(|error| SourceFailure {
-                    path: path.to_owned(),
-                    error: error.to_string(),
-                })
-            }
-            Reader::Archive(archive) => {
-                let entry = format!("{}{in_root}", self.prefix);
-                archive.read(&entry).map_err(|error| SourceFailure {
-                    path: path.to_owned(),
-                    error: error.to_string(),
-                })
-            }
+        format!("{}{path}", self.prefix)
+    }
+
+    /// Where the file or folder at `path`, a path below the root, is on disk;
+    /// `None` for an archive's.
+    pub(crate) fn on_disk(&self, path: &str) -> Option<PathBuf> {
+        match self.reader {
+            Reader::Folder => Some(self.path.join(self.stored(path))),
+            Reader::Archive(_) => None,
         }
     }
 }

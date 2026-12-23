@@ -2,7 +2,6 @@
 //! then the list, the marker, `Common` and the count of what is left out.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use export_grid::{Line, Open, Position};
 use studio_core::Message;
@@ -31,12 +30,11 @@ enum Place {
     Label,
 }
 
-/// The row's two lines, and the findings that belong on its label. `path` is
-/// the export's own and `label` the row label's text, for the cells' windows.
+/// The row's two lines, and the findings that belong on its label. `label` is
+/// the row label's text, for the cells' windows.
 pub(super) fn lines(
     read: &ExportRead,
     findings: Vec<Message>,
-    path: &Path,
     label: &str,
 ) -> (Vec<Line>, Vec<Message>) {
     let list = find_refs_txt(&read.export.files)
@@ -62,23 +60,23 @@ pub(super) fn lines(
         }
     }
     let mut files = vec![
-        marker_position(read, on_marker, path, label),
-        carried_position(read, ("Common", "common"), on_common, path, label),
+        marker_position(read, on_marker, label),
+        carried_position(read, ("Common", "common"), on_common, label),
     ];
     files.extend(std::iter::repeat_n(Position::Empty, 6));
     let lines = vec![
         Line {
             name: Some("Refs"),
             groups: vec![
-                slot_positions(read, 1, &slots, list, path, label),
-                vec![list_position(read, list, on_list, path, label)],
+                slot_positions(read, 1, &slots, list, label),
+                vec![list_position(read, list, on_list, label)],
                 files,
             ],
         },
         Line {
             name: None,
             groups: vec![
-                slot_positions(read, 24, &slots, list, path, label),
+                slot_positions(read, 24, &slots, list, label),
                 vec![left_out_position(left_out, label)],
                 vec![Position::Empty; 10],
             ],
@@ -126,7 +124,6 @@ fn slot_positions(
     first: u8,
     messages: &BTreeMap<u8, Vec<Message>>,
     list: &str,
-    path: &Path,
     label: &str,
 ) -> Vec<Position> {
     (first..first + 23)
@@ -137,7 +134,7 @@ fn slot_positions(
             let messages = messages.get(&slot).cloned().unwrap_or_default();
             let folder = folder.as_deref();
             let to = folder.map(|folder| format!("Players/{}", folder_name(folder)));
-            let mut cell = slot_cell(slot, "referee", messages, folder, to, path, label);
+            let mut cell = slot_cell(read, slot, "referee", messages, folder, to, label);
             cell.notes
                 .extend(folder.and_then(|folder| shared_note(read, folder, list)));
             Position::Cell(Box::new(cell))
@@ -159,29 +156,18 @@ fn shared_note(read: &ExportRead, folder: &str, list: &str) -> Option<String> {
 
 /// The list's cell, `list` its path. Its To is the `players.txt` made from it,
 /// which a list that is not UTF-8 gives none of.
-fn list_position(
-    read: &ExportRead,
-    list: &str,
-    messages: Vec<Message>,
-    path: &Path,
-    label: &str,
-) -> Position {
+fn list_position(read: &ExportRead, list: &str, messages: Vec<Message>, label: &str) -> Position {
     let to = read
         .root_files
         .iter()
         .find(|(name, _)| *name == "players.txt")
         .map(|(name, _)| (*name).to_owned());
-    let cell = root_cell("List", messages, list, to, Open::Select, path, label);
+    let cell = root_cell(read, "List", messages, list, to, Open::Select, label);
     Position::Cell(Box::new(cell))
 }
 
 /// The marker's cell, or `EmptyWide` when the export holds none.
-fn marker_position(
-    read: &ExportRead,
-    messages: Vec<Message>,
-    path: &Path,
-    label: &str,
-) -> Position {
+fn marker_position(read: &ExportRead, messages: Vec<Message>, label: &str) -> Position {
     let Some(marker) = read.export.files.iter().find(|file| is_marker(file)) else {
         return Position::EmptyWide;
     };
@@ -189,6 +175,6 @@ fn marker_position(
         PlannedWrite::Copy { input, output } if input == marker => Some(output.clone()),
         PlannedWrite::Copy { .. } | PlannedWrite::Bytes { .. } => None,
     });
-    let cell = root_cell("Marker", messages, marker, to, Open::Select, path, label);
+    let cell = root_cell(read, "Marker", messages, marker, to, Open::Select, label);
     Position::Cell(Box::new(cell))
 }

@@ -415,6 +415,64 @@ fn each_kind_of_cell_opens_its_old_path_on_a_double_click() {
 
 // EU-GUI-14
 #[test]
+fn a_cell_opens_its_path_where_the_export_s_folders_hold_it() {
+    let mut w = open("detail_stored_paths", PesVersion::Pes21);
+    let config = kit_config();
+    let mut files = kit_files(&config).to_vec();
+    files.extend([
+        ("Boots/k0430/boots.fmdl", b"boots".as_slice()),
+        ("Faces/XXX05 - A/face.fmdl", b"face"),
+        ("Portraits/player_XXX05.dds", b"portrait"),
+    ]);
+    fixture_export(&w, "co Spring", &files);
+    // The whole export is put inside one more folder, and its face folders too.
+    let export = w.root.join("old_exports/co Spring");
+    let moved = w.root.join("moved");
+    fs::rename(&export, &moved).unwrap();
+    let root = export.join("co Spring");
+    fs::create_dir_all(&export).unwrap();
+    fs::rename(&moved, &root).unwrap();
+    fs::rename(root.join("Faces"), &moved).unwrap();
+    fs::create_dir(root.join("Faces")).unwrap();
+    fs::rename(&moved, root.join("Faces/faces")).unwrap();
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    wear(&save, &[(71405, 430, 0)]);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+
+    let row = grid_row(&w, "co Spring");
+    assert_eq!(row.label.open, Some(Open::Folder(export)));
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("a read export is lines: {:?}", row.body)
+    };
+    let cells: Vec<&Cell> = lines
+        .iter()
+        .flat_map(|line| line.groups.iter().flatten())
+        .filter_map(|position| match position {
+            Position::Cell(cell) => Some(cell.as_ref()),
+            Position::Empty | Position::EmptyWide => None,
+        })
+        .collect();
+    let folder = |path: &str| Open::Folder(root.join(path));
+    let file = |path: &str| Open::Select(root.join(path));
+    for (title, expected) in [
+        ("/co/ face 05", folder("Faces/faces/XXX05 - A")),
+        ("/co/ portraits", folder("Portraits")),
+        ("/co/ kit K1", file("Kit Configs/XXX_DEF_1st_realUni.bin")),
+        ("/co/ boots 05", folder("Boots/k0430")),
+        ("/co/ file Note", file("co Note.txt")),
+        ("/co/ file Logo", folder("Logo")),
+    ] {
+        let cell = cells
+            .iter()
+            .find(|cell| cell.title.as_deref() == Some(title))
+            .unwrap_or_else(|| panic!("no cell is titled {title}"));
+        assert_eq!(cell.open, Some(expected), "{title}");
+    }
+}
+
+// EU-GUI-14
+#[test]
 fn a_player_cell_with_no_face_folder_opens_nothing() {
     // Slot 06 alone wears `Boots/k0430 - Crocs`, which moves into his folder:
     // he has a player folder and a cell, but no face folder to open, in a
