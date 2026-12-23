@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`). The Files look is
-  last.
+- The Export upgrader's window: its detail window (`detail`), the controls it lacked (`finish`), and its last part, the Files
+  look (`files`: `filesmap`, `filesbuild`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CKC6AF`).
@@ -11225,8 +11225,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       page
       - [ ] **S1readychecks** its free round (Tier 2: the window's rows), with `S1lookfixes`
       - [ ] **A1readychecks** its paid round, after it
-    - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
+    - [~] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-19, and EU-GUI-03's Files clauses)
+      - [x] **splitreads** 2026-12-23 (merge `8425b6169`), the window's reads of the exports have a module of their own (`reads.rs`): a
+        move, since `gui_run.rs` was past a thousand lines. The lead's; the checks pass (`.tmp/lead/verify_splitreads.log`)
+      - [~] **filesmap** the widget that draws the map, in `export_grid`, by an Opus sidekick (`sk/filesmap`)
+      - [~] **filesbuild** the map made from an export's row, then the toggle between the two looks, by the lead (`sk/filesbuild`)
+      - [ ] **S1files** their free round (Tier 2: the window alone), `splitreads` with them, once merged
+      - [ ] **A1files** their paid round, after it
     - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
       the Compiler and the close prompt are built already
       - [x] **eachflags** 2026-12-23 (`5aaef1613`), the run takes each export with its own flags, so that a referee export is
