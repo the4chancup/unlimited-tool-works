@@ -5,12 +5,13 @@
 //! own results to [`Row`]s and hands them over, with the [`Columns`] its lines share and the
 //! [`LegendEntry`]s of its states. A cell's detail window opens on hover and stays open on a
 //! click; the tool keeps its [`Detail`] and carries out what [`show`] returns (a folder to
-//! open, the help at a code, an ID typed into a row's ID cell, a click on a row's
-//! button or on the one that fixes a finding). A tool whose log lines stand for cells names
-//! each by its [`CellKey`] and tells the [`Detail`] which cell the line under the pointer stands
-//! for and which the clicked line stands for. A tool whose folder holds nothing to list draws an
-//! [`empty_state`] in the grid's place. An export dropped on the window is copied into that
-//! folder by the tool's [`ExportsDrop`], and [`drop_outline`] shows where it can be dropped.
+//! open, the help at a code, an ID typed into a row's ID cell, an option picked in a row's
+//! choice, a click on a row's button, on its checkbox or on the button that fixes a finding).
+//! A tool whose log lines stand for cells names each by its [`CellKey`] and tells the [`Detail`]
+//! which cell the line under the pointer stands for and which the clicked line stands for. A
+//! tool whose folder holds nothing to list draws an [`empty_state`] in the grid's place. An
+//! export dropped on the window is copied into that folder by the tool's [`ExportsDrop`], and
+//! [`drop_outline`] shows where it can be dropped.
 
 mod cells;
 mod detail;
@@ -29,8 +30,8 @@ pub use cells::{
     megabytes, open_in_file_manager,
 };
 pub use detail::{
-    CellKey, Detail, EnteredId, FixClick, GridResponse, Place, RowButton, Sources, cell_places,
-    lines_to_send, open_folder_button, open_of, row_log_lines,
+    CellKey, Detail, EnteredId, FixClick, GridResponse, Place, RowButton, RowPick, Sources,
+    cell_places, lines_to_send, open_folder_button, open_of, row_log_lines,
 };
 pub use empty::{empty_state, path_label};
 #[cfg(not(target_arch = "wasm32"))]
@@ -38,6 +39,6 @@ pub use exports_drop::{ExportsDrop, drop_outline};
 pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendContent, LegendEntry, legend};
 pub use rows::{
-    ColumnGroup, Columns, FixButton, GridButton, IdCell, Line, OpenButton, Row, RowBody,
+    ColumnGroup, Columns, FixButton, GridButton, IdCell, Line, OpenButton, Row, RowBody, RowChoice,
     RowMessage, Tone, WindowLook,
 };

@@ -16,10 +16,10 @@ use super::{
     Window, at_export, bad_note_export, button, centre, clean_old_export, click, draw, draw_empty,
     fills_over, game_save, open, painted, press, read_to_end, release, released_run, replace_save,
     save_field, scripted_run, tick, tick_until_done, toggled, tree, upgrade_to_end, wear, written,
+    written_alone,
 };
-use crate::cli::UpgradeArgs;
 use crate::messages::INPUT;
-use crate::test_support::{complete_old_with_a_face, test_ctx};
+use crate::test_support::complete_old_with_a_face;
 
 // EU-GUI-01
 #[test]
@@ -63,24 +63,6 @@ fn referee_export(w: &Window, name: &str) {
     complete_old_with_a_face(&folder);
 }
 
-/// The files the `upgrade` command writes for `old_exports/<name>` alone,
-/// given `save` as its `--savefile`.
-fn written_alone(w: &Window, name: &str, save: Option<&Path>) -> Vec<(String, Vec<u8>)> {
-    let output = w.root.join("reference").join(name);
-    let args = UpgradeArgs {
-        exports: vec![w.root.join("old_exports").join(name)],
-        all: None,
-        savefile: save.map(Path::to_path_buf),
-        loose: false,
-        coverage: None,
-        output: Some(output.clone()),
-    };
-    let (ctx, _events) = test_ctx();
-    let exit = crate::upgrade::run(&args, &ctx, &Arc::default()).unwrap();
-    assert_eq!(exit, 0, "premise: {name} alone is written");
-    tree(&output)
-}
-
 /// The window's old exports read to the end, then Upgrade clicked and its
 /// run ticked to the end.
 fn read_and_upgrade(w: &mut Window) {
@@ -118,7 +100,7 @@ fn assert_notice(w: &Window, text: &str) {
 fn a_referee_export_alone_is_upgraded_with_no_save() {
     let mut w = open("run_refs_alone", PesVersion::Pes21);
     referee_export(&w, "refs 2026");
-    let alone = written_alone(&w, "refs 2026", None);
+    let alone = written_alone(&w, "refs 2026", None, None);
     read_and_upgrade(&mut w);
 
     assert_eq!(w.tool.save_text, "", "premise: no save found");
@@ -153,13 +135,13 @@ fn a_team_and_a_referee_export_are_each_written_as_alone() {
         referee_export(&w, "refs 2026");
         let save = game_save(&w.documents, PesVersion::Pes21, None);
         wear(&save, &[(71405, 5, 0)]);
-        let mut alone = written_alone(&w, team, Some(&save));
+        let mut alone = written_alone(&w, team, Some(&save), None);
         let from_the_save = alone.iter().any(|(path, bytes)| {
             path.ends_with("settings.toml")
                 && String::from_utf8_lossy(bytes).contains("\nboots_id = 5")
         });
         assert!(from_the_save, "premise: {alone:?}");
-        alone.extend(written_alone(&w, "refs 2026", None));
+        alone.extend(written_alone(&w, "refs 2026", None, None));
         read_and_upgrade(&mut w);
 
         let out = tree(&w.root.join("exports"));
@@ -177,7 +159,7 @@ fn a_save_that_does_not_load_refuses_the_team_exports_alone() {
     let mut w = open("run_refs_bad_save", PesVersion::Pes21);
     clean_old_export(&w, "co Spring");
     referee_export(&w, "refs 2026");
-    let alone = written_alone(&w, "refs 2026", None);
+    let alone = written_alone(&w, "refs 2026", None, None);
     let not_a_save = w.root.join("EDIT00000000");
     fs::write(&not_a_save, b"no save").unwrap();
     replace_save(&mut w, &not_a_save.display().to_string());

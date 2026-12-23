@@ -2,7 +2,8 @@
 
 use crate::cells::{Cell, Position, StateWords, Width};
 
-/// One export's row: its label, its ID, its lines or a message in their place, and its buttons.
+/// One export's row: its label, its ID, its lines or a message in their place, and its buttons
+/// or its choice.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
     /// What names the export, unique in the grid and the same from one check to the next (the
@@ -20,8 +21,12 @@ pub struct Row {
     /// What stands right of the first vertical line.
     pub body: RowBody,
     /// The buttons in the last column ([`Columns::last_title`]), left to right on the row's
-    /// first line: what the member can do about the whole export.
+    /// first line: what the member can do about the whole export. Empty in a row that has a
+    /// [`Row::choice`], which stands in the same place.
     pub actions: Vec<GridButton>,
+    /// The combo in the last column, centred on the height of the row's lines: what the member
+    /// chooses for the whole export. `None` in a row that has [`Row::actions`].
+    pub choice: Option<RowChoice>,
     /// The export is left out of the tool's run (in the Compiler, a disabled one, or one whose
     /// box is unticked). Its label and cells are drawn flat grey with no ring, dashed edge or
     /// kit icon, in both colourings and while a check runs, and their windows' state line
@@ -87,6 +92,23 @@ pub struct GridButton {
     pub waits: Option<&'static str>,
 }
 
+/// A row's choice between a few options, drawn as a combo. The combo shows `picked` until the
+/// tool gives the row another: a pick is only reported ([`crate::GridResponse::picked`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowChoice {
+    /// The options' texts, in the order the list shows them.
+    pub options: &'static [&'static str],
+    /// The option shown, by its place in `options`.
+    pub picked: usize,
+    /// What the combo says on hover.
+    pub tooltip: String,
+    /// The option cannot be changed: the combo is always greyed, and `tooltip` says why.
+    pub held: bool,
+    /// What a combo that is not `held` says instead while its row is being checked or a run is in
+    /// flight ([`crate::Painting`]). It is greyed then too.
+    pub waits: &'static str,
+}
+
 /// The button under a finding in the detail window that fixes it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FixButton {
@@ -132,8 +154,8 @@ pub struct Columns {
     /// The groups of positions between the two vertical lines, left to right, a small gap
     /// between two groups.
     pub groups: &'static [ColumnGroup],
-    /// The title of the column right of the second vertical line, which holds the rows'
-    /// buttons ([`Row::actions`]).
+    /// The title of the column right of the second vertical line, which holds each row's
+    /// buttons ([`Row::actions`]) or its choice ([`Row::choice`]).
     pub last_title: &'static str,
     /// The empty space under every row, in points.
     pub row_gap: f32,

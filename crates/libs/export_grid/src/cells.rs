@@ -149,10 +149,10 @@ pub struct Painting<'a> {
     /// The rows being checked. In Status, their cells holding no run's outcome take the
     /// Checking colours (`shown`); in Sizes, those cells keep their sizes' colours. In both,
     /// their ID cells take the Checking colours and offer no field, and their buttons that
-    /// wait ([`crate::GridButton::waits`]) are greyed. A row that is off keeps its grey
-    /// through all of it ([`crate::Row::off`]).
+    /// wait ([`crate::GridButton::waits`]) and their choices ([`crate::Row::choice`]) are
+    /// greyed. A row that is off keeps its grey through all of it ([`crate::Row::off`]).
     pub checking: Checking<'a>,
-    /// A run of the tool's is in flight: every row's buttons that wait are greyed.
+    /// A run of the tool's is in flight: every row's buttons that wait and choice are greyed.
     pub running: bool,
     /// What the cells are coloured by.
     pub colouring: Colouring,

@@ -230,6 +230,8 @@ pub struct GridResponse {
     /// The key of the row whose checkbox was clicked. The box changes once the tool gives the
     /// row its new [`Row::tick`].
     pub ticked: Option<String>,
+    /// An option picked in a row's choice ([`Row::choice`]), other than the one shown.
+    pub picked: Option<RowPick>,
     /// A click on the button under a finding ([`Sources::fixes`]).
     pub fix: Option<FixClick>,
 }
@@ -259,6 +261,15 @@ pub struct RowButton {
     pub row: String,
     /// The clicked button's label.
     pub label: &'static str,
+}
+
+/// An option picked in a row's choice.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowPick {
+    /// The row's key.
+    pub row: String,
+    /// The option, by its place in [`crate::RowChoice::options`].
+    pub option: usize,
 }
 
 /// What the tool gives the grid beside the rows: what the detail window draws from, and the

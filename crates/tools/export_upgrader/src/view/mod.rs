@@ -1,31 +1,34 @@
 //! The Export upgrader's window, render-only: it reads the tool's state — the
 //! `old_exports` listing, the Save field, the read's rows, the run's log —
-//! and reports the clicks that ask for work (`Intent`). `gui_run` holds the
-//! listing and save discovery the window reads, the read of each listed
-//! export, and the run a click starts.
+//! and reports the clicks and picks that ask for work (`Intent`). `gui_run`
+//! holds the listing and save discovery the window reads, the read of each
+//! listed export, the member's pick for each, and the run a click starts.
 
 use std::io;
 use std::time::Duration;
 
 use export_grid::{
     Checking, Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting,
-    StateWords, Unit, Width, WindowLook, drop_outline, empty_state, path_label,
+    RowPick, StateWords, Unit, Width, WindowLook, drop_outline, empty_state, path_label,
 };
 use studio_core::widgets::{add_enabled, edge_to_edge, resting_edge, show_strip, text_box};
 use studio_core::{HelpTarget, Severity, ToolContext};
 
 use crate::Tool;
-use crate::gui_run::{exports_folder, old_exports};
+use crate::gui_run::{RowsRead, exports_folder, old_exports};
 use crate::messages::TOOL_ID;
 
-/// A click's ask of the tool, reported for it to act on: the view is
-/// render-only, so a click never starts a run itself.
+/// What the member asks of the tool, reported for it to act on: the view is
+/// render-only, so it never starts a run or a read itself.
 pub(crate) enum Intent {
     /// Upgrade: a run over the exports in `old_exports` starts.
     Upgrade,
     /// Cancel, or the close prompt's Cancel and close: the run in flight
     /// stops at its next check.
     Cancel,
+    /// Full or Midcup, picked in a row's combo: the row's export is read again
+    /// as the one picked.
+    Pick(RowPick),
 }
 
 /// The grid's column groups, the Compiler's: a player's 23 positions, the
@@ -65,10 +68,12 @@ const WORDS: StateWords = StateWords {
     off: "Off: not upgraded",
 };
 
-/// The grid's columns: no ID column, the lines' names, the groups, and an
-/// empty column titled Export type. The grid's detail windows take
-/// no top box — the upgrader has no preview — name the states in `WORDS`, and
-/// their open button opens the row label's folder.
+/// The grid's columns: no ID column, the lines' names, the groups, and under
+/// Export type each team export's Full or Midcup combo. A referee export's row
+/// has none, and neither has one that shows a message: the title says what the
+/// empty space there is for. The grid's detail windows take no top box — the
+/// upgrader has no preview — name the states in `WORDS`, and their open button
+/// opens the row label's folder.
 const COLUMNS: Columns = Columns {
     tick_tooltip: None,
     id_title: None,
@@ -132,8 +137,8 @@ const LEGEND: [&[LegendEntry]; 4] = [
 /// The window over `tool`'s state: the arguments row, the export grid or the
 /// `old_exports` states, the toolbar and the log, laid out as the Compiler's
 /// view lays out its toolbar and log (the dock claims the bottom first, the
-/// toolbar the row above it). The `Intent` a click asked for this frame,
-/// when one was.
+/// toolbar the row above it). The `Intent` the member asked for this frame,
+/// when there is one.
 pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent> {
     let ui = &mut edge_to_edge(ui);
     let running = tool.run.is_some();
@@ -158,7 +163,9 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
         .resizable(false)
         .frame(frame)
         .show(ui, |ui| arguments(ui, ctx, tool, running));
-    list(ui, ctx, tool);
+    if let Some(pick) = list(ui, ctx, tool) {
+        intent = Some(Intent::Pick(pick));
+    }
     if tool
         .run_close
         .show(ui, "An upgrade is running", "Keep upgrading")
@@ -214,17 +221,19 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
 
 /// The list: while `exports_in`'s listing holds an export, the legend and the
 /// grid: a row per export as the read left it, painted as being read while
-/// a read runs. A missing or empty folder instead centres `No old exports
-/// found`, the folder's path and the drop's invitation in a frame with a
-/// dashed edge; any other listing error gives `Old export`, its message and
-/// the path. While files are dragged over the window, whichever stands there
-/// is outlined, the legend left out.
-fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
+/// a read that gives it runs or is queued. A missing or empty folder instead
+/// centres `No old exports found`, the folder's path and the drop's invitation
+/// in a frame with a dashed edge; any other listing error gives `Old export`,
+/// its message and the path. While files are dragged over the window,
+/// whichever stands there is outlined, the legend left out. Returns the Full
+/// or Midcup picked in a row this frame.
+fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<RowPick> {
     let old_exports = old_exports(ctx);
     // The view's edges are the panel's: the grid and its legend bring their own margins,
     // and what stands in their place takes this one.
     let margin = egui::Frame::NONE.inner_margin(8);
     let mut area = ui.available_rect_before_wrap();
+    let mut picked = None;
     match &tool.exports {
         Some(Ok(paths)) if !paths.is_empty() => {
             export_grid::legend(
@@ -234,10 +243,10 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
                 |_| {},
             );
             area = ui.available_rect_before_wrap();
-            let checking = if tool.reads.is_running() {
-                Checking::EveryRow
-            } else {
-                Checking::NoRow
+            let reading = tool.reads.rows_read();
+            let checking = match &reading {
+                RowsRead::Every => Checking::EveryRow,
+                RowsRead::Only(keys) => Checking::Rows(keys),
             };
             let mut sources = export_grid::Sources {
                 catalog: &tool.catalog,
@@ -269,6 +278,7 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
             if let Some(open) = grid.open {
                 (tool.file_manager)(&open);
             }
+            picked = grid.picked;
         }
         Some(Err(error)) if error.kind() != io::ErrorKind::NotFound => {
             margin.show(ui, |ui| {
@@ -289,6 +299,7 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
         }
     }
     drop_outline(ui, area);
+    picked
 }
 
 /// The toolbar, a bottom panel above the log, right to left:

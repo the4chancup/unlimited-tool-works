@@ -301,6 +301,7 @@ mod tests {
             id: Some(id),
             body: RowBody::Lines(Vec::new()),
             actions: Vec::new(),
+            choice: None,
             tick: None,
             off: false,
             log_lines: Vec::new(),

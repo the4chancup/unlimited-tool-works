@@ -8,7 +8,10 @@ use egui::{
     vec2,
 };
 use studio_core::theme::palette;
-use studio_core::widgets::{add_enabled, checkbox_without_text};
+use studio_core::widgets::{
+    add_enabled, add_enabled_ui, checkbox_without_text, combo_item, combo_width, step_choice,
+    wheel_steps,
+};
 
 use crate::cells::{
     Cell, CellState, Colouring, KIT_LABEL_TOP, Outline, Painting, Position, RADIUS, TextSize, Unit,
@@ -17,9 +20,9 @@ use crate::cells::{
 };
 use crate::detail::{
     CellKey, Contents, Detail, EnteredId, Found, GridResponse, OUTLINE_WIDTH, Place, RowButton,
-    Sources, open_of,
+    RowPick, Sources, open_of,
 };
-use crate::rows::{Columns, GridButton, IdCell, Line, Row, RowBody, RowMessage, Tone};
+use crate::rows::{Columns, GridButton, IdCell, Line, Row, RowBody, RowChoice, RowMessage, Tone};
 
 /// A square position's side, and a line's height.
 const SQUARE: f32 = 26.0;
@@ -76,10 +79,11 @@ const NAME_SMALLEST: f32 = 5.0;
 /// colours in both, and the label and the other cells in Status alone, but those holding a run's
 /// outcome (`cells::shown`). A row that is off ([`Row::off`]) keeps its grey through both. In a
 /// row being checked, and in every row with `running`, a button that waits
-/// ([`crate::GridButton::waits`]) is greyed and reports no click. `id_salt` keeps the scroll
-/// position and the window apart from another grid's. Returns what the member asked for: a
-/// folder opened, the help at a finding's code, a finding's fix, an ID typed into a row's cell,
-/// a row's button or its checkbox.
+/// ([`crate::GridButton::waits`]) is greyed and reports no click, and a choice ([`Row::choice`])
+/// is greyed and reports no pick. `id_salt` keeps the scroll position and the window apart from
+/// another grid's. Returns what the member asked for: a folder opened, the help at a finding's
+/// code, a finding's fix, an ID typed into a row's cell, a row's button or its checkbox, or
+/// another option of a row's choice.
 pub fn show(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,
@@ -104,11 +108,14 @@ pub fn show(
     let last_title =
         ui.painter()
             .layout_no_wrap(columns.last_title.to_owned(), body_font.clone(), weak);
-    // Every row's buttons, not those of the rows in view: the width would change as the
-    // rows scroll.
+    // Every row's buttons or choice, not those of the rows in view: the width would change as
+    // the rows scroll.
     let last_width = rows
         .iter()
-        .map(|row| buttons_width(ui, &row.actions))
+        .map(|row| match &row.choice {
+            Some(choice) => combo_width(ui, choice.options),
+            None => buttons_width(ui, &row.actions),
+        })
         .fold(last_title.size().x, f32::max);
     let width = layout.last + last_width + RIGHT_MARGIN;
     let height = rows_top
@@ -119,6 +126,7 @@ pub fn show(
     let mut entered_id = None;
     let mut row_button = None;
     let mut ticked = None;
+    let mut picked = None;
     let mut sweeping = false;
     let scroll = egui::ScrollArea::both()
         .id_salt(id)
@@ -172,6 +180,12 @@ pub fn show(
                             })
                         }
                         Some(Answer::Tick) => ticked = Some(row.key.clone()),
+                        Some(Answer::Pick(option)) => {
+                            picked = Some(RowPick {
+                                row: row.key.clone(),
+                                option,
+                            })
+                        }
                         None => {}
                     }
                 }
@@ -246,6 +260,7 @@ pub fn show(
         entered_id,
         row_button,
         ticked,
+        picked,
         fix: window.fix,
     }
 }
@@ -258,6 +273,8 @@ enum Answer {
     Button(&'static str),
     /// Its checkbox was clicked.
     Tick,
+    /// Another option of its choice was picked: the option's place among them.
+    Pick(usize),
 }
 
 /// Where egui's memory keeps the text typed into the ID cell of the row `row`: keyed by the
@@ -434,8 +451,8 @@ fn buttons_width(ui: &egui::Ui, buttons: &[GridButton]) -> f32 {
     widths + MESSAGE_GAP * buttons.len().saturating_sub(1) as f32
 }
 
-/// Whether the buttons that wait are greyed for the row keyed `row`: it is being checked, or a
-/// run is in flight.
+/// Whether the buttons that wait and the choice are greyed for the row keyed `row`: it is being
+/// checked, or a run is in flight.
 pub(crate) fn in_flight(painting: Painting<'_>, row: &str) -> bool {
     painting.checking.reads(row) || painting.running
 }
@@ -475,7 +492,7 @@ struct Grid<'a> {
     off: bool,
     /// The row is being checked ([`Painting::checking`]).
     checking: bool,
-    /// The row's buttons that wait are greyed ([`in_flight`]).
+    /// The row's buttons that wait and its choice are greyed ([`in_flight`]).
     in_flight: bool,
     colouring: Colouring,
     unit: Unit,
@@ -515,8 +532,8 @@ impl Grid<'_> {
 
     /// One row, its first line's top at `top`; `on_cell` takes each cell's place and its
     /// response to the pointer, the label's included. Returns what the row asked this frame:
-    /// an ID its cell confirmed, a button clicked, its message's or its last column's, or a
-    /// click on its checkbox.
+    /// an ID its cell confirmed, a button clicked, its message's or its last column's, another
+    /// option picked in its choice, or a click on its checkbox.
     fn row(
         &mut self,
         row: &Row,
@@ -567,13 +584,24 @@ impl Grid<'_> {
                 clicked.map(Answer::Button)
             }
         };
-        let salt = self.id.with("actions");
-        let (action, _) = self.buttons(salt, &row.actions, self.left + layout.last, top);
+        let last = self.left + layout.last;
+        let asked = match &row.choice {
+            Some(choice) => {
+                let height = row_height(row) - SPACING;
+                self.choice(choice, label.id, pos2(last, top), height)
+                    .map(Answer::Pick)
+            }
+            None => {
+                let salt = self.id.with("actions");
+                let (action, _) = self.buttons(salt, &row.actions, last, top);
+                action.map(Answer::Button)
+            }
+        };
         // The row is drawn whole on Enter's frame too, so its cells never blink out.
         entered
             .map(Answer::Id)
             .or(body)
-            .or(action.map(Answer::Button))
+            .or(asked)
             .or(ticked.then_some(Answer::Tick))
     }
 
@@ -595,6 +623,59 @@ impl Grid<'_> {
             .labelled_by(label)
             .on_hover_text(tooltip)
             .clicked()
+    }
+
+    /// The row's choice: a combo from `at`, centred on the `height` points under it. A screen
+    /// reader names it by the label whose id is `label`. Returns the option picked this frame,
+    /// in the list or with the wheel, when it is not the one shown.
+    fn choice(
+        &mut self,
+        choice: &RowChoice,
+        label: egui::Id,
+        at: Pos2,
+        height: f32,
+    ) -> Option<usize> {
+        let width = combo_width(self.ui, choice.options);
+        // The whole id, as the checkbox's: a scroll must neither close the open list nor hand
+        // it to another row.
+        let mut cell = self.ui.new_child(
+            UiBuilder::new()
+                .scope_id(self.id.with("choice"))
+                .max_rect(Rect::from_min_size(at, vec2(width, height)))
+                .layout(egui::Layout::left_to_right(Align::Center)),
+        );
+        let greyed = choice.held || self.in_flight;
+        let mut picked = choice.picked;
+        let combo = add_enabled_ui(&mut cell, !greyed, |ui| {
+            egui::ComboBox::from_id_salt("options")
+                .selected_text(choice.options[picked])
+                .width(width)
+                .show_ui(ui, |ui| {
+                    for (option, text) in choice.options.iter().enumerate() {
+                        combo_item(ui, &mut picked, option, *text);
+                    }
+                })
+                .response
+        })
+        .inner
+        .labelled_by(label);
+        let steps = wheel_steps(&cell, &combo);
+        if let Some(next) = step_choice(0..choice.options.len(), &picked, steps) {
+            picked = next;
+        }
+        if greyed && egui::ComboBox::is_open(cell.ctx(), combo.id) {
+            // A check can start by itself while the list is open, and the list of a greyed combo
+            // still takes clicks.
+            egui::Popup::close_all(cell.ctx());
+            cell.ctx().request_repaint();
+        }
+        let tooltip = if self.in_flight && !choice.held {
+            choice.waits
+        } else {
+            &choice.tooltip
+        };
+        combo.on_hover_text(tooltip).on_disabled_hover_text(tooltip);
+        (!greyed && picked != choice.picked).then_some(picked)
     }
 
     /// One message of a `Messages` row, its text from `x` (in the window, as the painter's

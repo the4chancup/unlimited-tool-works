@@ -5,6 +5,9 @@
 //! upgrade reads it up to the write, and shown as grid rows. Save discovery
 //! fills the Save field until the member edits it.
 //!
+//! Full or Midcup picked in a row's combo reads that row's export again, alone,
+//! and both the reads and the run pass it as the export's `--coverage`.
+//!
 //! An export dropped on the window is copied into `old_exports`.
 //!
 //! The Upgrade button upgrades the exports `old_exports` then holds, on a
@@ -12,6 +15,7 @@
 //! line's own parser, and `upgrade::run_each` runs them. Its events are drained
 //! into the log each frame.
 
+use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -27,11 +31,11 @@ use studio_core::{
     PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext, until_next_second,
 };
 
-use export_grid::{CellKey, Row};
+use export_grid::{CellKey, Row, RowPick};
 
 use crate::cancel::RunCancel;
 use crate::cli::{UpgradeArgs, upgrade_args};
-use crate::grid_rows::{self, ReadRow};
+use crate::grid_rows::{self, ListedExport, ReadRow};
 use crate::messages::Code;
 use crate::source::{is_archive, source_name};
 use crate::{Tool, upgrade};
@@ -109,25 +113,43 @@ pub(crate) fn exports_folder(ctx: &ToolContext) -> PathBuf {
     ctx.paths().exe_dir.join(ctx.common().exports_folder_path)
 }
 
-/// What a read of the listed exports runs with: their paths, the Save text
-/// and the exports folder `-o` writes.
+/// The rows a read gives the grid.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum RowsRead {
+    /// Every row: the read's rows replace the grid's.
+    Every,
+    /// The rows with these keys, each replaced in its place.
+    Only(BTreeSet<String>),
+}
+
+/// What a read of listed exports runs with.
 struct ReadRequest {
-    /// The listed exports' paths, in listing order.
-    paths: Vec<PathBuf>,
+    /// The exports to read, in listing order when they are every one.
+    exports: Vec<ListedExport>,
+    /// The rows the read of `exports` gives.
+    rows: RowsRead,
     /// The Save field's text: the save a team export is read with.
     save_text: String,
     /// The exports folder, `-o`.
     output: PathBuf,
 }
 
+/// The read in flight.
+struct RunningRead {
+    /// Its thread, which ends with the read's rows.
+    thread: JoinHandle<Vec<ReadRow>>,
+    /// The rows it gives.
+    rows: RowsRead,
+}
+
 /// What `Reads::poll` found this frame.
 pub(crate) enum ReadPoll {
-    /// No read ended.
+    /// No read ended, or one whose rows are dropped.
     Nothing,
-    /// A read ended: its rows are the grid's.
+    /// A read ended and its rows are in the grid.
     Rows {
-        /// The rows' log lines, those `grid_rows::row_lines` gives each row, in
-        /// the rows' order.
+        /// The log lines of every row of the grid, those `grid_rows::row_lines`
+        /// gives each, in the rows' order.
         lines: Vec<LogLine>,
         /// The grid cell each of `lines` acts for, in the same order.
         cells: Vec<CellKey>,
@@ -136,23 +158,28 @@ pub(crate) enum ReadPoll {
     Stopped,
 }
 
-/// The window's read of the listed exports: a thread has every export read as
+/// The window's reads of the listed exports: a thread has each export read as
 /// the upgrade reads it up to the write, a few at once
-/// ([`grid_rows::read_rows`]), its ended rows the grid's. `Tool::refresh` says
-/// when a read starts. One asked for while another runs starts once that one
-/// ends, the ended read's rows dropped then.
+/// ([`grid_rows::read_rows`]), and the rows it ends with go in the grid. A read
+/// is of every export ([`Self::start`], which `Tool::refresh` calls) or of one
+/// the member made a pick for ([`Self::read_alone`]). One asked for while
+/// another runs starts once that one ends:
+/// - a read of every export takes the place of what was queued, and the rows
+///   of the read in flight are dropped, since it reads them again;
+/// - the picks made meanwhile are read together, and the rows of the read in
+///   flight are kept.
 #[derive(Default)]
 pub(crate) struct Reads {
-    /// The rows the grid shows: the last ended read's. When there are none at a
-    /// start, the listing's take their place until a read ends.
+    /// The rows the grid shows: the last read of every export's, each row read
+    /// alone since then in its place. When there are none at a start, the
+    /// listing's take their place until a read ends.
     rows: Vec<Row>,
     /// Each row's readiness, in the same order: `rows` and `ready` are
     /// written together and never apart.
     ready: Vec<bool>,
     /// The read in flight.
-    running: Option<JoinHandle<Vec<ReadRow>>>,
-    /// The read to start once the one in flight ends: the last one asked for
-    /// meanwhile.
+    running: Option<RunningRead>,
+    /// The read to start once the one in flight ends.
     queued: Option<ReadRequest>,
     /// The Save text and the exports folder of the last start; `None` before
     /// the first.
@@ -160,22 +187,49 @@ pub(crate) struct Reads {
 }
 
 impl Reads {
-    /// Starts a read of `paths` with `save_text` and `output`, or queues it
-    /// when one is in flight. When the grid has no rows, before the first read
-    /// or after a read of no export, the listing's take their place until a
-    /// read ends.
-    pub(crate) fn start(&mut self, paths: Vec<PathBuf>, save_text: String, output: PathBuf) {
+    /// Asks for a read of `exports`, every listed one, with `save_text` and
+    /// `output`. When the grid has no rows, before the first read or after a
+    /// read of no export, the listing's take their place until a read ends.
+    pub(crate) fn start(&mut self, exports: Vec<ListedExport>, save_text: String, output: PathBuf) {
         if self.rows.is_empty() {
-            let listing = grid_rows::listing_rows(&paths);
+            let listing = grid_rows::listing_rows(&exports);
             self.ready = vec![false; listing.len()];
             self.rows = listing.into_iter().map(|read| read.row).collect();
         }
         self.started_with = Some((save_text.clone(), output.clone()));
-        let request = ReadRequest {
-            paths,
+        self.ask(ReadRequest {
+            exports,
+            rows: RowsRead::Every,
             save_text,
             output,
-        };
+        });
+    }
+
+    /// Asks for a read of `export` alone, the row keyed `key`, with the Save
+    /// text and the exports folder of the last start.
+    fn read_alone(&mut self, key: String, export: ListedExport) {
+        if let Some(queued) = &mut self.queued
+            && let RowsRead::Only(keys) = &mut queued.rows
+        {
+            queued.exports.push(export);
+            keys.insert(key);
+            return;
+        }
+        let (save_text, output) = self
+            .started_with
+            .clone()
+            .expect("the grid has rows to pick in only once a read has started");
+        self.ask(ReadRequest {
+            exports: vec![export],
+            rows: RowsRead::Only(BTreeSet::from([key])),
+            save_text,
+            output,
+        });
+    }
+
+    /// Starts the read `request` asks for, or queues it in the place of any
+    /// other when a read is in flight.
+    fn ask(&mut self, request: ReadRequest) {
         if self.running.is_some() {
             self.queued = Some(request);
         } else {
@@ -192,42 +246,73 @@ impl Reads {
 
     /// Spawns the read `request` asks for.
     fn launch(&mut self, request: ReadRequest) {
-        self.running = Some(std::thread::spawn(move || {
-            grid_rows::read_rows(request.paths, request.save_text, request.output)
-        }));
+        let ReadRequest {
+            exports,
+            rows,
+            save_text,
+            output,
+        } = request;
+        let thread = std::thread::spawn(move || grid_rows::read_rows(exports, save_text, output));
+        self.running = Some(RunningRead { thread, rows });
     }
 
-    /// The read in flight's end, polled once a frame: an ended read's rows
-    /// become the grid's; a queued one starts at once and the ended one's rows
-    /// are dropped; a panicked thread reports `Stopped`, the rows kept.
+    /// The read in flight's end, polled once a frame. A queued read starts at
+    /// once, and when it is of every export the ended one's outcome is dropped.
+    /// Otherwise the ended read's rows go in the grid; a panicked thread
+    /// reports `Stopped`, the rows kept.
     pub(crate) fn poll(&mut self) -> ReadPoll {
-        let Some(running) = self.running.take_if(|running| running.is_finished()) else {
+        let ended = |running: &mut RunningRead| running.thread.is_finished();
+        let Some(running) = self.running.take_if(ended) else {
             return ReadPoll::Nothing;
         };
-        let outcome = running.join();
+        let outcome = running.thread.join();
         if let Some(request) = self.queued.take() {
+            let every = request.rows == RowsRead::Every;
             self.launch(request);
-            return ReadPoll::Nothing;
-        }
-        match outcome {
-            Ok(rows) => {
-                let mut lines = Vec::new();
-                let mut cells = Vec::new();
-                let (rows, ready): (Vec<Row>, Vec<bool>) = rows
-                    .into_iter()
-                    .map(|mut read| {
-                        let (row_lines, row_cells) = grid_rows::row_lines(&mut read.row);
-                        lines.extend(row_lines);
-                        cells.extend(row_cells);
-                        (read.row, read.ready)
-                    })
-                    .unzip();
-                self.rows = rows;
-                self.ready = ready;
-                ReadPoll::Rows { lines, cells }
+            if every {
+                return ReadPoll::Nothing;
             }
-            Err(_) => ReadPoll::Stopped,
         }
+        let Ok(read) = outcome else {
+            return ReadPoll::Stopped;
+        };
+        match running.rows {
+            RowsRead::Every => {
+                (self.rows, self.ready) =
+                    read.into_iter().map(|read| (read.row, read.ready)).unzip();
+            }
+            RowsRead::Only(_) => {
+                for read in read {
+                    if let Some(at) = self.rows.iter().position(|row| row.key == read.row.key) {
+                        self.rows[at] = read.row;
+                        self.ready[at] = read.ready;
+                    }
+                }
+            }
+        }
+        let mut lines = Vec::new();
+        let mut cells = Vec::new();
+        for row in &mut self.rows {
+            let (row_lines, row_cells) = grid_rows::row_lines(row);
+            lines.extend(row_lines);
+            cells.extend(row_cells);
+        }
+        ReadPoll::Rows { lines, cells }
+    }
+
+    /// The rows being read, by the read in flight or the queued one: none when
+    /// there is no read.
+    pub(crate) fn rows_read(&self) -> RowsRead {
+        let running = self.running.as_ref().map(|running| &running.rows);
+        let queued = self.queued.as_ref().map(|queued| &queued.rows);
+        let mut reading = BTreeSet::new();
+        for rows in running.into_iter().chain(queued) {
+            match rows {
+                RowsRead::Every => return RowsRead::Every,
+                RowsRead::Only(keys) => reading.extend(keys.iter().cloned()),
+            }
+        }
+        RowsRead::Only(reading)
     }
 
     /// Whether a read is in flight, or ended and not yet polled.
@@ -246,7 +331,7 @@ impl Reads {
         &self.ready
     }
 
-    /// Whether the last ended read left an export ready to upgrade.
+    /// Whether an export's last read left it ready to upgrade.
     pub(crate) fn any_ready(&self) -> bool {
         self.ready.iter().any(|ready| *ready)
     }
@@ -294,9 +379,41 @@ impl Tool {
         let output = exports_folder(ctx);
         let outdated = !self.reads.started_with(&self.save_text, &output);
         if changed || (outdated && !listed.is_empty()) {
-            self.reads
-                .start(listed.to_vec(), self.save_text.clone(), output);
+            let exports = listed.iter().map(|path| self.with_pick(path)).collect();
+            self.reads.start(exports, self.save_text.clone(), output);
         }
+    }
+
+    /// The export at `path` with the member's pick for it.
+    fn with_pick(&self, path: &Path) -> ListedExport {
+        let key = grid_rows::key_of(path, &source_name(path));
+        ListedExport {
+            path: path.to_path_buf(),
+            pick: self.picks.get(&key).copied(),
+        }
+    }
+
+    /// Takes the Full or Midcup picked in a row's combo. It is kept when it
+    /// differs from the name's guess, and the row shows it at once, a run's
+    /// outcomes showing or not. The export is read again, because the tag
+    /// decides its kits and settings and not its name alone.
+    pub(crate) fn pick_coverage(&mut self, ctx: &ToolContext, pick: RowPick) {
+        let RowPick { row: key, option } = pick;
+        let path = old_exports(ctx).join(&key);
+        match grid_rows::pick_of(&source_name(&path), option) {
+            Some(coverage) => self.picks.insert(key.clone(), coverage),
+            None => self.picks.remove(&key),
+        };
+        let outcomes = self.outcome_rows.iter_mut().flatten();
+        for row in self.reads.rows.iter_mut().chain(outcomes) {
+            if row.key == key
+                && let Some(choice) = &mut row.choice
+            {
+                choice.picked = option;
+            }
+        }
+        let export = self.with_pick(&path);
+        self.reads.read_alone(key, export);
     }
 
     /// Lists `old_exports` under a new watch.
@@ -411,8 +528,9 @@ impl Tool {
     }
 
     /// Each export in `old_exports`, in the listing's order, with its command:
-    /// `upgrade <the export> -o <the exports folder>`, and for a team export
-    /// `--savefile` with the Save field's text.
+    /// `upgrade <the export> -o <the exports folder>`, for a team export
+    /// `--savefile` with the Save field's text, and for one with a pick its
+    /// `--coverage`.
     fn commands(&self, ctx: &ToolContext) -> anyhow::Result<Vec<(PathBuf, UpgradeArgs)>> {
         let output = exports_folder(ctx);
         let mut commands = Vec::new();
@@ -420,6 +538,9 @@ impl Tool {
             let mut words = vec![path.as_os_str(), OsStr::new("-o"), output.as_os_str()];
             if !upgrade::is_referee_export(&source_name(&path)) {
                 words.extend([OsStr::new("--savefile"), OsStr::new(&self.save_text)]);
+            }
+            if let Some(pick) = self.with_pick(&path).pick {
+                words.extend([OsStr::new("--coverage"), OsStr::new(pick.as_str())]);
             }
             let args = upgrade_args(&words)?;
             commands.push((path, args));
@@ -488,12 +609,13 @@ impl Tool {
         }
     }
 
-    /// `tick`'s poll of the read, beside `tick_run`'s: an ended read's rows
-    /// reach the grid and its lines the head of the log, the last run's
-    /// outcomes going with them: the read's states are the truth from then
-    /// on; a new read's lines replacing the
-    /// old read's ahead of the run's; a read whose thread panicked leaves the
-    /// rows and logs one line after the read's.
+    /// `tick`'s poll of the read, beside `tick_run`'s:
+    /// - once a read's rows are in the grid, one export's or every one's, the
+    ///   last run's outcomes leave every row, because the reads' states are the
+    ///   truth from then on. The rows' lines take the place of the earlier
+    ///   ones, ahead of the run's in the log;
+    /// - a read whose thread panicked leaves the rows, and logs one line after
+    ///   theirs.
     pub(crate) fn tick_reads(&mut self) {
         match self.reads.poll() {
             ReadPoll::Rows { lines, cells } => {

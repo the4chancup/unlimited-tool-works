@@ -1371,6 +1371,7 @@ mod tests {
                     .collect(),
             ),
             actions: Vec::new(),
+            choice: None,
             tick: None,
             off: false,
             log_lines: Vec::new(),
