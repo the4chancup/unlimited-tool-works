@@ -136,7 +136,7 @@ named `env` (`env.png`) to the folder.
 
 **Your own `face.xml`**
 
-On PES 2015 to 2017 a face is listed in a `face.xml`, which `compile` writes from the models' names. A
+On PES 2015 to 2017 a face is listed in a `face.xml`, which the Compiler writes from the models' names. A
 player folder can hold its own instead, and only the models and `.mtl` files it names are then
 used. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are
 packed whether or not the xml lists them, because the game loads them by name. The xml names a
@@ -166,7 +166,7 @@ not give stays as installed.
 
 **Logo**
 
-The logo can have any size: `compile` makes the three the game needs from it. A `logo_small`
+The logo can have any size: the Compiler makes the three the game needs from it. A `logo_small`
 image beside it is used for the smallest.
 
 An image that is not square is fitted inside a transparent square. Name it `logo_crop` to cut its
@@ -185,11 +185,11 @@ can bring one collar, and two teams cannot replace the same one. Collar 105 is t
 **Hidden bodies (FPC)**
 
 An empty file `fpc_on` in a player's folder hides his body, so that his own model takes its place.
-Every kit config of the team then gets the values this needs. `compile` never takes them out
+Every kit config of the team then gets the values this needs. The Compiler never takes them out
 again: when the team stops using FPC, change them in the kit configs yourself.
 
 Such a player shows the team's kit only if one of his models uses a texture that changes with it
-(`kitN` or `team_kit`). When none does, `compile` writes his star rating as 0, so that the
+(`kitN` or `team_kit`). When none does, the Compiler writes his star rating as 0, so that the
 pre-match screen, where members look at a kit while picking one, is more likely to show a
 teammate who wears it. To keep his rating, put a minus before it in his `settings.toml`
 (`star_rating = -7`), but only on special occasions. The star rating exists from PES 2019 on.
@@ -201,14 +201,15 @@ A `refs` export holds its referees in `Players`, with the same shared folders as
 slots shows up more often. A `ref_marker.dds` beside it (the cup's logo, say) is drawn on the
 ground under every referee.
 
-The referees go into a CPK of their own, named by the `refs_cpk_name` setting, which also holds
-their kits.
+The referees go into a CPK of their own, which also holds their kits. The
+**Refs CPK name** setting names it.
 
 **For whoever compiles the cup**
 
-`compile` gathers the `notes.txt` of every export into `teamnotes.txt` in the output folder.
+A compile gathers the `notes.txt` of every export into `teamnotes.txt` in the output folder.
 
-Two folders beside the settings file change what goes into the CPK:
+Two folders you can make in the data folder, where the app keeps its settings, change what goes into
+the CPK:
 
 - `overrides` holds files that go in as they are, each at its path below that folder
   (`overrides/common/etc/TeamColor.bin`). They win over the exports' own.
@@ -230,7 +231,7 @@ Two folders beside the settings file change what goes into the CPK:
 | `referees_fox/`, `referees_prefox/` | The files of the referees CPK, each at its path in it (PES 2018 to 2021, and PES 2015 to 2017) |
 
 The team colors, kit colors and kit configs build on those of the CPKs that `DpFileList.bin`
-lists before the one being compiled, and in multi-CPK mode on those of the bins CPK
+lists before the one being compiled, and in Cup DLC mode on those of the bins CPK
 installed in the game, so the teams this compile does not touch keep theirs.
 
 **An export in the old format**

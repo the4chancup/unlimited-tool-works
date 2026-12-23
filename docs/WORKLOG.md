@@ -2495,11 +2495,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      "Crate layout"; the lead's gates on main (`.tmp/tchelp_gates.log`: fmt, clippy, the
      Compiler's lib tests, `help_cli`, the bundle test) then the commit (message
      `.tmp/lead/msg_tchelp.txt`)
-   - [ ] **tchelp2** [after GRID] the export topic's passages written for a
-     terminal (a bad `refs_cpk_name` stopping "the command with exit code 2", the modes
-     named in it, the install error's "exit code 1", and the section "What `check`
-     prints"): moved to "Running from a terminal", or reworded without command-line terms,
-     once a member can read the topic from the window
+   - [x] **tchelp2** [after GRID] the export topic's passages written for a terminal: most went with the
+     rewrite of `31e2f5fae`; the rest now name the Compiler, not `compile`, and a setting by its label
 18. [x] **CITFLAGS** The citation audit's 23 flags outside `0.0.2-similar` (at `985fad5b`),
     ruled 2026-12-01 into `scripts/gates/citation_rulings.md`. Widened, with the plan's
     prose where it stated none of it: `SE-GUI-05` (the prompt's table: its width, order,

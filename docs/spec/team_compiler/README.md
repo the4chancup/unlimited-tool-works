@@ -249,9 +249,11 @@ Placement rules:
   folder with a `mod.rs` and the same name, so paths in this spec stay valid.
 - No `utils.rs`, `helpers.rs`, or `misc.rs`. A helper belongs to the stage that uses it; one used by
   several stages belongs to `pipeline`.
-- **The help chapter has two topics, each found by its title.** "What goes in an export"
+- **The help chapter has three topics, each found by its title.** "What goes in an export"
   describes the export's files and folders, which a member using the window needs as much as
-  one using a terminal. "Running from a terminal" holds the rest: the commands and modes, the
+  one using a terminal, so it names a setting by its label in the window and says "the
+  Compiler", not `compile`. "The window" holds what the window does not show by itself.
+  "Running from a terminal" holds the rest: the commands and modes, the
   aesthetics patch, the settings and the exit codes. One topic would put the terminal's part
   after all the rules on files, under a title a member using the window would never open.
 
