@@ -48,7 +48,7 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- Release 0.1.0's own steps: the Compiler's and the Export upgrader's windows in every build (`REL010/wiring`).
+- Release 0.1.0's own steps: a compile that could not install saying so (`REL010/notinstalled`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
@@ -11438,27 +11438,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     commit (`910aae498`). The other four had none: a check that stops after its first `.7z`, an unread export's detail window
     naming no file, a row showing a message that would still take a compile's results, a separator one point too narrow
     - [x] **S1ck243surv** 2026-12-22, its SWE-2 round (three tests), in `S1pickrow`'s brief: no concern
-  - [~] **wiring** the release's own steps, since 2026-12-23: the code by an Opus sidekick (`4cc-studio-temp/sk_wiring`, brief
-    `.tmp/brief_wiring.md`), the texts by the lead (`4cc-studio-temp/wiring_text`: the bundle's readme, the help, the changelog, three
-    web pages, the plan), merged together. The steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
-    the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
-    `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
-    readme's lines on it, `studio`'s `gui_launch` test's Compiler row (it expects today's CLI-only
-    refusal), the `--gui` launch and its setting in the Compiler's help topic on its window (`winhelp`), and
-    their CHANGELOG lines. With it, `autorun`'s look in the built window: `quick_compile.bat` opening the
-    Compiler, its compile after the first check, the window closing on success with the setting on
-    and staying open on an Error, each beside the draft's `Start as quick_compile.bat`; the launch
-    made with the Save editor recorded as the last tool (`A1autorun-14`), and the launcher's console
-    gone once the window opens (`A1autorun-4`). And the bundle's `data/settings.toml` left out, as
-    `plans/core/distribution.md` "Data location: asked on first run" plans for this moment: the CHANGELOG says
-    the first start asks for the PES version, and in a bundle that ships the file it asks nothing (seen in
-    `testbuild5`, which opened on PES 17). If the file stays, that CHANGELOG line goes
+  - [x] **wiring** 2026-12-23 (`296b97406`, `08146fc0e`, merge `39e531c9f`), the release's own steps: the Compiler's and the Export
+    upgrader's windows open in every build, `quick_compile.bat` opens the Compiler's and compiles there, `quick_upgrade.bat` is gone, no
+    settings file ships, the DpFileList messages name their button. The code by an Opus sidekick, the texts by the lead. Five crates'
+    tests, clippy and the text gates pass (`.tmp/lead/wiring_verify.log`). Seen in `0.1.0-test.14`, unpacked in a folder whose name holds a space
+    and an `&` (`.tmp/lead/look14/shots/`): a first start asks, then compiles for the version chosen; a later one, the Save editor being the
+    last tool, compiles and closes by itself; an Error keeps the window open; no console stays. It showed `notinstalled`
     - [x] **winhelp** 2026-12-23, a help topic on each of the two windows, by the lead (`00de7b0d3`, merge `f7b0ecac2`): what a
       screen cannot show, such as what a red cell means after a compile, or which save an upgrade needs. Both crates' tests and
       `studio`'s pass (`winhelp_tests.log` in `4cc-studio-temp/held_music/.tmp/`, `.tmp/lead/winhelp_verify.log`), two wrong versions red.
-      The Compiler's still lacks the `quick_compile.bat` launch, which `wiring` adds
       - [ ] **S1winhelp** its free round (Tier 3, a text), briefed, in the `LOWSWE` queue, in `4cc-studio-temp/held_music`
-    - [ ] **S1wiring** its SWE-2 loop's first round (Tier 2), once merged
+    - [ ] **S1wiring** its SWE-2 loop's first round (Tier 2), in three parts: the shell, the bundle and the messages, the texts. Briefs in
+      `.tmp/lead/r14/`, their worktree `4cc-studio-temp/review_r14`
+  - [~] **notinstalled** a compile that could not install says a green `Compiled 1 export` all the same, its Error in the log alone. Met in
+    `wiring`'s look on a first start with no PES in its usual folder (`pes_folder_not_found`), the likeliest slip of a new member, now that
+    the first start asks no folder. `dpfilelist_missing` and `deploy_target_unwritable` end the same way: the CPK stays in the output folder. The
+    notice is to say, in the error colour, that it is not in the game (`notice_end` in the Compiler's `lib.rs`; TC-GUI-51; the draft's `publishNotice`)
   - [x] **savestale** 2026-12-23, by the lead: a compile's looks were lost when the save it wrote was open in the Save editor, whose
     next Save put the old ones back (a test showed it). When the file has changed since the editor read or wrote it, Save now
     reads it again and adds the unsaved changes (SE-GUI-117, DECISIONS that day). The crate's tests pass (`.tmp/lead/savestale_green.log`), six wrong
