@@ -11175,15 +11175,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         upgraded from the window (EU-GUI-07). An Opus sidekick's, landed first time; the lead made `read_ahead` take any item, and
         gave a test a team that sorts after `refs`. Its checks pass and each wrong version is red (`.tmp/lead/verify_eachflags3.log`,
         `perturb_eachflags.log`, `perturb_eachflags3.log`)
-        - [ ] **S1eachflags** its free round (Tier 1: the upgrader's output), in the `LOWSWE` queue
-          (`4cc-studio-temp/review_upfinish/.tmp/S1eachflags.md`)
+        - [ ] **S1eachflags** its free round (Tier 1: the upgrader's output), in the `LOWSWE` queue, in two parts
+          (`4cc-studio-temp/review_upfinish/.tmp/S1eachflags_a.md`, `_b.md`)
         - [ ] **A1eachflags** its paid round, after it
       - [x] **updrop** 2026-12-23 (`b35fbd660`, merge `c35e530cb`), an old export dropped on the window is copied into `old_exports`
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
         checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
         (`perturb_updrop.log`). A drop from Explorer is still to be looked at, in the next test build
-        - [ ] **S1updrop** its free round (Tier 2), in the `LOWSWE` queue, in two parts
-          (`4cc-studio-temp/review_upfinish/.tmp/S1updrop_a.md`, `_b.md`)
+        - [ ] **S1updrop** its free round (Tier 2), in the `LOWSWE` queue, in three parts
+          (`4cc-studio-temp/review_upfinish/.tmp/S1updrop_a.md`, `_b.md`, `_c.md`)
         - [ ] **A1updrop** its paid round, after it
       - [~] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export again, alone.
         Drafted on 2026-12-23, its card `upgrader-export-type` on the UI decisions page. With an Opus sidekick since then, in
