@@ -104,9 +104,9 @@ default, over the edit.
   The record is updated to the brought values, so the notice does not return. Declined, it
   returns at the next check, and a compile over an unbrought edit says so before it writes the
   save (a Warning naming the players), never overwriting it silently.
-- **Into the save only when PES is closed.** PES writes its own save from its memory when the
-  member leaves Edit mode after changing anything there, so a write Studio makes to that save
-  while Edit mode is open is lost then (`save_editor.md` "Writing a save while its game runs").
+- **Into the save only when PES is closed.** PES can write its own save from its memory when the
+  member leaves Edit mode, so a write Studio makes to that save
+  while Edit mode is open can be lost then (`save_editor.md` "Writing a save while its game runs").
   A compile's
   pending patch (`savefile_skipped_pes_running`) waits until the running-PES probe sees the
   game closed; the shell then offers **Apply to the save** (at once, when Studio starts with

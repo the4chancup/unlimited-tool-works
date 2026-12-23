@@ -37,6 +37,8 @@ hover commands, which move the real pointer, bring the app to the front first an
 another window covers (a notification over the app once took a click meant for it). Captures use
 PrintWindow, never a screen grab, so another window over the app does not end up in the
 picture. `close` sends `WM_CLOSE`, as the window's close button does; the app is never killed.
+A posted click can be lost while a game runs beside the app, so a check takes a capture after each
+click, and clicks again when nothing changed.
 A check that opens a save opens a copy, or opens it read-only and never saves: the user's saves
 are backed up and restored by hash around any check that could write one.
 

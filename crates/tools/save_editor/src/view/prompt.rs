@@ -1003,7 +1003,7 @@ pub(super) fn edit_mode_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     let id = egui::Id::unique("save_editor_edit_mode");
     let response = modal(ui.ctx(), id, format!("{game} is running"), |ui| {
         ui.label(
-            "If you changed anything in the game's Edit mode, leave Edit mode first: \
+            "If the game's Edit mode is open, leave it first: \
              Reload and Save reads the game's changes and adds yours.",
         );
         modal_buttons(ui, |ui| {

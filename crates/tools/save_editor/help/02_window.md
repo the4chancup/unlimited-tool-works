@@ -21,8 +21,8 @@ stay where they were, but his skin and iris colors move with him.
 **Saving while the game runs**
 
 While the game is running, Save and Save as ask first when they write its own save,
-`EDIT00000000` (`EDIT.bin` on PES 2015) in its folder under `Documents\KONAMI`. Leave the game's
-Edit mode if you changed anything there: leaving it makes the game write its own save. **Reload and
+`EDIT00000000` (`EDIT.bin` on PES 2015) in its folder under `Documents\KONAMI`. If the game's Edit
+mode is open, leave it first, because leaving it can make the game write its own save. **Reload and
 Save** then reads that save again, with what the game wrote, and saves it with your changes added.
 Under Save as from another file it is still the game's save that is read: only the changes you
 have not saved yet are added, not the rest of that file. Where you changed the same thing in both,

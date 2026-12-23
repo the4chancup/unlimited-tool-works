@@ -3570,8 +3570,8 @@ function teamOf(p) { return curSave().teams.find(t => t.players.includes(p)); }
 // ---- Save and Save as (SE-GUI-03, 21, 26) ----
 // A write to the game's own save (the discovered EDIT of the open save's version)
 // while that game runs first asks (Save as once its path is picked): the game
-// writes its own copy over the file when the member leaves Edit mode after
-// changing anything there. A write to any other file asks nothing. Reload and
+// can write its own copy over the file when the member leaves Edit mode. A
+// write to any other file asks nothing. Reload and
 // Save (P66) reads the file it writes again, with what the game wrote when Edit
 // mode was left, writes onto it each field this editor changed (this editor's
 // value winning a field both changed), then saves, and the pending action goes
@@ -3580,7 +3580,7 @@ function teamOf(p) { return curSave().teams.find(t => t.players.includes(p)); }
 // sample wording: the dialog's text and the notice.
 function dlgGameRunning(then, path = S.path, back = null) {
   dlg("game-running", "PES 20" + version() + " is running",
-    h("p", {}, "If you changed anything in the game's Edit mode, leave Edit mode first: "
+    h("p", {}, "If the game's Edit mode is open, leave it first: "
       + "Reload and Save reads the game's changes and adds yours."),
     [button("Reload and Save", () => {
       closeWindow();

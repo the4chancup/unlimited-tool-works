@@ -296,7 +296,7 @@ fn the_question_says_how_to_keep_the_write() {
     assert_eq!(
         labels,
         [
-            "If you changed anything in the game's Edit mode, leave Edit mode first: \
+            "If the game's Edit mode is open, leave it first: \
              Reload and Save reads the game's changes and adds yours.",
             "PES 2021 is running",
         ],

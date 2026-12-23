@@ -200,9 +200,9 @@ fn invalid(error: anyhow::Error) -> CliError {
 
 /// The refusal a writing command makes while the PES of the save's `version` runs, `written`
 /// is its own save and it was not given `--edit-mode-closed` (`edit_mode_closed`): the game
-/// writes the save it holds over the file when the member leaves its Edit mode after changing
-/// anything there. A game of another version, or a write to any other file, never writes this
-/// save, so it does not refuse.
+/// can write the save it holds over the file when the member leaves its Edit mode. A game of
+/// another version, or a write to any other file, never writes this save, so it does not
+/// refuse.
 fn refuse_while_running(
     running: &[RunningPes],
     version: PesVersion,

@@ -48,7 +48,6 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- PES 2021's own way of saving, in the Save editor's question and every text on it (`PES21GAME/leaveedit`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
@@ -10774,14 +10773,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         game in two runs
       - Fix database needs no look: it changed nothing but four flags, which `readback`'s players had clear when the game showed them
         (`diff_flags_after.txt`)
-    - [~] **leaveedit** PES 2021 writes its save on leaving Edit mode even with nothing changed there (`window`'s second
-      run: the file changed, its players' contents did not). The Save editor's question says to leave Edit mode only "If you changed
-      anything" in it: with Edit mode open and untouched, leaving it after Reload and Save would then write the game's old copy
-      over what the editor saved (not seen yet). PES 2017 leaves the file alone then (DECISIONS, 2026-10-29); 2018 to 2020 are not measured.
-      The fix is one rule for every version, as the Compiler's question already has it: if Edit mode is open, leave it first. Where "after a
-      change there" stands: the question and its draft, `plans/save_editor.md` "Writing a save while its game runs", SE-GUI-21, both
-      command lines' texts and help, `savefile_skipped_pes_running`, `spec/save_editor.md`, `spec/team_compiler/pipeline.md`, `plans/team_compiler/gui.md`
-      (which says why the two questions differ), the CHANGELOG
+    - [x] **leaveedit** 2026-12-23, by the lead: PES 2021 writes its save on leaving Edit mode even with nothing changed there, so the Save
+      editor's question, both command lines and the help now say to leave Edit mode whenever it is open, on every version (DECISIONS that day).
+      Both crates' tests, clippy and `studio`'s help tests pass, one wrong version red (`.tmp/lead/le_checks.log`)
+      - [ ] **S1leaveedit** its SWE-2 round (Tier 2, texts), in one brief with `S1notinstalled`
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -11454,7 +11449,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     alone. Met in `wiring`'s look, on a first start with no PES in its usual folder. The notice now says, in the error colour, that the
     export is not in the game (TC-GUI-51, DECISIONS that day). Four findings end so, the old CPK in use by a running game among them. The crate's tests
     and clippy pass, nine wrong versions red (`.tmp/lead/ni_checks.log`)
-    - [ ] **S1notinstalled** its SWE-2 round (Tier 2), its brief to be written with `leaveedit`'s
+    - [ ] **S1notinstalled** its SWE-2 round (Tier 2), in one brief with `S1leaveedit`
     - [ ] **notinstalledlook** the notice in the built window and its card on `ui_decisions.html`, in the next test build
   - [x] **savestale** 2026-12-23, by the lead: a compile's looks were lost when the save it wrote was open in the Save editor, whose
     next Save put the old ones back (a test showed it). When the file has changed since the editor read or wrote it, Save now

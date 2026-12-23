@@ -23232,3 +23232,13 @@ for the change in a game that never got it. It happens to a new member whose PES
 asks for the version and not for the folder, and to anyone who compiles again while PES runs. `The compile failed` was passed over: the CPK is
 made, and the member may only need to close the game and compile again.
 Plan: `plans/team_compiler/gui.md`, the run strip in "Toolbar"; TC-GUI-51.
+
+## 2026-12-23 — save_editor, team_compiler — leave Edit mode if it is open, on every PES version
+Decision: the Save editor's question reads `If the game's Edit mode is open, leave it first: Reload and Save reads the game's changes and adds
+yours.` It no longer says "If you changed anything" there. Both command lines, `savefile_skipped_pes_running`, the help and the plans
+say that the game can write its own save when Edit mode is left, with no condition.
+Why: PES 2021 writes its save on leaving Edit mode even with nothing changed there (seen in game on 2026-12-23: the file changed, its players
+did not). PES 2017 leaves the file alone then, as measured on 2026-10-29, and the texts had made that a rule for all versions. A member with
+Edit mode open and untouched would have skipped the step, and leaving it afterwards could put the old save back. One rule for every
+version was chosen over one per version, since leaving Edit mode costs little and the other versions are not measured.
+Plan: `plans/save_editor.md` "Writing a save while its game runs"; `plans/team_compiler/gui.md` "Row actions".

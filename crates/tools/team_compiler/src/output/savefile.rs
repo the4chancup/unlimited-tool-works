@@ -5,9 +5,9 @@
 //! `apply-patch` hold the same values by construction. The save is skipped while the compile
 //! target's PES runs and the file written is that version's own save
 //! (`pes_savefile::discovery::is_game_save`, the shape discovery finds under
-//! Documents\KONAMI), unless the member said to write it ([`EditMode`]): the game writes the
-//! save it holds over the file when the member leaves Edit mode after changing anything
-//! there, so a write made with it closed stands. Every outcome is a finding.
+//! Documents\KONAMI), unless the member said to write it ([`EditMode`]): the game can write
+//! the save it holds over the file when the member leaves Edit mode, so a write made with it
+//! closed stands. Every outcome is a finding.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

@@ -400,12 +400,11 @@ second click would act on a name or a marker already gone.
   so do Esc and a click outside the question; the log's `savefile_skipped_pes_running` then names
   no flag, which the window has no use for.
 
-  The question does not copy the Save editor's (`plans/save_editor.md` "Writing a save while its
-  game runs"), which asks to leave Edit mode only of a member who changed something there. A
-  member who compiles for sideloading often has Edit mode open to look at the players, with
-  nothing changed, and would then not see the new settings until it is opened again. Leaving it
-  first covers both: the game writes any changes made there, the step reads them with the save
-  and adds the settings, and Edit mode shows them when it opens.
+  The question asks to leave Edit mode as the Save editor's does (`plans/save_editor.md` "Writing a
+  save while its game runs"), and gives a reason of its own. A member who compiles for sideloading
+  often has Edit mode open to look at the players, and would not see the new settings until it is
+  opened again. Leaving it first also keeps what was changed there: the game writes it, the step
+  reads it with the save and adds the settings, and Edit mode shows both when it opens.
 
   The question belongs to the Compiler's view, so while another tool is shown a notice says
   `The Compiler asks: update PES 2021's save?`, its **Show** opening the Compiler. The run does

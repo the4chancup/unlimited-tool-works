@@ -2105,9 +2105,9 @@ not a serial scheduling requirement.
   **While the compile target's PES runs and the savefile is that version's own save — the
   `EDIT00000000` (`EDIT.bin` on PES 15) in its folder under `Documents\KONAMI`, the shape
   discovery finds, under any root — the savefile is written only when `compile` is given
-  `--edit-mode-closed`**, in any output mode. PES writes the save it holds over the file when
-  the member leaves Edit mode after changing anything there, so a write made while Edit mode is
-  open is lost then unless Edit mode's **Load** reads it in first. One made with Edit mode
+  `--edit-mode-closed`**, in any output mode. PES can write the save it holds over the file when
+  the member leaves Edit mode (PES 2021 even with nothing changed there), so a write made while Edit mode is
+  open can be lost then unless Edit mode's **Load** reads it in first. One made with Edit mode
   closed stands, and opening Edit mode reads it in without restarting the game. The flag is the
   member's word that Edit mode is closed.
 
@@ -2121,7 +2121,7 @@ not a serial scheduling requirement.
   We do not refuse the write outright, as the first rule did on the belief that the game writes
   its save back when it exits: that made a member close the whole game for every edit, which
   Load makes unnecessary. Nor do we write with a warning: a write made while Edit mode is open
-  is lost without a word, and the warning would come after it.
+  can be lost without a word, and the warning would come after it.
 
   This matters mostly for **sideload mode**, whose whole point is compiling while PES stays
   open: model iterations land through sideloading, and the savefile half of the export (each
@@ -2134,8 +2134,8 @@ not a serial scheduling requirement.
   rule:
   - the flag's `--help` line is "The game's Edit mode is closed: write the game's own save even
     while its PES runs.";
-  - the Save editor's refusal reads "<version> is running: the game writes the save it holds
-    over the file when you leave its Edit mode after changing anything there, so nothing was
+  - the Save editor's refusal reads "<version> is running: the game can write the save it holds
+    over the file when you leave its Edit mode, so nothing was
     written. Close the game's Edit mode, then run the command again with
     `--edit-mode-closed`. The save is then written, and opening Edit mode reads it in without
     restarting the game.", `<version>` the game's;

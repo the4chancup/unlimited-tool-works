@@ -917,9 +917,9 @@ impl Session {
     /// Reload and Save is `reload_and_save`, which does not come through
     /// here): refused only when that PES runs, `path` is its own save
     /// (`writes_running_game_save`) and it is `false` (the game
-    /// writes its save back over ours when the member leaves Edit mode
-    /// after changing anything there); a game of another version, or a
-    /// write to any other file, does not block it.
+    /// can write its save back over ours when the member leaves Edit mode);
+    /// a game of another version, or a write to any other file, does not
+    /// block it.
     pub(crate) fn save_to(
         &mut self,
         path: &Path,
@@ -1381,7 +1381,7 @@ fn baselines(file: &EditFile) -> (HashMap<u32, PlayerEntry>, HashMap<u32, TeamEn
 
 /// Whether a write of `written` while `version`'s PES runs is checked: a PES
 /// of `version` runs and `written` is that version's own save, the file the
-/// game writes back over when the member leaves Edit mode
+/// game can write back over when the member leaves Edit mode
 /// (`pes_savefile::discovery::is_game_save`). The window's Save asks its
 /// question on this, `refuse_while_running` refuses on it: one rule, one
 /// place.
@@ -1398,9 +1398,8 @@ pub(crate) fn writes_running_game_save(
 /// `written` is its own save and `edit_mode_closed` is not given (the
 /// command line's word that the game's
 /// Edit mode is closed; the window's running-game dialog's Reload and Save
-/// never reaches it): the game writes the save it holds over the file when
-/// the member leaves Edit mode
-/// after changing anything there, so a write made while it is open is lost
+/// never reaches it): the game can write the save it holds over the file when
+/// the member leaves Edit mode, so a write made while it is open can be lost
 /// unless Edit mode's Load reads it in first. A game of another version, or
 /// a write to any other file, never
 /// writes this save, so it does not refuse (`spec/save_editor.md` "CLI").
@@ -1414,8 +1413,8 @@ pub(crate) fn refuse_while_running(
         return Ok(());
     }
     Err(anyhow!(
-        "{} is running: the game writes the save it holds over the file when you leave \
-         its Edit mode after changing anything there, so nothing was written. Close the \
+        "{} is running: the game can write the save it holds over the file when you leave \
+         its Edit mode, so nothing was written. Close the \
          game's Edit mode, then run the command again with `--edit-mode-closed`. The save \
          is then written, and opening Edit mode reads it in without restarting the game.",
         version

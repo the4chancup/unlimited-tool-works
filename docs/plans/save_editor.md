@@ -1484,9 +1484,11 @@ The command line's half is built: `spec/save_editor.md` "CLI", the bullet "Writi
 and SE-CLI-03. What follows is the window's.
 
 A save can be written while its own version's PES runs. PES writes the save it holds over
-the file when the member leaves Edit mode after changing anything there, even a change
-undone again (with nothing changed, leaving Edit mode leaves the file alone). So:
-- a write made while Edit mode is open is lost then, unless Edit mode's **Load** (Data
+the file when the member leaves Edit mode. PES 2021 does so even with nothing changed there, and
+PES 2017 only after a change, even one undone again; the other versions were not measured. The rule
+is one for all of them, because a member told "if you changed anything" could lose a write on PES
+2021. So:
+- a write made while Edit mode is open can be lost then, unless Edit mode's **Load** (Data
   Management > Load) reads it in first;
 - a write made with Edit mode closed stands, and opening Edit mode reads it in without
   restarting the game (seen on PES 2017; on PES 2021 the check used Load after reopening Edit
@@ -1502,8 +1504,8 @@ write to any other file, or while only a PES of another version runs, asks nothi
 game ever writes that file.
 
 - **The window.** Save, Save as… and the unsaved-changes prompt's Save, writing the game's own
-  save while its PES runs, first show a dialog naming the game: `If you changed anything in the game's Edit
-  mode, leave Edit mode first: Reload and Save reads the game's changes and adds yours.` Its
+  save while its PES runs, first show a dialog naming the game: `If the game's Edit mode is open, leave it
+  first: Reload and Save reads the game's changes and adds yours.` Its
   buttons are Reload and Save, and Cancel, which writes nothing (and, under the
   unsaved-changes prompt, keeps that prompt open). The dialog stays open while the member
   leaves Edit mode.
