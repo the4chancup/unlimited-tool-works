@@ -757,10 +757,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`4cc-studio-temp/review_viewedge/.tmp/S1viewedge.md`) for the review queue (`LOWSWE`)
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in six parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b1.md` to `_b3.md`, `_c1.md`, `_c2.md`) for the review queue (`LOWSWE`);
-         after the loop, Astra's one round (Tier 2). Parts a, b1, b2 and b3 are ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): five
+         after the loop, Astra's one round (Tier 2). All parts but c2 are ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): five
          concerns accepted, two on a real input. A click on a greyed button closes the pinned window, and a second export of a team,
-         copied in after a compile, leaves the first with the compile's green cells though the two clash. Their fixes wait for the
-         other parts
+         copied in after a compile, leaves the first with the compile's green cells though the two clash. Their fixes are the lead's
+         next slice, which takes in what c2 adds
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
          - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
