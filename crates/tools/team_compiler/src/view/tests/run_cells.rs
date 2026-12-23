@@ -63,7 +63,7 @@ fn end_run(tool: &mut Tool, ctx: &ToolContext, release: crossbeam_channel::Sende
 }
 
 /// `export_id`'s `ExportStarted`, `display_name` the row's key.
-fn started(export_id: u64, display_name: &str) -> PipelineEvent {
+pub(super) fn started(export_id: u64, display_name: &str) -> PipelineEvent {
     PipelineEvent::ExportStarted {
         export_id: ExportId(export_id),
         display_name: display_name.to_owned(),

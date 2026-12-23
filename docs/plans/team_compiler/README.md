@@ -346,6 +346,13 @@ TC-GUI-50  GIVEN no save configured or found, and an export with a player
                 welcome panel's first line reads "Open the save to apply aesthetics_patch.toml to", and the
                 panel opens with the save opened next; GIVEN a save of another version open THEN the panel
                 shows its refusal; no other line of the log has the link
+TC-GUI-51  GIVEN two exports that compile and one skipped whole
+           WHEN a compile started in the window ends
+           THEN the status bar's notice reads "Compiled 2 exports", its Open output opening the output folder
+                ("Compiled 1 export" for one); GIVEN every export skipped, or nothing written, THEN it reads
+                "No export compiled: check the log"; GIVEN the compile refused, or its install failed, THEN
+                "The compile failed: check the log", either with no action; GIVEN a Cancel the run
+                stopped for, or the DpFileList upgrade, THEN no notice
 TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exports folder beside the app
            WHEN Upgrade on its row is clicked
            THEN the export is in old_exports, created for it, its row leaves the grid and the Export

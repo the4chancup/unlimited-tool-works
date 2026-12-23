@@ -655,7 +655,7 @@ mod tests {
         // The notice goes through a `with_events` clone, as a run's own context publishes it.
         let (own_tx, _own_rx) = unbounded();
         ctx.with_events(own_tx).notify(Notice {
-            text: "Compiled 48 teams".to_owned(),
+            text: "Compiled 48 exports".to_owned(),
             kind: NoticeKind::Info,
             action: None,
         });

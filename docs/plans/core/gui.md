@@ -862,7 +862,7 @@ project's name"), the same here and in ST-TTL:
 | Idle | `Save editor - <app>` (the active tool's name) |
 | Idle, the active tool names its open file | `Save editor [C:\…\EDIT00000000] - <app>` |
 | A tool reports a `ToolActivity` | `The Compiler · 12/48 · 01:12 - <app>` |
-| Idle, window unfocused, a `Notice` arrived since focus was lost | `Compiled 48 teams - <app>` |
+| Idle, window unfocused, a `Notice` arrived since focus was lost | `Compiled 48 exports - <app>` |
 
 Rules:
 
@@ -890,7 +890,7 @@ Rules:
 - **The "Done" state is the last `Notice`, held while unfocused.** The shell keeps the latest
   notice's text in the title from the moment it arrives until the window next gains focus, then
   returns to idle. That is Red's `Done -` with the result in it, and it falls out of the notice
-  the tool already publishes (`Compiled 48 teams · [Open output]`; the action is not in the
+  the tool already publishes (`Compiled 48 exports · [Open output]`; the action is not in the
   title). While focused the notice is in the status bar and the title stays idle.
 - **Never the version, never a condition.** The version lives in the status bar (see
   `distribution.md` "Changelog and version display"); a `ShellCondition` is an environment fact
@@ -1933,8 +1933,8 @@ ST-TTL-01   GIVEN a tool reporting a ToolActivity (label "The Compiler", 12 of 4
                  "Stub A [C:\saves\EDIT00000000] - <app>", and while the activity runs the
                  busy title above, no path in it
 ST-TTL-02   GIVEN the window unfocused and no tool reporting an activity
-            WHEN a notice "Compiled 48 teams" arrives
-            THEN the title reads "Compiled 48 teams - <app>" until the window gains focus,
+            WHEN a notice "Compiled 48 exports" arrives
+            THEN the title reads "Compiled 48 exports - <app>" until the window gains focus,
                  then the active tool's idle title ("<tool> - <app>"); GIVEN the window
                  focused when it arrives THEN the title stays the idle one
 ST-TTL-03   GIVEN the window focused, two stub tools, the second's view active, and the first's

@@ -107,11 +107,11 @@ mod tests {
         assert_eq!(title.frame(&texts(&[]), true, "A", None), Some(idle()));
 
         // An activity outranks a held notice.
-        title.notice("Compiled 48 teams", false);
+        title.notice("Compiled 48 exports", false);
         assert_eq!(title.frame(&busy, false, "A", None), Some(busy_title()));
         assert_eq!(
             title.frame(&texts(&[]), false, "A", None),
-            Some(format!("Compiled 48 teams - {}", crate::APP_NAME))
+            Some(format!("Compiled 48 exports - {}", crate::APP_NAME))
         );
         assert_eq!(title.frame(&texts(&[]), true, "A", None), Some(idle()));
         assert_eq!(title.frame(&texts(&[]), true, "A", None), None);
@@ -135,7 +135,7 @@ mod tests {
     #[test]
     fn a_notice_while_focused_is_never_held_in_the_title() {
         let mut title = WindowTitle::default();
-        title.notice("Compiled 48 teams", true);
+        title.notice("Compiled 48 exports", true);
         assert_eq!(
             title.frame(&texts(&[]), true, "A", None),
             Some(format!("A - {}", crate::APP_NAME))
@@ -168,10 +168,10 @@ mod tests {
                 crate::APP_NAME
             ))
         );
-        title.notice("Compiled 48 teams", false);
+        title.notice("Compiled 48 exports", false);
         assert_eq!(
             title.frame(&texts(&[]), false, "A", detail),
-            Some(format!("Compiled 48 teams - {}", crate::APP_NAME))
+            Some(format!("Compiled 48 exports - {}", crate::APP_NAME))
         );
     }
 
@@ -260,14 +260,14 @@ mod tests {
         );
 
         ctx.notify(crate::status::Notice {
-            text: "Compiled 48 teams".to_owned(),
+            text: "Compiled 48 exports".to_owned(),
             kind: crate::status::NoticeKind::Info,
             action: None,
         });
         let out = frame(&egui_ctx, &mut app, Vec::new(), false);
         assert_eq!(
             titles(&out),
-            [format!("Compiled 48 teams - {}", crate::APP_NAME)],
+            [format!("Compiled 48 exports - {}", crate::APP_NAME)],
             "the notice's text, never its action"
         );
         let out = frame(&egui_ctx, &mut app, Vec::new(), false);
@@ -281,7 +281,7 @@ mod tests {
         );
 
         ctx.notify(crate::status::Notice {
-            text: "Compiled 48 teams".to_owned(),
+            text: "Compiled 48 exports".to_owned(),
             kind: crate::status::NoticeKind::Info,
             action: None,
         });
