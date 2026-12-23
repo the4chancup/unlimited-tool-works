@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 
-use export_grid::{CellKey, Row};
+use export_grid::{CellKey, ExportMap, Row};
 use studio_core::LogLine;
 use teams_list::TeamName;
 
@@ -88,7 +88,10 @@ pub(crate) struct Reads {
     /// whose upgraded folder exists. When there are none at a start, the
     /// listing's take their place until a read ends.
     rows: Vec<Row>,
-    /// Each row's readiness, in the same order: a read writes `rows`, `ready`,
+    /// Each row's map, in the same order, as the read left the row: it is not drawn
+    /// while the row says that its upgraded folder exists.
+    maps: Vec<ExportMap>,
+    /// Each row's readiness, in the same order: a read writes `rows`, `maps`, `ready`,
     /// `missing` and `outputs` together, never apart.
     ready: Vec<bool>,
     /// Each row's team when the save does not hold it, in the same order.
@@ -131,10 +134,12 @@ impl Reads {
     /// Puts `read`'s rows in the place of the grid's.
     fn replace_rows(&mut self, read: Vec<ReadRow>) {
         self.rows.clear();
+        self.maps.clear();
         self.ready.clear();
         self.missing.clear();
         self.outputs.clear();
         for read in read {
+            self.maps.push(grid_rows::map_of(&read.row));
             self.rows.push(read.row);
             self.ready.push(read.ready);
             self.missing.push(read.missing);
@@ -268,6 +273,7 @@ impl Reads {
             RowsRead::Only(_) => {
                 for read in read {
                     if let Some(at) = self.rows.iter().position(|row| row.key == read.row.key) {
+                        self.maps[at] = grid_rows::map_of(&read.row);
                         self.rows[at] = read.row;
                         self.ready[at] = read.ready;
                         self.missing[at] = read.missing;
@@ -302,6 +308,11 @@ impl Reads {
     /// The rows the grid shows.
     pub(crate) fn rows(&self) -> &[Row] {
         &self.rows
+    }
+
+    /// Each row's map, in `rows`' order.
+    pub(crate) fn maps(&self) -> &[ExportMap] {
+        &self.maps
     }
 
     /// The rows the grid shows, then the row each read gave that the grid holds

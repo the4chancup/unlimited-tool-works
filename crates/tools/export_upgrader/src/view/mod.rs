@@ -11,8 +11,8 @@ use std::io;
 use std::time::Duration;
 
 use export_grid::{
-    Checking, Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting,
-    RowPick, StateWords, Unit, Width, WindowLook, drop_outline, empty_state, path_label,
+    Checking, Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, Maps, OpenButton,
+    Painting, RowPick, StateWords, Unit, Width, WindowLook, drop_outline, empty_state, path_label,
 };
 use studio_core::widgets::{
     add_enabled, add_enabled_ui, checkbox, edge_to_edge, menu_above, menu_separator, resting_edge,
@@ -59,6 +59,40 @@ pub(crate) enum Intent {
     /// folder opens.
     OpenExisting(String),
 }
+
+/// How the exports are shown.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Look {
+    /// A map of each export's old folders and where they go.
+    Files,
+    /// A row of cells for each export.
+    Grid,
+}
+
+/// How many exports the grid is the look for, or more, until the member picks one.
+const GRID_FROM: usize = 5;
+
+/// The two looks as the toggle names them, each with its tooltip.
+const LOOKS: [(Look, &str, &str); 2] = [
+    (
+        Look::Files,
+        "Files",
+        "Each export's old files beside where they go: the look for a few exports",
+    ),
+    (
+        Look::Grid,
+        "Grid",
+        "One row of cells per export: the look for many exports",
+    ),
+];
+/// The room between the toggle's two names.
+const LOOK_GAP: f32 = 2.0;
+/// The room between the exports path and the toggle.
+const LOOK_MARGIN: f32 = 16.0;
+
+/// What the Files look's combos call the options of a row's Full or Midcup: no
+/// column title says there what they are.
+const MAP_OPTIONS: [&str; 2] = ["Full export", "Midcup export"];
 
 /// The grid's column groups, the Compiler's: a player's 23 positions, the
 /// portraits, the 10 kits.
@@ -227,8 +261,9 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
 /// - `Browse…`, which picks another save;
 /// - `Upgrade without the save`, the switch. Ticked, it greys the field and
 ///   Browse, and the field, its text kept, is not red;
-/// - the weak `into` and the exports folder's path, cut at the row's edge when
-///   it is too long, and then whole in its tooltip.
+/// - the weak `into` and the exports folder's path, cut before the toggle when
+///   it is too long, and then whole in its tooltip;
+/// - the toggle of the two looks ([`LOOKS`]).
 ///
 /// A run greys the field, Browse and the switch. Returns whether Browse was
 /// clicked.
@@ -269,10 +304,16 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
             + 2.0 * spacing.button_padding.x
             + spacing.icon_width
             + spacing.icon_spacing
-            + width(LOOSE, button)
+            + width(LOOSE, button.clone())
             + width("into", body)
             + width(&path_text, mono)
-            + 4.0 * spacing.item_spacing.x;
+            + 4.0 * spacing.item_spacing.x
+            + LOOK_MARGIN
+            + LOOK_GAP
+            + LOOKS
+                .iter()
+                .map(|(_, name, _)| width(name, button.clone()) + 2.0 * spacing.button_padding.x)
+                .sum::<f32>();
         let field = (ui.available_width() - fixed).max(120.0);
         let edit = egui::TextEdit::singleline(&mut tool.save_text)
             .font(egui::TextStyle::Monospace)
@@ -300,17 +341,46 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
             .on_hover_text(loose_tip)
             .on_disabled_hover_text(loose_tip);
         ui.weak("into");
-        ui.add(egui::Label::new(egui::RichText::new(path_text).monospace()).truncate())
-            .on_hover_text("Each upgraded export is written beside the others the Compiler reads");
+        // Right to left, so the path is cut where the toggle begins.
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            let shown = look(tool);
+            for (index, (each, name, tooltip)) in LOOKS.into_iter().rev().enumerate() {
+                if index > 0 {
+                    ui.add_space(LOOK_GAP);
+                }
+                let pick = ui.selectable_label(shown == each, name);
+                if pick.on_hover_text(tooltip).clicked() {
+                    tool.look = Some(each);
+                }
+            }
+            ui.add_space(LOOK_MARGIN);
+            ui.add(egui::Label::new(egui::RichText::new(path_text).monospace()).truncate())
+                .on_hover_text(
+                    "Each upgraded export is written beside the others the Compiler reads",
+                );
+        });
         browse.clicked()
     })
     .inner
 }
 
+/// The look the exports are shown in: the member's pick, or while there is none
+/// the one for their count.
+fn look(tool: &Tool) -> Look {
+    let by_count = if tool.listed().len() < GRID_FROM {
+        Look::Files
+    } else {
+        Look::Grid
+    };
+    tool.look.unwrap_or(by_count)
+}
+
 /// The list: while `exports_in`'s listing holds an export, the legend and the
-/// grid: a row per export as the read left it, or saying that its upgraded
-/// folder exists, painted as being read while a read that gives it runs or is
-/// queued. A missing or empty folder instead
+/// exports in the look [`look`] gives: a map or a row for each as the read left
+/// it, or saying that its upgraded folder exists, painted as being read while a
+/// read that gives it runs or is queued. Once the first read has ended, the log
+/// is collapsed when it leaves some of them out of view. A missing or empty folder instead
 /// centres `No old exports found`, the folder's path and the drop's invitation
 /// in a frame with a dashed edge; any other listing error gives `Old export`,
 /// its message and the path. While files are dragged over the window,
@@ -325,12 +395,16 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent>
     let mut asked = None;
     match &tool.exports {
         Some(Ok(paths)) if !paths.is_empty() => {
-            export_grid::legend(
-                ui,
-                (TOOL_ID, "legend"),
-                LegendContent::States(&LEGEND),
-                |_| {},
-            );
+            let look = look(tool);
+            match look {
+                Look::Files => export_grid::map_legend(ui, (TOOL_ID, "map legend")),
+                Look::Grid => export_grid::legend(
+                    ui,
+                    (TOOL_ID, "legend"),
+                    LegendContent::States(&LEGEND),
+                    |_| {},
+                ),
+            }
             area = ui.available_rect_before_wrap();
             let reading = tool.reads.rows_read();
             let checking = match &reading {
@@ -347,28 +421,57 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent>
                 .outcome_rows
                 .as_deref()
                 .unwrap_or_else(|| tool.reads.rows());
-            let grid = export_grid::show(
-                ui,
-                (TOOL_ID, "grid"),
-                &COLUMNS,
-                rows,
-                Painting {
-                    checking,
-                    running: tool.run.is_some(),
-                    colouring: Colouring::Status,
-                    unit: Unit::Disk,
-                },
-                &mut tool.detail,
-                &mut sources,
-            );
-            if let Some(code) = grid.help {
+            let painting = Painting {
+                checking,
+                running: tool.run.is_some(),
+                colouring: Colouring::Status,
+                unit: Unit::Disk,
+            };
+            let detail = &mut tool.detail;
+            let shown = match look {
+                Look::Files => {
+                    let maps = Maps {
+                        columns: &COLUMNS,
+                        rows,
+                        maps: tool.reads.maps(),
+                        titles: ["Old export", "Upgraded export"],
+                        options: &MAP_OPTIONS,
+                    };
+                    export_grid::show_maps(
+                        ui,
+                        (TOOL_ID, "maps"),
+                        &maps,
+                        painting,
+                        detail,
+                        &mut sources,
+                    )
+                }
+                Look::Grid => export_grid::show(
+                    ui,
+                    (TOOL_ID, "grid"),
+                    &COLUMNS,
+                    rows,
+                    painting,
+                    detail,
+                    &mut sources,
+                ),
+            };
+            if !tool.log_start_decided && !tool.reads.is_running() {
+                tool.log_start_decided = true;
+                if shown.overflows {
+                    tool.log_panel.collapse();
+                    // The log was already drawn open this frame.
+                    ui.ctx().request_repaint();
+                }
+            }
+            if let Some(code) = shown.help {
                 ctx.open_help(HelpTarget::message(&code));
             }
-            if let Some(open) = grid.open {
+            if let Some(open) = shown.open {
                 (tool.file_manager)(&open);
             }
-            asked = grid.picked.map(Intent::Pick);
-            if let Some(button) = grid.row_button {
+            asked = shown.picked.map(Intent::Pick);
+            if let Some(button) = shown.row_button {
                 asked = match button.label {
                     BROWSE => Some(Intent::Browse),
                     MOVE_TO_EXPORTS => Some(Intent::MoveToExports(button.row)),

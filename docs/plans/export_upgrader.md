@@ -234,7 +234,7 @@ members use (`quick_upgrade.bat`) reads the same two.
     both ways would pick the save again.
   - The field, Browse and the switch are greyed during a run.
   - `into` and the `exports` folder's path, as text: where every upgraded export goes. A path too long for the row
-    is cut at the window's edge, and its tooltip shows it whole.
+    is cut before the look toggle, and its tooltip shows it whole.
   - At the row's right end, the **look toggle**, `Files | Grid` (below).
 - **Two looks, one set of cells.**
   - **Grid**, the default from five exports on: the Compiler's grid (`libs/export_grid`,
@@ -274,7 +274,15 @@ members use (`quick_upgrade.bat`) reads the same two.
     count chooses. The pick lasts the session, because the right look depends on the day's
     folder.
   - A box's state is its cells' (the worst while any is unread or wrong, the run's once
-    every one is through), so the two looks never disagree.
+    every one is through), so the two looks never disagree. An Error comes before `Not
+    written`, so the box to fix keeps its red outline as its cell does.
+  - A box acts for the first of its cells in that state: that cell's window opens on it, and
+    a click pins that cell. The window of a red `Kit Configs/` is then the wrong kit's, and not
+    the first kit's, which would read `Ready`.
+  - Every cell that stands for something found has a box. Portraits kept in the players' own
+    folders need none, unless a finding stands on their cell: the box is then on the right alone.
+    A boots or gloves folder with no model in it is written nowhere, yet what it says of its wearer
+    goes into his settings, so a dashed line joins it to his box.
 - **Cell states** are the Compiler's colours with the upgrader's words: `Not read yet`,
   `Reading`, `Ready`, `Warning` and `Error` (outlines), `Upgraded`, `Upgraded with warnings`,
   and `Not written` (the dashed red outline). A cell being written keeps its colour, and the
@@ -742,6 +750,10 @@ EU-GUI-20  GIVEN neither old_exports nor the exports folder there
                 clipboard holds every line of the log; WHEN an entry is picked with the keyboard
                 THEN the menu closes too; WHEN the pointer rests on the arrow THEN its tooltip
                 says what the menu holds; GIVEN an upgrade in flight THEN the arrow is disabled
+EU-GUI-22  GIVEN more old exports than the window shows with the log open, in either look
+           WHEN their first read ends
+           THEN the log is collapsed; WHEN the member opens it THEN it stays open; GIVEN exports
+                that all fit with the log open THEN it is never collapsed by itself
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's

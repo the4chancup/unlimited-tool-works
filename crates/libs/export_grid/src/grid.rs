@@ -14,15 +14,17 @@ use studio_core::widgets::{
 };
 
 use crate::cells::{
-    Cell, CellState, Colouring, KIT_LABEL_TOP, Outline, Painting, Position, RADIUS, TextSize, Unit,
-    Width, look, off_look, paint, paint_fill, paint_ring, paint_swatch, paint_sweep, shows_icon,
-    size_look,
+    Cell, CellState, Colouring, KIT_LABEL_TOP, Outline, Painting, PictureFile, Position, RADIUS,
+    TextSize, Unit, Width, look, off_look, paint, paint_fill, paint_ring, paint_swatch,
+    paint_sweep, shows_icon, size_look,
 };
 use crate::detail::{
     CellKey, Contents, Detail, EnteredId, Found, GridResponse, OUTLINE_WIDTH, Place, RowButton,
     RowPick, Sources, open_of,
 };
 use crate::rows::{Columns, GridButton, IdCell, Line, Row, RowBody, RowChoice, RowMessage, Tone};
+
+pub(crate) mod map;
 
 /// A square position's side, and a line's height.
 const SQUARE: f32 = 26.0;
@@ -93,18 +95,11 @@ pub fn show(
     detail: &mut Detail,
     sources: &mut Sources<'_>,
 ) -> GridResponse {
-    let Painting {
-        checking,
-        colouring,
-        unit,
-        ..
-    } = painting;
     let id = ui.make_persistent_id(id_salt);
     let layout = Layout::new(columns);
     let body_font = TextStyle::Body.resolve(ui.style());
     let weak = ui.visuals().weak_text_color();
-    let title_height = TITLE_ABOVE + ui.text_style_height(&TextStyle::Body) + TITLE_BELOW;
-    let rows_top = SPACING + title_height + SPACING;
+    let rows_top = title_row_height(ui);
     let last_title =
         ui.painter()
             .layout_no_wrap(columns.last_title.to_owned(), body_font.clone(), weak);
@@ -147,23 +142,14 @@ pub fn show(
                 // every frame thousands of nodes nobody sees.
                 if view.y_range().intersects(span) {
                     let mut grid = Grid {
-                        ui,
-                        layout: &layout,
-                        left,
-                        // Not from the row's place: a label's open menu would pass to the row a
-                        // new check puts in that place, and act on that row's export.
-                        id: id.with(&row.key),
                         off: row.off,
-                        checking: checking.reads(&row.key),
-                        in_flight: in_flight(painting, &row.key),
-                        colouring,
-                        unit,
-                        saw_sweep: false,
+                        ..Grid::of_row(ui, &layout, left, id, painting, &row.key)
                     };
                     let answer = grid.row(row, top, &mut |place, response| {
                         let menu_open =
                             place == Place::Label && (sources.label_menu)(row, response);
-                        found.record(detail, &row.key, place, response, menu_open);
+                        found.record(&row.key, place, response, menu_open);
+                        found.mark(detail, &row.key, place, response.rect);
                     });
                     sweeping |= grid.saw_sweep;
                     match answer {
@@ -195,38 +181,16 @@ pub fn show(
             if let Some(key) = detail.take_scroll_target()
                 && let Some(cell) = cell_rect(&layout, rows, key, pos2(left, area.top() + rows_top))
             {
-                // Taller by the title row, so the cell lands under it rather than behind it.
-                let target = cell.expand(OUTLINE_WIDTH);
-                ui.scroll_to_rect(target.with_min_y(target.top() - rows_top), None);
+                scroll_to(ui, cell, rows_top);
             }
-            // The title row is painted last, over the rows scrolled under it: it stays at
-            // the top of the view.
-            let title_top = view.top().max(area.top());
-            let cover = Rect::from_x_y_ranges(view.x_range(), title_top..=title_top + rows_top);
-            ui.painter()
-                .rect_filled(cover, 0.0, ui.visuals().panel_fill);
-            // Interacted after the rows are drawn: a later widget wins the hit test, so a
-            // cell scrolled under the title row neither opens its window on hover nor
-            // takes the click through it.
-            ui.interact(cover, id.with("cover"), Sense::click());
-            let titles = Grid {
-                ui,
-                layout: &layout,
-                left,
-                id: id.with("titles"),
-                off: false,
-                checking: false,
-                in_flight: false,
-                colouring,
-                unit,
-                saw_sweep: false,
-            };
-            titles.titles(columns, title_top + SPACING, &body_font);
+            let cover = title_cover(ui, id, area, rows_top);
+            let titles = Grid::of_titles(ui, &layout, left, id, painting);
+            titles.titles(columns, cover.top() + SPACING, &body_font);
             let stroke = ui.visuals().widgets.noninteractive.bg_stroke;
             let bottom = area.bottom().max(view.bottom());
             for rule in layout.rules {
                 let x = left + rule + RULE_AT + 0.5;
-                ui.painter().vline(x, title_top..=bottom, stroke);
+                ui.painter().vline(x, cover.top()..=bottom, stroke);
             }
             detail.paint_outline(ui, &found, cover.bottom());
             detail.paint_pin(ui, &found, cover.bottom());
@@ -244,24 +208,61 @@ pub fn show(
         catalog: sources.catalog,
         fixes: sources.fixes,
     };
-    let window = detail.window(
-        ui,
-        id,
-        scroll.inner_rect,
-        rows_top,
-        &contents,
-        sources.pictures,
-    );
-    let double_clicked = scroll.inner.and_then(|cell| open_of(rows, &cell));
     GridResponse {
-        open: double_clicked.or(window.open),
-        help: window.help,
-        overflows: scroll.content_size.y > scroll.inner_rect.height(),
         entered_id,
         row_button,
         ticked,
         picked,
-        fix: window.fix,
+        ..draw_window(ui, id, &scroll, &contents, detail, sources.pictures)
+    }
+}
+
+/// The title row's height, the room above the first row.
+fn title_row_height(ui: &egui::Ui) -> f32 {
+    let title = TITLE_ABOVE + ui.text_style_height(&TextStyle::Body) + TITLE_BELOW;
+    SPACING + title + SPACING
+}
+
+/// Scrolls the cell drawn at `cell` into view, under the title row, `title` high.
+fn scroll_to(ui: &egui::Ui, cell: Rect, title: f32) {
+    // Taller by the title row, so the cell lands under it rather than behind it.
+    let target = cell.expand(OUTLINE_WIDTH);
+    ui.scroll_to_rect(target.with_min_y(target.top() - title), None);
+}
+
+/// The strip the title row stands on, `height` high at the top of the view of the rows' `area`.
+/// It is called once the rows are drawn, so the strip covers those scrolled under it and takes
+/// the pointer over them: a later widget wins the hit test.
+fn title_cover(ui: &egui::Ui, id: egui::Id, area: Rect, height: f32) -> Rect {
+    let view = ui.clip_rect();
+    let top = view.top().max(area.top());
+    let cover = Rect::from_x_y_ranges(view.x_range(), top..=top + height);
+    ui.painter()
+        .rect_filled(cover, 0.0, ui.visuals().panel_fill);
+    ui.interact(cover, id.with("cover"), Sense::click());
+    cover
+}
+
+/// Draws the detail window over the rows that `scroll` holds, which returned the cell a
+/// double-click landed on. Gives what the window or that double-click asked for, and whether the
+/// rows overflow their room.
+fn draw_window(
+    ui: &egui::Ui,
+    id: egui::Id,
+    scroll: &egui::scroll_area::ScrollAreaOutput<Option<CellKey>>,
+    contents: &Contents,
+    detail: &mut Detail,
+    pictures: &mut dyn FnMut(&PictureFile) -> Option<egui::TextureHandle>,
+) -> GridResponse {
+    let room = scroll.inner_rect;
+    let window = detail.window(ui, id, room, title_row_height(ui), contents, pictures);
+    let double_clicked = scroll.inner.as_ref();
+    GridResponse {
+        open: double_clicked
+            .and_then(|cell| open_of(contents.rows, cell))
+            .or(window.open),
+        overflows: scroll.content_size.y > room.height(),
+        ..window
     }
 }
 
@@ -451,6 +452,14 @@ fn buttons_width(ui: &egui::Ui, buttons: &[GridButton]) -> f32 {
     widths + MESSAGE_GAP * buttons.len().saturating_sub(1) as f32
 }
 
+/// The colour a row's message in `tone` is written in.
+fn tone_colour(tone: Tone, visuals: &egui::Visuals) -> Color32 {
+    match tone {
+        Tone::Warning => visuals.warn_fg_color,
+        Tone::Error => visuals.error_fg_color,
+    }
+}
+
 /// Whether the buttons that wait and the choice are greyed for the row keyed `row`: it is being
 /// checked, or a run is in flight.
 pub(crate) fn in_flight(painting: Painting<'_>, row: &str) -> bool {
@@ -506,7 +515,48 @@ struct Grid<'a> {
     saw_sweep: bool,
 }
 
-impl Grid<'_> {
+impl<'a> Grid<'a> {
+    /// What painting the title row of the view `id` needs.
+    fn of_titles(
+        ui: &'a mut egui::Ui,
+        layout: &'a Layout,
+        left: f32,
+        id: egui::Id,
+        painting: Painting<'_>,
+    ) -> Grid<'a> {
+        Grid {
+            ui,
+            layout,
+            left,
+            id: id.with("titles"),
+            off: false,
+            checking: false,
+            in_flight: false,
+            colouring: painting.colouring,
+            unit: painting.unit,
+            saw_sweep: false,
+        }
+    }
+
+    /// What painting the row keyed `row` in the view `id` needs, the row not being off.
+    fn of_row(
+        ui: &'a mut egui::Ui,
+        layout: &'a Layout,
+        left: f32,
+        id: egui::Id,
+        painting: Painting<'_>,
+        row: &str,
+    ) -> Grid<'a> {
+        Grid {
+            // Not from the row's place: a label's open menu would pass to the row a new check
+            // puts in that place, and act on that row's export.
+            id: id.with(row),
+            checking: painting.checking.reads(row),
+            in_flight: in_flight(painting, row),
+            ..Grid::of_titles(ui, layout, left, id, painting)
+        }
+    }
+
     /// The title row, its text's top at `top`.
     fn titles(&self, columns: &Columns, top: f32, font: &FontId) {
         let layout = self.layout;
@@ -697,11 +747,7 @@ impl Grid<'_> {
         top: f32,
         index: usize,
     ) -> (f32, Option<&'static str>) {
-        let visuals = self.ui.visuals();
-        let colour = match message.tone {
-            Tone::Warning => visuals.warn_fg_color,
-            Tone::Error => visuals.error_fg_color,
-        };
+        let colour = tone_colour(message.tone, self.ui.visuals());
         let at = pos2(x, top + SQUARE / 2.0);
         let font = TextStyle::Body.resolve(self.ui.style());
         let rect = self

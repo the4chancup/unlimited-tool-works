@@ -17,7 +17,7 @@ use super::{
 use crate::test_support::complete_old_with_a_face;
 
 /// The export every test here reads: its folder's name in `old_exports`.
-const REFS: &str = "refs Spring";
+pub(super) const REFS: &str = "refs Spring";
 
 /// `files` (path below the root, bytes) written into the folder `export`,
 /// completed for a clean upgrade.
@@ -31,7 +31,7 @@ fn write_export(export: &Path, files: &[(&str, &[u8])]) {
 }
 
 /// A window that has read `old_exports/refs Spring`, a folder holding `files`.
-fn read_window(test: &str, files: &[(&str, &[u8])]) -> Window {
+pub(super) fn read_window(test: &str, files: &[(&str, &[u8])]) -> Window {
     let mut w = open(test, PesVersion::Pes21);
     write_export(&w.root.join("old_exports").join(REFS), files);
     draw_empty(&mut w);
@@ -42,7 +42,7 @@ fn read_window(test: &str, files: &[(&str, &[u8])]) -> Window {
 /// `read_window` of an export whose `Refs.txt` lists all 35 slots, 07 and 12
 /// sharing the folder `arbiter` and each other slot with a folder of its own,
 /// with a marker, a `Common` folder, a Note and `more`.
-fn full_window(test: &str, more: &[(&str, &[u8])]) -> Window {
+pub(super) fn full_window(test: &str, more: &[(&str, &[u8])]) -> Window {
     let folder = |slot: u8| match slot {
         7 | 12 => "arbiter".to_owned(),
         _ => format!("referee {slot}"),

@@ -25,13 +25,16 @@ use crate::cli::{Coverage, UpgradeArgs};
 use crate::messages::{Code, tool_message};
 use crate::test_support::{scratch, test_ctx};
 use crate::upgrade::FIRST_RUN;
+use crate::view::Look;
 
 mod close;
 mod coverage;
 mod detail;
 mod exports_drop;
+mod files;
 mod list;
 mod log;
+mod look;
 mod more_menu;
 mod outcome;
 mod referee;
@@ -153,7 +156,8 @@ struct Window {
 }
 
 /// A window whose `exe_dir` is `test`'s scratch root and whose save discovery
-/// walks its `Documents` folder, `version` selected.
+/// walks its `Documents` folder, `version` selected. The Grid is picked, whatever
+/// the count of exports: the tests of the Files look take the pick away.
 fn open(test: &str, version: PesVersion) -> Window {
     let root = scratch(test);
     let documents = root.join("Documents");
@@ -171,13 +175,15 @@ fn open(test: &str, version: PesVersion) -> Window {
         events_tx,
         requests_tx,
     );
+    let mut tool = Tool::with_documents(documents.clone());
+    tool.look = Some(Look::Grid);
     Window {
         root,
-        documents: documents.clone(),
+        documents,
         ctx,
         settings,
         requests: requests_rx,
-        tool: Tool::with_documents(documents),
+        tool,
         window: Headless::new(),
     }
 }
@@ -927,13 +933,19 @@ fn the_save_field_takes_the_row_s_free_width() {
         .find(|node| node.value() == Some(path_text.as_str()))
         .expect("the exports path label");
     let bounds = path.bounds().expect("a widget has bounds");
+    let toggle = |name: &str| button(&nodes, name).bounds().expect("drawn");
+    let ends = toggle("Grid").x1 as f32;
     assert!(
-        (bounds.x1 as f32 - right_edge).abs() <= 1.0,
-        "the path label's right edge {} is the row's {right_edge}",
-        bounds.x1
+        (ends - right_edge).abs() <= 1.0,
+        "the toggle's right edge {ends} is the row's {right_edge}"
     );
-    // The path ending at the row's right edge is what shows the field took the
-    // free width; the bound only keeps this case off the floor below.
+    // The space from the end of `into` to the path is the row's own when the field took
+    // the free width; the bound below only keeps this case off the field's floor.
+    let into = labeled(&nodes, "into").bounds().expect("drawn").x1;
+    let gap = bounds.x0 - into;
+    let spacing = f64::from(w.window.ctx.global_style().spacing.item_spacing.x);
+    assert!((gap - spacing).abs() <= 1.0, "{gap}, not {spacing}");
+    assert!((toggle("Files").x0 - bounds.x1 - 16.0).abs() <= 1.0);
     let field = save_field(&nodes).bounds().expect("a widget has bounds");
     assert!(
         field.x1 - field.x0 > 140.0,
@@ -948,6 +960,8 @@ fn the_save_field_takes_the_row_s_free_width() {
         left("Upgrade without the save"),
         left("into"),
         bounds.x0,
+        toggle("Files").x0,
+        toggle("Grid").x0,
     ];
     assert!(lefts.is_sorted(), "the row's order: {lefts:?}");
 
@@ -960,10 +974,10 @@ fn the_save_field_takes_the_row_s_free_width() {
     }
 }
 
-// A path too long for the row leaves the field at its floor and is cut at the window's edge,
-// whole in its tooltip.
+// A path too long for the row leaves the field at its floor and is cut where the toggle
+// begins, whole in its tooltip.
 #[test]
-fn an_exports_path_too_long_for_the_row_is_cut_at_its_edge() {
+fn an_exports_path_too_long_for_the_row_is_cut_before_the_toggle() {
     let mut w = open("view_exports_path_cut", PesVersion::Pes21);
     let long = w.root.ancestors().last().unwrap().join("d".repeat(300));
     w.settings.lock().unwrap().common.exports_folder_path = long.clone();
@@ -976,11 +990,13 @@ fn an_exports_path_too_long_for_the_row_is_cut_at_its_edge() {
     let long = long.display().to_string();
     assert!(is_cut(&w, &long));
     let path = labeled(&nodes, &long);
-    let right = path.bounds().expect("drawn").x1;
-    assert!(
-        (1262.0..=1272.0).contains(&right),
-        "cut at the panel's margin, less than a letter short of it: {right}"
-    );
+    let bounds = |node: &accesskit::Node| node.bounds().expect("drawn");
+    let right = bounds(button(&nodes, "Grid")).x1;
+    assert!((right - 1272.0).abs() <= 1.0, "the panel's margin: {right}");
+    let room = bounds(button(&nodes, "Files")).x0 - 16.0 - bounds(path).x1;
+    assert!((-1.0..=10.0).contains(&room), "less than a letter: {room}");
+    let into = bounds(labeled(&nodes, "into")).x1;
+    assert!(bounds(path).x0 > into, "after `into`, not under it");
     let at = centre(path);
     // The label itself is one node of that text, its tooltip the other.
     assert!(tooltip_shows(&mut w, at, |text| text.starts_with("Each upgraded export")));

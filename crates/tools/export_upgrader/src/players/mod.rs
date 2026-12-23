@@ -262,7 +262,7 @@ impl ItemKind {
     }
 
     /// Its shared output folder.
-    fn shared_top(self) -> &'static str {
+    pub(crate) fn shared_top(self) -> &'static str {
         match self {
             ItemKind::Boots => "Boots",
             ItemKind::Gloves => "Gloves",

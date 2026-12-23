@@ -11,6 +11,7 @@ use crate::testing::{
 
 mod actions;
 mod choice;
+mod map;
 mod off;
 mod scroll;
 mod sizes;

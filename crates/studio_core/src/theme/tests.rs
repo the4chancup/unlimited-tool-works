@@ -90,6 +90,11 @@ fn named_fields(palette: &Palette) -> Vec<(&'static str, egui::Color32)> {
         grid_blocked,
         grid_off,
         grid_off_text,
+        map_players,
+        map_items,
+        map_kits,
+        map_team_files,
+        map_left_out,
         search_hit,
     } = palette;
     vec![
@@ -141,6 +146,11 @@ fn named_fields(palette: &Palette) -> Vec<(&'static str, egui::Color32)> {
         ("grid_blocked", *grid_blocked),
         ("grid_off", *grid_off),
         ("grid_off_text", *grid_off_text),
+        ("map_players", *map_players),
+        ("map_items", *map_items),
+        ("map_kits", *map_kits),
+        ("map_team_files", *map_team_files),
+        ("map_left_out", *map_left_out),
         ("search_hit", *search_hit),
     ]
 }
