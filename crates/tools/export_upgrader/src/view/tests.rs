@@ -30,6 +30,7 @@ mod close;
 mod coverage;
 mod detail;
 mod exports_drop;
+mod files;
 mod list;
 mod log;
 mod more_menu;

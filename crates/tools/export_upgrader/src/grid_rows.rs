@@ -31,6 +31,9 @@ use crate::source::{self, OldExport};
 use crate::staging::PlannedWrite;
 use crate::upgrade::{self, ExportRead, ReadOutcome, TeamNotInSave};
 
+pub(crate) use map::map_of;
+
+mod map;
 mod referee;
 
 /// An export of `old_exports`, and what the member picked for it.
@@ -1136,7 +1139,7 @@ fn kit_positions(
                     matches!(write, PlannedWrite::Bytes { output, .. } if output == &colors)
                 })
             {
-                from.push(format!("{note}: the kit's colors"));
+                from.push(format!("{note}{KIT_COLORS}"));
                 first_input = first_input.or(Some(note));
             }
             cell.from = from;
@@ -1146,6 +1149,9 @@ fn kit_positions(
         })
         .collect()
 }
+
+/// What follows the Note's path in the `from` of a kit whose colors it gives.
+const KIT_COLORS: &str = ": the kit's colors";
 
 /// The Face line's kit columns, left to right: the goalkeeper kit, then
 /// player kits 1 to 9.
