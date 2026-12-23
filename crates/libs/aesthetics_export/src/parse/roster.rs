@@ -6,7 +6,7 @@ use vtree::ScopePath;
 
 use super::draft::{ExportKind, RawRoster, RawRosterEntry};
 use super::{CanonicalTree, issue};
-use crate::listing::{SmallMetadata, metadata_text};
+use crate::listing::SmallMetadata;
 use crate::validate::{Disposition, IssueScope};
 
 /// The roster bytes for the path the draft names: `Ok(bytes)` is read;
@@ -58,14 +58,27 @@ fn parse_line(line: usize, text: &str) -> RawRosterEntry {
     }
 }
 
-/// The roster text after optional-BOM stripping: strict UTF-8, LF and CRLF
-/// accepted, blank lines ignored (they still count for line numbers).
+/// The lines of a roster file's text, in file order: an optional BOM stripped,
+/// LF and CRLF accepted, blank lines ignored (they still count for line
+/// numbers). The lines are not checked: a slot may be out of range or repeated,
+/// and a malformed line's entry lacks its slot or its folder name.
+pub fn roster_entries(text: &str) -> Vec<RawRosterEntry> {
+    text.strip_prefix('\u{feff}')
+        .unwrap_or(text)
+        .split('\n')
+        .enumerate()
+        .filter(|(_, line)| !line.trim().is_empty())
+        .map(|(index, line)| parse_line(index + 1, line.trim_end_matches('\r')))
+        .collect()
+}
+
+/// The roster file at `path`, its `bytes` read as strict UTF-8.
 fn parse_roster(
     path: &ScopePath,
     bytes: &[u8],
     issues: &mut Vec<crate::validate::ValidationIssue>,
 ) -> RawRoster {
-    let Ok(text) = metadata_text(bytes) else {
+    let Ok(text) = str::from_utf8(bytes) else {
         issues.push(issue(
             "players_txt_invalid",
             IssueScope::File(path.clone()),
@@ -77,15 +90,9 @@ fn parse_roster(
             entries: Vec::new(),
         };
     };
-    let entries = text
-        .split('\n')
-        .enumerate()
-        .filter(|(_, line)| !line.trim().is_empty())
-        .map(|(index, line)| parse_line(index + 1, line.trim_end_matches('\r')))
-        .collect();
     RawRoster {
         file: path.clone(),
-        entries,
+        entries: roster_entries(text),
     }
 }
 
@@ -203,6 +210,19 @@ mod tests {
                 (7, None, Some("E")),
                 (8, Some(1), Some("Name")),
             ]
+        );
+    }
+
+    #[test]
+    fn roster_entries_drops_a_bom_and_counts_the_blank_lines() {
+        let entry = |line, slot, name: &str| RawRosterEntry {
+            line,
+            slot: Some(slot),
+            folder_name: Some(name.to_owned()),
+        };
+        assert_eq!(
+            roster_entries("\u{feff}03 A\r\n\r\n \n05 B C\r\n"),
+            [entry(1, 3, "A"), entry(4, 5, "B C")]
         );
     }
 
