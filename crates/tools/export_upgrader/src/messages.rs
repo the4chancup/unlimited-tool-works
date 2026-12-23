@@ -29,6 +29,8 @@ pub(crate) const OUTPUT: ExportId = ExportId(2);
 pub(crate) enum Code {
     /// The input holds nothing an old export holds; nothing is written.
     NoOldExport,
+    /// The input is already in the UTW format; nothing is written.
+    AlreadyUpgraded,
     /// A `refs` export without a `refs.txt` or `refs list.txt` holds no
     /// roster to migrate: nothing is written (step 9).
     RefsTxtMissing,
@@ -185,6 +187,7 @@ impl Code {
     pub(crate) fn as_str(self) -> &'static str {
         match self {
             Code::NoOldExport => "no_old_export",
+            Code::AlreadyUpgraded => "already_upgraded",
             Code::RefsTxtMissing => "refs_txt_missing",
             Code::ExportExtractFailed => "export_extract_failed",
             Code::SaveTeamNameRepeated => "save_team_name_repeated",
@@ -226,6 +229,7 @@ impl Code {
     #[cfg(test)]
     const ALL: &'static [Code] = &[
         Code::NoOldExport,
+        Code::AlreadyUpgraded,
         Code::RefsTxtMissing,
         Code::ExportExtractFailed,
         Code::SaveTeamNameRepeated,
@@ -431,6 +435,12 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         Severity::Error,
         r#"The input holds nothing an old export holds: no Team Note, none of the old format's folders, no `refs.txt` or `refs list.txt`."#,
         r#"Nothing is written."#,
+    ),
+    (
+        "already_upgraded",
+        Severity::Error,
+        r#"The export is already in the UTW format."#,
+        r#"Nothing is written. The Compiler reads it as it is: put it in the exports folder."#,
     ),
     (
         "refs_txt_missing",

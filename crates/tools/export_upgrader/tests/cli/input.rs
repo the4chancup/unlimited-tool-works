@@ -1,12 +1,15 @@
 //! `upgrade`'s input forms (the `spec/export_upgrader.md` "Input" scenarios): a folder, a `.zip`
-//! or a `.7z`, the AET page's one-main-folder packing, and the no-old-export
-//! refusal.
+//! or a `.7z`, the AET page's one-main-folder packing, and the refusals of an
+//! input that holds no old export or is already in the UTW format.
 
 use std::fs;
+use std::io::Write;
 
+use pes_version::PesVersion;
 use studio_core::PipelineEvent;
 
-use crate::common::Sandbox;
+use crate::common::{Run, Sandbox, snapshot};
+use crate::kits::kit_config;
 
 /// `upgrade <input> --savefile <save> [-o <dir>]`.
 fn upgrade(sandbox: &Sandbox, input: &str, save: &str, output: Option<&str>) -> crate::common::Run {
@@ -180,4 +183,118 @@ fn an_input_holding_no_old_export_is_reported() {
         run.stdout()
     );
     assert_eq!(sandbox.listing(""), before, "nothing is written");
+}
+
+/// The code of each finding `run` reported, in order.
+fn codes(run: &Run) -> Vec<&str> {
+    let events = run.events.iter();
+    events
+        .filter_map(|envelope| match &envelope.event {
+            PipelineEvent::Message(message) => Some(message.code.code.as_ref()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Zips the export folder at `relative` as `<relative>.zip`, inside one main folder of its name.
+fn zip_beside(sandbox: &Sandbox, relative: &str) {
+    let name = relative.rsplit('/').next().unwrap();
+    let archive = fs::File::create(sandbox.path(&format!("{relative}.zip"))).unwrap();
+    let mut writer = zip::ZipWriter::new(archive);
+    for path in sandbox.listing(relative) {
+        let file = sandbox.path(relative).join(&path);
+        if file.is_file() {
+            let options = zip::write::SimpleFileOptions::default();
+            writer
+                .start_file(format!("{name}/{path}"), options)
+                .unwrap();
+            writer.write_all(&fs::read(file).unwrap()).unwrap();
+        }
+    }
+    writer.finish().unwrap();
+}
+
+/// Upgrades the upgraded export at `folder`, as it is and as a `.zip`: `already_upgraded` is
+/// the one finding, nothing is written and the exit code is 1.
+fn refused_as_upgraded(sandbox: &Sandbox, folder: &str, flags: &[&str]) {
+    zip_beside(sandbox, folder);
+    let name = folder.rsplit('/').next().unwrap();
+    for input in [folder.to_owned(), format!("{folder}.zip")] {
+        let before = snapshot(sandbox);
+        let (path, output) = (sandbox.arg(&input), sandbox.arg("again"));
+        let run = sandbox.run(&[&["upgrade", &path, "-o", &output], flags].concat());
+        assert_eq!(codes(&run), ["already_upgraded"], "{input}");
+        let line = format!("- {name}: Error already_upgraded");
+        assert!(run.stdout().starts_with(&line), "{}", run.stdout());
+        assert_eq!(run.exit_code(), 1, "{input}");
+        assert!(snapshot(sandbox) == before, "{input}: nothing is written");
+    }
+}
+
+// EU-CLI-17
+#[test]
+fn an_export_already_upgraded_is_refused_by_one_finding() {
+    let sandbox = Sandbox::new("in_already_upgraded");
+    sandbox.copy_fixture_dir("co Spring", "co Spring");
+    sandbox.write("co Spring/Faces/XXX05 - A/face_diff.bin", b"diff");
+    sandbox.write("refs Spring/refs.txt", b"01 arbiter\n");
+    sandbox.write("refs Spring/Players/arbiter/boots.fmdl", b"boots");
+    sandbox.save("EDIT");
+    let (save, upgraded) = (sandbox.arg("EDIT"), sandbox.arg("upgraded"));
+    let team: &[&str] = &["--savefile", &save];
+    let referees: &[&str] = &[];
+    let upgrade = |input: &str, flags: &[&str], output: &str| {
+        let input = sandbox.arg(input);
+        sandbox.run(&[&["upgrade", &input, "-o", output], flags].concat())
+    };
+    for (old, flags) in [("co Spring", team), ("refs Spring", referees)] {
+        let run = upgrade(old, flags, &upgraded);
+        assert_eq!(run.exit_code(), 0, "premise: {}", run.stdout());
+    }
+    for premise in ["co Full Spring/notes.txt", "co Full Spring/Players"] {
+        let path = sandbox.path("upgraded").join(premise);
+        assert!(path.exists(), "premise: the upgrade writes {premise}");
+    }
+    // The save the team is then read with does not hold it, which would refuse an old export.
+    sandbox.save_edited("OTHER", PesVersion::Pes21, |file| {
+        file.team_mut(714).unwrap().name = "/trg/".to_owned();
+    });
+    let other = sandbox.arg("OTHER");
+    let team: &[&str] = &["--savefile", &other];
+
+    for (name, flags) in [("co Full Spring", team), ("refs Spring upgraded", referees)] {
+        refused_as_upgraded(&sandbox, &format!("upgraded/{name}"), flags);
+    }
+}
+
+// EU-CLI-17
+#[test]
+fn an_upgraded_export_of_kits_alone_is_refused_the_same() {
+    let sandbox = Sandbox::new("in_upgraded_kits_alone");
+    let config = "co Midcup Autumn/Kit Configs/XXX_DEF_1st_realUni.bin";
+    sandbox.copy_fixture(&kit_config("1st"), config);
+    let (old, upgraded) = (sandbox.arg("co Midcup Autumn"), sandbox.arg("upgraded"));
+    let run = sandbox.run(&["upgrade", &old, "--loose", "-o", &upgraded]);
+    assert_eq!(run.exit_code(), 0, "premise: {}", run.stdout());
+    let folder = "upgraded/co Midcup Autumn upgraded";
+    assert_eq!(
+        sandbox.listing(folder),
+        ["Kits", "Kits/p1", "Kits/p1/config.toml"],
+        "premise"
+    );
+    refused_as_upgraded(&sandbox, folder, &["--loose"]);
+}
+
+// The old referee export with its folders in `Players` is EU-REF-01's own test.
+// EU-CLI-17
+#[test]
+fn an_old_export_with_a_folder_of_the_new_format_is_upgraded() {
+    let sandbox = Sandbox::new("in_old_with_new_folders");
+    sandbox.copy_fixture_dir("co Spring", "co Spring");
+    fs::create_dir(sandbox.path("co Spring/Players")).unwrap();
+    sandbox.write("co Spring/Kits/readme.txt", b"kits");
+    sandbox.save("EDIT");
+    let run = upgrade(&sandbox, "co Spring", "EDIT", None);
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    assert!(sandbox.path("co Full Spring/notes.txt").is_file());
 }

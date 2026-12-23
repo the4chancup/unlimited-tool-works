@@ -35,6 +35,7 @@ mod log;
 mod more_menu;
 mod outcome;
 mod referee;
+mod refused;
 mod rows;
 mod run;
 mod save_args;
@@ -385,6 +386,18 @@ fn collect(root: &Path, folder: &Path, out: &mut Vec<(String, Vec<u8>)>) {
     }
 }
 
+/// Writes `files`, each a path in the archive and its bytes, as the `.zip` at `archive`.
+fn write_zip(archive: &Path, files: Vec<(String, Vec<u8>)>) {
+    fs::create_dir_all(archive.parent().unwrap()).unwrap();
+    let mut zip = zip::ZipWriter::new(fs::File::create(archive).unwrap());
+    for (path, bytes) in files {
+        zip.start_file(path, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        std::io::Write::write_all(&mut zip, &bytes).unwrap();
+    }
+    zip.finish().unwrap();
+}
+
 /// The node of the button labeled `label`.
 fn button<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
     nodes
@@ -725,6 +738,16 @@ fn released_run(w: &mut Window) -> std::sync::mpsc::Sender<()> {
             Ok(0)
         });
     release_tx
+}
+
+/// Calls `done` until it answers true, bounded: a test fails, it never hangs. `never` says
+/// what did not happen.
+fn wait_until(never: &str, mut done: impl FnMut() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(120);
+    while !done() {
+        assert!(Instant::now() < deadline, "{never} in 120 s");
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 /// `tick` until no read runs, bounded: a test fails, it never hangs.
@@ -2377,13 +2400,13 @@ fn the_notice_counts_only_the_exports_written() {
 
     let mut w = open("view_run_none", PesVersion::Pes21);
     minimal_old_export(&w, "trg Spring", "/trg/");
-    // `co Spring` reads ready, so Upgrade is enabled; its output already
-    // exists and `/trg/` is not in the save, so the run writes nothing.
+    // `co Spring` reads ready, so Upgrade is enabled; its output appears after
+    // the read and `/trg/` is not in the save, so the run writes nothing.
     old_export(&w, "co Spring");
-    fs::create_dir_all(w.root.join("exports/co Full Spring")).unwrap();
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
+    fs::create_dir_all(w.root.join("exports/co Full Spring")).unwrap();
     let nodes = draw_empty(&mut w);
     upgrade_to_end(&mut w, &nodes);
     let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {

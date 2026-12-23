@@ -49,8 +49,8 @@ fn having(row: &Row, wanted: impl Fn(Severity) -> bool) -> bool {
 /// the strip shows them: every row an old export, the ready ones, the rows
 /// with errors, the rows that cannot be read, the ready rows with warnings.
 /// An unread row (the Save field reads no team export) counts in `old exports`
-/// alone. A row whose body is messages — a refused or stopped read — counts in
-/// `cannot be read` alone, and a row with an Error is never ready, so it never
+/// alone. A row whose body is messages — a refused or stopped read, or an
+/// upgraded folder that already exists — counts in `cannot be read` alone, and a row with an Error is never ready, so it never
 /// counts in `with warnings`.
 pub(crate) fn counts(reads: &Reads) -> Vec<StripCount> {
     let rows = reads.rows();

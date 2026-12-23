@@ -129,6 +129,17 @@ pub(crate) fn read_export(
         }
     };
 
+    // "CLI": an export already in the UTW format. Its players' files would
+    // each be an Error, hundreds of lines that never say what is wrong.
+    if source::is_already_upgraded(&export.files, &export.folders, invocation.referees) {
+        return Ok(ReadOutcome::Stopped(tool_message(
+            Code::AlreadyUpgraded,
+            Scope::Export { export_id: INPUT },
+            Disposition::DropExport,
+            vec![],
+        )));
+    }
+
     // Step 1: nothing an old export holds at the root is no old export.
     if !source::holds_old_export(&export.files, &export.folders) {
         return Ok(ReadOutcome::Stopped(tool_message(

@@ -11,7 +11,13 @@
 //! Full or Midcup picked in a row's combo reads that row's export again, alone,
 //! and both the reads and the run pass it as the export's `--coverage`.
 //!
-//! An export dropped on the window is copied into `old_exports`.
+//! An export dropped on the window is copied into `old_exports`. One already in
+//! the UTW format is moved into the exports folder at its row's button.
+//!
+//! The end of a read also looks which exports' upgraded folders already exist:
+//! their rows say so in place of their cells, and are not ready. While one does,
+//! the exports folder is watched, and a second after the last change in it those
+//! rows alone are looked at again, with nothing read.
 //!
 //! The Upgrade button upgrades the exports `old_exports` then holds, on a
 //! thread of its own: each has its own `upgrade` command, parsed by the command
@@ -89,14 +95,15 @@ pub(crate) fn default_pick_save() -> PickSave {
     Box::new(|_| panic!("a test reached the system's file picker: set the tool's pick_save"))
 }
 
-/// What makes the watch over `old_exports` just before it is listed; `None` when
+/// What makes the watch over `old_exports` just before it is listed, and over the
+/// exports folder just before the upgraded folders are looked for; `None` when
 /// the folder is not watched.
 pub(crate) type MakeWatch = fn(&Path, &ToolContext) -> Option<FolderWatch>;
 
 /// The system's watch.
 #[cfg(not(test))]
 pub(crate) fn default_watch() -> MakeWatch {
-    watch_old_exports
+    watch_folder
 }
 
 /// `default_watch` under `cargo test`: no watch, or a test that writes an export
@@ -107,19 +114,35 @@ pub(crate) fn default_watch() -> MakeWatch {
     |_, _| None
 }
 
-/// The watch over `folder` in the window. Each change asks `ctx` for a frame, so
-/// a window at rest looks at the watch again. A folder that cannot be watched is
-/// a line in the diagnostic log, and its changes do not show.
-pub(crate) fn watch_old_exports(folder: &Path, ctx: &ToolContext) -> Option<FolderWatch> {
+/// The watch over `folder`, `old_exports` or the exports folder, in the window.
+/// Each change asks `ctx` for a frame, so a window at rest looks at the watch
+/// again. A folder that cannot be watched is a line in the diagnostic log, and
+/// its changes do not show.
+pub(crate) fn watch_folder(folder: &Path, ctx: &ToolContext) -> Option<FolderWatch> {
     let wake = ctx.clone();
     match FolderWatch::new(folder, move || {
         wake.request_repaint_after(Duration::ZERO);
     }) {
         Ok(watch) => Some(watch),
         Err(error) => {
-            log::warn!("the old exports are not read again when their folder changes: {error}");
+            log::warn!("the folder's changes do not show in the window: {error}");
             None
         }
+    }
+}
+
+/// Whether the folder `watch` is over has changed since the watch began and then
+/// been quiet for a second; never without a watch. Until that second is over, a
+/// frame is asked for at its end.
+fn settled(watch: Option<&FolderWatch>, ctx: &ToolContext) -> bool {
+    let change = watch.map_or(FolderChange::None, |watch| watch.change(Instant::now()));
+    match change {
+        FolderChange::None => false,
+        FolderChange::Settling(left) => {
+            ctx.request_repaint_after(left);
+            false
+        }
+        FolderChange::Settled => true,
     }
 }
 
@@ -177,21 +200,35 @@ pub(crate) enum ReadPoll {
     /// No read ended, or one whose rows are dropped.
     Nothing,
     /// A read ended and its rows are in the grid.
-    Rows {
-        /// The log lines of every row of the grid, those `grid_rows::row_lines`
-        /// gives each, in the rows' order.
-        lines: Vec<LogLine>,
-        /// The grid cell each of `lines` acts for, in the same order.
-        cells: Vec<CellKey>,
-    },
+    Rows,
     /// A read's thread panicked: the rows stay, the log gets one Error line.
     Stopped,
+}
+
+/// The folder a read export's upgrade writes, and what its row was before it
+/// said that the folder exists.
+struct Output {
+    /// The folder.
+    folder: PathBuf,
+    /// The row and the readiness the read gave, while the grid's row is
+    /// [`grid_rows::existing_row`] in their place; `None` otherwise.
+    as_read: Option<(Row, bool)>,
+}
+
+impl Output {
+    /// `folder`, not looked for yet.
+    fn new(folder: PathBuf) -> Output {
+        Output {
+            folder,
+            as_read: None,
+        }
+    }
 }
 
 /// The window's reads of the listed exports: a thread has each export read as
 /// the upgrade reads it up to the write, a few at once
 /// ([`grid_rows::read_rows`]), and the rows it ends with go in the grid. A read
-/// is of every export ([`Self::start`], which `Tool::refresh` calls) or of one
+/// is of every export ([`Self::start`], which `Tool::read_every` calls) or of one
 /// the member made a pick for ([`Self::read_alone`]). One asked for while
 /// another runs starts once that one ends:
 /// - a read of every export takes the place of what was queued, and the rows
@@ -201,14 +238,18 @@ pub(crate) enum ReadPoll {
 #[derive(Default)]
 pub(crate) struct Reads {
     /// The rows the grid shows: the last read of every export's, each row read
-    /// alone since then in its place. When there are none at a start, the
+    /// alone since then in its place, and [`grid_rows::existing_row`] for one
+    /// whose upgraded folder exists. When there are none at a start, the
     /// listing's take their place until a read ends.
     rows: Vec<Row>,
-    /// Each row's readiness, in the same order: `rows`, `ready` and `missing`
-    /// are written together and never apart.
+    /// Each row's readiness, in the same order: a read writes `rows`, `ready`,
+    /// `missing` and `outputs` together, never apart.
     ready: Vec<bool>,
     /// Each row's team when the save does not hold it, in the same order.
     missing: Vec<Option<TeamName>>,
+    /// What each row's upgrade writes, in the same order; `None` for a row whose
+    /// export was not read through.
+    outputs: Vec<Option<Output>>,
     /// The read in flight.
     running: Option<RunningRead>,
     /// The read to start once the one in flight ends.
@@ -243,10 +284,65 @@ impl Reads {
 
     /// Puts `read`'s rows in the place of the grid's.
     fn replace_rows(&mut self, read: Vec<ReadRow>) {
-        let read = read.into_iter();
-        (self.rows, (self.ready, self.missing)) = read
-            .map(|read| (read.row, (read.ready, read.missing)))
-            .unzip();
+        self.rows.clear();
+        self.ready.clear();
+        self.missing.clear();
+        self.outputs.clear();
+        for read in read {
+            self.rows.push(read.row);
+            self.ready.push(read.ready);
+            self.missing.push(read.missing);
+            self.outputs.push(read.output.map(Output::new));
+        }
+    }
+
+    /// Looks whether the upgraded folder of the export at `at` in the rows
+    /// exists. If so its row says that, and is not ready; if not the row and its
+    /// readiness are as its read gave them. An export that was not read through
+    /// has no such folder, and its row stays.
+    fn look_at_output(&mut self, at: usize) {
+        let Some(output) = &mut self.outputs[at] else {
+            return;
+        };
+        let exists = output.folder.exists();
+        if exists && output.as_read.is_none() {
+            let existing = grid_rows::existing_row(&self.rows[at], &output.folder);
+            let row = std::mem::replace(&mut self.rows[at], existing);
+            let ready = std::mem::replace(&mut self.ready[at], false);
+            output.as_read = Some((row, ready));
+        } else if !exists && let Some((row, ready)) = output.as_read.take() {
+            self.rows[at] = row;
+            self.ready[at] = ready;
+        }
+    }
+
+    /// The places of the rows that say their upgraded folder exists.
+    fn existing_outputs(&self) -> Vec<usize> {
+        let says_so = |at: &usize| {
+            let output = self.outputs[*at].as_ref();
+            output.is_some_and(|output| output.as_read.is_some())
+        };
+        (0..self.outputs.len()).filter(says_so).collect()
+    }
+
+    /// The upgraded folder of the export whose row is keyed `key`.
+    fn output_of(&self, key: &str) -> Option<&Path> {
+        let at = self.rows.iter().position(|row| row.key == key)?;
+        let output = self.outputs[at].as_ref()?;
+        Some(&output.folder)
+    }
+
+    /// The log lines of every row, those [`grid_rows::row_lines`] gives each, in
+    /// the rows' order, and the grid cell each acts for.
+    fn log_lines(&mut self) -> (Vec<LogLine>, Vec<CellKey>) {
+        let mut lines = Vec::new();
+        let mut cells = Vec::new();
+        for row in &mut self.rows {
+            let (row_lines, row_cells) = grid_rows::row_lines(row);
+            lines.extend(row_lines);
+            cells.extend(row_cells);
+        }
+        (lines, cells)
     }
 
     /// Asks for a read of `export` alone, the row keyed `key`, with or without
@@ -329,18 +425,12 @@ impl Reads {
                         self.rows[at] = read.row;
                         self.ready[at] = read.ready;
                         self.missing[at] = read.missing;
+                        self.outputs[at] = read.output.map(Output::new);
                     }
                 }
             }
         }
-        let mut lines = Vec::new();
-        let mut cells = Vec::new();
-        for row in &mut self.rows {
-            let (row_lines, row_cells) = grid_rows::row_lines(row);
-            lines.extend(row_lines);
-            cells.extend(row_cells);
-        }
-        ReadPoll::Rows { lines, cells }
+        ReadPoll::Rows
     }
 
     /// The rows being read, by the read in flight or the queued one: none when
@@ -368,13 +458,13 @@ impl Reads {
         &self.rows
     }
 
-    /// Each row's readiness, in `rows`' order: whether the read left the
-    /// export ready to upgrade.
+    /// Each row's readiness, in `rows`' order: whether the read left the export
+    /// ready to upgrade; never while its row says its upgraded folder exists.
     pub(crate) fn ready(&self) -> &[bool] {
         &self.ready
     }
 
-    /// Whether an export's last read left it ready to upgrade.
+    /// Whether an export is ready to upgrade, as [`Self::ready`] says it.
     pub(crate) fn any_ready(&self) -> bool {
         self.ready.iter().any(|ready| *ready)
     }
@@ -394,7 +484,8 @@ impl Reads {
 
 impl Tool {
     /// What the window looks up before it draws: `old_exports`' listing, on the
-    /// first frame and once the folder has changed (`folder_settled`), and save
+    /// first frame and once the folder has changed (`settled`), the upgraded
+    /// folders its rows say exist, once the exports folder has changed, and save
     /// discovery, once per selected version. While the member has neither edited
     /// the Save field nor picked a save it takes the newest save found, greyed
     /// under the switch or not; after that, discovery never changes it.
@@ -407,13 +498,16 @@ impl Tool {
     ///
     /// During a run nothing is looked up, because a read's end takes the run's
     /// outcomes off the grid. What changes meanwhile (`old_exports`, the exports
-    /// folder or the selected version) waits for the first frame after the run's
-    /// end.
+    /// folder, what it holds or the selected version) waits for the first frame
+    /// after the run's end.
     pub(crate) fn refresh(&mut self, ctx: &ToolContext) {
         if self.run.is_some() {
             return;
         }
-        let changed = self.folder_settled(ctx);
+        if settled(self.output_watch.as_ref(), ctx) {
+            self.look_at_outputs(ctx, self.reads.existing_outputs());
+        }
+        let changed = settled(self.watch.as_ref(), ctx);
         if changed || self.exports.is_none() {
             self.list_old_exports(ctx);
         }
@@ -427,16 +521,62 @@ impl Tool {
                     .unwrap_or_default();
             }
         }
-        let listed: &[PathBuf] = match &self.exports {
+        let save_text = self.save_to_read();
+        let output = exports_folder(ctx);
+        let outdated = !self.reads.started_with(save_text.as_deref(), &output);
+        if changed || (outdated && !self.listed().is_empty()) {
+            self.read_every(ctx);
+        }
+    }
+
+    /// The exports `old_exports`' last listing holds; none before the first and
+    /// when it failed.
+    fn listed(&self) -> &[PathBuf] {
+        match &self.exports {
             Some(Ok(paths)) => paths,
             Some(Err(_)) | None => &[],
+        }
+    }
+
+    /// The Save field's text, for a read; `None` with the switch ticked.
+    fn save_to_read(&self) -> Option<String> {
+        (!self.loose).then(|| self.save_text.clone())
+    }
+
+    /// Asks for a read of every listed export.
+    fn read_every(&mut self, ctx: &ToolContext) {
+        let listed = self.listed().iter();
+        let exports = listed.map(|path| self.with_pick(path)).collect();
+        self.reads
+            .start(exports, self.save_to_read(), exports_folder(ctx));
+    }
+
+    /// Looks whether the upgraded folder of each of `rows`, by their places in
+    /// the grid, exists ([`Reads::look_at_output`]), and makes the log's lines of
+    /// the rows again. After a run, a row looked at shows no outcome; the others
+    /// keep theirs. The exports folder is watched while a row says its folder
+    /// exists.
+    fn look_at_outputs(&mut self, ctx: &ToolContext, rows: Vec<usize>) {
+        let folder = exports_folder(ctx);
+        // Before the look, so that a folder removed during it is seen.
+        let watch = if folder.is_dir() {
+            (self.make_watch)(&folder, ctx)
+        } else {
+            None
         };
-        let output = exports_folder(ctx);
-        let save_text = (!self.loose).then(|| self.save_text.clone());
-        let outdated = !self.reads.started_with(save_text.as_deref(), &output);
-        if changed || (outdated && !listed.is_empty()) {
-            let exports = listed.iter().map(|path| self.with_pick(path)).collect();
-            self.reads.start(exports, save_text, output);
+        for &at in &rows {
+            self.reads.look_at_output(at);
+        }
+        self.output_watch = watch.filter(|_| !self.reads.existing_outputs().is_empty());
+        let (lines, cells) = self.reads.log_lines();
+        let read_len = lines.len();
+        self.lines.splice(..self.read_len, lines);
+        self.read_len = read_len;
+        self.read_cells = cells;
+        if let Some(outcomes) = &mut self.outcome_rows {
+            for at in rows {
+                outcomes[at] = self.reads.rows[at].clone();
+            }
         }
     }
 
@@ -470,8 +610,9 @@ impl Tool {
 
     /// Takes the Full or Midcup picked in a row's combo. It is kept when it
     /// differs from the name's guess, and the row shows it at once, a run's
-    /// outcomes showing or not. The export is read again, because the tag
-    /// decides its kits and settings and not its name alone.
+    /// outcomes showing or not. So does the row its read gave, kept while the
+    /// grid's says that its upgraded folder exists. The export is read again,
+    /// because the tag decides its kits and settings and not its name alone.
     pub(crate) fn pick_coverage(&mut self, ctx: &ToolContext, pick: RowPick) {
         let RowPick { row: key, option } = pick;
         let path = old_exports(ctx).join(&key);
@@ -480,7 +621,9 @@ impl Tool {
             None => self.picks.remove(&key),
         };
         let outcomes = self.outcome_rows.iter_mut().flatten();
-        for row in self.reads.rows.iter_mut().chain(outcomes) {
+        let outputs = self.reads.outputs.iter_mut().flatten();
+        let as_read = outputs.filter_map(|output| output.as_read.as_mut().map(|(row, _)| row));
+        for row in self.reads.rows.iter_mut().chain(outcomes).chain(as_read) {
             if row.key == key
                 && let Some(choice) = &mut row.choice
             {
@@ -550,29 +693,56 @@ impl Tool {
         }
     }
 
+    /// Open the existing folder's click, on the row keyed `key`: the export's
+    /// upgraded folder, which its row says exists, opens in the file manager.
+    pub(crate) fn open_existing(&mut self, key: &str) {
+        if let Some(folder) = self.reads.output_of(key) {
+            self.open_folder(folder.to_path_buf(), Ok(()));
+        }
+    }
+
+    /// Move to exports' click, on the row keyed `key`: the export, a folder or an
+    /// archive, is moved from `old_exports` into the exports folder, made when
+    /// missing, and `old_exports` is listed and read again at once. The export
+    /// stays where it is when the exports folder already holds its name, or when
+    /// the system refuses the move. A notice says how it went, and a refusal is a
+    /// line in the log too.
+    pub(crate) fn move_to_exports(&mut self, ctx: &ToolContext, key: &str) {
+        let folder = exports_folder(ctx);
+        let target = folder.join(key);
+        let refusal = if target.exists() {
+            Some(format!("{key} is already in the exports folder: not moved"))
+        } else {
+            let moved = fs::create_dir_all(&folder)
+                .and_then(|()| fs::rename(old_exports(ctx).join(key), &target));
+            moved.err().map(|error| format!("{key} not moved: {error}"))
+        };
+        let (kind, text) = match &refusal {
+            Some(refusal) => (NoticeKind::Error, refusal.clone()),
+            None => {
+                let text = format!("{key} moved into the exports folder");
+                (NoticeKind::Success, text)
+            }
+        };
+        ctx.notify(Notice {
+            text,
+            kind,
+            action: None,
+        });
+        if refusal.is_none() {
+            self.list_old_exports(ctx);
+            self.read_every(ctx);
+        }
+        self.log_refusals(refusal);
+    }
+
     /// Adds an `Error - ` line at the log's end for each of `refusals`: what a
-    /// drop did not copy or which folder did not open, and why.
+    /// drop did not copy, which export was not moved or which folder did not
+    /// open, and why.
     pub(crate) fn log_refusals(&mut self, refusals: impl IntoIterator<Item = String>) {
         let lines = refusals.into_iter();
         self.lines
             .extend(lines.map(|text| LogLine::plain(Severity::Error, text)));
-    }
-
-    /// Whether `old_exports` has changed since its watch began and then been
-    /// quiet for a second. Until that second is over, a frame is asked for at
-    /// its end.
-    fn folder_settled(&self, ctx: &ToolContext) -> bool {
-        let Some(watch) = &self.watch else {
-            return false;
-        };
-        match watch.change(Instant::now()) {
-            FolderChange::None => false,
-            FolderChange::Settling(left) => {
-                ctx.request_repaint_after(left);
-                false
-            }
-            FolderChange::Settled => true,
-        }
     }
 
     /// Why Upgrade cannot start, as its tip says it; `None` when it can. A
@@ -728,23 +898,21 @@ impl Tool {
     /// `tick`'s poll of the read, beside `tick_run`'s:
     /// - once a read's rows are in the grid, one export's or every one's, the
     ///   last run's outcomes leave every row, because the reads' states are the
-    ///   truth from then on. The rows' lines take the place of the earlier
-    ///   ones, ahead of the run's in the log;
+    ///   truth from then on. The upgraded folder of every row is looked for,
+    ///   since a run may have written those the read did not reach. The rows'
+    ///   lines take the place of the earlier ones, ahead of the run's in the log;
     /// - a read whose thread panicked leaves the rows, and logs one line after
     ///   theirs.
-    pub(crate) fn tick_reads(&mut self) {
+    pub(crate) fn tick_reads(&mut self, ctx: &ToolContext) {
         match self.reads.poll() {
-            ReadPoll::Rows { lines, cells } => {
+            ReadPoll::Rows => {
                 self.run_keys.clear();
                 self.run_written.clear();
                 self.passed = 0;
                 self.ended = 0;
                 self.outcome_rows = None;
                 self.run_line = None;
-                let read_len = lines.len();
-                self.lines.splice(..self.read_len, lines);
-                self.read_len = read_len;
-                self.read_cells = cells;
+                self.look_at_outputs(ctx, (0..self.reads.rows.len()).collect());
             }
             ReadPoll::Stopped => {
                 self.lines.insert(

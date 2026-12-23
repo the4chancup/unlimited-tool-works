@@ -14,7 +14,7 @@ use studio_core::{HelpTarget, ShellRequest};
 use super::{
     KIT_NOTE, Window, bad_note_window, button, centre, click, click_cell, collect, copy_dir, draw,
     draw_empty, fixture_export, game_save, grid_row, labeled, old_export, open, painted,
-    planned_outputs, press, read_directly, read_to_end, reads, release, rest, wear,
+    planned_outputs, press, read_directly, read_to_end, reads, release, rest, wear, write_zip,
 };
 
 /// The note every cell but the label carries while the export holds an Error.
@@ -229,17 +229,9 @@ fn archive_export_files(w: &Window, name: &str, files: &[(&str, &[u8])]) {
     collect(&src, &src, &mut files);
     files.sort();
     let zip_path = w.root.join("old_exports").join(format!("{name}.zip"));
-    fs::create_dir_all(zip_path.parent().unwrap()).unwrap();
-    let file = fs::File::create(&zip_path).unwrap();
-    let mut zip = zip::ZipWriter::new(std::io::BufWriter::new(file));
-    let options =
-        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-    for (relative, bytes) in files {
-        zip.start_file(format!("{name}/{relative}"), options)
-            .unwrap();
-        std::io::Write::write_all(&mut zip, &bytes).unwrap();
-    }
-    zip.finish().unwrap();
+    let files = files.into_iter();
+    let wrapped = files.map(|(relative, bytes)| (format!("{name}/{relative}"), bytes));
+    write_zip(&zip_path, wrapped.collect());
 }
 
 /// The Escape key went down: the pinned detail window closes.

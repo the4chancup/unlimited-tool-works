@@ -376,7 +376,9 @@ fn a_second_note_and_an_unclaimed_file_get_their_reasons() {
     let root = scratch("unclaimed_reasons");
     // `team note.txt` is a second Note-named file (`co Note.txt` keeps
     // the place); `Players/` holds no folder a team export's steps read.
+    // `Faces/` makes it an old export: `Players/` alone is one already upgraded.
     fs::create_dir_all(root.join("co Spring/Players/05 - A")).unwrap();
+    fs::create_dir(root.join("co Spring/Faces")).unwrap();
     fs::write(root.join("co Spring/co Note.txt"), b"Team: /co/\r\n").unwrap();
     fs::write(root.join("co Spring/team note.txt"), b"Team: /co/\r\n").unwrap();
     fs::write(root.join("co Spring/Players/05 - A/face.fmdl"), b"face").unwrap();
