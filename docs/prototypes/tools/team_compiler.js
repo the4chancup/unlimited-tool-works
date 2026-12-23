@@ -19,7 +19,7 @@
 // The wrapper keeps the view's names out of the host's scope; its body is left
 // unindented, as in tools/save_editor.js.
 // Names this script uses without declaring them (render, h, row, weak, strong,
-// button, combo, cb, collapsing, window_, closeWindow, closeAppWindow, publishNotice,
+// button, combo, cb, collapsing, dropZone, window_, closeWindow, closeAppWindow, publishNotice,
 // shellPesVersion, switchToTool, toolActivity, mmss, EXE_FOLDER, appendLog,
 // logPanel, openHelp, openOutputStub, named, registerTool, CATALOG,
 // COMPILE_TEAMS, closeMenus, inWin, mdInline) are the host's, index.html.
@@ -27,8 +27,8 @@
 "use strict";
 
 const TEAM_COMPILER_CSS = `
-/* A file dragged over the grid: the area it lands in, outlined. */
-.tc-top.tc-drop { outline: 2px dashed var(--sel-fg); outline-offset: -4px; }
+/* A file dragged over the view: the area it lands in, outlined. */
+.tc-drop { outline: 2px dashed var(--sel-fg); outline-offset: -4px; }
   /* The view takes the central panel edge to edge (a pipeline tool's own
      panels fill the Ui it is given), so its two horizontal lines span the
      panel; what sits between them brings its own 8 points at the sides. */
@@ -1535,14 +1535,6 @@ function copied() {
   liveCheck([r]);
   render();
 }
-function dropZone(el) {
-  const files = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
-  el.addEventListener("dragover", e => { if (!files(e)) return; e.preventDefault(); el.classList.add("tc-drop"); });
-  el.addEventListener("dragleave", e => { if (e.target === el) el.classList.remove("tc-drop"); });
-  el.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); el.classList.remove("tc-drop");
-    dropNames([...e.dataTransfer.files].map(f => f.name)); });
-  return el;
-}
 // Cancel: every cell returns to its check colour; nothing is written or
 // replaced.
 function cancelRun() {
@@ -1606,7 +1598,7 @@ function drawView(center) {
   center.classList.add("tc-view");
   center.append(h("div", { class: "pipe" },
     D.empty ? null : legend(),
-    dropZone(h("div", { class: "tc-top", onclick: gridClick }, h("div", { class: "pipe-grid" }, grid()))),
+    dropZone(h("div", { class: "tc-top", onclick: gridClick }, h("div", { class: "pipe-grid" }, grid())), dropNames),
     toolbar(),
     named(logPanel(L, { tool: "compiler", onLine: gotoCell,
       onLineEnter: l => { if (l.at) hoverEnter(l.at); }, onLineLeave: hoverLeave,

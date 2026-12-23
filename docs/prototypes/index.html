@@ -1193,6 +1193,16 @@ document.addEventListener("wheel", e => {
 function selectable(label, on, toggle, title) {
   return h("span", { class: "sel" + (on ? " on" : ""), title, onclick: () => { toggle(); structural(); } }, label);
 }
+// Outlines `el` while files are dragged over it, and hands `take` the names of those dropped
+// (the Compiler's and the Export upgrader's grids).
+function dropZone(el, take) {
+  const files = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  el.addEventListener("dragover", e => { if (!files(e)) return; e.preventDefault(); el.classList.add("tc-drop"); });
+  el.addEventListener("dragleave", e => { if (e.target === el) el.classList.remove("tc-drop"); });
+  el.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); el.classList.remove("tc-drop");
+    take([...e.dataTransfer.files].map(f => f.name)); });
+  return el;
+}
 function collapsing(path, title, body, defaultOpen) {
   const isOpen = open.has(path) || (defaultOpen && !open.has("closed:" + path));
   const d = h("details", { open: isOpen, ontoggle: e => {

@@ -28,7 +28,7 @@
 // The wrapper keeps the view's names out of the host's scope; its body is left
 // unindented, as in tools/save_editor.js.
 // Names this script uses without declaring them (render, h, row, weak, strong,
-// button, combo, cb, collapsing, window_, closeWindow, closeAppWindow, publishNotice,
+// button, combo, cb, collapsing, dropZone, window_, closeWindow, closeAppWindow, publishNotice,
 // selectable, shellPesVersion, switchToTool, toolActivity, mmss, EXE_FOLDER, appendLog,
 // logPanel, named, registerTool, CATALOG, closeMenus, inWin) are the host's,
 // index.html.
@@ -209,7 +209,7 @@ function sampleExports() {
     boots: i % 2 ? [[`${pad(i)}40`, "Boots " + key, [4 + i]]] : [],
     gloves: i === 2 ? [[`${pad(i)}90`, "Gloves " + key, [1]]] : [] }));
   mark(more[3].portraits, "error", "portrait_conflict", "Portraits/player_XXX04.dds and the face folder's own portrait differ");
-  return { many: [more[0], a, more[1], adv, an, at, b, more[2], biz, co, more[3], more[4], egg], few: [egg, co, at] };
+  return { many: [more[0], a, more[1], adv, an, at, b, more[2], biz, co, more[3], more[4], egg], few: [egg, co, at], none: [] };
 }
 
 // ---- State ----
@@ -223,10 +223,10 @@ const SETS = sampleExports();
 const S = { view: null, loose: false, savefile: "", savefileEdited: false, highlight: null,
   pin: null, hover: null, muted: null, under: null, pinBefore: null, copied: null, logStartSet: false,
   detailPos: JSON.parse(localStorage.getItem("drafts.eu.detail_pos") || "null"),
-  run: null, last: null, finished: false, logScroll: 0,
+  run: null, last: null, finished: false, logScroll: 0, copying: [],
   legendShut: localStorage.getItem("drafts.eu.legend_shut") === "1" };
 const L = { log: [], logHeight: 160, logCollapsed: false, logFilter: "all", logStick: true, logNew: 0 };
-const rows = () => D.size === "none" ? [] : SETS[D.size];
+const rows = () => SETS[D.size];
 const DOCS = "C:\\Users\\you\\Documents\\KONAMI";
 const savefile = () => S.savefileEdited ? S.savefile
   : savePath(DOCS, shellPesVersion(), "76561198012345678");
@@ -758,6 +758,7 @@ function toolbar() {
   const off = run ? null : all.length && !S.loose && !savefile() ? "Fill in the Save field first"
     : all.some(eligible) ? null : "No old export is ready to upgrade";
   const strip = run ? `Upgrading · ${mmss(run.elapsed)} · ${run.done} of ${run.tasks.length} folders written`
+    : S.copying.length ? `Copying ${S.copying[0]}…`
     : S.last && sum.length ? [S.last, " · ", ...sum] : S.last || sum;
   const main = button(run ? "Cancel" : "Upgrade", run ? cancelRun : askRun,
     { disabled: !!off, title: off });
@@ -918,6 +919,35 @@ function gotoCell(scope, l) {
   if (el) el.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
+// ---- The file drop ----
+// As the Compiler's draft drops into exports: a folder, .zip or .7z dropped on the exports,
+// or on the empty box, is copied into old_exports and read like any other.
+// sample: every new name becomes /ck/'s export, and each copy takes a second and a half.
+function dropNames(names) {
+  for (const name of names) {
+    if (rows().some(x => x.old === name)) {
+      publishNotice(`${name} is already in the old_exports folder: nothing copied`, null, "warning");
+      continue;
+    }
+    if (/\.\w{1,4}$/.test(name) && !/\.(zip|7z)$/i.test(name)) {
+      publishNotice(`${name} not copied: an export is a folder, a .zip or a .7z`, null, "warning");
+      continue;
+    }
+    S.copying.push(name);
+    if (S.copying.length === 1) setTimeout(copied, 1500);
+  }
+  render();
+}
+// The first export being copied has all its files, and the next one starts.
+function copied() {
+  const name = S.copying.shift();
+  if (S.copying.length) setTimeout(copied, 1500);
+  SETS[D.size].push(oldExport("ck", "/ck/", { old: name, archive: /\.(zip|7z)$/i.test(name) }));
+  publishNotice(`${name} copied into the old_exports folder`, null, "success");
+  seedLog();
+  render();
+}
+
 // ---- The view ----
 // sample: the count at which the look changes (five), and that it follows
 // the folder with no switch of its own.
@@ -941,7 +971,7 @@ function drawView(center) {
     : h("div", { class: "eu-pairs", "data-panel": "pairs", onclick: emptyClick },
         h("div", { class: "eu-cols weak" }, h("span", {}, "Old export"), h("span", {}, "Upgraded export")),
         all.map(flowBlock));
-  center.append(h("div", { class: "pipe" }, argsRow(), !all.length ? null : many ? legend() : flowLegend(), body, toolbar(),
+  center.append(h("div", { class: "pipe" }, argsRow(), !all.length ? null : many ? legend() : flowLegend(), dropZone(body, dropNames), toolbar(),
     named(logPanel(L, { tool: "export-upgrader", onLine: gotoCell,
       onLineEnter: l => { if (l.at) hoverEnter(l.at); }, onLineLeave: hoverLeave }), "log"), detailPanel()));
   const lb = center.querySelector(".log-body");
@@ -966,6 +996,7 @@ function drawView(center) {
 function reset() {
   Object.assign(SETS, sampleExports());
   S.pin = S.hover = null; S.highlight = null; S.last = null; S.finished = false; S.wrote = false; S.run = null;
+  S.copying = [];
   seedLog();
 }
 function draftControls() {
@@ -973,6 +1004,8 @@ function draftControls() {
     h("label", { class: "cb" }, "old_exports holds",
       combo([["many", "13 exports (the grid)"], ["few", "3 exports (two columns)"], ["none", "nothing"]],
         D.size, v => { D.size = v; S.pin = S.hover = null; seedLog(); })),
+    button("Drop ck additions Autumn26.zip", () => dropNames(["ck additions Autumn26.zip"])),
+    button("Drop an export already there", () => dropNames([rows().length ? rows()[0].old : "ck additions Autumn26.zip"])),
     button("Reset the samples", () => { reset(); render(); }),
     collapsing("export-upgrader/walk", "What to look at", () => WALK.map(([what, how]) => h("div", {}, strong(what), " ", how)))];
 }
@@ -985,6 +1018,7 @@ const WALK = [
   ["the files look", "set old_exports to 3 exports: a box per old folder left, a box per new one right, a line where each goes; point at a box to follow its lines (/egg/'s Boots\\k0920 goes to players 02, 03 and 04 and the shared folder); Upgrade lights each destination as it is written"],
   ["the toggle", "Grid and Files at the arguments' right end: either look for any number of exports; until one is picked the count chooses"],
   ["the detail window", "rest the pointer on a cell, a box, a label or a log line: the window opens on it, with the old and new paths and the findings; a click pins it (Esc, the pin or a click on empty space unpins); a double-click opens the old folder"],
+  ["a drop", "drag a folder, a .zip or a .7z from the file manager over the exports, or use the two Drop buttons: the area is outlined, the strip names the export being copied, and a notice says how it ended"],
   ["Copy messages", "in a label's window, when the export has findings: its log lines on the clipboard"],
 ];
 
