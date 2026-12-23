@@ -168,14 +168,14 @@ fn total_size(rows: &[Row], unit: Unit) -> Option<String> {
 }
 
 /// What the strip shows at `now` (the draft's `toolbar()`): while a compile runs, its live
-/// line alone ([`RunLog::live_line`]); else, while the dropped export named `copying` is copied,
-/// a line saying so; while the DpFileList upgrade runs, nothing; with no run in flight, the last
+/// line alone ([`RunLog::live_line`]); else, while a dropped export is copied, `copying`, the line
+/// naming it; while the DpFileList upgrade runs, nothing; with no run in flight, the last
 /// compile's line ([`RunLog::run_line`]), ` — `, then `rows` summed up ([`strip`]), either alone
 /// when the other is missing. In the Sizes colouring the counts end with the exports'
 /// `total_size`, in the unit `sized_in`, which is `None` in Status.
 fn strip_parts(
     log: &RunLog,
-    copying: Option<&str>,
+    copying: Option<String>,
     rows: &[Row],
     sized_in: Option<Unit>,
     now: Instant,
@@ -183,8 +183,8 @@ fn strip_parts(
     if let Some(line) = log.live_line(now) {
         return vec![StripPart::plain(line)];
     }
-    if let Some(name) = copying {
-        return vec![StripPart::plain(format!("Copying {name}…"))];
+    if let Some(line) = copying {
+        return vec![StripPart::plain(line)];
     }
     if log.is_running() {
         return Vec::new();
@@ -480,7 +480,7 @@ pub(crate) fn show(
                     Colouring::Status => None,
                     Colouring::Sizes => Some(detail.unit),
                 };
-                let copying = detail.exports_drop.copying();
+                let copying = detail.exports_drop.strip_line();
                 let parts = strip_parts(log, copying, rows, sized_in, Instant::now());
                 show_strip(ui, &parts, panel);
                 intent

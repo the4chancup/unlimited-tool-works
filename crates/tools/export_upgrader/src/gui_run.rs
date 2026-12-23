@@ -5,11 +5,14 @@
 //! upgrade reads it up to the write, and shown as grid rows. Save discovery
 //! fills the Save field until the member edits it.
 //!
+//! An export dropped on the window is copied into `old_exports`.
+//!
 //! The Upgrade button starts `upgrade --all` on a thread of its own, through
 //! the command line's own parser and `cli::run`. Its events are drained into
 //! the log each frame.
 
 use std::ffi::OsString;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -28,6 +31,7 @@ use export_grid::{CellKey, Row};
 use crate::cancel::RunCancel;
 use crate::grid_rows::{self, ReadRow};
 use crate::messages::{Code, TOOL_ID};
+use crate::source::is_archive;
 use crate::{Tool, cli, upgrade};
 
 /// Save discovery for the window's Save field: the saves of one version under
@@ -88,6 +92,12 @@ pub(crate) fn watch_old_exports(folder: &Path, ctx: &ToolContext) -> Option<Fold
 /// upgrades.
 pub(crate) fn old_exports(ctx: &ToolContext) -> PathBuf {
     ctx.paths().exe_dir.join("old_exports")
+}
+
+/// Whether a path dropped on the window is taken for an old export, as
+/// `upgrade::exports_in` takes one: a folder, a `.zip` or a `.7z`.
+pub(crate) fn is_export(path: &Path) -> bool {
+    path.is_dir() || is_archive(path)
 }
 
 /// The exports folder `-o` writes and the arguments row names: the
@@ -262,10 +272,7 @@ impl Tool {
         }
         let changed = self.folder_settled(ctx);
         if changed || self.exports.is_none() {
-            let folder = old_exports(ctx);
-            // Before the listing, so that a change made during it is seen.
-            self.watch = (self.make_watch)(&folder, ctx);
-            self.exports = Some(upgrade::exports_in(&folder));
+            self.list_old_exports(ctx);
         }
         let version = ctx.common().pes_version;
         if self.discovered_for != Some(version) {
@@ -288,6 +295,38 @@ impl Tool {
             self.reads
                 .start(listed.to_vec(), self.save_text.clone(), output);
         }
+    }
+
+    /// Lists `old_exports` under a new watch.
+    fn list_old_exports(&mut self, ctx: &ToolContext) {
+        let folder = old_exports(ctx);
+        // Before the listing, so that a change made during it is seen.
+        self.watch = (self.make_watch)(&folder, ctx);
+        self.exports = Some(upgrade::exports_in(&folder));
+    }
+
+    /// Takes the files and folders dropped in a frame, the exports to be copied
+    /// into `old_exports`. When an export is among them and the folder is
+    /// missing, it is created, and listed before the copy starts: the listing's
+    /// watch is what sees the copy.
+    pub(crate) fn take_dropped(&mut self, ctx: &ToolContext, dropped: &[egui::DroppedFileHandle]) {
+        let folder = old_exports(ctx);
+        let mut created = Ok(());
+        if dropped.iter().any(|file| is_export(file.path())) && !folder.exists() {
+            created = fs::create_dir_all(&folder);
+            self.list_old_exports(ctx);
+        }
+        let folder = created.map(|()| folder);
+        let refusals = self.exports_drop.take(ctx, dropped, folder);
+        self.log_refusals(refusals);
+    }
+
+    /// Adds an `Error - ` line at the log's end for each of `refusals`: what a
+    /// drop did not copy, and why.
+    pub(crate) fn log_refusals(&mut self, refusals: impl IntoIterator<Item = String>) {
+        let lines = refusals.into_iter();
+        self.lines
+            .extend(lines.map(|text| LogLine::plain(Severity::Error, text)));
     }
 
     /// Whether `old_exports` has changed since its watch began and then been

@@ -9,11 +9,14 @@
 //! button or on the one that fixes a finding). A tool whose log lines stand for cells names
 //! each by its [`CellKey`] and tells the [`Detail`] which cell the line under the pointer stands
 //! for and which the clicked line stands for. A tool whose folder holds nothing to list draws an
-//! [`empty_state`] in the grid's place.
+//! [`empty_state`] in the grid's place. An export dropped on the window is copied into that
+//! folder by the tool's [`ExportsDrop`], and [`drop_outline`] shows where it can be dropped.
 
 mod cells;
 mod detail;
 mod empty;
+#[cfg(not(target_arch = "wasm32"))]
+mod exports_drop;
 mod grid;
 mod legend;
 mod rows;
@@ -30,6 +33,8 @@ pub use detail::{
     lines_to_send, open_folder_button, open_of, row_log_lines,
 };
 pub use empty::{empty_state, path_label};
+#[cfg(not(target_arch = "wasm32"))]
+pub use exports_drop::{ExportsDrop, drop_outline};
 pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendContent, LegendEntry, legend};
 pub use rows::{

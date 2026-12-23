@@ -53,6 +53,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
+use export_grid::ExportsDrop;
 use pes_version::PesVersion;
 use pipeline::FolderWatch;
 use studio_core::widgets::RunClose;
@@ -83,9 +84,10 @@ pub struct Tool {
     /// Save discovery for the field: the shell's Documents folder in the
     /// window, a folder of the test's own under `cargo test`.
     discover: Discover,
-    /// `old_exports`'s listing, made on the window's first frame and again
-    /// once the folder has changed: `exports_in`'s exports in its order, or why
-    /// the folder cannot be read. `None` before the first.
+    /// `old_exports`'s listing, made on the window's first frame, again once
+    /// the folder has changed, and when a drop creates it: `exports_in`'s
+    /// exports in its order, or why the folder cannot be read. `None` before
+    /// the first.
     exports: Option<io::Result<Vec<PathBuf>>>,
     /// Makes each listing's watch: `gui_run::watch_old_exports` in the window,
     /// none under `cargo test`.
@@ -93,6 +95,8 @@ pub struct Tool {
     /// The watch over `old_exports`, made just before `exports` was listed;
     /// `None` before the first listing and when it could not be made.
     watch: Option<FolderWatch>,
+    /// The old exports dropped on the window, being copied into `old_exports`.
+    exports_drop: ExportsDrop,
     /// The read of the listed exports, each as the upgrade reads it up to
     /// the write: its rows the grid's, its readiness Upgrade's enabling.
     reads: Reads,
@@ -122,7 +126,8 @@ pub struct Tool {
     /// reset at each start.
     formatter: EventLines,
     /// The log's lines: the read's lines first, then the run's events
-    /// through the formatter and the closing lines `Ended` brings.
+    /// through the formatter and the closing lines `Ended` brings. A drop that
+    /// copied nothing adds its line at the end.
     lines: Vec<LogLine>,
     /// How many of `lines` are the read's: its cell lines, then each stopped
     /// read's `Error - ` line. A run start drops what follows.
@@ -167,6 +172,7 @@ impl Tool {
             exports: None,
             make_watch: gui_run::default_watch(),
             watch: None,
+            exports_drop: ExportsDrop::new("the old_exports folder", gui_run::is_export),
             reads: Reads::default(),
             detail: export_grid::Detail::default(),
             file_manager: Box::new(export_grid::open_in_file_manager),
@@ -222,8 +228,12 @@ impl StudioTool for Tool {
         studio_core::icons::EXPORT_UPGRADER
     }
 
+    /// The window. What is dropped on the app's window while the view is shown
+    /// is copied into `old_exports`.
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         self.refresh(ctx);
+        let dropped = ui.input(|input| input.raw.dropped_files.clone());
+        self.take_dropped(ctx, &dropped);
         match view::show(ui, ctx, self) {
             Some(view::Intent::Upgrade) => self.upgrade(ctx),
             Some(view::Intent::Cancel) => self.cancel_run(),
@@ -231,9 +241,11 @@ impl StudioTool for Tool {
         }
     }
 
-    /// The reads' and the run's polls, each frame as the Compiler's `tick`
-    /// does.
+    /// The polls of the copies, the run and the reads, each frame as the
+    /// Compiler's `tick` does.
     fn tick(&mut self, ctx: &ToolContext) {
+        let refusal = self.exports_drop.poll(ctx);
+        self.log_refusals(refusal);
         self.tick_run(ctx);
         self.tick_reads();
     }

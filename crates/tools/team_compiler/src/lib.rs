@@ -14,7 +14,6 @@ mod cli;
 mod compile;
 mod deep;
 mod events;
-mod exports_drop;
 mod face_diff;
 mod face_xml;
 mod fixes;
@@ -786,9 +785,10 @@ impl StudioTool for Tool {
             .stamp_processing(ui.ctx().input(|input| input.time));
         self.refresh_rows();
         let dropped = ui.input(|input| input.raw.dropped_files.clone());
-        self.detail
-            .exports_drop
-            .take(ctx, &mut self.run_log, &dropped);
+        let folder = cli::exports_root(None, &ctx.common(), &ctx.paths().exe_dir);
+        for refusal in self.detail.exports_drop.take(ctx, &dropped, Ok(folder)) {
+            self.run_log.append_refusal(&refusal);
+        }
         let rows = &self.shown_rows.rows;
         let checking = self.live_check.checking();
         let panel = &mut self.log_panel;
@@ -947,7 +947,9 @@ impl StudioTool for Tool {
                 self.start(ctx, Asked::Game(version));
             }
         }
-        self.detail.exports_drop.poll(ctx, &mut self.run_log);
+        if let Some(refusal) = self.detail.exports_drop.poll(ctx) {
+            self.run_log.append_refusal(&refusal);
+        }
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll(now);
         self.run_log.place_cells(&self.live_check);
