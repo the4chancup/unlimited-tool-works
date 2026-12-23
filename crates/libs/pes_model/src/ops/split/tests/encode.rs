@@ -54,6 +54,25 @@ fn lods_refuse_to_split() {
     ));
 }
 
+// Copies of one vertex always travel together, so more of them than a
+// component holds are refused, on a face or loose.
+#[test]
+fn a_vertex_copied_past_the_soft_limit_is_refused() {
+    for faces in [vec![[0, 1, 2]], Vec::new()] {
+        let mut mesh = grid(2, 2, 0);
+        mesh.vertices.positions = vec![[0.0; 3]; VERTEX_LIMIT_HARD + 1];
+        mesh.vertices.normals = None;
+        mesh.vertices.uvs = Vec::new();
+        mesh.faces = faces;
+        let mut model = grid_model(mesh, 0);
+        assert!(matches!(
+            encode(&mut model, &[]),
+            Err(ModelError::InvalidModel(message))
+                if message == "too many copies of one vertex to split the mesh"
+        ));
+    }
+}
+
 #[test]
 fn split_parents_must_index_bones() {
     // `sk_foot_l` is the first preferred base bone; with nothing under it
