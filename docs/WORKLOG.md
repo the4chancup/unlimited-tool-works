@@ -48,6 +48,7 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
+- The mutants of the last checkpoint (`CK1803`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
@@ -8408,6 +8409,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [ ] after 0.0.2 (from 0.0.1's cv7): split the modules past a thousand lines, with the tests'
   pass below: `save_editor` `view/mod.rs` (1,672 lines), `view/interchange.rs` (1,484),
   `team_widgets` `pitch/mod.rs` (1,600) and `tactics/mod.rs` (1,292)
+- [ ] **DOCSPLIT** the documents past a thousand lines split into folders, one file per major section, as `plans/README.md`
+  asks: `plans/save_editor.md` first, whose Acceptance, "Editing UI" and Tactics sections hold most of its lines, then
+  `spec/team_compiler/` (`README.md`'s Acceptance, `pipeline.md`), `spec/export_upgrader.md` and `plans/core/gui.md`. `find docs -name
+  "*.md" | xargs wc -l` lists them all; the worklog and the logs stay whole. Each split is a pure move in a commit of its own, with `just
+  doc-pointers` naming what to repoint, and is made while no review round or sidekick reads that document
 - [x] **rulesundo** the Ruleset editor's undo merges a run of steps to one value as the Save editor's does
   (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`b50c06488`), on main since 2026-12-22 (`39b0dd632`)
   - [x] **S1rules** 2026-12-04 one SWE-2.1 round over it and over `ruleslines`, which ends the SWE loop: two accepted, fixed in
@@ -10017,6 +10023,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK1803** the gates over main past `89c9dea75`, at `1803fbc58`, 2026-12-23 13:34 to 13:47
+                      (`.tmp/process/pipeline_1223c.log`, with no mutants): the red notice of a compile that could not install, the
+                      Save editor's line on leaving Edit mode, the test on teams from other versions. They passed here and on the VPS.
+                      The mutants of the lines changed since `89c9dea75` still run (`.tmp/process/mutants_1223c.log`)
                     - [x] **CK89C9** the gates over main past `50d4f37cc`, at `89c9dea75`, 2026-12-23 10:45 to 10:55
                       (`.tmp/lead/pipeline_89c9dea7.log`, with no mutants): the tests that answer `CK50D4`'s survivors, and the change to
                       when each script's own test runs. They passed here and on the VPS. The three mutants of the lines changed since
@@ -10671,9 +10681,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
       as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
       is read against that commit. Shared before `parity` and `A1vtl12f`
-    - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves; among its cases a
-      medal rated A at positions of his own colour with fewer than three non-trick cards
-      (`S1vtl12f-1`'s prevention line)
+    - [x] **parity** 2026-12-23, by the lead, with nothing to fix: the data block against VTLEditor's own save reader and checker at
+      `387bd8b`, built without their window, on six PES 2021 saves (30,360 players). Both refuse the same players and the same teams, and find
+      the same stats wrong. The plan's "Coverage of the VTL12 Friendlies rules" lists what one reports and the other leaves out on a player
+      both refuse. Three of the saves are the VTL11, VTL10 and VGL26 cups', where every team breaks these rules. The other three hold teams made
+      for the check, the fixtures' legal team with a few random edits to each player: about half their players break no rule of their own, and
+      54 medals are rated A elsewhere in their colour with fewer than three non-trick cards (`S1vtl12f-1`'s case). With that review's mistake put
+      back in the ruleset, 23 players differ. Results: `.tmp/lead/vtl12parity/` (`parity.txt`, `control.txt`); the sources to run it again, on
+      the cup's own save when there is one: `.tmp/reference/aatf_parity/`
   - [/] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,
     2026-12-18; plan `core/development_plan.md` "Release 0.1.0"), ready by 2027-01-03: every edit it
     writes, checked on a PES 2021 save the game loads
@@ -12265,6 +12280,10 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
+- [x] **BONSAI093** 2026-12-23, the project moved to version 0.9.3 of the cycle, whose new documents say how a project is started and kept
+  in order. Read beside this project's own, nearly every point already held. Put right with this line's commit: who approves a dependency
+  (`CONTRIBUTING.md` "Dependencies"), the build named in the proof of a check by hand, how the VPS's gates are stopped (`RUNBOOK.md`), and
+  `just` and `cargo-deny` pinned in CI, which only the next push shows working. Left: `DOCSPLIT`
 - [x] **BONSAI092** 2026-12-23, the project moved to version 0.9.2 of the cycle, which changes only its documents. The lead's own
   notes keep only what those documents do not say, and the queue of review rounds (`LOWSWE`) runs tier 1 first, as they now ask
 - [x] **BONSAI090** 2026-12-23, what the cycle's lead asked of this project's texts with version 0.9.0: the runbook

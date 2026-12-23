@@ -25,7 +25,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
-          tool: just
+          tool: just@1.59.0
       # `just test` runs the drafts tooling's tests, whose ink measurements read images
       # through Pillow, and the build-folder scripts' tests, which read processes through
       # psutil; setup-python, as the system Python of a Linux runner refuses pip.
@@ -50,7 +50,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
-          tool: just
+          tool: just@1.59.0
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13" # Blender 5.2's; the abi3 wheel loads in any 3.11+
@@ -66,5 +66,5 @@ jobs:
         run: rustup show active-toolchain
       - uses: taiki-e/install-action@v2
         with:
-          tool: just,cargo-deny
+          tool: just@1.59.0,cargo-deny@0.22.3
       - run: just deps-check

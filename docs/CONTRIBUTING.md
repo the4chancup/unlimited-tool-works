@@ -669,8 +669,10 @@ Requirements:
   setting the sidebar writes) and observes what the window shows, so it cites its scenario.
 - A scenario no automated test can prove (GUI interaction, a native dialog, a running PES) is
   marked `manual` after its ID in the Acceptance section. Its proof is a line in the worklog's
-  converge step (`TC-GUI-04 manual: checked 2026-11-02, <what was done>`), and the converge check
-  treats that line as the citation; collapsing the phase's step list keeps these lines. Prefer
+  converge step (`TC-GUI-04 manual: checked 2026-11-02, <the build's version or commit>, <what was
+  done>`), and the converge check
+  treats that line as the citation; collapsing the phase's step list keeps these lines. When the
+  behavior changes, the check is owed again. Prefer
   an automated proof whenever the UI toolkit allows one; `manual` is for what it does not.
 - `scripts/gates/acceptance.py` checks both halves. Every mode fails on a citation that proves nothing:
   one naming an ID no scenario defines or a withdrawn one, an ID-only `//` comment not directly
@@ -781,7 +783,11 @@ Requirements:
 Only crates listed under "External Dependencies" in `spec/core/README.md`, or in
 `plans/core/README.md` for what is not built yet, are pre-approved. Anything else,
 including "just a small helper crate", is a question for the user, with the reason and the
-alternative considered. Prefer versions published at least a week ago; no floating ranges.
+alternative considered. The one exception is a crate the project needs because it replaces a lot
+of code we would otherwise write (a glTF codec, an audio decoder), never a convenience that a few
+lines of `std` cover. It counts as approved: whoever leads the work adds it to the plan's list with
+a decision entry that says what it replaces, and names it in the report, so that the maintainer can
+still refuse it. Prefer versions published at least a week ago; no floating ranges.
 
 **The shipped build is pure Rust by default.** A crate that compiles C or C++ for a release
 target (a build dependency on `cc` or `cmake`) needs the maintainer's ruling, with the

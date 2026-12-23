@@ -160,8 +160,9 @@ oddity, or think of an improvement, do not ignore it and do not work around it s
 - there are two reasonable options and no plan text picks one (user preference is involved).
 
 An agent working from a brief does not decide or log either kind of case itself: it says
-what it met in its report, never deciding it in silence, and whoever briefed it acts. A new
-dependency and `unsafe` need the maintainer's yes first, whoever recommends them.
+what it met in its report, never deciding it in silence, and whoever briefed it acts. `unsafe`
+needs the maintainer's yes first, whoever recommends it. So does a new dependency, unless it
+saves writing a lot of code (`docs/CONTRIBUTING.md` "Dependencies").
 
 ## Conduct
 

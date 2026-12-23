@@ -37,6 +37,10 @@ mutants` (`CONTRIBUTING.md` "Mutation runs").
   mutation jobs still go to the VPS, and a job that cannot be sent runs on this PC, its extra
   shards included. When the VPS cannot take those either, `--local --no-mutants` leaves them to
   the next checkpoint.
+- **Stopping a pipeline starts on the VPS** when its gates run there. They are the service
+  `studio-gates`, which outlives the run on this PC, so it is stopped first: `ssh bonfire "sudo -n
+  systemctl stop studio-gates"`. This PC's side of the gates then ends by itself, clearing their
+  build cache there and letting the VPS lane go on. The rest is the development cycle's.
 
 Wherever the Linux gates run, they first hold that machine's mutation lane, so that it starts no
 new shard. On the VPS they then wait for the shard it is running to end, and for any other remote

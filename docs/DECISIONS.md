@@ -23242,3 +23242,13 @@ did not). PES 2017 leaves the file alone then, as measured on 2026-10-29, and th
 Edit mode open and untouched would have skipped the step, and leaving it afterwards could put the old save back. One rule for every
 version was chosen over one per version, since leaving Edit mode costs little and the other versions are not measured.
 Plan: `plans/save_editor.md` "Writing a save while its game runs"; `plans/team_compiler/gui.md` "Row actions".
+
+## 2026-12-23 — workspace — a crate that saves writing a lot of code counts as approved
+Decision (the maintainer, 2026-10-19: "Any new dependencies which we absolutely need (to avoid reimplementing tons of code) can be considered
+auto-approved"): such a crate is added without asking first, with its line in the plan's list, a decision entry that says what it replaces, and a
+mention in the report. Any other new dependency, `unsafe` and a crate that compiles C still wait for the maintainer's yes. `just` and
+`cargo-deny` are now pinned in CI, at the versions its last green run installed.
+Why: the ruling had stood only in the lead's own notes, while the agent briefing asked for a yes every time, so an agent that read the briefing
+alone would have stopped where the maintainer wanted the work to go on. CI took the two tools at their latest version, and an update that
+arrives by itself can turn the gates red on a commit that is not at fault.
+Plan: `AGENTS.md` "When the plan has gaps"; `CONTRIBUTING.md` "Dependencies".
