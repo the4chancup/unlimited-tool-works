@@ -45,8 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), the controls it lacked (`finish`), and its last part, the Files
-  look (`files`: `filesmap`, `filesbuild`).
+- The Export upgrader's window: its detail window (`detail`) and the controls it lacked (`finish`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CKC6AF`).
@@ -11213,24 +11212,40 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **argspath** 2026-12-23 (merge `c6af9b874`), a long install path made the row over the grid wider than the window, which
       hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
       folder failed a test that measures the row. The checks pass (`.tmp/lead/verify_argspath.log`), and each wrong version a member
-      could notice is red (`4cc-studio-temp/held_music/.tmp/perturb_argspath.log`). To be seen in the next test build
+      could notice is red (`4cc-studio-temp/held_music/.tmp/perturb_argspath.log`). Seen in the built window (`testbuild12`)
       - [ ] **S1argspath** its free round (Tier 2), briefed beside `S1lookfixes`' for the same queue
       - [ ] **A1argspath** its paid round, after it
     - [x] **readychecks** 2026-12-23 (merge `712701e96`), an export the window calls Ready is one the run writes: the read makes the run's
       checks of the finished output too, so a missing logo is red before the run (EU-GUI-21). By the lead. On 55 real old exports
       the read and the run agreed each time (`4cc-studio-temp/held_music/.tmp/ready_real.log`). The checks pass
       (`.tmp/lead/verify_readychecks.log`), and each wrong version is red (`perturb_ready.log`, `perturb_ready2.log` in
-      `4cc-studio-temp/held_music/.tmp/`). To be seen in the next test build, then put on the UI decisions
-      page
+      `4cc-studio-temp/held_music/.tmp/`). Seen in the built window (`testbuild12`)
       - [ ] **S1readychecks** its free round (Tier 2: the window's rows), in two parts, briefed beside `S1lookfixes`' for the same queue
       - [ ] **A1readychecks** its paid round, after it
-    - [~] **files** the Files look for fewer than five exports: the map of boxes and lines of
-      `docs/web/upgrade_explained.html` (EU-GUI-19, and EU-GUI-03's Files clauses)
+    - [x] **testbuild12** 2026-12-23, `0.1.0-test.12` and its looks in the upgrader, by the lead, on copies of real exports. The
+      captures are `files_*.png` in `.tmp/lead/look10/shots/`. As drafted: the Files look before and after a run, with a box under the
+      pointer and one pinned, for team and referee exports, on both themes; the toggle; an export with no logo, red before the run;
+      the log closed at the start when it hides exports, open when all fit. The cards `upgrader-files-look` and
+      `upgrader-ready-means-written` are on the UI decisions page, and P90 asks where a box's window opens
+      - a long exports path, cut before the toggle; not looked at: a run in flight, over in a second
+      - [x] **fileswords** 2026-12-23 (merge `ee78e0d54`), a fault of the looks: seven messages said that the upgraded export "is still
+        written", beside the Error that kept it from being written. By the lead; the checks pass (`.tmp/lead/verify_fileswords.log`).
+        Its review is `S1files`'
+      - [ ] **tasksbuild** the tasks page still has the maintainer try `0.1.0-test.5`, and lists as not built what is: a build of the
+        next commit a checkpoint passes, and the page's text with it
+    - [x] **files** 2026-12-23 (merge `55972d0f9`, seen in `testbuild12`), the Files look for fewer than five exports: the map of boxes and lines of
+      `docs/web/upgrade_explained.html` (EU-GUI-19, EU-GUI-03's Files clauses, and EU-GUI-22, the log's start)
       - [x] **splitreads** 2026-12-23 (merge `8425b6169`), the window's reads of the exports have a module of their own (`reads.rs`): a
         move, since `gui_run.rs` was past a thousand lines. The lead's; the checks pass (`.tmp/lead/verify_splitreads.log`)
-      - [~] **filesmap** the widget that draws the map, in `export_grid`, by an Opus sidekick (`sk/filesmap`)
-      - [~] **filesbuild** the map made from an export's row, then the toggle between the two looks, by the lead (`sk/filesbuild`)
-      - [ ] **S1files** their free round (Tier 2: the window alone), `splitreads` with them, once merged
+      - [x] **filesmap** 2026-12-23 (`2fc11411d`), the widget that draws the map, in `export_grid`. An Opus sidekick's, landed first
+        time; the lead gave it the draft's room under an export and a test of the label. The checks pass
+        (`.tmp/lead/verify_filesmap.log`), and each wrong version is red (`4cc-studio-temp/sk_stripclose/.tmp/sidekick/fm_wrong_run.log`,
+        and `perturb_maps.log`, `perturb_maps2.log` beside its folder) but one, left: during a check, a log line's click may bring the
+        other of a cell's two boxes into view
+      - [x] **filesbuild** 2026-12-23 (`1cf081e48`, `400356158`), the map made from an export's row, then the toggle between the two
+        looks and the log collapsed at the start, by the lead. The checks pass (`.tmp/lead/verify_files.log`), and each wrong version
+        is red (`perturb_filesmap.log`, `perturb_look.log` in `4cc-studio-temp/held_music/.tmp/`)
+      - [ ] **S1files** their free round (Tier 2: the window alone), `splitreads` with them
       - [ ] **A1files** their paid round, after it
     - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
       the Compiler and the close prompt are built already
