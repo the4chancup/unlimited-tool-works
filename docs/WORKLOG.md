@@ -112,7 +112,7 @@ each line saying what it waits on.
   the loop; its fixes are merged (`a1tcsurvfix`). The next checkpoint passed at `b35e1c05f` on 2026-12-22
   (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the one over the slices merged since passed too, with no
   mutant left alive (`CK37B6`). The one after passed at `018a1be67` and left fourteen alive, now answered (`CK018A`).
-  The latest passed at `2c89b8904` on 2026-12-23 and left one alive, now excluded (`CK2C89`).
+  The latest passed at `2c89b8904` on 2026-12-23 and left one alive, now excluded (`CK2C89`), and the next one runs (`CK14EF`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -1206,7 +1206,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`4cc-studio-temp/review_viewedge/.tmp/S1viewedge.md`) for the review queue (`LOWSWE`)
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in six parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b1.md` to `_b3.md`, `_c1.md`, `_c2.md`) for the review queue (`LOWSWE`);
-         after the loop, Astra's one round (Tier 2)
+         after the loop, Astra's one round (Tier 2). Part a is ruled (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): two
+         concerns accepted, one on a real input, a click on a greyed button that closes the pinned window. Its fixes wait for the other parts
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
          - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
@@ -10408,6 +10409,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK14EF** the checkpoint pipeline over main past `2c89b8904`, started 2026-12-23 01:24 at `14efc9f43`
+                      (`.tmp/lead/pipeline_14efc9f4.log`): the last crates' survivors answered, the start page after a refused file,
+                      the changes list's lines and the log's "1 line"
                     - [x] **CK2C89** the checkpoint pipeline over main past `018a1be67`, 2026-12-23 00:02 to 01:17 at `2c89b8904`
                       (`.tmp/lead/pipeline_2c89b890.log`): the button that fixes a wrong name, the fixes from the looks at the
                       seventh test build, the VTL12 Friendlies fixtures, and the mutants answered since. Its gates passed here
@@ -12519,15 +12523,16 @@ points there.
   too, so it runs on Opus alone while the queue goes. On 2026-12-23 at 00:02 `S1rowbuttons_a`'s SWE-2.1 run
   was resumed (`.tmp/lead/resume_rowbuttons_a.py`) and the queue started again, `S1rowbuttons_b` from its start. The limit
   stopped them again at 00:14, after twelve minutes with up to six sessions at once. The queue now runs one round at a time. The three
-  runs it cut are resumed since 01:08, one after another (`.tmp/lead/resume_after_limit.py`, its log beside it), and the queue starts
-  after them; this closes once they have ended and a whole round has passed without meeting the limit. The briefs of
+  runs it cut are resumed since 01:08, one after another (`.tmp/lead/resume_after_limit.py`, its log beside it): two ended well, and the
+  limit stopped the third at 01:25, to be resumed at 02:04, once it has reset. The queue starts after it; this closes once a
+  whole round has passed without meeting the limit. The briefs of
   `S1renames`, `S1rowbuttons`, `S1shallow`, `S1sevenpics` and `S1drop`, over the 650 lines a part may have, were cut meanwhile;
   the queue's check (`.tmp/lead/queue_settled.py`) now names any that is
 - [x] **ONELINE** 2026-12-23, by the lead (`6aed4e6b6`, merge `456ca73d9`): the log's heading says "1 line", and "0 of 1 line" with
   that line filtered out, where it said "1 lines", in the build and in the draft alike. Its test failed first and two wrong versions are red
   (`4cc-studio-temp/held_music/.tmp/oneline_red.log`, `perturb_oneline.log`), the full checks passed
   (`.tmp/lead/verify_oneline.log`)
-  - [ ] **S1oneline** its SWE-2 round, owed, with `save_editor`'s parts of `S1untriaged`
+  - [ ] **S1oneline** its SWE-2 round, part k of `S1untriaged`'s, queued
 - [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
@@ -12598,7 +12603,7 @@ points there.
       list's own left. Seen failing first (`4cc-studio-temp/sk_vtl12ffix2/.tmp/lineleft_red.log`), three wrong versions red
       (`perturb_lineleft.log`), the full checks passed (`.tmp/lead/verify_lineleft.log`). Not looked at in the built window yet: with
       the next test build
-      - [ ] **S1lineleft** its SWE-2 round, owed, with `save_editor`'s parts of `S1untriaged`
+      - [ ] **S1lineleft** its SWE-2 round, part j of `S1untriaged`'s, queued
   - [x] **untriaged7b** 2026-12-23 (`dd5140293`, merge `18c9edf0c`): save_editor's player screens, lists and settings, by another Opus
     sidekick, 00:14 to 01:11, landed first time. Of 80 survivors, 41 answered by tests, three of them written since the run, 36 in
     code now gone and 3 by exclusions. Its wrong versions are in its report
@@ -12614,10 +12619,12 @@ points there.
       failed first (`4cc-studio-temp/sk_vtl12ffix2/.tmp/listsettle_red.log`), five wrong versions red (`perturb_listsettle.log`), the
       full checks passed (`.tmp/lead/verify_listsettle.log`). The menu is not looked at in the built window yet: with the next test
       build
-      - [ ] **S1listsettle** the SWE-2 round over both, with `save_editor`'s parts of `S1untriaged`
-  - [ ] **S1untriaged** the SWE-2 loop over these answers: the crates merged so far in eight parts, briefed, in the `LOWSWE`
-    queue (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`). The citation audit before them found nothing new
-    (`.tmp/lead/citation_audit_1223a.log`). `save_editor`'s are briefed once merged. Then the paid rounds of
+      - [ ] **S1listsettle** the SWE-2 round over both, part l of `S1untriaged`'s, queued
+  - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
+    (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
+    (`4cc-studio-temp/review_rowupgrade/.tmp/S1untriaged_i.md` to `_l.md`), which hold `S1lineleft`, `S1oneline` and `S1listsettle` too.
+    The citation audits before them (`.tmp/lead/citation_audit_1223a.log` to `_c.log`) found one test whose case its scenario did not
+    state (SE-GUI-26, widened). Then the paid rounds of
     their tiers (cpk and pes_savefile are Tier 1)
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
