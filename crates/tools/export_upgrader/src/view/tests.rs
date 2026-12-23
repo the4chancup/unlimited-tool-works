@@ -939,17 +939,59 @@ fn the_save_field_takes_the_row_s_free_width() {
     ];
     assert!(lefts.is_sorted(), "the row's order: {lefts:?}");
 
-    // An absolute `exports_folder_path` long enough leaves under 120 points:
-    // the field is the floor.
-    let mut w = open("view_field_width_min", PesVersion::Pes21);
-    w.settings.lock().unwrap().common.exports_folder_path =
-        w.root.ancestors().last().unwrap().join("d".repeat(300));
+    // Whatever width the path takes, the field leaves it whole.
+    for length in 1..60 {
+        let folder = short.with_file_name("d".repeat(length));
+        w.settings.lock().unwrap().common.exports_folder_path = folder.clone();
+        draw_empty(&mut w);
+        assert!(!is_cut(&w, &folder.display().to_string()), "{length}");
+    }
+}
+
+// A path too long for the row leaves the field at its floor and is cut at the window's edge,
+// whole in its tooltip.
+#[test]
+fn an_exports_path_too_long_for_the_row_is_cut_at_its_edge() {
+    let mut w = open("view_exports_path_cut", PesVersion::Pes21);
+    let long = w.root.ancestors().last().unwrap().join("d".repeat(300));
+    w.settings.lock().unwrap().common.exports_folder_path = long.clone();
     let nodes = draw_empty(&mut w);
     let field = save_field(&nodes).bounds().expect("a widget has bounds");
     assert!(
         (field.x1 - field.x0 - 120.0).abs() <= 1.0,
         "the field is the 120-point floor: {field:?}"
     );
+    let long = long.display().to_string();
+    assert!(is_cut(&w, &long));
+    let path = labeled(&nodes, &long);
+    let right = path.bounds().expect("drawn").x1;
+    assert!(
+        (1262.0..=1272.0).contains(&right),
+        "cut at the panel's margin, less than a letter short of it: {right}"
+    );
+    let at = centre(path);
+    // The label itself is one node of that text, its tooltip the other.
+    assert!(tooltip_shows(&mut w, at, |text| text.starts_with("Each upgraded export")));
+    let whole = draw_empty(&mut w);
+    let named = |node: &&accesskit::Node| node.value() == Some(long.as_str());
+    assert_eq!(
+        whole.iter().filter(named).count(),
+        2,
+        "the whole path on hover"
+    );
+}
+
+/// Whether `text`, painted this frame, is cut short.
+fn is_cut(w: &Window, text: &str) -> bool {
+    let cut = w
+        .window
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.text() == text => Some(shape.galley.elided),
+            _ => None,
+        });
+    cut.unwrap_or_else(|| panic!("no text run of {text:?}"))
 }
 
 // The discovery runs once per version and never over an edit.

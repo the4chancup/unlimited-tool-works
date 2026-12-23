@@ -226,7 +226,8 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
 /// - `Browse…`, which picks another save;
 /// - `Upgrade without the save`, the switch. Ticked, it greys the field and
 ///   Browse, and the field, its text kept, is not red;
-/// - the weak `into` and the exports folder's path.
+/// - the weak `into` and the exports folder's path, cut at the row's edge when
+///   it is too long, and then whole in its tooltip.
 ///
 /// A run greys the field, Browse and the switch. Returns whether Browse was
 /// clicked.
@@ -298,7 +299,7 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
             .on_hover_text(loose_tip)
             .on_disabled_hover_text(loose_tip);
         ui.weak("into");
-        ui.add(egui::Label::new(egui::RichText::new(path_text).monospace()))
+        ui.add(egui::Label::new(egui::RichText::new(path_text).monospace()).truncate())
             .on_hover_text("Each upgraded export is written beside the others the Compiler reads");
         browse.clicked()
     })
