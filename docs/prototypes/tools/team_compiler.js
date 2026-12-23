@@ -1748,7 +1748,7 @@ registerTool({ id: "compiler", css: TEAM_COMPILER_CSS, draw: drawView,
   controls: draftControls, screen, linkKeys, linkOpen, onKey, closeRequest,
   // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
   shots: ["compiler/main", "compiler/main?detail=a.label", "compiler/main?detail=adv.player.11",
-    "compiler/main?run=done", "compiler/main?run=done&nosave=1", "compiler/main?mode=sideload&column=1",
+    "compiler/main?run=done", "compiler/main?nosave=1&run=done", "compiler/main?mode=sideload&column=1",
     "compiler/main?empty=1", "compiler/main?dest=running", "compiler/main?dest=elevation",
     "compiler/main?mode=sideload&dest=running",
     "compiler/main?colour=sizes", "compiler/main?detail=adv.player.05&colour=sizes&sort=player",

@@ -45,8 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), the drop (`updrop`)
-  first.
+- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`).
 - The review rounds owed: the free ones (`LOWSWE`, with the limit they met, `FREELIMIT`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint under way (`CK230A`).
@@ -11177,9 +11176,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `perturb_eachflags.log`, `perturb_eachflags3.log`)
         - [ ] **S1eachflags** its free round (Tier 1: the upgrader's output), to brief
         - [ ] **A1eachflags** its paid round, after it
-      - [~] **updrop** an old export dropped on the window copied into `old_exports` (EU-GUI-09), through the Compiler's own code,
-        shared. Built and read; its checks over the merge with `eachflags` are under way
-        - [ ] **S1updrop** its free round (Tier 2), once merged
+      - [x] **updrop** 2026-12-23 (`b35fbd660`, merge `c35e530cb`), an old export dropped on the window is copied into `old_exports`
+        (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
+        checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
+        (`perturb_updrop.log`). A drop from Explorer is still to be looked at, in the next test build
+        - [ ] **S1updrop** its free round (Tier 2), to brief
         - [ ] **A1updrop** its paid round, after it
       - [ ] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export again, alone.
         Drafted on 2026-12-23, its card `upgrader-export-type` on the UI decisions page
