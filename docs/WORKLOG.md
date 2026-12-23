@@ -1899,7 +1899,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      gates included, gating the slices and fixes since `7d7d908c`
    - [x] **checkpoint2** 2026-11-30 `just pipeline` from main at `042f4587` passed, its Linux
      gates included, gating the named keys' and the skin's slices and fixes since `39ca5de7`
-   - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
+   - [x] **named** (done 2026-12-01 with `words`, closed 2026-12-23) [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
      reads the game's for each; then the two samples exported again. Its brief starts from
@@ -10009,6 +10009,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [x] **CK89C9** the gates over main past `50d4f37cc`, at `89c9dea75`, 2026-12-23 10:45 to 10:55
+                      (`.tmp/lead/pipeline_89c9dea7.log`, with no mutants): the tests that answer `CK50D4`'s survivors, and the change to
+                      when each script's own test runs. They passed here and on the VPS. The three mutants of the lines changed since
+                      `50d4f37cc` are all caught (`.tmp/lead/mutants_89c9dea7.log`)
                     - [x] **CK50D4** the gates over main past `6de89adce`, at `50d4f37cc`, 2026-12-23
                       (`.tmp/lead/pipeline_50d4f37c.log`, with no mutants): what `CKC6AF` covered, then the upgrader's `readychecks` and Files
                       look. They passed here and on the VPS. The mutants of the lines changed since `c6af9b874` ran until 10:34
@@ -10764,7 +10768,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/pes21game/win/diff_flags_after.txt`). `readback`'s four players had them clear, and the game showed their looks
       - the move writes what SE-GUI-08 says: slot 1's record on slot 3, the numbers, the captain, the faces and the hair where they
         were, the other 219 teams unchanged (`check_moved.py` in `.tmp/lead/pes21game/`)
-      - in flight: the moved team, then Reload and Save, in the game, by SWE-2.1 High (`brief_win21.md` there)
+      - the game shows the moved team as the save has it: the four players' values, the numbers and the captain, by SWE-2.1 High on
+        2026-12-23, 10:12 to 10:55 (`brief_win21.md` there, its report `win/run/window.md`). It wrote its own changes by itself on leaving
+        Edit mode. Reload and Save was not reached: the PC's display went to 200% during the run, so the picture of the editor's
+        question showed no buttons, and the run stopped as its brief says
+      - a second run, 11:01 to 11:42 (`brief_win21b.md` there, its report `win/run2/window2.md`), showed the game's own change after a
+        restart and the editor's question whole, but the script's click on Reload and Save was lost, so nothing was saved
+      - in flight since 11:44: Reload and Save again (`brief_win21c.md` there), the script clicking until the save changes
+    - [ ] **leaveedit** [after window] PES 2021 writes its save on leaving Edit mode even with nothing changed there (`window`'s second
+      run: the file changed, its players' contents did not). The Save editor's question says to leave Edit mode only "If you changed
+      anything" in it: with Edit mode open and untouched, leaving it after Reload and Save would then write the game's old copy
+      over what the editor saved (not seen yet). To check in the versions' earlier measurements, then the question's words in the build, its draft, the plan, the help
+      and the CHANGELOG
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -11425,8 +11440,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
     readme's lines on it, `studio`'s `gui_launch` test's Compiler row (it expects today's CLI-only
-    refusal), the help topics of both views with the `--gui` launch and its setting, and their
-    CHANGELOG lines. With it, `autorun`'s look in the built window: `quick_compile.bat` opening the
+    refusal), the `--gui` launch and its setting in the Compiler's help topic on its window (`winhelp`), and
+    their CHANGELOG lines. With it, `autorun`'s look in the built window: `quick_compile.bat` opening the
     Compiler, its compile after the first check, the window closing on success with the setting on
     and staying open on an Error, each beside the draft's `Start as quick_compile.bat`; the launch
     made with the Save editor recorded as the last tool (`A1autorun-14`), and the launcher's console
@@ -11434,6 +11449,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `plans/core/distribution.md` "Data location: asked on first run" plans for this moment: the CHANGELOG says
     the first start asks for the PES version, and in a bundle that ships the file it asks nothing (seen in
     `testbuild5`, which opened on PES 17). If the file stays, that CHANGELOG line goes
+    - [x] **winhelp** 2026-12-23, a help topic on each of the two windows, by the lead (`00de7b0d3`, merge `f7b0ecac2`): what a
+      screen cannot show, such as what a red cell means after a compile, or which save an upgrade needs. Both crates' tests and
+      `studio`'s pass (`winhelp_tests.log` in `4cc-studio-temp/held_music/.tmp/`, `.tmp/lead/winhelp_verify.log`), two wrong versions red.
+      The Compiler's still lacks the `quick_compile.bat` launch, which `wiring` adds
+      - [ ] **S1winhelp** its free round (Tier 3, a text), to be briefed
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:

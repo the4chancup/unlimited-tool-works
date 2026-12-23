@@ -741,6 +741,12 @@ physique, strip) on a Fox player whose screens were visited, whether a value cha
 player whose only visit was the hairstyle picker, confirmed on the entry it showed, stayed
 byte-identical, so which screen sets them is not isolated.
 
+On PES 2021 (2026-12-23) four players were viewed, and two of them left as they were. The game's
+save set all four of these flags on each, though Physique and Strip Style were the only
+Appearance screens opened. It also set seven gameplay flags on each: basic settings, registered
+position, playable positions, abilities, skills, playing style and COM styles. No other field of
+any player changed, but for the two values edited in the game.
+
 ### What the player's edit flags gate in game
 
 Measured in PES 2019's Edit mode (2026-11-07 to 11-09, on a cup save, a placeholder team's
