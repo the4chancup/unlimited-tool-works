@@ -575,7 +575,9 @@ and a medal's name carrying his colour code. The wiki does not state these four 
 It is verified as DBC7's is:
 
 - **Parity.** The data block against VTLEditor's checker at `387bd8b`, built headless, on PES
-  2021 saves, every team; each difference is one the Coverage table names, or a fix.
+  2021 saves, every team; each difference is one the Coverage section names, or a fix. No cup
+  save holds teams built for these rules yet, so the saves include some made for the check: the
+  fixtures' legal team, with a few random edits to each player.
 - **Fixtures.** One for each rule the ruleset adds over VTL11's.
 - **Validation.** One failing file per new load-time rule.
 
@@ -624,6 +626,16 @@ What VTL11's ruleset checks and this one drops, since neither the page nor VTLEd
 
 VTL11's team settings on PES 16 go too: VTLEditor still checks them on that version, but the cup
 is played on PES 21.
+
+On every save compared, both refuse the same players and the same teams. On a player both refuse,
+one can still list a finding that the other leaves out:
+
+- a player of no tier: the ruleset reports that alone, as for every legacy checker
+  (`spec/aatf_rules.md` "Development phase and verification");
+- a 185 cm player registered at goalkeeper: VTLEditor does not check his form;
+- a player with a B rating: VTLEditor also counts it as an A position when it counts his cards;
+- a goalkeeper rated A anywhere else: the ruleset counts each extra A toward his minimum of three
+  cards, and VTLEditor does not.
 
 The rest of the section is how a team plays, which no check of a save reads: only registered
 goalkeepers in goal, formations and tactics the game itself can make, and two teams sharing a
