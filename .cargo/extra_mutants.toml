@@ -252,14 +252,14 @@ why = "open is read only while the undo stack holds an entry; a new stack holds 
 [[exclude]]
 path = "crates/tools/save_editor/src/view/appearance/mod.rs"
 kind = "bool"
-description = "in motion_grid: egui::DragValue::new(value) .range(range.clone()).clamp_existing_to_range arg 1: false becomes true | removed: false"
-why = "the dribbling motion is a 2-bit field (PES 20 and 21 only): every stored value shows in the control's 1 to 4, so the clamp never moves one"
+description = "in id_box: egui::DragValue::new(value) .range(range.clone()).clamp_existing_to_range arg 1: false becomes true | removed: false"
+why = "the range is the field's whole stored width (pes_savefile's player_max_value, from its bit width), so the clamp never moves a stored ID"
 
 [[exclude]]
 path = "crates/tools/save_editor/src/view/mod.rs"
 kind = "bool"
-description = "in save_to: write_now arg 4: false becomes true | removed: false"
-why = "the own-game check it skips ran just before (save_to returns when running() lists the save's version), so both calls see the same games"
+description = "in write_now: session.save_to arg 3: false becomes true | removed: false"
+why = "the check it skips (writes_running_game_save) ran just before in save_to, write_now's one caller, which asks its question and returns when it holds, so both calls see the same games"
 
 [[exclude]]
 path = "crates/tools/save_editor/src/view/multi_aatf.rs"
@@ -276,7 +276,7 @@ why = "every reader of the Multi-team result (the Report list, the summary, the 
 [[exclude]]
 path = "crates/tools/save_editor/src/view/team.rs"
 kind = "bool"
-description = "in number: egui::DragValue::new(value) .range(range.clone()).clamp_existing_to_range arg 1: false becomes true | removed: false"
+description = "in number_field: egui::DragValue::new(value) .range(range.clone()).clamp_existing_to_range arg 1: false becomes true | removed: false"
 why = "every caller's range is its field's whole stored range (manager u32, stadium u16, kit number u8, binding / 64 of 24 bits), so the clamp never moves a value; re-check on a new caller"
 
 [[exclude]]
