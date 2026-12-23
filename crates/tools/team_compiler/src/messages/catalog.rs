@@ -283,7 +283,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_merged",
         CatalogSeverity::Info,
-        r#"In PES 2015 to 2017, several `.model` files were merged into one `boots.model` and its `.mtl` (a shared `Boots/` folder holding several, an `ingame_face.toml` player's boots parts, or a combined boots link's model)."#,
+        r#"In PES 2015 to 2017, several `.model` files were merged into one `boots.model` and its `.mtl` (a shared `Boots/` folder holding several, the boots parts of a player with `ingame_face.toml` or a `.copy` link, or a combined boots link's model)."#,
         r#"Nothing to do."#,
     ),
     (
@@ -343,7 +343,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_variant_model_left_out",
         CatalogSeverity::Warning,
-        r#"A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit: on PES 2018 to 2021, in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml`."#,
+        r#"A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit: on PES 2018 to 2021, in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml` or a `.copy` link."#,
         r#"The set's `kitF` is used, or its lowest variant when it has none, and the other variants are left out. A variant made for the other group of games (PES 2015 to 2017 or PES 2018 to 2021) is converted."#,
     ),
     (
@@ -1326,7 +1326,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "file_type_disallowed",
         CatalogSeverity::ErrorOrInfo,
-        r#"A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml` or a per-player file."#,
+        r#"A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, it is a `.copy` link in a referee export, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml`, a `.copy` link or a per-player file."#,
         r#"With `strict_file_type_check` on, this is an Error and the folder is left out (in `Collars/`, only the file is left out). With it off, it is an Info and nothing is left out."#,
     ),
     (
@@ -1346,6 +1346,24 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         CatalogSeverity::Error,
         r#"A player folder has more than one shared link for a part (face, boots or gloves), counted over the whole folder, subfolders included. Two links naming one folder count once."#,
         r#"The folder is left out."#,
+    ),
+    (
+        "copy_link_duplicate",
+        CatalogSeverity::Error,
+        r#"A player folder has `.copy` links to more than one player. Two spellings of one ID count once."#,
+        r#"The folder is left out. Keep one link."#,
+    ),
+    (
+        "copy_link_with_face",
+        CatalogSeverity::Error,
+        r#"A player folder has a `.copy` link beside a face of the player's own, which the game would not show: an explicit face model (`face_high`, `hair_high` or `oral`, in any format), a `.common` link to one, a `Faces/` link or an `ingame_face.toml`."#,
+        r#"The folder is left out. Keep the link or the face, not both."#,
+    ),
+    (
+        "copy_link_id_invalid",
+        CatalogSeverity::Error,
+        r#"A `.copy` link's name is not a player's ID (a number other than 0), or is the ID of the player whose folder it is in."#,
+        r#"The folder is left out. Name the link after the player whose face to copy (`7511.copy`)."#,
     ),
     (
         "link_target_missing",
@@ -1381,7 +1399,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "ingame_face_marker_renamed",
         CatalogSeverity::Error,
         r#"A player folder holds `ingame_face` or `ingame_face.txt`, the in-game face marker's old name. The marker is now `ingame_face.toml`, which also holds the in-game face's keys."#,
-        r#"The file is ignored, and the folder compiles as if the file were not there (a blank face package unless the folder gives a face). Rename it `ingame_face.toml`: an empty one gives the game's default face."#,
+        r#"The file is ignored, and the folder compiles as if the file were not there (a blank face package unless the folder gives a face or has a `.copy` link). Rename it `ingame_face.toml`: an empty one gives the game's default face."#,
     ),
     (
         "ingame_face_explicit_face_model",

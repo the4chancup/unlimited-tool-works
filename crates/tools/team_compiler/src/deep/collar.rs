@@ -64,6 +64,7 @@ pub(super) fn collar_findings(
         | FileKind::Bin
         | FileKind::SharedLink(_)
         | FileKind::CommonLink
+        | FileKind::CopyLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
         | FileKind::Other => return ContentPass::default(),

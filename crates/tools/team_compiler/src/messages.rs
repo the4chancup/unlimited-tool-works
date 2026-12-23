@@ -208,8 +208,9 @@ pub(crate) enum Code {
     KitVariantMissing,
     /// Per-kit model files (`pants_kit1.fmdl`, `pants_kit2.fmdl`) where no `face.xml` names
     /// the set, so nothing switches models with the kit: on a Fox target, and on PES 2015 to
-    /// 2017 in a shared boots or gloves folder and under `ingame_face`. The set's `kitF` is
-    /// used, or its lowest variant when it has none; the others ignored.
+    /// 2017 in a shared boots or gloves folder and beside `ingame_face.toml` or a `.copy`
+    /// link. The set's `kitF` is used, or its lowest variant when it has none; the others
+    /// ignored.
     KitVariantModelLeftOut,
     /// PES 2015 to 2017: a per-kit model variant whose `.mtl` (the one its search finds, as a
     /// `face.xml` entry would name it, directory included) is not the one its set's entry
@@ -1643,7 +1644,7 @@ mod tests {
         );
         assert_eq!(
             row("file_type_disallowed").2,
-            "A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml` or a per-player file."
+            "A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, it is a `.copy` link in a referee export, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml`, a `.copy` link or a per-player file."
         );
         assert_eq!(
             row("file_type_disallowed").3,

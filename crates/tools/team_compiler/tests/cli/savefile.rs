@@ -687,6 +687,59 @@ fn a_pre_fox_compile_writes_the_patch_and_applies_it_to_the_savefile() {
     );
 }
 
+// TC-SAV-20
+#[test]
+fn a_copy_link_is_written_as_the_player_s_base_copy_and_cleared_once_it_is_gone() {
+    for (number, flag) in [(18, Some(true)), (21, None)] {
+        let version = PesVersion::from_number(number.into()).unwrap();
+        let sandbox = Sandbox::new(&format!("savefile_base_copy_{number}"));
+        install_pes(&sandbox);
+        sandbox.write(&format!("PES/PES20{number}.exe"), b"the game");
+        let save = install_save(&sandbox, version);
+        // The scenario's record: a copy of 7511, which PES 18 marks with a flag as well.
+        let mut file = EditFile::load(&save).unwrap();
+        let player = file.player_mut(71405).unwrap();
+        player.appearance.base_copy_id = 7511;
+        assert_eq!(player.edit_flags.base_copy.is_some(), flag.is_some());
+        player.edit_flags.base_copy = flag;
+        fs::write(&save, file.to_bytes(&TEST_SALT).unwrap()).unwrap();
+        let base_copy = || {
+            let file = EditFile::load(&save).unwrap();
+            let player = file.player(71405).unwrap();
+            (player.appearance.base_copy_id, player.edit_flags.base_copy)
+        };
+        assert_eq!(base_copy(), (7511, flag), "the premise, PES {number}");
+        let export = "exports/co Midcup Copy";
+        let folder = format!("{export}/Players/05 - A");
+        sandbox.write(
+            &format!("{folder}/settings.toml"),
+            b"[appearance]\nskin_color = \"olive\"\n",
+        );
+        sandbox.write(&format!("{folder}/101334.copy"), b"");
+        sandbox.complete_for(export, version, &[]);
+
+        let run = sandbox.run(&pes_settings(&sandbox, number), &["compile"]);
+
+        assert_eq!(run.exit_code(), 0, "PES {number}: {:#?}", run.messages());
+        let entry = &read_patch(&sandbox).teams[0].players[&5];
+        assert_eq!(entry.base_copy_id, Some(101334), "PES {number}");
+        assert!(entry.appearance.is_some(), "PES {number}");
+        assert_eq!(base_copy(), (101334, flag), "PES {number}");
+
+        // Without the link the player is no copy: his own id, the flag cleared.
+        fs::remove_file(sandbox.root.join(format!("{folder}/101334.copy"))).unwrap();
+
+        let run = sandbox.run(&pes_settings(&sandbox, number), &["compile"]);
+
+        assert_eq!(run.exit_code(), 0, "PES {number}: {:#?}", run.messages());
+        assert_eq!(
+            base_copy(),
+            (71405, flag.map(|_| false)),
+            "PES {number}, the link gone"
+        );
+    }
+}
+
 // TC-SAV-17's no-game case: nothing running, the sideloaded run writes the save.
 // TC-SAV-17
 #[test]

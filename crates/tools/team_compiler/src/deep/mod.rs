@@ -322,7 +322,7 @@ pub(crate) fn content_findings(
                 &player.path,
                 &player.files,
                 None,
-                player.ingame_face.is_some(),
+                player.has_no_face_folder(),
                 &combined,
                 engine,
             );
@@ -892,6 +892,7 @@ fn checked_as(file: &FileDescriptor, size_rule: SizeRule) -> Option<Checked> {
         | FileKind::Bin
         | FileKind::SharedLink(_)
         | FileKind::CommonLink
+        | FileKind::CopyLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
         | FileKind::Other => None,
@@ -1037,10 +1038,9 @@ fn common_mtl_findings(common: &[FileDescriptor], passes: &mut [ContentPass], ke
 
 /// Whether a model folder's face files are used (`folder_findings`).
 enum FaceUse<'a> {
-    /// The face files are not used: a boots or gloves folder, or a player under `ingame_face`.
+    /// The face files are not used: a boots or gloves folder, or a player with no face folder.
     Unused,
-    /// The face files are used: a player folder without `ingame_face`, or a shared face
-    /// folder.
+    /// The face files are used: a player who gets his face folder, or a shared face folder.
     Used {
         /// The shared face folder the folder links, whose files its own `face.xml` may name and
         /// whose textures its `.mtl` paths may name; `None` for a shared face folder and a
@@ -1056,7 +1056,7 @@ impl<'a> FaceUse<'a> {
         player: &PlayerFolder,
         combined: &[(SharedKind, &'a SharedModelFolder)],
     ) -> FaceUse<'a> {
-        if player.ingame_face.is_some() {
+        if player.has_no_face_folder() {
             return FaceUse::Unused;
         }
         let linked_face = combined
@@ -1120,7 +1120,7 @@ fn shared_texture_conflict(
         &player.path,
         &player.files,
         None,
-        player.ingame_face.is_some(),
+        player.has_no_face_folder(),
         combined,
         engine,
     );
@@ -1226,8 +1226,8 @@ struct ReadFolder<'a> {
 /// which drops the folder; nor is any `.mtl`'s texture looked up then. The textures of the
 /// shared folders the folder's packages are built from count for the folder's `.mtl` paths, as
 /// they do for the task building them: the linked face's when the face files are used, and the
-/// boots and gloves folders among its `combined` whether or not they are: under `ingame_face`
-/// the marker leaves the face files unused, not the parts his boots and gloves are built from.
+/// boots and gloves folders among its `combined` whether or not they are: a player with no
+/// face folder still has the parts his boots and gloves are built from.
 /// Returned with whether such an xml holds a `<dif>`, which the face writes in place of the
 /// folder's `face_diff.bin` (`face_diff_findings`).
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
@@ -1697,6 +1697,7 @@ fn xml_unnamed(
         | FileKind::Bin
         | FileKind::SharedLink(_)
         | FileKind::CommonLink
+        | FileKind::CopyLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
         | FileKind::Other => return false,

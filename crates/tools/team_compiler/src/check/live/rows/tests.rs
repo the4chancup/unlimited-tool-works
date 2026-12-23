@@ -100,6 +100,7 @@ fn checked_source(
             pass_through: false,
             installed_common_textures: StdBTreeSet::new(),
             installed_portrait_slots: None,
+            team_id: None,
         });
     let teams = TeamsList::parse("ID\tName\n702\t/a/\n").unwrap();
     let resolved = if must_resolve {

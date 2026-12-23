@@ -214,9 +214,10 @@ pub(crate) struct ModelFolder {
     pub(crate) path: ScopePath,
     /// Its own files.
     pub(crate) files: Vec<FileDescriptor>,
-    /// The player folder holds `ingame_face`: it gets no face package, and a model of its own
-    /// that would be a part of the face's `fcl_hair` is a part of its boots. Never set for a
-    /// shared folder.
+    /// The player gets no face package (`PlayerFolder::has_no_face_folder`), and a model of his
+    /// own that would be a part of the face's `fcl_hair` is a part of his boots. An `ingame_face`
+    /// or marked player in these docs is one this is set for, whether his folder holds
+    /// `ingame_face.toml` or a `.copy` link. Never set for a shared folder.
     pub(crate) ingame_face: bool,
     /// The target's engine, which decides the role each of the folder's files takes
     /// (`roles::player_file`): each engine builds its own model format.
@@ -1371,6 +1372,7 @@ pub(crate) fn plan_run(
                     .map(|shared| shared.path.clone())
                     .collect(),
                 fpc: folder.fpc,
+                base_copy: folder.base_copy,
                 settings: player_settings.remove(&folder.path),
                 settings_refused: settings_refused.contains(&folder.path),
             });
@@ -1425,7 +1427,7 @@ pub(crate) fn plan_run(
                     &folder.path,
                     &folder.files,
                     None,
-                    folder.ingame_face.is_some(),
+                    folder.has_no_face_folder(),
                     &combined,
                     &export.common,
                     version.engine(),
@@ -1435,18 +1437,19 @@ pub(crate) fn plan_run(
                 hand_split: BTreeSet::new(),
                 environment_map: false,
                 refkit_body,
+                ingame_face: folder.has_no_face_folder(),
                 path: folder.path,
                 files: folder.files,
-                ingame_face: folder.ingame_face.is_some(),
                 engine: version.engine(),
                 combined,
             };
             model_folder.hand_split =
                 hand_split_parts(&model_folder, &hand_weighted, version.engine());
             model_folder.environment_map = converts_metal(&model_folder, &metal_models);
-            // Without a face folder the game shows the head made in its face editor, which
-            // `ingame_face` asks for; every other player folder gets one, blank when it holds
-            // no face model (the last part of FPC: the body brings its own head, or none).
+            // Without a face folder the game shows the head the save gives him, which
+            // `ingame_face.toml` or a `.copy` link asks for; every other player folder gets one,
+            // blank when it holds no face model (the last part of FPC: the body brings its own
+            // head, or none).
             // Referees are full FPC, so a referee without a face model has a full-body model,
             // split as boots, that brings his head, and his folder gets the blank face as a
             // team player's does.
@@ -1859,7 +1862,7 @@ fn drop_gltf_folders(
         let models = FolderModels::of_player_files(
             &folder.path,
             &folder.files,
-            folder.ingame_face.is_some(),
+            folder.has_no_face_folder(),
             engine,
         );
         // Named below the folder, as `xml_ignored_fox` names its file: two glTFs of one name
@@ -2070,7 +2073,7 @@ fn kit_variant_model_messages(
 ) {
     let mut folders: Vec<(&ScopePath, Vec<Vec<&FileDescriptor>>)> = Vec::new();
     for player in mapped_players(export) {
-        if !leaves_out_kit_variants(engine, player.ingame_face.is_some(), None) {
+        if !leaves_out_kit_variants(engine, player.has_no_face_folder(), None) {
             continue;
         }
         let combined = combined_folders(export, player, engine, hand_weighted)
@@ -2292,6 +2295,7 @@ fn common_model_files(common: &[FileDescriptor]) -> Vec<FileDescriptor> {
             | FileKind::Bin
             | FileKind::SharedLink(_)
             | FileKind::CommonLink
+            | FileKind::CopyLink
             | FileKind::Marker(_)
             | FileKind::Metadata(_)
             | FileKind::Other => false,

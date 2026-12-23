@@ -44,8 +44,8 @@ A CPK the official list has no place for is named, and the game no longer loads 
 
 `compile` also writes `aesthetics_patch.toml` in the output folder. It holds what the game keeps in
 the save and not in the CPKs: each player's appearance and motions, from his `settings.toml` and
-`ingame_face.toml`, and the IDs of his boots and gloves. An empty file named `write_names` at an
-export's root adds the players' names.
+`ingame_face.toml`, the ID his `.copy` link names, and the IDs of his boots and gloves. An empty
+file named `write_names` at an export's root adds the players' names.
 
 After an install, or with `--mode sideload`, the patch is applied to your save, and the save you
 had is kept beside it with `.bak` added to its name (`EDIT00000000.bak`, or `EDIT.bin.bak` on PES

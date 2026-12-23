@@ -301,8 +301,9 @@ impl ParsedAestheticsExport {
         // Own findings, in drop order: player folders, shared folders,
         // `Common/`, `Collars/`, the content findings, then the cascade
         // (dropped targets, orphaned shares).
-        for folder in &draft.players {
-            folders::check_player(draft, folder, context, &mut issues);
+        for (index, folder) in draft.players.iter().enumerate() {
+            let own_ids = slot_map.player_ids(index, context.team_id);
+            folders::check_player(draft, folder, &own_ids, context, &mut issues);
         }
         for kind in [SharedKind::Face, SharedKind::Boots, SharedKind::Gloves] {
             for folder in folders::shared_folders(draft, kind) {
@@ -346,7 +347,8 @@ impl ParsedAestheticsExport {
         for (index, folder) in draft.players.iter().enumerate() {
             if mapped.contains(&index) && !is_dropped(index) {
                 index_of.insert(index, kept.len());
-                let mut player = folders::player_folder(folder, self.raw_roster.is_some());
+                let mut player =
+                    folders::player_folder(folder, draft.kind(), self.raw_roster.is_some());
                 // A kept player loses references to what is absent: a missing
                 // shared target (pass_through) comes off `links`, a missing
                 // `Common` target off `files` (a texture link an installed CPK

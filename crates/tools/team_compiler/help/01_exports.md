@@ -52,14 +52,21 @@ On PES 2018 to 2021 several models for one part are merged into one, so the mate
 common must be the same in all of them, and so must their bones.
 
 A player folder can sort its files into subfolders of any name. `settings.toml`,
-`ingame_face.toml`, `fpc_on`, `fpc_off`, `face.xml`, `face_diff.bin`, `face_diff.xml` and
-`fcl_hair_sim.fclo` are the exception: they go directly in the player's folder.
+`ingame_face.toml`, `fpc_on`, `fpc_off`, `face.xml`, `face_diff.bin`, `face_diff.xml`,
+`fcl_hair_sim.fclo` and a `.copy` link are the exception: they go directly in the player's folder.
 
 **A player with no face model**
 
 He shows no head in the game, because his body model is expected to bring one. For the head the
 game builds itself, add an `ingame_face.toml` to his folder. It sets his face, hair and iris, and an
 empty one gives the game's default face.
+
+**A player with another player's face**
+
+Add an empty file named after the other player's ID plus `.copy`: with `7511.copy` in his folder, he
+has the face and hair of player 7511. A teammate's ID is the team's ID followed by his two-digit
+number. The game shows that face in place of his own, so his folder cannot also have a `face_high`,
+`hair_high` or `oral` model, a `.face` link or an `ingame_face.toml`.
 
 **Models several players wear**
 

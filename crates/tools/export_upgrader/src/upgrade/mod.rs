@@ -762,6 +762,7 @@ fn listing_issues(
         pass_through: false,
         installed_common_textures: BTreeSet::new(),
         installed_portrait_slots: None,
+        team_id: None,
     };
     Ok(parsed.validate(&context).issues)
 }

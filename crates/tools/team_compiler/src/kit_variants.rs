@@ -166,6 +166,7 @@ pub(crate) fn model_variant_sets(
                 | FileKind::Bin
                 | FileKind::SharedLink(_)
                 | FileKind::CommonLink
+                | FileKind::CopyLink
                 | FileKind::Marker(_)
                 | FileKind::Metadata(_)
                 | FileKind::Other => continue,
@@ -354,7 +355,7 @@ pub(crate) fn texture_variant_messages(
             &player.path,
             &player.files,
             None,
-            player.ingame_face.is_some(),
+            player.has_no_face_folder(),
             &combined,
             engine,
         ));

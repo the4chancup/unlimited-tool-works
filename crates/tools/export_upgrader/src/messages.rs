@@ -758,7 +758,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "file_type_disallowed",
         Severity::Error,
-        r#"A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml` or a per-player file."#,
+        r#"A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, it is a `.copy` link in a referee export, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml`, a `.copy` link or a per-player file."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -777,6 +777,24 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "shared_link_duplicate",
         Severity::Error,
         r#"A player folder has more than one shared link for a part (face, boots or gloves), counted over the whole folder, subfolders included. Two links naming one folder count once."#,
+        r#"The run is not clean, so nothing is written."#,
+    ),
+    (
+        "copy_link_duplicate",
+        Severity::Error,
+        r#"A player folder has `.copy` links to more than one player. Two spellings of one ID count once."#,
+        r#"The run is not clean, so nothing is written."#,
+    ),
+    (
+        "copy_link_with_face",
+        Severity::Error,
+        r#"A player folder has a `.copy` link beside a face of the player's own, which the game would not show: an explicit face model (`face_high`, `hair_high` or `oral`, in any format), a `.common` link to one, a `Faces/` link or an `ingame_face.toml`."#,
+        r#"The run is not clean, so nothing is written."#,
+    ),
+    (
+        "copy_link_id_invalid",
+        Severity::Error,
+        r#"A `.copy` link's name is not a player's ID (a number other than 0), or is the ID of the player whose folder it is in."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -1369,7 +1387,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             row.2,
-            "A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml` or a per-player file."
+            "A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, it is a `.copy` link in a referee export, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml`, a `.copy` link or a per-player file."
         );
         assert_eq!(row.3, "The run is not clean, so nothing is written.");
     }

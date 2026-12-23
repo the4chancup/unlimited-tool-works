@@ -3,6 +3,11 @@
 //! `.common` link names. One classification, which validation reads for its
 //! findings (a file with no role is `file_not_used`) and planning for each task's files, so
 //! the two never disagree: a file no role names is never read.
+//!
+//! A player with no face folder (`PlayerFolder::has_no_face_folder`) wears the in-game face or,
+//! through a `.copy` link, another player's. Either way his files take the same roles, so the
+//! docs here call his folder marked, or holding `ingame_face`, and an `ingame_face` parameter
+//! is set, for both.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -566,7 +571,7 @@ pub(crate) fn linked_common_files(export: &ValidatedAestheticsExport) -> BTreeSe
         let models = FolderModels::of_player_files(
             &player.path,
             &player.files,
-            player.ingame_face.is_some(),
+            player.has_no_face_folder(),
             Engine::Fox,
         );
         linked_common_of(
@@ -677,6 +682,7 @@ fn linked_common_of(
                             | FileKind::Bin
                             | FileKind::SharedLink(_)
                             | FileKind::CommonLink
+                            | FileKind::CopyLink
                             | FileKind::Marker(_)
                             | FileKind::Metadata(_)
                             | FileKind::Other => false,
@@ -865,8 +871,8 @@ fn suffix_role(suffix: Option<ModelSuffix>) -> (ModelPackage, &'static str) {
 }
 
 /// The package and allowed name of the model with file stem `stem`, wherever it sits in its
-/// folder: by its suffix (`suffix_role`). When `ingame_face` is set (the folder holds the
-/// marker), a model that would be a part of the face's `fcl_hair` is a part of the boots named
+/// folder: by its suffix (`suffix_role`). When `ingame_face` is set (the player gets no face
+/// folder), a model that would be a part of the face's `fcl_hair` is a part of the boots named
 /// `boots`.
 fn model_role(stem: &str, ingame_face: bool) -> (ModelPackage, &'static str) {
     let role = suffix_role(model_suffix(stem));
@@ -895,8 +901,8 @@ pub(crate) struct FolderModels {
     /// The engine of the target the models were read for: each engine builds its own model
     /// format, so the same files give other models, and `player_file` other roles.
     engine: Engine,
-    /// The player folder holds `ingame_face`, so its models take the roles `model_role` gives
-    /// under the marker. A shared folder has none.
+    /// The player gets no face folder, so his models take the roles `model_role` gives them
+    /// then. Never set for a shared folder.
     ingame_face: bool,
     /// The kind of the shared folder when the folder is a shared `Faces/`, `Boots/` or
     /// `Gloves/` one; `None` for a player folder. On Fox a shared folder's `.common` links
@@ -1169,7 +1175,8 @@ pub(crate) struct TextureClaim<'a> {
 
 /// The claims on each texture path, by the folded path, that the textures task of the model folder
 /// at `folder` writes: the folder's own, then those of the `combined` shared folders. `own_kind` is
-/// the folder's kind when it is a shared one, `ingame_face` the player folder's marker.
+/// the folder's kind when it is a shared one, `ingame_face` whether the player gets no face
+/// folder.
 pub(crate) fn texture_claims<'a>(
     folder: &'a ScopePath,
     files: &'a [FileDescriptor],
@@ -1463,6 +1470,7 @@ fn fox_file(
         | FileKind::Fclo
         | FileKind::MaterialsToml
         | FileKind::SharedLink(_)
+        | FileKind::CopyLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
         | FileKind::Other => None,
@@ -1535,6 +1543,7 @@ fn pre_fox_file(
         | FileKind::Fclo
         | FileKind::MaterialsToml
         | FileKind::SharedLink(_)
+        | FileKind::CopyLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
         | FileKind::Other => None,
@@ -1547,10 +1556,10 @@ fn pre_fox_file(
 /// means no face and so no `face.xml` to list it, typed as it would be there
 /// (`face_xml::xml_type`) for a `glove.xml` to list. The two engines agree on which models
 /// have a role. A model named as face content never reaches here: validation drops a marked
-/// folder holding one, file or link (`ingame_face_explicit_face_model`). A per-kit model is a
-/// part too: its set's fallback is used and the others are left out
-/// (`kit_variant_model_left_out`, `FolderModels::left_out_variants`), as on Fox, since as parts
-/// of his boots or gloves every variant would be worn at once.
+/// folder holding one, file or link (`ingame_face_explicit_face_model`,
+/// `copy_link_with_face`). A per-kit model is a part too: its set's fallback is used and the
+/// others are left out (`kit_variant_model_left_out`, `FolderModels::left_out_variants`), as on
+/// Fox, since as parts of his boots or gloves every variant would be worn at once.
 fn pre_fox_part(stem: &str) -> PlayerFile {
     PlayerFile::PreFoxPart {
         package: model_role(stem, true).0,
@@ -1597,6 +1606,7 @@ fn pre_fox_link(
         | FileKind::Bin
         | FileKind::SharedLink(_)
         | FileKind::CommonLink
+        | FileKind::CopyLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
         | FileKind::Other => None,
@@ -1636,6 +1646,7 @@ fn texture_or_face_diff(
         | FileKind::MaterialsToml
         | FileKind::SharedLink(_)
         | FileKind::CommonLink
+        | FileKind::CopyLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
         | FileKind::Other => None,
@@ -1692,7 +1703,7 @@ pub(crate) fn plans_a_package(
     engine: Engine,
     hand_weighted: &BTreeSet<ScopePath>,
 ) -> bool {
-    if player.ingame_face.is_none() {
+    if !player.has_no_face_folder() {
         return true;
     }
     let combined = combined_folders(export, player, engine, hand_weighted);
@@ -1700,7 +1711,7 @@ pub(crate) fn plans_a_package(
         &player.path,
         &player.files,
         None,
-        player.ingame_face.is_some(),
+        player.has_no_face_folder(),
         &combined,
         engine,
     );
@@ -1802,7 +1813,7 @@ pub(crate) fn has_effective_part(
         &player.path,
         &player.files,
         None,
-        player.ingame_face.is_some(),
+        player.has_no_face_folder(),
         &faces,
         engine,
     );
@@ -1877,6 +1888,7 @@ pub(crate) fn collar_file(file: &FileDescriptor, engine: Engine) -> CollarFile {
         | FileKind::Bin
         | FileKind::SharedLink(_)
         | FileKind::CommonLink
+        | FileKind::CopyLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
         | FileKind::Other => CollarFile::PassedOver,
@@ -2155,6 +2167,7 @@ mod tests {
             files,
             links: Vec::new(),
             ingame_face: None,
+            base_copy: None,
             fpc: None,
             portrait: None,
             settings: None,

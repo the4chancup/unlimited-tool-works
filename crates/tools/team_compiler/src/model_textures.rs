@@ -79,7 +79,7 @@ pub(crate) fn model_texture_messages(
             &player.path,
             &player.files,
             None,
-            player.ingame_face.is_some(),
+            player.has_no_face_folder(),
             &combined,
             engine,
         );

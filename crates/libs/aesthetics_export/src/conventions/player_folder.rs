@@ -127,7 +127,8 @@ pub fn is_player_singleton(file_name: &str) -> bool {
 }
 
 /// The explicitly-named face models (`face_high`, `hair_high`, `oral`): they
-/// have no skeleton slot and cannot exist under `ingame_face`.
+/// have no skeleton slot, so they need a face folder and cannot stand beside
+/// `ingame_face.toml` or a `.copy` link.
 pub(crate) fn is_explicit_face(suffix: ModelSuffix) -> bool {
     matches!(
         suffix,
