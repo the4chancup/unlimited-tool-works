@@ -43,7 +43,7 @@ each line saying what it waits on.
 
 **Being worked on now**
 
-- The Compiler, when a compile did not update the save (`save`): drafted, and being built.
+- The Compiler, when a compile did not update the save (`save`, `savelink`).
 - The whole-crate mutation runs never answered (`UNTRIAGED`): every crate's survivors are answered, `save_editor`'s
   last. Their review rounds are left.
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
@@ -1305,7 +1305,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              `4cc-studio-temp/fix_postruncheck` (don't move it)
            - [ ] **A1saveask** [after S1saveask] Astra's one round (Tier 2), `savelink`'s with it
            - [ ] **saveasklook** the question and its notice in the built window beside the draft, with the next test build
-         - [ ] **savelink** the log line's link, the switch to a tool with a file, and the Save editor opening on the patch
+         - [~] **savelink** the log line's link, the switch to a tool with a file, and the Save editor opening on the patch:
+           written, its tests passing, in `4cc-studio-temp/held_music`
        - [ ] **endnotice** the notice at a compile's end (`Compiled 48 teams`, with Open output), which `plans/core/gui.md` and the
          draft have and no code publishes: found 2026-12-23 while drafting `save`
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
@@ -12493,15 +12494,21 @@ points there.
 - [x] **BONSAI090** 2026-12-23, what the cycle's lead asked of this project's texts with version 0.9.0: the runbook
   searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
-  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself: its
-    survivors answered
+  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself once the
+    PC lane is not held (`HOLDGONE`): its survivors answered
   - [ ] **STATUSLIST** "Current status" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines
 - [x] **DRV081** 2026-12-23, the project moved to version 0.9.0 of the cycle, and the mutation driver restarted on it, on this
-  PC and on the VPS. The hold on the PC lane, the maintainer's own, had been taken off at 02:51. Since 0.8.2 the cycle runs a mutant again on this PC when
-  the VPS counted it as caught only because its test was killed for memory
+  PC and on the VPS. Since 0.8.2 the cycle runs a mutant again on this PC when the VPS counted it as caught only because its
+  test was killed for memory
+  - [/] **HOLDGONE** the maintainer's hold on the PC lane was gone at 02:51 on 2026-12-23, and who took it off is not known: no
+    session's commands show it (`.tmp/lead/who_released.txt`). The lane took runs until 03:02, when the lead held it again.
+    Whether it stays is asked on the questions page (`pc-lane-hold`). The cycle's lead ruled out its own tests, which ran at
+    that minute: with a decoy hold in place, none of them touched it
   - [ ] **killednote** the first time the VPS kills a test so, the cycle's lead is told what the driver printed and where it
     filed the mutant
+- [ ] **XMSORT** the one survivor of `extra_mutants`' whole run (`0d7f46563`, 2026-12-23): `list` without its `files.sort()`.
+  Either a test with several files, or an exclusion with its reason, then the run recorded as answered
 - [x] **TIPSOFF** 2026-12-22, greyed controls whose tooltip never showed (`s1sizesfix`'s search), by the lead: the
   Save editor's Copy with several players selected now says to select one row, and the pitch popover's "Make GK"
   on the keeper says he is the goalkeeper already. Its two tests failed on the old code. The third control the
