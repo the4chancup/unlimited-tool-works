@@ -12291,9 +12291,6 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
-**On hold** from the end of `copy18`'s second look, until the maintainer allows OBS again: every look below that runs a game, and those of
-8.23a with `copylook`, `k5d` and `teamlooks`.
-
 - Facts the suite writes by on PES 2017 that were measured on another version or read from a census
   (`lookahead1/attack`; each checked on a copy of a cup save, one session). A team's kit slots: a strip added
   in the game's Edit > Teams > Strip goes into the ten slots at +0x1C of its record, where the Save editor writes
