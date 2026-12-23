@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
-  during a run (`run`), a kit cell's colours after a compile (`swatch`, slice `d`).
+  during a run (`run`).
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -318,7 +318,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        the pane's top; the help tree's entries and search results span their pane, a long
        result cut with an ellipsis; the Save editor's selected row shows its edge on all four
        sides. Found in passing and fixed: a catalog row's search result showed its Markdown marks
-   - [~] **swatch** The kit cells' swatch (TC-GUI-10), a strip along the cell's foot (DECISIONS 2026-11-23
+   - [/] **swatch** The kit cells' swatch (TC-GUI-10), a strip along the cell's foot (DECISIONS 2026-11-23
      "a kit's menu icon pattern is a strip along its cell's foot"), in slices:
      - [x] **a** `color_tools::icon`: the 24 menu icon patterns as shapes over any rectangle
        (2026-11-23, merge `0e9ba0e0`, SWE-2, landed first time; reviewed with c)
@@ -333,10 +333,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        rounds end here; among them, a referee export's kits no longer carry an icon (the
        compile writes none for them). The fixes merged `356e1591` (SWE-2, the lead moving
        two test samples off the edge they were to catch)
-     - [~] **d** [after rest/run] a kit cell's colours after a compile (those taken from the texture, and the
-       entry a failed kit keeps), and the installed ones for a kit the check drops. Where each strip
-       comes from is in the plan (`team_compiler/gui.md`, "Kit cells"). Briefed 2026-12-23
-       (Opus 5.6, `sk/swatchd`)
+     - [x] **d** [after rest/run] a kit cell's colours after a compile (those taken from the texture, and the
+       entry a failed kit keeps), and the installed ones for a kit the check drops (2026-12-23, `bd84b372f`,
+       merge `7b8466f13`, Opus 5.6, landed first time). Where each strip comes from is in the plan
+       (`team_compiler/gui.md`, "Kit cells"). An installed icon number with no pattern, which would
+       have crashed the window, shows no strip
+       - [ ] **swatchdlook** the built window beside the draft, before and after a compile: a kit with no
+         `colors.txt`, one whose compile fails, one the check drops
+       - [ ] **S1swatchd** its SWE-2 loop's first round (Tier 2), to brief and queue (`LOWSWE`)
    - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
      fixes are SWE-2 slices, then a SWE-2 round over them; a round with a real input whose
@@ -12164,6 +12168,21 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
+- Facts the suite writes by on PES 2017 that were measured on another version or read from a census
+  (`lookahead1/attack`; each checked on a copy of a cup save, one session). A team's kit slots: a strip added
+  in the game's Edit > Teams > Strip goes into the ten slots at +0x1C of its record, where the Save editor writes
+  them. Its stadium: another ID at +0x0A changes its Home Ground. A name written with the player's edited flag clear
+  shows PLACEHOLDER, and shows with it set. The keeper written as Counter Target and as Defensive's target: what the
+  picker shows for each. The face types past the ones real saves hold: which draw; PES 2017; harness
+- The same two on PES 2021: the edited flag, and the keeper as Counter Target, Defensive's target and
+  Anchoring's; PES 2021; `lookahead1/attack`; harness
+- The keeper as Defensive's target, and the list that Upgrade DpFileList writes loading a cup's CPK, on an install whose
+  list is the game's own (`DPFL19`); PES 2019; `lookahead1/attack`; harness
+- The versions no cup plays now, one session each, in this order. PES 2018: the edited flag, a team's manager ID (+0x04) and
+  stadium ID (+0x0A), the keeper as a target, a `.model` collar converted, boots and hair on PES 2021's skeleton beside the
+  version's own, the list Upgrade DpFileList writes. PES 2020: the same but for the two IDs, and the advanced
+  instructions stored as 0x0A to 0x10. PES 2015 and 2016: the edited flag, and gloves whose texture
+  stands outside the glove's own folder; PES 2016's list too; `lookahead1/attack`; harness
 - Reload and Save (P66): a save opened in the built window while PES 2017 runs on it, a field
   edited in each and the game's Edit mode left, then Save: its question, then Reload and Save,
   the file written holding both changes, which shows in game without a restart once Edit mode is
