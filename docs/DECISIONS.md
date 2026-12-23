@@ -23114,3 +23114,10 @@ Why: the tag decides more than the output's name: a Full export with no kit for 
 Midcup one gets zeros written where Full leaves a setting out. A row that kept the first read's cells could show what the run no longer
 does. Reading every export again was passed over: it would grey every combo after each pick, and a member may have a pick to make on each.
 Plan: `plans/export_upgrader.md` "GUI" ("Full or Midcup"), EU-GUI-06; the draft shows it.
+
+## 2026-12-23 — export_upgrader — an export dropped on the window makes a missing `old_exports`
+Decision: when an old export is dropped on the Export upgrader's window and there is no `old_exports` folder, the folder is made and the
+export copied into it. A dropped file that is no export makes nothing.
+Why: the plan said nothing of it. Refusing the drop would send the member to make an empty folder by hand, only for the same drop to
+work the second time.
+Plan: `plans/export_upgrader.md` "GUI" ("The folder"), EU-GUI-09.

@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), a run that takes each
-  export with its own flags (`eachflags`) and the drop (`updrop`) first.
+- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), the drop (`updrop`)
+  first.
 - The review rounds owed: the free ones (`LOWSWE`, with the limit they met, `FREELIMIT`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint under way (`CK230A`).
@@ -10003,9 +10003,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
                     - [~] **CK230A** the checkpoint pipeline over main past `bd6775862`, at `230a9bc16`, since 2026-12-23 03:29
                       (`.tmp/lead/pipeline_230a9bc1.log`): the mesh split, the save question, the link to the Save editor.
-                      `save_editor` is answered: no mutant was missed, and the three lines it reported were exclusions whose
+                      `studio_core` left none. `save_editor` is answered: no mutant was missed, and the three lines it reported were exclusions whose
                       code had moved since. Each was ruled again, and every entry of `.cargo/extra_mutants.toml` now matches
-                      a mutant (`.tmp/lead/stale_exclusions.py`). Left: `studio_core` and `team_compiler`
+                      a mutant (`.tmp/lead/stale_exclusions.py`). Left: `team_compiler`
                     - [x] **CKBD67** the checkpoint pipeline over main past `588e89b2b`, 2026-12-23 02:12 to 02:47 at `bd6775862`
                       (`.tmp/lead/pipeline_bd677586.log`): the frameless buttons (`FRAME0`). Its gates passed here and on the
                       VPS, and no mutant was left alive
@@ -11171,11 +11171,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
       the Compiler and the close prompt are built already
-      - [~] **eachflags** the run takes each export with its own flags, where every export got the Save field's. A referee
-        export, which the command refuses with a save, can then be upgraded from the window (EU-GUI-07), and the next two
-        slices need it
+      - [x] **eachflags** 2026-12-23 (`5aaef1613`), the run takes each export with its own flags, so that a referee export is
+        upgraded from the window (EU-GUI-07). An Opus sidekick's, landed first time; the lead made `read_ahead` take any item, and
+        gave a test a team that sorts after `refs`. Its checks pass and each wrong version is red (`.tmp/lead/verify_eachflags3.log`,
+        `perturb_eachflags.log`, `perturb_eachflags3.log`)
+        - [ ] **S1eachflags** its free round (Tier 1: the upgrader's output), to brief
+        - [ ] **A1eachflags** its paid round, after it
       - [~] **updrop** an old export dropped on the window copied into `old_exports` (EU-GUI-09), through the Compiler's own code,
-        shared
+        shared. Built and read; its checks over the merge with `eachflags` are under way
+        - [ ] **S1updrop** its free round (Tier 2), once merged
+        - [ ] **A1updrop** its paid round, after it
       - [ ] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export again, alone.
         Drafted on 2026-12-23, its card `upgrader-export-type` on the UI decisions page
       - [ ] **saveargs** [after eachflags, updrop] Upgrade without the save, with its dialog, the Save field's Browse button, and the field

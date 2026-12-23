@@ -200,10 +200,13 @@ members use (`quick_upgrade.bat`) reads the same two.
   is read again, so one copied in appears. Another exports folder picked in the settings has them
   read again too, since each row names where its export goes. A change made during a run is read once the run has
   ended, and that read takes the place of the run's outcomes, as any read does.
-  A folder, `.zip` or `.7z` dropped on the view is copied into `old_exports`, as the
-  Compiler's drop copies into `exports`, and refused with a notice when `old_exports`
-  already holds that name. An empty folder shows `No old exports found`, the folder's path
-  and the drop's invitation.
+  A folder, `.zip` or `.7z` dropped on the view is copied into `old_exports`, by the
+  Compiler's own drop (`plans/team_compiler/gui.md`, `export_grid`'s `ExportsDrop`): its notices, its
+  line in the strip, its outline over the list's area while files are dragged over the window. Each
+  refusal is an `Error` line in the log too, such as one for a name `old_exports` already holds. A missing
+  `old_exports` is made when an export is dropped, since a member who has one to upgrade should not have
+  to make its folder first. An export still being copied in (`.copying`) is not listed. An empty folder
+  shows `No old exports found`, the folder's path and the drop's invitation.
 - **The arguments**, one row under the title bar:
   - **Save**, prefilled with the newest save `pes_savefile::discovery` finds for the
     selected PES version (empty when it finds none), with a Browse button. It follows the
@@ -338,7 +341,9 @@ members use (`quick_upgrade.bat`) reads the same two.
     have been read again, because the run upgrades whatever the folder holds: half of an export
     still being copied in would land in `exports`, and that folder would then block the upgrade
     of the whole one. While it is disabled its tooltip says why: the exports are still to be read,
-    the Save field is empty, or none is ready.
+    the Save field is empty and a team export is listed, or none is ready. A ready referee export needs
+    no save, yet beside a team export it waits for the field too, because the run would leave the
+    team's out.
 - **The run** upgrades every ready export through the command's own code, so the view
   upgrades nothing the command line would refuse. It takes the exports in the grid's order
   and writes them one at a time ("CLI", Several exports at once), so the cells change down
@@ -500,8 +505,10 @@ EU-GUI-06  GIVEN EU-GUI-01's folder, its name carrying no tag, and a second expo
 EU-GUI-07  GIVEN a referee export in old_exports and no save picked
            WHEN the view is drawn and Upgrade clicked
            THEN its row has no Full or Midcup combo, Upgrade is enabled, and the output is
-                EU-REF-01's (its players.txt from refs.txt); GIVEN the Save field holds a
-                path that does not load THEN the referee export is still read
+                EU-REF-01's (its players.txt from refs.txt); GIVEN a team export beside it and a
+                save that holds the team THEN each is written as its own command writes it; GIVEN
+                the Save field holds a path that does not load THEN the referee export is still read
+                and written, and the run refuses the team's alone, the log naming the save
 EU-GUI-17  GIVEN an old referee export whose refs.txt names 35 slots, one folder backing two of
                  them, with a ref_marker.dds, a Common folder and a Note
            WHEN the Grid is drawn
@@ -533,10 +540,15 @@ EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
                 Switch to the Compiler takes no accent; WHEN Cancel is pressed and the run
                 ends on its own before the release THEN the release, on the button now reading
                 Upgrade, starts no upgrade
-EU-GUI-09  GIVEN EU-GUI-01's folder
-           WHEN a folder holding an old export is dropped on the view
-           THEN it is copied into old_exports, listed and read; WHEN a folder of the same name
-                is dropped THEN nothing is copied and a notice names it
+EU-GUI-09  GIVEN an empty old_exports, whose view shows its path and the drop's invitation
+           WHEN a folder and a .7z, each an old export, are dropped on the view
+           THEN the strip names each while it is copied, a notice says each was copied, and both
+                are listed and read, the originals untouched; WHEN they are dropped again THEN
+                nothing is copied, and a notice and a log line name each; WHEN a .txt is dropped
+                THEN it is refused the same way; GIVEN old_exports is missing THEN dropping an
+                export makes it, and dropping a .txt does not; GIVEN an upgrade in flight THEN the
+                copy goes on, and the strip shows the upgrade's line; WHEN files are dragged
+                over the window THEN the list's area is outlined, the legend left out
 EU-GUI-10  manual  GIVEN the view open
                    WHEN the Save field's Browse button is clicked
                    THEN the native picker opens in the selected version's save folder and the
