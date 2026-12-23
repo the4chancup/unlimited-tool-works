@@ -803,7 +803,17 @@ TC-STR-21  GIVEN /co/ player folders holding, in turn: 101334.copy beside face_h
                 the fifth, sixth and seventh copy_link_id_invalid, each dropping its folder;
                 slot 09's and slot 06's links resolve with no finding; GIVEN players.txt
                 mapping slot 09's folder to 09 and 10 and its link renamed 71410.copy THEN
-                copy_link_id_invalid drops it
+                copy_link_id_invalid drops it; GIVEN 101334.copy in a subfolder of a player
+                folder, or in a referee's folder THEN file_type_disallowed is reported and
+                drops the folder
+TC-MOD-112 GIVEN slot 05 holding 101334.copy, a model of no part's name (torso) and a boots
+                 model, and no face
+           WHEN it is compiled for PES 21 and for PES 17
+           THEN the CPK holds no face folder for 71405, and the package it holds for his boots
+                has both models, as the same folder with ingame_face.toml in place of the
+                link gives; his patch entry holds base_copy_id = 101334 and that boots id;
+                GIVEN his settings.toml refused THEN the entry holds the two ids and no
+                [appearance]
 ```
 
 **0.0.2-ux1 scope.** `--timestamps` (`settings.md` "CLI").

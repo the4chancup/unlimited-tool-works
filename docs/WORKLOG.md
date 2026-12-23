@@ -43,9 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
-  during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`).
+- A player wearing another's face by a link file, in the Compiler and the Export upgrader (`copylink`, now `copycompile`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The checkpoint over the kit strips (`CK1543`).
@@ -57,9 +55,11 @@ below, and only there: a copy kept here fell behind.
 
 - Release 0.1.0 (`REL010`), with the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor tested in PES 2021 (`PES21GAME`);
   what 0.0.3, skipped, left to it (`REL003`).
-- The Compiler: its exports checked again when their folder changes (`watcher`) and Sizes (`sizes`), both built and waiting on
-  reviews, the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the 35 pre-Fox exports PES 21 still
+- The Compiler: what a member does from an export's row (`rows`), its exports checked again when their folder changes (`watcher`)
+  and Sizes (`sizes`), all built and waiting on reviews; its cells during a run (`run`), built and waiting on the maintainer's
+  look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the 35 pre-Fox exports PES 21 still
   refused (`n1cic2`), the suite's own collars (`collarids`).
+- The Export upgrader's window: its detail window (`detail`), built and waiting on reviews and two of the maintainer's cards.
 - The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`), the game's own import of its
   Texports (`k5d`).
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
@@ -453,7 +453,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      the maintainer asked whether they needed it, and nothing in their record did), from the maintainer's go, given
      2026-12-12 with Release 0.1.0, which needs the Compiler working in full in its window (`REL010`,
      whose `scope` orders these slices):
-     - [~] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
+     - [x] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
        run cleanly (TC-GUI-13), the strip shows the stage, elapsed time, files written and memory
        (TC-GUI-12's strip half), closing the window during a run asks first (TC-GUI-23), and the
        status bar shows a run going on while another tool is open; with them, TC-GUI-22's test (the
@@ -735,7 +735,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            98, clippy and fmt clean; studio_core 673 on the merged main
            - [x] **S1settingslookfix** its SWE-2 round (shipped code): ran within `S1gridsettings`, whose brief
              took the merge's diff
-     - [~] **rows** the row actions (`plans/team_compiler/gui.md` "Row actions"), sliced on 2026-12-22. Open
+     - [/] **rows** (built, its reviews left) the row actions (`plans/team_compiler/gui.md` "Row actions"), sliced on 2026-12-22. Open
        folder is built already, in the detail window and a log line's menu. The draft's buttons are greyed
        while a check or a compile runs (DECISIONS 2026-12-22, card `row-buttons-greyed`)
        - [x] **tag** 2026-12-22, the untagged export's Full and Midcup buttons (TC-GUI-08): an Opus sidekick, 04:54 to
@@ -1072,7 +1072,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            an upgrade no longer has the exports read beside it, which took the finished ones' Upgraded marks away. Two
            tests: a changed folder is read only after its quiet second, and an export changed in place is read again. Five
            wrong versions red, the full checks passed, 0 new audit flags; not run on Linux
-     - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
+     - [/] **run** (built, the maintainer's look left) a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
        `4cc-studio-temp/search_tcrun` at `80b58f71f` (brief `.tmp/tcrun_search.md` there, findings
        `.tmp/tcrun_search.md.findings.md`), ended 22:58: no compile event names a task's start or end
@@ -5592,12 +5592,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         pre-Fox (TC-SAV-19, TC-BIN-50 to 59, TC-MOD-95 to 99). Done 2026-11-05 (SWE-2)
       - [x] c2b the player tables go (about 2,400 lines; TC-BIN-37 and TC-SAV-07 removed).
         Done 2026-11-05 (SWE-2)
-      - [ ] c3 the `<id>.copy` link: the compiler's three checks and the patch's
-        `base_copy_id`; the upgrader's step 8 → verify: TC-STR-21, TC-SAV-20, EU-SET-12, 13.
-        Settle first (review S-36c r1, A1): an entry holding `base_copy_id` alone (an
-        invalid-settings player whose folder keeps its link) leaves a record at appearance id
-        -1 reading its look from the game's table, since `apply` writes the own id only with
-        an `[appearance]`; the spec is silent on whether a link alone makes the record his
+      - [~] **copylink** (step c3) the `<id>.copy` link, by which a player wears another's face and hair, in the Compiler
+        and the Export upgrader: the last scenarios of either tool that nothing builds yet. What the plan left open was settled on
+        2026-12-23 (DECISIONS "a player who wears a copy gets no face folder"). Two slices, one after the other:
+        - [~] **copycompile** the Compiler: the three checks, no face folder, the patch's `base_copy_id` (TC-STR-21, TC-SAV-20,
+          TC-MOD-112). An Opus sidekick, in `4cc-studio-temp/sk_wiring`, branch `sk/copylink`
+          - [ ] **S1copycompile** its SWE-2 loop's first round (Tier 1), then Astra's loop
+        - [ ] **copyupgrade** [after copycompile] the upgrader's step 8: the link written from the save's record, and the Warning when his
+          old face folder holds a model (EU-SET-12, EU-SET-13)
+          - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), then Astra's loop, in one with `S1copycompile`'s
+        - [ ] **copylook** [after copyupgrade] in game, on PES 2021 and a pre-Fox version: a player with a link and a boots model shows
+          the copied face and his own boots
       - [ ] c4 the spec moved (the inventory's S22-S54 …), help and catalog texts (among them
         `messages/catalog.rs`'s "motions and names on PES 2018 to 2021, aesthetics on PES 2015
         to 2017", wrong since c1), the drafts' message rows, the library parity re-run and its
@@ -11040,7 +11045,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             and Common with an empty Collar place, `2 out` and `1 out`. One difference, for `cellslookfix`: the
             IDs and the words drawn at the cells' 11 points, where the draft draws 9 and 10
           - [ ] **S1euviewcellslines** its SWE-2 round (shipped code)
-        - [~] **detail** the detail window with the upgrader's state names, From and To, the wearers, the
+        - [/] **detail** (built, its reviews and two of the maintainer's cards left) the detail window with the upgrader's state names, From and To, the wearers, the
           left-out list, Open the old folder, Copy messages on a label; a double-click opens the old path;
           log lines act for cells (EU-GUI-11). Its code map: a SWE-2 Flash search, 2026-12-13 07:42 to 07:46 in
           `4cc-studio-temp/search_euviewcells` (findings `.tmp/detail_search.md.findings.md` there): today no

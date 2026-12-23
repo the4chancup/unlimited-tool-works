@@ -23,11 +23,12 @@ Warning names both: `base_copy_beside_face` (context: the folder, the copied id)
 showed the copy over that face, so the manager's face was not what the cup saw, and the member
 is told so rather than having it chosen for them silently.
 
-A face of his own is a face folder's model. An in-game face the upgrader would generate from
-his record (the `ingame_face.toml` of a player with no face folder, or of a folder holding the
-old `ingame_face` marker) is not one. The game drew the copy over that record, so the copy is
-what the cup saw, and the folder gets the link in place of the `ingame_face.toml`, with no
-Warning.
+A face of his own is a face folder's model, of any name: the old compile packed the whole folder
+as his face, so the cup saw none of it under the copy. A face folder with no model in it is not
+one, nor is an in-game face the upgrader would generate from his record (the `ingame_face.toml`
+of a player with no face folder, or of a folder holding the old `ingame_face` marker, whatever
+else that folder holds). The game drew the copy over that record, so the copy is what the cup
+saw, and the folder gets the link in place of the `ingame_face.toml`, with no Warning.
 
 A copying player the upgrade gives no folder (a stock-booted player with no face folder) needs
 no link, because no patch entry names him, so his record, copy included, stays as the save

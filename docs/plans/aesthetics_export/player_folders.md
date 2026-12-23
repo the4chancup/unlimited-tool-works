@@ -28,11 +28,28 @@ database is not checked, the compiler having no database to look in.
 Each refusal is an Error that drops the player folder, as the other link rules do
 (`shared_link_duplicate`, `ingame_face_explicit_face_model`):
 
-- `copy_link_duplicate` for a second copy;
-- `copy_link_with_face` for a copy beside a face of his own;
+- `copy_link_duplicate` for links to two ids (two spellings of one id count once, as two links
+  naming one shared folder do);
+- `copy_link_with_face` for a copy beside a face of his own, the face models being the ones
+  `ingame_face_explicit_face_model` names;
 - `copy_link_id_invalid` for a name that is not a number, is 0, or is the id of a player the
   folder maps to (a folder that `players.txt` maps to several players is checked against each;
   a teammate's id is a valid copy).
+
+The link counts directly in the player folder alone, as `settings.toml` and the markers do: a
+player has one base copy. In a subfolder it is `file_type_disallowed`, and so it is anywhere in a
+referee export, since a referee has no record in the save to write it to.
+
+**A player who wears a copy gets no face folder**, as one with `ingame_face.toml` gets none
+(`spec/aesthetics_export/player_folders.md` "Player folders (the Studio export format)"), and the
+parts it would hold go where that marker sends them: his other models into his boots, and on PES
+2015 to 2017 his boots and gloves into folders of their own. The game draws the copied face in
+place of his face folder, so whatever we packed there would never be seen.
+
+A link stands when his `settings.toml` is refused: the patch then holds no look for him, and still
+carries the copy, as it carries the boots and gloves IDs his links give. Such an entry does not
+make the record his (his appearance id stays as the save has it), because the look in that record
+is not one his export describes.
 
 A file rather than a `settings.toml` key: the folder listing shows that a player wears a copy,
 where a key would leave a folder that looks empty until its settings are opened. The export also

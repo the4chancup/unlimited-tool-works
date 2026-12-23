@@ -23252,3 +23252,18 @@ Why: the ruling had stood only in the lead's own notes, while the agent briefing
 alone would have stopped where the maintainer wanted the work to go on. CI took the two tools at their latest version, and an update that
 arrives by itself can turn the gates red on a commit that is not at fault.
 Plan: `AGENTS.md` "When the plan has gaps"; `CONTRIBUTING.md` "Dependencies".
+
+## 2026-12-23 — aesthetics_export, team_compiler, export_upgrader — a player who wears a copy gets no face folder
+
+Decision: a player folder holding an `<id>.copy` link compiles as one holding `ingame_face.toml` does: no face folder, his models of no part's
+name in his boots, and on PES 2015 to 2017 his boots and gloves in folders of their own. The link counts directly in his folder alone, and in no
+referee export. Two spellings of one id count once. It stands when his `settings.toml` is refused, and his patch entry, then without a look, does
+not set his appearance id. In the Export upgrader, any model in his old face folder is a face of his own, unless the folder holds the old
+`ingame_face` marker.
+Why: the plan said what the link writes to the save and nothing of the files beside it. The game draws the copied face in place of the player's
+own face folder (seen on PES 2021, 2026-10-15; taken to hold on the other versions, not measured), so a body model or a pre-Fox boots model
+packed there would be lost without a word. Refusing every model beside a link was passed over: a member who copies a stock face and brings boots
+of his own is an ordinary case (EU-SET-12's first player). A referee has no record in the save. The entry without a look follows the boots and
+gloves IDs, which a refused `settings.toml` does not hold back when a link gives them. Setting the appearance id there would show whatever look
+the record happens to hold.
+Plan: `plans/aesthetics_export/player_folders.md`, the base copy paragraph; `plans/export_upgrader.md` "What it does"; TC-STR-21, TC-MOD-112.
