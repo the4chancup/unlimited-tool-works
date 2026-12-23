@@ -737,24 +737,22 @@ fn scripted_run(
 ) -> (std::sync::mpsc::Sender<()>, Arc<RunCancel>) {
     let (sent_tx, sent_rx) = std::sync::mpsc::channel::<()>();
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    let cancel = Arc::new(RunCancel::default());
-    let command_cancel = Arc::clone(&cancel);
     let keys = keys.iter().map(|key| (*key).to_owned()).collect();
-    w.tool
-        .start_run(&w.ctx, keys, Arc::clone(&cancel), move |ctx| {
-            for envelope in before {
-                ctx.emit(envelope);
-            }
-            sent_tx
-                .send(())
-                .expect("the test waits for the first events");
-            release_rx.recv().expect("the test releases the run");
-            for envelope in after {
-                ctx.emit(envelope);
-            }
-            command_cancel.stop_here();
-            Ok(0)
-        });
+    w.tool.start_run(&w.ctx, keys, move |ctx, cancel| {
+        for envelope in before {
+            ctx.emit(envelope);
+        }
+        sent_tx
+            .send(())
+            .expect("the test waits for the first events");
+        release_rx.recv().expect("the test releases the run");
+        for envelope in after {
+            ctx.emit(envelope);
+        }
+        cancel.stop_here();
+        Ok(0)
+    });
+    let cancel = Arc::clone(&w.tool.cancel);
     sent_rx
         .recv_timeout(Duration::from_secs(120))
         .expect("the run sent its first events in 120 s");
@@ -766,11 +764,10 @@ fn scripted_run(
 /// returns.
 fn released_run(w: &mut Window) -> std::sync::mpsc::Sender<()> {
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    w.tool
-        .start_run(&w.ctx, Vec::new(), Arc::default(), move |_ctx| {
-            release_rx.recv().expect("the test releases the run");
-            Ok(0)
-        });
+    w.tool.start_run(&w.ctx, Vec::new(), move |_ctx, _cancel| {
+        release_rx.recv().expect("the test releases the run");
+        Ok(0)
+    });
     release_tx
 }
 
@@ -2561,12 +2558,7 @@ fn during_a_run_the_controls_are_disabled() {
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
-    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    w.tool
-        .start_run(&w.ctx, Vec::new(), Arc::default(), move |_ctx| {
-            release_rx.recv().expect("the test releases the run");
-            Ok(0)
-        });
+    let release_tx = released_run(&mut w);
     let nodes = draw_empty(&mut w);
     assert!(
         !button(&nodes, "Cancel").is_disabled(),

@@ -169,7 +169,7 @@ impl RunEvents {
         self
     }
 
-    /// The run's cancel check before an export or a staged file.
+    /// The run's cancel check before an export or a planned file.
     pub(crate) fn stop_here(&self) -> bool {
         self.cancel.stop_here()
     }
@@ -486,7 +486,7 @@ pub(crate) fn run(
 ///
 /// Prints a line naming each export before its findings, a refused or aborted
 /// export's error as the last line of its block, and the tally of exports
-/// upgraded at the end.
+/// upgraded at the end, unless `cancel` stopped the run.
 pub(crate) fn run_each(
     exports: &[(&Path, &UpgradeArgs)],
     save: &Result<Option<EditFile>, CliError>,

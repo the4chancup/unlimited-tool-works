@@ -11309,7 +11309,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `cancelRun` fixed to match, captures `.tmp/lead/canceldraft/`). SWE-2 Flash, 22:09 to about 22:29, in
         `4cc-studio-temp/sk_stripcancel` (brief `.tmp/brief_stripcancel.md`, my rulings `.tmp/lead_rulings.md`
         there). The crate's tests, clippy and fmt pass on my re-run (`.tmp/lead_verify.log` there)
-        - [~] **S1stripcancel** its SWE-2 loop's first round (Tier 1: what a cancelled upgrade leaves on disk), then Astra's
+        - [~] **S1stripcancel** its SWE-2 loop's first round (Tier 1: what a cancelled upgrade leaves on disk), then Astra's, which
+          `A1parallelrun`'s brief takes in. Of its three parts, `a` is ruled (2026-12-23,
+          `.tmp/lead/lowswe_rulings/S1stripcancel_a_duck_rulings.md`): five accepted, none on a wrong file or result. Fixed by the lead with this line's commit:
+          a run now gets its Cancel from the window that starts it, so the two cannot come apart, and three wrong versions are red
+          (`.tmp/lead/stripcancel_checks.log`). Part `b` runs, then `c`
       - [x] **stripclose** 2026-12-13 `16c1d9fbf`, merged `0b756fbea`: the close prompt during a run, the
         Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`87dfd6f8e`; the Compiler's six
         close tests pass on it and three failed on its words swapped) and shared: the upgrader holds its close

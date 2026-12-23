@@ -472,9 +472,7 @@ impl Tool {
             .iter()
             .map(|(path, _)| grid_rows::key_of(path, &source_name(path)))
             .collect();
-        let cancel = Arc::new(RunCancel::default());
-        let command_cancel = Arc::clone(&cancel);
-        self.start_run(ctx, keys, cancel, move |ctx| {
+        self.start_run(ctx, keys, move |ctx, cancel| {
             let exports: Vec<(&Path, &UpgradeArgs)> = commands
                 .iter()
                 .map(|(path, args)| (path.as_path(), args))
@@ -484,7 +482,7 @@ impl Tool {
                 .iter()
                 .find(|(_, args)| args.savefile.is_some())
                 .map_or(Ok(None), |(_, args)| upgrade::load_save(args));
-            Ok(upgrade::run_each(&exports, &save, ctx, &command_cancel))
+            Ok(upgrade::run_each(&exports, &save, ctx, cancel))
         });
     }
 
@@ -525,20 +523,20 @@ impl Tool {
     /// earlier run's lines go, the read's stay ahead of the run's, a fresh
     /// formatter (export ids restart with each run), the written-export
     /// count and the accent reset. `keys` are the rows the run's events
-    /// name, in the run's order. The click calls it with the upgrade's
+    /// name, in the run's order. The command gets the run's own Cancel, the
+    /// one a click cancels. The click calls it with the upgrade's
     /// command; a test calls it with a command that waits on it.
     pub(crate) fn start_run(
         &mut self,
         ctx: &ToolContext,
         keys: Vec<String>,
-        cancel: Arc<RunCancel>,
-        command: impl FnOnce(&ToolContext) -> Result<u8, CliError> + Send + 'static,
+        command: impl FnOnce(&ToolContext, &Arc<RunCancel>) -> Result<u8, CliError> + Send + 'static,
     ) {
         self.lines.truncate(self.read_len);
         self.formatter = EventLines::new();
         self.upgraded = 0;
         self.written = false;
-        self.cancel = cancel;
+        self.cancel = Arc::default();
         self.ended = 0;
         self.run_keys = keys;
         self.run_written = vec![false; self.run_keys.len()];
@@ -546,7 +544,8 @@ impl Tool {
         self.outcome_rows = None;
         self.run_line = None;
         self.run_started = Instant::now();
-        self.run = Some(CommandRun::start(ctx, command));
+        let cancel = Arc::clone(&self.cancel);
+        self.run = Some(CommandRun::start(ctx, move |ctx| command(ctx, &cancel)));
     }
 
     /// `tick`'s poll of the run: each event the log shows becomes a line

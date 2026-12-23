@@ -90,12 +90,12 @@ pub(crate) enum PlannedWrite {
     },
 }
 
-/// Writes every `planned` file into `staging` in list order, each one a
-/// part the run's progress counts: `Progress` goes once before the first,
-/// `done` the files the run already wrote (an upgrade's root files), then
-/// after each write, `total` every file the run writes. A copy whose input
-/// read fails still counts: the run has moved past it, and a counter that
-/// stops short reads as hung.
+/// Writes every `planned` file into `staging` in list order, until the run's
+/// Cancel stops it with an error. Each file is a part the run's progress
+/// counts: `Progress` goes once before the first, `done` the files the run
+/// already wrote (an upgrade's root files), then after each write, `total`
+/// every file the run writes. A copy whose input read fails still counts: the
+/// run has moved past it, and a counter that stops short reads as hung.
 pub(crate) fn write_planned(
     staging: &Path,
     planned: &[PlannedWrite],

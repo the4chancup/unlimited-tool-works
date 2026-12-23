@@ -1194,6 +1194,12 @@ fn a_run_cancelled_while_it_writes_leaves_nothing_of_that_export() {
             .any(|envelope| { matches!(envelope.event, PipelineEvent::ExportRefused { .. }) }),
         "the cut export was not refused"
     );
+    assert!(
+        !events
+            .iter()
+            .any(|envelope| { matches!(envelope.event, PipelineEvent::ExportProcessed { .. }) }),
+        "the window is not told the cut export ended"
+    );
 }
 
 #[test]

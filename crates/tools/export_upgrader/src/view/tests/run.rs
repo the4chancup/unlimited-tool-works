@@ -296,45 +296,48 @@ fn cancel_stops_the_run_and_the_window_shows_what_it_wrote() {
 // EU-GUI-08
 #[test]
 fn a_cancel_after_the_first_export_gives_it_its_outcome() {
-    let mut w = open("run_cancel_passed", PesVersion::Pes21);
-    clean_old_export(&w, "co Autumn");
-    clean_old_export(&w, "co Summer");
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
+    for (test, is_written) in [("run_cancel_passed", true), ("run_cancel_lost", false)] {
+        let mut w = open(test, PesVersion::Pes21);
+        clean_old_export(&w, "co Autumn");
+        clean_old_export(&w, "co Summer");
+        game_save(&w.documents, PesVersion::Pes21, None);
+        draw_empty(&mut w);
+        read_to_end(&mut w);
 
-    // The events end with the first export's, in the upgrade's order (its
-    // ExportProcessed, then its verdict): no event of the second has passed
-    // it, so only the cancel's own pass can give the first export its outcome.
-    let (release, cancel) = scripted_run(
-        &mut w,
-        &["co Autumn", "co Summer"],
-        vec![
-            at_export(0, PipelineEvent::ExportProcessed { export_id: INPUT }),
-            at_export(0, written()),
-        ],
-        Vec::new(),
-    );
-    let nodes = draw_empty(&mut w);
-    click(&mut w, button(&nodes, "Cancel"));
-    assert!(w.tool.run.is_some(), "premise: the run has not ended");
-    assert!(cancel.is_cancelled(), "the click reached the run's cancel");
+        // The events end with the first export's, in the upgrade's order (its
+        // ExportProcessed, then its verdict): no event of the second has passed
+        // it, so only the cancel's own pass can give the first export its outcome.
+        let mut events = vec![at_export(
+            0,
+            PipelineEvent::ExportProcessed { export_id: INPUT },
+        )];
+        if is_written {
+            events.push(at_export(0, written()));
+        }
+        let (release, cancel) =
+            scripted_run(&mut w, &["co Autumn", "co Summer"], events, Vec::new());
+        let nodes = draw_empty(&mut w);
+        click(&mut w, button(&nodes, "Cancel"));
+        assert!(w.tool.run.is_some(), "premise: the run has not ended");
+        assert!(cancel.is_cancelled(), "the click reached the run's cancel");
 
-    release.send(()).unwrap();
-    tick_until_done(&mut w);
+        release.send(()).unwrap();
+        tick_until_done(&mut w);
 
-    let nodes = draw_empty(&mut w);
-    let (done, full_ok, ..) = colours(&w);
-    let labels = label_rects(&nodes, "/co/");
-    assert_eq!(labels.len(), 2, "the two co exports' labels");
-    assert!(
-        fills_over(&w.window.shapes, labels[0], done),
-        "co Autumn's label paints Done"
-    );
-    assert!(
-        fills_over(&w.window.shapes, labels[1], full_ok),
-        "co Summer's label keeps the read's FullOk"
-    );
+        let nodes = draw_empty(&mut w);
+        let (done, full_ok, _, error, _) = colours(&w);
+        let labels = label_rects(&nodes, "/co/");
+        assert_eq!(labels.len(), 2, "the two co exports' labels");
+        let outcome = if is_written { done } else { error };
+        assert!(
+            fills_over(&w.window.shapes, labels[0], outcome),
+            "{test}: co Autumn's label paints what the run did with it"
+        );
+        assert!(
+            fills_over(&w.window.shapes, labels[1], full_ok),
+            "{test}: co Summer's label keeps the read's FullOk"
+        );
+    }
 }
 
 // EU-GUI-08

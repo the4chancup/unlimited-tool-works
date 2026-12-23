@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A run's cancel, held by the window that clicks it and read by the run.
 /// Cancelling stops the run at its next check: before it starts writing an
-/// export, and before each file it writes into the staging folder. The run
-/// then puts nothing else in place, and ends once the exports it was reading
-/// ahead are read. The command line hands its run one never cancelled.
+/// export, and before each of its planned files. The run then puts nothing
+/// else in place, and ends once the exports it was reading ahead are read.
+/// The command line hands its run one never cancelled.
 #[derive(Default)]
 pub(crate) struct RunCancel {
     /// Whether Cancel was clicked.
@@ -38,7 +38,7 @@ impl RunCancel {
         self.cancelled.load(Ordering::SeqCst)
     }
 
-    /// The run's check before an export or a staged file: true when Cancel was
+    /// The run's check before an export or a planned file: true when Cancel was
     /// clicked, and from then on [`RunCancel::stopped_run`] says the run
     /// stopped for it.
     pub(crate) fn stop_here(&self) -> bool {
