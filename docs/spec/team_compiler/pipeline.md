@@ -2128,8 +2128,7 @@ not a serial scheduling requirement.
   compiled player's look and IDs, and a `write_names` export's names) lands with the flag, or
   catches up on the first compile given it or made with PES closed. In normal mode a running
   PES already fails deployment on the locked CPK, so the rule adds nothing there. The window
-  (Phase 8) asks a question of its own instead of taking the flag
-  (`plans/team_compiler/gui.md`); until then its Compile button runs `compile` without it.
+  has no flag: when the step is reached, it asks (`plans/team_compiler/gui.md` "Row actions").
 
   The compiler shares its words with the Save editor's writing commands, so the two read as one
   rule:

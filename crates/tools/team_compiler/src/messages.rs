@@ -537,11 +537,12 @@ pub(crate) enum Code {
     /// `apply-patch` for applying it by hand); the patch is the run's only savefile output.
     SavefileMissing,
     /// Savefile changes pending, the compile target's PES running, the file written that
-    /// version's own save (`is_game_save`) and `compile` not given
-    /// `--edit-mode-closed` (a PES of another version does not count; context: `path`,
-    /// `version`, `flag`): the game writes the save it holds over this one when the member
-    /// leaves Edit mode after changing anything there; applied by the next compile given the
-    /// flag or made with PES closed.
+    /// version's own save (`is_game_save`), and the member did not say to write it: on the
+    /// command line `compile` was not given `--edit-mode-closed` (context: `path`, `version`,
+    /// `flag`), in the window the question was not answered with Update save (context: `path`,
+    /// `version`). A PES of another version does not count. The game writes the save it holds
+    /// over this one when the member leaves Edit mode after changing anything there. The next
+    /// compile that is told to write it, or made with PES closed, applies the changes.
     SavefileSkippedPesRunning,
     /// The savefile could not be updated: the patch's `apply` refused it, or `EditFile`
     /// could not write it back (context: `path`, `error`); Fatal (`AbortRun`) after a

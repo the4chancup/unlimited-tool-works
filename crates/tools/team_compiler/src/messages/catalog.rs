@@ -846,8 +846,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "savefile_skipped_pes_running",
         CatalogSeverity::Warning,
-        r#"Savefile changes are pending, the savefile is the game's own save, and the PES version the run compiled for is running, but `compile` was not given `--edit-mode-closed` (another version running, or a savefile at any other path, does not count)."#,
-        r#"The save step is skipped, because the game writes its own copy over the save when you leave Edit mode after a change there. Close the game and compile again. To keep it open, close only its Edit mode and compile from a terminal with `--edit-mode-closed`."#,
+        r#"Savefile changes are pending, the savefile is the game's own save, and the PES version the run compiled for is running (another version running, or a savefile at any other path, does not count). In the window, the question about the save was not answered with Update save. From a terminal, `compile` was not given `--edit-mode-closed`."#,
+        r#"The save step is skipped, because the game writes its own copy over the save when you leave Edit mode after a change there. Leave the game's Edit mode, then compile again: in the window, click Update save when it asks, and from a terminal, add `--edit-mode-closed`."#,
     ),
     (
         "savefile_write_failed",

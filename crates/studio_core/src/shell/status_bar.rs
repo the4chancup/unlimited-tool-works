@@ -62,6 +62,20 @@ impl StatusBar {
         self.notice_shown_at = None;
     }
 
+    /// Drops the notice whose action shows the tool `id`, now shown: whatever showed it, the
+    /// button has nothing left to do.
+    pub(super) fn tool_shown(&mut self, id: &str) {
+        let action = self
+            .notice
+            .as_ref()
+            .and_then(|notice| notice.action.as_ref());
+        if let Some(action) = action
+            && matches!(&action.effect, ActionEffect::SwitchTool(tool) if tool == id)
+        {
+            self.dismiss();
+        }
+    }
+
     /// Drops the shown notice, if any.
     fn dismiss(&mut self) {
         self.notice = None;

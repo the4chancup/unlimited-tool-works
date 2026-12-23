@@ -684,6 +684,27 @@ fn the_right_slot_shows_the_other_tools_activities_not_the_active_ones() {
     );
 }
 
+#[test]
+fn a_notice_that_shows_a_tool_leaves_once_that_tool_is_shown() {
+    let Shell {
+        mut app, ctx, _dir, ..
+    } = shell();
+    let egui_ctx = test_context();
+    ctx.switch_to_tool("b");
+    frame(&egui_ctx, &mut app, Vec::new(), true);
+    ctx.notify(ready_notice());
+    ctx.switch_to_tool("a");
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    assert_eq!(app.active, 0, "premise: the other tool is shown");
+    assert!(
+        has_text(&nodes, "ready"),
+        "a switch to another tool keeps it"
+    );
+    ctx.switch_to_tool("b");
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    assert!(!has_text(&nodes, "ready"), "its Go has nothing left to do");
+}
+
 // ST-BAR-03
 #[test]
 fn a_notice_with_an_action_stays_a_plain_one_leaves_and_a_newer_replaces() {

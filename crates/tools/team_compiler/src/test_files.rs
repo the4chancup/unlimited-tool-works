@@ -115,6 +115,7 @@ mod tests {
     use crate::cli::RunInputs;
     use crate::compile::{CpkLayout, OutputMode, RunPaths, RunningGame, run};
     use crate::output::deploy::prepare_output_folder;
+    use crate::output::savefile::EditMode;
     use crate::settings::{SavefilePath, TeamCompilerSettings};
     use crate::testing::{scratch, tool_context};
 
@@ -150,7 +151,7 @@ mod tests {
             savefile_path: SavefilePath::Path(root.join("save/EDIT00000000")),
             game: RunningGame {
                 probe: Vec::new,
-                edit_mode_closed: false,
+                edit_mode: EditMode::Unsaid,
             },
             cancel: Arc::default(),
         };

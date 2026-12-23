@@ -1,0 +1,262 @@
+//! What the window asks when a compile reaches the save while the save's own game runs
+//! (TC-GUI-49): the question over the grid, its answers, and the notice that asks in its place
+//! while another tool is shown.
+
+use pes_savefile::EditFile;
+use pes_savefile::interchange::aesthetics_patch::AestheticsPatch;
+use studio_core::{ActionEffect, Notice, NoticeAction, NoticeKind};
+
+use super::*;
+use crate::Asked;
+use crate::testing::tool_context_with_requests;
+use crate::view::tests::launch_pes::pes21_running;
+
+const TITLE: &str = "Update PES 2021's save?";
+
+/// Ticks `tool` until its compile asks about the save.
+fn until_asked(tool: &mut Tool, ctx: &ToolContext) {
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.run_log.save_asked().is_none()
+    });
+}
+
+/// Ticks `tool` until its compile has ended, and gives the log's last line.
+fn last_line(tool: &mut Tool, ctx: &ToolContext) -> String {
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.run_log.is_running()
+    });
+    tool.run_log.texts().pop().unwrap()
+}
+
+/// The notices among the requests `requests` holds.
+fn notices(requests: &Receiver<ShellRequest>) -> Vec<Notice> {
+    requests
+        .try_iter()
+        .filter_map(|request| match request {
+            ShellRequest::Notify(notice) => Some(notice),
+            _ => None,
+        })
+        .collect()
+}
+
+/// How the member answers the question.
+#[derive(Debug, Clone, Copy)]
+enum Answer {
+    Button(&'static str),
+    Esc,
+    Outside,
+    /// The window closed, and its prompt's Cancel and close clicked.
+    Close,
+}
+
+// The run ends with the answer it was given: exit code 1 for a yes, 0 for a no.
+// TC-GUI-49
+#[test]
+fn only_update_save_answers_yes() {
+    let temp = crate::testing::scratch("view_save_question_answers");
+    let ctx = tool_context(temp.path(), "");
+    for (answer, code) in [
+        (Answer::Button("Update save"), 1),
+        (Answer::Button("Skip"), 0),
+        (Answer::Esc, 0),
+        (Answer::Outside, 0),
+        (Answer::Close, 0),
+    ] {
+        let mut tool = Tool::new();
+        tool.run_log = RunLog::in_flight_asking(&ctx);
+        let mut window = Headless::new();
+        until_asked(&mut tool, &ctx);
+        let mut nodes = Vec::new();
+        for _ in 0..3 {
+            nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+        }
+        assert!(shows_text(&nodes, TITLE), "{answer:?}: the question is up");
+        assert!(tool.run_log.is_running(), "{answer:?}: the run waits");
+        let nodes = match answer {
+            Answer::Button(label) => click_labeled(&mut window, &nodes, label, &mut tool, &ctx),
+            Answer::Esc => {
+                window.frame(vec![key(egui::Key::Escape)], |ui| tool.view(ui, &ctx));
+                window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1
+            }
+            Answer::Outside => {
+                let corner = egui::pos2(5.0, 5.0);
+                window.frame(press(corner), |ui| tool.view(ui, &ctx));
+                window.frame(release(corner), |ui| tool.view(ui, &ctx));
+                window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1
+            }
+            Answer::Close => {
+                assert!(
+                    tool.hold_close(),
+                    "premise: the waiting run holds the close"
+                );
+                let mut nodes = Vec::new();
+                for _ in 0..3 {
+                    nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+                }
+                click_labeled(&mut window, &nodes, "Cancel and close", &mut tool, &ctx)
+            }
+        };
+        assert!(!shows_text(&nodes, TITLE), "{answer:?}: answered, it goes");
+        assert_eq!(
+            last_line(&mut tool, &ctx),
+            format!("Info - Run finished with exit code {code}"),
+            "{answer:?}"
+        );
+        finish_check(&mut tool, &ctx);
+    }
+}
+
+// The game leaves its Edit mode, and so writes its save, while the question is up: the compile
+// adds its looks to that save, not to the one it found.
+// TC-GUI-49
+#[test]
+fn update_save_adds_the_compiled_look_to_what_the_game_wrote_meanwhile() {
+    let temp = sandbox("view_save_question_update");
+    let root = temp.path();
+    install_pes(root);
+    let save =
+        root.join("KONAMI/eFootball PES 2021 SEASON UPDATE/444444444444444444/save/EDIT00000000");
+    fs::create_dir_all(save.parent().unwrap()).unwrap();
+    fs::write(&save, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+    let before = fs::read(&save).unwrap();
+    let ctx = tool_context(
+        root,
+        &format!("[compiler]\nsavefile_path = '{}'\n", save.display()),
+    );
+    let mut tool = Tool::with_running_probe(pes21_running);
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    let compile = Asked::Compile {
+        mode: Mode::Sideload,
+        quick: false,
+        exports: Vec::new(),
+    };
+    tool.start(&ctx, compile);
+    until_asked(&mut tool, &ctx);
+    assert_eq!(fs::read(&save).unwrap(), before, "nothing written yet");
+
+    let mut game = EditFile::load(&save).unwrap();
+    let edited = game.player_mut(71405).unwrap();
+    assert_ne!(edited.basic.age, 40, "premise: the game changes something");
+    edited.basic.age = 40;
+    game.save(&save).unwrap();
+    let mut expected = EditFile::load(&save).unwrap();
+
+    let mut nodes = Vec::new();
+    for _ in 0..3 {
+        nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    }
+    click_labeled(&mut window, &nodes, "Update save", &mut tool, &ctx);
+    last_line(&mut tool, &ctx);
+    let lines = tool.run_log.texts();
+    let written = format!(
+        "Info - savefile_written (path={}, teams=792)",
+        save.display()
+    );
+    assert!(lines.contains(&written), "{lines:#?}");
+
+    let patch = fs::read_to_string(root.join("output/aesthetics_patch.toml")).unwrap();
+    let game_wrote = expected.clone();
+    AestheticsPatch::parse(&patch)
+        .unwrap()
+        .apply(&mut expected)
+        .unwrap();
+    let after = EditFile::load(&save).unwrap();
+    assert_eq!(
+        after.player(71405).unwrap().basic.age,
+        40,
+        "the game's change"
+    );
+    assert_ne!(
+        game_wrote.player(79205),
+        expected.player(79205),
+        "premise: the compile changes the look"
+    );
+    for player in [71405, 79205] {
+        assert_eq!(after.player(player), expected.player(player), "{player}");
+    }
+    finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-49
+#[test]
+fn a_notice_asks_once_while_another_tool_is_shown() {
+    let temp = crate::testing::scratch("view_save_question_notice");
+    let (ctx, requests) = tool_context_with_requests(temp.path(), "");
+    let mut tool = Tool::new();
+    tool.run_log = RunLog::in_flight_asking(&ctx);
+    // No frame of the view is drawn: another tool's is.
+    until_asked(&mut tool, &ctx);
+    for _ in 0..3 {
+        tool.tick(&ctx);
+    }
+    assert_eq!(
+        notices(&requests),
+        [Notice {
+            text: "The Compiler asks: update PES 2021's save?".to_owned(),
+            kind: NoticeKind::Info,
+            action: Some(NoticeAction {
+                label: "Show".to_owned(),
+                effect: ActionEffect::SwitchTool(TOOL_ID.to_owned()),
+            }),
+        }]
+    );
+    tool.run_log.answer_save(false);
+    last_line(&mut tool, &ctx);
+
+    // The next compile's question gets a notice of its own.
+    tool.run_log = RunLog::in_flight_asking(&ctx);
+    until_asked(&mut tool, &ctx);
+    tool.tick(&ctx);
+    assert_eq!(notices(&requests).len(), 1, "one for the second question");
+    tool.run_log.answer_save(false);
+    last_line(&mut tool, &ctx);
+    finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-49
+#[test]
+fn no_notice_asks_while_the_compiler_is_shown() {
+    let temp = crate::testing::scratch("view_save_question_shown");
+    let (ctx, requests) = tool_context_with_requests(temp.path(), "");
+    let mut tool = Tool::new();
+    tool.run_log = RunLog::in_flight_asking(&ctx);
+    let mut window = Headless::new();
+    poll_until_done(|| {
+        window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        tool.tick(&ctx);
+        tool.run_log.save_asked().is_none()
+    });
+    for _ in 0..3 {
+        window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        tool.tick(&ctx);
+    }
+    assert_eq!(notices(&requests), []);
+    tool.run_log.answer_save(false);
+    last_line(&mut tool, &ctx);
+    finish_check(&mut tool, &ctx);
+}
+
+// The question wakes the window: no input arrives while the member waits for the compile.
+#[test]
+fn the_question_wakes_the_window() {
+    let temp = crate::testing::scratch("view_save_question_wake");
+    let ctx = tool_context(temp.path(), "");
+    let (woken_tx, woken) = unbounded();
+    ctx.set_wake(move |delay| {
+        // The receiver is gone once the test has read what it waits for.
+        if woken_tx.send(delay).is_err() {
+            log::debug!("a wake after the test");
+        }
+    });
+    let question = crate::save_question::SaveQuestion::new(ctx.clone());
+    question.answer(true);
+    assert!(
+        question.ask(PesVersion::Pes21),
+        "answered before it is asked"
+    );
+    assert_eq!(woken.try_iter().collect::<Vec<_>>(), [Duration::ZERO]);
+    assert_eq!(question.asked(), None, "and over");
+}

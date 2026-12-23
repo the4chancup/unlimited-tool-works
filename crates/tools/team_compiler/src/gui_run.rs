@@ -23,6 +23,7 @@ use crate::check::live::LiveCheck;
 use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, TOOL_ID};
 use crate::run_cells::RunCells;
+use crate::save_question::SaveQuestion;
 use crate::view::mode_label;
 use crate::{cli, upgrade};
 
@@ -224,6 +225,9 @@ pub(crate) struct RunLog {
     /// the end can still ask whether Cancel was clicked. `None` before any compile and after
     /// an upgrade, which has no Cancel.
     cancel: Option<Arc<RunCancel>>,
+    /// What the latest compile may ask at its savefile step. `None` before any compile and
+    /// after an upgrade, which asks nothing.
+    save_question: Option<Arc<SaveQuestion>>,
     /// The last check's verdict on the game's `DpFileList.bin`, or a run's latest word on it
     /// since: the toolbar's Upgrade DpFileList button shows unless `Official`, and Compile is
     /// disabled while `Outdated`.
@@ -285,9 +289,18 @@ impl RunLog {
             .expect("every `Mode` is a `--mode` value and any path an `--export` one");
         let cancel = Arc::new(RunCancel::default());
         self.cancel = Some(Arc::clone(&cancel));
+        let question = Arc::new(SaveQuestion::new(ctx.clone()));
+        self.save_question = Some(Arc::clone(&question));
         let made_sizes = Arc::clone(made_sizes);
         self.run = Some(CommandRun::start(ctx, move |ctx| {
-            cli::run(&matches, ctx, running, &cancel, &made_sizes)
+            cli::run(
+                &matches,
+                ctx,
+                running,
+                &cancel,
+                &made_sizes,
+                Some(&question),
+            )
         }));
     }
 
@@ -306,6 +319,7 @@ impl RunLog {
         // A fresh formatter: export ids restart with each run.
         self.formatter = EventLines::new();
         self.cancel = None;
+        self.save_question = None;
         self.run = Some(CommandRun::start(ctx, move |ctx| {
             cli::verdict(upgrade::run(&download, true, &delete, ctx))
         }));
@@ -316,12 +330,28 @@ impl RunLog {
         self.run.is_some() && self.cancel.is_some()
     }
 
-    /// Cancels the compile in flight ([`RunCancel::cancel`]); nothing without one.
+    /// Cancels the compile in flight ([`RunCancel::cancel`]); nothing without one. One past the
+    /// point where it can stop leaves the save as it is rather than ask about it: the window may
+    /// be waiting for the run's end to close.
     pub(crate) fn cancel(&self) {
         if let Some(cancel) = &self.cancel
             && self.run.is_some()
         {
             cancel.cancel();
+            self.answer_save(false);
+        }
+    }
+
+    /// The PES version whose save the compile in flight asks to update; `None` while it asks
+    /// nothing.
+    pub(crate) fn save_asked(&self) -> Option<PesVersion> {
+        self.save_question.as_ref()?.asked()
+    }
+
+    /// Answers the compile's question about the save ([`SaveQuestion::answer`]).
+    pub(crate) fn answer_save(&self, update: bool) {
+        if let Some(question) = &self.save_question {
+            question.answer(update);
         }
     }
 
@@ -649,6 +679,7 @@ impl RunLog {
             labels: HashMap::new(),
             run: Some(run),
             cancel: Some(Arc::default()),
+            save_question: None,
             dpfl: Dpfl::Official,
             compile: Some(CompileStrip::new(
                 mode,
@@ -657,6 +688,26 @@ impl RunLog {
             )),
             ended_compile: None,
             run_cells: RunCells::default(),
+        }
+    }
+
+    /// A log whose compile, in `ctx`'s window, is at its savefile step and asks whether to
+    /// update PES 2021's save. It ends with the answer: exit code 1 for a yes, 0 for a no.
+    #[cfg(test)]
+    pub(crate) fn in_flight_asking(ctx: &ToolContext) -> RunLog {
+        let question = Arc::new(SaveQuestion::new(ctx.clone()));
+        let asked = Arc::clone(&question);
+        let run = CommandRun::start(ctx, move |_| Ok(u8::from(asked.ask(PesVersion::Pes21))));
+        RunLog {
+            cancel: Some(Arc::default()),
+            save_question: Some(question),
+            compile: Some(CompileStrip::new(
+                cli::Mode::Sideload,
+                Game::of(ctx),
+                Instant::now(),
+            )),
+            run: Some(run),
+            ..RunLog::default()
         }
     }
 

@@ -5,11 +5,12 @@
 //! `apply-patch` hold the same values by construction. The save is skipped while the compile
 //! target's PES runs and the file written is that version's own save
 //! (`pes_savefile::discovery::is_game_save`, the shape discovery finds under
-//! Documents\KONAMI), unless the run was given `--edit-mode-closed`: the game writes the
+//! Documents\KONAMI), unless the member said to write it ([`EditMode`]): the game writes the
 //! save it holds over the file when the member leaves Edit mode after changing anything
 //! there, so a write made with it closed stands. Every outcome is a finding.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use pes_savefile::EditFile;
 use pes_savefile::discovery::SavefileCandidate;
@@ -19,6 +20,7 @@ use studio_core::{Disposition, RunningPes, Scope};
 
 use crate::events::RunEvents;
 use crate::messages::{Code, tool_message};
+use crate::save_question::SaveQuestion;
 use crate::settings::SavefilePath;
 
 /// The save editor's command that applies a patch to a save, which `savefile_missing` names
@@ -29,6 +31,17 @@ pub(crate) const APPLY_COMMAND: &str =
 /// The `compile` flag by which the member says the game's Edit mode is closed, which
 /// `savefile_skipped_pes_running` names for the member to compile again with.
 pub(crate) const EDIT_MODE_CLOSED_FLAG: &str = "--edit-mode-closed";
+
+/// What the member says of the game's Edit mode, which decides the step while the save's own
+/// game runs.
+pub(crate) enum EditMode {
+    /// It is closed (`--edit-mode-closed`): the save is written.
+    Closed,
+    /// Nothing, on the command line: the save is skipped, the finding naming the flag.
+    Unsaid,
+    /// The window asks when the step is reached, and the answer decides.
+    Ask(Arc<SaveQuestion>),
+}
 
 /// Where the step reads and writes the save.
 #[derive(Debug, PartialEq)]
@@ -141,8 +154,8 @@ fn report_detected(events: &mut RunEvents, located: &Located) {
 /// Applies `patch` (the `aesthetics_patch.toml` at `patch_path` the run just wrote) to the
 /// save `located` names, reporting every outcome as a `Keep` finding but the two the caller
 /// emits: no save is the warning `savefile_missing`, a save skipped while the target's game
-/// runs and the save is that game's own, unless `edit_mode_closed`, a patch team or player
-/// the save lacks a per-item error
+/// runs and the save is that game's own, unless `edit_mode` says to write it, a patch team or
+/// player the save lacks a per-item error
 /// with the rest applied (a save holding none of the patch's players is not rewritten), and
 /// the save written,
 /// its previous file kept as `.bak`, the info `savefile_written`. An unreadable or
@@ -152,7 +165,7 @@ pub(crate) fn update(
     events: &mut RunEvents,
     located: Located,
     running: &[RunningPes],
-    edit_mode_closed: bool,
+    edit_mode: &EditMode,
     patch_path: &Path,
     patch: &AestheticsPatch,
 ) -> Result<(), SavefileFailure> {
@@ -172,17 +185,23 @@ pub(crate) fn update(
         Located::Configured(path) | Located::Detected { path, .. } => path.clone(),
     };
     report_detected(events, &located);
-    if !edit_mode_closed && target_running(running, patch.pes_version, &path) {
-        report(
-            events,
-            Code::SavefileSkippedPesRunning,
-            vec![
-                ("path", path.display().to_string()),
-                ("version", patch.pes_version.to_string()),
-                ("flag", EDIT_MODE_CLOSED_FLAG.to_owned()),
-            ],
-        );
-        return Ok(());
+    if target_running(running, patch.pes_version, &path) {
+        let mut context = vec![
+            ("path", path.display().to_string()),
+            ("version", patch.pes_version.to_string()),
+        ];
+        let write = match edit_mode {
+            EditMode::Closed => true,
+            EditMode::Unsaid => {
+                context.push(("flag", EDIT_MODE_CLOSED_FLAG.to_owned()));
+                false
+            }
+            EditMode::Ask(question) => question.ask(patch.pes_version),
+        };
+        if !write {
+            report(events, Code::SavefileSkippedPesRunning, context);
+            return Ok(());
+        }
     }
     let mut file = open(&path, patch.pes_version)?;
     let summary = match patch.apply(&mut file) {
@@ -265,7 +284,7 @@ mod tests {
     use studio_core::{PipelineEvent, PipelineEventEnvelope};
 
     use super::*;
-    use crate::testing::{run_events, scratch};
+    use crate::testing::{run_events, scratch, tool_context};
 
     /// A discovery candidate at `path`.
     fn candidate(path: PathBuf) -> SavefileCandidate {
@@ -439,6 +458,62 @@ mod tests {
         (temp.path().to_path_buf(), save, before, running)
     }
 
+    /// A patch that gives player 71405 of the PES 21 fixture save the default look.
+    fn look_patch() -> AestheticsPatch {
+        let mut patch = empty_patch();
+        patch.teams.push(PatchTeam {
+            id: 714,
+            name: "/co/".to_owned(),
+            players: BTreeMap::from([(
+                5,
+                PatchPlayer {
+                    name: None,
+                    shirt_name: None,
+                    boots_id: None,
+                    gloves_id: None,
+                    base_copy_id: None,
+                    appearance: Some(AppearanceSettings::default().resolved(PesVersion::Pes21)),
+                },
+            )]),
+        });
+        patch
+    }
+
+    #[test]
+    fn update_follows_the_windows_answer_while_the_target_runs() {
+        for (yes, test) in [(true, "savefile_asked_yes"), (false, "savefile_asked_no")] {
+            let (root, save, before, running) = running_own_save(test);
+            let question = Arc::new(SaveQuestion::new(tool_context(&root, "")));
+            question.answer(yes);
+            let (mut events, rx) = run_events(false);
+
+            update(
+                &mut events,
+                Located::Configured(save.clone()),
+                &running,
+                &EditMode::Ask(question),
+                &root.join("aesthetics_patch.toml"),
+                &look_patch(),
+            )
+            .unwrap();
+
+            // Skipped, the finding names no flag: the window has none.
+            let path = ("path".to_owned(), save.display().to_string());
+            let expected = if yes {
+                let teams = ("teams".to_owned(), "714".to_owned());
+                ("savefile_written".to_owned(), vec![path, teams])
+            } else {
+                let version = ("version".to_owned(), "PES 2021".to_owned());
+                (
+                    "savefile_skipped_pes_running".to_owned(),
+                    vec![path, version],
+                )
+            };
+            assert_eq!(messages(&rx), [expected]);
+            assert_eq!(fs::read(&save).unwrap() != before, yes, "{test}");
+        }
+    }
+
     #[test]
     fn update_skips_the_save_while_the_target_runs() {
         let (root, save, before, running) = running_own_save("savefile_pes_running");
@@ -448,7 +523,7 @@ mod tests {
             &mut events,
             Located::Configured(save.clone()),
             &running,
-            false,
+            &EditMode::Unsaid,
             &root.join("aesthetics_patch.toml"),
             &empty_patch(),
         )
@@ -484,7 +559,7 @@ mod tests {
                 candidates: 1,
             },
             &running,
-            false,
+            &EditMode::Unsaid,
             &root.join("aesthetics_patch.toml"),
             &empty_patch(),
         )
@@ -502,22 +577,7 @@ mod tests {
     #[test]
     fn update_writes_the_save_while_the_target_runs_given_edit_mode_closed() {
         let (root, save, before, running) = running_own_save("savefile_edit_mode_closed");
-        let mut patch = empty_patch();
-        patch.teams.push(PatchTeam {
-            id: 714,
-            name: "/co/".to_owned(),
-            players: BTreeMap::from([(
-                5,
-                PatchPlayer {
-                    name: None,
-                    shirt_name: None,
-                    boots_id: None,
-                    gloves_id: None,
-                    base_copy_id: None,
-                    appearance: Some(AppearanceSettings::default().resolved(PesVersion::Pes21)),
-                },
-            )]),
-        });
+        let patch = look_patch();
         // The written player is compared with the fixture's patched below, which an
         // unapplied patch would pass too: assert the patch changes player 71405 first.
         let unpatched =
@@ -535,7 +595,7 @@ mod tests {
             &mut events,
             Located::Configured(save.clone()),
             &running,
-            true,
+            &EditMode::Closed,
             &root.join("aesthetics_patch.toml"),
             &patch,
         )
@@ -580,7 +640,7 @@ mod tests {
             &mut events,
             Located::Configured(save.clone()),
             &[],
-            false,
+            &EditMode::Unsaid,
             &temp.path().join("aesthetics_patch.toml"),
             &patch,
         )
@@ -632,7 +692,7 @@ mod tests {
             &mut events,
             Located::Configured(save.clone()),
             &[],
-            false,
+            &EditMode::Unsaid,
             &temp.path().join("aesthetics_patch.toml"),
             &patch,
         )
@@ -685,7 +745,7 @@ mod tests {
             &mut events,
             Located::Configured(save.clone()),
             &[],
-            false,
+            &EditMode::Unsaid,
             &temp.path().join("aesthetics_patch.toml"),
             &patch,
         )
