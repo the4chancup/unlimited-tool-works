@@ -234,11 +234,11 @@ fn the_pin_button_fills_on_hover_alone() {
         Vec2::splat(BAR_HEIGHT),
     );
     assert_eq!(pin.center(), place.center(), "the pin's place");
-    // No shape strokes the button's rect wider than 0: a framed button's border
+    // No shape's stroke shows on the button's rect: a framed button's border
     // would stand on it in the hovered and pressed states.
     let no_stroke = |drawn: &Drawn| {
         !drawn.shapes.iter().any(|shape| match shape {
-            Shape::Rect(painted) => painted.rect == pin && painted.stroke.width > 0.0,
+            Shape::Rect(painted) => painted.rect == pin && !painted.stroke.is_empty(),
             _ => false,
         })
     };

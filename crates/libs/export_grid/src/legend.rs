@@ -64,7 +64,7 @@ pub fn legend(
                 };
                 let chevron = if shut { "▸" } else { "▾" };
                 let chevron = ui
-                    .add(egui::Button::new(chevron).frame(false))
+                    .add(studio_core::widgets::frameless(egui::Button::new(chevron)))
                     .on_hover_text(tip);
                 let title = RichText::new("Legend").size(TITLE_SIZE).weak();
                 let title = ui
@@ -254,6 +254,36 @@ mod tests {
         }],
     ];
 
+    // The drafts' frameless button: lit under the pointer alone.
+    #[test]
+    fn the_legend_s_chevron_lights_up_under_the_pointer() {
+        let mut window = Headless::new();
+        let mut bar = |events| {
+            window.frame(events, |ui| {
+                legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
+            })
+        };
+        let at = bar(Vec::new()).one("▾").center();
+        let hover = crate::testing::dark().widgets.hovered.weak_bg_fill;
+        let lit = |drawn: &crate::testing::Drawn| {
+            drawn
+                .shapes
+                .iter()
+                .filter_map(|shape| match shape {
+                    egui::Shape::Rect(rect) if rect.fill == hover => {
+                        Some((rect.rect.contains(at), rect.stroke.is_empty()))
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        assert!(lit(&bar(Vec::new())).is_empty(), "unlit at rest");
+        for _ in 0..2 {
+            bar(vec![egui::Event::PointerMoved(at)]);
+        }
+        assert_eq!(lit(&bar(Vec::new())), [(true, true)], "lit, with no edge");
+    }
+
     #[test]
     fn the_legend_names_its_states_and_folds_to_its_title_and_back() {
         let mut window = Headless::new();
@@ -369,9 +399,9 @@ mod tests {
         // 3 + 7.328125 - the swatch's 7 half. The second a row and the 4 gap down.
         assert_eq!(unchecked.top(), 3.328125);
         assert_eq!(checking.top(), 21.984375);
-        // The frame's 8 margin, the ▾ button and the title (10.78125 + 2 + 46.9375),
-        // and the 16 column gap.
-        assert_eq!(unchecked.left(), 83.71875);
+        // The frame's 8 margin, the ▾ button, its glyph padded 4 each side, and the title
+        // (8 + 10.78125 + 2 + 46.9375), and the 16 column gap.
+        assert_eq!(unchecked.left(), 91.71875);
         // The first column right after the title's 16 gap.
         let title = drawn.all("Legend")[0];
         assert_eq!(unchecked.left(), title.right() + 16.0);

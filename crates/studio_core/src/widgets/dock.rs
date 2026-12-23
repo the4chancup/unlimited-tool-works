@@ -83,7 +83,7 @@ impl BottomDock {
                     ("▸", format!("Expand {}", self.noun))
                 };
                 if ui
-                    .add(egui::Button::new(chevron).frame(false))
+                    .add(super::frameless(egui::Button::new(chevron)))
                     .on_hover_text(tooltip)
                     .clicked()
                 {
@@ -218,6 +218,54 @@ mod tests {
         assert!(
             holding.iter().all(|(rect, ..)| rect.width() >= 399.0),
             "only a frame spanning the window's width may hold the chevron: {holding:?}"
+        );
+    }
+
+    // Under the pointer the chevron lights up as the drafts' frameless
+    // buttons do: the hover fill 4 points past the glyph on each side, with
+    // no edge.
+    #[test]
+    fn the_chevron_lights_up_under_the_pointer() {
+        let ctx = context(egui::Theme::Dark);
+        let mut dock = BottomDock::new(egui::Id::unique("dock_test"), "Log", "the log", 40.0);
+        let mut draw = |ui: &mut egui::Ui| dock.show(ui, |_| {}, |_| {});
+        let (shapes, ()) = frame(&ctx, Vec::new(), &mut draw);
+        let at = text_rect(&shapes, "▾")
+            .expect("the chevron is drawn")
+            .center();
+        for _ in 0..2 {
+            frame(&ctx, vec![egui::Event::PointerMoved(at)], &mut draw);
+        }
+        let (shapes, ()) = frame(&ctx, Vec::new(), &mut draw);
+        let hover = ctx.global_style().visuals.widgets.hovered.weak_bg_fill;
+        let mut flat = Vec::new();
+        flatten(&shapes, &mut flat);
+        let lit: Vec<_> = flat
+            .iter()
+            .filter_map(|shape| match shape {
+                Shape::Rect(rect) if rect.fill == hover => Some((rect.rect, rect.stroke)),
+                _ => None,
+            })
+            .collect();
+        let [(rect, stroke)] = lit[..] else {
+            panic!("one hover fill: {lit:?}");
+        };
+        assert!(rect.contains(at), "over the chevron: {rect:?}");
+        assert!(stroke.is_empty(), "no edge: {stroke:?}");
+        let glyph = flat
+            .iter()
+            .find_map(|shape| match shape {
+                Shape::Text(text) if text.galley.text() == "▾" => Some(text),
+                _ => None,
+            })
+            .expect("the chevron is drawn");
+        assert_eq!(
+            (
+                glyph.pos.x - rect.left(),
+                rect.width() - glyph.galley.size().x
+            ),
+            (4.0, 8.0),
+            "the padding on each side"
         );
     }
 

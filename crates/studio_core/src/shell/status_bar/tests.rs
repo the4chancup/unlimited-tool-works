@@ -526,6 +526,63 @@ fn clicking_reset_window_restores_then_fits_and_centres_the_window() {
     );
 }
 
+/// Whether `out` paints the hover fill, with no edge, over `rect` alone.
+fn lit(egui_ctx: &egui::Context, out: &FrameOutput, rect: egui::Rect) -> bool {
+    let hover = egui_ctx.global_style().visuals.widgets.hovered.weak_bg_fill;
+    let lit: Vec<_> = out
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape) if shape.fill == hover => Some(shape),
+            _ => None,
+        })
+        .collect();
+    matches!(lit[..], [shape] if shape.stroke.is_empty()
+        && shape.rect.contains(rect.center())
+        && (shape.rect.width() - rect.width()).abs() < 1.0)
+}
+
+// The drafts' frameless buttons light up under the pointer.
+#[test]
+fn the_dismiss_x_and_reset_window_light_up_under_the_pointer() {
+    let Shell {
+        mut app, ctx, _dir, ..
+    } = shell();
+    let egui_ctx = test_context();
+    ctx.notify(ready_notice());
+    let input = |events: Vec<egui::Event>| {
+        let mut input = placed_input(
+            egui::Pos2::ZERO,
+            egui::vec2(1280.0, 1041.0),
+            egui::vec2(1920.0, 1080.0),
+            true,
+        );
+        input.events = events;
+        input
+    };
+    run_frame(&egui_ctx, &mut app, input(Vec::new()));
+    for label in ["Dismiss", "Reset window"] {
+        let out = run_frame(
+            &egui_ctx,
+            &mut app,
+            input(vec![egui::Event::PointerMoved(egui::pos2(640.0, 300.0))]),
+        );
+        let bounds = entry(&out.nodes, label).bounds().unwrap();
+        let rect = egui::Rect::from_min_max(
+            egui::pos2(bounds.x0 as f32, bounds.y0 as f32),
+            egui::pos2(bounds.x1 as f32, bounds.y1 as f32),
+        );
+        let out = run_frame(&egui_ctx, &mut app, input(Vec::new()));
+        assert!(!lit(&egui_ctx, &out, rect), "{label} at rest");
+        for _ in 0..2 {
+            let over = vec![egui::Event::PointerMoved(rect.center())];
+            run_frame(&egui_ctx, &mut app, input(over));
+        }
+        let out = run_frame(&egui_ctx, &mut app, input(Vec::new()));
+        assert!(lit(&egui_ctx, &out, rect), "{label} under the pointer");
+    }
+}
+
 // ST-BAR-05
 #[test]
 fn clicking_reset_window_under_the_width_zoom_fits_at_zoom_one_points() {

@@ -108,6 +108,18 @@ pub fn at_rest(ui: &egui::Ui, response: &egui::Response) -> bool {
         )
 }
 
+/// `button` as the drafts' frameless button (`button.frame0`): nothing around
+/// its text at rest, the hover and press fills under the pointer, and no
+/// edge in any state. `egui::Button::frame(false)` would paint no fill in
+/// any state, and take the padding out too. The edge is a clear one, not
+/// `Stroke::NONE`: egui takes the theme's 1-point edge out of the padding,
+/// so without its width the button would be 2 points narrower and lower.
+pub fn frameless(button: egui::Button<'_>) -> egui::Button<'_> {
+    button
+        .frame_when_inactive(false)
+        .stroke(egui::Stroke::new(1.0, egui::Color32::TRANSPARENT))
+}
+
 /// Adds `widget` with the theme's resting stroke taken out for that one
 /// widget (saved and put back around the `ui.add`), so a row keeps no grey
 /// edge and the next widget in `ui` keeps its own. `picked` marks the row

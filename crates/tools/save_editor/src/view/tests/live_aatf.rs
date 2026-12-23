@@ -2282,6 +2282,57 @@ fn segments_inside(
         .collect()
 }
 
+// The dock's pop-out icon and the window's dock icon are the drafts'
+// frameless buttons: lit under the pointer, with no edge.
+#[test]
+fn live_aatfs_icons_light_up_under_the_pointer() {
+    use studio_core::StudioTool;
+
+    let DockedList {
+        mut tool,
+        ctx,
+        events_rx: _events_rx,
+        requests_rx: _requests_rx,
+        mut window,
+        ..
+    } = docked_list("live_aatf_icons_lit", LIVE_PANE);
+    let hover = window
+        .ctx
+        .global_style()
+        .visuals
+        .widgets
+        .hovered
+        .weak_bg_fill;
+    for tooltip in [
+        "Open Live AATF in a window of its own",
+        "Put Live AATF back in its panel",
+    ] {
+        let (_, nodes, _) = window.frame(vec![egui::Event::PointerGone], |ui| tool.view(ui, &ctx));
+        let icon = node_labeled(&nodes, Role::Button, tooltip).clone();
+        let at = centre(&icon);
+        let lit = |shapes: &[egui::epaint::ClippedShape]| {
+            shapes.iter().any(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape) => {
+                    shape.rect.contains(at) && shape.fill == hover && shape.stroke.is_empty()
+                }
+                _ => false,
+            })
+        };
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        assert!(!lit(&shapes), "{tooltip}: unlit at rest");
+        for _ in 0..2 {
+            window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
+                tool.view(ui, &ctx)
+            });
+        }
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        assert!(lit(&shapes), "{tooltip}: lit under the pointer");
+        tool_click(&mut window, &mut tool, &ctx, &icon);
+        // A new window's first frame is egui's sizing pass, drawn invisible.
+        window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    }
+}
+
 /// SE-GUI-48's team, edit and check, the list in the dock: the close
 /// button at the dock header's right end, right of the pop-out icon on its
 /// centre line and spaced from it as the window's close button is from its

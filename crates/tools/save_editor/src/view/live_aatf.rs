@@ -391,10 +391,14 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
 }
 
 /// A frameless icon-font button (the draft's `liveIconButton`), named for
-/// screen readers by its tooltip, since its glyph names nothing.
+/// screen readers by its tooltip, since its glyph names nothing. It fills
+/// the slot `ui` is, whose width the window's own close button sets, so it
+/// has no padding to widen it.
 fn icon_button(ui: &mut egui::Ui, glyph: &str, tooltip: &str) -> egui::Response {
-    let response =
-        ui.add(egui::Button::new(egui::RichText::new(glyph).size(ICON_SIZE)).frame(false));
+    ui.spacing_mut().button_padding = egui::Vec2::ZERO;
+    let response = ui.add(studio_core::widgets::frameless(egui::Button::new(
+        egui::RichText::new(glyph).size(ICON_SIZE),
+    )));
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip));
     response.on_hover_text(tooltip)
 }

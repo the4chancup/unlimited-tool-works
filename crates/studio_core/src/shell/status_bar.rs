@@ -186,10 +186,11 @@ impl StatusBar {
                                     .size()
                                     .x
                                 };
-                            let dismiss_width = galley_width(ui, crate::icons::X, &button);
+                            let padding = 2.0 * ui.spacing().button_padding.x;
+                            let dismiss_width =
+                                galley_width(ui, crate::icons::X, &button) + padding;
                             let action_width = notice.action.as_ref().map_or(0.0, |action| {
-                                galley_width(ui, &action.label, &button)
-                                    + 2.0 * ui.spacing().button_padding.x
+                                galley_width(ui, &action.label, &button) + padding
                             });
                             let gaps = if notice.action.is_some() {
                                 2.0 * spacing
@@ -217,7 +218,9 @@ impl StatusBar {
                                 dismissed = true;
                                 effect = Some(action.effect.clone());
                             }
-                            let x = ui.add(egui::Button::new(crate::icons::X).frame(false));
+                            let x = ui.add(crate::widgets::frameless(egui::Button::new(
+                                crate::icons::X,
+                            )));
                             x.widget_info(|| {
                                 egui::WidgetInfo::labeled(egui::Role::Button, true, "Dismiss")
                             });
@@ -279,10 +282,9 @@ impl StatusBar {
                     )
                 {
                     let reset = ui
-                        .add(
-                            egui::Button::new(egui::RichText::new("Reset window").small().weak())
-                                .frame(false),
-                        )
+                        .add(crate::widgets::frameless(egui::Button::new(
+                            egui::RichText::new("Reset window").small().weak(),
+                        )))
                         .on_hover_text("Back to the default window size, centred on its monitor")
                         .on_hover_cursor(egui::CursorIcon::PointingHand);
                     if reset.clicked() {
