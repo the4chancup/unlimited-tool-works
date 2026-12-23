@@ -49,7 +49,7 @@ below, and only there: a copy kept here fell behind.
   last.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK0A38`).
+- The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CKC6AF`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
@@ -10008,8 +10008,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK0A38** the checkpoint pipeline over main past `6de89adce`, at `0a38b7da5`, since 2026-12-23
-                      (`.tmp/lead/pipeline_0a38b7da.log`): the upgrader's `coveragepick`, `moremenu` and `saveargs`, and the Compiler's `rowfixes`
+                    - [~] **CKC6AF** the checkpoint pipeline over main past `6de89adce`, at `c6af9b874`, since 2026-12-23
+                      (`.tmp/lead/pipeline_c6af9b87.log`): what `CK0A38` covered, then the upgrader's `refusedrow`, `lookfixes` and
+                      `argspath`, and the Python analyzer
+                    - [x] **CK0A38** the checkpoint pipeline over main past `6de89adce`, at `0a38b7da5`, 2026-12-23 06:49 to 07:43
+                      (`.tmp/lead/pipeline_0a38b7da.log`): the upgrader's `coveragepick`, `moremenu` and `saveargs`, and the Compiler's `rowfixes`.
+                      Its gates passed here and on the VPS, but `export_upgrader`'s 185 mutants went untested, since one of its tests failed in
+                      the unchanged code: fixed in `argspath`, and `CKC6AF` runs them. Its one survivor, in `export_grid`'s combo, got
+                      its test there too
                     - [x] **CK6DE8** the checkpoint pipeline over main past `230a9bc16`, at `6de89adce`, 2026-12-23 05:28 to 06:43
                       (`.tmp/lead/pipeline_6de89adc.log`): the upgrader's `eachflags`, `updrop`, `droplock` and `refsrow`. Its gates passed
                       here and on the VPS. Of its five survivors, the four in `pipeline`'s `retry_while_locked` run on Windows alone, where the
@@ -11205,9 +11211,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `4cc-studio-temp/held_music/.tmp/`). Its card is `upgrader-left-out-referees` on the UI decisions page
         - [ ] **S1lookfixes** its free round (Tier 1: it decides what the upgrade writes), its brief to write
         - [ ] **A1lookfixes** its paid round, after it
-    - [ ] **readychecks** an export the window calls Ready can still be refused by its run, since the checks of the finished output
-      (`logo_missing`, for one) run at the write alone. The strip then counts it nowhere (`2 written to exports · 2 with
-      warnings`, of three). To settle: whether the read can run those checks, and what the strip says. Before `files`
+    - [x] **argspath** 2026-12-23 (merge `c6af9b874`), a long install path made the row over the grid wider than the window, which
+      hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
+      folder failed a test that measures the row. The checks pass (`.tmp/lead/verify_argspath.log`), and each wrong version a member
+      could notice is red (`4cc-studio-temp/held_music/.tmp/perturb_argspath.log`). To be seen in the next test build
+      - [ ] **S1argspath** its free round (Tier 2), with `S1lookfixes`
+      - [ ] **A1argspath** its paid round, after it
+    - [x] **readychecks** 2026-12-23 (merge `712701e96`), an export the window calls Ready is one the run writes: the read makes the run's
+      checks of the finished output too, so a missing logo is red before the run (EU-GUI-21). By the lead. On 55 real old exports
+      the read and the run agreed each time (`4cc-studio-temp/held_music/.tmp/ready_real.log`). The checks pass
+      (`.tmp/lead/verify_readychecks.log`), and each wrong version is red (`perturb_ready.log`, `perturb_ready2.log` in
+      `4cc-studio-temp/held_music/.tmp/`). To be seen in the next test build, then put on the UI decisions
+      page
+      - [ ] **S1readychecks** its free round (Tier 2: the window's rows), with `S1lookfixes`
+      - [ ] **A1readychecks** its paid round, after it
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-19, and EU-GUI-03's Files clauses)
     - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to

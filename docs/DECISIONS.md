@@ -23179,3 +23179,12 @@ ones, after the window had called them Ready. Red reads only the folders the lis
 Carrying them over instead would keep them at hand in the new format, but each compile would then warn about every one, and the old export
 still holds them.
 Plan: `spec/export_upgrader.md` step 10 ("Leftovers"), EU-REP-06; `plans/export_upgrader.md` EU-GUI-17.
+
+## 2026-12-23 — export_upgrader — the read makes the run's output checks, so Ready means it will be written
+Decision: the window's read runs the shared validation on the files it plans to write, and shows its findings on the row
+like its own. An export is ready by the run's own rule, so a Warning that keeps the output from being written stops it as an
+Error does, and is ringed red. The run still checks what it wrote.
+Why: a finding only the finished output could have (`logo_missing`) was found at the write alone. The window called such an
+export Ready, the run refused it, and the strip then counted it nowhere. We do not have the strip count it after the run
+instead, because the member would still press Upgrade on an export that cannot be written.
+Plan: `docs/plans/export_upgrader.md`, "GUI" and EU-GUI-21; `docs/spec/export_upgrader.md`, "Verification".
