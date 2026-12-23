@@ -2,7 +2,7 @@
 //! player-folder format the Compiler reads (`spec/export_upgrader.md`).
 //!
 //! `Tool` registers the tool with the shell: its window (`view` draws it
-//! render-only over the state `gui_run` keeps — the `old_exports` listing,
+//! render-only over the state `gui_run` and `reads` keep — the `old_exports` listing,
 //! made again when the folder changes, the Save field discovery fills until
 //! the member edits it or picks a save, the switch that upgrades without one,
 //! each listed export read on a thread as the upgrade reads it up to the write
@@ -37,6 +37,7 @@ mod model_names;
 mod naming;
 mod note;
 mod players;
+mod reads;
 mod referees;
 mod roster;
 mod settings;
@@ -67,8 +68,9 @@ use studio_core::{
 
 use crate::cancel::RunCancel;
 use crate::cli::Coverage;
-use crate::gui_run::{Discover, MakeWatch, PickSave, Reads};
+use crate::gui_run::{Discover, MakeWatch, PickSave};
 use crate::messages::TOOL_ID;
+use crate::reads::Reads;
 use crate::view::loose_question::LooseQuestion;
 
 /// The Export upgrader, as registered with the `studio` binary. Its state is

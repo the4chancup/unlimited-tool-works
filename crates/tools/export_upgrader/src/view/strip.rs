@@ -9,7 +9,7 @@ use studio_core::widgets::{StripCount, StripPart, counts as strip_counts};
 use studio_core::{LogFilter, Severity, elapsed_text};
 
 use crate::Tool;
-use crate::gui_run::Reads;
+use crate::reads::Reads;
 
 /// `elapsed`'s line while a run goes: `Upgrading · mm:ss`.
 pub(crate) fn live_line(elapsed: Duration) -> String {
