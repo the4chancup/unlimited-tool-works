@@ -11175,7 +11175,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `cancelRun` fixed to match, captures `.tmp/lead/canceldraft/`). SWE-2 Flash, 22:09 to about 22:29, in
         `4cc-studio-temp/sk_stripcancel` (brief `.tmp/brief_stripcancel.md`, my rulings `.tmp/lead_rulings.md`
         there). The crate's tests, clippy and fmt pass on my re-run (`.tmp/lead_verify.log` there)
-        - [ ] **S1stripcancel** its SWE-2 loop's first round (shipped code), then Astra's
+        - [ ] **S1stripcancel** its SWE-2 loop's first round (Tier 1: what a cancelled upgrade leaves on disk), then Astra's
       - [x] **stripclose** 2026-12-13 `16c1d9fbf`, merged `0b756fbea`: the close prompt during a run, the
         Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`87dfd6f8e`; the Compiler's six
         close tests pass on it and three failed on its words swapped) and shared: the upgrader holds its close
@@ -12205,8 +12205,8 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
-- [ ] **BONSAI092** the project moves to version 0.9.2 of the cycle, which changes only its documents, and the lead's notes that
-  its section on decisions now holds go
+- [x] **BONSAI092** 2026-12-23, the project moved to version 0.9.2 of the cycle, which changes only its documents. The lead's own
+  notes keep only what those documents do not say, and the queue of review rounds (`LOWSWE`) runs tier 1 first, as they now ask
 - [x] **BONSAI090** 2026-12-23, what the cycle's lead asked of this project's texts with version 0.9.0: the runbook
   searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
@@ -12215,7 +12215,7 @@ points there.
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines. Each thing it said was still owed has an open item of its own
     or a place in Astra's queue (`.tmp/lead/now_debts.txt`)
-- [x] **DRV081** 2026-12-23, the project moved to version 0.9.0 of the cycle (0.9.1 since, which changes only its documents), and the mutation driver restarted on it, on this
+- [x] **DRV081** 2026-12-23, the project moved to version 0.9.0 of the cycle, and the mutation driver restarted on it, on this
   PC and on the VPS. Since 0.8.2 the cycle runs a mutant again on this PC when the VPS counted it as caught only because its
   test was killed for memory
   - [/] **HOLDGONE** the maintainer's hold on the PC lane was gone at 02:51 on 2026-12-23, and who took it off is not known: no
@@ -12252,7 +12252,8 @@ points there.
   (`.tmp/lead/neon_when_free.py`) now lets a round go first, for an hour at most. The round of 06:23 started
   minutes after the other project's lead was asked, once, to leave two sessions free. Since 2026-12-22 the limit of
   seven sessions counts the free models' alone (the maintainer), so a Neon review neither takes a place nor waits for one
-  A queued round's own item keeps its mark until the round is ruled
+  A queued round's own item keeps its mark until the round is ruled.
+  Since 2026-12-23 the queue runs tier 1 first, then tier 2, the scripts, and last the tests that answer mutation survivors
   - [ ] **SWEFIRST** [after the maintainer's yes, proposal P89] a trial of the queue's order, once `S1rowbuttons` has run, the cycle's lead's
     suggestion: one SWE-2.1 run on each
     brief not yet read, and the round's two Flash Max runs in a second pass, whose briefs name the first pass's faults and
