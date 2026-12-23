@@ -352,9 +352,14 @@ members use (`quick_upgrade.bat`) reads the same two.
     upgrade has written an export it takes the accent colour, the view's one blue button, until the
     next run starts, because the upgraded exports are already in the Compiler's folder and
     it is the next step.
-  - **Upgrade** is a split button. Its arrow opens Open old_exports folder, Open exports
-    folder and **Copy report** (the run's lines as the log shows them, for a member
-    asking for help in the cup's thread). Upgrade is enabled once any export is ready,
+  - **Upgrade** is a split button. Its arrow, greyed during a run, opens a menu:
+    - **Open old_exports folder** and **Open exports folder** create the folder first when it is
+      missing, since a file manager asked for a missing folder opens another one instead. A folder
+      that cannot be created is a line in the log.
+    - **Copy report** puts every line of the log on the clipboard, whatever the log's filter is set
+      to, for a member asking for help in the cup's thread.
+
+    Upgrade is enabled once any export is ready,
     and during the run it reads Cancel. A change in `old_exports` disables it until the exports
     have been read again, because the run upgrades whatever the folder holds: half of an export
     still being copied in would land in `exports`, and that folder would then block the upgrade
@@ -699,6 +704,16 @@ EU-GUI-16  GIVEN the view open on old_exports holding one export, read
                 another read follows it; GIVEN an upgrade in flight WHEN the folder changes
                 THEN the read waits for the upgrade's end; WHEN another PES version is selected
                 THEN the Save field keeps the upgrade's save and no read starts until its end
+EU-GUI-20  GIVEN neither old_exports nor the exports folder there
+           WHEN the arrow of the Upgrade button is clicked
+           THEN a menu opens above it with Open old_exports folder, Open exports folder and Copy
+                report; WHEN either folder is picked THEN it is created and opens in the file
+                manager, and the menu closes; GIVEN the folder already there THEN it opens as it is;
+                GIVEN a folder that cannot be created THEN nothing opens and a line in the log says
+                why; GIVEN the log's filter set to Errors WHEN Copy report is picked THEN the
+                clipboard holds every line of the log; WHEN an entry is picked with the keyboard
+                THEN the menu closes too; WHEN the pointer rests on the arrow THEN its tooltip
+                says what the menu holds; GIVEN an upgrade in flight THEN the arrow is disabled
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's

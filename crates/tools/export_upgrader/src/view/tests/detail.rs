@@ -38,7 +38,7 @@ fn double_click_cell(w: &mut Window, text: &str) {
 }
 
 /// The file manager's record: every `Open` the view hands it from here on.
-fn record_opens(w: &mut Window) -> Arc<Mutex<Vec<Open>>> {
+pub(super) fn record_opens(w: &mut Window) -> Arc<Mutex<Vec<Open>>> {
     let opened = Arc::new(Mutex::new(Vec::new()));
     let record = opened.clone();
     w.tool.file_manager = Box::new(move |open| record.lock().unwrap().push(open.clone()));
