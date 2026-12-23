@@ -5651,10 +5651,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **stockpair** a copying player is never left with boots ID 0: applying the patch writes 61, by its texture the white pair that
             ID 0 gives anyone else (SE-PAT-14, DECISIONS "a player who copies another never keeps boots ID 0"). 2026-12-23, by the lead, with
             this line's commit; its seven wrong versions are red (`.tmp/process/stockpair_checks.log`)
-            - [ ] **stockpair18** not on PES 2018, where `copy18` shows that the rule does harm: with boots ID 0, a player who copies one of the game's own wears
+            - [/] **stockpair18** the rule left out on PES 2018, where `copy18` shows that it does harm: with boots ID 0, a player who copies one of the game's own wears
               that player's boots, and 61 would put a plain white pair over them. Nor is 61 ID 0's pair there, which is black. PES 2019 to 2021 keep 61
-              until a look (`copylook` for PES 2021), since bare feet are worse than plain boots. With it: SE-PAT-14, the spec's paragraph and
-              the comment on `PLAIN_BOOTS_ID`
+              until a look (`copylook` for PES 2021), since bare feet are worse than plain boots. Written with its tests and texts on the branch
+              `sk/stockpair18`, 2026-12-23. Left: its checks, which build (`.tmp/lead/stockpair18_checks.sh`), and the merge
             - [ ] **S1stockpair** [after stockpair18] its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief, which takes `stockpair18`
               in before it runs; then Astra's loop, in one with `S1copycompile`'s
           - [x] **copy18** 2026-12-23, the same on PES 2018, at the second look (`.tmp/lead/ingame_copyboots/run18c/findings.md`): a copy of a stock player shows
@@ -11339,8 +11339,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/lead/stripcancel_checks.log`). Part `b`, two accepted, fixed in `cdecea500`: both
           on a test that cut the run at the first place it could. It now cuts the second export at its second file, and three wrong versions are red
           (`.tmp/lead/stripcancel_b_perturb.log`)
-          - [ ] **stripcancelc** part `c`'s one accepted: no test has an export end after the Cancel click and before the run's next check, as a small
-            one often does. The fix is in the tests alone, with the two nits of the same rulings, and `A1parallelrun` reads it
+          - [/] **stripcancelc** part `c`'s one accepted: no test has an export end after the Cancel click and before the run's next check, as a small
+            one often does. The fix is in the tests alone, with the two nits of the same rulings, and `A1parallelrun` reads it. Written on
+            `stockpair18`'s branch, 2026-12-23. Left: that branch's checks and its merge
       - [x] **stripclose** 2026-12-13 `16c1d9fbf`, merged `0b756fbea`: the close prompt during a run, the
         Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`87dfd6f8e`; the Compiler's six
         close tests pass on it and three failed on its words swapped) and shared: the upgrader holds its close
