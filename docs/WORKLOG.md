@@ -47,7 +47,7 @@ below, and only there: a copy kept here fell behind.
   during a run (`run`).
 - The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), now upgrading without the
   save (`saveargs`).
-- The review rounds owed: the free ones (`LOWSWE`, with the limit they met, `FREELIMIT`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK6DE8`).
 - The places most likely to panic on a member's file (`PANICS`).
@@ -11193,7 +11193,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         again, alone. An Opus sidekick's, landed first time; the lead added a test of a pick on an archive and corrected a tooltip. The
         three crates' checks pass over the merge (`.tmp/lead/verify_coveragepick.log`), and the lead's wrong versions are red
         (`perturb_coveragepick.log`). Its card is `upgrader-export-type` on the UI decisions page
-        - [ ] **S1coveragepick** its free round (Tier 1: the choice decides what the upgrade writes), with `wrapperopen`, to be queued
+        - [ ] **S1coveragepick** its free round (Tier 1: the choice decides what the upgrade writes), with `wrapperopen`, in the `LOWSWE` queue, in
+          five parts (`4cc-studio-temp/review_upcells/.tmp/S1coveragepick_a.md` to `_e.md`)
         - [ ] **A1coveragepick** its paid round, after it
       - [~] **saveargs** [after eachflags, updrop] with an Opus sidekick, in `4cc-studio-temp/held_music`. Upgrade without the save, with its dialog, the Save field's Browse button, and the field
         red while the save lacks a listed team (EU-GUI-05, EU-GUI-10, a part of EU-GUI-04). The switch makes an unread row
@@ -11205,17 +11206,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
         once, in a test. The lead's change; its tests pass and each wrong version is red (`.tmp/lead/droplock_full.log`)
-        - [ ] **S1droplock** its free round (Tier 2), with the next one queued
+        - [ ] **S1droplock** its free round (Tier 2), in the `LOWSWE` queue, in the second part of `S1refsrow`
       - [x] **wrapperopen** 2026-12-23 (merge `bf2622a5f`), a double-click on a cell of an old export whose content is inside one more folder, or
         whose face folders are in `Faces/Faces`, opens the folder they are really in (EU-GUI-14). It opened a path without those folders,
         which does not exist. The lead's fix: its crate's checks pass (`.tmp/lead/verify_wrapperopen.log`), and its wrong versions are red
         (`perturb_wrapperopen.log`). Its rounds are `coveragepick`'s
-      - [ ] **moremenu** [after coveragepick] the menu at the Upgrade button's arrow: the two folders, and Copy report
+      - [x] **moremenu** 2026-12-23 (merge `932ad2411`), the menu at the Upgrade button's arrow: the two folders, each created when it is
+        missing, and Copy report, which copies the whole log (EU-GUI-20). The Compiler's split button is now a widget of `studio_core`
+        that both windows use. The lead's; the three crates' checks pass (`.tmp/lead/verify_moremenu.log`), and each wrong version is
+        red (`perturb_moremenu.log`). Not yet looked at in the built window: that waits for the next test build
+        - [ ] **S1moremenu** its free round (Tier 2), to be queued with the next one
+        - [ ] **A1moremenu** its paid round, after it
       - [x] **refsrow** 2026-12-23 (merge `6de89adce`), a referee export's row has a cell for each of its 35 slots, then the list, the marker,
         `Common` and what is left out (EU-GUI-17). An Opus sidekick's, landed first time; the lead added a test of a finding that
         belongs on the label. The three crates' checks pass (`.tmp/lead/verify_refsrow.log`), and the lead's wrong versions are red but for two that
         change nothing on real input (`perturb_refsrow.log`). Its card is `upgrader-referee-row` on the UI decisions page
-        - [ ] **S1refsrow** its free round (Tier 2), to be queued
+        - [ ] **S1refsrow** its free round (Tier 2), in the `LOWSWE` queue, in three parts
+          (`4cc-studio-temp/review_upcells/.tmp/S1refsrow_a.md`, `_b.md`, `_c.md`)
         - [ ] **A1refsrow** its paid round, after it
   - [x] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
@@ -12193,16 +12200,12 @@ points there.
   rule); whether review loops go before the PES 2021 read-back is a question no longer open
 - [x] **PICKRESUME** 2026-12-22, the SWE-2.1 run of `S1pickcolumn`'s first part, which had ended without its pass over the tests and
   texts: resumed by hand, it raised five concerns, four accepted and fixed (`b412256d8`)
-- [~] **FREELIMIT** 2026-12-22 23:14, a limit on the free models stopped both review rounds in flight. The overseer drew on it
-  too, so it runs on Opus alone while the queue goes. On 2026-12-23 at 00:02 `S1rowbuttons_a`'s SWE-2.1 run
-  was resumed (`.tmp/lead/resume_rowbuttons_a.py`) and the queue started again, `S1rowbuttons_b` from its start. The limit
-  stopped them again at 00:14, after twelve minutes with up to six sessions at once. The queue now runs one round at a time. The three
-  runs it cut are resumed since 01:08, one after another (`.tmp/lead/resume_after_limit.py`, its log beside it): two ended well, and the
-  limit stopped the third at 01:25. Resumed at 02:03, once the limit had reset, it ended well too, at 02:08, and the queue runs again
-  since 02:12. This closes once a whole round has passed without meeting the limit. How this project and the other one share it is
-  the maintainer's to say (`questions.html`, `free-models-two-projects`). The briefs of
-  `S1renames`, `S1rowbuttons`, `S1shallow`, `S1sevenpics` and `S1drop`, over the 650 lines a part may have, were cut meanwhile;
-  the queue's check (`.tmp/lead/queue_settled.py`) now names any that is
+- [x] **FREELIMIT** 2026-12-23, an hourly limit on the free models stopped the review rounds in flight three times, at 23:14 on
+  2026-12-22, then at 00:14 and 01:25. The runs it cut were resumed and ended well. The overseer drew on the same limit, so it runs on Opus
+  alone while the queue goes. The queue runs one round at a time, and stays so: two at once met the limit within twelve minutes. The
+  first whole round since, `S1rowbuttons_b3`, ran from 03:47 to 05:10 without meeting it. A part over 650 lines is named by the queue's
+  check (`.tmp/lead/queue_settled.py`). Two cards on the questions page are the maintainer's: how this project and the other one share
+  the limit (`free-models-two-projects`), and whether days of waiting are acceptable (`review-queue-days`)
 - [x] **ONELINE** 2026-12-23, by the lead (`6aed4e6b6`, merge `456ca73d9`): the log's heading says "1 line", and "0 of 1 line" with
   that line filtered out, where it said "1 lines", in the build and in the draft alike. Its test failed first and two wrong versions are red
   (`4cc-studio-temp/held_music/.tmp/oneline_red.log`, `perturb_oneline.log`), the full checks passed
