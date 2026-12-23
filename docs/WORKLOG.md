@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- A player wearing another's face by a link file, in the Compiler and the Export upgrader (`copylink`, now `copyupgrade`, with a
-  check in the game, `copyboots`).
+- A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
+  checks in the game, now `copyboots`, and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
@@ -4239,7 +4239,7 @@ and no phase closes with one outstanding.
     cycle, and for the likeliest reason 1.0.0 is late: SWE-2.1 High, one run a part, in four parts
     (`4cc-studio-temp/review_attack/.tmp/attack/attack_a.md` to `_d.md`, their common file beside them), one after the other from
     2026-12-23 (`.tmp/lead/attack_run.log`). Parts a and b are ruled (`.tmp/lead/attack_rulings.md`): no wrong file found. What
-    the suite writes on a PES version where nobody has seen it work in the game is now under "Pending looks"
+    the suite writes that a cup's PES version was never seen to read is now under "Pending looks"
     - [x] **foreignteam** 2026-12-23, by the lead: a test that a Team TOML from another PES version keeps every value both versions store, the
       players' and the tactics' too, between PES 17, 19 and 21. The attack's ATKa-8, shown by its drill: with the stadium or the colours of
       such a file dropped, every test passed (`.tmp/lead/perturb_atka8.log`). The code was right. The crate's tests and clippy pass, six wrong
@@ -5600,16 +5600,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **copycompile** the Compiler: the three checks, no face folder, the patch's `base_copy_id` (TC-STR-21, TC-SAV-20,
           TC-MOD-112). Merged 2026-12-23 (`23aa8d749`, Opus 5.6), its spec sections moved
         - [ ] **S1copycompile** the SWE-2 loop's first round over `copycompile` (Tier 1), then Astra's loop
-        - [~] **copyupgrade** [after copycompile] the upgrader's step 8: the link written from the save's record, and the Warning
-          when his old face folder holds a face (EU-SET-12, EU-SET-13, EU-SET-18). An Opus sidekick, in `4cc-studio-temp/sk_wiring`, branch
-          `sk/copyupgrade`. It also drops a stray `.copy` file of an old export (`face_high.copy`): since `copycompile` the upgrader takes it
-          for a link and refuses the export. No old export on the maintainer's PC holds one
+        - [x] **copyupgrade** the upgrader's step 8: the link written from the save's record, the Warning when his old face folder holds
+          a face, and a stray `.copy` file of an old export dropped (EU-SET-12, EU-SET-13, EU-SET-18). Merged 2026-12-23 (`0caea8869`,
+          Opus 5.6), its spec sections moved
           - [ ] **copyids** [after copylook/copy18] which IDs of the save count. In a census of 16 real saves (2026-12-23,
             `.tmp/lead/copy_census.txt`), one PES 2018 save has 833 players whose record names another with the base-copy flag clear, 314
             of them the ID 3146336. No player has that ID, and on PES 2017 a player who copied it kept his own face but had no boots.
             Until `copy18` answers, the upgrader takes every ID but 0 and his own
-          - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), then Astra's loop, in one with `S1copycompile`'s
-        - [ ] **copylook** [after copyupgrade] in game, on PES 2021: a player with a link and a boots model shows the copied face and
+          - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), in two parts, queued after `S1copycompile`'s; then Astra's loop, in one
+            with that one's
+        - [ ] **copylook** in game, on PES 2021: a player with a link and a boots model shows the copied face and
           his own boots, and one with a link and no boots has some
           - [x] **copy17** the same on PES 2017, ahead of the code (2026-12-23, `.tmp/lead/ingame_copy/run/findings.md`): a copy covers the
             player's own face folder and the boots in it, a teammate's face model is copied too, and the base-copy flag changes nothing
@@ -12212,15 +12212,13 @@ one of them means that page).
   picker shows for each. The face types past the ones real saves hold: which draw; PES 2017; harness
 - The same two on PES 2021: the edited flag, and the keeper as Counter Target, Defensive's target and
   Anchoring's; PES 2021; `lookahead1/attack`; harness
-- A `.model` collar converted; boots and hair on PES 2021's skeleton beside the version's own; the face types
+- A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
   DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
   `lookahead1/attack`; harness
-- The versions no cup plays now, one session each, in this order. PES 2018: the edited flag, a team's manager ID (+0x04) and
-  stadium ID (+0x0A), the keeper as a target, a `.model` collar converted, boots and hair on PES 2021's skeleton beside the
-  version's own, the list Upgrade DpFileList writes. PES 2020: the same but for the two IDs, and the advanced
-  instructions stored as 0x0A to 0x10. PES 2015 and 2016: the edited flag, and gloves whose texture
-  stands outside the glove's own folder; PES 2016's list too; `lookahead1/attack`; harness
+- The versions no cup plays now, PES 2015, 2016, 2018 and 2020: the looks above that apply, once a cup is to be played on one
+  of them. With them: a team's manager ID (+0x04) on PES 2018, the advanced instructions stored as 0x0A to 0x10 on PES 2020,
+  and gloves whose texture stands outside the glove's own folder on PES 2015 and 2016; `lookahead1/attack`; harness
 - Reload and Save (P66): a save opened in the built window while PES 2017 runs on it, a field
   edited in each and the game's Edit mode left, then Save: its question, then Reload and Save,
   the file written holding both changes, which shows in game without a restart once Edit mode is

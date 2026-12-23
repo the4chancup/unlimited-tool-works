@@ -52,6 +52,9 @@
   camera's distance.
 - **Compiler**: a player can now wear another player's face. Put an empty file named after that
   player's ID (`7511.copy`) in his folder.
+- **Export upgrader**: a player who wears another player's face in the save now keeps it: the
+  upgrade puts that file in his folder. One who has a face of his own in the export keeps his own,
+  and a warning says so.
 - **Save editor**: typing the start of a nation's name in the open Nation list now picks it,
   as typing its ID does, and Escape in the open list now puts back the nation it opened on.
 - **Save editor**: under DBC7, a team's formation picture and its medals on the Gameplan pitch

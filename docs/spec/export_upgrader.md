@@ -131,7 +131,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    Old `ingame_face` and tolerated `ingame_face.txt` markers become `ingame_face.toml`, the file
    the marker is now (filled from the record at step 8). A player whose savefile record wears
    boots/gloves but who has **no face folder** also gets a player folder with an
-   `ingame_face.toml`, since a stray boots/gloves folder is exactly the ingame-face case.
+   `ingame_face.toml`, since a stray boots/gloves folder is exactly the ingame-face case. Either
+   player gets a `.copy` link in its place when his record copies another player's face (step 8).
 
    An empty face folder is never that case. It is how a player with an FBM removes the
    placeholder face, as part of the FPC system (Red packs an empty face package for it, so the
@@ -928,6 +929,32 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    to generate from (loose mode, a referee export) the file is written empty, so the marker's
    effect survives.
 
+   **A copied face.** A player's record can copy another player, whose face the game then shows on
+   him. The copy lives only in the save and the `.ted`, so the first patch would clear it: his
+   folder gets the copied ID's `<id>.copy` link (`spec/aesthetics_export/player_folders.md`) in
+   place of the `ingame_face.toml`. An ID of 0 or his own copies no one. The record's base-copy
+   flag isn't read, since the game shows the copy with it clear too (`spec/pes_savefile/operations.md`).
+
+   - A player with a face of his own keeps it and gets no link. The game showed the copy over that
+     face, so the cup never saw it, and `base_copy_beside_face` (W: his face folder, the copied ID)
+     tells the member rather than choosing for them in silence. A face of his own is a model of any name
+     in his face folder, since the old compile packed the whole folder as his face, or a
+     `face.xml`, which can name models of `Common/`.
+   - A face folder holding the old `ingame_face` marker is no face of his own, whatever else it
+     holds: the marker asked for the in-game face, over which the game drew the copy. He gets the
+     link, with no Warning. A `face_high`, `hair_high` or `oral` model beside the marker still
+     refuses the export, as it does with no copy (`copy_link_with_face` in place of
+     `ingame_face_explicit_face_model`).
+   - A copied player can be on one of the save's own teams, a teammate or another board's player.
+     His ID starts with the number that this save gives his team, and another cup's save can number
+     the team otherwise, where the link would show someone else's face without a word. So
+     `base_copy_of_save_player` (I: the slot and name of the player who copies, then the copied
+     player's ID, name and team) names each such link, for the member to check against the save the
+     export will be compiled for. We don't translate the ID, because the upgrader reads no teams
+     list and doesn't know that save.
+   - A copying player the output gives no folder needs no link: no patch entry names him, so his
+     record keeps the copy. Loose mode, which has no save, writes none.
+
    **Boots and gloves IDs.** Custom boots/gloves IDs (above 100) are omitted: old IDs help
    resolve the wearers during migration, but the migrated models/links determine Studio's
    automatic assignments. A stock ID (1 to 100: a game model, which no folder carries) is kept
@@ -1080,7 +1107,9 @@ to moving, flattening, or removing files describe that draft, not destructive ed
         `Kit Configs/`, `Logo/`: `face.mtl.backup`, `materials.mtl.bak`, M Winter 18 and two
         other exports). Kept, it would be `file_type_disallowed` or `common_file_disallowed`,
         Errors under the default `strict_file_type_check`. Red's `common_check` deleted such a
-        file and went on, while its other checks discarded the folder;
+        file and went on, while its other checks discarded the folder. A `.copy` file
+        (`face_high.copy`, a backup) is one too, since the old format has no such link and
+        the ones the upgrade writes come from the save;
       - in a Fox boots or gloves folder, an FMDL under no name the game loads, Red's names being
         `boots`, `glove_l` and `glove_r`, each alone or after a prefix and `_`
         (`boots - Copy.fmdl` beside `boots.fmdl`), which in the wearer's player folder would be
@@ -2136,6 +2165,22 @@ EU-SET-11  GIVEN the PES 18 fixture save, holding a player with cheek_type 5 who
                  export gives no face folder and custom boots
            WHEN his team's export is upgraded with it
            THEN his ingame_face.toml has cheek_type = 5, and nothing is reported about it
+EU-SET-12  GIVEN a save whose records copy another player: slot 05's 101334, with no face
+                 folder and wearing custom boots 430 from "k0430 - Crocs" (EU-PLY-02's); slot
+                 06's 7511, whose face folder holds a face model; slot 07's 101334, whose face
+                 folder holds the old ingame_face marker; and slot 08's his own id, with a face
+                 folder
+           WHEN the export is upgraded with that save
+           THEN Players/05 holds 101334.copy and boots.fmdl and no ingame_face.toml;
+                Players/06 holds its face model and no .copy, and base_copy_beside_face is
+                reported once, naming that folder and 7511; Players/07 holds 101334.copy and
+                no ingame_face.toml; Players/08 holds no .copy; and the shared validation
+                ("Verification") reports no copy_link_ finding, the run ending
+                migration_clean
+EU-SET-13  GIVEN EU-SET-12's export
+           WHEN it is upgraded with --loose
+           THEN the output is written, Players/06 holding its face model as in EU-SET-12,
+                no player folder holds a .copy, and no base_copy_beside_face is reported
 EU-SET-14  GIVEN slot 05's face folder "XXX05 - A", his record wearing custom boots 433 and
                  custom gloves 434, which no boots or gloves folder carries
            WHEN the export is upgraded
@@ -2147,6 +2192,15 @@ EU-SET-14  GIVEN slot 05's face folder "XXX05 - A", his record wearing custom bo
                 names slot 05, boots_id and 433, nothing is written, and the exit code
                 is 1 (restates EU-SET-03)
 EU-SET-15 to 17  withdrawn: each one's text and reason in `spec/withdrawn_ids.md`
+EU-SET-18  GIVEN a pre-Fox export and its PES 17 save, whose records copy another player: slot 09's
+                 71402 (his teammate), with no face folder and wearing custom boots 430 from
+                 "k0430 - Crocs"; and slot 10's 7511, whose face folder holds no model and a
+                 face.xml that names a model of Common/
+           WHEN the export is upgraded with that save
+           THEN Players/09 holds 71402.copy, and base_copy_of_save_player is reported once, naming
+                slot 09, 71402 and that teammate's name and team; Players/10 holds its face.xml
+                and no .copy, and base_copy_beside_face names its folder and 7511; and the run
+                ends migration_clean
 ```
 
 **Referee exports**
