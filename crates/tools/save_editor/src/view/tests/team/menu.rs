@@ -182,9 +182,10 @@ fn the_team_menu_operations_edit_every_filled_slot_as_one_undoable_edit() {
     );
 }
 
-// SE-GUI-22 (the Team menu's part): under the lock the aesthetics items
-// are disabled with the ownership line as hover, Ctrl+F is a no-op, and
-// the gameplay items still run.
+// The Team menu's part: under the lock the aesthetics items are disabled
+// with the ownership line as hover, Ctrl+F is a no-op, and the gameplay
+// items still run.
+// SE-GUI-22
 #[test]
 fn the_locked_team_menu_disables_the_aesthetics_items_with_the_ownership_line() {
     let path = fixture(PesVersion::Pes21, "team_menu_locked");

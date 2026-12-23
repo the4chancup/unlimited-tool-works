@@ -125,10 +125,10 @@ fn a_whitespace_only_filter_keeps_the_drag_on() {
     );
 }
 
-// SE-GUI-08, under All teams, where each team's rows run unbroken under its
-// team row: a drop on a row of the dragged player's own team moves him as
-// in one team's list; a drop on another team's row or on a team row does
-// nothing.
+// Under All teams, each team's rows run unbroken under its team row: a drop
+// on a row of the dragged player's own team moves him as in one team's list;
+// a drop on another team's row or on a team row does nothing.
+// SE-GUI-08
 #[test]
 fn under_all_a_drag_moves_within_the_team_and_nowhere_else() {
     let path = fixture(PesVersion::Pes21, "drag_reorder_all");

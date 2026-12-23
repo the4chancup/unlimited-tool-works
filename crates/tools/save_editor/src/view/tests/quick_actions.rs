@@ -580,8 +580,9 @@ fn the_quick_actions_follow_the_rulesets_tiers() {
     assert_eq!(after.stats.speed, 89);
 }
 
-// SE-GUI-09, its Set stats clause: Set stats is the Player menu's Set all
-// stats in one click, its number 40 to 99 starting at 77.
+// Set stats is the Player menu's Set all stats in one click, its number 40
+// to 99 starting at 77.
+// SE-GUI-09
 #[test]
 fn set_stats_writes_every_ability_to_the_number() {
     // Speed moved off the fixture's 77, so the click is a real write and the

@@ -869,7 +869,8 @@ fn dropped_at(messages: &[studio_core::Message], path: &str) -> bool {
         .any(|message| message.code.code.as_ref() == "leftover_dropped" && at(message, path))
 }
 
-// EU-GUI-01, its Save half
+// The scenario's Save half:
+// EU-GUI-01
 #[test]
 fn the_save_field_holds_the_discovered_save_and_upgrade_is_enabled() {
     let mut w = open("view_save_found", PesVersion::Pes21);
@@ -894,7 +895,8 @@ fn the_save_field_holds_the_discovered_save_and_upgrade_is_enabled() {
     );
 }
 
-// EU-GUI-01, its Save half
+// The scenario's Save half:
+// EU-GUI-01
 #[test]
 fn with_no_save_the_field_is_empty_until_text_is_typed() {
     let mut w = open("view_save_none", PesVersion::Pes21);
@@ -1239,7 +1241,8 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
     );
 }
 
-// EU-GUI-01, its Grid half
+// The scenario's Grid half:
+// EU-GUI-01
 #[test]
 fn a_read_export_s_face_line_holds_its_slots_and_portraits() {
     let mut w = open("view_read_face", PesVersion::Pes21);
@@ -1373,6 +1376,8 @@ fn a_read_export_s_face_line_holds_its_slots_and_portraits() {
     assert_eq!(portraits.text, "1/1", "the Portraits/ portrait counts once");
 }
 
+// The scenario's count cell:
+// EU-GUI-02
 #[test]
 fn a_finding_lands_on_the_cell_whose_old_folder_holds_it() {
     let mut w = open("view_read_finding", PesVersion::Pes21);
@@ -1458,7 +1463,8 @@ fn a_finding_lands_on_the_cell_whose_old_folder_holds_it() {
     );
 }
 
-// EU-GUI-01, its Grid half
+// The scenario's Grid half:
+// EU-GUI-01
 #[test]
 fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
     let mut w = open("view_read_worn", PesVersion::Pes21);
@@ -2251,7 +2257,8 @@ fn while_a_read_runs_the_grid_paints_reading() {
     );
 }
 
-// EU-GUI-02, but its count cell
+// All of the scenario but its count cell:
+// EU-GUI-02
 #[test]
 fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
     let mut w = open("view_run", PesVersion::Pes21);

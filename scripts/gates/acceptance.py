@@ -11,8 +11,8 @@ IDs, directly above a `#[test]` line or another citation line, in any `.rs` file
 
 Both modes fail on what makes a citation or a definition untrustworthy: a citation of an ID no
 scenario defines or of a withdrawn one, an ID-only comment not above a `#[test]`, a `//` line
-of the comment block above a `#[test]` that starts with IDs and a colon (`// TC-GUI-10: prose`,
-a citation the scan would miss), a manual
+of the comment block above a `#[test]` that starts with IDs and goes on after a colon, a comma or
+a bracket (`// TC-GUI-10: prose`, `// TC-GUI-10, its first half`), a citation the scan would miss, a manual
 check for a scenario not marked `manual`, an ID defined twice (an archived ID reused live
 included), a line in an Acceptance section that starts with an ID but is not a scenario, a range
 that does not run forward, an archive line that is not a withdrawn scenario, a withdrawn line
@@ -41,7 +41,7 @@ HEADING = re.compile(r"^(?P<level>#+)\s+(?P<title>.*)$")
 # nor flagged.
 ID_LIST = rf"^\s*//\s*(?P<ids>{ID}(?:\s*,\s*{ID}|\s+{ID})*)"
 CITATION = re.compile(rf"{ID_LIST}\s*$")
-PROSE_CITATION = re.compile(rf"{ID_LIST}\s*:")
+PROSE_CITATION = re.compile(rf"{ID_LIST}\s*[:,(]")
 CITED_ID = re.compile(ID)
 MANUAL_CHECK = re.compile(rf"\b(?P<id>{ID}) manual: checked \d{{4}}-\d{{2}}-\d{{2}}\b")
 CLI_SUITE = re.compile(r"^crates/tools/[^/]+/tests/cli/")
@@ -152,8 +152,8 @@ def check_archive(scan: Scan) -> None:
 def scan_source(scan: Scan, name: str, text: str) -> None:
     cli_suite = CLI_SUITE.match(name) is not None
     pending: list[tuple[str, str]] = []
-    # `// TC-..: prose` lines of the comment block above a test: a citation the scan cannot
-    # read, which would leave its scenario silently unproven.
+    # The lines of the comment block above a test that start with IDs and go on in prose:
+    # citations the scan cannot read, which would leave their scenarios silently unproven.
     prose: list[tuple[str, str]] = []
     for number, line in enumerate(text.splitlines(), start=1):
         citation = CITATION.match(line)

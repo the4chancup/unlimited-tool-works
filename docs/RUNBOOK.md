@@ -595,8 +595,22 @@ what a tier is, and when its rounds stop, is the development cycle's.
   model or texture, the savefile codec and its patch, an interchange file, the Export
   upgrader's output, the updater's swap, and the "Report a problem" bundle, which the maintainer
   debugs from, so a wrong one misleads the fix.
-- **Tier 2**, other shipped code: a check and its messages, a view, the command line's surface.
+- **Tier 2**, other shipped code: a check and its messages, a view, the command line's surface. Its paid rounds go by
+  area, below.
 - **Tier 3**, scripts, CI, documents, drafts, the mutation machinery and every gate.
+
+**The areas of tier 2**, each read once by the paid reviewer before a release:
+
+- **the shell**: the main window with its sidebar, settings, help, console and notices (`studio`, `studio_core`);
+- **the Compiler's window**, with the grid that it shares with the Export upgrader's (`team_compiler/src/view/`, `export_grid`);
+- **the Compiler's checks**: what `check` finds in an export, the messages, and the command line;
+- **the Export upgrader**: its window, messages and command line;
+- **the Save editor**: every screen but the Squad table, with the widgets that it shares (`team_widgets`), and the command line;
+- **the Squad table** (`save_editor/src/view/squad/`);
+- **the rulesets**: the rules (`aatf`) and the Ruleset editor.
+
+What an area holds of tier 1 keeps the rounds of that tier. For release 0.1.0 a round reads only what no paid round has read since
+`v0.0.2`: too much has changed since then to pay for any of it twice.
 
 **The vital scripts**, whose defect silently loses or misreports a measurement, which no gate
 catches because the gates run through them: the test runner `run_tests.py`, `test_runner.py`

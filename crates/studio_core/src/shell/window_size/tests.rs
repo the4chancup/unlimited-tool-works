@@ -439,8 +439,9 @@ fn the_window_is_created_at_the_default_size_and_centered() {
     assert!(options.centered, "created centered on the monitor");
 }
 
-// ST-WIN-01 (its last clause): the options carry a minimum inner size,
+// The scenario's last clause: the options carry a minimum inner size,
 // under the smallest default the fit produces so the fit never meets it.
+// ST-WIN-01
 #[test]
 fn the_options_stop_a_members_resize_at_the_minimum() {
     let options = native_options(&Opening::Fit);

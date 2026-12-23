@@ -125,6 +125,9 @@ class CitationTests(unittest.TestCase):
             "c.rs": "// TC-KIT-01: in a body\nlet x = 1;\n#[test]\nfn c() {}\n",
             "d.rs": "// TC-KIT-01's install: a\n/// TC-KIT-03: doc\n// A kit:\n// TC-KIT-04\n#[test]\nfn d() {}\n",
             "e.rs": "// TC-KIT-05 TC-KIT-06: two, as a citation may list them\n#[test]\nfn e() {}\n",
+            "f.rs": "// TC-KIT-07, its first half\n#[test]\nfn f() {}\n",
+            "g.rs": "// TC-KIT-07, TC-KIT-08's rule: a kit\n#[test]\nfn g() {}\n",
+            "h.rs": "// TC-KIT-08 (its last clause): a kit\n#[test]\nfn h() {}\n",
         }
         scan = scan_of(sources=sources)
         self.assertEqual(
@@ -135,6 +138,9 @@ class CitationTests(unittest.TestCase):
                 "b.rs:1: TC-KIT-04 is cited before prose; a citation is a line of IDs alone",
                 "e.rs:1: TC-KIT-05 is cited before prose; a citation is a line of IDs alone",
                 "e.rs:1: TC-KIT-06 is cited before prose; a citation is a line of IDs alone",
+                "f.rs:1: TC-KIT-07 is cited before prose; a citation is a line of IDs alone",
+                "g.rs:1: TC-KIT-07 is cited before prose; a citation is a line of IDs alone",
+                "h.rs:1: TC-KIT-08 is cited before prose; a citation is a line of IDs alone",
             ],
         )
         self.assertEqual(scan.citations, {"TC-KIT-04": ["d.rs:4"]})

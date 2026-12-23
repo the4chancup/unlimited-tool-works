@@ -23304,3 +23304,14 @@ cleared the bit, and 4ccEditor's source says the same. In VGL 27's Friendlies sa
 seven with it off, only /hsrg/ has full tactics of its own. A team brought in by a Team TOML keeps whatever the slot held before. Whether the
 VGL rulesets should check it is the maintainer's to say (`switch-preset-check`).
 Plan: `plans/pes_savefile/operations.md` "Team TOML"; `spec/pes_savefile/model.md` "The tactics record"; `spec/aatf_rules.md` "VGL26".
+
+## 2026-12-23 — reviews — The paid rounds of tier 2 go by area, once before a release
+Decision: a change to a view, a check or a command line no longer gets a paid round of its own. The paid reviewer reads each of seven areas
+once before a release: the shell, the Compiler's window, its checks, the Export upgrader, the Save editor, its Squad table, and the rulesets.
+The free rounds of each change stay. The forty-one rounds that were open are folded into the areas, the converge's unread parts of the shell, the
+widgets and the Save editor's tests among them. For release 0.1.0 an area's round reads only what no paid round has read since `v0.0.2`,
+as the maintainer chose for those three parts on 2026-12-12.
+Why: the rule is the development cycle's own since its version 0.9.4. The rounds were asked for faster than they could run, and none of them saw how
+the changes of one window work together. Reading all that changed since `v0.0.2` would pay again for code that a reviewer of another
+family has already read.
+Plan: `RUNBOOK.md` "Review rounds" edited, "The areas of tier 2".

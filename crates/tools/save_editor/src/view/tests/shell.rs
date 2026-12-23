@@ -307,7 +307,7 @@ fn a_second_gesture_on_the_same_control_is_its_own_entry() {
     assert_eq!(undo_entries(&mut window, &mut view), 2, "two entries");
 }
 
-// SE-GUI-21 (the scenario is manual; this is its logic)
+// The logic of SE-GUI-21, which is a manual scenario.
 #[test]
 fn save_asks_the_edit_mode_question_while_the_saves_own_pes_runs() {
     let path = crate::test_support::game_save(PesVersion::Pes21, "save_question");

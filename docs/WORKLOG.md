@@ -772,7 +772,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`.tmp/lead/verify_rowfixes.log`, `verify_rowfixes2.log`) and each wrong version is red (`perturb_grid.log`, `perturb_compiler.log`,
            `perturb_c2.log` in `4cc-studio-temp/held_music/.tmp/`). Seen in the built window (`testbuild10`)
          - [ ] **S1rowfixes** the loop's second round, over `rowfixes`, briefed (`4cc-studio-temp/review_ready/.tmp/S1rowfixes.md`) for
-           the review queue (`LOWSWE`); after the loop, Astra's one round (Tier 2)
+           the review queue (`LOWSWE`); the paid round is `areas/compwindow`'s
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
          - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
@@ -781,7 +781,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [x] **S1pickrow** 2026-12-22, the SWE-2 loop's first round, with `S1ck243surv`'s three tests: 4 of 4 accepted, which
              ends the loop. They are one defect, a click that compiled nothing on a row the check had not read yet, and
              `pickcolumn` had already fixed and tested it (rulings in `.tmp/lead/lowswe_rulings/`)
-           - [ ] **A1pickrow** [after S1pickrow] Astra's one round (Tier 2), with `S1ck243surv`'s tests
+           - [x] **A1pickrow** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `S1ck243surv`'s tests
            - [x] **pickrowlook** 2026-12-22, the menu in the built window (`0.1.0-test.6`, pictures in `.tmp/lead/look6/`), as
              the draft draws it: both themes, the entry greyed on an old export, and greyed with its tooltip while no
              export is ticked
@@ -794,7 +794,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              (`.tmp/lead/lowswe_rulings/S1pickcolumn_duck_rulings.md`): 7 of 19 accepted, none on a real input, which ends
              the loop: four wrong wordings and three tests that let a wrong version through (`76f25538d`, `2bc938aeb`,
              `b412256d8`, all merged)
-           - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2), with `S1findsyncsurv`'s tests
+           - [x] **A1pickcolumn** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `S1findsyncsurv`'s tests
            - [x] **pickcolumnlook** 2026-12-22, the column in the built window beside the draft (`0.1.0-test.6`), as
              the draft draws it, one export unticked and none ticked. Its cold run, in one with `droplook`'s: the boxes read
              right, but the menu's entry does not say what the column is for (proposal P87)
@@ -811,7 +811,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            upgrader; the button is tested on a referee export in a `.zip`. Seven wrong versions red
            (`.tmp/perturb_refslayout.log` and `perturb_refszip.log` there), its full checks passed
            (`.tmp/lead/verify_refslayout.log`)
-         - [ ] **A1rowupgrade** [after refslayout] Astra's one round (Tier 2), `refslayout` with it
+         - [x] **A1rowupgrade** 2026-12-23, gone to `areas/upgrader`: Astra's one round (Tier 2), `refslayout` with it
          - [x] **rowupgradelook** 2026-12-22, the button in the built window beside the draft (`0.1.0-test.6`). On
            one drive the export moved and the upgrader opened, listing it; from another drive the move was refused, the
            export left in place and the reason written in the log. Its cold run, in one with `droplook`'s: the right button
@@ -827,7 +827,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          run on Linux. Its card is `export-drop-copying` on the UI decisions page
          - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_n1n1cicfix` (don't move it)
-         - [ ] **A1drop** [after S1drop] Astra's one round (Tier 2), with `A1b35esurv`'s
+         - [x] **A1drop** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `A1b35esurv`'s
          - [x] **droplook** 2026-12-22, the empty grid, the outline over it and over a filled grid, and exports dropped on both,
            in the built window beside the draft (`0.1.0-test.7`, captures in `.tmp/lead/look7`): as the draft draws them, and
            the copies the same as their originals. The strip's Copying line was not caught, as four exports of 224 MB each
@@ -848,7 +848,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          real export given the three names: each button renamed its entry on disk, and the row came back checked without the finding
          - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s, in
            four parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_mips` (don't move it)
-         - [ ] **A1renames** [after S1renames] Astra's one round (Tier 2), with the same two
+         - [x] **A1renames** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with the same two
        - [x] **waitbar** 2026-12-22 (`383eac50b`, merge `02bbac282`), a cell's moving bar stops when its work ends, and its colour
          still comes with the write (TC-GUI-12). The maintainer had seen about 40 cells moving on 15 threads. The lead's own: six
          wrong versions red (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_waitbar.log`), its full checks passed
@@ -866,7 +866,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`.tmp/lead/verify_saveask.log`)
            - [ ] **S1saveask** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
              `4cc-studio-temp/fix_postruncheck` (don't move it)
-           - [ ] **A1saveask** [after S1saveask] Astra's one round (Tier 2), `savelink`'s and `endnotice`'s with it
+           - [x] **A1saveask** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), `savelink`'s and `endnotice`'s with it
            - [x] **saveasklook** 2026-12-23, the question and its notice in the built window (`0.1.0-test.9`, pictures in
              `.tmp/lead/look9/shots`), a stand-in for the running game and a copy of a real save: Update save, Skip, Esc, a click
              outside and the notice's Show each do what TC-GUI-49 says. One difference from the draft, `savegap`
@@ -1015,8 +1015,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [x] **recheckwin** 2026-12-22, the grid following its folder, on the build of `onofflook`: a `.7z` whose
          date changed was checked again, its row alone in the Checking colours for about two seconds
          (`keptrows`); an old export copied into `old_exports` appeared in the Export upgrader's list (`euwatch`)
-       - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`; after
-         the loop, Astra's one round (Tier 2). In the `LOWSWE` queue
+       - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`, in
+         the `LOWSWE` queue; the paid round is `areas/compwindow`'s
        - [x] **keptrows** 2026-12-22, a check leaves the unchanged exports their rows (TC-GUI-06), so an
          archive dropped in no longer has every `.7z` read again: an Opus sidekick's (`405e0f1ab`, merge `29c15b053`),
          with one short rework, since the slice's design let an ID typed during another row's check take that
@@ -1039,7 +1039,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [x] **rowbyrowfix** [after S1rowbyrow] 2026-12-23 (`f081ef45c`, merge `1543ed1d1`), the round's fixes: when a referee export has every export checked again, said as
              the code does it (the plan, TC-GUI-06), a comment on where a replaced check stops, a steps test on one thread, one with the check
              after a compile replaced. The crate's full checks pass (`.tmp/lead/verify_rbrf.log`), three wrong versions red (`rbrf_checks2.log` there)
-         - [ ] **A1rowbyrow** [after S1rowbyrow/rowbyrowfix] the paid round (Tier 2), with the Compiler window's other changes, before 1.0.0
+         - [x] **A1rowbyrow** 2026-12-23, gone to `areas/compwindow`: the paid round (Tier 2), with the Compiler window's other changes, before 1.0.0
        - [x] **shallow** 2026-12-22 (`c00310786`, merge `03c91f53f`), a `.7z`'s row drawn from its entry table first, its
          cells blue, then from its deep check in its turn, purple, as a folder's (TC-GUI-04): an Opus sidekick's, landed
          first time. An archive with a roster file still gets its cells from its deep check alone; none of the real
@@ -1047,7 +1047,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_shallow.log`); the full checks passed (`.tmp/lead/verify_shallow.log`)
          - [ ] **S1shallow** its SWE-2 loop's first round (Tier 2), in three parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/review_shallow` (don't move it)
-         - [ ] **A1shallow** [after S1shallow] Astra's one round (Tier 2)
+         - [x] **A1shallow** 2026-12-23, gone to `areas/compchecks`: Astra's one round (Tier 2)
          - [x] **shallowlook** 2026-12-22, the blue cells in the built window (`0.1.0-test.6`), on two real exports packed as
            `.7z`: drawn within half a second of opening the Compiler, while the folders were still being checked, and
            purple once their own check ended
@@ -1061,7 +1061,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          them on tests the lead added; the full checks passed (`.tmp/lead/verify_sevenpics.log`). Not run on Linux
          - [ ] **S1sevenpics** its SWE-2 loop's first round (Tier 2), in three parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_pick` (don't move it)
-         - [ ] **A1sevenpics** [after S1sevenpics] Astra's one round (Tier 2)
+         - [x] **A1sevenpics** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2)
          - [x] **sevenpicslook** 2026-12-22, a real `.7z`'s pictures in the built window (`0.1.0-test.7`): the logo, the 23 portraits,
            a kit and a player's portrait, each in its window
        - [x] **euwatch** 2026-12-22, the Export upgrader's list watches `old_exports` the same way (EU-GUI-16): an
@@ -1255,13 +1255,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              picked. Done 2026-12-14 11:55 on a release build of `329ccbfbd` from `look_grid` (captures
              `.tmp/lead/sizes2alook/`, `pair_status.png` and `pair_vram.png` side by side): one difference,
              the legend row's separators, full height in the build and short in the draft, first recorded as
-             none (the overseer's catch), now on the questions page (`legendseps`). The
+             none (the overseer's catch), now a card of its own (`legendseps`). The
              draft counted a `.zip` as shallow-checked, against DECISIONS 2026-11-23 (only a `.7z` is checked
              shallowly first), written a day before it: the draft now follows the decision (`shallow()`), so
              no card. The copy's exports are all small, so no cell changes colour between the units there;
              `the_vram_unit_recolours_the_cells` covers that through a real check
              - [/] **legendseps** the legend row's separators, full height in the build and short in the
-               draft; waits on the maintainer's card `legend-separators` (questions page)
+               draft; waits on the maintainer's card `legend-separators` (UI decisions page)
            - [x] **S1sizes2a** its SWE-2 round (shipped code), four parts run in the `LOWSWE` queue, ruled
              2026-12-21 (`.tmp/lead/lowswe_rulings/S1sizes2a_duck_rulings.md`): 22 of 33 accepted, one on a real input. While
              Status is picked, Disk and VRAM are greyed and show no tooltip to say why
@@ -1323,7 +1323,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            checks passed (`.tmp/lead/verify_detailgaps.log`), seen in the built window. `S1sizes4` reviews it too
          - [ ] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2), over `sizes4` and `detailgaps`, in two parts,
            briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_s1sizesfix_b` (don't move it)
-         - [ ] **A1sizes4** [after S1sizes4, GRID/rest/sizes/sizes2/sizes2b/S1sizes2b] Astra's one round (Tier 2), over
+         - [x] **A1sizes4** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), over
            this slice and `sizes2b` together
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
@@ -1364,7 +1364,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            2026-12-21 (`.tmp/lead/lowswe_rulings/S1toolbar2_duck_rulings.md`): 10 of 19 accepted, tests and docs, none on a
            real input, so the loop ends
        - [ ] **s1toolbarfix** [after toolbar1/S1toolbar1] the fixes of `S1toolbar1` and `S1toolbar2`, one slice
-       - [ ] **A1toolbar** [after s1toolbarfix] Astra's one round over Launch PES and the badge (Tier 2), once
+       - [x] **A1toolbar** 2026-12-23, gone to `areas/compwindow`: Astra's one round over Launch PES and the badge (Tier 2), once
          `S1toolbar1`'s loop has ended too
        - [x] **runpes** [after toolbar1] the `run_pes` setting (`spec/team_compiler/settings.md`,
          `spec/team_compiler/pipeline.md` "Run PES"): the game started through Launch PES's launcher
@@ -1431,7 +1431,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            held twice and a helper's doc. Their checks passed (`.tmp/lead/verify_relaunchfix.log`), five wrong versions red
          - [x] **S2relaunch** 2026-12-22, the loop's second round, over those fixes: no concern, which ends the loop
            (`.tmp/lead/lowswe_rulings/S2relaunch_duck_rulings.md`)
-         - [ ] **A1relaunch** Astra's one round over the restart (Tier 2)
+         - [x] **A1relaunch** 2026-12-23, gone to `areas/compwindow`: Astra's one round over the restart (Tier 2)
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -2306,7 +2306,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     install's own `player-dummy.png` on the pitch and in the team picture, the drawing only
     without one (merged `cc113dc2`); its SWE-2 round S1dm (2 accepted, the loop ended): a
     range of pictures reads the game's copy once, and two test gaps, merged `c20681a1`.
-    - [ ] **rounds** the paid review of both commits (Tier 2), a round of its own in Astra's queue, since release 0.0.3 was skipped
+    - [x] **rounds** 2026-12-23, gone to `areas/saveeditor`: the paid review of both commits (Tier 2), a round of its own in Astra's queue, since release 0.0.3 was skipped
 13. [ ] **PITCH** The pitch from the game's own texture, as the placeholder portrait is (the maintainer,
     2026-11-21), the painted pitch staying for a member without the PES folder (DECISIONS
     2026-11-21 "the pitch is the game's own texture when the PES folder is set"). The texture
@@ -2712,7 +2712,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [x] **S1smooth** 2026-12-22, its SWE-2 round (Tier 2, a view): 2 of 15 concerns accepted, one cause, so the loop
             ends (`.tmp/lead/lowswe_rulings/S1smooth_duck_rulings.md`). The headings' test passed with every heading a few points
             beside its column; it now asks for the distance itself (`cbad5dbeb`, merge `17a84a896`), its wrong version red
-          - [ ] **A1smooth** [after S1smooth] Astra's one round over the same change (Tier 2)
+          - [x] **A1smooth** 2026-12-23, gone to `areas/squadtable`: Astra's one round over the same change (Tier 2)
           - [x] **scrollids** 2026-12-22 the same renaming looked for in the other tables that scroll, by reading their code:
             none has it. The Compiler's and the upgrader's grid name a cell by its row and column, the player list by team
             and slot, egui keeps the comparator's rows, and the log draws all its lines
@@ -2746,7 +2746,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             ruled (rulings "Round S1sqsparse part B"): 7 accepted, none of reach (a): three tests that pass on
             wrong versions, two comments, the worklog's `sqboxblock` (the slice made it work, untested), and a sort
             with cells apart, where the build keeps each cell's column and the draft moves them into the active
-            cell's column, parked for the maintainer (questions.html `sq-sort-apart`)
+            cell's column, parked for the maintainer (`sq-sort-apart`)
             - [x] **s1sqsparsefix** the accepted concerns of parts A and B, in one slice, with `sqboxblock`'s test:
               SWE-2 Flash 2026-12-13 07:57 to 08:26 in `4cc-studio-temp/sk_s1sqsparsefix`, branch
               `sk/s1sqsparsefix` at `75d93a65e` (brief `.tmp/brief_s1sqsparsefix.md` there, report
@@ -2801,12 +2801,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 (`.tmp/lead/lowswe_rulings/S2a1sqsparsefix_duck_rulings.md`), none on a real input, so the loop ends: a sentence of the help,
                 a doc comment, and test setups that nothing checked. Merged (`48d1658d9`), the full checks
                 passed (`.tmp/lead/verify_s2sqsparsefix.log`)
-              - [/] **A2sqsparse** Astra's second round, over the table's code since its first, with the Cards toggle's
+              - [x] **A2sqsparse** 2026-12-23, gone to `areas/squadtable`: Astra's second round, over the table's code since its first, with the Cards toggle's
                 fixes (`A2sqshow`), which are in the same functions. Briefed 2026-12-22 in
                 `4cc-studio-temp/review_a1sqsparse` at `52246813c` (`.tmp/a2sqsparse.md`), the citation audit clean; it
                 waits in Astra's queue. Its tests are left out: the SWE-2 loop's two rounds read them
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
-              (questions.html `sq-sort-apart`); the build keeps each cell's column until then
+              (ui_decisions.html `sq-sort-apart`, which gets both pictures at the next look of the Squad table); the build keeps each
+              cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
           scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
           kept the offset. Cause: a press redraws the table, which put its scroll back only on the next frame; for
@@ -2923,7 +2924,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [x] **s1cellcopyfix** [after S1cellcopy] 2026-12-22, its fixes, by the lead (`sk/s1cellcopyfix`): a sorted
             block's end is tested on a block more than one column wide with a cell selected apart beside it, a pasted
             text with spaces around it, and the plan's words for a card's copy. Four wrong versions red
-          - [ ] **A1cellcopy** [after s1cellcopyfix] Astra's one round (Tier 2)
+          - [x] **A1cellcopy** 2026-12-23, gone to `areas/squadtable`: Astra's one round (Tier 2)
         - [x] **allteams** every player of the save shown by default, not one team (the maintainer: "let's try", and
           to push back if it complicates too much). Pushed back 2026-12-12: team rows between teams for every key,
           block and sort to step over, and a team named on its captain and Live AATF's team-wide issues, while
@@ -3437,7 +3438,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               - [x] **s1a1s1bfixfix** the round's fixes, by the lead, owing no round, committed on main 2026-12-12:
                 the two plan sentences, the help's "stronger foot (and hand, from PES 2020)" with the drafts' help
                 regenerated (`just draft-help`), and `tinted`'s docstring
-            - [ ] **A2seruleds1b** Astra's second round on the part, owed now that `S1a1seruleds1bfix`'s loop has
+            - [x] **A2seruleds1b** 2026-12-23, gone to `areas/saveeditor`: Astra's second round on the part, owed now that `S1a1seruleds1bfix`'s loop has
               ended; it waits for the reviewer, after the unread rounds
           - [x] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import (`ee107764a`,
             `308551f5c`, `5467bd750`), ruled 2026-12-12 05:39 (the rulings' "Round A1seruleds1ac"): 10 of 14
@@ -3489,7 +3490,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 - [x] **s1a2seruleds1acfixfix** the round's closing fixes, by the lead, owing no round,
                   committed on main 2026-12-12: two tests renamed for what they check, and the notice
                   test's all-four case dropped, which the SE-GUI-27 test already holds
-              - [ ] **A3seruleds1ac** Astra's third round on the part, owed now that
+              - [x] **A3seruleds1ac** 2026-12-23, gone to `areas/saveeditor`: Astra's third round on the part, owed now that
                 `S1a2seruleds1acfix`'s loop has ended; next in the Codex queue after the shell's rounds
         - [x] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
@@ -3996,7 +3997,7 @@ and no phase closes with one outstanding.
     fmt and `tend clones --diff` clean; the line-pinned exclusions moved with the lines. The place is the
     Compiler's draft, measured; the Export upgrader's draft moved there (DECISIONS 2026-12-19). Brief
     `.tmp/lead/brief_egsurvfix2.md`
-  - [ ] **A3egsurv** [after egsurvfix2] Astra's third round, owed by the second's two real inputs, over
+  - [x] **A3egsurv** 2026-12-23, gone to `areas/compwindow`: Astra's third round, owed by the second's two real inputs, over
     `egsurvfix2`, in the lead's queue of Astra rounds. Brief ready
     (`4cc-studio-temp/review_a3egsurv/.tmp/a3egsurv.md`, worktree at `42bb2bf87`)
 - [x] **3E75SURV** 2026-12-19, the 4 mutants the checkpoint pipeline at `3e757247f` missed (08:32 to 09:04,
@@ -4339,7 +4340,7 @@ and no phase closes with one outstanding.
           opens, the clicks, the wheel, the separator, the width floor)
       - [x] **cmplistpre** the held concern G4 (a second wheel notch lands on Export once the first pick shows
         it), closed 2026-12-12 with no fix: members open the list and click (the maintainer's answer, DECISIONS)
-    - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), at a Codex window; brief
+    - [x] **A1cmplist** 2026-12-23, gone to `areas/saveeditor`: Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), at a Codex window; brief
       `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1cmplist` (a worktree at `e04be0b97`, both diffs, both
       briefs and the rulings beside it)
 - [ ] **WLHEADS** the lead's edits broke the worklog's item structure twice on 2026-12-11, both reaching a
@@ -10184,7 +10185,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         itself when it is picked with the keyboard. The code was right in all three. The other two change
                         nothing and are excluded, each with its reason
                         - [ ] **S1b35esurv** its SWE-2 round, in the brief of `drop`'s
-                        - [ ] **A1b35esurv** its Astra round, with `drop`'s
+                        - [x] **A1b35esurv** 2026-12-23, gone to `areas/compwindow`: its Astra round, with `drop`'s
                     - [x] **CKFINDSYNC** the checkpoint pipeline over main past `06e6ec550`, 2026-12-22 16:29 to 19:11 at
                       `db8dfa534` (`.tmp/lead/pipeline_findsync.log`): 57 commits touching code, most of them the findings
                       branch's (`findsync`). Its gates passed here and on the VPS, and 21 mutants were left alive
@@ -10567,7 +10568,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `marker`, `collars` and `conflict`, which had their round before it
       - [ ] **A1fshirt** the four squad branches, which no paid round has read, the shirt number imported
         into the save first (Tier 1)
-      - [ ] **A2fphrase** [after N1fphrase] a second paid round over what a finding's line says was left out (Tier 2), owed by
+      - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs
     - [x] **N1ftextures** 2026-12-22 (Tier 1), the textures a Fox model names, found missing by `check` before a compile. Ten of
       16 concerns accepted (`.tmp/lead/rulings_n1ftextures.md`), none that changes a file or a finding of a real export, which ends
@@ -10750,7 +10751,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           dropped, each tier taken off each special. All 148 wrong versions red, planted again over main's changed
           sample team (`4cc-studio-temp/sk_vtl12ffix2/.tmp/perturb_all_1222.log`), `aatf`'s full checks passed
           (`.tmp/lead/verify_vtl12ffix2.log`). Its `mincards` group is also `mincards`' red run, which its commit lacked
-      - [ ] **A1vtl12f** [after fix] the tier 2 paid round on Astra, over the ruleset, its fixtures and
+      - [x] **A1vtl12f** 2026-12-23, gone to `areas/rulesets`: the tier 2 paid round on Astra, over the ruleset, its fixtures and
         the fix, with the helpers every ruleset's fixtures now share (`FIXDUP`)
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
       as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
@@ -11202,10 +11203,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               ended 11:10; reviewed: every kit write made from one input is paired, the config-first order
               seen red; verify-slice passed; merged 2026-12-13 as `ce59f5840`
             - [ ] **leftout-window** the left-out window's list, per file with its own reason (the draft) or a
-              finding per file (the build): waits for the maintainer (`questions.html`)
+              finding per file (the build): waits for the maintainer (`ui_decisions.html`)
             - [ ] **portraits-paths** the portraits cell's From and To, the draft's one file pattern or the
               build's folder (old exports name portraits several ways, `carried.rs` `portrait_name`): waits
-              for the maintainer (`questions.html`)
+              for the maintainer (`ui_decisions.html`)
           - [x] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
             for its cell (hover, click), and Copy messages on the label from those lines. Its code map: a SWE-2
             Flash search from 2026-12-13 16:25 in `4cc-studio-temp/search_eulog` at `97676a6cd` (brief
@@ -11352,14 +11353,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       folder failed a test that measures the row. The checks pass (`.tmp/lead/verify_argspath.log`), and each wrong version a member
       could notice is red (`4cc-studio-temp/held_music/.tmp/perturb_argspath.log`). Seen in the built window (`testbuild12`)
       - [ ] **S1argspath** its free round (Tier 2), briefed beside `S1lookfixes`' for the same queue
-      - [ ] **A1argspath** its paid round, after it
+      - [x] **A1argspath** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
     - [x] **readychecks** 2026-12-23 (merge `712701e96`), an export the window calls Ready is one the run writes: the read makes the run's
       checks of the finished output too, so a missing logo is red before the run (EU-GUI-21). By the lead. On 55 real old exports
       the read and the run agreed each time (`4cc-studio-temp/held_music/.tmp/ready_real.log`). The checks pass
       (`.tmp/lead/verify_readychecks.log`), and each wrong version is red (`perturb_ready.log`, `perturb_ready2.log` in
       `4cc-studio-temp/held_music/.tmp/`). Seen in the built window (`testbuild12`)
       - [ ] **S1readychecks** its free round (Tier 2: the window's rows), in two parts, briefed beside `S1lookfixes`' for the same queue
-      - [ ] **A1readychecks** its paid round, after it
+      - [x] **A1readychecks** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
     - [x] **testbuild12** 2026-12-23, `0.1.0-test.12` and its looks in the upgrader, by the lead, on copies of real exports. The
       captures are `files_*.png` in `.tmp/lead/look10/shots/`. As drafted: the Files look before and after a run, with a box under the
       pointer and one pinned, for team and referee exports, on both themes; the toggle; an export with no logo, red before the run;
@@ -11386,7 +11387,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         is red (`perturb_filesmap.log`, `perturb_look.log` in `4cc-studio-temp/held_music/.tmp/`)
       - [ ] **S1files** their free round (Tier 2: the window alone), `splitreads` and `fileswords` with them, in the `LOWSWE` queue, in
         six parts (`4cc-studio-temp/review_files/.tmp/S1files_a.md` to `_f.md`)
-      - [ ] **A1files** their paid round, after it
+      - [x] **A1files** 2026-12-23, gone to `areas/upgrader`: their paid round, after it
     - [x] **finish** 2026-12-23, the controls the window still lacked (EU-GUI-04 to 07, 09, 10), in the slices below, all
       merged; what is open below is their reviews
       - [x] **eachflags** 2026-12-23 (`5aaef1613`), the run takes each export with its own flags, so that a referee export is
@@ -11402,7 +11403,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`perturb_updrop.log`). Seen in the built window (`testbuild10`)
         - [ ] **S1updrop** its free round (Tier 2), in the `LOWSWE` queue, in three parts
           (`4cc-studio-temp/review_upfinish/.tmp/S1updrop_a.md`, `_b.md`, `_c.md`)
-        - [ ] **A1updrop** its paid round, after it
+        - [x] **A1updrop** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
       - [x] **coveragepick** 2026-12-23 (merge `4d2ad2516`), the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export
         again, alone. An Opus sidekick's, landed first time; the lead added a test of a pick on an archive and corrected a tooltip. The
         three crates' checks pass over the merge (`.tmp/lead/verify_coveragepick.log`), and the lead's wrong versions are red
@@ -11442,14 +11443,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         that both windows use. The lead's; the three crates' checks pass (`.tmp/lead/verify_moremenu.log`), and each wrong version is
         red (`perturb_moremenu.log`). Seen in the built window (`testbuild10`)
         - [ ] **S1moremenu** its free round (Tier 2), in the `LOWSWE` queue (`4cc-studio-temp/review_upargs/.tmp/S1moremenu.md`)
-        - [ ] **A1moremenu** its paid round, after it
+        - [x] **A1moremenu** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
       - [x] **refsrow** 2026-12-23 (merge `6de89adce`), a referee export's row has a cell for each of its 35 slots, then the list, the marker,
         `Common` and what is left out (EU-GUI-17). An Opus sidekick's, landed first time; the lead added a test of a finding that
         belongs on the label. The three crates' checks pass (`.tmp/lead/verify_refsrow.log`), and the lead's wrong versions are red but for two that
         change nothing on real input (`perturb_refsrow.log`). Its card is `upgrader-referee-row` on the UI decisions page
         - [ ] **S1refsrow** its free round (Tier 2), in the `LOWSWE` queue, in three parts
           (`4cc-studio-temp/review_upcells/.tmp/S1refsrow_a.md`, `_b.md`, `_c.md`)
-        - [ ] **A1refsrow** its paid round, after it
+        - [x] **A1refsrow** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
   - [x] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
     the Compiler's `run` land, ahead of the other slices (all merged by 2026-12-14); it waits only for
@@ -11563,9 +11564,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/findings`
     merged 2026-12-22 (`39b0dd632`, `findsync`), and so is the last one, `sk/mips`, through `sk/mips_main`
     (`fa7042dc9`)
+  - [ ] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
+    ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
+    settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
+    - [ ] **shell** the main window, with the rounds that its three parts of `unread` still owed
+    - [ ] **compwindow** the Compiler's window and the grid
+    - [ ] **compchecks** the Compiler's checks, messages and command line
+    - [ ] **upgrader** the Export upgrader's window, messages and command line
+    - [ ] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them
+    - [ ] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start
+    - [ ] **rulesets** the rules and the Ruleset editor, `FIXDUP`'s shared test helpers with them
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
-  - [ ] **cut** the version bump, the tag `v0.1.0` and the release workflow
+  - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow
   - [ ] **bundle** the draft release's Windows bundle tried on a clean Windows machine, before it is published: extracted to a new
     folder, the questions of the first start, and a fixture export compiled through `quick_compile.bat`
     (`plans/core/development_plan.md` "Release 0.1.0", its verification)
@@ -11799,7 +11810,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 with the old scroll to the paragraph's top; studio_core's 676 tests, clippy, fmt and the text
                 gates pass (`.tmp/lead/verify_hitsimple.log`), the draft checked by
                 `.tmp/lead/draft_hitline_shot.py`. Its review joins `A3ushell1`, as `PICKGUARD`'s and `FMGUARD`'s do
-            - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
+            - [x] **A3ushell1** 2026-12-23, gone to `areas/shell`: Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
               once `S1a2ushell1fix`'s SWE-2 loop has ended; that round has not run yet, and joins the SWE-2.1
               queue after `S1detailwindow`'s parts
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
@@ -11826,7 +11837,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             bound)
             - [x] **s1a1ushell2fixfix** the loop's closing fixes, by the lead, owing no round: the six
               accepted and two nits, three wrong versions seen red
-          - [ ] **A2ushell2** Astra's next round on the surface, owed by five accepted with one of reach
+          - [x] **A2ushell2** 2026-12-23, gone to `areas/shell`: Astra's next round on the surface, owed by five accepted with one of reach
             (a), after `S1a1ushell2fix`'s loop ends: briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell2`
             at `08bef2152` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell2.diff`, 65 KB with the waits' 91
             swap-only hunks left out by `.tmp/lead/filter_wait_hunks.py`), for the Codex queue after `A2ushell1`
@@ -11847,7 +11858,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             the new test seen red again with the fallback's new condition removed
             - [ ] **S1a1ushell3fix** its SWE-2 round (shipped code), briefed (`.tmp/s1a1ushell3fix_brief.md`,
               in `4cc-studio-temp/review_s1ushell3fix` at `86f19d7d0`), queued after the rounds briefed before it
-          - [ ] **A2ushell3** Astra's next round on the surface, owed by six accepted with one of reach (a),
+          - [x] **A2ushell3** 2026-12-23, gone to `areas/shell`: Astra's next round on the surface, owed by six accepted with one of reach (a),
             after `a1ushell3fix`'s SWE-2 loop
         - [/] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB), run on Codex 2026-12-18
           06:49 to 07:07 from `4cc-studio-temp/review_a1uwidgets1` at `a57457089`. Ruled 07:17
@@ -11907,15 +11918,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **S1a2uwidgets1fix** 2026-12-19, the SWE-2 round over those fixes (merge `322efc3ee`),
             ruled (`.tmp/lead/a1uwidgets1_rulings.md`): 4 accepted, every one a doc stating what the
             code no longer does, 4 rejected, 1 nit, so the loop ends; the four docs fixed by the lead
-          - [ ] **A3uwidgets1** [after a2uwidgets1fix] Astra's third round on the surface, after that SWE-2 loop;
+          - [x] **A3uwidgets1** 2026-12-23, gone to `areas/saveeditor`: Astra's third round on the surface, after that SWE-2 loop;
             briefed in `4cc-studio-temp/review_a3uwidgets1` (`.tmp/a3uwidgets1.md` there), queued after
             `A1panicfix` (`.tmp/lead/astra_queue.md`)
-        - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
-        - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
-        - [ ] **A1utests1** the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)
-        - [ ] **A1utests2** the tests' next 12 (2026-11-23 to 11-30, 85 KB)
-        - [ ] **A1utests3** the tests' next 7 (2026-11-30 to 12-03, 83 KB)
-        - [ ] **A1utests4** the tests' last 16 (2026-12-03 to 12-12, 103 KB)
+        - [x] **A1uwidgets2** 2026-12-23, gone to `areas/saveeditor`: the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
+        - [x] **A1uwidgets3** 2026-12-23, gone to `areas/saveeditor`: the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
+        - [x] **A1utests1** 2026-12-23, gone to `areas/saveeditor`: the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)
+        - [x] **A1utests2** 2026-12-23, gone to `areas/saveeditor`: the tests' next 12 (2026-11-23 to 11-30, 85 KB)
+        - [x] **A1utests3** 2026-12-23, gone to `areas/saveeditor`: the tests' next 7 (2026-11-30 to 12-03, 83 KB)
+        - [x] **A1utests4** 2026-12-23, gone to `areas/saveeditor`: the tests' last 16 (2026-12-03 to 12-12, 103 KB)
       - [x] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
         Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
         ended
@@ -12395,6 +12406,12 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
+- [x] **BONSAI094** 2026-12-23, the project moved to version 0.9.4 of the cycle, with this line's commit. Tier 2's paid rounds now go by area
+  before a release (`RUNBOOK.md` "Review rounds"; `REL010/areas`), and a difference kept between a built screen and its draft is a card on
+  the UI decisions page, where four questions moved. Its lead also found eight comments above tests that name a scenario and then go
+  on in words, which the acceptance gate took for no citation and passed over. The gate now fails on them; it found three more, and all
+  eleven are put right. One scenario had stood as unproven by them, EU-GUI-02: its two tests now cite it
+  - [ ] **S1proseids** the free round of that gate's change (Tier 3), which rides with the next review of scripts, as `S1pylint`
 - [x] **BONSAI093** 2026-12-23, the project moved to version 0.9.3 of the cycle, whose new documents say how a project is started and kept
   in order. Read beside this project's own, nearly every point already held. Put right with this line's commit: who approves a dependency
   (`CONTRIBUTING.md` "Dependencies"), the build named in the proof of a check by hand, how the VPS's gates are stopped (`RUNBOOK.md`), and
@@ -12427,7 +12444,7 @@ points there.
   search named, the Ruleset editor's medal checkbox, already showed its tooltip, seen in a test
   - [ ] **S1tipsoff** its SWE-2 round (Tier 2), a small one, in one brief with `S1ck29surv` and `S1ba56surv`
     (`4cc-studio-temp/review_s4runcells/.tmp/S1tipsoff.md`), in the `LOWSWE` queue
-  - [ ] **A1tipsoff** [after S1tipsoff] Astra's one round (Tier 2), over what that brief covers
+  - [x] **A1tipsoff** 2026-12-23, gone to `areas/saveeditor`: Astra's one round (Tier 2), over what that brief covers
 - [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
@@ -12635,7 +12652,7 @@ points there.
     Fixed by the lead, owing no round: the spec's version setting and `-dev` between releases, the stage's
     "nothing from 1.0.0", the plan's registered tools and core chapters, the spec's chapter order after the
     core chapters, ST-HELP-01's rail wording, `help::chapters`' doc comment
-  - [ ] **A1helporder** Astra's round over `HELPORDER`'s code and texts, for a Codex window
+  - [x] **A1helporder** 2026-12-23, gone to `areas/shell`: Astra's round over `HELPORDER`'s code and texts, for a Codex window
 - [x] **MUTP0827** the survivors of the checkpoint pipelines that gated `6b938822` (11, log
   `.tmp/process/pipeline_20261212_0827.log`), `17d5f293` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
   `01f13292` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at

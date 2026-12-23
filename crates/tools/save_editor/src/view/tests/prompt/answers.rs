@@ -401,10 +401,10 @@ fn a_refused_write_under_the_prompt_shows_the_refusal_on_top() {
     assert!(view.prompt.is_some(), "the prompt stays up behind it");
 }
 
-// SE-GUI-05, SE-GUI-21's window rule: a write refused when asked through
-// the running-game question keeps the prompt, the session and the close
-// unanswered — a failed write is no Discard — and shows the refusal on
-// top.
+// A write refused when asked through the running-game question keeps the
+// prompt, the session and the close unanswered, since a failed write is no
+// Discard, and shows the refusal on top.
+// SE-GUI-05
 #[test]
 fn a_refused_write_under_the_question_keeps_the_prompt_and_shows_the_refusal() {
     let path = crate::test_support::game_save(PesVersion::Pes21, "prompt_question_refusal");
