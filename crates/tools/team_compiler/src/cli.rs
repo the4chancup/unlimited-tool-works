@@ -23,7 +23,9 @@ use crate::compile::{CpkLayout, OutputMode, RunPaths, RunningGame};
 use crate::made_sizes::MadeSizes;
 use crate::messages::TOOL_ID;
 use crate::output::deploy;
+use crate::output::savefile::EditMode;
 use crate::reader::is_archive;
+use crate::save_question::SaveQuestion;
 use crate::settings::{SavefilePath, TeamCompilerSettings, from_table};
 use crate::{Asked, check, compile, upgrade};
 
@@ -269,13 +271,16 @@ pub(crate) fn gui_asked(matches: &clap::ArgMatches) -> anyhow::Result<Asked> {
 /// running-PES probe `compile`'s savefile step asks: the real process list, or a test's.
 /// `cancel` is the window's Cancel, which only `compile` reads; the command line's is never
 /// cancelled. `made_sizes` is where `compile` leaves the window's checks the sizes of the
-/// textures it makes; the command line's is read by nothing.
+/// textures it makes; the command line's is read by nothing. `question` is what the window's
+/// `compile` asks at the savefile step while the save's own game runs; the command line, which
+/// has `--edit-mode-closed` for that, gives none.
 pub(crate) fn run(
     matches: &clap::ArgMatches,
     ctx: &ToolContext,
     running: fn() -> Vec<RunningPes>,
     cancel: &Arc<RunCancel>,
     made_sizes: &Arc<MadeSizes>,
+    question: Option<&Arc<SaveQuestion>>,
 ) -> Result<u8, CliError> {
     let command = TeamCompilerCommand::from_arg_matches(matches)
         .map_err(|error| CliError::new(INVALID, error))?;
@@ -301,7 +306,11 @@ pub(crate) fn run(
                 },
                 game: RunningGame {
                     probe: running,
-                    edit_mode_closed: args.edit_mode_closed,
+                    edit_mode: match question {
+                        _ if args.edit_mode_closed => EditMode::Closed,
+                        Some(question) => EditMode::Ask(Arc::clone(question)),
+                        None => EditMode::Unsaid,
+                    },
                 },
                 cancel: Arc::clone(cancel),
             };
@@ -832,8 +841,15 @@ mod tests {
             let matches = command()
                 .try_get_matches_from(std::iter::once(&"compiler").chain(args))
                 .unwrap();
-            let error =
-                run(&matches, &ctx, Vec::new, &Arc::default(), &Arc::default()).unwrap_err();
+            let error = run(
+                &matches,
+                &ctx,
+                Vec::new,
+                &Arc::default(),
+                &Arc::default(),
+                None,
+            )
+            .unwrap_err();
             assert_eq!(error.exit_code, 2, "{args:?}");
             assert_eq!(
                 error.to_string(),

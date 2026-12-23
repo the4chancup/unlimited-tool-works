@@ -889,9 +889,9 @@ const BUILD_HELP = {
         },
         {
           "code": "savefile_skipped_pes_running",
-          "effect": "The save step is skipped, because the game writes its own copy over the save when you leave Edit mode after a change there. Close the game and compile again. To keep it open, close only its Edit mode and compile from a terminal with `--edit-mode-closed`.",
+          "effect": "The save step is skipped, because the game writes its own copy over the save when you leave Edit mode after a change there. Leave the game's Edit mode, then compile again: in the window, click Update save when it asks, and from a terminal, add `--edit-mode-closed`.",
           "severity": "Warning",
-          "when": "Savefile changes are pending, the savefile is the game's own save, and the PES version the run compiled for is running, but `compile` was not given `--edit-mode-closed` (another version running, or a savefile at any other path, does not count)."
+          "when": "Savefile changes are pending, the savefile is the game's own save, and the PES version the run compiled for is running (another version running, or a savefile at any other path, does not count). In the window, the question about the save was not answered with Update save. From a terminal, `compile` was not given `--edit-mode-closed`."
         },
         {
           "code": "savefile_write_failed",

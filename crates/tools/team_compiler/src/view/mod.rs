@@ -6,6 +6,7 @@
 
 pub(crate) mod picks;
 mod pictures;
+mod save_question;
 mod settings_form;
 pub(crate) mod sort;
 mod toolbar;
@@ -53,6 +54,8 @@ pub(crate) enum Intent {
     /// Cancel: the split button's main part while a compile runs, or the close prompt's
     /// Cancel and close.
     Cancel,
+    /// The answer to the compile's question about the save: `true` for Update save.
+    AnswerSave(bool),
     /// Launch PES: the toolbar's button beside Compile while the sideload mode is
     /// picked, starting the selected version's game from its install folder.
     LaunchPes,
@@ -402,6 +405,11 @@ pub(crate) fn show(
                 intent = Some(Intent::Upgrade(download, delete));
             }
         }
+    }
+    if let Some(version) = log.save_asked()
+        && let Some(update) = save_question::show(ui, version)
+    {
+        intent = Some(Intent::AnswerSave(update));
     }
     if detail
         .run_close

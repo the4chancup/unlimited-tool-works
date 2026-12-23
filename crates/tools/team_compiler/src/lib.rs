@@ -34,6 +34,7 @@ mod processing;
 mod reader;
 mod row_actions;
 mod run_cells;
+mod save_question;
 mod settings;
 mod templates;
 #[cfg(any(test, feature = "test-support"))]
@@ -59,8 +60,9 @@ use export_grid::{EnteredId, FixClick, Row, RowButton, Unit};
 use pes_version::PesVersion;
 use pipeline::FolderChange;
 use studio_core::{
-    CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, Message, RestartRefusal,
-    RunningPes, StudioTool, Theme, ToolActivity, ToolContext, until_next_second,
+    ActionEffect, CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, Message, Notice,
+    NoticeAction, NoticeKind, RestartRefusal, RunningPes, StudioTool, Theme, ToolActivity,
+    ToolContext, until_next_second,
 };
 use teams_list::TeamId;
 
@@ -138,6 +140,10 @@ pub struct Tool {
     /// What `launch_alone` starts a game's exe through: `prompt_pes`. A test that reaches it
     /// replaces it, since a test cannot answer Windows' permission prompt.
     elevated_launcher: ElevatedLauncher,
+    /// Whether the view was drawn since the last tick: another tool's is while it was not.
+    shown: bool,
+    /// Whether a notice already said that the compile in flight asks about the save.
+    save_noticed: bool,
 }
 
 impl Tool {
@@ -166,6 +172,8 @@ impl Tool {
             running_read: None,
             launcher: Box::new(spawn_pes),
             elevated_launcher: Box::new(prompt_pes),
+            shown: false,
+            save_noticed: false,
         }
     }
 
@@ -490,6 +498,27 @@ impl Tool {
         }
     }
 
+    /// Says in the status bar, once, that the compile asks about the save, unless the view, which
+    /// draws the question, was `shown`. Its Show opens the view.
+    fn notice_save_question(&mut self, ctx: &ToolContext, shown: bool) {
+        let Some(version) = self.run_log.save_asked() else {
+            self.save_noticed = false;
+            return;
+        };
+        if shown || self.save_noticed {
+            return;
+        }
+        self.save_noticed = true;
+        ctx.notify(Notice {
+            text: format!("The Compiler asks: update {version}'s save?"),
+            kind: NoticeKind::Info,
+            action: Some(NoticeAction {
+                label: "Show".to_owned(),
+                effect: ActionEffect::SwitchTool(TOOL_ID.to_owned()),
+            }),
+        });
+    }
+
     /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells, the
     /// compile column, the picked sort or the Sizes unit changed since it was built: the
     /// check's rows with the run's outcomes over them, in the sort's order, then the
@@ -712,6 +741,7 @@ impl StudioTool for Tool {
     /// may ask for a restart as administrator in place of starting anything. What is dropped on
     /// the app's window while the view is shown is copied into the exports folder.
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
+        self.shown = true;
         if !self.run_log.is_running() {
             self.recheck_settings(ctx);
         }
@@ -746,6 +776,7 @@ impl StudioTool for Tool {
                 },
             ),
             Some(Intent::Cancel) => self.run_log.cancel(),
+            Some(Intent::AnswerSave(update)) => self.run_log.answer_save(update),
             Some(Intent::LaunchPes) => {
                 self.launch_pes(ctx, &Game::of(ctx), false);
             }
@@ -853,6 +884,9 @@ impl StudioTool for Tool {
     ///
     /// The copy of an export dropped on the window is reported once it ends, during a run too.
     ///
+    /// A compile's question about the save, asked while another tool is shown, is told by a notice
+    /// (`notice_save_question`).
+    ///
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
     /// which the run strip, the status bar and the window title show. While the Compile or
     /// the sideload mode is picked, the running-PES probe is read at most once every
@@ -881,6 +915,8 @@ impl StudioTool for Tool {
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll(now);
         self.run_log.place_cells(&self.live_check);
+        let shown = std::mem::take(&mut self.shown);
+        self.notice_save_question(ctx, shown);
         if self.run_log.is_running() {
             // The elapsed time ticks between the run's events, which may be seconds apart.
             if let Some((_, elapsed)) = self.run_log.compile_activity(now) {
@@ -998,7 +1034,8 @@ impl StudioTool for Tool {
     }
 
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError> {
-        cli::run(matches, ctx, self.running, &Arc::default(), &Arc::default())
+        let (cancel, made_sizes) = (Arc::default(), Arc::default());
+        cli::run(matches, ctx, self.running, &cancel, &made_sizes, None)
     }
 
     /// A quick compile, or what a restart as administrator was asked for ([`cli::gui_asked`]),

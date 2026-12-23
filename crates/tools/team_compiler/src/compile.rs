@@ -39,7 +39,7 @@ use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::{self, DeployFailure, Download, Installed, Staging};
 use crate::output::parts::{self, TeamsParts, Unplaced};
 use crate::output::patch;
-use crate::output::savefile;
+use crate::output::savefile::{self, EditMode};
 use crate::output::sink::OutputSink;
 use crate::output::teamnotes;
 use crate::output::writer::{BinsEdits, CpkOutput, OutputCounts, Referees};
@@ -95,11 +95,10 @@ impl OutputMode {
 }
 
 /// How the savefile step treats the compile target's game running: the running-PES probe it
-/// asks, and whether the member said the game's Edit mode is closed (`--edit-mode-closed`),
-/// which lets the step write the save while the game runs.
+/// asks, and what the member says of the game's Edit mode.
 pub(crate) struct RunningGame {
     pub(crate) probe: fn() -> Vec<RunningPes>,
-    pub(crate) edit_mode_closed: bool,
+    pub(crate) edit_mode: EditMode,
 }
 
 /// The two destinations a run's outputs go to, resolved on the command line: the output
@@ -821,7 +820,7 @@ fn build(
                                 &mut events,
                                 locate_save(savefile_path, version),
                                 &(paths.game.probe)(),
-                                paths.game.edit_mode_closed,
+                                &paths.game.edit_mode,
                                 &output_folder.join(patch::FILE_NAME),
                                 patch,
                             )
@@ -2600,7 +2599,7 @@ mod tests {
             savefile_path: SavefilePath::Path(root.join("save/EDIT00000000")),
             game: RunningGame {
                 probe: Vec::new,
-                edit_mode_closed: false,
+                edit_mode: EditMode::Unsaid,
             },
             cancel: Arc::clone(cancel),
         }
@@ -2769,7 +2768,7 @@ mod tests {
                 savefile_path: SavefilePath::Path(root.join("save/EDIT00000000")),
                 game: RunningGame {
                     probe: Vec::new,
-                    edit_mode_closed: false,
+                    edit_mode: EditMode::Unsaid,
                 },
                 cancel: Arc::default(),
             };

@@ -454,6 +454,7 @@ impl StudioApp {
             return;
         }
         self.active = index;
+        self.status_bar.tool_shown(self.tools[index].id());
         self.ctx.settings().lock().unwrap().common.last_tool =
             Some(self.tools[index].id().to_owned());
         self.ctx.request(ShellRequest::SettingsChanged);
