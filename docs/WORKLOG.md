@@ -48,7 +48,6 @@ below, and only there: a copy kept here fell behind.
 - The Export upgrader's window: its detail window (`detail`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The mutants of the last checkpoint (`CK1803`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
@@ -10025,10 +10024,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK1803** the gates over main past `89c9dea75`, at `1803fbc58`, 2026-12-23 13:34 to 13:47
+                    - [x] **CK1803** the gates over main past `89c9dea75`, at `1803fbc58`, 2026-12-23 13:34 to 13:47
                       (`.tmp/process/pipeline_1223c.log`, with no mutants): the red notice of a compile that could not install, the
                       Save editor's line on leaving Edit mode, the test on teams from other versions. They passed here and on the VPS.
-                      The mutants of the lines changed since `89c9dea75` still run (`.tmp/process/mutants_1223c.log`)
+                      The mutants of the lines changed since `89c9dea75` are all caught
+                      (`.tmp/process/mutants_1223c.log`, 14:50)
                     - [x] **CK89C9** the gates over main past `50d4f37cc`, at `89c9dea75`, 2026-12-23 10:45 to 10:55
                       (`.tmp/lead/pipeline_89c9dea7.log`, with no mutants): the tests that answer `CK50D4`'s survivors, and the change to
                       when each script's own test runs. They passed here and on the VPS. The three mutants of the lines changed since
