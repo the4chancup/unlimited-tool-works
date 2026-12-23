@@ -21,14 +21,7 @@ use crate::violation::CheckError;
 fn legal_records() -> Records {
     let mut records = Records::sample();
     // Premises on the sample as written.
-    let dribbling = |records: &mut Records, slot: u8| records.player_mut(slot).stats.dribbling;
-    assert_eq!(dribbling(&mut records, 2), 99);
-    assert_eq!(dribbling(&mut records, 10), 99);
-    assert_eq!(dribbling(&mut records, 5), 88);
-    assert_eq!(dribbling(&mut records, 9), 88);
-    assert_eq!(dribbling(&mut records, 20), 88);
-    assert_eq!(dribbling(&mut records, 0), 74);
-    assert_eq!(dribbling(&mut records, 11), 74);
+    assert_sample_tiers(&mut records);
     assert_eq!(records.player_mut(5).basic.height, 194);
     assert_eq!(records.player_mut(1).basic.height, 180);
     set_tier_record(records.player_mut(10), 92, 8, 3);
@@ -1536,27 +1529,12 @@ fn apply_tier_then_check_reports_nothing_for_every_official_tier() {
         ("regular", 12, false),
         ("regular", 3, true),
     ] {
-        let mut records = if red {
+        let records = if red {
             red_legal_records()
         } else {
             legal_records()
         };
-        let entry = records.player_mut(slot);
-        set_tier_record(entry, 55, 2, 3);
-        entry.stats.weak_foot_usage = 0;
-        entry.stats.weak_foot_accuracy = 0;
-        let broken = records.view();
-        assert!(!problems(&rules, &broken).is_empty(), "{tier} {slot}");
-        let player = broken.player(slot).expect("filled").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &broken),
-                &player,
-                tier,
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
-        assert_eq!(problems(&rules, &records.view()), vec![], "{tier} {slot}");
+        assert_tier_applies(&rules, records, tier, slot);
     }
 }
 

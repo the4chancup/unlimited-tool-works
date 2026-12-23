@@ -9,7 +9,7 @@
 //! codes, which `apply_tier` writes.
 
 use super::*;
-use crate::ruleset::{Card, PlayStyle};
+use crate::ruleset::PlayStyle;
 use pes_savefile::model::playstyle::PlayStyle as SavePlayStyle;
 use pes_savefile::schema::playstyle;
 
@@ -48,25 +48,7 @@ fn play_style(name: &str) -> PlayStyle {
 ///   the additions put everyone at or over `min_cards` (the captain at
 ///   the card limit).
 fn legalize(mut records: Records) -> Records {
-    // Premises on the sample as written.
-    assert_eq!(records.team.tactics.set_pieces.captain, 10);
-    assert_eq!(records.player_mut(0).positions.registered, position("GK").0);
-    assert_eq!(
-        records.player_mut(11).positions.registered,
-        position("GK").0
-    );
-    for slot in [15, 22] {
-        assert_eq!(
-            records.player_mut(slot).positions.registered,
-            position("LB").0
-        );
-    }
-    for slot in [15, 22] {
-        let entry = records.player_mut(slot);
-        entry.positions.registered = position("RB").0;
-        entry.positions.playable[playable_at("LB")] = 0;
-        entry.positions.playable[playable_at("RB")] = 2;
-    }
+    records.right_backs_for_vtl();
     let goal_poacher = playstyle::encode(records.version, SavePlayStyle::GoalPoacher)
         .expect("the sample's versions have Goal Poacher");
     let prolific_winger = playstyle::encode(records.version, SavePlayStyle::ProlificWinger)
@@ -91,38 +73,14 @@ fn legalize(mut records: Records) -> Records {
         (22, "buffed", 188),
     ] {
         records.player_mut(slot).basic.height = height;
-        let view = records.view();
-        let player = view.player(slot).expect("a filled slot").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &view),
-                &player,
-                tier,
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
+        records.apply_tier(&rules, slot, tier);
     }
     for slot in [0, 1, 8, 11, 13, 14, 17, 18, 19, 21] {
         records.player_mut(slot).basic.height = 180;
-        let view = records.view();
-        let player = view.player(slot).expect("a filled slot").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &view),
-                &player,
-                "regular",
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
+        records.apply_tier(&rules, slot, "regular");
     }
     for slot in 0..23u8 {
-        let entry = records.player_mut(slot);
-        for name in ["malicia", "fighting_spirit", "interception"] {
-            let Card::Skill(index) = card(name) else {
-                unreachable!("a skill name")
-            };
-            entry.skills.skills[usize::from(index)] = true;
-        }
+        records.give_skills(slot, &["malicia", "fighting_spirit", "interception"]);
     }
     records
 }
@@ -151,39 +109,15 @@ fn the_legal_team_reports_nothing() {
     assert_eq!(problems(&rules, &legal_team()), vec![]);
 }
 
-/// For every tier of the file, a player of that tier in the legal team —
-/// stats, form, injury resistance, weak foot and name broken — is legal
-/// again after `apply_tier` (the gold's name colour written included).
+/// The medals' name colours included.
 #[test]
 fn apply_tier_then_check_reports_nothing_for_every_tier() {
     let rules = rules();
-    let tiers: Vec<&str> = rules
-        .ruleset()
-        .tiers
-        .iter()
-        .map(|tier| tier.id.as_str())
-        .collect();
-    assert_eq!(tiers, ["gold", "silver", "regular", "buffed"]);
-    for (tier, slot) in [("gold", 9), ("silver", 5), ("regular", 14), ("buffed", 3)] {
-        let mut records = legal_records();
-        let entry = records.player_mut(slot);
-        set_tier_record(entry, 55, 2, 3);
-        entry.stats.weak_foot_usage = 0;
-        entry.stats.weak_foot_accuracy = 0;
-        entry.name = "NO COLOUR".to_string();
-        let broken = records.view();
-        assert!(!problems(&rules, &broken).is_empty(), "{tier} {slot}");
-        let player = broken.player(slot).expect("filled").clone();
-        rules
-            .apply_tier(
-                &reading(&rules, &broken),
-                &player,
-                tier,
-                records.player_mut(slot),
-            )
-            .expect("the tier applies");
-        assert_eq!(problems(&rules, &records.view()), vec![], "{tier} {slot}");
-    }
+    assert_every_tier_applies(
+        &rules,
+        legal_records,
+        &[("gold", 9), ("silver", 5), ("regular", 14), ("buffed", 3)],
+    );
 }
 
 /// The 195 cm medals are told apart by swerve alone: a silver (slot 5,
