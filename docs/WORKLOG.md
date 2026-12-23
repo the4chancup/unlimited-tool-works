@@ -46,7 +46,7 @@ below, and only there: a copy kept here fell behind.
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
 - The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), now upgrading without the
-  save (`saveargs`) and the folder a cell opens (`wrapperopen`).
+  save (`saveargs`).
 - The review rounds owed: the free ones (`LOWSWE`, with the limit they met, `FREELIMIT`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK6DE8`).
@@ -11193,7 +11193,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         again, alone. An Opus sidekick's, landed first time; the lead added a test of a pick on an archive and corrected a tooltip. The
         three crates' checks pass over the merge (`.tmp/lead/verify_coveragepick.log`), and the lead's wrong versions are red
         (`perturb_coveragepick.log`). Its card is `upgrader-export-type` on the UI decisions page
-        - [ ] **S1coveragepick** its free round (Tier 1: the choice decides what the upgrade writes), to be queued
+        - [ ] **S1coveragepick** its free round (Tier 1: the choice decides what the upgrade writes), with `wrapperopen`, to be queued
         - [ ] **A1coveragepick** its paid round, after it
       - [~] **saveargs** [after eachflags, updrop] with an Opus sidekick, in `4cc-studio-temp/held_music`. Upgrade without the save, with its dialog, the Save field's Browse button, and the field
         red while the save lacks a listed team (EU-GUI-05, EU-GUI-10, a part of EU-GUI-04). The switch makes an unread row
@@ -11206,8 +11206,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
         once, in a test. The lead's change; its tests pass and each wrong version is red (`.tmp/lead/droplock_full.log`)
         - [ ] **S1droplock** its free round (Tier 2), with the next one queued
-      - [~] **wrapperopen** a double-click on a cell of an old export whose content is inside one more folder opens a path that does not
-        exist, since the cell's path leaves that folder out (`grid_rows.rs`, `cell_open`)
+      - [x] **wrapperopen** 2026-12-23 (merge `bf2622a5f`), a double-click on a cell of an old export whose content is inside one more folder, or
+        whose face folders are in `Faces/Faces`, opens the folder they are really in (EU-GUI-14). It opened a path without those folders,
+        which does not exist. The lead's fix: its crate's checks pass (`.tmp/lead/verify_wrapperopen.log`), and its wrong versions are red
+        (`perturb_wrapperopen.log`). Its rounds are `coveragepick`'s
       - [ ] **moremenu** [after coveragepick] the menu at the Upgrade button's arrow: the two folders, and Copy report
       - [x] **refsrow** 2026-12-23 (merge `6de89adce`), a referee export's row has a cell for each of its 35 slots, then the list, the marker,
         `Common` and what is left out (EU-GUI-17). An Opus sidekick's, landed first time; the lead added a test of a finding that

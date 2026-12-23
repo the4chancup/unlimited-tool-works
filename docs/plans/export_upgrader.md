@@ -679,7 +679,10 @@ EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
                 window's Open the old folder is clicked THEN the old
                 export's folder opens, not the cell's own path; WHEN a
                 player cell with no face folder is double-clicked THEN
-                nothing opens, in the folder export and the archive alike
+                nothing opens, in the folder export and the archive alike; GIVEN
+                the folder export's content inside one more folder, and its face
+                folders in a Faces inside Faces, WHEN a cell is double-clicked
+                THEN the path that opens has those folders in it
 EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
            WHEN the run has written the first and moves on to the second
            THEN the first one's label shows Upgraded while the run still goes, and the
