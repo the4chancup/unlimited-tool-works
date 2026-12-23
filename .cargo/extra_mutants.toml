@@ -532,31 +532,17 @@ kind = "call"
 description = "in tick_reads: the clear() statement is deleted | removed: self.run_written.clear();"
 why = "run_keys is cleared on the line before, and run_written is read only below run_keys' length (append_event's index guard, pass_exports' count), so nothing reads it again until start_run sets both; it is cleared so the two keep one length, as Tool's field docs pair them"
 
-# Also drops the rows' `saw_sweep: false`, which shares this description: the caught
-# mutant the site naming cannot tell apart (accepted loss).
 [[exclude]]
 path = "crates/libs/export_grid/src/grid.rs"
 kind = "bool"
-description = "in show: saw_sweep: false becomes true | removed: false"
-why = "the title row's Grid: titles() takes &self and draws no cell, and nothing reads its saw_sweep"
+description = "in of_titles: checking: false becomes true | removed: false"
+why = "the title row's Grid: titles() and title() alone are called on it, and neither reads checking, which colours a row's cells and holds its ID cell and buttons; a row's own Grid (of_row) takes its checking from the painting"
 
 [[exclude]]
 path = "crates/libs/export_grid/src/grid.rs"
 kind = "bool"
-description = "in show: off: false becomes true | removed: false"
-why = "the title row's Grid: titles() and title() alone are called on it, and neither reads off, which greys a row's cells (look_of, cell, id_cell); a row's own Grid takes its off from the row"
-
-[[exclude]]
-path = "crates/libs/export_grid/src/grid.rs"
-kind = "bool"
-description = "in show: checking: false becomes true | removed: false"
-why = "the title row's Grid: titles() and title() alone are called on it, and neither reads checking, which colours a row's cells and holds its ID cell and buttons; a row's own Grid takes its checking from the painting"
-
-[[exclude]]
-path = "crates/libs/export_grid/src/grid.rs"
-kind = "bool"
-description = "in show: in_flight: false becomes true | removed: false"
-why = "the title row's Grid: titles() and title() alone are called on it, and neither reads in_flight, which greys a row's waiting buttons (row_buttons); a row's own Grid takes its in_flight from the painting"
+description = "in of_titles: in_flight: false becomes true | removed: false"
+why = "the title row's Grid: titles() and title() alone are called on it, and neither reads in_flight, which greys a row's waiting buttons (row_buttons); a row's own Grid (of_row) takes its in_flight from the painting"
 
 [[exclude]]
 path = "crates/studio_core/src/files.rs"

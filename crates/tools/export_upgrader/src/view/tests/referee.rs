@@ -350,6 +350,11 @@ fn a_slot_finds_its_folder_as_the_compile_of_the_result_does() {
             ("02", folder("Players/offside")),
         ]
     );
+    let on = |code: &str| holders(&w, |message| message.code.code.as_ref() == code);
+    assert_eq!(on("players_txt_slot_duplicate"), ["02"]);
+    // The lines `36 whistle` and `3`, whose slots have no cell.
+    assert_eq!(on("players_txt_slot_invalid"), ["List"]);
+    assert_eq!(on("players_txt_line_invalid"), ["List"]);
 }
 
 // EU-GUI-17
@@ -360,6 +365,9 @@ fn referee_folders_at_the_root_have_their_cells() {
         &[
             ("Refs list.txt", b"1 arbiter\n2 arbiter\n3 Common\n"),
             ("arbiter/boots.fmdl", b"boots"),
+            ("arbiter/old.bak", b"bak"),
+            ("arbiter/skin.dds", b"skin"),
+            ("arbiter/skin.png", b"skin"),
             ("Common/shared.dds", b"shared"),
             ("Common/old.bak", b"bak"),
         ],
@@ -384,6 +392,14 @@ fn referee_folders_at_the_root_have_their_cells() {
         holders(&w, |message| at(message, "Common/old.bak")),
         ["Common"]
     );
+    // The conflict of the two textures is found in the upgraded export, at its path there.
+    for path in ["arbiter/old.bak", "Players/arbiter"] {
+        assert_eq!(
+            holders(&w, |message| at(message, path)),
+            ["01", "02"],
+            "{path}"
+        );
+    }
 }
 
 // EU-GUI-17

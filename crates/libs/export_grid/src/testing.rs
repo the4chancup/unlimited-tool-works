@@ -67,7 +67,7 @@ pub(crate) struct Headless {
 }
 
 /// What one frame drew: its AccessKit nodes and its shapes, and what it asked of the
-/// platform: its commands (the clipboard's text) and when to paint again.
+/// platform: its commands (the clipboard's text), when to paint again and the cursor.
 pub(crate) struct Drawn {
     pub(crate) nodes: Vec<accesskit::Node>,
     /// Each node's id, at the node's index.
@@ -78,6 +78,8 @@ pub(crate) struct Drawn {
     pub(crate) commands: Vec<egui::OutputCommand>,
     /// `Duration::MAX` when nothing asked for a repaint.
     pub(crate) repaint_delay: Duration,
+    /// The pointer's cursor.
+    pub(crate) cursor: egui::CursorIcon,
 }
 
 impl Headless {
@@ -135,6 +137,7 @@ impl Headless {
         let (ids, nodes) = update.nodes.into_iter().unzip();
         // Nothing renders here, so the frame's texture deltas are dropped on purpose.
         let commands = std::mem::take(&mut output.platform_output.commands);
+        let cursor = output.platform_output.cursor_icon;
         output.drop_without_applying_deltas();
         let drawn = Drawn {
             nodes,
@@ -143,6 +146,7 @@ impl Headless {
             clips,
             commands,
             repaint_delay,
+            cursor,
         };
         (result.expect("run_ui calls the closure"), drawn)
     }
