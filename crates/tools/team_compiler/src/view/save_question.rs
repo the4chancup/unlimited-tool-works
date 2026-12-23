@@ -2,7 +2,7 @@
 //! `askEditMode`).
 
 use pes_version::PesVersion;
-use studio_core::widgets::{modal, modal_buttons};
+use studio_core::widgets::{modal, modal_buttons, modal_sentence_gap};
 
 /// Shows the question about `version`'s save. The answer once one is given: `true` for Update
 /// save, `false` for Skip, Esc or a click outside.
@@ -10,6 +10,7 @@ pub(super) fn show(ui: &egui::Ui, version: PesVersion) -> Option<bool> {
     let id = egui::Id::unique("compiler_save_question");
     let response = modal(ui.ctx(), id, format!("Update {version}'s save?"), |ui| {
         ui.label("This puts the compiled teams' aesthetics settings into the save.");
+        modal_sentence_gap(ui);
         ui.label(
             "If the game's Edit mode is open, leave it first: the game reads the save when \
              Edit mode opens.",

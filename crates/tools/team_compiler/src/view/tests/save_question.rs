@@ -108,6 +108,32 @@ fn only_update_save_answers_yes() {
     }
 }
 
+#[test]
+fn the_question_s_two_sentences_stand_a_sentence_gap_apart() {
+    let temp = crate::testing::scratch("view_save_question_gap");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    tool.run_log = RunLog::in_flight_asking(&ctx);
+    let mut window = Headless::new();
+    until_asked(&mut tool, &ctx);
+    let mut nodes = Vec::new();
+    for _ in 0..3 {
+        nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    }
+    let sentence = |first: &str| {
+        nodes
+            .iter()
+            .find(|node| node.value().is_some_and(|text| text.starts_with(first)))
+            .and_then(accesskit::Node::bounds)
+            .expect("the sentence is drawn")
+    };
+    let gap = sentence("If the game's Edit mode").y0 - sentence("This puts the compiled").y1;
+    assert!((gap - 8.0).abs() <= 0.5, "8 points apart, not {gap}");
+    tool.run_log.answer_save(false);
+    last_line(&mut tool, &ctx);
+    finish_check(&mut tool, &ctx);
+}
+
 // The game leaves its Edit mode, and so writes its save, while the question is up: the compile
 // adds its looks to that save, not to the one it found.
 // TC-GUI-49
