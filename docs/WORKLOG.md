@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
-  checks in the game, now `copyboots`, and the reviews.
+  boots of a player who copies a stock one (`stockpair`), the checks in the game, now `copy18`, the mutants of both halves (`CK1737`)
+  and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
@@ -5613,11 +5614,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           his own boots, and one with a link and no boots has some
           - [x] **copy17** the same on PES 2017, ahead of the code (2026-12-23, `.tmp/lead/ingame_copy/run/findings.md`): a copy covers the
             player's own face folder and the boots in it, a teammate's face model is copied too, and the base-copy flag changes nothing
-          - [~] **copyboots** what boots a copying player has on PES 2017 when his boots ID is 0, as it is in a `Full` export that brings none.
-            In `copy17` one who copied Messi had no boots at all, and one who copied a teammate had the game's own. If a copied stock player
-            leaves him barefoot, the Compiler gives him a stock pair. A SWE-2.1 run (`.tmp/lead/ingame_copyboots/run17.log`)
-          - [ ] **copy18** [after copylook/copyboots] on PES 2018, the one version whose real saves hold many copies with the flag clear: whether the flag
-            matters there, and what the IDs 608 and 3146336 show
+          - [x] **copyboots** the boots of a copying player on PES 2017 (2026-12-23, `.tmp/lead/ingame_copyboots/run17/findings.md`): with boots ID 0,
+            as in a `Full` export that brings none, he is barefoot when he copies a stock player and has the default white pair when he
+            copies a teammate. With an ID of his own he wears that pair
+          - [~] **stockpair** a copying player is never left with boots ID 0: applying the patch writes 61, the white pair that ID 0 gives anyone
+            else, which every version from 2015 to 2021 holds in its own archives. In `apply-patch` and not in the Compiler, because only it
+            sees the save, whose own ID a `Midcup` export keeps. By the lead, then with `S1copycompile`'s review loop
+          - [~] **copy18** on PES 2018, the one version whose real saves hold many copies with the flag clear: whether the flag
+            matters there, and what the IDs 608 and 3146336 show. A SWE-2.1 run, which waits for a free session
+            (`.tmp/lead/ingame_copyboots/run18.log`)
       - [ ] c4 the spec moved (the inventory's S22-S54 …), help and catalog texts (among them
         `messages/catalog.rs`'s "motions and names on PES 2018 to 2021, aesthetics on PES 2015
         to 2017", wrong since c1), the drafts' message rows, the library parity re-run and its
@@ -10050,6 +10055,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK1737** the gates over main past `37324348f`, at `0fc971711`, with the copied face in the Compiler and the Export
+                      upgrader (`copylink`): passed 2026-12-23, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223f.log`).
+                      The mutants of the lines changed since `c25fd609a` still run (`.tmp/process/mutants_1223e.log`)
                     - [x] **CK1543** the gates over main past `1803fbc58`, with the kit strips (`GRID/swatch/d`) and the row by row check's
                       fixes: passed 2026-12-23 at `37324348f`, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223e.log`). The
                       mutants of the lines changed up to `c25fd609a` ended the same day, none missed (`.tmp/process/mutants_1223d.log`)
