@@ -259,7 +259,7 @@ const messageOf = code => (catalog(code) ? catalog(code).when.replaceAll("`", ""
 // What keeps an export from being read at all, by its `special`. sample wording.
 const BLOCKS = {
   noTeam: x => `The save holds no team named ${x.name}`,
-  newFormat: () => "Already in the UTW format",
+  newFormat: () => "The export is already in the UTW format.",
   exists: x => `exports/${outName(x)} already exists` };
 // A team missing from the save needs no save under loose.
 const blocked = x => x.special && !(x.special === "noTeam" && S.loose)
@@ -467,7 +467,7 @@ function clearOutcomes() {
 function rowAct(x) {
   if (x.special === "newFormat")
     return button("Move to exports", () => { SETS[D.size] = rows().filter(o => o !== x); render(); },
-      { title: "It needs no upgrade: moves the folder into exports" });
+      { title: "It needs no upgrade: the Compiler reads it as it is" });
   // A team the save lacks: another save resolves it, so the save's own
   // Browse… is repeated where the eye already is.
   if (x.special === "noTeam") return browseButton();
@@ -729,7 +729,12 @@ function detailPanel() {
         + (x.archive ? " (an archive: extracted to read it)" : "")),
       weak("To"), h("div", { class: "mono path" }, "exports/" + outName(x))];
   const extra = [];
-  if (c && c.wearers) extra.push(h("p", {}, c.wearers.length > 1
+  // Without the save an ID stands for one player, whoever wore it (sample: the draft keeps the
+  // wearers the save gives, and shows the first).
+  if (c && c.wearers) extra.push(h("p", {}, S.loose
+    ? `Without the save, the folder's ID gives them to player ${pad(c.wearers[0])}: `
+      + (c.link ? "the folder stays shared, a link in his folder." : "they move into his folder.")
+    : c.wearers.length > 1
     ? `The save has players ${c.wearers.map(pad).join(", ")} wear them: the folder stays shared, a link in each player's folder.`
     : c.link ? `The save has player ${pad(c.wearers[0])} alone wear them: the folder stays shared, a link in his folder.`
     : `The save has player ${pad(c.wearers[0])} alone wear them: they move into his folder.`));
@@ -770,7 +775,9 @@ function detailPanel() {
 // ---- The arguments: the save the players' looks are read from, or none ----
 const browseButton = () => button("Browse…", () => window_("Savefile",
   h("p", {}, "The system's file picker opens here, in the selected version's save folder."),
-  button("Close", closeWindow), "pick-savefile"), { disabled: S.loose || !!S.run });
+  button("Close", closeWindow), "pick-savefile"),
+  { disabled: S.loose || !!S.run, title: S.loose ? SAVE_UNREAD : undefined });
+const SAVE_UNREAD = "Untick Upgrade without the save to use a save";
 const LOOSE_TIP = "Each boots or gloves folder goes to the player at its ID's position in the team's old block of 25 IDs, and no player's looks are read";
 function argsRow() {
   const missing = !S.loose && rows().filter(x => x.special === "noTeam").map(x => x.name);
@@ -779,11 +786,13 @@ function argsRow() {
   return h("div", { class: "eu-args top", "data-panel": "arguments" },
     h("span", {}, "Save"),
     h("span", { class: "fld" + (missing && missing.length ? " bad" : ""),
-      title: S.loose ? "Not read while the box beside it is ticked"
+      title: S.loose ? SAVE_UNREAD
         : missing && missing.length ? "It holds no team named " + missing.join(", ")
         : "The save the teams were made in: each player's skin, build and strip style, and who wears which boots and gloves, are read from it. It is never changed" }, input),
     browseButton(),
-    h("span", { title: LOOSE_TIP }, cb("Upgrade without the save", S.loose, v => { S.loose = v; })),
+    // Greyed during a run, as the field and Browse are.
+    h("label", { class: "cb", title: LOOSE_TIP }, h("input", { type: "checkbox", checked: S.loose, disabled: !!S.run,
+      onchange: e => { S.loose = e.target.checked; render(); } }), "Upgrade without the save"),
     weak("into"), h("span", { class: "mono", title: "Each upgraded export is written beside the others the Compiler reads" },
       EXE_FOLDER + "\\exports"),
     // The look: the program's choice by the count of exports until the member
@@ -856,14 +865,15 @@ function moreMenu(btn) {
   m.style.left = left - m.offsetWidth + "px"; m.style.top = top - m.offsetHeight + "px";
 }
 
-// Upgrading without the save asks first, every time (the plan's dialog).
+// Upgrading without the save asks first, every time (the plan's dialog). Its Upgrade is also greyed
+// while the toolbar's would be, with the same reason (an export copied in behind the dialog).
 function askRun() {
   if (!S.loose) return startRun();
   let ok = false;
   const go = button("Upgrade", () => { closeWindow(); startRun(); }, { disabled: true });
   window_("Upgrade without the save",
     h("div", {}, h("p", {}, "The save is where the players' looks live: skin color, build, strip style, the in-game faces. The old exports hold none of it."),
-      h("p", {}, "Without the save none is carried, and a compile of the result gives those players the default look. To keep them, cancel and pick the save the teams were made in."),
+      h("p", {}, "Without the save none is carried, and a compile of the result gives those players the default look. To keep them, cancel, untick Upgrade without the save, and pick the save the teams were made in."),
       h("label", { class: "cb" }, h("input", { type: "checkbox", onchange: e => { ok = e.target.checked; go.disabled = !ok; } }),
         "I understand the players' looks will be lost")),
     [go, button("Cancel", closeWindow)], "loose-ask");

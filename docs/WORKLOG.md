@@ -11168,7 +11168,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), run in the `LOWSWE` queue 12:03 to 12:38,
           ruled with it 2026-12-21; its next round is `N1close`
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
-      `docs/web/upgrade_explained.html` (the Files clauses of EU-GUI-03 and EU-GUI-17)
+      `docs/web/upgrade_explained.html` (EU-GUI-19, and EU-GUI-03's Files clauses)
     - [~] **finish** the controls the window still lacks (EU-GUI-04 to 07, 09, 10), cut into slices on 2026-12-23. Switch to
       the Compiler and the close prompt are built already
       - [x] **eachflags** 2026-12-23 (`5aaef1613`), the run takes each export with its own flags, so that a referee export is
@@ -11191,9 +11191,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **saveargs** [after eachflags, updrop] Upgrade without the save, with its dialog, the Save field's Browse button, and the field
         red while the save lacks a listed team (EU-GUI-05, EU-GUI-10, a part of EU-GUI-04). The switch makes an unread row
         upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml` (`bc79upgrader`) and tests that
-        row's `ready`
-      - [ ] **refusedrow** [after saveargs] the action beside an export that cannot be read (EU-GUI-04): Browse…, Move to exports, Open
-        the existing folder. The window does not look yet for an upgraded export already in `exports`
+        row's `ready`. Its brief is written (`.tmp/lead/brief_saveargs.md`), its card `upgrader-without-save` on the UI decisions page
+      - [ ] **refusedrow** [after saveargs] an export already in the UTW format, which the command too refuses by one finding, with Move
+        to exports beside it (EU-CLI-17, EU-GUI-18), and one whose upgraded folder is already in `exports`, with Open the existing
+        folder (EU-GUI-04). The window does not look for either yet
+      - [ ] **droplock** an export dropped on the window is once in a while refused with `Access is denied`: the copy's last step renames
+        its folder, which Windows refuses while an antivirus still reads a file just written. The upgrade retries its own rename for that
+        reason (`staging.rs`, `retry_while_locked`), the drop does not (`pipeline`'s `copy_in.rs`). Seen once in a test, 2026-12-23
+      - [ ] **wrapperopen** a double-click on a cell of an old export whose content is inside one more folder opens a path that does not
+        exist, since the cell's path leaves that folder out (`grid_rows.rs`, `cell_open`)
       - [ ] **moremenu** [after coveragepick] the menu at the Upgrade button's arrow: the two folders, and Copy report
       - [~] **refsrow** [after eachflags] the referee export's row (EU-GUI-17), where the window shows its label alone. Drafted on 2026-12-23,
         its card `upgrader-referee-row` on the UI decisions page. With an Opus sidekick since then, in `4cc-studio-temp/held_music`
