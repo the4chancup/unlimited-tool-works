@@ -70,58 +70,68 @@ pub(crate) fn coverage_choice(
     export_name: &str,
     flag: Option<Coverage>,
 ) -> Result<TagChoice, CliError> {
-    let carried = coverage(export_name);
-    if let Some(flag) = flag {
-        let flagged = match flag {
-            Coverage::Full => ExportCoverage::Full,
-            Coverage::Midcup => ExportCoverage::Midcup,
-        };
-        return match carried {
-            None => Ok(TagChoice {
-                tag: flagged.as_str(),
-                source: TagSource::Flag,
-            }),
-            Some(carried) if carried == flagged => Ok(TagChoice {
-                tag: flagged.as_str(),
-                source: TagSource::Name,
-            }),
-            Some(carried) => Err(invalid(anyhow!(
-                "--coverage {} does not apply, because the export's name already carries \
-                 the {} tag",
-                flag.as_str(),
-                carried.as_str()
-            ))),
-        };
-    }
-    Ok(match carried {
-        Some(tag) => TagChoice {
-            tag: tag.as_str(),
+    let Some(flag) = flag else {
+        let (guess, source) = guessed_coverage(export_name);
+        return Ok(TagChoice {
+            tag: guess.as_str(),
+            source,
+        });
+    };
+    let flagged = flagged_coverage(flag);
+    match coverage(export_name) {
+        None => Ok(TagChoice {
+            tag: flagged.as_str(),
+            source: TagSource::Flag,
+        }),
+        Some(carried) if carried == flagged => Ok(TagChoice {
+            tag: flagged.as_str(),
             source: TagSource::Name,
-        },
-        None => {
-            let lowered = export_name.to_lowercase();
-            let found = match (lowered.find("midcup"), lowered.find("additions")) {
-                (None, None) => None,
-                (Some(_), None) => Some(TagSource::Midcup),
-                (None, Some(_)) => Some(TagSource::Additions),
-                (Some(midcup), Some(additions)) => Some(if midcup <= additions {
-                    TagSource::Midcup
-                } else {
-                    TagSource::Additions
-                }),
-            };
-            match found {
-                Some(source) => TagChoice {
-                    tag: "Midcup",
-                    source,
-                },
-                None => TagChoice {
-                    tag: "Full",
-                    source: TagSource::Default,
-                },
-            }
+        }),
+        Some(carried) => Err(invalid(anyhow!(
+            "--coverage {} does not apply, because the export's name already carries \
+             the {} tag",
+            flag.as_str(),
+            carried.as_str()
+        ))),
+    }
+}
+
+/// The coverage whose tag `--coverage`'s value `flag` asks for.
+pub(crate) fn flagged_coverage(flag: Coverage) -> ExportCoverage {
+    match flag {
+        Coverage::Full => ExportCoverage::Full,
+        Coverage::Midcup => ExportCoverage::Midcup,
+    }
+}
+
+/// The coverage a team export's name `export_name` gives with no
+/// `--coverage`, and what in the name decided it (`coverage_choice` says how).
+pub(crate) fn guessed_coverage(export_name: &str) -> (ExportCoverage, TagSource) {
+    if let Some(carried) = coverage(export_name) {
+        return (carried, TagSource::Name);
+    }
+    let lowered = export_name.to_lowercase();
+    match (lowered.find("midcup"), lowered.find("additions")) {
+        (None, None) => (ExportCoverage::Full, TagSource::Default),
+        (Some(midcup), Some(additions)) if additions < midcup => {
+            (ExportCoverage::Midcup, TagSource::Additions)
         }
-    })
+        (Some(_), _) => (ExportCoverage::Midcup, TagSource::Midcup),
+        (None, Some(_)) => (ExportCoverage::Midcup, TagSource::Additions),
+    }
+}
+
+/// The text of `export_name` that `source` stands for, as the name spells it:
+/// `Additions` in `co Day 8 Additions`. `None` for a source that is no such
+/// text.
+pub(crate) fn source_text(export_name: &str, source: TagSource) -> Option<&str> {
+    let text = match source {
+        TagSource::Midcup | TagSource::Additions => source.as_str(),
+        TagSource::Flag | TagSource::Name | TagSource::Default => return None,
+    };
+    // Unlike `to_lowercase`, it keeps every byte's place.
+    let at = export_name.to_ascii_lowercase().find(text)?;
+    Some(&export_name[at..at + text.len()])
 }
 
 /// The output folder's name (`spec/export_upgrader.md` "CLI"): the resolved
@@ -261,6 +271,17 @@ mod tests {
                 .tag
                 .expect("a team export's name takes a tag");
             assert_eq!((choice.tag, choice.source), expected, "{export_name}");
+        }
+        // The text that decided it, as the name spells it.
+        for (export_name, expected) in [
+            ("co Day 8 Additions", Some("Additions")),
+            ("co Día 8 ADDITIONS midcup", Some("ADDITIONS")),
+            ("co Day 5 MidCup", Some("MidCup")),
+            ("co midcup Day 5", None),
+            ("co - Spring", None),
+        ] {
+            let (_, source) = guessed_coverage(export_name);
+            assert_eq!(source_text(export_name, source), expected, "{export_name}");
         }
         // `--coverage` sets the tag in place of the name's guess.
         let flagged = named("co - Spring", Some(Coverage::Midcup));

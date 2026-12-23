@@ -1,31 +1,41 @@
 //! The window's read of each listed export: the read `upgrade` makes up to
 //! the write, turned into the export grid's rows — one row per export, its
-//! label and its Face, Boots and Gloves lines, or one message line when it
-//! cannot be read.
+//! label, its Face, Boots and Gloves lines and its Full or Midcup choice, or
+//! one message line when it cannot be read.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
-use aesthetics_export::{DEFAULT_KIT_ICON, read_colors_txt, team_name};
+use aesthetics_export::{DEFAULT_KIT_ICON, ExportCoverage, read_colors_txt, team_name};
 use egui::Color32;
 use export_grid::{
-    Cell, CellKey, CellState, KitIcon, Line, Open, Outline, Position, Row, RowBody, RowMessage,
-    TextSize, Tone, Width,
+    Cell, CellKey, CellState, KitIcon, Line, Open, Outline, Position, Row, RowBody, RowChoice,
+    RowMessage, TextSize, Tone, Width,
 };
 use kit_config::KitSlot;
 use pes_savefile::EditFile;
 use studio_core::{CatalogRow, CliError, LogLine, Message, Scope, Severity};
 
 use crate::ahead::read_ahead;
-use crate::cli::UpgradeArgs;
+use crate::cli::{Coverage, UpgradeArgs};
 use crate::kits;
 use crate::messages;
+use crate::naming::{TagSource, flagged_coverage, guessed_coverage, source_text};
 use crate::note;
 use crate::players::{ItemKind, WornFolder};
 use crate::source;
 use crate::staging::PlannedWrite;
 use crate::upgrade::{self, ExportRead, ReadOutcome};
+
+/// An export of `old_exports`, and what the member picked for it.
+pub(crate) struct ListedExport {
+    /// The export's folder or archive.
+    pub(crate) path: PathBuf,
+    /// The coverage picked in its row's combo; `None` while the name's guess
+    /// stands.
+    pub(crate) pick: Option<Coverage>,
+}
 
 /// One export's grid row, and whether its read left it ready to upgrade.
 pub(crate) struct ReadRow {
@@ -64,18 +74,22 @@ pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
     (lines, cells)
 }
 
-/// Reads every export in `paths` as the upgrade reads it up to the write —
-/// a referee export with no save, a team export with the save `save_text`
-/// names (loaded once for the whole read; an empty `save_text` leaves team
-/// exports unread) — and returns their rows. `output` is the folder the run
-/// writes into, `-o`'s.
-pub(crate) fn read_rows(paths: Vec<PathBuf>, save_text: String, output: PathBuf) -> Vec<ReadRow> {
+/// Reads each of `exports` as the upgrade reads it up to the write — a
+/// referee export with no save, a team export with its pick's `--coverage` and
+/// the save `save_text` names (loaded once for the whole read; an empty
+/// `save_text` leaves team exports unread) — and returns their rows. `output`
+/// is the folder the run writes into, `-o`'s.
+pub(crate) fn read_rows(
+    exports: Vec<ListedExport>,
+    save_text: String,
+    output: PathBuf,
+) -> Vec<ReadRow> {
     let catalog = messages::catalog();
     let save = load_save(&save_text);
-    let mut rows = Vec::with_capacity(paths.len());
+    let mut rows = Vec::with_capacity(exports.len());
     read_ahead(
-        &paths,
-        |path| read_row(path, &save_text, &output, &save, &catalog),
+        &exports,
+        |export| read_row(export, &save_text, &output, &save, &catalog),
         |_, row| {
             rows.push(row);
             ControlFlow::Continue(())
@@ -84,16 +98,68 @@ pub(crate) fn read_rows(paths: Vec<PathBuf>, save_text: String, output: PathBuf)
     rows
 }
 
-/// The rows an empty grid shows until a read ends: each export's label alone,
-/// not read yet.
-pub(crate) fn listing_rows(paths: &[PathBuf]) -> Vec<ReadRow> {
-    paths
+/// The rows an empty grid shows until a read ends: each export's label, not
+/// read yet, and a team export's choice.
+pub(crate) fn listing_rows(exports: &[ListedExport]) -> Vec<ReadRow> {
+    exports
         .iter()
-        .map(|path| {
+        .map(|ListedExport { path, pick }| {
             let name = source::source_name(path);
-            unread_row(key_of(path, &name), label_text(&name), path)
+            let choice = row_choice(&name, *pick);
+            unread_row(key_of(path, &name), label_text(&name), path, choice)
         })
         .collect()
+}
+
+/// The options of a team export's choice.
+const OPTIONS: [&str; 2] = ["Full", "Midcup"];
+/// The coverage each of `OPTIONS` picks, in the same order.
+const COVERAGES: [Coverage; 2] = [Coverage::Full, Coverage::Midcup];
+
+/// `coverage`'s place in `OPTIONS`.
+fn option_of(coverage: ExportCoverage) -> usize {
+    match coverage {
+        ExportCoverage::Full => 0,
+        ExportCoverage::Midcup => 1,
+    }
+}
+
+/// The `--coverage` the export named `name` takes once `option` is picked in
+/// its choice; `None` when the name gives that one by itself.
+pub(crate) fn pick_of(name: &str, option: usize) -> Option<Coverage> {
+    let (guess, _) = guessed_coverage(name);
+    (option != option_of(guess)).then_some(COVERAGES[option])
+}
+
+/// The Full or Midcup choice of the export named `name`: it shows `pick`, or
+/// the name's guess without one, and its tooltip says what the name says. It
+/// is held when the name carries the tag, which `--coverage` cannot change.
+/// `None` for a referee export, whose name takes no tag.
+fn row_choice(name: &str, pick: Option<Coverage>) -> Option<RowChoice> {
+    if upgrade::is_referee_export(name) {
+        return None;
+    }
+    let (guess, source) = guessed_coverage(name);
+    let held = source == TagSource::Name;
+    let tooltip = if held {
+        let tag = guess.as_str();
+        format!("The old name already says {tag}. To change it, rename the old export.")
+    } else {
+        let start = match source_text(name, source) {
+            Some(text) => format!("The old name says \"{text}\", so it starts as Midcup."),
+            None => {
+                "The old name does not say Midcup or Additions, so it starts as Full.".to_owned()
+            }
+        };
+        format!("Full is everything the team has. Midcup only adds to what is installed.\n{start}")
+    };
+    Some(RowChoice {
+        options: &OPTIONS,
+        picked: option_of(pick.map_or(guess, flagged_coverage)),
+        tooltip,
+        held,
+        waits: "Available once the read or the upgrade ends",
+    })
 }
 
 /// `rows` with each export the run has passed painted by its outcome: a
@@ -173,25 +239,27 @@ fn load_save(save_text: &str) -> Result<Option<EditFile>, CliError> {
 
 /// One export's row: read, or its message when it cannot be.
 fn read_row(
-    path: &Path,
+    export: &ListedExport,
     save_text: &str,
     output: &Path,
     save: &Result<Option<EditFile>, CliError>,
     catalog: &[CatalogRow],
 ) -> ReadRow {
+    let path = export.path.as_path();
     let name = source::source_name(path);
     let label = label_text(&name);
     let key = key_of(path, &name);
+    let choice = row_choice(&name, export.pick);
     let referee = upgrade::is_referee_export(&name);
     if !referee && save_text.is_empty() {
-        return unread_row(key, label, path);
+        return unread_row(key, label, path, choice);
     }
     let args = UpgradeArgs {
         exports: Vec::new(),
         all: None,
         savefile: (!referee).then(|| PathBuf::from(save_text)),
         loose: false,
-        coverage: None,
+        coverage: export.pick,
         output: Some(output.to_path_buf()),
     };
     let result = match upgrade::check_export(path, &args) {
@@ -211,12 +279,14 @@ fn read_row(
             ready: false,
         },
         Ok(ReadOutcome::Stopped(finding)) => stopped_row(key, label, finding, catalog, path),
-        Ok(ReadOutcome::Read(read)) => read_outcome_row(key, label, &read, referee, path, output),
+        Ok(ReadOutcome::Read(read)) => {
+            read_outcome_row(key, label, &read, referee, path, output, choice)
+        }
     }
 }
 
-/// A team export the Save text leaves unread: its label alone.
-fn unread_row(key: String, label: String, path: &Path) -> ReadRow {
+/// An export not read: its label and its `choice` alone.
+fn unread_row(key: String, label: String, path: &Path, choice: Option<RowChoice>) -> ReadRow {
     ReadRow {
         row: Row {
             key,
@@ -224,6 +294,7 @@ fn unread_row(key: String, label: String, path: &Path) -> ReadRow {
             id: None,
             body: RowBody::Lines(Vec::new()),
             actions: Vec::new(),
+            choice,
             tick: None,
             off: false,
             log_lines: Vec::new(),
@@ -253,6 +324,7 @@ fn refused_row(key: String, label: String, text: String, path: &Path) -> Row {
             buttons: Vec::new(),
         }]),
         actions: Vec::new(),
+        choice: None,
         tick: None,
         off: false,
         log_lines: Vec::new(),
@@ -286,6 +358,7 @@ fn stopped_row(
                 buttons: Vec::new(),
             }]),
             actions: Vec::new(),
+            choice: None,
             tick: None,
             off: false,
             log_lines: Vec::new(),
@@ -295,10 +368,10 @@ fn stopped_row(
 }
 
 /// A read that ended `ReadOutcome::Read`: a referee export's label alone,
-/// every finding on it; a team export's label and its Face, Boots and
-/// Gloves lines, each finding on the one cell its old path belongs to. `path`
-/// is the export's own and `output` the folder the run writes into, for the
-/// windows' From and To.
+/// every finding on it; a team export's label, its Face, Boots and Gloves
+/// lines, each finding on the one cell its old path belongs to, and its
+/// `choice`. `path` is the export's own and `output` the folder the run writes
+/// into, for the windows' From and To.
 fn read_outcome_row(
     key: String,
     label: String,
@@ -306,6 +379,7 @@ fn read_outcome_row(
     referee: bool,
     path: &Path,
     output: &Path,
+    choice: Option<RowChoice>,
 ) -> ReadRow {
     let findings: Vec<Message> = read
         .heading
@@ -330,6 +404,7 @@ fn read_outcome_row(
                 id: None,
                 body: RowBody::Lines(Vec::new()),
                 actions: Vec::new(),
+                choice: None,
                 tick: None,
                 off: false,
                 log_lines: Vec::new(),
@@ -387,6 +462,7 @@ fn read_outcome_row(
             id: None,
             body: RowBody::Lines(lines),
             actions: Vec::new(),
+            choice,
             tick: None,
             off: false,
             log_lines: Vec::new(),

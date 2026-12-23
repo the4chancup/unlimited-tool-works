@@ -5,9 +5,9 @@
 //! render-only over the state `gui_run` keeps — the `old_exports` listing,
 //! made again when the folder changes, the Save field discovery fills until
 //! the member edits it, each listed export read on a thread as the upgrade
-//! reads it up to the write and shown as a grid row, and the run Upgrade
-//! starts), its help chapter and its `export-upgrader` command
-//! line. The migration itself lives in `upgrade`:
+//! reads it up to the write and shown as a grid row, the member's Full or
+//! Midcup for each, and the run Upgrade starts), its help chapter and its
+//! `export-upgrader` command line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
 //! referee export's roster and folders by `referees`), the kit folders by
@@ -48,6 +48,7 @@ mod texture_pairs;
 mod upgrade;
 mod view;
 
+use std::collections::BTreeMap;
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -63,6 +64,7 @@ use studio_core::{
 };
 
 use crate::cancel::RunCancel;
+use crate::cli::Coverage;
 use crate::gui_run::{Discover, MakeWatch, Reads};
 use crate::messages::TOOL_ID;
 
@@ -97,6 +99,11 @@ pub struct Tool {
     watch: Option<FolderWatch>,
     /// The old exports dropped on the window, being copied into `old_exports`.
     exports_drop: ExportsDrop,
+    /// Full or Midcup as the member picked it, by row key, for each export
+    /// where it differs from the name's guess: the `--coverage` its read and
+    /// its run take. Kept for the session, an export gone from the folder
+    /// included.
+    picks: BTreeMap<String, Coverage>,
     /// The read of the listed exports, each as the upgrade reads it up to
     /// the write: its rows the grid's, its readiness Upgrade's enabling.
     reads: Reads,
@@ -173,6 +180,7 @@ impl Tool {
             make_watch: gui_run::default_watch(),
             watch: None,
             exports_drop: ExportsDrop::new("the old_exports folder", gui_run::is_export),
+            picks: BTreeMap::new(),
             reads: Reads::default(),
             detail: export_grid::Detail::default(),
             file_manager: Box::new(export_grid::open_in_file_manager),
@@ -237,6 +245,7 @@ impl StudioTool for Tool {
         match view::show(ui, ctx, self) {
             Some(view::Intent::Upgrade) => self.upgrade(ctx),
             Some(view::Intent::Cancel) => self.cancel_run(),
+            Some(view::Intent::Pick(pick)) => self.pick_coverage(ctx, pick),
             None => {}
         }
     }

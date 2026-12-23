@@ -21,11 +21,13 @@ use studio_core::{
 
 use crate::Tool;
 use crate::cancel::RunCancel;
+use crate::cli::{Coverage, UpgradeArgs};
 use crate::messages::{Code, tool_message};
-use crate::test_support::scratch;
+use crate::test_support::{scratch, test_ctx};
 use crate::upgrade::FIRST_RUN;
 
 mod close;
+mod coverage;
 mod detail;
 mod exports_drop;
 mod list;
@@ -337,6 +339,29 @@ fn tree(folder: &Path) -> Vec<(String, Vec<u8>)> {
     }
     out.sort();
     out
+}
+
+/// The files the `upgrade` command writes for `old_exports/<name>` alone,
+/// given `save` as its `--savefile` and `coverage` as its `--coverage`.
+fn written_alone(
+    w: &Window,
+    name: &str,
+    save: Option<&Path>,
+    coverage: Option<Coverage>,
+) -> Vec<(String, Vec<u8>)> {
+    let output = w.root.join(format!("alone/{name} {coverage:?}"));
+    let args = UpgradeArgs {
+        exports: vec![w.root.join("old_exports").join(name)],
+        all: None,
+        savefile: save.map(Path::to_path_buf),
+        loose: false,
+        coverage,
+        output: Some(output.clone()),
+    };
+    let (ctx, _events) = test_ctx();
+    let exit = crate::upgrade::run(&args, &ctx, &Arc::default()).unwrap();
+    assert_eq!(exit, 0, "premise: {name} alone is written");
+    tree(&output)
 }
 
 /// `tree`'s walk: each file below `folder` named from `root`.

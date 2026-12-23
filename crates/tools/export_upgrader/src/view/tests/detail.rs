@@ -69,7 +69,7 @@ fn paints(w: &Window, text: &str) -> bool {
 /// `name`'s fixture folder zipped as `old_exports/<name>.zip`, its one
 /// wrapper folder `name/` inside as the archives on disk hold it, completed
 /// for a clean upgrade first.
-fn archive_export(w: &Window, name: &str) {
+pub(super) fn archive_export(w: &Window, name: &str) {
     archive_export_files(w, name, &[]);
 }
 
