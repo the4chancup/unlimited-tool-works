@@ -46,9 +46,10 @@ below, and only there: a copy kept here fell behind.
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
 - The Export upgrader's window: its detail window (`detail`).
-- The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1rowbyrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What only the Save editor's window writes, seen in PES 2021 (`PES21GAME/window`).
+- Release 0.1.0's own steps: the Compiler's and the Export upgrader's windows in every build (`REL010/wiring`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
@@ -1025,8 +1026,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          the same time removed each other's test file, so the compile installed nothing. The full checks passed, and the
          Compiler's tests again on the tree merged with main. Seen in the built window on 23 real exports on 2026-12-22 (`viewedge`'s look
          takes it in)
-         - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
-           parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Astra's one round
+         - [~] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
+           parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Astra's one round. Part A ruled
+           2026-12-23 (`.tmp/lead/lowswe_rulings/S1rowbyrow_a_duck_rulings.md`): 3 of 5 accepted, none a real input whose outcome
+           changes. Part B runs since 11:59
+           - [ ] **rowbyrowfix** [after S1rowbyrow] the round's fixes, once `REL010/wiring`, which edits the same crate, is merged: when a referee export has every export checked again, said as
+             the code does it (the plan, TC-GUI-06), a comment on where a replaced check stops, a steps test on one thread
        - [x] **shallow** 2026-12-22 (`c00310786`, merge `03c91f53f`), a `.7z`'s row drawn from its entry table first, its
          cells blue, then from its deep check in its turn, purple, as a folder's (TC-GUI-04): an Opus sidekick's, landed
          first time. An archive with a roster file still gets its cells from its deep check alone; none of the real
@@ -10778,8 +10783,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **leaveedit** [after window] PES 2021 writes its save on leaving Edit mode even with nothing changed there (`window`'s second
       run: the file changed, its players' contents did not). The Save editor's question says to leave Edit mode only "If you changed
       anything" in it: with Edit mode open and untouched, leaving it after Reload and Save would then write the game's old copy
-      over what the editor saved (not seen yet). To check in the versions' earlier measurements, then the question's words in the build, its draft, the plan, the help
-      and the CHANGELOG
+      over what the editor saved (not seen yet). PES 2017 leaves the file alone then (DECISIONS, 2026-10-29); 2018 to 2020 are not measured.
+      The fix is one rule for every version, as the Compiler's question already has it: if Edit mode is open, leave it first. Where "after a
+      change there" stands: the question and its draft, `plans/save_editor.md` "Writing a save while its game runs", SE-GUI-21, both
+      command lines' texts and help, `savefile_skipped_pes_running`, `spec/save_editor.md`, `spec/team_compiler/pipeline.md`, `plans/team_compiler/gui.md`
+      (which says why the two questions differ), the CHANGELOG
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -11436,7 +11444,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     commit (`910aae498`). The other four had none: a check that stops after its first `.7z`, an unread export's detail window
     naming no file, a row showing a message that would still take a compile's results, a separator one point too narrow
     - [x] **S1ck243surv** 2026-12-22, its SWE-2 round (three tests), in `S1pickrow`'s brief: no concern
-  - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
+  - [~] **wiring** the release's own steps, since 2026-12-23: the code by an Opus sidekick (`4cc-studio-temp/sk_wiring`, brief
+    `.tmp/brief_wiring.md`), the texts by the lead (`4cc-studio-temp/wiring_text`: the bundle's readme, the help, the changelog, three
+    web pages, the plan), merged together. The steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
     readme's lines on it, `studio`'s `gui_launch` test's Compiler row (it expects today's CLI-only
@@ -11453,7 +11463,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       screen cannot show, such as what a red cell means after a compile, or which save an upgrade needs. Both crates' tests and
       `studio`'s pass (`winhelp_tests.log` in `4cc-studio-temp/held_music/.tmp/`, `.tmp/lead/winhelp_verify.log`), two wrong versions red.
       The Compiler's still lacks the `quick_compile.bat` launch, which `wiring` adds
-      - [ ] **S1winhelp** its free round (Tier 3, a text), to be briefed
+      - [ ] **S1winhelp** its free round (Tier 3, a text), briefed, in the `LOWSWE` queue, in `4cc-studio-temp/held_music`
+    - [ ] **S1wiring** its SWE-2 loop's first round (Tier 2), once merged
+  - [ ] **savestale** [after wiring] a save changed on disk while the Save editor has it open. A compile writes the players' looks into the
+    game's save, and with both windows in one program a member can have that save open meanwhile. From reading the code
+    (`session/mod.rs`, `save_to`), the editor's next Save writes the whole save it opened, so the compile's looks are lost with nothing said.
+    First a test that shows it, then the fix: a Save that finds the file changed since it was opened or written reads it again and
+    adds the unsaved changes, as Reload and Save does (`reload_and_save`), and its notice says so. The bundle's readme warns
+    of it until then
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
