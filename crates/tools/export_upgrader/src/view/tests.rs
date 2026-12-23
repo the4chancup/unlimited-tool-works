@@ -27,6 +27,7 @@ use crate::upgrade::FIRST_RUN;
 
 mod close;
 mod detail;
+mod exports_drop;
 mod list;
 mod log;
 mod outcome;
@@ -54,6 +55,10 @@ struct Headless {
     /// 60th of a second, as a running window would; `rest` moves it past a delay
     /// in one step.
     time: f64,
+    /// What the next frame's input drops on the window.
+    dropped: Vec<egui::DroppedFileHandle>,
+    /// What each frame's input holds dragged over the window.
+    hovered: Vec<egui::HoveredFile>,
 }
 
 /// A frame's length at 60 frames a second.
@@ -73,6 +78,8 @@ impl Headless {
             shapes: Vec::new(),
             copied: None,
             time: 0.0,
+            dropped: Vec::new(),
+            hovered: Vec::new(),
         }
     }
 
@@ -91,6 +98,8 @@ impl Headless {
             )),
             time: Some(self.time),
             events,
+            dropped_files: std::mem::take(&mut self.dropped),
+            hovered_files: self.hovered.clone(),
             ..Default::default()
         };
         let mut result = None;
@@ -1016,7 +1025,8 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
         let bounds = node.bounds().expect("a drawn node has bounds");
         ((bounds.x0 + bounds.x1) / 2.0) as f32
     };
-    for text in ["No old exports found", path.as_str()] {
+    let invitation = "Drop an old export here: a folder, a .zip or a .7z.";
+    for text in ["No old exports found", path.as_str(), invitation] {
         assert!(
             (centre_x(text) - frame.center().x).abs() <= 1.0,
             "{text:?} is centred in the frame: {} vs {}",
@@ -1024,7 +1034,7 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
             frame.center().x
         );
     }
-    // The draft's two paragraphs keep a browser's default margin, one em of
+    // The draft's three paragraphs keep a browser's default margin, one em of
     // the body text, inside the frame's 24 points of padding.
     let em = egui::TextStyle::Body
         .resolve(&w.window.ctx.style_of(egui::Theme::Dark))
@@ -1039,10 +1049,16 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
     };
     let (first_top, first_bottom) = rows("No old exports found");
     let (path_top, path_bottom) = rows(path.as_str());
+    let (last_top, last_bottom) = rows(invitation);
     for (gap, want, what) in [
         (first_top - frame.top(), 24.0 + em, "above the first line"),
-        (path_top - first_bottom, em, "between the lines"),
-        (frame.bottom() - path_bottom, 24.0 + em, "below the path"),
+        (path_top - first_bottom, em, "above the path"),
+        (last_top - path_bottom, em, "below the path"),
+        (
+            frame.bottom() - last_bottom,
+            24.0 + em,
+            "below the last line",
+        ),
     ] {
         assert!(
             (gap - want).abs() <= 1.0,

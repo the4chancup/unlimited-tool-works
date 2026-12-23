@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use export_grid::{
     Checking, Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting,
-    StateWords, Unit, Width, WindowLook, empty_state, path_label,
+    StateWords, Unit, Width, WindowLook, drop_outline, empty_state, path_label,
 };
 use studio_core::widgets::{add_enabled, edge_to_edge, resting_edge, show_strip, text_box};
 use studio_core::{HelpTarget, Severity, ToolContext};
@@ -215,13 +215,16 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
 /// The list: while `exports_in`'s listing holds an export, the legend and the
 /// grid: a row per export as the read left it, painted as being read while
 /// a read runs. A missing or empty folder instead centres `No old exports
-/// found` and the folder's path in a frame with a dashed edge; any other
-/// listing error gives `Old export`, its message and the path.
+/// found`, the folder's path and the drop's invitation in a frame with a
+/// dashed edge; any other listing error gives `Old export`, its message and
+/// the path. While files are dragged over the window, whichever stands there
+/// is outlined, the legend left out.
 fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
     let old_exports = old_exports(ctx);
     // The view's edges are the panel's: the grid and its legend bring their own margins,
     // and what stands in their place takes this one.
     let margin = egui::Frame::NONE.inner_margin(8);
+    let mut area = ui.available_rect_before_wrap();
     match &tool.exports {
         Some(Ok(paths)) if !paths.is_empty() => {
             export_grid::legend(
@@ -230,6 +233,7 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
                 LegendContent::States(&LEGEND),
                 |_| {},
             );
+            area = ui.available_rect_before_wrap();
             let checking = if tool.reads.is_running() {
                 Checking::EveryRow
             } else {
@@ -278,10 +282,13 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
         }
         _ => {
             margin.show(ui, |ui| {
-                empty_state(ui, "No old exports found", &old_exports, |_| {});
+                empty_state(ui, "No old exports found", &old_exports, |ui| {
+                    ui.label("Drop an old export here: a folder, a .zip or a .7z.");
+                });
             });
         }
     }
+    drop_outline(ui, area);
 }
 
 /// The toolbar, a bottom panel above the log, right to left:

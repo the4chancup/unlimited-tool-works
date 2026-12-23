@@ -17,23 +17,23 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use export_grid::{
-    CellState, Checking, Colouring, ColumnGroup, Columns, Detail, EnteredId, FixClick,
+    CellState, Checking, Colouring, ColumnGroup, Columns, Detail, EnteredId, ExportsDrop, FixClick,
     GridResponse, LegendContent, LegendEntry, Open, OpenButton, Outline, Painting, PictureFile,
-    Row, RowButton, Sources, StateWords, Unit, Width, WindowLook, empty_state, open_folder_button,
-    open_in_file_manager, open_of,
+    Row, RowButton, Sources, StateWords, Unit, Width, WindowLook, drop_outline, empty_state,
+    open_folder_button, open_in_file_manager, open_of,
 };
 use pes_version::PesVersion;
 use studio_core::widgets::{
-    RunClose, add_enabled, add_enabled_ui, combo_item, combo_width, context_menu, dashed_rect,
-    edge_to_edge, lock_selection,
+    RunClose, add_enabled, add_enabled_ui, combo_item, combo_width, context_menu, edge_to_edge,
+    lock_selection,
 };
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
 use crate::cli::{Mode, sideload_served};
-use crate::exports_drop::ExportsDrop;
 use crate::fixes;
 use crate::gui_run::RunLog;
 use crate::messages::{self, TOOL_ID};
+use crate::reader::source_kind;
 use crate::row_actions::export_path;
 use crate::view::picks::Picks;
 use crate::view::pictures::Pictures;
@@ -126,10 +126,6 @@ const SORT_GAP: f32 = 4.0;
 /// side of it past the controls' own spacing.
 const SEPARATOR_HEIGHT: f32 = 14.0;
 const SEPARATOR_SIDE: f32 = 6.0;
-/// The outline of the area an export is dropped on (the draft's `.tc-drop`): its width, and how
-/// far inside the area it stands.
-const DROP_OUTLINE: f32 = 2.0;
-const DROP_INSET: f32 = 4.0;
 
 /// A legend entry for `state` with `outline`, named `name`.
 const fn entry(state: CellState, outline: Option<Outline>, name: &'static str) -> LegendEntry {
@@ -235,7 +231,9 @@ impl GridDetail {
             running_versions: Vec::new(),
             elevation_needed: false,
             empty_folder: None,
-            exports_drop: ExportsDrop::default(),
+            exports_drop: ExportsDrop::new("the exports folder", |path| {
+                source_kind(path).is_some()
+            }),
             colouring: Colouring::Status,
             unit: Unit::Disk,
             sort: sort::Sort::default(),
@@ -366,11 +364,7 @@ pub(crate) fn show(
             &mut sources,
         ),
     };
-    if ui.input(|input| !input.raw.hovered_files.is_empty()) {
-        let color = ui.visuals().selection.stroke.color;
-        let stroke = egui::Stroke::new(DROP_OUTLINE, color);
-        dashed_rect(ui.painter(), area.shrink(DROP_INSET), stroke);
-    }
+    drop_outline(ui, area);
     if !detail.log_start_decided && !rows.is_empty() {
         detail.log_start_decided = true;
         if grid.overflows {

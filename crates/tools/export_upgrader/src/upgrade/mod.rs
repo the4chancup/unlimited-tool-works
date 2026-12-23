@@ -390,10 +390,13 @@ fn export_paths(args: &UpgradeArgs) -> Result<Vec<PathBuf>, CliError> {
 
 /// Every export directly inside `folder`: its folders and its `.zip` and `.7z`
 /// files, sorted by name without regard to letter case (ties by the exact
-/// name), any other file passed over and a folder ending in `.upgrading` —
-/// the incomplete output an interrupted run left — skipped. `NotFound` when
-/// `folder` is missing. `--all`'s list and the window's share it; an empty
-/// listing is the caller's refusal, not this one's.
+/// name). Any other file is passed over, an archive being copied in included,
+/// and so are two kinds of folder, by the end of their names:
+/// - `.upgrading`: the incomplete output an interrupted run left;
+/// - [`pipeline::COPYING`], in any letter case: an export being copied in.
+///
+/// `NotFound` when `folder` is missing. `--all`'s list and the window's share
+/// it; an empty listing is the caller's refusal, not this one's.
 pub(crate) fn exports_in(folder: &Path) -> std::io::Result<Vec<PathBuf>> {
     if !folder.exists() {
         return Err(std::io::Error::new(
@@ -418,7 +421,8 @@ pub(crate) fn exports_in(folder: &Path) -> std::io::Result<Vec<PathBuf>> {
         let entry = entry.map_err(cannot_list)?;
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
-        if path.is_dir() && name.ends_with(".upgrading") {
+        let copying = name.to_ascii_lowercase().ends_with(pipeline::COPYING);
+        if path.is_dir() && (copying || name.ends_with(".upgrading")) {
             continue;
         }
         if path.is_dir() || source::is_archive(&path) {

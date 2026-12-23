@@ -111,13 +111,17 @@ pub(crate) fn counts(reads: &Reads) -> Vec<StripCount> {
 
 /// The strip's parts at this frame:
 /// - while a run goes, its live line alone;
-/// - after one, until the next read, the run's line, then ` · ` and the counts
+/// - else, while a dropped export is copied, the line naming it, alone;
+/// - after a run, until the next read, the run's line, then ` · ` and the counts
 ///   without `old exports` and `ready`, which the line's count of exports
 ///   written takes the place of; the line alone when no count is left;
 /// - before any run, the counts alone.
 pub(crate) fn parts(tool: &Tool) -> Vec<StripPart> {
     if tool.run.is_some() {
         return vec![StripPart::plain(live_line(tool.run_started.elapsed()))];
+    }
+    if let Some(line) = tool.exports_drop.strip_line() {
+        return vec![StripPart::plain(line)];
     }
     let counts = counts(&tool.reads);
     let Some(line) = &tool.run_line else {

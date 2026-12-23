@@ -159,6 +159,17 @@ fn an_input_ending_in_a_dot_or_dot_dot_resolves_to_its_folder() {
     }
 }
 
+// `.copying` ends the name of an export the window is still copying in.
+#[test]
+fn an_export_still_being_copied_in_is_not_listed() {
+    let root = scratch("listing_passes_over_copying");
+    for folder in ["b Spring", "co Spring.copying", "a Autumn.COPYING"] {
+        fs::create_dir(root.join(folder)).unwrap();
+    }
+    fs::write(root.join("co Summer.7z.copying"), b"half").unwrap();
+    assert_eq!(exports_in(&root).unwrap(), [root.join("b Spring")]);
+}
+
 #[test]
 fn worst_tracks_the_worst_severity_reported() {
     let (ctx, _events_rx) = test_ctx();
