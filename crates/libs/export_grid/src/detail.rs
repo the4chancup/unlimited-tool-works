@@ -10,7 +10,7 @@ use egui::text::{LayoutJob, TextFormat};
 use egui::{Align, Align2, Color32, FontId, Key, Layout, Modifiers, Pos2, Rect, RichText, Sense};
 use egui::{Stroke, StrokeKind, TextStyle, TextureHandle, Vec2, pos2, vec2};
 use studio_core::theme::NO_TINT;
-use studio_core::widgets::add_enabled;
+use studio_core::widgets::{add_enabled, frameless};
 use studio_core::{CatalogRow, Disposition, LogLine, Message, MessageCode, Scope, Severity};
 
 use crate::cells::{
@@ -767,9 +767,7 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
             pos2(bar.right() - pin_width - 4.0, bar.top()),
             vec2(pin_width, BAR_HEIGHT),
         );
-        let button = egui::Button::new(RichText::new(PIN).size(BAR_GLYPH))
-            .frame_when_inactive(false)
-            .stroke(Stroke::NONE);
+        let button = frameless(egui::Button::new(RichText::new(PIN).size(BAR_GLYPH)));
         unpin = ui.put(pin, button).on_hover_text("Unpin").clicked();
     }
     let stroke = ui.visuals().widgets.noninteractive.bg_stroke;

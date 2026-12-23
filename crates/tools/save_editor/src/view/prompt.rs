@@ -16,7 +16,7 @@ use pes_savefile::model::names::display_name;
 use pes_savefile::ops::compare::{PlayerDiff, TeamDiff};
 use pes_savefile::schema::fields::RosterField;
 use studio_core::RunningPes;
-use studio_core::widgets::{TEXT_ROW_SPACING, modal, modal_buttons, modal_frame};
+use studio_core::widgets::{TEXT_ROW_SPACING, frameless, modal, modal_buttons, modal_frame};
 use team_widgets::tactics::RosterRow;
 
 use crate::session::selection::{self, TeamCategory, TeamChoice};
@@ -894,11 +894,9 @@ pub(super) fn table_with_xs(
                         egui::pos2(column, item.top()),
                         egui::vec2(x_width, item.height()),
                     );
-                    // Frameless at rest, highlighted on hover as a
-                    // frameless button is (the draft's
-                    // `button.frame0:hover`), so it reads as a button.
-                    let x = egui::Button::new(egui::RichText::new("\u{d7}").color(error))
-                        .frame_when_inactive(false);
+                    let x = frameless(egui::Button::new(
+                        egui::RichText::new("\u{d7}").color(error),
+                    ));
                     if ui.put(rect, x).on_hover_text(X_TOOLTIP).clicked() {
                         click = Some(TableClick::PutBack(index));
                     }

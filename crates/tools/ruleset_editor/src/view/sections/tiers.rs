@@ -248,7 +248,7 @@ fn tier_row(
 
     if ruleset.tiers.len() > 1 {
         let response = cell(ui, index, drop, |ui| {
-            ui.add(egui::Button::new("✕").frame_when_inactive(false))
+            ui.add(studio_core::widgets::frameless(egui::Button::new("✕")))
                 .on_hover_text("Remove")
         });
         if response.clicked() {
@@ -594,7 +594,7 @@ fn medal_systems(ui: &mut egui::Ui, ruleset: &mut Ruleset, medal_tiers: &BTreeSe
                 ui.horizontal(|ui| {
                     widgets::text(ui, &mut ruleset.medal_systems[row].label, 90.0);
                     if ui
-                        .add(egui::Button::new("✕").frame_when_inactive(false))
+                        .add(studio_core::widgets::frameless(egui::Button::new("✕")))
                         .on_hover_text("Remove")
                         .clicked()
                     {
