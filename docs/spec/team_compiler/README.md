@@ -139,7 +139,8 @@ crates/tools/team_compiler/
 ├── Cargo.toml
 ├── help/               # the tool's help chapter (numbered Markdown topics)
 │   ├── 01_exports.md       # What goes in an export: each file and what it becomes
-│   └── 02_command_line.md  # Running from a terminal: commands, modes, exit codes
+│   ├── 02_window.md        # The window: compiling some exports, sideloading, sizes
+│   └── 03_command_line.md  # Running from a terminal: commands, modes, exit codes
 ├── src/
 │   ├── lib.rs            # `Tool`: the StudioTool impl — wiring only, no logic
 │   ├── settings.rs       # TeamCompilerSettings, defaults

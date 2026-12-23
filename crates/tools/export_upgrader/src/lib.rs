@@ -328,9 +328,14 @@ impl StudioTool for Tool {
                     body: include_str!("../help/01_command_line.md"),
                 },
                 HelpTopic {
+                    slug: "window",
+                    title: "The window",
+                    body: include_str!("../help/02_window.md"),
+                },
+                HelpTopic {
                     slug: "unmigrated-content",
                     title: "Fixing unmigrated content",
-                    body: include_str!("../help/02_unmigrated_content.md"),
+                    body: include_str!("../help/03_unmigrated_content.md"),
                 },
             ],
             messages: messages::catalog(),
@@ -381,7 +386,16 @@ mod tests {
         assert_eq!(tool.id(), "export-upgrader");
         assert_eq!(tool.label(), "Export upgrader");
         assert!(tool.default_settings().is_empty());
-        assert_eq!(tool.help().topics.len(), 2);
         assert!(tool.targets_pes_version());
+    }
+
+    #[test]
+    fn the_help_has_the_terminal_the_window_and_the_unmigrated_content_topics() {
+        let topics = Tool::new().help().topics;
+        let slugs: Vec<&str> = topics.iter().map(|topic| topic.slug).collect();
+        assert_eq!(slugs, ["command-line", "window", "unmigrated-content"]);
+        assert!(topics[0].body.contains("**Exit codes**"));
+        assert!(topics[1].body.contains("**The save**"));
+        assert!(topics[2].body.contains("**Face folders and portraits**"));
     }
 }

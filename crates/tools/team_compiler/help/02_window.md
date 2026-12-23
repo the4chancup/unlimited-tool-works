@@ -1,0 +1,34 @@
+**Cells**
+
+The team's name has the messages about the whole export, its logo and its shared folders.
+
+Click a cell to keep its window open while you fix something, and press Esc to close it. A
+double-click opens the cell's folder.
+
+When someone else made the export, click its team's name, then **Copy messages**, and send them
+what you copied.
+
+**After a compile**
+
+- A red cell was compiled without the parts its errors are about.
+- A cell with only a red outline was left out whole.
+
+**Compiling only some exports**
+
+- For one export, right-click its team's name and click **Compile only this export**.
+- To leave some out, open the menu beside Compile, click **Show the compile column** and untick
+  them. They are ticked again when you hide the column or close the app.
+
+The CPK then holds only what you compiled, and takes the place of the one in the game: the teams
+you left out are not in it.
+
+**Sideloading**
+
+It is for trying a change while the game runs, when a compile cannot replace the game's CPKs. The menu
+beside Compile has it as **Compile for sideloading**. It writes loose files into the game's `livecpk`
+folder, and the game reads them only through FoxDen (PES 2018 to 2021) or Sider (PES 2017).
+
+**Sizes**
+
+A player's size includes the shared models he wears, and a kit's includes the files it takes from
+`Kits/all`.
