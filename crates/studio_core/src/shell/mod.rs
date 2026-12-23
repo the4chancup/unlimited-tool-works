@@ -179,9 +179,6 @@ pub struct StudioApp {
     /// The suite's whole registry as data: the entries no registered tool has are the
     /// sidebar's grayed planned list.
     planned: &'static [PlannedTool],
-    /// The registered tools' ids this build shows only as planned entries: their CLI
-    /// and help chapter stay, and the settings menu draws no section for them.
-    cli_only: &'static [&'static str],
     ctx: ToolContext,
     requests: Receiver<ShellRequest>,
     /// Index into `tools` of the active view.
@@ -301,11 +298,8 @@ enum UpdatePoll {
 
 impl StudioApp {
     /// A shell over `tools`, opening on the one the `last_tool` setting names (the first
-    /// window tool when it names none, an unregistered one or a CLI-only one; ST-SIDE-01,
-    /// ST-SIDE-08, ST-RUN-02). `planned` is the suite's registry including the tools this
-    /// build does not register; `cli_only` is the registered tools' ids this build shows
-    /// only as planned entries: their CLI and help chapter stay, their settings section
-    /// does not.
+    /// tool when it names none or an unregistered one; ST-SIDE-01, ST-RUN-02). `planned` is
+    /// the suite's registry including the tools this build does not register.
     /// `requests` is the receiving end of the channel `ctx` sends shell requests to.
     /// `config_dir` is the user config folder the first-run dialog's "In my user folder"
     /// choice offers (`studio` passes `user_config_dir()`; `None` drops the choice — and
@@ -313,20 +307,14 @@ impl StudioApp {
     pub fn new(
         tools: Vec<Box<dyn StudioTool>>,
         planned: &'static [PlannedTool],
-        cli_only: &'static [&'static str],
         ctx: ToolContext,
         requests: Receiver<ShellRequest>,
         config_dir: Option<PathBuf>,
     ) -> StudioApp {
-        // A CLI-only tool is never the active view: a `last_tool` naming one falls to the
-        // first window tool; a build whose every tool is CLI-only is not one we make, so
-        // it falls to 0 rather than getting a path of its own.
         let active = ctx
             .common()
             .last_tool
             .and_then(|last| tools.iter().position(|tool| tool.id() == last))
-            .filter(|&index| !cli_only.contains(&tools[index].id()))
-            .or_else(|| tools.iter().position(|tool| !cli_only.contains(&tool.id())))
             .unwrap_or(0);
         let help_window = HelpWindow::new(help::chapters(tools.iter().map(Box::as_ref)));
         #[cfg(not(target_arch = "wasm32"))]
@@ -334,7 +322,6 @@ impl StudioApp {
         StudioApp {
             tools,
             planned,
-            cli_only,
             ctx,
             requests,
             active,
@@ -439,18 +426,9 @@ impl StudioApp {
 
     /// Makes `tools[index]` the active view and records it in `last_tool`, through the same
     /// best-effort settings save every change uses: a switch writes it, not the exit, so a
-    /// crash keeps the record (ST-RUN-02). The one guard of "a CLI-only tool is never the
-    /// active view" (ST-SIDE-08): the sidebar never emits its index, but a `SwitchTool`
-    /// request or notice action can name it, so every switch funnels through here.
+    /// crash keeps the record (ST-RUN-02).
     fn set_active(&mut self, index: usize) {
         if index == self.active {
-            return;
-        }
-        if self.cli_only.contains(&self.tools[index].id()) {
-            debug!(
-                "switch to CLI-only tool `{}` ignored",
-                self.tools[index].id()
-            );
             return;
         }
         self.active = index;
@@ -496,8 +474,7 @@ impl StudioApp {
                 ShellRequest::SwitchTool(id) => self.switch_to(id.as_str()),
                 ShellRequest::OpenInTool { tool, path } => {
                     self.switch_to(&tool);
-                    // A tool that cannot be shown (an unknown one, one with no window) is
-                    // not switched to, and gets no file.
+                    // An unknown tool is not switched to, and gets no file.
                     if let Some(shown) = self.tools.get_mut(self.active)
                         && shown.id() == tool
                     {
@@ -527,14 +504,9 @@ impl StudioApp {
         }
     }
 
-    /// The first tool, in sidebar order, that `holds` says would hold the window's close. A
-    /// CLI-only tool is never asked: it can never become the active view, so it could never
-    /// show its prompt.
+    /// The first tool, in sidebar order, that `holds` says would hold the window's close.
     fn first_holding(&mut self, holds: impl Fn(&mut dyn StudioTool) -> bool) -> Option<usize> {
-        let cli_only = self.cli_only;
-        self.tools
-            .iter_mut()
-            .position(|tool| !cli_only.contains(&tool.id()) && holds(tool.as_mut()))
+        self.tools.iter_mut().position(|tool| holds(tool.as_mut()))
     }
 
     /// Starts the program again as administrator on `--gui <asker> <args>` and asks for this
@@ -751,7 +723,7 @@ impl StudioApp {
     #[cfg(target_arch = "wasm32")]
     fn show_update_dialog(&mut self, _egui_ctx: &egui::Context) {}
 
-    /// Makes the tool with `id` the active view, if it is registered and not CLI-only.
+    /// Makes the tool with `id` the active view, if it is registered.
     fn switch_to(&mut self, id: &str) {
         match self.tools.iter().position(|tool| tool.id() == id) {
             Some(index) => self.set_active(index),
@@ -1065,14 +1037,8 @@ impl eframe::App for StudioApp {
             .exact_size(sidebar::RAIL_WIDTH)
             .frame(sidebar::rail_frame(ui.style()))
             .show(ui, |ui| {
-                self.sidebar.show(
-                    ui,
-                    &self.tools,
-                    self.active,
-                    self.planned,
-                    self.cli_only,
-                    &self.ctx,
-                )
+                self.sidebar
+                    .show(ui, &self.tools, self.active, self.planned, &self.ctx)
             })
             .inner;
         match clicked {
@@ -1125,13 +1091,8 @@ impl eframe::App for StudioApp {
                 };
                 self.open_help(&target);
             }
-            self.settings_menu.show(
-                ui.ctx(),
-                &mut self.tools,
-                self.cli_only,
-                &self.ctx,
-                &mut self.sidebar,
-            );
+            self.settings_menu
+                .show(ui.ctx(), &mut self.tools, &self.ctx, &mut self.sidebar);
             self.show_update_dialog(ui.ctx());
             #[cfg(not(target_arch = "wasm32"))]
             self.report

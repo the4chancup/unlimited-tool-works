@@ -416,14 +416,14 @@ fn an_emptied_list_of_tables_keeps_the_comment_above_its_key() {
     assert_eq!(Settings::load(&path).unwrap(), settings);
 }
 
-// The shipped settings file itself: a save that fills `save-editor`'s
-// `recent_files` keeps every comment line the file carries.
+// The text a fresh settings file is written from: a save that fills `save-editor`'s
+// `recent_files` keeps every comment line it carries.
 #[test]
-fn the_bundled_settings_keep_every_comment_when_a_recent_save_lands() {
-    let dir = test_dir("settings_bundled_comment");
+fn a_fresh_settings_file_keeps_every_comment_when_a_recent_save_lands() {
+    let dir = test_dir("settings_template_comment");
     let path = dir.join("settings.toml");
-    const BUNDLED: &str = include_str!("../../../../resources/bundle/data/settings.toml");
-    fs::write(&path, BUNDLED).unwrap();
+    const TEMPLATE: &str = include_str!("../../../../resources/settings.toml");
+    fs::write(&path, TEMPLATE).unwrap();
 
     let mut settings = Settings::load(&path).unwrap();
     let mut tool = settings.tool("save-editor").unwrap().clone();
@@ -442,8 +442,8 @@ fn the_bundled_settings_keep_every_comment_when_a_recent_save_lands() {
     let text = fs::read_to_string(&path).unwrap();
     assert_eq!(
         comments_of(&text),
-        comments_of(BUNDLED),
-        "every comment line of the bundled file: {text}"
+        comments_of(TEMPLATE),
+        "every comment line of the template: {text}"
     );
     let before_compiler = |text: &str| {
         let save_editor = text.find("[save-editor]").unwrap();
@@ -473,8 +473,8 @@ fn the_bundled_settings_keep_every_comment_when_a_recent_save_lands() {
     let text = fs::read_to_string(&path).unwrap();
     assert_eq!(
         comments_of(&text),
-        comments_of(BUNDLED),
-        "every comment line of the bundled file: {text}"
+        comments_of(TEMPLATE),
+        "every comment line of the template: {text}"
     );
     assert!(before_compiler(&text), "{text}");
     assert_eq!(Settings::load(&path).unwrap(), settings);

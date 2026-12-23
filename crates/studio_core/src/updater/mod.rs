@@ -221,8 +221,8 @@ fn own_version() -> Version {
 
 /// The line a tool command prints when its check found a release to offer
 /// (`offers`, against the program's own version and `skipped`), or `None`
-/// when it found none. A member who only runs the launchers never sees the
-/// status bar's offer, so the line tells them where to find it.
+/// when it found none. A member who only runs commands in a terminal never sees
+/// the status bar's offer, so the line tells them where to find it.
 pub fn command_line_notice(newest: Option<&Release>, skipped: Option<&str>) -> Option<String> {
     notice_line(newest, &own_version(), skipped)
 }

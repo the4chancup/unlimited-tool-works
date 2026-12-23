@@ -38,8 +38,8 @@ pub struct Settings {
     /// `save`: what a save tells the session's own changes from the file's. `None` for
     /// settings that came from no file (`Settings::default()`).
     baseline: Option<Table>,
-    /// The text a fresh write starts from (`with_template`): the bundled settings file, so a
-    /// written file carries its comments. `None` writes the bare values.
+    /// The text a fresh write starts from (`with_template`), so a written file carries its
+    /// comments. `None` writes the bare values.
     template: Option<&'static str>,
 }
 
@@ -104,8 +104,8 @@ impl Settings {
         Ok(settings)
     }
 
-    /// Sets the text a fresh write of `save` starts from: the bundled settings file, so the
-    /// written file carries its comments, the session's values replacing the template's own.
+    /// Sets the text a fresh write of `save` starts from, so the written file carries its
+    /// comments, the session's values replacing the template's own.
     /// A file that exists and parses is edited in place, template or not.
     pub fn with_template(mut self, text: &'static str) -> Settings {
         self.template = Some(text);

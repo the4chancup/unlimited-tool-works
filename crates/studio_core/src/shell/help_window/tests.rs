@@ -1,5 +1,4 @@
 use std::borrow::Cow;
-use std::path::PathBuf;
 
 use egui::accesskit::{self, Role, Toggled};
 
@@ -10,7 +9,6 @@ use crate::shell::StudioApp;
 use crate::shell::sidebar::SETTINGS_LABEL;
 use crate::shell::test_harness::*;
 use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind};
-use crate::tool::{AppPaths, PlannedTool};
 use crate::widgets::LogLine;
 use crate::widgets::test_support::click_at;
 
@@ -796,16 +794,8 @@ fn f1_or_the_question_mark_opens_the_help_on_the_active_tools_chapter() {
 
 // ST-HELP-01
 #[test]
-fn the_tools_chapters_follow_the_registry_where_the_rail_draws_a_tool_last() {
-    // Gamma is CLI-only and registered first, as the Compiler is in a build
-    // where it has no window: the rail draws Alpha and Beta, the window tools,
-    // and then Gamma among the planned entries, while the help keeps the
-    // registry's order.
-    const PLANNED: &[PlannedTool] = &[PlannedTool {
-        id: "c",
-        label: "Gamma",
-        icon: "c",
-    }];
+fn the_tools_chapters_and_the_rail_keep_the_order_the_tools_are_registered_in() {
+    // Gamma is registered first, so sorting by id or by title would give another order.
     let gamma = HelpSection {
         title: "Gamma",
         ..beta_section()
@@ -814,43 +804,37 @@ fn the_tools_chapters_follow_the_registry_where_the_rail_draws_a_tool_last() {
     let (a, calls_a) = stub_help("a", "Alpha", None, alpha_section());
     let (b, calls_b) = stub_help("b", "Beta", None, beta_section());
     let dir = TestDir::new("help_rail_order");
-    let Shell { mut app, .. } = shell_in(
+    let Shell { mut app, .. } = shell_with(
         test_settings(dir.path()),
         vec![c, a, b],
-        PLANNED,
-        &["c"],
-        AppPaths {
-            exe_dir: PathBuf::from("exe"),
-            data_dir: Some(dir.path().to_path_buf()),
-        },
-        None,
+        &[],
+        Some(dir.path().to_path_buf()),
         vec![calls_c, calls_a, calls_b],
     );
     let egui_ctx = test_context();
 
-    // The texts of `nodes`' widgets of `roles`, top to bottom: a button's or a
-    // header's text is its label, a planned entry's its value.
-    fn top_down<'a>(nodes: &'a [accesskit::Node], roles: &[Role]) -> Vec<&'a str> {
+    // The labels of `nodes`' widgets of `role`, top to bottom.
+    fn top_down(nodes: &[accesskit::Node], role: Role) -> Vec<&str> {
         let mut found: Vec<_> = nodes
             .iter()
-            .filter(|node| roles.contains(&node.role()))
-            .filter_map(|node| Some((node.bounds()?.y0, node.label().or(node.value())?)))
+            .filter(|node| node.role() == role)
+            .filter_map(|node| Some((node.bounds()?.y0, node.label()?)))
             .collect();
         found.sort_by(|x, y| x.0.total_cmp(&y.0));
         found.into_iter().map(|(_, text)| text).collect()
     }
     // Before the help opens, the frame holds the rail alone.
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    let rail: Vec<_> = top_down(&nodes, &[Role::Button, Role::Label])
+    let rail: Vec<_> = top_down(&nodes, Role::Button)
         .into_iter()
         .filter(|text| ["Alpha", "Beta", "Gamma"].contains(text))
         .collect();
-    assert_eq!(rail, ["Alpha", "Beta", "Gamma"], "the rail's order");
+    assert_eq!(rail, ["Gamma", "Alpha", "Beta"], "the rail's order");
 
     frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
     let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
     assert_eq!(
-        top_down(&nodes, &[Role::DisclosureTriangle]),
+        top_down(&nodes, Role::DisclosureTriangle),
         [
             "Setting up",
             "First run and data location",

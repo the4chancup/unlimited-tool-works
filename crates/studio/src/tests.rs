@@ -49,38 +49,19 @@ fn every_registered_tool_has_a_matching_planned_entry() {
     }
 }
 
-// The sidebar draws a CLI-only tool as its planned entry, so each mark needs both:
-// a registered tool (its CLI, help and settings stay) and a registry entry to draw.
+// The sidebar draws each registered tool as a clickable entry, in the order `tools` gives.
 #[test]
-fn every_cli_only_tool_is_registered_with_a_planned_entry() {
-    let registered: Vec<&str> = tools().iter().map(|tool| tool.id()).collect();
-    for id in CLI_ONLY {
-        assert!(registered.contains(&id), "{id} is not a registered tool");
-        assert!(
-            PLANNED.iter().any(|entry| entry.id == id),
-            "{id} is missing from the registry"
-        );
-    }
-}
-
-// The window tools are the registered ones not marked CLI-only: the rail draws each from
-// the registry as a clickable entry, the Ruleset editor right after the Save editor.
-#[test]
-fn the_ruleset_editor_is_a_window_tool() {
-    let window_tools: Vec<&str> = tools()
-        .iter()
-        .map(|tool| tool.id())
-        .filter(|id| !CLI_ONLY.contains(id))
-        .collect();
-    assert_eq!(window_tools, ["save-editor", "ruleset-editor"]);
-}
-
-// ST-SIDE-11
-#[test]
-fn the_vgl27_build_marks_no_tool_cli_only() {
-    assert!(cli_only("0.0.3-vgl27.1").is_empty());
-    assert_eq!(cli_only("0.0.2"), &CLI_ONLY[..]);
-    assert_eq!(cli_only("0.0.3-dev.1"), &CLI_ONLY[..]);
+fn the_sidebar_s_four_clickable_entries_are_in_this_order() {
+    let labels: Vec<&str> = tools().iter().map(|tool| tool.label()).collect();
+    assert_eq!(
+        labels,
+        [
+            "The Compiler",
+            "Save editor",
+            "Ruleset editor (WIP)",
+            "Export upgrader"
+        ]
+    );
 }
 
 // The settings menu draws a section for the tools with a settings form alone: the
@@ -193,35 +174,32 @@ fn no_topic_title_is_longer_than_the_tree_width_tests() {
     );
 }
 
-/// The bundled file's `pes_folder_path` line.
-const BUNDLED_PES_FOLDER_LINE: &str =
+/// The template's `pes_folder_path` line.
+const TEMPLATE_PES_FOLDER_LINE: &str =
     "pes_folder_path = 'C:\\Program Files (x86)\\Pro Evolution Soccer 20**'";
-/// The `pes_folder_path` line a fresh write produces: the bundled one on Windows, the
+/// The `pes_folder_path` line a fresh write produces: the template's on Windows, the
 /// empty default elsewhere (no default install path exists off Windows).
 #[cfg(windows)]
-const FRESH_PES_FOLDER_LINE: &str = BUNDLED_PES_FOLDER_LINE;
+const FRESH_PES_FOLDER_LINE: &str = TEMPLATE_PES_FOLDER_LINE;
 #[cfg(not(windows))]
 const FRESH_PES_FOLDER_LINE: &str = "pes_folder_path = \"\"";
 
-// A settings file written fresh is the bundled file, comments included, with the
-// bundle's presets (DBC's PES 17 and `dbc7` ruleset) replaced by the code's defaults.
+// A settings file written fresh is the template, comments included: each value the
+// template shows is the code's default, but for the PES folder off Windows.
 // `load_settings` is the real call; a `data/` with the settings file makes its location
 // the test folder's, so the real config folder is never read.
 #[test]
-fn a_fresh_settings_file_is_the_bundled_one_with_the_code_s_defaults() {
-    let dir = TestDir::new("bundled_settings");
+fn a_fresh_settings_file_is_the_template_with_the_code_s_defaults() {
+    let dir = TestDir::new("template_settings");
     fs::create_dir_all(dir.path().join("data")).unwrap();
     fs::write(dir.path().join("data").join(SETTINGS_FILE_NAME), "").unwrap();
     let (mut settings, _) = load_settings(&tools(), dir.path().to_path_buf()).unwrap();
 
-    let fresh = TestDir::new("bundled_settings_fresh");
+    let fresh = TestDir::new("template_settings_fresh");
     let path = fresh.path().join(SETTINGS_FILE_NAME);
     settings.save(&path).unwrap();
 
-    let expected = SETTINGS_TEMPLATE
-        .replace("pes_version = 17", "pes_version = 19")
-        .replace("aatf_ruleset = \"dbc7\"", "aatf_ruleset = \"autumn26\"")
-        .replace(BUNDLED_PES_FOLDER_LINE, FRESH_PES_FOLDER_LINE);
+    let expected = SETTINGS_TEMPLATE.replace(TEMPLATE_PES_FOLDER_LINE, FRESH_PES_FOLDER_LINE);
     let written = fs::read_to_string(&path).unwrap();
     for (line, (written, wanted)) in written.lines().zip(expected.lines()).enumerate() {
         assert_eq!(written, wanted, "line {}", line + 1);
@@ -487,7 +465,7 @@ fn the_notice_is_the_last_line_of_a_tool_commands_run() {
     );
 }
 
-// A command that succeeds, the launchers' usual case, gets the notice after its own
+// A command that succeeds, the usual case, gets the notice after its own
 // output too.
 // ST-CLI-05
 #[test]

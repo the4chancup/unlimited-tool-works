@@ -14,7 +14,7 @@
 # The PES version for the tools that work with one game, the same as the PES version box on the sidebar.
 # Accepted values: 15 - 16 - 17 - 18 - 19 - 20 - 21
 # Default: 19
-pes_version = 17
+pes_version = 19
 
 # The folder where the PES exe is.
 # The ** in it stands for the last two digits of the version's year: for PES 2019, the default
@@ -49,7 +49,7 @@ theme = "dark"
 invert_number_scrolling = false
 
 # If true, UTW.exe checks for a newer version: the window when it starts and every
-# 5 minutes while it stays open, a command such as quick_compile.bat on every run.
+# 5 minutes while it stays open, a command run in a terminal each time.
 # Default: true
 check_for_updates = true
 
@@ -93,7 +93,7 @@ recent_files = []
 # Accepted values: a built-in ruleset's name (like "dbc7" or "autumn26"), or the file
 # name of a ruleset imported into the rules folder, next to this file.
 # Default: "autumn26"
-aatf_ruleset = "dbc7"
+aatf_ruleset = "autumn26"
 
 # If true, Live AATF is on: after every edit, the open team's rule breaks are listed.
 # The same as the toolbar's Live AATF button.

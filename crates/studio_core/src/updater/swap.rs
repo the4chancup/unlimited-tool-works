@@ -15,9 +15,9 @@ use super::install::InstallError;
 /// after an update, one version deep.
 const OLD_FOLDER: &str = "old";
 
-/// The bundle's folder of member data (the settings file, the teams list). An
-/// update never reads, writes or removes anything under it, although the
-/// archive carries a default settings file there.
+/// The folder of member data beside the program (the settings file, the teams
+/// list). An update never reads, writes or removes anything under it, and
+/// installs nothing an archive carries there.
 const DATA_FOLDER: &str = "data";
 
 /// The program's file name in the bundle: `UTW.exe` on Windows, `utw`

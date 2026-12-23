@@ -27,12 +27,6 @@ editor, `gui.py keys ctrl+7` opens the maintainer's real PES 2017 save, which ho
 teams (the PES 2021 one holds none, so its list is empty): a check only reads it and never
 presses Save. A key is steadier than a menu point, since the File menu moves as it grows.
 
-A shipped build greys out the tools still listed in `CLI_ONLY` (`crates/studio/src/main.rs`):
-the Compiler and the Export upgrader until their views land. A look at one of their windows
-runs on a release build made in the `look_grid` worktree (beside the repository, under
-`4cc-studio-temp`), checked out at the commit to look at, with the tool taken off that list
-and the edit never committed. A build in a sidekick's worktree cannot open them.
-
 ## The rules `gui.py` keeps
 
 Input goes only into the app's own window: every point is in client coordinates and asserted

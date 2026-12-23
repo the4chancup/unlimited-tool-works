@@ -73,6 +73,30 @@ fn an_autorun_compiles_once_the_first_check_ends_as_a_click_does() {
     );
 }
 
+// On a first start the shell ticks the tool but draws no view until the data location and
+// the PES version are chosen.
+// TC-GUI-18
+#[test]
+fn an_autorun_waits_for_the_first_view_and_compiles_for_the_version_chosen_before_it() {
+    let temp = sandbox("view_autorun_first_run");
+    let root = temp.path();
+    install_pes(root);
+    let (ctx, settings, _requests) = tool_context_with_settings(root, PesVersion::Pes19);
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+    for _ in 0..3 {
+        tool.tick(&ctx);
+        assert!(!tool.live_check.has_started(), "no check before a view");
+        assert!(!tool.run_log.is_running(), "no compile before a view");
+    }
+
+    settings.lock().unwrap().common.pes_version = PesVersion::Pes21;
+    autorun_through(&mut tool, &ctx, &mut Headless::new());
+    let compiled = tool.run_log.ended_compile().map(|(_, game)| game.version);
+    assert_eq!(compiled, Some(PesVersion::Pes21));
+    assert_eq!(tool.run_log.texts(), tracer_compile_log(root, "/egg/"));
+}
+
 // TC-GUI-05
 #[test]
 fn an_autorun_waits_for_the_whole_check_not_for_a_step_of_it() {

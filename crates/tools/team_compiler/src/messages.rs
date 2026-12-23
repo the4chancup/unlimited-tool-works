@@ -1531,11 +1531,11 @@ mod tests {
         }
     }
 
-    // The findings the DpFileList upgrade remedies name the upgrade's command in their
-    // Effect: the Compiler has no window in this release, so no toolbar button is named.
-    // None says "The run stops", which read as a compile stopped before any run.
+    // The findings the DpFileList upgrade remedies name the toolbar's button for it in their
+    // Effect, and the command for a member in a terminal. None says "The run stops", which
+    // read as a compile stopped before any run.
     #[test]
-    fn the_dpfilelist_effects_name_the_upgrade_command() {
+    fn the_dpfilelist_effects_name_the_upgrade_button_and_its_command() {
         for code in [
             "dpfilelist_not_official",
             "dpfilelist_cpk_missing",
@@ -1548,7 +1548,10 @@ mod tests {
                 .3;
             let command = format!("`{} compiler upgrade-dpfl`", studio_core::exe_name!());
             assert!(effect.contains(&command), "{code}: {effect}");
-            assert!(!effect.contains("toolbar"), "{code}: {effect}");
+            assert!(
+                effect.contains("Click `Upgrade DpFileList`, in the Compiler's toolbar, to see"),
+                "{code}: {effect}"
+            );
             assert!(!effect.contains("The run stops"), "{code}: {effect}");
         }
     }

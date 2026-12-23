@@ -237,13 +237,6 @@ why = """\
 """
 
 [[test]]
-file = "crates/studio/tests/launchers.rs"
-why = """\
-    drives the bundle's `.bat` launchers end to end; the code under them (`--log-file`, \
-    `export-upgrader upgrade --all`, `compiler compile`) has its own CLI tests on Linux\
-"""
-
-[[test]]
 file = "crates/studio/tests/subsystem.rs"
 why = "reads the built exe's PE subsystem field; drives no function a mutant lives in"
 

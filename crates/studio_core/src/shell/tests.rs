@@ -813,45 +813,6 @@ fn a_tool_that_would_hold_the_close_keeps_the_app_from_restarting() {
             "{label}: no prompt is drawn"
         );
     }
-
-    // The same with B a command-line-only tool: the window's close never asks one, so it
-    // holds no restart either.
-    let dir = TestDir::new("restart_held_cli_only");
-    let (a, calls_a) = stub("a", "A", None);
-    let (b, calls_b) = stub("b", "B", None);
-    *calls_b.unsaved.lock().unwrap() = true;
-    let Shell {
-        mut app,
-        ctx,
-        calls,
-        ..
-    } = shell_in(
-        test_settings(dir.path()),
-        vec![a, b],
-        &[],
-        &["b"],
-        crate::tool::AppPaths {
-            exe_dir: "exe".into(),
-            data_dir: Some(dir.path().to_path_buf()),
-        },
-        None,
-        vec![calls_a, calls_b],
-    );
-    app.start_elevated = Box::new(|_| Ok(()));
-    ctx.restart_elevated("a", Vec::new());
-    let egui_ctx = test_context();
-    let out = frame(&egui_ctx, &mut app, Vec::new(), true);
-    assert_eq!(
-        calls[0].refusals(),
-        [],
-        "a command-line-only tool holds nothing"
-    );
-    assert_eq!(closes(&out), 1, "the restart goes through");
-    let out = frame_closing(&egui_ctx, &mut app);
-    assert!(
-        !out.commands.contains(&egui::ViewportCommand::CancelClose),
-        "and so does the close it asks for"
-    );
 }
 
 /// Frames until a started check's reply is drained: the poll was seen
