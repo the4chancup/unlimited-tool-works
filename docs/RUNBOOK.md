@@ -273,9 +273,10 @@ maintainer's keyboard; `saves.py backup` before anything that changes a save and
 after; the game closed and `install.py revert` run at the end, pass or fail. Its report gives,
 per thing looked at, the verdict, the screenshot file that shows it, and what in the image
 shows it. The lead then reads only those key images, and only where a verdict matters to what
-it lands or is uncertain; the rest of the run stays unread. While the game runs, a
-PES 18-21 check holds every cargo command on the machine (the lead's builds and gates
-included); the brief says which game, so the lead knows when to wait.
+it lands or is uncertain; the rest of the run stays unread. A PES 18-21 check whose timing
+matters (a match, a cutscene) holds every cargo command on the machine while the game runs (the
+lead's builds and gates included); a look at a player in Edit mode does not, since the builds run
+below normal priority. The brief says which game, so the lead knows when to wait.
 
 **Parallel worktrees never share a `target/`.** Each worktree's builds go to its
 own `CARGO_TARGET_DIR` (`../4cc-studio-temp/wt-<x>/target`), at `CARGO_BUILD_JOBS=4`. Cargo names a workspace crate's build output by its path relative

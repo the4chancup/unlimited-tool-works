@@ -5605,8 +5605,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           for a link and refuses the export. No old export on the maintainer's PC holds one
           - [ ] **copyids** [after copylook/copy18] which IDs of the save count. In a census of 16 real saves (2026-12-23,
             `.tmp/lead/copy_census.txt`), one PES 2018 save has 833 players whose record names another with the base-copy flag clear, 314
-            of them the ID 3146336. No player has that ID, and on PES 2017 a player who copied it had no preview in the roster and no
-            boots. Until `copy18` answers, the upgrader takes every ID but 0 and his own
+            of them the ID 3146336. No player has that ID, and on PES 2017 a player who copied it kept his own face but had no boots.
+            Until `copy18` answers, the upgrader takes every ID but 0 and his own
           - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), then Astra's loop, in one with `S1copycompile`'s
         - [ ] **copylook** [after copyupgrade] in game, on PES 2021: a player with a link and a boots model shows the copied face and
           his own boots, and one with a link and no boots has some
