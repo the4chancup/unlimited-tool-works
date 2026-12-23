@@ -1,3 +1,4 @@
+use super::super::changes_popup::separator_lines;
 use super::*;
 use crate::test_support::{journal_bundle, steps_with, zip_entry};
 
@@ -397,4 +398,95 @@ fn a_wrong_version_patch_is_kept_and_refused_once() {
         text.as_bytes(),
         "the picked file's bytes are kept as an input"
     );
+}
+
+// Each column is as wide as its widest cell, whichever row holds it, and
+// starts one gap right of the column before; the line under each row but
+// the last, and under the head, ends where the widest new value does.
+#[test]
+fn the_tables_columns_and_lines_fit_each_columns_widest_cell() {
+    let (mut view, mut window) = open_save(PesVersion::Pes21, "patch_columns");
+    let player = PatchPlayer {
+        name: Some("PATCHED".to_owned()),
+        appearance: Some(look_of(
+            file_player(&view, CO_SLOT_3),
+            PesVersion::Pes21,
+            &[
+                (SettingKey::HunchingDribbling, 1),
+                (SettingKey::Undershorts, 3),
+            ],
+        )),
+        ..bare()
+    };
+    let text = patch_text(
+        PesVersion::Pes21,
+        ALLOCATION_SCHEME_VERSION,
+        vec![team(CO, "/co/", BTreeMap::from([(3, player)]))],
+    );
+    previewed(&mut window, &mut view, &text);
+    let (_, pairs, shapes) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let cells: Vec<(&str, accesskit::Rect)> = panel_nodes(&pairs)
+        .into_iter()
+        .filter(|node| node.role() == Role::Label)
+        .filter_map(|node| Some((node.value()?, node.bounds()?)))
+        .collect();
+    // The column under `head`: its left edge, its widest cell's text and
+    // that cell's right edge.
+    let column = |head: &str| {
+        let (_, bounds) = cells
+            .iter()
+            .find(|(text, _)| *text == head)
+            .unwrap_or_else(|| panic!("the {head:?} head: {cells:?}"));
+        let (widest, end) = cells
+            .iter()
+            .filter(|(_, cell)| (cell.x0 - bounds.x0).abs() <= 0.1)
+            .max_by(|(_, a), (_, b)| a.x1.total_cmp(&b.x1))
+            .expect("the head itself");
+        (bounds.x0, *widest, end.x1)
+    };
+    let (item_left, item, item_right) = column("Item");
+    let (old_left, old, old_right) = column("Old value");
+    let (new_left, new, new_right) = column("New value");
+    assert_eq!(
+        (item, old, new),
+        (
+            "PLACEHOLDER \u{b7} Hunching (dribbling)",
+            "PLACEHOLDER",
+            "Short Winter Long"
+        ),
+        "premise: the widest cells stand in three rows"
+    );
+    let gap = f64::from(window.ctx.global_style().spacing.item_spacing.x);
+    assert!(
+        gap > 3.0,
+        "premise: twice the gap is not the gap and two ({gap})"
+    );
+    assert!(
+        (old_left - item_right - gap).abs() <= 0.25,
+        "Old value one gap right of the widest item: {old_left}, {item_right}"
+    );
+    assert!(
+        (new_left - old_right - gap).abs() <= 0.25,
+        "New value one gap right of the widest old value: {new_left}, {old_right}"
+    );
+    let panel = window
+        .ctx
+        .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_patch")))
+        .expect("the panel's area");
+    // The panel shrinks to its rows, while their scroll area's clip runs on
+    // to the panel's greatest height.
+    let panel = panel.with_max_y(window.screen.y);
+    let lines = separator_lines(&window, &shapes, panel);
+    let rows = cells.iter().filter(|(text, _)| text.contains(" \u{b7} "));
+    assert_eq!(
+        lines.len(),
+        rows.count(),
+        "a line under the head and between each two rows: {lines:?}"
+    );
+    for (y, left, right) in lines {
+        assert!(
+            (left - item_left).abs() <= 0.25 && (right - new_right).abs() <= 0.25,
+            "the line at {y} runs from {item_left} to {new_right}: {left} to {right}"
+        );
+    }
 }

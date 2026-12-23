@@ -112,14 +112,14 @@ fn label_and_popup(window: &mut Headless, view: &mut SaveView) -> (accesskit::Re
 /// Asserts that the value cell reading `text` among `nodes` paints its
 /// swatch: a 12 × 12 rect filled `colour`, its corners the theme's radius,
 /// its 1-point stroke the theme's swatch edge, 5 points left of the cell and
-/// centred on its line.
+/// centred on its line. Returns the swatch's rect.
 pub(super) fn assert_swatch_before(
     window: &Headless,
     nodes: &[&accesskit::Node],
     shapes: &[egui::epaint::ClippedShape],
     text: &str,
     colour: egui::Color32,
-) {
+) -> egui::Rect {
     let cell = only(
         nodes
             .iter()
@@ -171,6 +171,80 @@ pub(super) fn assert_swatch_before(
         "5 points before the cell: swatch {:?}, cell {cell:?}",
         swatch.rect
     );
+    // The text is 14 points high: a swatch level with its top would be
+    // centred 1 point above it.
+    assert!(
+        (f64::from(swatch.rect.center().y) - centre_y).abs() <= 0.25,
+        "centred on the cell's line: swatch {:?}, cell {cell:?}",
+        swatch.rect
+    );
+    swatch.rect
+}
+
+/// The 1-point horizontal segments in the separators' colour painted by a
+/// scroll area inside `inside` (the popup's, the prompt's or a panel's
+/// rect), each with its clip. The toolbar band's own separator, painted
+/// behind them, is clipped to more than `inside` and left out.
+fn separator_segments(
+    window: &Headless,
+    shapes: &[egui::epaint::ClippedShape],
+    inside: egui::Rect,
+) -> Vec<(egui::Rect, [egui::Pos2; 2])> {
+    let separators = window
+        .ctx
+        .global_style()
+        .visuals
+        .widgets
+        .noninteractive
+        .bg_stroke
+        .color;
+    shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, stroke }
+                if stroke.width == 1.0
+                    && stroke.color == separators
+                    && points[0].y == points[1].y
+                    && inside.y_range().contains(clipped.clip_rect.top())
+                    && inside.y_range().contains(clipped.clip_rect.bottom()) =>
+            {
+                Some((clipped.clip_rect, *points))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// The lines a member sees between the rows of the table in `inside`, top
+/// to bottom, as (y, left, right): each `separator_segments` segment as far
+/// as its clip and `inside` show it, those of one line that meet joined. A
+/// line with a hole in it is two.
+pub(super) fn separator_lines(
+    window: &Headless,
+    shapes: &[egui::epaint::ClippedShape],
+    inside: egui::Rect,
+) -> Vec<(f64, f64, f64)> {
+    let mut seen: Vec<(f64, f64, f64)> = separator_segments(window, shapes, inside)
+        .into_iter()
+        .filter_map(|(clip, [a, b])| {
+            let shown = clip.intersect(inside);
+            let left = a.x.min(b.x).max(shown.left());
+            let right = a.x.max(b.x).min(shown.right());
+            (shown.y_range().contains(a.y) && left < right)
+                .then(|| (f64::from(a.y), f64::from(left), f64::from(right)))
+        })
+        .collect();
+    seen.sort_by(|a, b| a.partial_cmp(b).expect("drawn bounds"));
+    let mut lines: Vec<(f64, f64, f64)> = Vec::new();
+    for (y, left, right) in seen {
+        match lines.last_mut() {
+            Some(last) if (last.0 - y).abs() <= 0.5 && left <= last.2 + 0.5 => {
+                last.2 = last.2.max(right);
+            }
+            _ => lines.push((y, left, right)),
+        }
+    }
+    lines
 }
 
 /// The PES 21 fixture with player 70101's Height and Speed edited and
@@ -626,13 +700,10 @@ fn the_labels_hover_shows_the_pointing_hand_and_the_tooltip() {
     );
 }
 
-// A team-wide edit lists more rows than fit: the table stops at 240
-// points, so the popup's box is no taller than that and its frame, and
-// the rows past it scroll.
-// SE-GUI-43
-#[test]
-fn a_team_wide_edits_list_stops_at_240_points_and_scrolls() {
-    let path = fixture(PesVersion::Pes21, "changes_list_cap");
+/// A PES 21 save open with the heights of team 701's 23 players edited:
+/// one row each, more than the list shows at once.
+fn team_wide_change(test: &str) -> SaveView {
+    let path = fixture(PesVersion::Pes21, test);
     let mut view = SaveView::new();
     view.open(&path);
     let edits: Vec<PlayerEntry> = team_entry(&view, 701)
@@ -647,6 +718,16 @@ fn a_team_wide_edits_list_stops_at_240_points_and_scrolls() {
         .collect();
     assert_eq!(edits.len(), 23, "premise: 701's 23 players");
     view.session.as_mut().unwrap().edit_players(edits);
+    view
+}
+
+// A team-wide edit lists more rows than fit: the table stops at 240
+// points, so the popup's box is no taller than that and its frame, and
+// the rows past it scroll.
+// SE-GUI-43
+#[test]
+fn a_team_wide_edits_list_stops_at_240_points_and_scrolls() {
+    let mut view = team_wide_change("changes_list_cap");
     let mut window = Headless::new();
     click_label(&mut window, &mut view);
     let (_, popup) = label_and_popup(&mut window, &mut view);
@@ -664,14 +745,28 @@ fn a_team_wide_edits_list_stops_at_240_points_and_scrolls() {
         "the box is at most {most} tall: {popup:?}"
     );
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let bottom = list_nodes(&pairs)
-        .iter()
-        .filter_map(|node| node.bounds())
-        .map(|bounds| bounds.y1)
-        .fold(f64::MIN, f64::max);
+    let nodes = list_nodes(&pairs);
+    let track = list_track(&nodes);
     assert!(
-        bottom > f64::from(popup.max.y),
-        "the rows run on past the box, so the table scrolls: {bottom} vs {popup:?}"
+        (track.y1 - track.y0 - 240.0).abs() <= 0.5,
+        "a scroll bar as high as the table: {track:?}"
+    );
+    let shown = item_cells(&nodes).len();
+    assert!(shown < 23, "{shown} of the 23 rows show at once");
+    // The values are heights, narrower than their columns' heads, which
+    // then set the columns' widths.
+    let head = |text: &str| {
+        nodes
+            .iter()
+            .find(|node| node.role() == Role::Label && node.value() == Some(text))
+            .and_then(|node| node.bounds())
+            .unwrap_or_else(|| panic!("the {text} head"))
+    };
+    let (old, new) = (head("Old value"), head("New value"));
+    let gap = f64::from(window.ctx.global_style().spacing.item_spacing.x);
+    assert!(
+        (new.x0 - old.x1 - gap).abs() <= 0.25,
+        "New value one gap right of the Old value head: {old:?}, {new:?}"
     );
 }
 
@@ -1548,6 +1643,16 @@ fn head_top(nodes: &[&accesskit::Node]) -> f64 {
     .y0
 }
 
+/// The track of the open list's scroll bar, as high as the box shows rows.
+fn list_track(nodes: &[&accesskit::Node]) -> accesskit::Rect {
+    nodes
+        .iter()
+        .filter(|node| node.role() == Role::ScrollBar)
+        .filter_map(|node| node.bounds())
+        .find(|bounds| bounds.y1 - bounds.y0 > bounds.x1 - bounds.x0)
+        .expect("the list's scroll bar is drawn")
+}
+
 /// Runs frames until `read` returns the same value twice (the scroll has
 /// settled), returning it. Bounded: a scroll that never settles fails.
 fn until_settled(
@@ -1567,9 +1672,33 @@ fn until_settled(
     panic!("the scroll never settled");
 }
 
+/// The open list wheeled by `delta` points over its rows, once the scroll
+/// has settled.
+fn wheel_settled(window: &mut Headless, view: &mut SaveView, popup: egui::Rect, delta: f64) {
+    let at = egui::pos2(popup.left() + 60.0, popup.top() + 120.0);
+    window.frame(wheel(at, delta), |ui| show(ui, view, &|| Vec::new()));
+    until_settled(window, view, |window, view| {
+        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        head_top(&list_nodes(&pairs))
+    });
+}
+
+/// The row Item cells among `nodes`, top to bottom.
+fn item_cells(nodes: &[&accesskit::Node]) -> Vec<accesskit::Rect> {
+    let mut cells: Vec<accesskit::Rect> = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::Label && node.value().is_some_and(|value| value.contains(" · "))
+        })
+        .filter_map(|node| node.bounds())
+        .collect();
+    cells.sort_by(|a, b| a.y0.total_cmp(&b.y0));
+    cells
+}
+
 // The four-team case's open list lays out only the rows the 240-point
-// box shows, not the thousands the imports made: a frame's AccessKit
-// tree holds a dozen Item cells where it once held one per row.
+// box shows and paints only their lines, not the thousands the imports
+// made, at the list's top, in its middle and at its end.
 #[test]
 fn the_list_lays_out_only_the_rows_in_view() {
     let mut view = four_team_imports("changes_list_viewport");
@@ -1582,23 +1711,171 @@ fn the_list_lays_out_only_the_rows_in_view() {
     );
     let mut window = Headless::new();
     click_label(&mut window, &mut view);
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let items = list_nodes(&pairs)
-        .iter()
-        .filter(|node| {
-            node.role() == Role::Label && node.value().is_some_and(|value| value.contains(" · "))
-        })
-        .count();
-    // A row's pitch is its 18-point height plus the 4-point row gap, so
-    // eleven fit the 240 points; the upper bound adds the row sliding
-    // into view at each edge.
-    assert!(items >= 10, "{items} Item cells drawn: eleven rows fit");
-    assert!(items <= 14, "{items} Item cells drawn of {rows} rows");
+    let (_, popup) = label_and_popup(&mut window, &mut view);
+    // A row's pitch is its 18-point height plus the 4-point row gap.
+    let middle = -(rows as f64) * 22.0 / 2.0;
+    let mut last_top = f64::MAX;
+    for (place, delta) in [("top", 0.0), ("middle", middle), ("end", -1_000_000.0)] {
+        wheel_settled(&mut window, &mut view, popup, delta);
+        let (_, pairs, shapes) =
+            window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let nodes = list_nodes(&pairs);
+        let top = head_top(&nodes);
+        assert!(
+            last_top - top > 1000.0,
+            "premise: wheeled on to the {place}: {last_top} to {top}"
+        );
+        last_top = top;
+        // The box shows ten whole rows, and at most a part of one more at
+        // each edge.
+        let items = item_cells(&nodes).len();
+        assert!(
+            (10..=12).contains(&items),
+            "{items} Item cells drawn of {rows} rows at the {place}"
+        );
+        // Each row's line and the header's, painted in two pieces: the
+        // table's and the one under the X's column.
+        let segments = separator_segments(&window, &shapes, popup).len();
+        assert!(
+            segments <= 2 * (items + 1),
+            "{segments} line segments for {items} rows at the {place}"
+        );
+    }
 }
 
-// The drawn range trails the clip by under a row's pitch, so a frame
-// that draws one row short leaves a strip of the panel bare: a fast
-// wheel scroll must keep the box covered on every frame.
+// Every row and every line with any part in the box is drawn, wherever
+// the scroll stops: the list is wheeled a point a frame past its header and
+// first row, so rows and lines leave at the top and enter at the bottom.
+// SE-GUI-43
+#[test]
+fn every_row_and_line_partly_in_the_box_is_drawn() {
+    let mut view = team_wide_change("changes_list_edges");
+    let mut window = Headless::new();
+    click_label(&mut window, &mut view);
+    let (_, popup) = label_and_popup(&mut window, &mut view);
+    let at = egui::pos2(popup.left() + 60.0, popup.top() + 120.0);
+    let mut first_top = None;
+    let mut scrolled = 0.0;
+    // A line showing at the top once its own row has left the box.
+    let mut lone_lines = 0;
+    for _ in 0..60 {
+        let (_, pairs, shapes) =
+            window.frame_ids(wheel(at, -1.0), |ui| show(ui, &mut view, &|| Vec::new()));
+        let nodes = list_nodes(&pairs);
+        let track = list_track(&nodes);
+        let items = item_cells(&nodes);
+        let lines = separator_lines(&window, &shapes, popup);
+        // The header's text is 15 points high in its 18-point row.
+        let table_top = head_top(&nodes) - 1.5;
+        scrolled = *first_top.get_or_insert(table_top) - table_top;
+        for row in 0..23 {
+            let top = table_top + 22.0 * f64::from(row + 1);
+            let bottom = top + 18.0;
+            if bottom > track.y0 && top < track.y1 {
+                assert!(
+                    items
+                        .iter()
+                        .any(|cell| ((cell.y0 + cell.y1) / 2.0 - (top + 9.0)).abs() <= 0.5),
+                    "row {row} at {top} to {bottom} in {track:?}, scrolled {scrolled}: {items:?}"
+                );
+            }
+            // The last row has no line under it.
+            let line = bottom + 2.0;
+            if row < 22 && line > track.y0 && line < track.y1 {
+                assert!(
+                    lines.iter().any(|(y, _, _)| (y - line).abs() <= 0.5),
+                    "the line at {line} under row {row} in {track:?}, scrolled {scrolled}: \
+                     {lines:?}"
+                );
+                lone_lines += usize::from(bottom <= track.y0);
+            }
+        }
+    }
+    assert!(
+        lone_lines > 0,
+        "premise: a line outlasted its row, {scrolled} points down"
+    );
+}
+
+// The list's size is its whole table's, not the rows' in view: a wide last
+// row holds the box as wide at the top, where it is not drawn, as at the
+// end, and the scroll bar's handle keeps its length.
+// SE-GUI-43
+#[test]
+fn the_lists_width_and_scroll_length_are_the_same_at_its_top_and_end() {
+    let mut view = team_wide_change("changes_list_extent");
+    let rows = crate::view::prompt::rows(view.session.as_ref().unwrap()).unwrap();
+    let crate::session::PutBack::Player { id, .. } = &rows.last().expect("23 rows").put_back else {
+        panic!("premise: the last row is a player's")
+    };
+    let mut edited = player_entry(&view, *id);
+    let long = "W".repeat(52);
+    edited.name = long.clone();
+    view.session.as_mut().unwrap().edit_player(2, edited);
+    let mut window = Headless::new();
+    click_label(&mut window, &mut view);
+    // The box, the handle's length, and the long name's cell and the X of
+    // its row where they are drawn.
+    let read = |window: &mut Headless, view: &mut SaveView| {
+        let (_, popup) = label_and_popup(window, view);
+        let (_, pairs, shapes) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        let nodes = list_nodes(&pairs);
+        let track = list_track(&nodes);
+        let handle = shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(rect) => Some(rect.rect),
+                _ => None,
+            })
+            .find(|rect| {
+                f64::from(rect.left()) >= track.x0 - 0.5
+                    && f64::from(rect.right()) <= track.x1 + 0.5
+                    && f64::from(rect.height()) < track.y1 - track.y0 - 1.0
+            })
+            .expect("the scroll bar's handle");
+        let cell = nodes
+            .iter()
+            .find(|node| node.role() == Role::Label && node.value() == Some(long.as_str()))
+            .and_then(|node| node.bounds());
+        let x = cell.map(|_| x_of(&nodes, &format!("{long} · Name")).bounds().unwrap());
+        (popup, handle.height(), cell.zip(x))
+    };
+    let (top_box, top_handle, wide_row) = read(&mut window, &mut view);
+    assert!(
+        wide_row.is_none(),
+        "premise: the wide row is out of view at the top"
+    );
+    assert!(
+        top_box.width() > 640.0 && top_box.width() < window.screen.x - 17.0,
+        "premise: the wide row sets the box's width, the window does not: {top_box:?}"
+    );
+    // The header and 24 rows, 18 points high each and 4 apart, the box
+    // showing 240 of them: the handle is that share of its 240-point track.
+    let share = 240.0 / (18.0 + 24.0 * 22.0);
+    assert!(
+        (top_handle - 240.0 * share).abs() <= 0.5,
+        "the handle's length says how much of the whole table shows: {top_handle}"
+    );
+    wheel_settled(&mut window, &mut view, top_box, -1_000_000.0);
+    let (end_box, end_handle, wide_row) = read(&mut window, &mut view);
+    let (cell, x) = wide_row.expect("the wide row is drawn at the end");
+    let gap = f64::from(window.ctx.global_style().spacing.item_spacing.x);
+    assert!(
+        (x.x0 - cell.x1 - gap).abs() <= 0.5,
+        "the X's column one gap right of the widest value: {x:?}, {cell:?}"
+    );
+    assert!(
+        (top_box.width() - end_box.width()).abs() <= 0.5,
+        "the box as wide at the top as at the end: {top_box:?}, {end_box:?}"
+    );
+    assert!(
+        (top_handle - end_handle).abs() <= 0.5,
+        "the handle as long at the top as at the end: {top_handle}, {end_handle}"
+    );
+}
+
+// The rows drawn are those the frame's own scroll shows, so a fast wheel
+// scroll leaves no strip of the box bare on any frame.
 #[test]
 fn a_fast_scroll_keeps_the_box_covered() {
     let mut view = four_team_imports("changes_list_fast_scroll");
@@ -1743,15 +2020,7 @@ fn scrolled_to_the_end_the_last_rows_x_puts_its_change_back() {
     let mut window = Headless::new();
     click_label(&mut window, &mut view);
     let (_, popup) = label_and_popup(&mut window, &mut view);
-    let at = egui::pos2(popup.left() + 60.0, popup.top() + 120.0);
-    window.frame(wheel(at, -1_000_000.0), |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
-    let read = |window: &mut Headless, view: &mut SaveView| {
-        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-        head_top(&list_nodes(&pairs))
-    };
-    until_settled(&mut window, &mut view, read);
+    wheel_settled(&mut window, &mut view, popup, -1_000_000.0);
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let nodes = list_nodes(&pairs);
     let last = before.last().expect("the case has rows");
@@ -1800,6 +2069,24 @@ fn every_x_stays_at_the_lists_right_edge_while_a_wide_row_scrolls() {
         "premise: the row runs under the X's column: {cell:?}, {:?}",
         before[0]
     );
+    // The table's own lines stop where its sideways scroll clips them, short
+    // of the X's column: nothing is missing between the two.
+    let whole_lines = |window: &mut Headless, view: &mut SaveView| {
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        let lines = separator_lines(window, &shapes, popup);
+        assert_eq!(
+            lines.len(),
+            2,
+            "one whole line under the head and one between the rows: {lines:?}"
+        );
+        for (_, left, right) in lines {
+            assert!(
+                left <= f64::from(popup.left()) + 9.5 && (right - before[0].x1).abs() <= 0.5,
+                "the line runs from the box's left to its X's right end: {left} to {right}"
+            );
+        }
+    };
+    whole_lines(&mut window, &mut view);
 
     // Wheeled sideways over the table until it moves no further.
     // Over the row's start, inside the list: the long value itself begins
@@ -1813,6 +2100,7 @@ fn every_x_stays_at_the_lists_right_edge_while_a_wide_row_scrolls() {
         cell.x1 <= after[0].x0,
         "premise: scrolled to its end, the long value ends left of the X's: {cell:?}"
     );
+    whole_lines(&mut window, &mut view);
     for (x_before, x_after) in before.iter().zip(&after) {
         assert!(
             (x_before.x0 - x_after.x0).abs() < 0.5 && (x_before.y0 - x_after.y0).abs() < 0.5,
@@ -2038,55 +2326,6 @@ fn a_line_parts_each_row_from_the_next() {
     let mut window = Headless::new();
     click_label(&mut window, &mut view);
     let (_, popup) = label_and_popup(&mut window, &mut view);
-    let separators = window
-        .ctx
-        .global_style()
-        .visuals
-        .widgets
-        .noninteractive
-        .bg_stroke
-        .color;
-    // The separator-coloured 1-point horizontal segments inside `inside`
-    // (the popup's box or the prompt's rect), as (y, left, right); the
-    // toolbar band's own separator spans the window and is left out.
-    let segments = |shapes: &[egui::epaint::ClippedShape], inside: egui::Rect| {
-        let mut found: Vec<(f64, f64, f64)> = shapes
-            .iter()
-            .filter_map(|clipped| match &clipped.shape {
-                egui::Shape::LineSegment { points, stroke }
-                    if stroke.width == 1.0
-                        && stroke.color == separators
-                        && points[0].y == points[1].y
-                        && inside.contains(points[0])
-                        && inside.contains(points[1]) =>
-                {
-                    Some((
-                        f64::from(points[0].y),
-                        f64::from(points[0].x.min(points[1].x)),
-                        f64::from(points[0].x.max(points[1].x)),
-                    ))
-                }
-                _ => None,
-            })
-            .collect();
-        found.sort_by(|a, b| a.0.partial_cmp(&b.0).expect("drawn bounds"));
-        found
-    };
-    // The segments of one gap's line merged (the table's and the
-    // continuation under the X column): (y, left, right).
-    let merge = |segments: Vec<(f64, f64, f64)>| {
-        let mut merged: Vec<(f64, f64, f64)> = Vec::new();
-        for (y, x0, x1) in segments {
-            match merged.last_mut() {
-                Some(last) if (last.0 - y).abs() <= 0.5 => {
-                    last.1 = last.1.min(x0);
-                    last.2 = last.2.max(x1);
-                }
-                _ => merged.push((y, x0, x1)),
-            }
-        }
-        merged
-    };
     // The header's `Item` cell then each row's, as the lines' bounds.
     let row_cells = |nodes: &[&accesskit::Node]| {
         [
@@ -2108,12 +2347,26 @@ fn a_line_parts_each_row_from_the_next() {
     let (_, pairs, shapes) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let nodes = list_nodes(&pairs);
     let cells = row_cells(&nodes);
-    let lines = merge(segments(&shapes, popup));
+    let lines = separator_lines(&window, &shapes, popup);
     assert_eq!(
         lines.len(),
         3,
         "a line under the head and between each two rows: {lines:?}"
     );
+    // The header row is 18 points high and its line runs 2 under it, so
+    // the heads, 15 points high, are centred 11 above the line.
+    for value in ["Item", "Old value", "New value"] {
+        let head = nodes
+            .iter()
+            .find(|node| node.role() == Role::Label && node.value() == Some(value))
+            .and_then(|node| node.bounds())
+            .unwrap_or_else(|| panic!("the {value} head"));
+        assert!(
+            (lines[0].0 - (head.y0 + head.y1) / 2.0 - 11.0).abs() <= 0.25,
+            "the {value} head centred in the header row: {head:?}, its line at {}",
+            lines[0].0
+        );
+    }
     let inner_right = f64::from(popup.right())
         - 8.0
         - f64::from(
@@ -2150,7 +2403,7 @@ fn a_line_parts_each_row_from_the_next() {
     let rect = super::prompt::prompt_rect(&mut window);
     let dialog = super::prompt::dialog_nodes(&pairs, "Unsaved changes");
     let cells = row_cells(&dialog);
-    let lines = merge(segments(&shapes, rect));
+    let lines = separator_lines(&window, &shapes, rect);
     assert_eq!(lines.len(), 3, "the prompt's lines: {lines:?}");
     let column_right = dialog
         .iter()

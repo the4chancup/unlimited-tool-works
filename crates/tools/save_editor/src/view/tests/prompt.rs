@@ -532,12 +532,32 @@ fn the_prompts_colour_row_draws_a_swatch_before_each_value() {
         &old_text,
         egui::Color32::from_rgb(red, green, blue),
     );
-    assert_swatch_before(
+    let new_swatch = assert_swatch_before(
         &window,
         &nodes,
         &shapes,
         "10 20 30",
         egui::Color32::from_rgb(40, 81, 121),
+    );
+    // The Old value column is as wide as its one colour, swatch and gap
+    // counted in: the New value starts one column gap right of it.
+    let right_of = |text: &str| {
+        nodes
+            .iter()
+            .find(|node| node.role() == Role::Label && node.value() == Some(text))
+            .and_then(|node| node.bounds())
+            .unwrap_or_else(|| panic!("the {text:?} cell"))
+            .x1
+    };
+    assert!(
+        right_of(&old_text) > right_of("Old value") + 1.0,
+        "premise: the colour is wider than its column's head"
+    );
+    let gap = f64::from(window.ctx.global_style().spacing.item_spacing.x);
+    assert!(
+        (f64::from(new_swatch.left()) - right_of(&old_text) - gap).abs() <= 0.5,
+        "the new swatch {gap} right of the old value's end: {new_swatch:?}, {}",
+        right_of(&old_text)
     );
 }
 

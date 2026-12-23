@@ -247,15 +247,13 @@ fn paint(
         &fielded,
     );
 
-    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
-    let input = egui::RawInput {
-        screen_rect: Some(screen),
-        ..Default::default()
-    };
-    let mut output = ctx.run_ui(input, |ui| {
+    // The input sets no screen: egui's default, 10,000 points a side, holds
+    // every picture, and `rasterize` cuts the image at `size`.
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
         let painter = ui.painter();
         let visuals = ui.visuals();
-        painter.rect_filled(screen, 0.0, visuals.panel_fill);
+        let whole = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+        painter.rect_filled(whole, 0.0, visuals.panel_fill);
         paint_title(painter, size.x, team.team, version);
         let grid = egui::pos2(MARGIN + LABEL_WIDTH, MARGIN + TITLE_HEIGHT + head);
         let cell = |row: usize, column: usize| {
@@ -690,6 +688,71 @@ mod tests {
             .collect()
     }
 
+    /// Asserts where a picture `width` wide places the texts outside its
+    /// grid, whose top is at `grid_top`: the title's `name`, `id` and
+    /// version on one line, the column heads over the cells when the
+    /// picture `has_heads`, and each row's label over its `fluid` line.
+    /// Returns how wide the name is.
+    fn assert_places(
+        shapes: &[ClippedShape],
+        (width, grid_top, has_heads): (f32, f32, bool),
+        [name, id, fluid]: [&str; 3],
+    ) -> f32 {
+        let texts: Vec<Placed> = texts_in(shapes, egui::Rect::EVERYTHING)
+            .into_iter()
+            .filter(|text| text.left < 112.0 || text.centre < grid_top)
+            .collect();
+        let text = |shown: &str, from: f32| {
+            texts
+                .iter()
+                .find(|text| text.shown == shown && text.centre >= from)
+                .unwrap_or_else(|| panic!("no text {shown:?} from {from}: {texts:?}"))
+        };
+        let at = |what: &str, got: (f32, f32), expected: (f32, f32)| {
+            assert!(
+                (got.0 - expected.0).abs() <= 0.1 && (got.1 - expected.1).abs() <= 0.1,
+                "{what} at {got:?}, {expected:?} expected"
+            );
+        };
+        let title = text(name, 0.0);
+        at("the name's left", (title.left, title.centre), (16.0, 31.0));
+        let id = text(id, 0.0);
+        at(
+            "the id's left",
+            (id.left, id.centre),
+            (title.right + 8.0, 31.0),
+        );
+        let version = text("PES 2021", 0.0);
+        at(
+            "the version's right",
+            (version.right, version.centre),
+            (width - 16.0, 31.0),
+        );
+        if has_heads {
+            for (head, x) in FORMATIONS.iter().zip([272.0, 604.0, 936.0]) {
+                let head = text(head, 0.0);
+                let middle = (head.left + head.right) / 2.0;
+                at("a column head's middle", (middle, head.centre), (x, 57.0));
+            }
+        }
+        for row in 0..3 {
+            let top = grid_top + 396.0 * row as f32;
+            let label = text(&format!("Preset {}", row + 1), 0.0);
+            at(
+                "a row label's left",
+                (label.left, label.centre),
+                (16.0, top + 10.0),
+            );
+            let line = text(fluid, top);
+            at(
+                "a Fluid line's left",
+                (line.left, line.centre),
+                (16.0, top + 25.0),
+            );
+        }
+        title.right - title.left
+    }
+
     /// `version`'s turf texture, `flat` or grained, as the still pitch
     /// loads it: read off a frame of its own.
     fn turf_texture(version: PesVersion, flat: bool) -> egui::ColorImage {
@@ -826,6 +889,7 @@ mod tests {
             expected,
             "no column heads"
         );
+        let short_name = assert_places(&shapes, (448.0, 46.0, false), ["/f/", "718", "Fluid Off"]);
 
         let fluid = file.team(FLUID).expect("the fixture holds /2hug/");
         assert!(
@@ -853,6 +917,12 @@ mod tests {
             expected.push(("Fluid On".to_owned(), text));
         }
         assert_eq!(chrome_texts(&shapes, grid(true)), expected);
+        let long_name = assert_places(&shapes, (1112.0, 68.0, true), ["/2hug/", "783", "Fluid On"]);
+        assert!(
+            long_name > short_name + 10.0,
+            "premise: the names differ in width, and the id follows each ({short_name}, \
+             {long_name})"
+        );
 
         // A name's colour codes colour the title's runs.
         let mut coded = kick_off_alone.clone();
@@ -917,6 +987,7 @@ mod tests {
             for (row, column, opacity, what) in [
                 (0, 0, 1.0, "preset 1's Kick-off"),
                 (0, 1, 1.0, "preset 1's fluid In-possession"),
+                (1, 0, 1.0, "preset 2's Kick-off"),
                 (1, 1, HIDDEN_OPACITY, "preset 2's hidden In-possession"),
                 (1, 2, HIDDEN_OPACITY, "preset 2's hidden Out-of-possession"),
             ] {
@@ -1348,11 +1419,23 @@ mod tests {
     // A starter the CPKs hold no portrait of draws the game's own
     // `player-dummy.png` where the install has one: here the base CPK's
     // (`Data/dt15_x64.cpk` for PES 2021), read back out of the texture the
-    // starter's handle carries.
+    // starter's handle carries. The first substitute starts in the first
+    // player's place, so the starters are not the roster's first eleven;
+    // the players off the eleven have no texture.
     #[test]
     fn a_portraitless_starter_s_picture_draws_the_games_dummy() {
         let file = save(PesVersion::Pes21);
-        let entry = file.team(KICK_OFF_ALONE).expect("the fixture holds /f/");
+        let mut entry = file
+            .team(KICK_OFF_ALONE)
+            .expect("the fixture holds /f/")
+            .clone();
+        assert_eq!(
+            entry.tactics.starting_eleven,
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "premise: the first eleven of the roster start"
+        );
+        entry.tactics.starting_eleven[0] = 11;
+        let entry = &entry;
         let colour = [255, 0, 255, 255];
         let dummy = crate::test_support::dummy_png(colour);
         let folder = crate::test_support::pes_folder("pictures_games_dummy", &[]);
@@ -1376,6 +1459,19 @@ mod tests {
 
         let ctx = egui::Context::default();
         let handles = starter_portraits(&ctx, &team, &mut GameReads::default());
+        let ids = tactics::roster_player_ids(&file, entry);
+        assert!(
+            ids[0].is_some() && ids[12].is_some(),
+            "premise: players off the eleven on both sides of it"
+        );
+        assert_eq!(handles.len(), ids.len(), "a place per roster slot");
+        for (slot, handle) in handles.iter().enumerate() {
+            assert_eq!(
+                handle.is_some(),
+                (1..=11).contains(&slot),
+                "a texture for the starters alone, slot {slot}"
+            );
+        }
         let slot = usize::from(entry.tactics.starting_eleven[0]);
         let handle = handles[slot].as_ref().expect("a texture for the starter");
         let mut delta = ctx.tex_manager().write().take_delta();

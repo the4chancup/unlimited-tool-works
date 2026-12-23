@@ -136,12 +136,11 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         .frame(frame)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
-            ui.set_min_width(460.0 - chrome);
             // The box grows with its widest row up to the window less 8
             // points at each side (the draft's `.chpop` cap, which its
-            // `changesPopup` sets from the window), never under the
-            // floor; a row past it scrolls sideways inside the box.
-            ui.set_max_width((ui.ctx().content_rect().width() - 16.0 - chrome).max(460.0 - chrome));
+            // `changesPopup` sets from the window); a row past it scrolls
+            // sideways inside the box.
+            ui.set_max_width(ui.ctx().content_rect().width() - 16.0 - chrome);
             click = prompt::table_with_xs(
                 ui,
                 &list.rows,

@@ -599,8 +599,7 @@ fn galley_size(ui: &egui::Ui, text: impl Into<egui::WidgetText>) -> egui::Vec2 {
 /// row per `ChangeRow`, the Item cell `<item> · <label>` and the values
 /// in monospace, a team colour's each after its swatch, no line wrapped.
 /// Only the header and the rows `ui`'s clip shows are laid out (`layout`
-/// measured every cell's size and place once), a row just past either
-/// edge included so none pops in. A
+/// measured every cell's size and place once), each with its line. A
 /// thin line in the separators' stroke parts each row from the next, the
 /// header's included, centred in the row gap across the table's width,
 /// so a tall row's values stay with its item. A
@@ -639,9 +638,6 @@ pub(super) fn changes_table<'a>(
         top_left.x + measured.widths[0] + column_gap,
         top_left.x + measured.widths[0] + measured.widths[1] + 2.0 * column_gap,
     ];
-    // The rows the clip shows, plus the one sliding into view at either
-    // edge (a row's pitch: the interact height and the row gap).
-    let overscan = ui.spacing().interact_size.y + TEXT_ROW_SPACING;
     let clip = ui.clip_rect();
     let mut head = egui::Rect::NOTHING;
     let mut clicked = None;
@@ -655,10 +651,8 @@ pub(super) fn changes_table<'a>(
                 + measured.tops[after]
                 + measured.heights[after]
                 + 0.5 * TEXT_ROW_SPACING;
-            if y >= clip.min.y - overscan && y <= clip.max.y + overscan {
-                ui.painter().hline(top_left.x..=right, y, separator);
-                lines.push(y);
-            }
+            ui.painter().hline(top_left.x..=right, y, separator);
+            lines.push(y);
         }
     };
     for (column, text) in ["Item", "Old value", "New value"].into_iter().enumerate() {
@@ -680,8 +674,10 @@ pub(super) fn changes_table<'a>(
         let entry = index + 1;
         let row_top = top_left.y + measured.tops[entry];
         let row_height = measured.heights[entry];
-        let row_bottom = row_top + row_height;
-        if row_bottom >= clip.min.y - overscan && row_top <= clip.max.y + overscan {
+        // The gap under the row counts with it: the line there still shows
+        // at the clip's top once the row itself is above it.
+        let gap_bottom = row_top + row_height + TEXT_ROW_SPACING;
+        if gap_bottom >= clip.min.y && row_top <= clip.max.y {
             let size = measured.items[index];
             // A multi-line row's Item sits on the values' first line;
             // every other row's cells are centred in the row's height.
@@ -722,8 +718,8 @@ pub(super) fn changes_table<'a>(
                     ("value", index, column),
                 );
             }
+            draw_separator(ui, entry);
         }
-        draw_separator(ui, entry);
     }
     TableResponse {
         clicked,
@@ -758,10 +754,11 @@ fn put_cell(
 const SWATCH: f32 = 12.0;
 const SWATCH_GAP: f32 = 5.0;
 
-/// A value cell's size: the text's, after its swatch when it has one.
+/// A value cell's size: the text's, after its swatch when it has one. The
+/// text is higher than the swatch, so the cell is as high as the text.
 fn value_size(text: egui::Vec2, swatch: Option<egui::Color32>) -> egui::Vec2 {
     match swatch {
-        Some(_) => egui::vec2(SWATCH + SWATCH_GAP + text.x, text.y.max(SWATCH)),
+        Some(_) => egui::vec2(SWATCH + SWATCH_GAP + text.x, text.y),
         None => text,
     }
 }
@@ -801,10 +798,7 @@ fn draw_value(
         );
         text_left += SWATCH + SWATCH_GAP;
     }
-    let text = egui::Rect::from_min_size(
-        egui::pos2(text_left, group.top() + (whole.y - size.y) / 2.0),
-        size,
-    );
+    let text = egui::Rect::from_min_size(egui::pos2(text_left, group.top()), size);
     put_cell(
         ui,
         text,
