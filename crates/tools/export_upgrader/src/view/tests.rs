@@ -1463,8 +1463,7 @@ fn a_finding_lands_on_the_cell_whose_old_folder_holds_it() {
     );
 }
 
-// The scenario's Grid half:
-// EU-GUI-01
+// EU-GUI-13
 #[test]
 fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
     let mut w = open("view_read_worn", PesVersion::Pes21);

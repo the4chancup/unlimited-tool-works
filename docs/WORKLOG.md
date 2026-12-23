@@ -10095,7 +10095,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [x] **CKC25F** the first try, at `c25fd609a`, 2026-12-23 (`.tmp/process/pipeline_1223d.log`): every gate passed here and on
                         the VPS but one test of `aatf`, stopped at the 180 seconds a test has. It checked eight teams in a row while the lead's
                         other test runs kept the processor full. Each legal team is now checked once, in tests at most half as long (`d1ec3175c`),
-                        so other test runs go on beside the gates: a sidekick's could not be held back in any case
+                        so that a sidekick's test runs, which can't be held back, may go on beside the gates. The lead's own heavy runs may
+                        not, since `RWSTALL`
                       - [ ] **S1dbc7** the review of those tests, in the next brief that reads `aatf`'s
                     - [x] **CK1803** the gates over main past `89c9dea75`, at `1803fbc58`, 2026-12-23 13:34 to 13:47
                       (`.tmp/process/pipeline_1223c.log`, with no mutants): the red notice of a compile that could not install, the
@@ -11573,7 +11574,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **upgrader** the Export upgrader's window, messages and command line
     - [ ] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them
     - [ ] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start
-    - [ ] **rulesets** the rules and the Ruleset editor, `FIXDUP`'s shared test helpers with them
+    - [ ] **rulesets** the rules and the Ruleset editor, `FIXDUP`'s shared test helpers with them. Its part over the VTL12 Friendlies
+      ruleset (`A1vtl12f`) doesn't wait for the release: it is read before 2027-01-03, when that ruleset must be ready (`VTL12F`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow

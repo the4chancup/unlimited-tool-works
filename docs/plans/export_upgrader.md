@@ -665,7 +665,10 @@ EU-GUI-12  GIVEN the strip's counts with the log collapsed
 EU-GUI-13  GIVEN a /co/ export in old_exports holding kits, boots and gloves folders its
                  players wear, a portrait and files the upgrade leaves out, on a PES 21 save
                  holding /co/
-           WHEN a kit cell's window is opened THEN its From lists that kit's own inputs
+           WHEN its read ends THEN a boots or gloves folder has a cell with its four-digit
+                ID under each player who wears it, a finding on the folder marks each of
+                those cells, and a folder nobody wears counts in the left-out cell; WHEN
+                a kit cell's window is opened THEN its From lists that kit's own inputs
                 and no other kit's: a texture two of its fields name shows once,
                 and one moved to Kits/all/ because other kits share it still shows; WHEN the
                 window of a boots or gloves folder one player wears is opened THEN To is his
