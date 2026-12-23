@@ -112,8 +112,8 @@ each line saying what it waits on.
   the loop; its fixes are merged (`a1tcsurvfix`). The next checkpoint passed at `b35e1c05f` on 2026-12-22
   (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the one over the slices merged since passed too, with no
   mutant left alive (`CK37B6`). The one after passed at `018a1be67` and left fourteen alive, now answered (`CK018A`).
-  The one at `2c89b8904` passed on 2026-12-23 and left one alive, now excluded (`CK2C89`); the latest passed at
-  `14efc9f43` with none left alive (`CK14EF`), and the next one runs (`CK588E`).
+  The one at `2c89b8904` passed on 2026-12-23 and left one alive, now excluded (`CK2C89`); the two since passed with
+  none left alive, the latest at `588e89b2b` (`CK588E`), and the next one runs (`CKBD67`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -10410,9 +10410,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK588E** the checkpoint pipeline over main past `14efc9f43`, started 2026-12-23 01:52 at `588e89b2b`
+                    - [~] **CKBD67** the checkpoint pipeline over main past `588e89b2b`, started 2026-12-23 02:12 at `bd6775862`
+                      (`.tmp/lead/pipeline_bd677586.log`): the frameless buttons (`FRAME0`)
+                    - [x] **CK588E** the checkpoint pipeline over main past `14efc9f43`, 2026-12-23 01:52 to 02:07 at `588e89b2b`
                       (`.tmp/lead/pipeline_588e89b2.log`): the positions' List layout, the long File menu and the prompt of a
-                      ruleset with no name
+                      ruleset with no name. Its gates passed here and on the VPS, and no mutant was left alive
                     - [x] **CK14EF** the checkpoint pipeline over main past `2c89b8904`, 2026-12-23 01:24 to 01:49 at `14efc9f43`
                       (`.tmp/lead/pipeline_14efc9f4.log`): the last crates' survivors answered, the start page after a refused file,
                       the changes list's lines and the log's "1 line". Its gates passed here and on the VPS, and no mutant
@@ -12427,14 +12429,16 @@ points there.
   `/bag/` label, which holds many errors, and no input after it: the window reached the screen's
   bottom by the first capture, 1 s after the click, and was the same at 3 s
   (`.tmp/lead/detailgrow/t_1.png`, `t_3.png`, script `shots.sh` there)
-- [ ] **FRAME0** open: the draft's frameless buttons (`frame0` in `docs/prototypes/index.html`) show
-  the hover fill under the pointer, while the built ones drawn with `Button::frame(false)` show none:
-  egui 0.37 paints no fill in any state for those, and `frame_when_inactive(false)` is the look the
-  draft has. Found on the detail window's pin, which `egsurvfix` fixes. The others are read against their
-  drafts, one at a time: the Sizes legend's chevron (`export_grid`'s `legend.rs`, `frame0` in the
-  draft), and `studio_core`'s frameless buttons (the dock's chevron, the status bar's dismiss and Reset
-  window). A chevron's width grows by the margin `frame_when_inactive` keeps, so each look is taken
-  beside its draft
+- [x] **FRAME0** 2026-12-23, by the lead (`90bd75e84`, merge `bd6775862`): the drafts' frameless buttons light up under the
+  pointer, and the built ones showed nothing, since egui's `Button::frame(false)` paints no fill and drops the padding too.
+  One helper, `studio_core`'s `widgets::frameless`, now draws the dock's and the grid legend's chevrons, a notice's X, Reset window,
+  Live AATF's two icons, the detail window's pin and the X buttons that had the fill already. With the padding back, the legend's
+  swatches stand 91.7 points from the bar's left, against 91.8 in the draft and 83.7 before. The X over an imported ruleset in the
+  Save editor's dropdown is left as it is, since the row's own hover fill lies under it. Four new tests failed first
+  (`4cc-studio-temp/held_music/.tmp/frame0_red.log`), five wrong versions red (`perturb_frame0.log`), the full checks passed
+  (`.tmp/lead/verify_frame0.log`)
+  - [ ] **frame0look** the buttons under the pointer in the built window, with the next test build
+  - [ ] **S1frame0** its SWE-2 round, `S1noname`'s diff with it
 - [ ] **NOSEANGLE** open: `pes_savefile`'s `IngameFace::set_nose` refuses a nose angle the layout
   cannot hold (outside -1 to 1, or any angle but 0 on PES 2016 to 2021) as `CodecError::ValueTooWide`,
   carrying the angle's size and the nose field's 6 bits, so its message reads "value 1 does not fit in
@@ -12529,8 +12533,9 @@ points there.
   was resumed (`.tmp/lead/resume_rowbuttons_a.py`) and the queue started again, `S1rowbuttons_b` from its start. The limit
   stopped them again at 00:14, after twelve minutes with up to six sessions at once. The queue now runs one round at a time. The three
   runs it cut are resumed since 01:08, one after another (`.tmp/lead/resume_after_limit.py`, its log beside it): two ended well, and the
-  limit stopped the third at 01:25, to be resumed at 02:04, once it has reset. The queue starts after it; this closes once a
-  whole round has passed without meeting the limit. The briefs of
+  limit stopped the third at 01:25. Resumed at 02:03, once the limit had reset, it ended well too, at 02:08, and the queue runs again
+  since 02:12. This closes once a whole round has passed without meeting the limit. How this project and the other one share it is
+  the maintainer's to say (`questions.html`, `free-models-two-projects`). The briefs of
   `S1renames`, `S1rowbuttons`, `S1shallow`, `S1sevenpics` and `S1drop`, over the 650 lines a part may have, were cut meanwhile;
   the queue's check (`.tmp/lead/queue_settled.py`) now names any that is
 - [x] **ONELINE** 2026-12-23, by the lead (`6aed4e6b6`, merge `456ca73d9`): the log's heading says "1 line", and "0 of 1 line" with
@@ -12601,7 +12606,7 @@ points there.
         cleared, the unsaved-changes prompt read "Save changes to ?". It now asks "Save changes?". Its test failed first
         (`4cc-studio-temp/held_music/.tmp/noname_red.log`), two wrong versions red (`perturb_noname.log`), the full checks
         passed (`.tmp/lead/verify_noname.log`)
-        - [ ] **S1noname** its SWE-2 round, some forty lines, to go with the next small fix's
+        - [ ] **S1noname** its SWE-2 round, some forty lines, in `S1frame0`'s
       - [ ] **S1startcard** its SWE-2 round, part h of `S1untriaged`'s, queued
   - [x] **untriaged7a** 2026-12-23 (`0894f0d70`, merge `aed3bfcf5`): save_editor's changes table and formation pictures, by an
     Opus sidekick, 00:12 to 00:50, landed first time. Of 51 survivors, 36 answered by tests and 15 in code now gone; no
