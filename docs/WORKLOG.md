@@ -12605,12 +12605,16 @@ points there.
     (`4cc-studio-temp/fix_postruncheck/.tmp/sidekick/sk_untriaged7b.report.md`), the lead's in `.tmp/perturb_untriaged7b_lead.log`
     there, and the full checks passed (`.tmp/lead/verify_untriaged7b.log`). The crate is not recorded: its run of 2026-11-28 has no
     pass over the extra mutants, which `--checked` asks for, and it stays out of the runs until they and its tests are faster
-    - [ ] **LISTSETTLE** open, found by that sidekick: with the Playable positions grid in List, a frame at a display scale of 125, 150, 175,
-      200, 225 or 300% is laid out three times over, every frame. `show` in `abilities.rs` halves the measured room, and egui rounds
-      the half to 1/32 of a point, so the room never settles. To try: round the half once, for the lead and for the bottom measured
-    - [ ] **MENUJUMP** open, found by that sidekick: a File menu that fits, but is over about 400 points tall, shows a scroll bar for its
-      first frames while egui grows it, so its top shortcuts jump 10 points right and it keeps the wider size. Its fix changes the
-      line that `.cargo/mutants.toml` excludes in `file_menu.rs`' `show`
+    - [x] **LISTSETTLE** 2026-12-23, by the lead (`83e2d84b3`, merge `5040f3e92`), found by that sidekick and in 0.0.2 too: with the Playable
+      positions grid in List, a frame at a display scale of 125, 150, 175, 200, 225 or 300% was laid out three times over, every
+      frame. The half of the room is now rounded once, where the rows start and where it is taken back
+    - [x] **MENUJUMP** 2026-12-23, by the lead (the same commit), found by that sidekick and in 0.0.2 too: a File menu that fits, but is
+      over about 400 points tall, showed a scroll bar for its first frames, so its top shortcuts jumped 10 points right and it kept the
+      wider size. Its list now has its whole room from the first frame, and the exclusion that allowed for the jump is gone. Both tests
+      failed first (`4cc-studio-temp/sk_vtl12ffix2/.tmp/listsettle_red.log`), five wrong versions red (`perturb_listsettle.log`), the
+      full checks passed (`.tmp/lead/verify_listsettle.log`). The menu is not looked at in the built window yet: with the next test
+      build
+      - [ ] **S1listsettle** the SWE-2 round over both, with `save_editor`'s parts of `S1untriaged`
   - [ ] **S1untriaged** the SWE-2 loop over these answers: the crates merged so far in eight parts, briefed, in the `LOWSWE`
     queue (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`). The citation audit before them found nothing new
     (`.tmp/lead/citation_audit_1223a.log`). `save_editor`'s are briefed once merged. Then the paid rounds of

@@ -4462,7 +4462,9 @@ SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents
                 Recent files; GIVEN thirteen discovered saves and ten recent ones in a
                 1280 × 600 window WHEN the File menu is opened THEN Open…, Close save and Exit
                 stand inside the window, and scrolling the menu brings the oldest recent save
-                into view while they stay where they are; WHEN the menu is closed and Ctrl+9 is pressed
+                into view while they stay where they are, and in a window the whole menu fits it
+                opens with no scroll bar and no shortcut moves as it opens; WHEN the menu is
+                closed and Ctrl+9 is pressed
                 THEN the PES 19 save opens, and WHEN Ctrl+7 is pressed (no PES 17 save found)
                 THEN the file picker opens; WHEN Ctrl+Shift+9 is pressed, or Ctrl+9 while the
                 Name field holds the keyboard, THEN nothing opens and no prompt shows; WHEN
