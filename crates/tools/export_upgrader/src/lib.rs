@@ -5,8 +5,8 @@
 //! render-only over the state `gui_run` keeps — the `old_exports` listing,
 //! made again when the folder changes, the Save field discovery fills until
 //! the member edits it, each listed export read on a thread as the upgrade
-//! reads it up to the write and shown as a grid row, and the `upgrade --all`
-//! run Upgrade starts), its help chapter and its `export-upgrader` command
+//! reads it up to the write and shown as a grid row, and the run Upgrade
+//! starts), its help chapter and its `export-upgrader` command
 //! line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a

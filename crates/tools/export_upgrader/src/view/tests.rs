@@ -1958,7 +1958,7 @@ fn assert_upgrade_tip(w: &mut Window, tip: &str) {
     );
 }
 
-// EU-GUI-01
+// EU-GUI-01, EU-GUI-07
 #[test]
 fn upgrade_s_tip_gives_what_holds_it_back() {
     let mut w = open("view_upgrade_off", PesVersion::Pes21);
@@ -1995,6 +1995,16 @@ fn upgrade_s_tip_gives_what_holds_it_back() {
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
+    assert_upgrade_tip(&mut w, "No old export is ready to upgrade");
+
+    // A referee export with no `refs.txt` is not ready, and no save would help it.
+    let mut w = open("view_upgrade_refs_not_ready", PesVersion::Pes21);
+    let folder = w.root.join("old_exports/refs 2026/Players/arbiter");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("boots.fmdl"), b"boots").unwrap();
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert_eq!(w.tool.save_text, "", "premise: no save found");
     assert_upgrade_tip(&mut w, "No old export is ready to upgrade");
 }
 

@@ -7,11 +7,12 @@
 //!
 //! An export dropped on the window is copied into `old_exports`.
 //!
-//! The Upgrade button starts `upgrade --all` on a thread of its own, through
-//! the command line's own parser and `cli::run`. Its events are drained into
-//! the log each frame.
+//! The Upgrade button upgrades the exports `old_exports` then holds, on a
+//! thread of its own: each has its own `upgrade` command, parsed by the command
+//! line's own parser, and `upgrade::run_each` runs them. Its events are drained
+//! into the log each frame.
 
-use std::ffi::OsString;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -29,10 +30,11 @@ use studio_core::{
 use export_grid::{CellKey, Row};
 
 use crate::cancel::RunCancel;
+use crate::cli::{UpgradeArgs, upgrade_args};
 use crate::grid_rows::{self, ReadRow};
-use crate::messages::{Code, TOOL_ID};
-use crate::source::is_archive;
-use crate::{Tool, cli, upgrade};
+use crate::messages::Code;
+use crate::source::{is_archive, source_name};
+use crate::{Tool, upgrade};
 
 /// Save discovery for the window's Save field: the saves of one version under
 /// Documents, newest first (`discover_savefiles` in the window, a folder of the
@@ -349,15 +351,22 @@ impl Tool {
     /// Why Upgrade cannot start, as its tip says it; `None` when it can. A
     /// changed `old_exports` holds it back until the read that follows has
     /// ended: the run upgrades what the folder holds, and an export still being
-    /// copied in would be upgraded by half.
+    /// copied in would be upgraded by half. An empty Save field holds it back
+    /// when a team export is listed, even beside a ready referee export: the
+    /// run would leave the team's out.
     pub(crate) fn upgrade_off(&self) -> Option<&'static str> {
         let changing = self
             .watch
             .as_ref()
             .is_some_and(|watch| watch.change(Instant::now()) != FolderChange::None);
+        // An archive's key keeps its extension, which its first word never holds.
+        let lists_team = || {
+            let mut rows = self.reads.rows().iter();
+            rows.any(|row| !upgrade::is_referee_export(&row.key))
+        };
         if changing || self.reads.is_running() {
             Some("Waiting for the old exports to be read")
-        } else if self.save_text.is_empty() && !self.reads.rows().is_empty() {
+        } else if self.save_text.is_empty() && lists_team() {
             Some("Fill in the Save field first")
         } else if !self.reads.any_ready() {
             Some("No old export is ready to upgrade")
@@ -366,44 +375,56 @@ impl Tool {
         }
     }
 
-    /// Upgrade's click: `upgrade --all` over `old_exports` with the field's
-    /// save and `-o` the exports folder, parsed through the command line's own
-    /// parser and run through its own `cli::run`, so the button cannot upgrade
-    /// anything the command line would refuse. A field the parser refuses
-    /// appends its `Error` line to the log as it stands; an earlier run's
-    /// lines go only when a run starts (`start_run`).
+    /// Upgrade's click: the exports `old_exports` holds now, each upgraded by
+    /// its own command ([`Self::commands`]), so the button cannot upgrade
+    /// anything the command line would refuse. When the folder cannot be listed
+    /// or the parser refuses a command, no run starts and the log gets one
+    /// `Error` line after what it holds; an earlier run's lines go only when a
+    /// run starts (`start_run`).
     pub(crate) fn upgrade(&mut self, ctx: &ToolContext) {
-        let args = [
-            OsString::from(TOOL_ID),
-            OsString::from("upgrade"),
-            OsString::from("--all"),
-            old_exports(ctx).into_os_string(),
-            OsString::from("--savefile"),
-            OsString::from(self.save_text.clone()),
-            OsString::from("-o"),
-            exports_folder(ctx).into_os_string(),
-        ];
-        let matches = match cli::command().try_get_matches_from(args) {
-            Ok(matches) => matches,
+        let commands = match self.commands(ctx) {
+            Ok(commands) => commands,
             Err(error) => {
                 self.lines
                     .push(LogLine::plain(Severity::Error, error.to_string()));
                 return;
             }
         };
-        let keys: Vec<String> = upgrade::exports_in(&old_exports(ctx))
-            .map(|paths| {
-                paths
-                    .iter()
-                    .map(|path| grid_rows::key_of(path, &crate::source::source_name(path)))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let keys = commands
+            .iter()
+            .map(|(path, _)| grid_rows::key_of(path, &source_name(path)))
+            .collect();
         let cancel = Arc::new(RunCancel::default());
         let command_cancel = Arc::clone(&cancel);
         self.start_run(ctx, keys, cancel, move |ctx| {
-            cli::run(&matches, ctx, &command_cancel)
+            let exports: Vec<(&Path, &UpgradeArgs)> = commands
+                .iter()
+                .map(|(path, args)| (path.as_path(), args))
+                .collect();
+            // Every command that names a save names the field's.
+            let save = exports
+                .iter()
+                .find(|(_, args)| args.savefile.is_some())
+                .map_or(Ok(None), |(_, args)| upgrade::load_save(args));
+            Ok(upgrade::run_each(&exports, &save, ctx, &command_cancel))
         });
+    }
+
+    /// Each export in `old_exports`, in the listing's order, with its command:
+    /// `upgrade <the export> -o <the exports folder>`, and for a team export
+    /// `--savefile` with the Save field's text.
+    fn commands(&self, ctx: &ToolContext) -> anyhow::Result<Vec<(PathBuf, UpgradeArgs)>> {
+        let output = exports_folder(ctx);
+        let mut commands = Vec::new();
+        for path in upgrade::exports_in(&old_exports(ctx))? {
+            let mut words = vec![path.as_os_str(), OsStr::new("-o"), output.as_os_str()];
+            if !upgrade::is_referee_export(&source_name(&path)) {
+                words.extend([OsStr::new("--savefile"), OsStr::new(&self.save_text)]);
+            }
+            let args = upgrade_args(&words)?;
+            commands.push((path, args));
+        }
+        Ok(commands)
     }
 
     /// Cancel's click while a run goes: the command reads it at its next

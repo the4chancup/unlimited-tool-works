@@ -443,15 +443,10 @@ fn naming_line_name(path: &Path) -> String {
 }
 
 /// Runs `upgrade`: the exports listed and the save loaded once, then each
-/// export upgraded as if it ran alone. The exports are read a few at a time
-/// and written one by one in their order, so of two that write one output
-/// folder the later is always the one refused.
+/// export upgraded as if it ran alone.
 ///
 /// A run of one named export prints what that export's upgrade prints. A run
-/// of several, or of `--all`, prints a line naming each export before its
-/// findings, a refused or aborted export's error as the last line of its
-/// block, and the tally of exports upgraded at the end. The exit code is the
-/// highest any export gave.
+/// of several, or of `--all`, is [`run_each`]'s.
 pub(crate) fn run(
     args: &UpgradeArgs,
     ctx: &ToolContext,
@@ -469,17 +464,45 @@ pub(crate) fn run(
         return finish_export(read, &mut events);
     }
     let save = load_save(args)?;
+    let exports: Vec<(&Path, &UpgradeArgs)> =
+        paths.iter().map(|path| (path.as_path(), args)).collect();
+    Ok(run_each(&exports, &Ok(save), ctx, cancel))
+}
+
+/// Upgrades each of `exports`, a path with the arguments of its own `upgrade`,
+/// as if it ran alone. Returns the highest exit code any of them gave.
+///
+/// `save` is the one save their `--savefile`s name. When it did not load, each
+/// export naming it is refused with its error and the others go on.
+///
+/// The exports are read a few at a time and written one by one in their order,
+/// so of two that write one output folder the later is always the one refused.
+///
+/// Prints a line naming each export before its findings, a refused or aborted
+/// export's error as the last line of its block, and the tally of exports
+/// upgraded at the end.
+pub(crate) fn run_each(
+    exports: &[(&Path, &UpgradeArgs)],
+    save: &Result<Option<EditFile>, CliError>,
+    ctx: &ToolContext,
+    cancel: &Arc<RunCancel>,
+) -> u8 {
     let mut events = RunEvents::new(ctx, FIRST_RUN).cancelled_by(cancel);
-    events.exports_expected(paths.len());
+    events.exports_expected(exports.len());
     let mut worst = CLEAN;
     let mut upgraded = 0;
     let mut first = true;
-    let read = |path: &Path| {
+    let read = |&(path, args): &(&Path, &UpgradeArgs)| {
         let invocation = check_export(path, args)?;
-        let read = read_export(&invocation, args, save.as_ref())?;
+        let save = match save {
+            _ if args.savefile.is_none() => None,
+            Ok(save) => save.as_ref(),
+            Err(error) => return Err(CliError::new(error.exit_code, anyhow!("{error}"))),
+        };
+        let read = read_export(&invocation, args, save)?;
         Ok((invocation.name, read))
     };
-    read_ahead(&paths, read, |path, read: Result<_, CliError>| {
+    read_ahead(exports, read, |&(path, _), read: Result<_, CliError>| {
         if events.stop_here() {
             return ControlFlow::Break(());
         }
@@ -513,14 +536,14 @@ pub(crate) fn run(
         ControlFlow::Continue(())
     });
     if events.stopped_run() {
-        return Ok(worst);
+        return worst;
     }
     events.output(String::new());
     events.output(format!(
         "Upgraded: {upgraded}. Not upgraded: {}.",
-        paths.len() - upgraded
+        exports.len() - upgraded
     ));
-    Ok(worst)
+    worst
 }
 
 /// Ends one export's upgrade from what its `read` found: the finding that

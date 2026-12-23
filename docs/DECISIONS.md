@@ -23097,3 +23097,20 @@ Why: the plans and the draft had the first for a finished compile, and nothing f
 window would wait for a notice that never came. The Export upgrader already says so when it upgraded
 nothing.
 Plan: `plans/team_compiler/gui.md`, the run strip in "Toolbar"; TC-GUI-51.
+
+## 2026-12-23 — export_upgrader — a referee export's row has the Compiler's two lines
+Decision: in the Grid, an old referee export has a cell for each of the 35 referee slots, on the two lines the Compiler's referee row has,
+then `List`, `Marker`, `Common` and the count of what is left out. In the Files look it has one box per referee folder, the upgraded one
+naming its slots.
+Why: the plan said only that the row has no save and no Full or Midcup. The upgraded export is checked next in the Compiler, and one
+row there and here lets a member compare them slot by slot. A cell per folder was passed over: it is shorter, and reads differently
+from the Compiler's.
+Plan: `plans/export_upgrader.md` "GUI" ("A referee export"), EU-GUI-17; the draft shows it.
+
+## 2026-12-23 — export_upgrader — picking Full or Midcup reads that export again, alone
+Decision: a pick in a row's Full or Midcup combo reads that export again with the choice, and no other. The combo is greyed when the old
+export's name already says Full or Midcup, its tooltip saying to rename the export.
+Why: the tag decides more than the output's name: a Full export with no kit for its players or its goalkeeper gets an empty one, and a
+Midcup one gets zeros written where Full leaves a setting out. A row that kept the first read's cells could show what the run no longer
+does. Reading every export again was passed over: it would grey every combo after each pick, and a member may have a pick to make on each.
+Plan: `plans/export_upgrader.md` "GUI" ("Full or Midcup"), EU-GUI-06; the draft shows it.

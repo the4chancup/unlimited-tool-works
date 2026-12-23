@@ -5486,10 +5486,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       mode removed (0.0.2-nomodels). Not drawn: a referee export's row (8.17b). Approved
       2026-11-14 (the maintainer, after the Export type title, Files' Full export and
       Midcup export, and the missing team's Browse…, `726ea87f`)
-    - [ ] 8.17b a referee export's row in the second draft (no save, no Full or Midcup
-      combo; `plans/export_upgrader.md` "GUI"); the first draft's items (P18's pair, P19's
-      dialog, P32-P36) are in 8.17c's draft or ruled out with it → verify: the bundled
-      drafts build; the row reached in the draft
+    - [x] 8.17b 2026-12-23, a referee export's row in the second draft, in the Grid and the Files looks
+      (`plans/export_upgrader.md` "GUI"). Its build is `REL010/euview/finish/refsrow`
   - [x] 8.18 the host's layout edit toggle (DECISIONS "The drafts' host gets a layout edit
     toggle"). Done 2026-10-25 (side-lead A, merged `139355d9`)
   - [ ] 8.19 the host's remarks, links and longest values (`core/gui.md` "The host's other
@@ -10004,7 +10002,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
                     - [~] **CK230A** the checkpoint pipeline over main past `bd6775862`, at `230a9bc16`, since 2026-12-23 03:29
-                      (`.tmp/lead/pipeline_230a9bc1.log`): the mesh split, the save question, the link to the Save editor
+                      (`.tmp/lead/pipeline_230a9bc1.log`): the mesh split, the save question, the link to the Save editor.
+                      `save_editor` is answered: no mutant was missed, and the three lines it reported were exclusions whose
+                      code had moved since. Each was ruled again, and every entry of `.cargo/extra_mutants.toml` now matches
+                      a mutant (`.tmp/lead/stale_exclusions.py`). Left: `studio_core` and `team_compiler`
                     - [x] **CKBD67** the checkpoint pipeline over main past `588e89b2b`, 2026-12-23 02:12 to 02:47 at `bd6775862`
                       (`.tmp/lead/pipeline_bd677586.log`): the frameless buttons (`FRAME0`). Its gates passed here and on the
                       VPS, and no mutant was left alive
@@ -11175,7 +11176,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         slices need it
       - [~] **updrop** an old export dropped on the window copied into `old_exports` (EU-GUI-09), through the Compiler's own code,
         shared
-      - [ ] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06)
+      - [ ] **coveragepick** [after eachflags] the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export again, alone.
+        Drafted on 2026-12-23, its card `upgrader-export-type` on the UI decisions page
       - [ ] **saveargs** [after eachflags, updrop] Upgrade without the save, with its dialog, the Save field's Browse button, and the field
         red while the save lacks a listed team (EU-GUI-05, EU-GUI-10, a part of EU-GUI-04). The switch makes an unread row
         upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml` (`bc79upgrader`) and tests that
@@ -11183,7 +11185,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **refusedrow** [after saveargs] the action beside an export that cannot be read (EU-GUI-04): Browse…, Move to exports, Open
         the existing folder. The window does not look yet for an upgraded export already in `exports`
       - [ ] **moremenu** [after coveragepick] the menu at the Upgrade button's arrow: the two folders, and Copy report
-      - [ ] **refsrow** the referee export's row, drafted first (8.17b)
+      - [ ] **refsrow** [after eachflags] the referee export's row (EU-GUI-17), where the window shows its label alone. Drafted on 2026-12-23,
+        its card `upgrader-referee-row` on the UI decisions page
   - [x] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
     the Compiler's `run` land, ahead of the other slices (all merged by 2026-12-14); it waits only for

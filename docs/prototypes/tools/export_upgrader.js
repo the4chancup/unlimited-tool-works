@@ -12,7 +12,7 @@
 // Both draw the same cells: a click on either opens the cell's detail. A toggle
 // picks either look whatever the count.
 // The first draft (two drop targets, one input, the left-behind list; kept in
-// git history) is replaced. Not drawn yet from it: a referee export.
+// git history) is replaced.
 // Model-folder mode is removed (plans/export_upgrader.md "Model-folder mode").
 // Marked "sample": wording and looks the plan does not fix. The rows are
 // samples built to show every state, not recorded runs; team names are
@@ -149,8 +149,12 @@ const mark = (c, status, code, note) => Object.assign(c, { status, codes: code ?
 function oldExport(key, name, o = {}) {
   const count = o.players || SLOTS;
   const player = n => `${pad(n)} - Player ${pad(n)}`;
-  const x = { key, name, old: o.old || `${key} Aesthetics Export VGL26`, archive: !!o.archive,
-    tag: o.tag || "Full", guess: o.guess || "the name carries no tag: Full",
+  const old = o.old || `${key} Aesthetics Export VGL26`;
+  // Full or Midcup, as the upgrade takes it from the name: a second word that is one of them holds
+  // it (`held`), "midcup" or "additions" anywhere makes it Midcup, and any other name is Full.
+  const [held] = (old.split(" ")[1] || "").match(/^(Full|Midcup)$/) || [];
+  const [hint] = old.match(/midcup|additions/i) || [];
+  const x = { key, name, old, archive: !!o.archive, held: !!held, hint, tag: held || (hint ? "Midcup" : "Full"),
     label: { status: "fullOk", codes: [] }, special: o.special || null,
     faces: {}, boots: {}, gloves: {}, kits: {}, files: {}, left: o.left || [], shared: [] };
   for (let n = 1; n <= count; n++)
@@ -178,8 +182,27 @@ function oldExport(key, name, o = {}) {
   if (o.collars !== false) x.files.Collar = cell("Collars", "Collars");
   return x;
 }
+// An old referee export: a list that gives each of the game's 35 referee
+// slots a folder, the folders, the marker texture and the Common folder. It
+// has no save, no tag, no portraits and no kits. A folder several slots name
+// is one folder, and each of its slots has a cell.
+const REFEREES = ["arbiter", "whistle", "offside", "linesman", "advantage"];
+function refereeExport() {
+  const x = { key: "refs", name: "/refs/", old: "refs Autumn26", archive: false, refs: true, tag: null, special: null,
+    label: { status: "fullOk", codes: [] }, faces: {}, boots: {}, gloves: {}, kits: {}, portraits: null, shared: [],
+    files: { List: cell("refs.txt", "players.txt"), Marker: cell("ref_marker.dds", "ref_marker.dds"),
+      Common: cell("Common", "Common") },
+    left: [["refs Note.txt", "a file the old compiler did not use"]] };
+  for (let n = 1; n <= 35; n++) {
+    const folder = `Players/${REFEREES[(n - 1) % REFEREES.length]}`;
+    x.faces[n] = cell(folder, folder);
+  }
+  return x;
+}
+// The slots whose cell is read from the same folder as slot `n`'s.
+const slotsOf = (x, n) => Object.keys(x.faces).filter(m => x.faces[m].src[0] === x.faces[n].src[0]);
 const everyCell = x => [...Object.values(x.faces), ...Object.values(x.boots), ...Object.values(x.gloves),
-  ...x.shared.map(s => s.cell), ...Object.values(x.kits), x.portraits, ...Object.values(x.files)];
+  ...x.shared.map(s => s.cell), ...Object.values(x.kits), x.portraits, ...Object.values(x.files)].filter(Boolean);
 
 const EGG_BOOTS = [["0915", "Crocs", [5]], ["0916", "Sandals", [7, 9]], ["0917", "Clogs", [11], true],
   ["0918", "Skates", [14]], ["0920", "Wellies", [2, 3, 4]]];
@@ -190,26 +213,25 @@ function sampleExports() {
       ["Faces/XXX05 - Snuffy old", "a second face folder for player 05"],
       ["Other/readme.txt", "a file the old compiler did not use"]] });
   mark(egg.faces[9], "warning", "roster_slot_empty", "The save's roster has no player on slot 09: the folder gets no settings.toml");
-  const co = oldExport("co", "/co/", { old: "co Spring.zip", archive: true, tag: "Full",
+  const co = oldExport("co", "/co/", { old: "co Spring.zip", archive: true,
     boots: [["1265", "Studs", [10]]], gloves: [["2985", "Latex", [1]]], collars: false,
     kits: [["GK", "#30a050", "#101010"], ["K1", "#f0f0f0", "#c02020"]] });
   const at = oldExport("@", "/@/", { old: "@  Aesthetics Export VGL26", special: "noTeam" });
-  const a = oldExport("a", "/a/", { boots: [["0140", "Geta", [8, 9]]], tag: "Midcup", players: 11,
-    guess: "the name says \"additions\": Midcup", old: "a additions VGL26" });
+  const a = oldExport("a", "/a/", { boots: [["0140", "Geta", [8, 9]]], players: 11, old: "a additions VGL26" });
   mark(a.files.Note, "error", "unmigrated_content", "Line 14, \"Kit 2 colours: #GG0000\", does not read as colors");
   const an = oldExport("an", "/an/", { boots: [["0240", "Paws", [3]]] });
   for (const [n, c] of Object.entries(an.faces)) c.status = n <= 9 ? "fullOk" : n <= 16 ? "checking" : "unchecked";
   for (const c of everyCell(an)) if (!Object.values(an.faces).includes(c)) c.status = "unchecked";
   an.label.status = "checking";
   const b = oldExport("b", "/b/", { old: "b Full Aesthetics Export Autumn26", special: "newFormat" });
-  const adv = oldExport("adv", "/adv/", { gloves: [["0740", "Gauntlets", [1]]] });
+  const adv = oldExport("adv", "/adv/", { old: "adv Midcup Aesthetics Export VGL26", gloves: [["0740", "Gauntlets", [1]]] });
   mark(adv.kits.K2, "warning", "kit_without_config", "The Note gives this kit and Kit Configs holds no config for it: a placeholder the compiler fills");
   const biz = oldExport("biz", "/biz/", { boots: [["0890", "Loafers", [9, 10, 11]]], special: "exists" });
   const more = ["3", "aco", "bant", "d", "diy"].map((key, i) => oldExport(key, `/${key}/`, {
     boots: i % 2 ? [[`${pad(i)}40`, "Boots " + key, [4 + i]]] : [],
     gloves: i === 2 ? [[`${pad(i)}90`, "Gloves " + key, [1]]] : [] }));
   mark(more[3].portraits, "error", "portrait_conflict", "Portraits/player_XXX04.dds and the face folder's own portrait differ");
-  return { many: [more[0], a, more[1], adv, an, at, b, more[2], biz, co, more[3], more[4], egg], few: [egg, co, at], none: [] };
+  return { many: [more[0], a, more[1], adv, an, at, b, more[2], biz, co, more[3], more[4], egg, refereeExport()], few: [egg, co, at, refereeExport()], none: [] };
 }
 
 // ---- State ----
@@ -243,16 +265,17 @@ const BLOCKS = {
 const blocked = x => x.special && !(x.special === "noTeam" && S.loose)
   ? BLOCKS[x.special](x) : null;
 const hasError = x => everyCell(x).some(c => c.status === "error");
-const eligible = x => !blocked(x) && !hasError(x) && !everyCell(x).some(c => ["unchecked", "checking"].includes(c.status));
+const eligible = x => !blocked(x) && !hasError(x) && !x.reading && !everyCell(x).some(c => ["unchecked", "checking"].includes(c.status));
 const outName = x => {
-  const [team, ...rest] = x.old.replace(/\.(zip|7z)$/, "").split(" ").filter(Boolean);
-  const words = rest.filter(w => !/^(full|midcup|additions)$/i.test(w));
-  return [team, x.tag, ...words].join(" ");
+  const old = x.old.replace(/\.(zip|7z)$/, "");
+  const [team, ...rest] = old.split(" ").filter(Boolean);
+  const name = [team, x.held ? null : x.tag, ...rest].filter(Boolean).join(" ");
+  return name === old ? name + " upgraded" : name;
 };
 // What a cell shows: not written while its export cannot be (an error cell
 // keeps its outline, so the eye finds what to fix), else the run's outcome,
 // else what the reading found.
-const shown = (x, c) => c === x.label ? labelOut(x) || c.status
+const shown = (x, c) => x.reading ? "checking" : c === x.label ? labelOut(x) || c.status
   : blocked(x) || x.failed ? (c.status === "error" ? "error" : "blocked") : c.out || c.status;
 function labelOut(x) {
   if (blocked(x)) return "error";
@@ -352,7 +375,7 @@ const openOld = path => window_("Open folder",
   button("Close", closeWindow), "open-folder");
 function cellOfAt(x, at) {
   const w = at.what;
-  return w === "label" ? x.label : w === "face" ? x.faces[+at.slot]
+  return w === "label" ? x.label : w === "face" || w === "referee" ? x.faces[+at.slot]
     : w === "boots" || w === "gloves" ? x[w][+at.slot]
     : w === "kit" ? x.kits[at.slot] : w === "file" ? x.files[at.slot]
     : w === "portraits" ? x.portraits : w === "left" ? leftCell(x) : null;
@@ -417,12 +440,29 @@ function labelCell(x, span) {
     rowspan: String(span), style: lookStyle(l) + "; position:relative", "data-scope": x.name,
     ...detailEvents(x, at) }, x.name, pinEl(at));
 }
-// The row's own choice, right of the last line: Full or Midcup, prefilled with
-// the name's guess. sample: a combo; the first draft had a pair of buttons.
-function tagCell(x, span) {
-  return h("td", { class: "tc-acts act", rowspan: String(span) },
-    combo([["Full", "Full"], ["Midcup", "Midcup"]], x.tag,
-      v => { x.tag = v; }, { title: "The upgraded export's name says Full or Midcup. Prefilled: " + x.guess, disabled: !!S.run }));
+// The row's own choice, right of the last line: Full or Midcup, prefilled from
+// the old name. sample: a combo; the first draft had a pair of buttons.
+const tagCell = (x, span) => h("td", { class: "tc-acts act", rowspan: String(span) }, tagCombo(x, ["Full", "Midcup"]));
+// Greyed when the old name holds the choice, while its export is read and during a run.
+function tagCombo(x, [full, midcup]) {
+  const busy = x.reading || x.label.status === "checking" || S.run;
+  const title = x.held ? `The old name already says ${x.tag}. To change it, rename the old export.`
+    : busy ? "Available once the read or the upgrade ends"
+    : "Full is everything the team has. Midcup only adds to what is installed.\n"
+      + (x.hint ? `The old name says "${x.hint}", so it starts as Midcup.` : "The old name says neither, so it starts as Full.");
+  return combo([["Full", full], ["Midcup", midcup]], x.tag, v => pickTag(x, v), { title, disabled: x.held || !!busy });
+}
+// The choice decides kits and settings too, not the name alone, so its export is read again, by
+// itself. As any read's, its end takes the last run's outcomes off the view.
+// sample: how long the read takes.
+function pickTag(x, tag) {
+  x.tag = tag; x.reading = true;
+  setTimeout(() => {
+    x.reading = false; clearOutcomes(); S.finished = false; S.last = null; render();
+  }, 900);
+}
+function clearOutcomes() {
+  for (const x of rows()) { delete x.failed; for (const c of everyCell(x)) { delete c.out; delete c.busy; } }
 }
 function rowAct(x) {
   if (x.special === "newFormat")
@@ -450,6 +490,17 @@ function gridRows(x) {
   const each = fn => Array.from({ length: SLOTS }, (_, i) => fn(i + 1));
   const blank = n => Array.from({ length: n }, () => slot());
   const file = name => wideOver(x.files[name] ? cellEl(x, x.files[name], name, "file", name, "wide word") : null);
+  // What the upgrade leaves out: one cell with the count, its list a click away.
+  const out = slot(x.left.length ? cellEl(x, leftCell(x), `${x.left.length} out`, "left", "", "wide word") : null, true);
+  if (x.refs) {
+    const referee = n => slot(x.faces[n] ? cellEl(x, x.faces[n], pad(n), "referee", pad(n)) : null);
+    return [
+      h("tr", {}, labelCell(x, 2), ...line("Refs", [...each(referee), gap(),
+        slot(cellEl(x, x.files.List, "List", "file", "List", "wide word"), true), gap(),
+        file("Marker"), file("Common"), ...blank(KIT_SLOTS.length - 4)]), h("td", { rowspan: "2" })),
+      h("tr", {}, ...line("", [...each(n => referee(SLOTS + n)), gap(), out, gap(), ...blank(KIT_SLOTS.length)])),
+      h("tr", { class: "space" })];
+  }
   const po = x.portraits;
   return [
     h("tr", {}, labelCell(x, 3), ...line("Face", [
@@ -459,10 +510,7 @@ function gridRows(x) {
     h("tr", {}, ...line("Boots", [...each(item("boots")), gap(),
       slot(cellEl(x, x.files.Note, "Note", "file", "Note", "wide word"), true), gap(),
       file("Logo"), file("Common"), file("Collar"), ...blank(KIT_SLOTS.length - 6)])),
-    h("tr", {}, ...line("Gloves", [...each(item("gloves")), gap(),
-      // What the upgrade leaves out: one cell with the count, its list a click away.
-      slot(x.left.length ? cellEl(x, leftCell(x), `${x.left.length} out`, "left", "", "wide word") : null, true),
-      gap(), ...blank(KIT_SLOTS.length)])),
+    h("tr", {}, ...line("Gloves", [...each(item("gloves")), gap(), out, gap(), ...blank(KIT_SLOTS.length)])),
     h("tr", { class: "space" })];
 }
 // The left-out entries as one cell: a Warning that drops nothing a player wore.
@@ -515,6 +563,32 @@ function flowOf(x) {
   };
   const edge = (from, to, kind, info) => edges.push({ a: from, b: to, kind, info });
   const gapAfter = side => { if (side.length) side[side.length - 1].gap = true; };
+  const file = name => { if (x.files[name])
+    edge(node(L, name, x.files[name].src[0], "plain", [x.files[name]], { what: "file", slot: name }),
+      node(R, name, x.files[name].dst, "plain", [x.files[name]], { what: "file", slot: name }), "plain"); };
+  // What is left out: dashed boxes, to one dashed box.
+  const leftOut = () => {
+    if (!x.left.length) return;
+    gapAfter(L); gapAfter(R);
+    const out = node(R, "left", "Not carried", "out", [leftCell(x)], { what: "left", slot: "" }, { sub: "left out, listed in the log" });
+    for (const [path] of x.left) edge(node(L, "x" + path, path, "out", [leftCell(x)], { what: "left", slot: "" }), out, "out");
+  };
+  // Each box under the last, a section's end leaving more room.
+  const placed = () => {
+    for (const side of [L, R]) { let y = 0; for (const n of side) { n.y = y; y += BOX_H + BOX_GAP + (n.gap ? SEC_GAP : 0); } side.height = y; }
+    return { L, R, edges, height: Math.max(L.height, R.height) };
+  };
+  if (x.refs) {
+    for (const n of Object.keys(x.faces)) {
+      const slots = slotsOf(x, n), cells = slots.map(m => x.faces[m]), at = { what: "referee", slot: pad(n) };
+      if (slots[0] === n) edge(node(L, "r" + n, cells[0].src[0], "players", cells, at),
+        node(R, "r" + n, cells[0].dst, "players", cells, at, { sub: "slots " + slots.map(pad).join(", ") }), "players");
+    }
+    gapAfter(L); gapAfter(R);
+    for (const name of ["List", "Marker", "Common"]) file(name);
+    leftOut();
+    return placed();
+  }
   // The players: a face folder each, to his own folder.
   const P = {};
   for (const [n, face] of Object.entries(x.faces)) {
@@ -555,18 +629,9 @@ function flowOf(x) {
   edge(note, node(R, "colors", x.files.Note.dst, "plain", [x.files.Note], { what: "file", slot: "Note" }), "plain");
   edge(node(L, "po", "Portraits/", "plain", [x.portraits], { what: "portraits", slot: "" }),
     node(R, "po", `Portraits/01.dds … ${pad(x.portraits.count)}.dds`, "plain", [x.portraits], { what: "portraits", slot: "" }), "plain");
-  for (const name of ["Logo", "Common", "Collar"]) if (x.files[name])
-    edge(node(L, name, x.files[name].src[0], "plain", [x.files[name]], { what: "file", slot: name }),
-      node(R, name, x.files[name].dst, "plain", [x.files[name]], { what: "file", slot: name }), "plain");
-  // What is left out: dashed boxes, to one dashed box.
-  if (x.left.length) {
-    gapAfter(L); gapAfter(R);
-    const out = node(R, "left", "Not carried", "out", [leftCell(x)], { what: "left", slot: "" }, { sub: "left out, listed in the log" });
-    for (const [path] of x.left) edge(node(L, "x" + path, path, "out", [leftCell(x)], { what: "left", slot: "" }), out, "out");
-  }
-  let y = 0;
-  for (const side of [L, R]) { y = 0; for (const n of side) { n.y = y; y += BOX_H + BOX_GAP + (n.gap ? SEC_GAP : 0); } side.height = y; }
-  return { L, R, edges, height: Math.max(L.height, R.height) };
+  for (const name of ["Logo", "Common", "Collar"]) file(name);
+  leftOut();
+  return placed();
 }
 // A box's state: the worst of its cells' while any is unread or wrong, the
 // run's once every one of them is through it.
@@ -594,8 +659,7 @@ function flowBlock(x) {
       why ? h("span", { style: `color:${ERR}` }, why) : h("span", { class: "mono path" }, "exports/" + outName(x)),
       why ? rowAct(x) : null,
       h("span", { style: "flex:1" }),
-      why ? null : combo([["Full", "Full export"], ["Midcup", "Midcup export"]], x.tag, v => { x.tag = v; },
-        { title: "Prefilled: " + x.guess, disabled: !!S.run })));
+      why || x.refs ? null : tagCombo(x, ["Full export", "Midcup export"])));
   if (why) return h("div", { class: "eu-export", "data-panel": "export-" + x.key }, head);
   const flow = flowOf(x);
   const map = h("div", { class: "eu-flow", style: `height:${flow.height}px` });
@@ -669,6 +733,8 @@ function detailPanel() {
     ? `The save has players ${c.wearers.map(pad).join(", ")} wear them: the folder stays shared, a link in each player's folder.`
     : c.link ? `The save has player ${pad(c.wearers[0])} alone wear them: the folder stays shared, a link in his folder.`
     : `The save has player ${pad(c.wearers[0])} alone wear them: they move into his folder.`));
+  if (d.what === "referee" && slotsOf(x, +d.slot).length > 1)
+    extra.push(h("p", {}, `refs.txt gives this folder to slots ${slotsOf(x, +d.slot).map(pad).join(", ")}.`));
   if (d.what === "left") extra.push(...x.left.map(([path, why]) => h("div", { class: "find" }, h("div", { class: "mono path" }, path), weak(why))));
   if (c && c.note) extra.push(h("p", {}, c.note));
   const state = c ? shown(x, c) : look(x, x.label).state;
@@ -755,7 +821,8 @@ function toolbar() {
   // Why Upgrade is off, which its tooltip says. sample: while any export is being
   // read it is off too, saying "Waiting for the old exports to be read"; here /an/ is always
   // half read, to show that state, so Upgrade ignores it.
-  const off = run ? null : all.length && !S.loose && !savefile() ? "Fill in the Save field first"
+  const off = run ? null : all.some(x => !x.refs) && !S.loose && !savefile() ? "Fill in the Save field first"
+    : all.some(x => x.reading) ? "Waiting for the old exports to be read"
     : all.some(eligible) ? null : "No old export is ready to upgrade";
   const strip = run ? `Upgrading · ${mmss(run.elapsed)} · ${run.done} of ${run.tasks.length} folders written`
     : S.copying.length ? `Copying ${S.copying[0]}…`
@@ -808,7 +875,7 @@ function askRun() {
 const BUSY = 6;
 function startRun() {
   if (S.run) return;
-  for (const x of rows()) { delete x.failed; for (const c of everyCell(x)) { delete c.out; delete c.busy; } }
+  clearOutcomes();
   const lines = [];
   for (const x of rows()) if (!blocked(x) && hasError(x)) { x.failed = true;
     lines.push(line("Error", x, cellAt(x.key, "label"), "migration_not_clean", x.name)); }
@@ -896,7 +963,7 @@ function seedLog() {
       L.log.push(line(severity(code), x, cellAt(x.key, what, slot), code, scopeOf(x, what, slot),
         ` at ${c.src[0]}${severity(code) === "Error" ? ": export skipped" : ""}`)); };
     for (const [n, c] of Object.entries(x.faces)) each(c, "face", pad(n));
-    each(x.portraits, "portraits");
+    if (x.portraits) each(x.portraits, "portraits");
     for (const [k, c] of Object.entries(x.kits)) each(c, "kit", k);
     for (const [k, c] of Object.entries(x.files)) each(c, "file", k);
     for (const [path, why] of x.left)
@@ -1002,7 +1069,7 @@ function reset() {
 function draftControls() {
   return [
     h("label", { class: "cb" }, "old_exports holds",
-      combo([["many", "13 exports (the grid)"], ["few", "3 exports (two columns)"], ["none", "nothing"]],
+      combo([["many", "14 exports (the grid)"], ["few", "4 exports (two columns)"], ["none", "nothing"]],
         D.size, v => { D.size = v; S.pin = S.hover = null; seedLog(); })),
     button("Drop ck additions Autumn26.zip", () => dropNames(["ck additions Autumn26.zip"])),
     button("Drop an export already there", () => dropNames([rows().length ? rows()[0].old : "ck additions Autumn26.zip"])),
@@ -1011,11 +1078,12 @@ function draftControls() {
 }
 const WALK = [
   ["the grid", "three lines an export: a player's face folder, and under it the boots and gloves folders the save has him wear, by their four-digit ID (/egg/: 0916 under 07 and 09, shared; 0915 under 05, his alone)"],
+  ["a referee export", "/refs/: a cell for each of the 35 referee slots, 24 to 35 on a second line; the slots of one folder say so in their window. It needs no save and has no Full or Midcup"],
   ["the team's files", "right of the portraits and the kits: the Note, the logo, Common, Collars, and a count of what is left out"],
   ["an Error", "/a/'s Note has a line that does not read: outlined red; Upgrade writes nothing of /a/ and its cells turn to the dashed Not written"],
   ["cannot be read", "/@/ is not in the save (tick Upgrade without the save and it is read), /b/ is already upgraded, /biz/'s output already exists: one line each, with what to do"],
   ["Full or Midcup", "the combo at each row's right, prefilled from the name (/a/: Midcup, from \"additions\")"],
-  ["the files look", "set old_exports to 3 exports: a box per old folder left, a box per new one right, a line where each goes; point at a box to follow its lines (/egg/'s Boots\\k0920 goes to players 02, 03 and 04 and the shared folder); Upgrade lights each destination as it is written"],
+  ["the files look", "set old_exports to 4 exports: a box per old folder left, a box per new one right, a line where each goes; point at a box to follow its lines (/egg/'s Boots\\k0920 goes to players 02, 03 and 04 and the shared folder); Upgrade lights each destination as it is written"],
   ["the toggle", "Grid and Files at the arguments' right end: either look for any number of exports; until one is picked the count chooses"],
   ["the detail window", "rest the pointer on a cell, a box, a label or a log line: the window opens on it, with the old and new paths and the findings; a click pins it (Esc, the pin or a click on empty space unpins); a double-click opens the old folder"],
   ["a drop", "drag a folder, a .zip or a .7z from the file manager over the exports, or use the two Drop buttons: the area is outlined, the strip names the export being copied, and a notice says how it ended"],

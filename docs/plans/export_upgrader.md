@@ -279,11 +279,19 @@ members use (`quick_upgrade.bat`) reads the same two.
     error's field, never parsed from its text, which a Windows path's `:` would break.
 - **Full or Midcup** is a combo at each row's right (in Files, at the block's head, where
   no column title names it, so its entries read Full export and Midcup export),
-  prefilled with the name's guess, its tooltip naming what decided it
-  (`coverage_tag_chosen`'s `source`). It is held on the name's tag when the name carries
-  one, since the CLI refuses the other there. The run passes `--coverage` for an export
-  only when the combo differs from the guess, so the report's `source` stays the name's
-  whenever the member left it alone. A referee export has no combo. The grid's column for it
+  prefilled with the name's guess. Its tooltip says what the two are, then what in the name
+  decided the guess (`coverage_tag_chosen`'s `source`).
+  - It is greyed on the name's tag when the name carries one, since the CLI refuses the other
+    there, and its tooltip says to rename the old export to change it.
+  - A pick reads that export again with `--coverage`, because the tag decides kits and settings
+    too, not the output's name alone. Only its row shows as being read. Reading every export
+    again would grey every combo after each pick, and a member may have a pick to make on
+    each export. As with any read, its end takes the last run's outcomes off the view.
+  - It is greyed too while its export is read and during a run. Picks last the session.
+  - The read and the run pass `--coverage` for an export only when the combo differs from the
+    guess, so the report's `source` stays the name's whenever the member left it alone.
+
+  A referee export has no combo, and neither has one that cannot be read. The grid's column for it
   is titled **Export type** in the title row like the others, so it does not read as unused
   space on a row without the combo.
 - **The detail window** is the Compiler's (`plans/team_compiler/gui.md` "GUI: the
@@ -356,8 +364,15 @@ members use (`quick_upgrade.bat`) reads the same two.
   such run, because each run's loss is its own. The CLI asks nothing: `--loose` is already
   the opt-in step 11 requires, and a prompt would stall a script.
 - **A referee export** (its name's first word `refs`) takes no save: its row is read and
-  written whatever the save field holds, and has no Full or Midcup combo. The draft does
-  not show one yet (worklog 8.17b).
+  written whatever the save field holds, and has no Full or Midcup combo.
+  - In the Grid it has the two lines of the Compiler's referee row, a cell per referee slot: `01` to `23`,
+    then `24` to `35` under `01` to `12`. The first line is named `Refs`, since a referee's folder is moved whole
+    and not as a face, boots and gloves. Right of the slots stand `List` (`refs.txt`, or `Refs list.txt`, to `players.txt`),
+    `Marker` (`ref_marker.dds`) and `Common`, and on the second line the count of what is left out.
+  - Slots that share a folder have a cell each, and the window of each names them all. A slot the list
+    leaves out is an empty square, as a team's missing player is.
+  - In the Files look it has one box per referee folder, the upgraded one naming its slots, then the same
+    team files.
 - No settings section: the tool has no settings (step 6: it reads no teams list).
 
 ## Dependencies
@@ -475,16 +490,25 @@ EU-GUI-05  GIVEN EU-GUI-01's folder, the loose switch ticked
                 ticked; WHEN Cancel is clicked THEN the view is back, the switch still ticked;
                 WHEN the box is ticked and the dialog's Upgrade clicked THEN the output is the
                 one `upgrade --loose` writes for that export
-EU-GUI-06  GIVEN EU-GUI-01's folder, its name carrying no tag
-           WHEN Midcup is picked in its combo and Upgrade clicked
-           THEN the output is `upgrade --coverage midcup`'s and the report's source is the
-                member's choice; GIVEN the combo left alone THEN no --coverage is passed and the
-                source is the name's
+EU-GUI-06  GIVEN EU-GUI-01's folder, its name carrying no tag, and a second export beside it
+           WHEN Midcup is picked in its combo
+           THEN its row alone is read again, its label's window then names the Midcup output, and
+                its cells show what `upgrade --coverage midcup` reports; WHEN Upgrade is clicked
+                THEN the output is that command's and the report's source is `flag`; GIVEN the
+                combo left alone THEN no --coverage is passed and the source is the name's;
+                GIVEN an export whose name carries Midcup THEN its combo is greyed on Midcup
 EU-GUI-07  GIVEN a referee export in old_exports and no save picked
            WHEN the view is drawn and Upgrade clicked
            THEN its row has no Full or Midcup combo, Upgrade is enabled, and the output is
                 EU-REF-01's (its players.txt from refs.txt); GIVEN the Save field holds a
                 path that does not load THEN the referee export is still read
+EU-GUI-17  GIVEN an old referee export whose refs.txt names 35 slots, one folder backing two of
+                 them, with a ref_marker.dds, a Common folder and a Note
+           WHEN the Grid is drawn
+           THEN its row has two lines, a cell for each of the 35 slots, List, Marker and Common, and
+                1 out; the window of each of the two slots names both; GIVEN a refs.txt that leaves a
+                slot out THEN that slot's place is an empty square; WHEN Files is picked THEN each
+                referee folder is one box on each side, the two slots named in one
 EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
            WHEN Cancel is clicked
            THEN the run stops, every export exports holds is whole (as its own `upgrade` writes
