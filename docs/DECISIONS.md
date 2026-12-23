@@ -23156,3 +23156,10 @@ Why: the plan gave Copy report the run's lines alone, while the Compiler's plan 
 whole log. The findings of the read are what a member asking for help needs, and before any run they are all the log holds. A file manager
 asked for a missing folder opens another one instead.
 Plan: `plans/export_upgrader.md` "GUI" ("The toolbar"), EU-GUI-20; the draft shows the tooltip.
+
+## 2026-12-23 — export_upgrader — a row whose upgraded folder exists keeps its Full or Midcup combo
+Decision: an old export whose upgraded folder is already in `exports` shows its message in place of its cells, and keeps the combo at the
+row's right. The other rows that cannot be read have none.
+Why: the choice is part of the folder's name. A member who picks Midcup where the Midcup folder already exists would otherwise have no way
+back to Full.
+Plan: `plans/export_upgrader.md` "GUI" ("Full or Midcup"); the draft shows it in both looks.

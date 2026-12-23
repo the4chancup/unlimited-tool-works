@@ -310,7 +310,9 @@ members use (`quick_upgrade.bat`) reads the same two.
   - The read and the run pass `--coverage` for an export only when the combo differs from the
     guess, so the report's `source` stays the name's whenever the member left it alone.
 
-  A referee export has no combo, and neither has one that cannot be read. The grid's column for it
+  A referee export has no combo, and neither has one that cannot be read. An export whose upgraded
+  folder is already in `exports` keeps its combo, because the other choice gives another folder
+  name: a member who picked it by mistake can then pick the first again. The grid's column for it
   is titled **Export type** in the title row like the others, so it does not read as unused
   space on a row without the combo.
 - **The detail window** is the Compiler's (`plans/team_compiler/gui.md` "GUI: the
@@ -519,7 +521,8 @@ EU-GUI-04  GIVEN two exports, one of a team the save does not hold, one whose up
                 field is red, its tooltip naming the team, and Browse… beside its message
                 opens the same file picker as the Save field's; the second's carries Open
                 the existing folder beside its message; Upgrade is disabled; WHEN the loose switch
-                is ticked THEN the first is read and Upgrade is enabled; WHEN the second's folder is
+                is ticked THEN the first is read and Upgrade is enabled; WHILE a run goes THEN the Save
+                field, both Browse buttons and the switch are disabled; WHEN the second's folder is
                 removed from exports THEN its cells are back without a read; GIVEN two exports
                 upgraded by a run WHEN the other tag is picked for one and it has been read again
                 THEN the other's row says its folder exists
@@ -531,8 +534,8 @@ EU-GUI-18  GIVEN an export already in the UTW format in old_exports
                 name THEN nothing is moved, and a notice and a line in the log say why
 EU-GUI-05  GIVEN EU-GUI-01's folder, the loose switch ticked
            WHEN Upgrade is clicked
-           THEN the loose dialog opens and no run starts, its Upgrade disabled until its box is
-                ticked; WHEN Cancel is clicked THEN the view is back, the switch still ticked;
+           THEN the loose dialog opens, saying what the players lose and how to keep it, and no
+                run starts, its Upgrade disabled until its box is ticked; WHEN Cancel is clicked THEN the view is back, the switch still ticked;
                 WHEN the box is ticked and the dialog's Upgrade clicked THEN the output is the
                 one `upgrade --loose` writes for that export; GIVEN old_exports changed while the
                 dialog is open THEN its Upgrade is disabled until the exports have been read

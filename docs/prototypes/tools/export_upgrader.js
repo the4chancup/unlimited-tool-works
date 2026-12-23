@@ -261,9 +261,10 @@ const BLOCKS = {
   noTeam: x => `The save holds no team named ${x.name}`,
   newFormat: () => "The export is already in the UTW format.",
   exists: x => `exports/${outName(x)} already exists` };
-// A team missing from the save needs no save under loose.
-const blocked = x => x.special && !(x.special === "noTeam" && S.loose)
-  ? BLOCKS[x.special](x) : null;
+// A team missing from the save needs no save under loose, and the other tag's folder has another name.
+// sample: the folder already in exports is the Full one.
+const passes = x => (x.special === "noTeam" && S.loose) || (x.special === "exists" && x.tag !== "Full");
+const blocked = x => x.special && !passes(x) ? BLOCKS[x.special](x) : null;
 const hasError = x => everyCell(x).some(c => c.status === "error");
 const eligible = x => !blocked(x) && !hasError(x) && !x.reading && !everyCell(x).some(c => ["unchecked", "checking"].includes(c.status));
 const outName = x => {
@@ -482,7 +483,8 @@ function gridRows(x) {
   if (why)
     return [h("tr", {}, labelCell(x, 1), h("td", { class: "eu-line" }), vline(),
       h("td", { class: "eu-msg", colspan: String(SLOTS + RIGHT) },
-        row(h("span", { style: `color:${ERR}` }, why), rowAct(x))), vline(), h("td", {})),
+        row(h("span", { style: `color:${ERR}` }, why), rowAct(x))), vline(),
+      x.special === "exists" ? tagCell(x, 1) : h("td", {})),
       h("tr", { class: "space" })];
   const line = (name, kids) => [h("td", { class: "eu-line" }, name), vline(), ...kids, vline()];
   const item = kind => n => slot(x[kind][n]
@@ -659,7 +661,7 @@ function flowBlock(x) {
       why ? h("span", { style: `color:${ERR}` }, why) : h("span", { class: "mono path" }, "exports/" + outName(x)),
       why ? rowAct(x) : null,
       h("span", { style: "flex:1" }),
-      why || x.refs ? null : tagCombo(x, ["Full export", "Midcup export"])));
+      (why && x.special !== "exists") || x.refs ? null : tagCombo(x, ["Full export", "Midcup export"])));
   if (why) return h("div", { class: "eu-export", "data-panel": "export-" + x.key }, head);
   const flow = flowOf(x);
   const map = h("div", { class: "eu-flow", style: `height:${flow.height}px` });

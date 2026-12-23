@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The Compiler's window: what a member does from an export's row (`rows`), Cancel and the run strip (`cancel`), its cells
   during a run (`run`).
-- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), now upgrading without the
-  save (`saveargs`).
+- The Export upgrader's window: its detail window (`detail`), and the controls it still lacks (`finish`), now the exports it
+  cannot upgrade (`refusedrow`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - The survivors of the mutation runs (`UNTRIAGED`, `MUTCORE`), and the checkpoint (`CK6DE8`).
@@ -11196,11 +11196,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [ ] **S1coveragepick** its free round (Tier 1: the choice decides what the upgrade writes), with `wrapperopen`, in the `LOWSWE` queue, in
           five parts (`4cc-studio-temp/review_upcells/.tmp/S1coveragepick_a.md` to `_e.md`)
         - [ ] **A1coveragepick** its paid round, after it
-      - [~] **saveargs** [after eachflags, updrop] with an Opus sidekick, in `4cc-studio-temp/held_music`. Upgrade without the save, with its dialog, the Save field's Browse button, and the field
-        red while the save lacks a listed team (EU-GUI-05, EU-GUI-10, a part of EU-GUI-04). The switch makes an unread row
-        upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml` (`bc79upgrader`) and tests that
-        row's `ready`. Its card is `upgrader-without-save` on the UI decisions page
-      - [ ] **refusedrow** [after saveargs] an export already in the UTW format, which the command too refuses by one finding, with Move
+      - [x] **saveargs** 2026-12-23 (merge `ed597f633`), upgrading without the save, asked first in a dialog, the Save field's Browse button,
+        and the field red while the save lacks a listed team (EU-GUI-05, a part of EU-GUI-04). An Opus sidekick's, landed first time; the
+        lead added a test of Cancel during such a run and reworded `wearer_assumed`, which named the command line's flags in the window.
+        The two crates' checks pass over the merge with main (`.tmp/lead/verify_saveargs.log`), and the lead's wrong versions are red
+        (`perturb_saveargs.log`). `unread_row`'s exclusion is gone. Not yet looked at in the built window, nor the system's file picker
+        (EU-GUI-10, manual): both wait for the next test build. Its card is `upgrader-without-save` on the UI decisions page
+        - [ ] **S1saveargs** its free round (Tier 1: the switch decides what the upgrade writes), in the `LOWSWE` queue, in four parts
+          (`4cc-studio-temp/review_upargs/.tmp/S1saveargs_a.md` to `_d.md`)
+        - [ ] **A1saveargs** its paid round, after it
+      - [~] **refusedrow** with an Opus sidekick, in `4cc-studio-temp/sk_stripclose`. An export already in the UTW format, which the command too refuses by one finding, with Move
         to exports beside it (EU-CLI-17, EU-GUI-18), and one whose upgraded folder is already in `exports`, with Open the existing
         folder (EU-GUI-04). The window does not look for either yet
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
@@ -11215,7 +11220,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         missing, and Copy report, which copies the whole log (EU-GUI-20). The Compiler's split button is now a widget of `studio_core`
         that both windows use. The lead's; the three crates' checks pass (`.tmp/lead/verify_moremenu.log`), and each wrong version is
         red (`perturb_moremenu.log`). Not yet looked at in the built window: that waits for the next test build
-        - [ ] **S1moremenu** its free round (Tier 2), to be queued with the next one
+        - [ ] **S1moremenu** its free round (Tier 2), in the `LOWSWE` queue (`4cc-studio-temp/review_upargs/.tmp/S1moremenu.md`)
         - [ ] **A1moremenu** its paid round, after it
       - [x] **refsrow** 2026-12-23 (merge `6de89adce`), a referee export's row has a cell for each of its 35 slots, then the list, the marker,
         `Common` and what is left out (EU-GUI-17). An Opus sidekick's, landed first time; the lead added a test of a finding that
