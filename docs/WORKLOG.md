@@ -48,7 +48,6 @@ below, and only there: a copy kept here fell behind.
 - The review rounds owed: the free ones (`LOWSWE`, now `S1stripcancel`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): the round that attacks the development process (`attack`).
-- What a Team TOML still misses of a team: the preset switch (`presetswitch`).
 - The places most likely to panic on a member's file (`PANICS`).
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`).
 
@@ -5469,14 +5468,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/tedcensus/`: the throwaway test, its scripts, `weigh_*.txt`, `per_save.txt`). All that the crate models comes through a Team TOML.
       Four things that teams set are not modelled: the preset switch, the automatic lineup, the rivals and the banners (DECISIONS "what a Team TOML
       still misses of a Texport"; `plans/pes_savefile/operations.md` "Team TOML"). PES 15 and 16 were not read
-    - [~] **presetswitch** Switch Preset Tactics (PES 19 to 21) read, written and carried by the Team TOML, as `switch_preset_tactics`. First of the
-      four: a team brought into another save by a Team TOML can end with one preset out of three, and nothing says so. With it the schema generator
-      stops writing `fields.rs`, whose hand edits it would undo. An Opus sidekick wrote it on `sk/presetswitch` (2026-12-23,
-      `4cc-studio-temp/tedcensus/.tmp/sk_presetswitch.report.md`); the lead has read the whole diff and written its documents there, uncommitted.
-      Before the merge: `just draft-help`, the lead's own wrong versions, and the full checks of the four crates. The merge also closes the open
-      issue on `derive_savefile_schema.py` and `fields.rs`, below
-      - [ ] **S1presetswitch** [after presetswitch] its SWE-2 loop's first round (Tier 1). Its brief is written, but for the folder and the
-        commit, known at the merge (`.tmp/lead/S1presetswitch_brief.md`). Astra's round after it reads the shirt number too (`A1fshirt`)
+    - [x] **presetswitch** 2026-12-23 `52b5411d4`, merged `2f3611fbe`: Switch Preset Tactics (PES 19 to 21) read, written and carried by the Team TOML,
+      as `switch_preset_tactics`. First of the four: a team brought into another save by a Team TOML could end with one preset out of three, and nothing
+      said so. The schema generator no longer writes `fields.rs`, whose hand edits it would undo. By an Opus sidekick, landed the first time; the four
+      crates' tests, clippy and the wrong versions of both (`.tmp/lead/presetswitch_checks.log`)
+      - [ ] **S1presetswitch** its SWE-2 loop's first round (Tier 1), in two parts, queued (`4cc-studio-temp/review_presetswitch`). Astra's round after it
+        reads the shirt number too (`A1fshirt`)
       - [ ] **presetcheck** a check of it in the VGL rulesets, and its row in the Tactics screen: waits for the maintainer
         (`switch-preset-check`)
     - [ ] **teamlooks** in game, on PES 19 or 21: the choices of Auto Lineup Select and their values, what the four bytes before the banner texts do,
@@ -11323,7 +11320,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `A1parallelrun`'s brief takes in. Of its three parts, `a` is ruled (2026-12-23,
           `.tmp/lead/lowswe_rulings/S1stripcancel_a_duck_rulings.md`): five accepted, none on a wrong file or result. Fixed by the lead with this line's commit:
           a run now gets its Cancel from the window that starts it, so the two cannot come apart, and three wrong versions are red
-          (`.tmp/lead/stripcancel_checks.log`). Part `b` runs, then `c`
+          (`.tmp/lead/stripcancel_checks.log`). Part `b` is ruled too (2026-12-23, `.tmp/lead/lowswe_rulings/S1stripcancel_b_duck_rulings.md`): two accepted, both
+          on a test that cut the run at the first place it could. It now cuts the second export at its second file, and three wrong versions are red
+          (`.tmp/lead/stripcancel_b_perturb.log`). Part `c` runs
       - [x] **stripclose** 2026-12-13 `16c1d9fbf`, merged `0b756fbea`: the close prompt during a run, the
         Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`87dfd6f8e`; the Compiler's six
         close tests pass on it and three failed on its words swapped) and shared: the upgrader holds its close
@@ -13385,13 +13384,6 @@ points there.
   naming `u0???pN` compiled right under Red and ships the token verbatim now, and the
   upgrader should respell collars too (and `kit_token_old` follow). Check Red's
   `path_id_change` callers on `main`.
-
-- open (2026-11-11) — `scripts/derive/derive_savefile_schema.py` no longer reproduces `schema/fields.rs`
-  (from `Tools_4cc/4ccEditor-1` or `DBC7-Editor`): the file was edited by hand after it was
-  generated (the serde derives, `ABILITY_FIELDS`, two doc comments). The version tables
-  `pes15.rs`..`pes20.rs` still regenerate byte for byte (checked 2026-11-11, with `coaches`).
-  Either the generator emits those additions, or `spec/pes_savefile/codec.md` stops naming
-  `fields.rs` among its outputs.
 
 - open (2026-11-09) — One Compiler for every export kind (DECISIONS 2026-11-09): before Phase
   9's acceptance is written, the plans naming the Balls and Stadium compilers (about 30 files)

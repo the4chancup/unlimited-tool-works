@@ -976,17 +976,56 @@ fn a_rewritten_face_xml_replaces_its_copy_in_the_plan() {
     );
 }
 
-/// Two clean referee exports in one `old_exports` folder, `refs Autumn` then
+/// Writes a clean referee export at `export`, its one referee's boots and
+/// gloves the two files its upgrade plans.
+fn clean_refs(export: &Path) {
+    let referee = export.join("Players/arbiter");
+    fs::create_dir_all(&referee).unwrap();
+    fs::write(export.join("refs.txt"), b"01 arbiter\n").unwrap();
+    fs::write(referee.join("boots.fmdl"), b"boots").unwrap();
+    fs::write(referee.join("gloves.fmdl"), b"gloves").unwrap();
+}
+
+/// Two `clean_refs` in one `old_exports` folder, `refs Autumn` then
 /// `refs Spring` in the run's order.
 fn refs_pair(test: &str) -> (PathBuf, PathBuf) {
     let root = scratch(test);
     let folder = root.join("old_exports");
     for name in ["refs Autumn", "refs Spring"] {
-        let export = folder.join(name);
-        fs::create_dir_all(&export).unwrap();
-        complete_old(&export);
+        clean_refs(&folder.join(name));
     }
     (root, folder)
+}
+
+/// `upgrade --all <folder> -o <out>`, stopped as `cancel` says: its exit code,
+/// the cancel as the run left it, and the events it sent.
+fn upgrade_all(
+    folder: &Path,
+    out: &Path,
+    cancel: RunCancel,
+) -> (u8, Arc<RunCancel>, Vec<PipelineEvent>) {
+    let args = UpgradeArgs {
+        exports: Vec::new(),
+        all: Some(folder.to_path_buf()),
+        savefile: None,
+        loose: false,
+        coverage: None,
+        output: Some(out.to_path_buf()),
+    };
+    let (ctx, events_rx) = test_ctx();
+    let cancel = Arc::new(cancel);
+    let exit = run(&args, &ctx, &cancel).unwrap();
+    drop(ctx);
+    let events = events_rx.iter().map(|envelope| envelope.event).collect();
+    (exit, cancel, events)
+}
+
+/// The names of what `folder` holds.
+fn names_in(folder: &Path) -> Vec<std::ffi::OsString> {
+    fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect()
 }
 
 /// The arguments of `upgrade <export> -o <output>`, with `--savefile` when
@@ -1079,41 +1118,17 @@ fn a_referee_export_is_never_read_with_the_team_exports_save() {
 fn a_run_cancelled_between_exports_keeps_the_written_one_whole_and_starts_no_other() {
     let (root, folder) = refs_pair("run_cancel_between");
     let solo_folder = root.join("solo_exports");
-    let solo_autumn = solo_folder.join("refs Autumn");
-    fs::create_dir_all(&solo_autumn).unwrap();
-    complete_old(&solo_autumn);
+    clean_refs(&solo_folder.join("refs Autumn"));
     let solo_out = root.join("solo");
-    let solo_args = UpgradeArgs {
-        exports: Vec::new(),
-        all: Some(solo_folder),
-        savefile: None,
-        loose: false,
-        coverage: None,
-        output: Some(solo_out.clone()),
-    };
-    let (ctx, _events_rx) = test_ctx();
-    let solo_cancel = Arc::new(RunCancel::default());
-    run(&solo_args, &ctx, &solo_cancel).unwrap();
-    drop(ctx);
-    let checks = solo_cancel.checks();
+    let (_, solo, _) = upgrade_all(&solo_folder, &solo_out, RunCancel::default());
+    let checks = solo.checks();
     assert!(
         checks >= 2,
         "premise: a pre-check and at least one file: {checks}"
     );
 
     let out = root.join("out");
-    let args = UpgradeArgs {
-        exports: Vec::new(),
-        all: Some(folder),
-        savefile: None,
-        loose: false,
-        coverage: None,
-        output: Some(out.clone()),
-    };
-    let (ctx, events_rx) = test_ctx();
-    let cancel = Arc::new(RunCancel::at_check(checks + 1));
-    let exit = run(&args, &ctx, &cancel).unwrap();
-    drop(ctx);
+    let (exit, cancel, events) = upgrade_all(&folder, &out, RunCancel::at_check(checks + 1));
     assert_eq!(exit, CLEAN);
     assert!(cancel.stopped_run(), "the run stopped for the cancel");
 
@@ -1130,29 +1145,20 @@ fn a_run_cancelled_between_exports_keeps_the_written_one_whole_and_starts_no_oth
         relative(&solo_written),
         "the written export is whole, as its own upgrade writes it"
     );
-    let entries: Vec<_> = fs::read_dir(&out)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name())
-        .collect();
     assert_eq!(
-        entries,
+        names_in(&out),
         ["refs Autumn upgraded"],
-        "nothing else was written"
-    );
-    assert!(
-        !out.join("refs Autumn upgraded.upgrading").exists(),
-        "no staging folder stays"
+        "nothing else was written, and no staging folder stays"
     );
 
-    let events: Vec<_> = events_rx.iter().collect();
     assert!(
         !events
             .iter()
-            .any(|envelope| { matches!(envelope.event, PipelineEvent::ExportRefused { .. }) }),
+            .any(|event| matches!(event, PipelineEvent::ExportRefused { .. })),
         "no export was refused"
     );
     assert!(
-        !events.iter().any(|envelope| match &envelope.event {
+        !events.iter().any(|event| match event {
             PipelineEvent::Output(text) => {
                 text.starts_with("Upgraded:") || text.contains("refs Spring")
             }
@@ -1165,66 +1171,44 @@ fn a_run_cancelled_between_exports_keeps_the_written_one_whole_and_starts_no_oth
 #[test]
 fn a_run_cancelled_while_it_writes_leaves_nothing_of_that_export() {
     let (root, folder) = refs_pair("run_cancel_write");
-    let out = root.join("out");
-    let args = UpgradeArgs {
-        exports: Vec::new(),
-        all: Some(folder),
-        savefile: None,
-        loose: false,
-        coverage: None,
-        output: Some(out.clone()),
-    };
-    let (ctx, events_rx) = test_ctx();
-    let cancel = Arc::new(RunCancel::at_check(2));
-    run(&args, &ctx, &cancel).unwrap();
-    drop(ctx);
-    assert!(cancel.stopped_run(), "the run stopped for the cancel");
+    let (_, never, _) = upgrade_all(&folder, &root.join("never"), RunCancel::default());
+    // The two exports are alike: one check before each, then one per file.
+    let per_export = never.checks() / 2;
+    assert_eq!(per_export, 3, "premise: two files each");
 
-    let empty = !out.exists() || fs::read_dir(&out).unwrap().next().is_none();
-    assert!(empty, "the cut export leaves nothing: {out:?}");
-    assert!(
-        !out.join("refs Autumn upgraded.upgrading").exists(),
-        "the staging folder was removed"
+    let out = root.join("out");
+    // Before the second file of the second export.
+    let (_, cancel, events) = upgrade_all(&folder, &out, RunCancel::at_check(per_export + 3));
+    assert!(cancel.stopped_run(), "the run stopped for the cancel");
+    assert_eq!(
+        names_in(&out),
+        ["refs Autumn upgraded"],
+        "the cut export leaves nothing, its staging folder included"
     );
 
-    let events: Vec<_> = events_rx.iter().collect();
     assert!(
         !events
             .iter()
-            .any(|envelope| { matches!(envelope.event, PipelineEvent::ExportRefused { .. }) }),
+            .any(|event| matches!(event, PipelineEvent::ExportRefused { .. })),
         "the cut export was not refused"
     );
-    assert!(
-        !events
-            .iter()
-            .any(|envelope| { matches!(envelope.event, PipelineEvent::ExportProcessed { .. }) }),
-        "the window is not told the cut export ended"
+    let ended = events
+        .iter()
+        .filter(|event| matches!(event, PipelineEvent::ExportProcessed { .. }))
+        .count();
+    assert_eq!(
+        ended, 1,
+        "the window is told of the written export's end alone"
     );
 }
 
 #[test]
 fn a_cancel_past_the_run_s_last_check_lets_it_end_as_usual() {
     let (root, folder) = refs_pair("run_cancel_late");
-    let run_into = |out: &Path, cancel: RunCancel| {
-        let args = UpgradeArgs {
-            exports: Vec::new(),
-            all: Some(folder.clone()),
-            savefile: None,
-            loose: false,
-            coverage: None,
-            output: Some(out.to_path_buf()),
-        };
-        let (ctx, events_rx) = test_ctx();
-        let cancel = Arc::new(cancel);
-        run(&args, &ctx, &cancel).unwrap();
-        drop(ctx);
-        let events: Vec<_> = events_rx.iter().map(|envelope| envelope.event).collect();
-        (cancel, events)
-    };
-    let (never, _) = run_into(&root.join("never"), RunCancel::default());
+    let (_, never, _) = upgrade_all(&folder, &root.join("never"), RunCancel::default());
 
     let out = root.join("out");
-    let (cancel, events) = run_into(&out, RunCancel::after_check(never.checks()));
+    let (_, cancel, events) = upgrade_all(&folder, &out, RunCancel::after_check(never.checks()));
     assert!(cancel.is_cancelled(), "premise: Cancel was clicked");
     assert!(!cancel.stopped_run(), "the run did not stop for it");
     assert!(out.join("refs Autumn upgraded").is_dir());

@@ -2558,7 +2558,7 @@ fn the_exports_folder_follows_the_setting() {
 }
 
 #[test]
-fn during_a_run_the_controls_are_disabled() {
+fn during_a_run_the_controls_but_cancel_are_disabled() {
     let mut w = open("view_run_controls", PesVersion::Pes21);
     old_export(&w, "co Spring");
     game_save(&w.documents, PesVersion::Pes21, None);
