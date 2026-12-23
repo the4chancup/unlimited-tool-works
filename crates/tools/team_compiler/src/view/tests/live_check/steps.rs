@@ -131,6 +131,27 @@ fn every_export_is_a_row_at_once_and_takes_its_cells_once_it_is_checked() {
     finish_check(&mut tool, &ctx);
 }
 
+// The archive comes first in the folder, so one that took its turn with the folder export, on
+// the one thread both would share, would be read before it.
+// TC-GUI-04
+#[test]
+fn with_threads_at_one_a_folder_export_is_still_read_before_an_archive() {
+    let (archive, folder) = ("a Midcup Map.7z", "co Midcup Cup");
+    let temp = archives("view_steps_one_thread", &[(TRACER, archive)]);
+    add_rostered(temp.path(), folder);
+    let ctx = tool_context(temp.path(), "thread_count = 1\n");
+    let mut tool = Tool::new();
+    tool.start_check(&ctx, Reach::Every);
+    for _ in 0..3 {
+        next_step(&mut tool, &ctx);
+    }
+    assert!(deep_checked(keyed(tool.rows(), folder)));
+    assert!(!deep_checked(keyed(tool.rows(), archive)), "to come");
+    next_step(&mut tool, &ctx);
+    assert!(deep_checked(keyed(tool.rows(), archive)));
+    finish_check(&mut tool, &ctx);
+}
+
 // The archive's packed data is damaged, so whatever reads a file of it fails.
 // TC-GUI-04
 #[test]

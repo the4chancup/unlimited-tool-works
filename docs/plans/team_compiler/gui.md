@@ -549,8 +549,9 @@ describing the install the window opened on.
   one started by an ID typed into the grid, which checks again only the exports of the team that
   gained the ID, those of the team that lost it, and the ones checked together with them. The
   first check, a changed setting and a compile's end check every export, since they change what
-  the check reads beside the exports (the settings, the installed CPKs). So does a referee export
-  that appears or goes, since the check passes over the installed refs CPK while there is one.
+  the check reads beside the exports (the settings, the installed CPKs). So does the first enabled
+  referee export to come or the last to go, since the check passes over the installed refs CPK
+  while there is one.
 
   Nothing is written to disk, so each launch checks every export. Plain folders and `.zip`
   exports are checked in a moment (23 real exports, 5.8 GB as folders, in under two seconds with

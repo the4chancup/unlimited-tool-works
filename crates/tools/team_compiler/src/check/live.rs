@@ -152,8 +152,7 @@ pub(crate) struct LiveCheck {
 struct Running {
     thread: JoinHandle<Outcome>,
     /// The check's steps, closed at its end. `None` once another check was asked for: the
-    /// thread, no longer heard, stops before its next `.7z`, and the asked-for check then
-    /// starts.
+    /// thread, no longer heard, ends early (`read_teams`), and the asked-for check then starts.
     steps: Option<Receiver<Step>>,
 }
 
