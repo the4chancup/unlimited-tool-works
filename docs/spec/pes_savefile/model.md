@@ -673,7 +673,7 @@ wiki's names (what a Save editor's team page would model):
   - 72 to 83 rivals;
   - 85 to 87 banner flags;
   - 162 to 178 the stadium name;
-  - 283 to 344 banners.
+  - 283 to 346 banners.
 - **20/21** (528/588 B):
   - 8 and 9, and 12 to 22;
   - 25 to 33 goal-net colours, media backdrop RGB, edited-stadium flags, goal, turf, sideline
@@ -699,7 +699,10 @@ that real saves set are these:
   (the tables cover slots 0 to 31 as the starting eleven and the bench). On PES 20, 218 of 220
   records hold exactly 32 to 39 there.
 - Byte 537 bit 0 is Switch Preset Tactics (measured on 21: On to Off cleared it; set in 1,529
-  of 8,388 PES 19 records and 1,185 of 3,180 PES 21 ones).
+  of 8,388 PES 19 records and 1,185 of 3,180 PES 21 ones). It is a team's own from PES 19 on:
+  4ccEditor's source says so, and in VGL 27's Friendlies save (PES 19) it is set on 32 of the 39
+  named VGL teams. Of the other seven, six hold little more than a lineup. On 17 and 18 the
+  byte is 0 on every team: by 4ccEditor's account the game held one setting for all of them.
 - Byte 539 is Auto Lineup Select (measured on 21: "Unedited" is 0 and the next entry right,
   "By Ability", is 2, on which the game re-picked the lineup at once and swapped two lineup
   bytes; the other entries were not stepped through). On 17/18 that setting is byte 530 bit 1

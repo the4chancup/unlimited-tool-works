@@ -23288,3 +23288,19 @@ every version from 2015 to 2021. Nobody has seen it in game on a player with a c
 from the cup's pack, so an install can lack it. Writing the ID in the Compiler was passed over: a `Midcup` export that brings no boots keeps the save's ID, which can be 0,
 and only the step that applies the patch sees the save.
 Plan: `spec/pes_savefile/operations.md` "Aesthetics patch (new)"; SE-PAT-14.
+
+## 2026-12-23 — pes_savefile, aatf — what a Team TOML still misses of a Texport, and "switch preset tactic" is in the save
+
+Decision: a Team TOML gains four things of a team's records that it doesn't carry: the tactics' Switch Preset Tactics and Auto Lineup Select, the
+three rivals, and the four banner texts with the bytes beside them. The stadium's settings wait for a look in game, which has to say what each
+one is. The rest stays out: the emblem, the nationality, the callname, the stadium name, the partner images, the manager's record, a player's
+commentary name, the places of the lineup past the roster, and the Texport's own 660-byte block and tail.
+Why: read over 71 real Texports and 4,600 teams of 23 real saves, PES 2017 to 2021, everything the crate models survives the trip through a Team
+TOML, but for what is left out on purpose. Of the bytes it doesn't model, teams use the four above: up to 24 teams of a save have banners and up
+to 59 have rivals. The others hold their default on nearly every team, but for some managers' names on PES 2017 and 2018.
+Switch Preset Tactics matters most. The entry of 2026-10-14 ("VGL26 and VGL27 require the automatic preset change off") took it for a setting that
+the save doesn't hold per team. That is so up to PES 2018. From PES 2019 on it is a bit of the team's tactics record: turning it off on PES 2021
+cleared the bit, and 4ccEditor's source says the same. In VGL 27's Friendlies save it is on for 32 of the 39 named VGL teams, and of the
+seven with it off, only /hsrg/ has full tactics of its own. A team brought in by a Team TOML keeps whatever the slot held before. Whether the
+VGL rulesets should check it is the maintainer's to say (`switch-preset-check`).
+Plan: `plans/pes_savefile/operations.md` "Team TOML"; `spec/pes_savefile/model.md` "The tactics record"; `spec/aatf_rules.md` "VGL26".

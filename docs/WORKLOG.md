@@ -5463,6 +5463,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     "worth adding" a Team TOML key; then a test
     per version taking a real texport to Team TOML and back, byte for byte apart from the
     bytes classified as not a tactic
+    - [x] **tedcensus** 2026-12-23, by the lead: the bytes classified, over 71 real Texports and the 4,600 teams of 23 real saves, PES 17 to 21
+      (`.tmp/lead/tedcensus/`: the throwaway test, its scripts, `weigh_*.txt`, `per_save.txt`). All that the crate models comes through a Team TOML.
+      Four things that teams set are not modelled: the preset switch, the automatic lineup, the rivals and the banners (DECISIONS "what a Team TOML
+      still misses of a Texport"; `plans/pes_savefile/operations.md` "Team TOML"). PES 15 and 16 were not read
+    - [ ] **presetswitch** Switch Preset Tactics (PES 19 to 21) read, written and carried by the Team TOML, as `switch_preset_tactics`. First of the
+      four: a team brought into another save by a Team TOML can end with one preset out of three, and nothing says so
+      - [ ] **presetcheck** a check of it in the VGL rulesets, and its row in the Tactics screen: waits for the maintainer
+        (`switch-preset-check`)
+    - [ ] **teamlooks** in game, on PES 19 or 21: the choices of Auto Lineup Select and their values, what the four bytes before the banner texts do,
+      and which bits hold the goal net, the turf and the other stadium settings. Look: Pending looks
+    - [ ] **teamextras** [after teamlooks] the automatic lineup, the rivals and the banners read, written and carried by the Team TOML
+    - [ ] **tedtest** [after presetswitch, teamextras] the test of a real Texport to a Team TOML and back, per version
   - [x] 8.13 the release stage after the version: `v0.0.1 pre-alpha` from
     `shell::version_label`. Done 2026-10-23 (with 8.11)
   - [x] 8.14 the shell's own icon font: `scripts/fonts/make_icons.py` builds
@@ -12238,6 +12250,9 @@ one of them means that page).
   picker shows for each. The face types past the ones real saves hold: which draw; PES 2017; harness
 - The same two on PES 2021: the edited flag, and the keeper as Counter Target, Defensive's target and
   Anchoring's; PES 2021; `lookahead1/attack`; harness
+- What the Save editor doesn't read yet of a team, for its Team TOML (`teamlooks`): each choice of Auto Lineup Select and the value it stores,
+  the banners with one text and with four, and the goal net, the turf and the other stadium settings changed one at a time, each save compared
+  with the one before; PES 2019 or 2021; harness
 - A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
   DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
@@ -12279,6 +12294,12 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
+- [ ] **RWSTALL** open: a Save editor test failed in the gates of 2026-12-23 19:27 (`.tmp/process/pipeline_1223g.log`) because egui waited ten
+  seconds for a lock and gave up: `a_category_tick_scrolls_the_list_to_the_kept_selection`. The cause is probable, not proven. Alone it passes in
+  0.3 s, and a test that locked itself out would fail every time. The lead's census ran eight threads beside the gates in those minutes, and the
+  suite took 402 s where it had taken 236 to 330. The same message once failed several unrelated tests of one run
+  (`4cc-studio-temp/sk_seruled2/.tmp/seruled2_nextest.log`). The ten seconds are egui's own, in debug builds alone. Meanwhile the lead runs
+  nothing heavy beside the gates. Looked into again if it fails without such a load
 - [x] **SHAREBRANCH** 2026-12-23: claude-config-share has a lead of its own now, the cycle's, which merges its branches. A change this
   project needs there is a request to that lead
 - [x] **CITFLAGS** 2026-12-19, last merge `39121aacd`: the citation audit's 80 new flags of

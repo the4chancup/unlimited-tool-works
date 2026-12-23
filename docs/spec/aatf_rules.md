@@ -83,8 +83,8 @@ do not test, or test loosely:
 - every position a player is fielded at in the first preset must be one of his A positions
   (VGL27's checker only asks that the registered position appear in the first preset);
 - no man marking;
-- every support setting off (the page's "switch preset tactic", which must be on, is the tactics
-  menu's option offering all three presets, not a team setting);
+- every support setting off, and "switch preset tactic", the tactics menu's option offering all
+  three presets, on;
 - injury resistance exactly 2 for medals and 1 for non-medals (the checkers allow less, but for
   VGL27's medals);
 - in VGL26, no formation of three defenders, four midfielders and three forwards (3-4-3 and its
@@ -776,8 +776,9 @@ no condition reads the positions fielded in presets 2 and 3.
 The rules page's "support settings" are read as substitution, offside trap and preset change:
 its next rule allows auto attack/defence levels at fixed values, so that setting is left free.
 The page's "switch preset tactic", which must be on, is not one of them. It is the tactics
-menu's option offering all three presets instead of one, a manager's own setting the save does
-not hold per team, so no ruleset checks it. `auto_preset_change` is the team's automatic preset
+menu's option offering all three presets instead of one. The save holds it for each team from
+PES 19 on (`pes_savefile/model.md` "The tactics record"), but the crate doesn't read it yet, so
+no ruleset checks it. `auto_preset_change` is the team's automatic preset
 change during a match (the 4cc wiki's Edit-file page calls the byte "Auto change Preset
 Tactics"), a support setting, so it is off, as in VTL10 and VTL11; every team of the three PES 21
 cup saves holds it off.
