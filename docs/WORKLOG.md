@@ -43,7 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The gates over the fixes of the night's review rounds and of the DpFileList upgrade (`CK1349`).
+- The mutation run over the fixes of the night's review rounds and of the DpFileList upgrade (`CK1349`).
+- That upgrade tried on an old cup's PES 2021 folder, with the Compiler (`dpflold-pes21`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
   checks in the game and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -4266,8 +4267,12 @@ and no phase closes with one outstanding.
     On a list with a `db`, as `DPFL19`'s, `base` is `misc`
   - [x] **dpflold-interface** 2026-12-24: VGL 26's `4cc_10_seasonal` holds the files of `4cc_10_interface`, `4cc_12_competition` and `4cc_13_seasonal`, so
     three old CPKs have one name today. The first two stay listed as no longer loaded, and the spec says why; merging the three is proposal P92
-  - [ ] **S1dpflold** the free round (Tier 1: it renames a member's game files) of the two fixes, by the lead [after dpflold-midcups, dpflold-aliases]
-  - [ ] **dpflold-pes21** [after dpflold-midcups, dpflold-aliases, dpflold-interface] the folder upgraded with it, and the Compiler tested on PES 2021
+  - [ ] **S1dpflold** the free round (Tier 1: it renames a member's game files) of the two fixes, by the lead, running since 2026-12-24
+    (`4cc-studio-temp/review_dec24/.tmp/S1dpflold.md`)
+  - [ ] **A1dpflold** its paid round, after it
+  - [~] **dpflold-pes21** the folder upgraded with it, and the Compiler tested on PES 2021. The folder was upgraded on 2026-12-24, line for line as
+    the dry run said (`.tmp/lead/dpfl23/yes.txt`), and a compile then took its colour files from a renamed midcup and installed its CPK
+    (`.tmp/lead/dpfl23/look/compile.txt`). What is left is the look in the game (`.tmp/lead/dpfl23/look/brief_dpfl21.md`)
 - [ ] **pesaffinity** `game.py launch` holds PES 2018 to 2021 to CPUs 2 and 3, since players report that these versions busy-wait on every
   core. Written by the lead on 2026-12-24, with this line's commit. Left: a real launch with it, at the next look
   - [ ] **S1pesaffinity** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
@@ -5643,12 +5648,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **copyupgrade** the upgrader's step 8: the link written from the save's record, the Warning when his old face folder holds
           a face, and a stray `.copy` file of an old export dropped (EU-SET-12, EU-SET-13, EU-SET-18). Merged 2026-12-23 (`0caea8869`,
           Opus 5.6), its spec sections moved
-          - [ ] **copyids** which IDs of the save count, ready since `copy18`'s second look: on PES 2018 the players who copy 608 and 3146336 show a face of
-            their own and ID 0's boots, flag set or clear. Left: whether 608 is a player with no face model of his own, then which IDs the
-            upgrader passes over. In a census of 16 real saves (2026-12-23,
-            `.tmp/lead/copy_census.txt`), one PES 2018 save has 833 players whose record names another with the base-copy flag clear, 314
-            of them the ID 3146336. No player has that ID, and on PES 2017 a player who copied it kept his own face but had no boots.
-            Until then, the upgrader takes every ID but 0 and his own
+          - [x] **copyids** 2026-12-24, which IDs of the save count: every one but 0 and his own, as the code already does (DECISIONS "a copied ID is
+            taken as the save gives it"). On PES 2018 the players who copy 608 and 3146336 show a face of their own, and none of its archives
+            has a face for either (`.tmp/lead/dpfl23/faces18/`). One real save of 16 holds such leftovers (`.tmp/lead/copy_census.txt`),
+            and nothing in it tells them from a real copy
           - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), in two parts, queued after `S1copycompile`'s; then Astra's loop, in one
             with that one's
         - [x] **copylook** 2026-12-24, in game on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`, in one run with 8.23a): with boots ID 0, a player who copies
@@ -10106,8 +10109,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
                     - [~] **CK1349** the gates over main past `4a320dc89`, at `d90c2abbd`, with the review rounds' fixes (`nightfix`) and the DpFileList upgrade's
-                      (`dpflold`): they run since 2026-12-24 13:48, with no mutants (`.tmp/process/pipeline_1224b.log`), and the mutants of the lines changed
-                      beside them (`.tmp/process/mutants_1224b.log`)
+                      (`dpflold`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1224b.log`). The
+                      mutants of the lines changed still run (`.tmp/process/mutants_1224b.log`)
                     - [x] **CK1326** the gates over main past `cdecea500`, at `4a320dc89`, with the boots rule by engine (`stockpair18`) and the nearest
                       names in the findings' texts (`closesttext`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants
                       (`.tmp/process/pipeline_1224a.log`). No mutant of the lines changed since `cdecea500` was missed
@@ -11467,7 +11470,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `S1coveragepick`, `S1saveargs`), by the lead. F1 opens nothing under a tool's dialog, a save picked again with Browse is read again, and what
           the tests and the texts missed. The five crates' checks pass (`.tmp/process/nightfix_checks.log`), and the ten wrong versions are red
           (`.tmp/process/nightfix_perturb.log`)
-        - [ ] **S2saveargs** its second free round, over `nightfix` [after nightfix]
+        - [ ] **S2saveargs** its second free round, over `nightfix`, running since 2026-12-24 (`4cc-studio-temp/review_dec24/.tmp/S2saveargs.md`)
         - [ ] **A1saveargs** its paid round, after it
       - [x] **refusedrow** 2026-12-23 (merge `1e7e2cda9`), the two exports the window cannot upgrade each say so on one line: one already in
         the UTW format, which the command too refuses by one finding, with Move to exports beside it (EU-CLI-17, EU-GUI-18), and one
@@ -11477,7 +11480,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         versions are red (`4cc-studio-temp/sk_stripclose/.tmp/perturb_lead.log`, `perturb_lead_cli.log`). Seen in the built window (`testbuild10`).
         Its card is `upgrader-refused-rows` on the UI decisions page
         - [ ] **S1refusedrow** its free round (Tier 1: it decides what is upgraded, and moves a member's export), in the `LOWSWE` queue, in three
-          parts (`4cc-studio-temp/review_dec23/.tmp/S1refusedrow_a.md`, `_b.md`, `_c.md`)
+          parts (`4cc-studio-temp/review_dec23/.tmp/S1refusedrow_a.md`, `_b.md`, `_c.md`). The first is ruled, with one concern accepted
+          (`.tmp/lead/lowswe_rulings/S1refusedrow_duck_rulings.md`)
+        - [x] **collarsign** 2026-12-24 `a36f12c37`, merged `c65c9c299`: the fix of that concern, by the lead. An upgraded export with a `Collars`
+          folder was taken for an old one, though the upgrade carries that folder over (EU-CLI-17). No real export with a collar is known. The
+          crate's checks pass and three wrong versions are red (`.tmp/process/collarsign_checks.log`)
         - [ ] **A1refusedrow** its paid round, after it
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
@@ -12452,6 +12459,12 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
+- [ ] **BONSAI095** [after CK1349] the project moved to version 0.9.5 of the cycle: `bonsai.version`, and both lanes of the mutation driver
+  started again, which the run of `CK1349` must not meet. The PC lane's hold is the maintainer's and must outlive it (`HOLDGONE`)
+- [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
+  timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
+  request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets
+  the request through
 - [x] **BONSAI094** 2026-12-23, the project moved to version 0.9.4 of the cycle, with this line's commit. Tier 2's paid rounds now go by area
   before a release (`RUNBOOK.md` "Review rounds"; `REL010/areas`), and a difference kept between a built screen and its draft is a card on
   the UI decisions page, where four questions moved. Its lead also found eight comments above tests that name a scenario and then go
