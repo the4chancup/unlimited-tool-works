@@ -43,6 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
+- The gates over the fixes of three reviews (`CK1513`).
 - What PES 2021 stores for a team's automatic lineup, banners and stadium, looked up in the game (`teamlooks`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
   checks in the game and the reviews.
@@ -10114,6 +10115,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK1513** the gates over main past `d90c2abbd`, at `f183bb410`, with the fixes of three reviews (`collarsign`, `watchself`,
+                      `dpflorder`, `saveargs2`): running since 2026-12-24, with no mutants (`.tmp/process/pipeline_1224c.log`)
                     - [x] **CK1349** the gates over main past `4a320dc89`, at `d90c2abbd`, with the review rounds' fixes (`nightfix`) and the DpFileList upgrade's
                       (`dpflold`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1224b.log`). No
                       mutant of the lines changed since `4a320dc89` was missed (`.tmp/process/mutants_1224b.log`), so the next mutation run starts at
