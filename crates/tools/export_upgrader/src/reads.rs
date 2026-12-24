@@ -305,6 +305,14 @@ impl Reads {
         self.running.is_some()
     }
 
+    /// Whether the read in flight has ended and is not yet polled, for a test that needs
+    /// what it read to be past changing.
+    #[cfg(test)]
+    pub(crate) fn ended_unpolled(&self) -> bool {
+        let running = self.running.as_ref();
+        running.is_some_and(|running| running.thread.is_finished())
+    }
+
     /// The rows the grid shows.
     pub(crate) fn rows(&self) -> &[Row] {
         &self.rows
