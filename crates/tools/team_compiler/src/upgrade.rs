@@ -3,7 +3,8 @@
 //! renamed to the official names of their stem, so they keep loading. The placeholder CPK is
 //! written for every official entry with no file, since the game loads none of `download/`
 //! when a listed CPK is missing. Without `--yes` it
-//! lists what it would do and writes nothing; it never deletes or overwrites a CPK. The
+//! lists what it would do and writes nothing; it never deletes or overwrites a CPK but that
+//! placeholder, which holds nothing. The
 //! window's Upgrade DpFileList dialog alone deletes, one ticked box per dropped CPK:
 //! `preview` works out what it shows, and `run`'s `delete` carries the ticks.
 
@@ -24,14 +25,18 @@ use crate::templates::{self, Templates};
 /// The file the replaced list is kept as, beside it in `download/`.
 const BACKUP: &str = "DpFileList.bin.bak";
 
-/// The stems the official list has none of, and the official stem each one's CPKs take: the
-/// `teams` runs replaced the faces/uniform split.
-const ALIASES: [(&str, &str); 4] = [
-    ("faces", "teams"),
-    ("uniform", "teams"),
-    ("other_faces", "teams2"),
-    ("other_uniform", "teams2"),
-];
+/// The official stem that took the place of `old`, a stem of the older lists; `None` when none
+/// did. The `teams` runs replaced the faces/uniform split. `base` was the database on a list
+/// with no `db`, and what `misc` holds now on one that has it (`db_listed`).
+fn alias(old: &str, db_listed: bool) -> Option<&'static str> {
+    match old {
+        "base" if !db_listed => Some("db"),
+        "base" | "stockkit" => Some("misc"),
+        "faces" | "uniform" => Some("teams"),
+        "other_faces" | "other_uniform" => Some("teams2"),
+        _ => None,
+    }
+}
 
 /// What an upgrade does in `download/`, worked out before anything is written.
 #[derive(Debug, PartialEq, Eq)]
@@ -42,17 +47,24 @@ struct Plan {
     /// each gets the placeholder CPK.
     placeholders: Vec<String>,
     /// The installed entries the official list lacks that are not renamed, in the installed
-    /// order: the game no longer loads them.
+    /// order, an empty placeholder's left out: the game no longer loads them.
     dropped: Vec<String>,
 }
 
 /// The upgrade of the `installed` list's `download/` folder, whose file names are `present`,
-/// to the `official` list. An old DLC's CPKs are renamed by stem, so they keep loading.
-fn plan(installed: &[String], official: &[String], present: &BTreeSet<String>) -> Plan {
-    // The names in `download/` as each rename's turn comes.
-    let mut present = present.clone();
+/// to the `official` list. An old DLC's CPKs are renamed by stem, so they keep loading. Those
+/// named in `empty`, a part of `present`, are the placeholder CPK: they hold nothing, so they
+/// take no name, and a rename may take the place of one.
+fn plan(
+    installed: &[String],
+    official: &[String],
+    present: &BTreeSet<String>,
+    empty: &BTreeSet<String>,
+) -> Plan {
+    // The names of the CPKs that hold something, as each rename's turn comes.
+    let mut full: BTreeSet<String> = present.difference(empty).cloned().collect();
     let mut renames: Vec<(String, String)> = Vec::new();
-    for (group_stem, entries) in stem_groups(installed, official, &present) {
+    for (group_stem, entries) in stem_groups(installed, official, &full) {
         if entries.iter().all(|entry| official.contains(entry)) {
             continue;
         }
@@ -69,22 +81,22 @@ fn plan(installed: &[String], official: &[String], present: &BTreeSet<String>) -
         // Last first, so a file moves off a name before the one before it takes the name; a
         // rename whose target is still held is not made, so none overwrites a file.
         for (from, to) in moves.into_iter().rev() {
-            if present.contains(to) {
+            if full.contains(to) {
                 continue;
             }
-            present.remove(from);
-            present.insert(to.clone());
+            full.remove(from);
+            full.insert(to.clone());
             renames.push((from.clone(), to.clone()));
         }
     }
     let placeholders = official
         .iter()
-        .filter(|name| !present.contains(*name))
+        .filter(|name| !full.contains(*name) && !empty.contains(*name))
         .cloned()
         .collect();
     let dropped = installed
         .iter()
-        .filter(|entry| !official.contains(entry))
+        .filter(|entry| !official.contains(entry) && !empty.contains(*entry))
         .filter(|entry| renames.iter().all(|(from, _)| from != *entry))
         .cloned()
         .collect();
@@ -103,9 +115,10 @@ fn stem_groups<'a>(
     official: &'a [String],
     present: &BTreeSet<String>,
 ) -> Vec<(&'a str, Vec<&'a String>)> {
+    let db_listed = installed.iter().any(|entry| stem(entry) == Some("db"));
     let mut groups: Vec<(&str, Vec<&String>)> = Vec::new();
     for entry in installed.iter().filter(|entry| present.contains(*entry)) {
-        let Some(stem) = official_stem(entry, official) else {
+        let Some(stem) = official_stem(entry, official, db_listed) else {
             continue;
         };
         match groups.iter_mut().find(|(known, _)| *known == stem) {
@@ -118,24 +131,22 @@ fn stem_groups<'a>(
 
 /// The stem of the `official` list whose names the CPK `entry` takes: its own stem when an
 /// official entry has it (always, for an official entry), else its stem without trailing
-/// digits (`stadiums0` is `stadiums`), else that stem's alias (`ALIASES`); `None` when none is
-/// official or `entry` has no stem.
-fn official_stem<'a>(entry: &str, official: &'a [String]) -> Option<&'a str> {
+/// digits (`stadiums0` is `stadiums`), else that stem's [`alias`]; `None` when none is
+/// official or `entry` has no stem. `db_listed` is `alias`'s.
+fn official_stem<'a>(entry: &str, official: &'a [String], db_listed: bool) -> Option<&'a str> {
     let own = stem(entry)?;
     let without_digits = own.trim_end_matches(|character: char| character.is_ascii_digit());
-    let alias = ALIASES
-        .iter()
-        .find(|(old, _)| *old == without_digits)
-        .map(|(_, new)| *new);
-    [Some(own), Some(without_digits), alias]
-        .into_iter()
-        .flatten()
-        .find_map(|candidate| {
-            official
-                .iter()
-                .filter_map(|name| stem(name))
-                .find(|official_stem| *official_stem == candidate)
-        })
+    let candidates = [
+        Some(own),
+        Some(without_digits),
+        alias(without_digits, db_listed),
+    ];
+    candidates.into_iter().flatten().find_map(|candidate| {
+        official
+            .iter()
+            .filter_map(|name| stem(name))
+            .find(|official_stem| *official_stem == candidate)
+    })
 }
 
 /// A CPK file name's stem: what follows `{prefix}_{NN}_` (`NN` one or more digits), without
@@ -166,6 +177,8 @@ struct WorkedOut {
     unreadable: Option<String>,
     /// The file names in `download/` as the working-out listed them.
     present: BTreeSet<String>,
+    /// Those of `present` that are the placeholder CPK.
+    empty: BTreeSet<String>,
     /// The renames, placeholders and dropped entries.
     plan: Plan,
     /// The installed list is the official one byte for byte.
@@ -193,7 +206,8 @@ fn work_out(
         Some(Err(error)) => (Vec::new(), Some(format!("{error:#}"))),
     };
     let present = file_names(download)?;
-    let plan = plan(&installed, &templates.official_list(), &present);
+    let empty = placeholders_among(download, &present, templates.placeholder_cpk())?;
+    let plan = plan(&installed, &templates.official_list(), &present, &empty);
     let list_is_official = old_list.as_deref() == Some(templates.official_list_file());
     let up_to_date = list_is_official && plan.renames.is_empty() && plan.placeholders.is_empty();
     Ok(Some(WorkedOut {
@@ -201,6 +215,7 @@ fn work_out(
         old_list,
         unreadable,
         present,
+        empty,
         plan,
         list_is_official,
         up_to_date,
@@ -276,6 +291,7 @@ pub(crate) fn run(
         old_list,
         unreadable,
         present,
+        empty,
         plan,
         list_is_official,
         up_to_date,
@@ -291,7 +307,13 @@ pub(crate) fn run(
     }
     for (from, to) in &plan.renames {
         if apply {
-            rename_entry(&download.join(from), &download.join(to))?;
+            let target = download.join(to);
+            if empty.contains(to) {
+                fs::remove_file(&target).with_context(|| {
+                    format!("cannot replace the empty CPK {}", target.display())
+                })?;
+            }
+            rename_entry(&download.join(from), &target)?;
         }
         let context = vec![("from", from.clone()), ("to", to.clone())];
         events.message(finding(Code::DpfilelistCpkRenamed, context));
@@ -385,6 +407,27 @@ fn file_names(folder: &Path) -> anyhow::Result<BTreeSet<String>> {
         names.insert(name.to_string_lossy().into_owned());
     }
     Ok(names)
+}
+
+/// The names among `present` whose file in `download` is `placeholder`, byte for byte.
+fn placeholders_among(
+    download: &Path,
+    present: &BTreeSet<String>,
+    placeholder: &[u8],
+) -> anyhow::Result<BTreeSet<String>> {
+    let mut empty = BTreeSet::new();
+    for name in present.iter().filter(|name| name.ends_with(".cpk")) {
+        let path = download.join(name);
+        let cannot_read = || format!("cannot read {}", path.display());
+        // The size first: a CPK can be gigabytes.
+        let size = fs::metadata(&path).with_context(cannot_read)?.len();
+        if size == placeholder.len() as u64
+            && fs::read(&path).with_context(cannot_read)? == placeholder
+        {
+            empty.insert(name.clone());
+        }
+    }
+    Ok(empty)
 }
 
 /// Writes `bytes` as the new file `name` in `download`, never over an existing one and never
@@ -497,7 +540,7 @@ mod tests {
         let official = Templates::embedded().official_list();
         let present: BTreeSet<String> = installed.iter().cloned().collect();
 
-        let plan = plan(&installed, &official, &present);
+        let plan = plan(&installed, &official, &present, &BTreeSet::new());
 
         assert_eq!(
             plan.renames,
@@ -529,6 +572,57 @@ mod tests {
         assert_eq!(plan.placeholders, placeholders);
     }
 
+    // The PES 2017 install's twenty midcups, with the ten of them that held files in 2026.
+    #[test]
+    fn the_midcups_that_hold_something_take_the_names_of_the_empty_ones() {
+        let installed = run_of("midcup", 60..=79);
+        let official = run_of("midcup", 61..=75);
+        let present: BTreeSet<String> = installed.iter().cloned().collect();
+        let mut empty: BTreeSet<String> = run_of("midcup", 68..=76).into_iter().collect();
+        empty.insert("4cc_60_midcup.cpk".to_owned());
+
+        let plan = plan(&installed, &official, &present, &empty);
+
+        assert_eq!(
+            plan.renames,
+            renames(&[
+                ("4cc_79_midcup", "4cc_70_midcup"),
+                ("4cc_78_midcup", "4cc_69_midcup"),
+                ("4cc_77_midcup", "4cc_68_midcup"),
+            ])
+        );
+        assert_eq!(plan.placeholders, strings(&[]));
+        assert_eq!(plan.dropped, strings(&[]));
+    }
+
+    // The database's and the stock kits' CPKs: the PES 2021 DLC of the 4cc winter 2023 cup, and
+    // the PES 2019 install's.
+    #[test]
+    fn a_base_cpk_is_the_database_unless_the_list_has_one() {
+        let official = Templates::embedded().official_list();
+        for (installed, expected) in [
+            (
+                ["4cc_01_base.cpk", "4cc_03_stockkit.cpk"],
+                vec![
+                    ("4cc_01_base", "4cc_01_db"),
+                    ("4cc_03_stockkit", "4cc_02_misc"),
+                ],
+            ),
+            (
+                ["4cc_01_db.cpk", "4cc_03_base.cpk"],
+                vec![("4cc_03_base", "4cc_02_misc")],
+            ),
+        ] {
+            let installed = strings(&installed);
+            let present: BTreeSet<String> = installed.iter().cloned().collect();
+
+            let plan = plan(&installed, &official, &present, &BTreeSet::new());
+
+            assert_eq!(plan.renames, renames(&expected));
+            assert_eq!(plan.dropped, strings(&[]));
+        }
+    }
+
     // TC-DEP-09's install: only the faces CPK of its list is in `download/`.
     #[test]
     fn only_a_present_file_is_renamed_and_every_other_unofficial_entry_is_dropped() {
@@ -536,7 +630,7 @@ mod tests {
         let official = Templates::embedded().official_list();
         let present = BTreeSet::from(["4cc_40_faces.cpk".to_owned()]);
 
-        let plan = plan(&installed, &official, &present);
+        let plan = plan(&installed, &official, &present, &BTreeSet::new());
 
         assert_eq!(plan.renames, renames(&[("4cc_40_faces", "4cc_41_teams")]));
         let unofficial: Vec<String> = installed
@@ -568,7 +662,7 @@ mod tests {
         let official = Templates::embedded().official_list();
         let present: BTreeSet<String> = installed.iter().cloned().collect();
 
-        let plan = plan(&installed, &official, &present);
+        let plan = plan(&installed, &official, &present, &BTreeSet::new());
 
         assert_eq!(
             plan.renames,
@@ -607,7 +701,7 @@ mod tests {
             "4cc_61_midcup.cpk".to_owned(),
         ]);
 
-        let plan = plan(&installed, &official, &present);
+        let plan = plan(&installed, &official, &present, &BTreeSet::new());
 
         assert_eq!(plan.renames, []);
         assert_eq!(plan.dropped, strings(&["4cc_60_midcup.cpk"]));
@@ -620,7 +714,7 @@ mod tests {
         let installed = strings(&["midcup.cpk", "4cc_x_midcup.cpk", "4cc_61_midcup"]);
         let present: BTreeSet<String> = installed.iter().cloned().collect();
 
-        let plan = plan(&installed, &official, &present);
+        let plan = plan(&installed, &official, &present, &BTreeSet::new());
 
         assert_eq!(plan.renames, []);
         assert_eq!(plan.dropped, installed);
@@ -662,6 +756,23 @@ mod tests {
             file_names(download).unwrap(),
             BTreeSet::from(["4cc_61_midcup.cpk".to_owned()])
         );
+    }
+
+    #[test]
+    fn a_cpk_as_long_as_the_placeholder_is_not_empty() {
+        let temp = scratch("upgrade_empty_by_bytes");
+        let download = temp.path();
+        let templates = Templates::embedded();
+        let placeholder = templates.placeholder_cpk();
+        let mut other = placeholder.to_vec();
+        *other.last_mut().unwrap() ^= 1;
+        fs::write(download.join("4cc_61_midcup.cpk"), placeholder).unwrap();
+        fs::write(download.join("4cc_62_midcup.cpk"), other).unwrap();
+        let present = file_names(download).unwrap();
+
+        let empty = placeholders_among(download, &present, placeholder).unwrap();
+
+        assert_eq!(empty, BTreeSet::from(["4cc_61_midcup.cpk".to_owned()]));
     }
 
     #[test]

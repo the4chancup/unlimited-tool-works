@@ -1992,7 +1992,7 @@ not a serial scheduling requirement.
     long tail of problems), so preserving a user's own entries would be preserving exactly the
     state the upgrade exists to end. The command is honest about it: it lists every installed
     entry that the official list does not contain and that is not renamed (below) as
-    `dpfilelist_cpk_dropped`.
+    `dpfilelist_cpk_dropped`, an empty placeholder aside.
   - **An old DLC's CPKs are renamed by stem**, a best effort so a DLC cut for an older list
     keeps loading under the official one. A name's stem is what follows `{prefix}_{NN}_`.
 
@@ -2000,8 +2000,24 @@ not a serial scheduling requirement.
     the official entries of its stem, trying in order:
     1. the same stem;
     2. the stem without trailing digits (`stadiums0` is `stadiums`);
-    3. one of four fixed aliases, since the teams runs replaced the faces/uniform split
-       (`faces` and `uniform` are `teams`; `other_faces` and `other_uniform` are `teams2`).
+    3. a fixed alias, for a stem that another one took the place of:
+       - `faces` and `uniform` are `teams`, and `other_faces` and `other_uniform` are `teams2`;
+       - `stockkit` is `misc`;
+       - `base` is `db`, or `misc` when the installed list has a `db`: the PES 2021 DLC of the
+         4cc winter 2023 cup kept its database in `4cc_01_base`, while a PES 2019 list has
+         `4cc_01_db` and, in `4cc_03_base`, what `misc` holds now.
+
+    Some old lists split what `4cc_10_seasonal` holds now over several CPKs (`interface`,
+    `competition`, `scoreboard`, `cutscenes`). These have no alias: the official list has one
+    name for them all, every slot near it is taken, and a CPK moved past the stadiums would
+    replace files that the stadiums are there to replace. So they are listed as no longer
+    loaded.
+
+    **An empty placeholder takes no name**, since it holds nothing: a file that is the
+    placeholder CPK byte for byte counts as a free name, which a rename may take, and is not
+    listed when its own name goes. Most old lists have twenty midcups or more for the official
+    fifteen, many of them empty: a PES 2017 install with files in 61 to 67 and 77 to 79 keeps all
+    ten, as 61 to 70.
 
     Within one official stem the old files, in their list order, take the official names in
     their list order, so load order is kept (`4cc_60_midcup` to `4cc_74_midcup` become 61 to
@@ -2013,7 +2029,8 @@ not a serial scheduling requirement.
     The renames run last first, so none lands on a file not yet moved. A file whose new name is
     held by a file outside its stem's renames is not renamed. An old file with no official
     name left for it (a sixteenth midcup, a stem the official list does not have) is not
-    renamed and is listed (`dpfilelist_cpk_dropped`). A rename never overwrites a file.
+    renamed and is listed (`dpfilelist_cpk_dropped`). A rename never overwrites a file but an
+    empty placeholder.
     `upgrade-dpfl` without `--yes` shows every rename before anything is done.
   - **The upgrade leaves no listed CPK missing.** After the renames, for every official entry
     with no file in `download/` it writes the empty placeholder CPK ("Every slot is always
