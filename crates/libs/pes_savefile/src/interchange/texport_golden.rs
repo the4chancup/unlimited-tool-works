@@ -12,13 +12,16 @@ use pes_version::PesVersion;
 use crate::codec::{read_player, read_player_into, read_tactics_into};
 use crate::container::{MasterKey, SaveContainer, Scheme};
 use crate::fixtures::{pes17_texport, pes17_texport_container, pes17_texport_payload};
+use crate::interchange::team_toml::TeamToml;
 use crate::interchange::texport::{Texport, TexportError, file_records};
 use crate::model::names::display_name;
 use crate::model::player::PlayerEntry;
 use crate::model::team::TeamEntry;
+use crate::ops::compare::{PlayerDiff, TeamDiff, compare_players, compare_teams};
+use crate::schema::fields::{PlayerField, RosterField, TacticsField, TeamField};
 use crate::schema::schema_for;
 use crate::schema::texport::texport_old;
-use crate::test_support::test_salt;
+use crate::test_support::{open, test_salt};
 
 /// One measured file.
 struct Layout {
@@ -271,6 +274,102 @@ fn every_record_decodes_to_what_the_codec_reads_at_the_literal_offsets() {
             l.version
         );
         assert_eq!(players[0].appearance.boots_id, l.first_boots);
+    }
+}
+
+/// Each real Texport, turned into a Team TOML's text and imported onto teams
+/// of a save, gives them all that the crate reads from it. What differs after
+/// is what a Team TOML leaves out on purpose (the bench's last nine places, the
+/// shirt number of an empty roster slot, the edited flags of the rivals and the
+/// banners) and the team's and the players' name flags, which an import sets
+/// with the names.
+#[test]
+fn a_team_toml_carries_all_that_is_read_from_a_texport() {
+    let mut files = vec![pes16_texport_bytes(), pes17_texport()];
+    files.extend(LAYOUTS.iter().map(|layout| layout.bytes.to_vec()));
+    for bytes in files {
+        let texport = Texport::from_bytes(&bytes, None).expect("opens");
+        let version = texport.version();
+        let schema = schema_for(version);
+        let (team, players) = (texport.team(), texport.players());
+        let text = texport
+            .to_team_toml()
+            .and_then(|doc| doc.to_toml())
+            .expect("the document");
+        let doc = TeamToml::parse(&text).expect("parses");
+        let left_out = |diff: &TeamDiff| match diff {
+            TeamDiff::Field {
+                field: TeamField::EditedRivals | TeamField::EditedBanners,
+                ..
+            }
+            | TeamDiff::Field {
+                field: TeamField::EditedName,
+                new: 1,
+                ..
+            } => true,
+            TeamDiff::Roster {
+                field: RosterField::Number(slot),
+                ..
+            } => team.roster[usize::from(*slot)].player_id == 0,
+            TeamDiff::Tactics {
+                field: TacticsField::Bench(place),
+                ..
+            } => *place >= 12,
+            _ => false,
+        };
+
+        let (file, _) = open(version);
+        let has_room = |other: &&TeamEntry| {
+            let filled = other.roster.iter().filter(|slot| slot.player_id != 0);
+            filled.count() >= players.len()
+        };
+        for other in file.teams().iter().filter(has_room).step_by(10) {
+            let theirs = other.roster.iter().map(|slot| file.player(slot.player_id));
+            // The team takes the Texport's ids, which a Team TOML never
+            // carries, and its players the appearance ids, which no import
+            // changes.
+            let mut onto = other.clone();
+            onto.id = team.id;
+            for (slot, own) in onto.roster.iter_mut().zip(&team.roster) {
+                slot.player_id = own.player_id;
+            }
+            let mut onto_players: Vec<PlayerEntry> = players
+                .iter()
+                .zip(theirs)
+                .map(|(player, their)| PlayerEntry {
+                    id: player.id,
+                    appearance_id: player.appearance_id,
+                    ..their.expect("in the save").clone()
+                })
+                .collect();
+            let notes = doc
+                .apply(version, &mut onto, &mut onto_players)
+                .expect("applies");
+            let label = format!("{version:?}, onto team {}", other.id);
+            assert!(notes.is_empty(), "{label}: {notes:?}");
+
+            let mut lost = compare_teams(team, &onto, schema).expect("compares");
+            lost.retain(|diff| !left_out(diff));
+            assert!(lost.is_empty(), "{label}: {lost:?}");
+            for (player, onto) in players.iter().zip(&mut onto_players) {
+                // The face's unused bits are no key, so both sides take the game's.
+                let mut player = player.clone();
+                player.appearance.ingame_face.write_unused();
+                onto.appearance.ingame_face.write_unused();
+                let mut lost = compare_players(&player, onto, schema).expect("compares");
+                lost.retain(|diff| {
+                    !matches!(
+                        diff,
+                        PlayerDiff::Field {
+                            field: PlayerField::EditedPlayer,
+                            new: 1,
+                            ..
+                        }
+                    )
+                });
+                assert!(lost.is_empty(), "{label}, player {}: {lost:?}", player.id);
+            }
+        }
     }
 }
 
