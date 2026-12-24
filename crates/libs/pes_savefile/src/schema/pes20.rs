@@ -831,8 +831,33 @@ pub(crate) static TEAM: RecordSchema<TeamField, TeamText> = RecordSchema {
             bit_offset: 246,
             bit_width: 6,
         },
+        FieldSpec {
+            field: TeamField::EditedRivals,
+            bit_offset: 264,
+            bit_width: 1,
+        },
+        FieldSpec {
+            field: TeamField::EditedBanners,
+            bit_offset: 265,
+            bit_width: 1,
+        },
     ],
-    arrays: &[],
+    arrays: &[
+        ArraySpec {
+            make: TeamField::Rival,
+            count: 3,
+            base_bit: 704,
+            stride_bits: 32,
+            bit_width: 32,
+        },
+        ArraySpec {
+            make: TeamField::BannerNumber,
+            count: 4,
+            base_bit: 800,
+            stride_bits: 8,
+            bit_width: 8,
+        },
+    ],
     texts: &[
         TextSpec {
             text: TeamText::Name,
@@ -843,6 +868,26 @@ pub(crate) static TEAM: RecordSchema<TeamField, TeamText> = RecordSchema {
             text: TeamText::ShortName,
             byte_offset: 174,
             len: 4,
+        },
+        TextSpec {
+            text: TeamText::Banner(0),
+            byte_offset: 359,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(1),
+            byte_offset: 375,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(2),
+            byte_offset: 391,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(3),
+            byte_offset: 407,
+            len: 15,
         },
     ],
     ingame_face: None,
@@ -907,8 +952,33 @@ pub(crate) static TEAM_21: RecordSchema<TeamField, TeamText> = RecordSchema {
             bit_offset: 246,
             bit_width: 6,
         },
+        FieldSpec {
+            field: TeamField::EditedRivals,
+            bit_offset: 264,
+            bit_width: 1,
+        },
+        FieldSpec {
+            field: TeamField::EditedBanners,
+            bit_offset: 265,
+            bit_width: 1,
+        },
     ],
-    arrays: &[],
+    arrays: &[
+        ArraySpec {
+            make: TeamField::Rival,
+            count: 3,
+            base_bit: 704,
+            stride_bits: 32,
+            bit_width: 32,
+        },
+        ArraySpec {
+            make: TeamField::BannerNumber,
+            count: 4,
+            base_bit: 800,
+            stride_bits: 8,
+            bit_width: 8,
+        },
+    ],
     texts: &[
         TextSpec {
             text: TeamText::Name,
@@ -919,6 +989,26 @@ pub(crate) static TEAM_21: RecordSchema<TeamField, TeamText> = RecordSchema {
             text: TeamText::ShortName,
             byte_offset: 174,
             len: 4,
+        },
+        TextSpec {
+            text: TeamText::Banner(0),
+            byte_offset: 359,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(1),
+            byte_offset: 375,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(2),
+            byte_offset: 391,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(3),
+            byte_offset: 407,
+            len: 15,
         },
     ],
     ingame_face: None,
@@ -1019,6 +1109,11 @@ pub(crate) static TACTICS: TacticsSchema = TacticsSchema {
         FieldSpec {
             field: TacticsField::SwitchPresets,
             bit_offset: 4296,
+            bit_width: 1,
+        },
+        FieldSpec {
+            field: TacticsField::AutoLineup,
+            bit_offset: 4313,
             bit_width: 1,
         },
     ],

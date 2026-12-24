@@ -8,7 +8,7 @@ use crate::model::player::PlayerEntry;
 use crate::model::team::TeamEntry;
 use crate::ops::compare::{PlayerDiff, TeamDiff};
 use crate::ops::fingerprint::face_hash;
-use crate::schema::fields::{PlayerText, TeamText};
+use crate::schema::fields::PlayerText;
 
 /// A comparator row could not be applied to the entry.
 #[derive(Debug, thiserror::Error)]
@@ -129,10 +129,7 @@ fn team_row(entry: &mut TeamEntry, row: &TeamDiff, check_old: bool) -> Result<()
             entry.set(*field, *new)?;
         }
         TeamDiff::Text { text, old, new } => {
-            let held = match text {
-                TeamText::Name => &mut entry.name,
-                TeamText::ShortName => &mut entry.short_name,
-            };
+            let held = entry.text_mut(*text)?;
             if check_old && *held != *old {
                 return Err(ApplyError::Stale {
                     holds: held.clone(),
@@ -168,6 +165,7 @@ mod tests {
 
     use super::*;
     use crate::model::ingame_face::IngameFace;
+    use crate::schema::fields::TeamText;
     use crate::schema::ingame_face::IngameFaceField;
     use crate::schema::schema_for;
     use crate::test_support::{find_player, payload};
@@ -225,7 +223,7 @@ mod tests {
     // with the team untouched.
     #[test]
     fn a_team_row_applies_both_ways_and_a_stale_one_is_refused() {
-        // The kind of row, as the cases below name it; the two texts are
+        // The kind of row, as the cases below name it; the texts are
         // told apart by which `TeamText` the row carries.
         fn kind_of(row: &TeamDiff) -> &'static str {
             match row {
@@ -238,6 +236,10 @@ mod tests {
                     text: TeamText::ShortName,
                     ..
                 } => "text:short_name",
+                TeamDiff::Text {
+                    text: TeamText::Banner(_),
+                    ..
+                } => "text:banner",
                 TeamDiff::Roster { .. } => "roster",
                 TeamDiff::Tactics { .. } => "tactics",
             }
@@ -250,6 +252,7 @@ mod tests {
             ),
             ("text:name", |team| team.name.push('Z')),
             ("text:short_name", |team| team.short_name.push('Z')),
+            ("text:banner", |team| team.banners[2].text.push('Z')),
             ("roster", |team| team.roster[0].number += 1),
             ("tactics", |team| {
                 team.tactics.presets[0].sliders.support_range ^= 1;
@@ -261,7 +264,7 @@ mod tests {
             if let TeamDiff::Text { text, .. } = &row {
                 let (a_other, b_other) = match text {
                     TeamText::Name => (&a.short_name, &b.short_name),
-                    TeamText::ShortName => (&a.name, &b.name),
+                    TeamText::ShortName | TeamText::Banner(_) => (&a.name, &b.name),
                 };
                 assert_eq!(
                     a_other, b_other,
@@ -280,6 +283,7 @@ mod tests {
                 TeamDiff::Text { text, .. } => match text {
                     TeamText::Name => b.name.clone(),
                     TeamText::ShortName => b.short_name.clone(),
+                    TeamText::Banner(place) => b.banners[usize::from(*place)].text.clone(),
                 },
                 TeamDiff::Roster { field, .. } => b.roster_get(*field).expect("get").to_string(),
                 TeamDiff::Tactics { field, .. } => b.tactics_get(*field).expect("get").to_string(),

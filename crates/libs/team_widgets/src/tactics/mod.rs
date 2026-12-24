@@ -438,6 +438,8 @@ const PRESET_CHANGE_LABEL: &str = "Preset change";
 const ATTACK_DEFENCE_LABEL: &str = "Attack/defence levels";
 /// The preset switch's name in the game's tactics menu.
 const SWITCH_PRESETS_LABEL: &str = "Switch Preset Tactics";
+/// The automatic lineup's name in the game's tactics menu.
+const AUTO_LINEUP_LABEL: &str = "Auto Lineup Select";
 
 /// The preset selector (the draft's `presetSel`, in the tab's `tacbar`
 /// beside the menus that act on the shown preset): "Preset" then 1, 2
@@ -1273,6 +1275,11 @@ pub fn tactics_term(
             on_off(old).to_owned(),
             on_off(new).to_owned(),
         ),
+        TacticsField::AutoLineup => (
+            AUTO_LINEUP_LABEL.to_owned(),
+            auto_lineup_text(old).to_owned(),
+            auto_lineup_text(new).to_owned(),
+        ),
         TacticsField::Starting(index) => (
             format!("Starting eleven · {}", index + 1),
             worded(old, |byte| name_at(old_roster, byte).to_owned()),
@@ -1360,6 +1367,15 @@ fn role_holder(roster: &[RosterRow<'_>], holder: u8) -> String {
         return "Unassigned".to_owned();
     }
     name_at(roster, holder).to_owned()
+}
+
+/// Auto Lineup Select's stored bit as the game's two choices for it.
+fn auto_lineup_text(stored: u32) -> &'static str {
+    if stored == 0 {
+        "Unedited"
+    } else {
+        "By Ability"
+    }
 }
 
 /// A flag byte's text: a set bit reads "on".

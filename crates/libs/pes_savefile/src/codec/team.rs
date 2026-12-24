@@ -108,7 +108,8 @@ pub(crate) fn tactics_runs(schema: &TacticsSchema) -> Vec<(TacticsField, u32, u3
 }
 
 /// Decodes one team record into a fresh `TeamEntry` (id, name, colours, edit
-/// flags, kit slots; roster and tactics come from their own records).
+/// flags, kit slots, rivals, banners; roster and tactics come from their own
+/// records).
 pub fn read_team(
     record: &[u8],
     schema: &RecordSchema<TeamField, TeamText>,
@@ -125,17 +126,15 @@ pub fn read_team(
     }
     for spec in schema.texts {
         let bytes = text_bytes(record, spec.byte_offset, spec.len);
-        match spec.text {
-            TeamText::Name => {
-                team.name = String::from_utf8(bytes.to_vec()).map_err(|_| CodecError::Text {
-                    text: "Name".to_string(),
-                    reason: "team name is not UTF-8",
-                })?;
+        *team.text_mut(spec.text)? = match spec.text {
+            TeamText::Name => String::from_utf8(bytes.to_vec()).map_err(|_| CodecError::Text {
+                text: "Name".to_string(),
+                reason: "team name is not UTF-8",
+            })?,
+            TeamText::ShortName | TeamText::Banner(_) => {
+                bytes.iter().map(|&b| char::from(b)).collect()
             }
-            TeamText::ShortName => {
-                team.short_name = bytes.iter().map(|&b| char::from(b)).collect();
-            }
-        }
+        };
     }
     Ok(team)
 }
@@ -151,6 +150,7 @@ pub fn write_team(
         let bytes = match spec.text {
             TeamText::Name => team.name.as_bytes().to_vec(),
             TeamText::ShortName => single_byte(&team.short_name, "ShortName")?,
+            TeamText::Banner(_) => single_byte(team.text(spec.text)?, "Banner")?,
         };
         if bytes.len() > spec.len as usize {
             return Err(CodecError::Text {

@@ -1151,7 +1151,7 @@ impl Session {
     /// (absent = untouched, cross-version conversion when the document's version differs),
     /// all or nothing. The notes are `TeamToml::apply`'s (its doc says which conversions and
     /// drops go unnoted). A document with no id, one naming a team the save lacks, or one the
-    /// lib refuses (a team name or short name that does not fit the version's field; a
+    /// lib refuses (a team's name, short name or banner that does not fit the version's field; a
     /// player's name or shirt name is cut to it with a warning instead) is an error and the
     /// save is untouched.
     pub(crate) fn import_team(&mut self, document: &TeamToml) -> anyhow::Result<Vec<ImportNote>> {

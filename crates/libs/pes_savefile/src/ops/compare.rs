@@ -322,7 +322,7 @@ pub enum TeamDiff {
         /// `b`'s stored value.
         new: u32,
     },
-    /// The team name or short name.
+    /// The team name, short name or a banner's text.
     Text {
         /// The text field that differs.
         text: TeamText,
@@ -382,8 +382,8 @@ impl TeamDiff {
 
 /// Every difference between two teams of the same version, for the Save
 /// editor's unsaved-changes prompt: the schema's stored fields through
-/// the model — the team record's runs in schema order, the two texts
-/// (name, then short name), the roster record's runs, then the tactics
+/// the model — the team record's runs in schema order, its texts (name,
+/// short name, then the banners), the roster record's runs, then the tactics
 /// record's runs. `Err` only when a gated field the schema stores is
 /// `None` on either side (an entry not read from a save of this version),
 /// or with `Index` on a roster or tactics entry shorter than the schema.
@@ -399,10 +399,9 @@ pub fn compare_teams(
             diffs.push(TeamDiff::Field { field, old, new });
         }
     }
-    for (text, old, new) in [
-        (TeamText::Name, &a.name, &b.name),
-        (TeamText::ShortName, &a.short_name, &b.short_name),
-    ] {
+    for spec in schema.team.texts {
+        let text = spec.text;
+        let (old, new) = (a.text(text)?, b.text(text)?);
         if old != new {
             diffs.push(TeamDiff::Text {
                 text,

@@ -295,7 +295,7 @@ hash it carries still masks only gloves and skin (`normalized()`, unchanged), so
 script's printed fingerprint.
 
 Teams compare here too, for the Save editor's unsaved-changes prompt: the team record's runs in
-schema order, the two texts (name, then short name), the roster record's runs, then the tactics
+schema order, its texts (name, short name, then the banners), the roster record's runs, then the tactics
 record's runs, each through the model.
 
 ```rust
@@ -309,7 +309,7 @@ pub fn compare_teams(
 pub enum TeamDiff {
     /// A bit-run field of the team record.
     Field { field: TeamField, old: u32, new: u32 },
-    /// The team name or short name.
+    /// The team name, short name or a banner's text.
     Text { text: TeamText, old: String, new: String },
     /// A field of the roster record.
     Roster { field: RosterField, old: u32, new: u32 },
@@ -343,8 +343,8 @@ serialize (the save editor is just UI over them):
 ### Team TOML (new, replaces `.4ccs`/`.4cct`)
 
 A human-readable full-fidelity dump of one team: team entry (names, colors,
-manager/stadium IDs, kit slots), tactics (all 3 presets, formations, instructions,
-lineup), and every player with **all** known fields (gameplay stats, skills,
+manager/stadium IDs, rivals, banners, kit slots), tactics (all 3 presets, formations,
+instructions, lineup), and every player with **all** known fields (gameplay stats, skills,
 positions, motion, edit flags, and the complete aesthetics including the
 ingame-face parameters (which the legacy formats omit)). Goals:
 
@@ -362,6 +362,8 @@ ingame-face parameters (which the legacy formats omit)). Goals:
     The game's Team Colour screen shows the same numbers on its R, G and B sliders, and
     they are the numbers the save stores. The import takes three integers from 0 to 63
     and refuses any other form;
+  - a rival is its club's team ID, and 0 is Off (stored as 0x3FFFF): no save read holds a
+    rival 0, so the number is free;
   - `[tactics.auto] substitution` is the name of the Gameplan screen's choice, `"off"`,
     `"very_late"`, `"flexible"` or `"very_early"` (stored 0 to 3), from the same table of
     pairs the screen reads its words from (`SUBSTITUTION_CHOICES` in
@@ -418,6 +420,17 @@ so a stored preset the list lacks is refused. A key whose values are written by 
 past its list, which the field's bits can still hold, is written as its integer. On import
 such a key takes either form: a name, or an integer read as the stored value.
 
+An import that changes the rivals or the banners also sets the game's edited flag for them, and
+gives each banner it changes the number the game would (`model.md` "The team record"). The two
+flags get no key: a file that holds the team's own values leaves the flags and the numbers as they
+are. A rival's ID is written as the file has it, so a file imported onto one of its own rivals
+makes that team its own rival.
+
+The file has no key for the stadium's settings (goal nets, turf and the like), the emblem, the
+nationality, the callname, the stadium name, the partner images, the manager's record or a
+player's commentary name, because nearly every team of the real cup saves leaves them at their
+default.
+
 ```toml
 # One team of one save. A key left out is left untouched on import, at every level.
 pes_version = 19                # the PES version of the save this was exported from; importing into another version converts the values
@@ -430,6 +443,8 @@ manager_id = 1000               # PES 17 and later
 stadium_id = 12
 color_1 = [31, 58, 15]          # PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them
 color_2 = [63, 63, 63]          # PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them
+rivals = [0, 0, 0]              # the team IDs of its three rival clubs; 0 = Off
+banners = ["", "", "", ""]      # the texts on its supporters' four banners, 15 characters each at most; "" = no text
 kit_slots = [{ number = 0, binding = 0 }, ...]   # PES 17 only; as the game stores them
 
 [team.edit_flags]
@@ -443,6 +458,7 @@ starting_eleven = [1, 11, 4, 2, 6, 5, 10, 3, 7, 8, 9] # roster slots, numbered a
 bench_order = [12, 13, ...]     # the bench: 12 roster slots, numbered as the [players.NN] tables; 0 = nobody
 players_to_join_attack = [0, 0, 0]                   # roster slots, numbered as the [players.NN] tables; 0 = nobody
 switch_preset_tactics = true    # PES 19 and later; true = all three presets can be used in a match
+auto_lineup_select = false      # PES 17 and later; true = By Ability, the game picks the lineup itself; false = Unedited
 
 [tactics.set_pieces]            # roster slots, numbered as the [players.NN] tables; 0 = nobody
 free_kick_long = 4
@@ -613,11 +629,12 @@ pub struct TeamToml {
 /// `Instruction`), the label tables being the parser's and emitter's alone.
 pub struct TeamSection { pub id: Option<u32>, pub name: Option<String>, pub short_name: Option<String>,
     pub manager_id: Option<u32>, pub stadium_id: Option<u16>, pub color_1: Option<TeamColor>,
-    pub color_2: Option<TeamColor>, pub kit_slots: Option<[KitSlot; 10]>, pub edit_flags: TeamEditFlagsSection }
+    pub color_2: Option<TeamColor>, pub rivals: Option<[u32; 3]>, pub banners: Option<[String; 4]>,
+    pub kit_slots: Option<[KitSlot; 10]>, pub edit_flags: TeamEditFlagsSection }
 pub struct TeamEditFlagsSection { pub name: Option<bool>, pub short_name: Option<bool>, pub stadium: Option<bool>, pub strip: Option<bool> }
 pub struct TacticsSection { pub starting_eleven: Option<[u8; 11]>, pub bench_order: Option<[u8; 12]>,
     pub players_to_join_attack: Option<[u8; 3]>, pub switch_preset_tactics: Option<bool>,
-    pub set_pieces: SetPiecesSection, pub auto: AutoSection, pub presets: [PresetSection; 3] }
+    pub auto_lineup_select: Option<bool>, pub set_pieces: SetPiecesSection, pub auto: AutoSection, pub presets: [PresetSection; 3] }
 pub struct SetPiecesSection { /* the seven takers, `Option<u8>` each, names as in `SetPieceTakers` */ }
 pub struct AutoSection { pub substitution: Option<u8>, pub offside_trap: Option<bool>, pub preset_change: Option<bool>, pub attack_defence_levels: Option<bool> }
 pub struct PresetSection { pub man_marking: Option<[u8; 11]>, pub style: StyleSection, pub sliders: SlidersSection,

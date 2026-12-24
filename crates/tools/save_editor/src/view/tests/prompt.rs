@@ -5,6 +5,7 @@
 //! PES runs (SE-GUI-21's window rule) is covered here too.
 
 use pes_savefile::model::channel_to_show;
+use pes_savefile::model::team::RIVAL_OFF;
 use studio_core::{ShellRequest, StudioTool, ToolContext};
 
 use super::changes_popup::{X, assert_swatch_before, three_changes, x_of};
@@ -856,6 +857,36 @@ fn unlisted_players_run_in_id_order() {
         items,
         ["F", "E", "D", "C", "B", "A"],
         "the unlisted players' rows in id order"
+    );
+}
+
+// A changed rival's row names the club as the open save holds it, by its
+// number where the save has no such team.
+// SE-GUI-05
+#[test]
+fn a_rivals_row_names_the_club_in_the_save() {
+    let path = fixture(PesVersion::Pes21, "prompt_rivals");
+    let mut view = SaveView::new();
+    view.open(&path);
+    assert_eq!(team_entry(&view, 702).name, "/a/", "premise");
+    let file = view.session.as_ref().unwrap().file();
+    assert!(file.team(9999).is_none(), "premise");
+    let mut team = team_entry(&view, 701);
+    assert_eq!(team.rivals, [RIVAL_OFF; 3], "premise");
+    team.rivals = [702, 9999, RIVAL_OFF];
+    view.session.as_mut().unwrap().edit_team(1, team);
+
+    let rows = prompt::rows(view.session.as_ref().unwrap()).expect("the rows compute");
+    let terms: Vec<[&str; 3]> = rows
+        .iter()
+        .map(|row| {
+            let term = &row.cells.term;
+            [term.label.as_str(), term.old.as_str(), term.new.as_str()]
+        })
+        .collect();
+    assert_eq!(
+        terms,
+        [["Rival 1", "Off", "/a/"], ["Rival 2", "Off", "9999"]]
     );
 }
 

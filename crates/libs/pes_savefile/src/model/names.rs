@@ -43,8 +43,8 @@ pub fn name_fits(version: PesVersion, text: &str) -> bool {
 }
 
 /// Whether `text` fits `version`'s team `which` field, by the codec's own rule
-/// (`text_misfit`: the name counts UTF-8 bytes, the short name single-byte chars, neither
-/// holds a NUL): the editors refuse what `to_bytes` would, and a NUL too —
+/// (`text_misfit`: the name counts UTF-8 bytes, the short name and a banner single-byte chars,
+/// none holds a NUL): the editors refuse what `to_bytes` would, and a NUL too —
 /// `to_bytes` would write it, and a read would cut the name at it.
 pub fn team_text_fits(version: PesVersion, which: TeamText, text: &str) -> bool {
     text_misfit(
@@ -52,7 +52,7 @@ pub fn team_text_fits(version: PesVersion, which: TeamText, text: &str) -> bool 
         text_max(schema_for(version).team.texts, which),
         match which {
             TeamText::Name => false,
-            TeamText::ShortName => true,
+            TeamText::ShortName | TeamText::Banner(_) => true,
         },
     )
     .is_none()
@@ -254,9 +254,9 @@ mod tests {
         ));
     }
 
-    // The team's two text fields bound by their own lengths read from PES
-    // 21's schema: the name in UTF-8 bytes, the short name in single-byte
-    // chars (`Ä` fits, `Ł` does not), a NUL refused in either.
+    // The team's text fields bound by their own lengths read from PES
+    // 21's schema: the name in UTF-8 bytes, the short name and a banner in
+    // single-byte chars (`Ä` fits, `Ł` does not), a NUL refused in the first two.
     #[test]
     fn a_team_text_is_counted_as_its_field_is() {
         let name_len = text_max(schema_for(PesVersion::Pes21).team.texts, TeamText::Name);
@@ -291,6 +291,10 @@ mod tests {
             TeamText::ShortName,
             "A\0C"
         ));
+        let banner = |text: &str| team_text_fits(PesVersion::Pes21, TeamText::Banner(3), text);
+        assert!(banner(&"Ä".repeat(15)));
+        assert!(!banner(&"B".repeat(16)));
+        assert!(!banner("Ł"));
     }
 
     #[test]

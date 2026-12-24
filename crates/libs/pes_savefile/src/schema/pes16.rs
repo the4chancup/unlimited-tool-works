@@ -517,8 +517,33 @@ pub(crate) static TEAM: RecordSchema<TeamField, TeamText> = RecordSchema {
             bit_offset: 144,
             bit_width: 1,
         },
+        FieldSpec {
+            field: TeamField::EditedRivals,
+            bit_offset: 149,
+            bit_width: 1,
+        },
+        FieldSpec {
+            field: TeamField::EditedBanners,
+            bit_offset: 150,
+            bit_width: 1,
+        },
     ],
-    arrays: &[],
+    arrays: &[
+        ArraySpec {
+            make: TeamField::Rival,
+            count: 3,
+            base_bit: 512,
+            stride_bits: 32,
+            bit_width: 32,
+        },
+        ArraySpec {
+            make: TeamField::BannerNumber,
+            count: 4,
+            base_bit: 1152,
+            stride_bits: 8,
+            bit_width: 8,
+        },
+    ],
     texts: &[
         TextSpec {
             text: TeamText::Name,
@@ -529,6 +554,26 @@ pub(crate) static TEAM: RecordSchema<TeamField, TeamText> = RecordSchema {
             text: TeamText::ShortName,
             byte_offset: 218,
             len: 4,
+        },
+        TextSpec {
+            text: TeamText::Banner(0),
+            byte_offset: 343,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(1),
+            byte_offset: 359,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(2),
+            byte_offset: 375,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(3),
+            byte_offset: 391,
+            len: 15,
         },
     ],
     ingame_face: None,

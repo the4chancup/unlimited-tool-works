@@ -1349,6 +1349,7 @@ fn a_gameplan_survives_the_document() {
             // PES 17 does not store the preset switch, so there it stays
             // absent on both.
             target.tactics.switch_presets = ours.switch_presets.map(|on| !on);
+            target.tactics.auto_lineup = ours.auto_lineup.map(|on| !on);
             through_text(&document)
                 .apply(version, &mut target, &mut [])
                 .unwrap();
@@ -1362,6 +1363,7 @@ fn a_gameplan_survives_the_document() {
             );
             assert_eq!(theirs.auto, ours.auto, "{label}");
             assert_eq!(theirs.switch_presets, ours.switch_presets, "{label}");
+            assert_eq!(theirs.auto_lineup, ours.auto_lineup, "{label}");
             assert_eq!(theirs.presets, ours.presets, "{label}");
             let first_twelve: [u8; 12] = ours.bench_order[..12].try_into().unwrap();
             assert_eq!(

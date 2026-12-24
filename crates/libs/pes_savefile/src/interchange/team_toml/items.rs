@@ -2,11 +2,11 @@
 //! and the apply-side checks that `team`, `tactics` and `player` all go
 //! through.
 
-use toml_edit::{Item, TableLike};
+use toml_edit::{Array, Item, TableLike};
 
 use crate::codec::{TextMisfit, text_misfit};
 use crate::interchange::team_toml::{ImportNote, TeamTomlError};
-use crate::model::team::{KitSlot, TeamColor};
+use crate::model::team::{KitSlot, RIVAL_OFF, TeamColor};
 use crate::settings_toml::document::padded;
 
 /// The TOML text of a `Some` value, or `neutral` for a `None` key.
@@ -178,22 +178,62 @@ fn ranged_array<const N: usize>(
     max: u8,
     expected: &'static str,
 ) -> Result<[u8; N], TeamTomlError> {
-    let wrong_type = || TeamTomlError::WrongType {
-        key: key.to_string(),
-        expected,
-    };
-    let array = item
-        .as_value()
-        .and_then(|v| v.as_array())
-        .ok_or_else(wrong_type)?;
-    if array.len() != N {
-        return Err(wrong_type());
-    }
     let mut out = [0u8; N];
+    let array = array_of(item, key, N, expected)?;
     for (slot, value) in out.iter_mut().zip(array.iter()) {
         *slot = ranged(&Item::Value(value.clone()), key, 0, i64::from(max))?;
     }
     Ok(out)
+}
+
+/// The array at `key`. A value that is no array, or an array of another
+/// length than `len`, is `WrongType` with `expected`.
+fn array_of<'a>(
+    item: &'a Item,
+    key: &str,
+    len: usize,
+    expected: &'static str,
+) -> Result<&'a Array, TeamTomlError> {
+    item.as_value()
+        .and_then(|v| v.as_array())
+        .filter(|array| array.len() == len)
+        .ok_or_else(|| TeamTomlError::WrongType {
+            key: key.to_string(),
+            expected,
+        })
+}
+
+/// The three rival clubs as the save stores them: the file's 0 is a slot set
+/// to Off. A team id takes 18 bits at most, `RIVAL_OFF` being the highest.
+pub(super) fn rivals(item: &Item, key: &str) -> Result<[u32; 3], TeamTomlError> {
+    let array = array_of(item, key, 3, "an array of three team IDs")?;
+    let mut rivals = [RIVAL_OFF; 3];
+    for (rival, value) in rivals.iter_mut().zip(array.iter()) {
+        let id = integer(&Item::Value(value.clone()), key)?;
+        let stored = u32::try_from(id)
+            .ok()
+            .filter(|id| *id <= RIVAL_OFF)
+            .ok_or_else(|| TeamTomlError::OutOfRange {
+                key: key.to_string(),
+                value: id,
+                range: format!("0 to {RIVAL_OFF}"),
+            })?;
+        if stored != 0 {
+            *rival = stored;
+        }
+    }
+    Ok(rivals)
+}
+
+/// The texts of the four banners; a text's own error names its place, from 0
+/// (`team.banners.2`).
+pub(super) fn banners(item: &Item, key: &str) -> Result<[String; 4], TeamTomlError> {
+    let array = array_of(item, key, 4, "an array of four strings")?;
+    let mut banners = <[String; 4]>::default();
+    for (i, (banner, value)) in banners.iter_mut().zip(array.iter()).enumerate() {
+        *banner = text(&Item::Value(value.clone()), &format!("{key}.{i}"))?;
+    }
+    Ok(banners)
 }
 
 pub(super) fn kit_slots(item: &Item, key: &str) -> Result<[KitSlot; 10], TeamTomlError> {

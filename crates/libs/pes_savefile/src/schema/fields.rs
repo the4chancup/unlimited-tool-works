@@ -274,6 +274,15 @@ pub enum TeamField {
     KitSlotNumber(u8),
     /// Kit slot `n`: the bound team id x 0x40.
     KitSlotTeam(u8),
+    /// Rival club `n` (0 to 2): a team id, or `RIVAL_OFF`.
+    Rival(u8),
+    /// The rival clubs were edited.
+    EditedRivals,
+    /// The number the game keeps beside banner `n`'s text: the banner's own
+    /// place, 0 to 3, or 0 for one never written.
+    BannerNumber(u8),
+    /// The banner texts were edited.
+    EditedBanners,
 }
 
 /// A text field of the team record.
@@ -283,6 +292,8 @@ pub enum TeamText {
     Name,
     /// The three-letter short name.
     ShortName,
+    /// The text on supporters' banner `n` (0 to 3).
+    Banner(u8),
 }
 
 /// A field of the roster record.
@@ -362,6 +373,9 @@ pub enum TacticsField {
     /// Switch Preset Tactics: all three presets can be used in a match
     /// (PES 19+). One bit; the rest of its byte is not modelled.
     SwitchPresets,
+    /// Auto Lineup Select: 0 Unedited, 1 By Ability (PES 17+). One bit; the
+    /// rest of its byte is not modelled.
+    AutoLineup,
     /// Starting eleven position `n`: roster slot.
     Starting(u8),
     /// Bench order entry `n`: roster slot.

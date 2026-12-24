@@ -62,7 +62,12 @@ SE-TOML-04 GIVEN a Team TOML whose only content is [team] id, [players.03] name 
                 player's other appearance fields included, is unchanged; WHEN one whose only
                 content is [team] id and [tactics] switch_preset_tactics = true is imported
                 into the PES 19 fixture save, for a team with the setting off, THEN that
-                setting is on and every other byte of the payload is unchanged
+                setting is on and every other byte of the payload is unchanged; WHEN one whose
+                only content is [team] id, rivals and banners and [tactics] auto_lineup_select =
+                true is imported into the PES 21 fixture save, for a team with no rival, no
+                banner and the setting off, THEN the team holds what the document says, the
+                game's edited flags of its rivals and banners are set, a banner's number is its
+                place, and every other byte of the payload is unchanged
 SE-TOML-05 GIVEN a Team TOML, exported from the PES 21 fixture save, of a team both fixture
                 saves hold, one of whose players has a goal celebration and a shirt number
                 above PES 18's top

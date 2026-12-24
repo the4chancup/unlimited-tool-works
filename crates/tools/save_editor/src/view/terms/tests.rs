@@ -715,6 +715,14 @@ fn team_701() -> TeamEntry {
         .clone()
 }
 
+/// The name of a team of the fixture, for the rivals' rows.
+fn team_name(id: u32) -> String {
+    match id {
+        702 => "/a/".to_owned(),
+        _ => id.to_string(),
+    }
+}
+
 /// A roster of named slots (the fixture's own names are all
 /// "PLACEHOLDER").
 fn named_rows() -> Vec<(String, String, Option<u8>)> {
@@ -785,6 +793,7 @@ fn a_colour_edit_is_one_row() {
                 new: 48,
             },
         ],
+        &team_name,
     );
     assert_eq!(terms.len(), 1, "the three channels merge");
     assert_term(&terms[0].0, "Color 1", "63 42 16", "16 32 48");
@@ -808,6 +817,7 @@ fn a_colour_edit_is_one_row() {
             old: 63,
             new: 0,
         }],
+        &team_name,
     );
     assert_eq!(terms.len(), 1);
     assert_term(&terms[0].0, "Color 1", "63 42 16", " 0 42 16");
@@ -856,6 +866,7 @@ fn colour_2s_channels_merge_into_one_row() {
                 new: 48,
             },
         ],
+        &team_name,
     );
     assert_eq!(terms.len(), 1, "the three channels merge");
     assert_term(&terms[0].0, "Color 2", " 0  0  0", "16 32 48");
@@ -887,10 +898,60 @@ fn a_name_edit_is_a_team_row_plus_the_flags_report_row() {
                 new: "/3/X".to_owned(),
             },
         ],
+        &team_name,
     );
     assert_eq!(terms.len(), 2);
     assert_term(&terms[0].0, "Edited name", "off", "on");
     assert_term(&terms[1].0, "Name", "/3/", "/3/X");
+}
+
+/// A rival's row names the club, or Off; a banner's shows its text. The
+/// number beside a banner and the two edited flags, which no view draws, are
+/// named in words.
+#[test]
+fn the_rivals_and_the_banners_rows() {
+    let team = team_701();
+    let rows = named_rows();
+    let roster = roster_rows(&rows);
+    let field = |field, old, new| TeamDiff::Field { field, old, new };
+    let terms = team_row_terms(
+        PesVersion::Pes17,
+        &team,
+        &team,
+        &roster,
+        &roster,
+        &[
+            field(TeamField::EditedRivals, 0, 1),
+            field(TeamField::EditedBanners, 1, 0),
+            field(TeamField::Rival(0), 0x3FFFF, 702),
+            field(TeamField::Rival(2), 702, 0x3FFFF),
+            field(TeamField::BannerNumber(3), 0, 3),
+            TeamDiff::Text {
+                text: TeamText::Banner(0),
+                old: "YURI".to_owned(),
+                new: String::new(),
+            },
+            TeamDiff::Text {
+                text: TeamText::Banner(3),
+                old: "MACARONS".to_owned(),
+                new: "PURE LOVE".to_owned(),
+            },
+        ],
+        &team_name,
+    );
+    let expected = [
+        ("Edited rivals", "off", "on"),
+        ("Edited banners", "on", "off"),
+        ("Rival 1", "Off", "/a/"),
+        ("Rival 3", "/a/", "Off"),
+        ("Banner 4 number", "0", "3"),
+        ("Banner 1", "YURI", ""),
+        ("Banner 4", "MACARONS", "PURE LOVE"),
+    ];
+    assert_eq!(terms.len(), expected.len());
+    for ((term, _), (label, old, new)) in terms.iter().zip(expected) {
+        assert_term(term, label, old, new);
+    }
 }
 
 /// A colour channel alone, outside `team_row_terms`' merge, is named in
@@ -912,6 +973,7 @@ fn a_lone_colour_channel_is_named_in_words() {
             old: 63,
             new: 16,
         },
+        &team_name,
     );
     assert_term(&term, "Color 1 red", "63", "16");
 }
@@ -969,6 +1031,7 @@ fn the_team_field_and_roster_rows() {
                 new: 702,
             },
         ],
+        &team_name,
     );
     assert_eq!(terms.len(), 7);
     assert_term(&terms[0].0, "Manager ID", "701", "0");
@@ -1008,6 +1071,7 @@ fn a_tactics_row_uses_the_tactics_terms() {
                 new: 7,
             },
         ],
+        &team_name,
     );
     assert_eq!(terms.len(), 2);
     assert_term(&terms[0].0, "Captain", "Player 01", "Player 06");
