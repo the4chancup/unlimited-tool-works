@@ -188,7 +188,7 @@ fn ranged_array<const N: usize>(
 
 /// The array at `key`. A value that is no array, or an array of another
 /// length than `len`, is `WrongType` with `expected`.
-fn array_of<'a>(
+pub(super) fn array_of<'a>(
     item: &'a Item,
     key: &str,
     len: usize,
@@ -237,19 +237,7 @@ pub(super) fn banners(item: &Item, key: &str) -> Result<[String; 4], TeamTomlErr
 }
 
 pub(super) fn kit_slots(item: &Item, key: &str) -> Result<[KitSlot; 10], TeamTomlError> {
-    let array =
-        item.as_value()
-            .and_then(|v| v.as_array())
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected: "an array of ten { number, binding } tables",
-            })?;
-    if array.len() != 10 {
-        return Err(TeamTomlError::WrongType {
-            key: key.to_string(),
-            expected: "an array of ten { number, binding } tables",
-        });
-    }
+    let array = array_of(item, key, 10, "an array of ten { number, binding } tables")?;
     let mut slots = [KitSlot::default(); 10];
     for (i, (slot, value)) in slots.iter_mut().zip(array.iter()).enumerate() {
         let entry = value

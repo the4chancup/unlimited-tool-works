@@ -20,8 +20,8 @@ use crate::schema::instruction;
 use crate::settings_toml::document::padded;
 
 use super::items::{
-    as_table, boolean, emit, gated, int_array, label, label_position, opt, ranged, reject,
-    required, u8_val,
+    array_of, as_table, boolean, emit, gated, int_array, label, label_position, opt, ranged,
+    reject, required, u8_val,
 };
 use super::labels;
 
@@ -583,19 +583,7 @@ pub(super) fn formation_players(
     key: &str,
 ) -> Result<[FormationSlot; 11], TeamTomlError> {
     let expected = "an array of eleven { position, x, y } tables";
-    let array =
-        item.as_value()
-            .and_then(|v| v.as_array())
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected,
-            })?;
-    if array.len() != 11 {
-        return Err(TeamTomlError::WrongType {
-            key: key.to_string(),
-            expected,
-        });
-    }
+    let array = array_of(item, key, 11, expected)?;
     let mut players = [FormationSlot::default(); 11];
     for (i, (slot, value)) in players.iter_mut().zip(array.iter()).enumerate() {
         let entry = value
@@ -635,19 +623,7 @@ pub(super) fn instruction_entries(
     key: &str,
 ) -> Result<[InstructionEntry; 2], TeamTomlError> {
     let expected = "an array of two { instruction, player } tables";
-    let array =
-        item.as_value()
-            .and_then(|v| v.as_array())
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected,
-            })?;
-    if array.len() != 2 {
-        return Err(TeamTomlError::WrongType {
-            key: key.to_string(),
-            expected,
-        });
-    }
+    let array = array_of(item, key, 2, expected)?;
     let mut entries = [InstructionEntry::default(); 2];
     for (i, (entry, value)) in entries.iter_mut().zip(array.iter()).enumerate() {
         let table = value

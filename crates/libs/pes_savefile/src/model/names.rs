@@ -256,7 +256,7 @@ mod tests {
 
     // The team's text fields bound by their own lengths read from PES
     // 21's schema: the name in UTF-8 bytes, the short name and a banner in
-    // single-byte chars (`Ä` fits, `Ł` does not), a NUL refused in the first two.
+    // single-byte chars (`Ä` fits, `Ł` does not). No field takes a NUL.
     #[test]
     fn a_team_text_is_counted_as_its_field_is() {
         let name_len = text_max(schema_for(PesVersion::Pes21).team.texts, TeamText::Name);

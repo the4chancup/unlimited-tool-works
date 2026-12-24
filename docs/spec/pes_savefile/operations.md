@@ -421,10 +421,10 @@ past its list, which the field's bits can still hold, is written as its integer.
 such a key takes either form: a name, or an integer read as the stored value.
 
 An import that changes the rivals or the banners also sets the game's edited flag for them, and
-gives each banner it changes the number the game would (`model.md` "The team record"). The two
-flags get no key: a file that holds the team's own values leaves the flags and the numbers as they
-are. A rival's ID is written as the file has it, so a file imported onto one of its own rivals
-makes that team its own rival.
+gives each banner it changes the number the game would (`model.md` "The team record"), or 0 where it
+empties one. The two flags get no key: a file that holds the team's own values leaves the flags and
+the numbers as they are. A rival's ID is written as the file has it, so a file imported onto one of
+its own rivals makes that team its own rival.
 
 The file has no key for the stadium's settings (goal nets, turf and the like), the emblem, the
 nationality, the callname, the stadium name, the partner images, the manager's record or a

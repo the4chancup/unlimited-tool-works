@@ -1340,7 +1340,6 @@ fn a_rival_a_banner_and_their_flags_write_their_own_bits() {
         let after_text = at.texts + 16 + 15;
         rec[after_text] = 0x2A;
         let rec = rec;
-        let full = "FIFTEEN LETTERS";
         // Each edit, the bits it may change, and the bytes the first of them hold after it.
         type Edit = fn(&mut TeamEntry);
         let text_bits = (at.texts + 16) * 8;
@@ -1351,9 +1350,10 @@ fn a_rival_a_banner_and_their_flags_write_their_own_bits() {
                 &[3, 2, 1, 0],
             ),
             (
-                |team| team.banners[1].text = "FIFTEEN LETTERS".to_owned(),
+                // Fifteen characters, one of them accented: a byte each.
+                |team| team.banners[1].text = "CAFÉ LITERATURE".to_owned(),
                 text_bits..text_bits + 15 * 8,
-                full.as_bytes(),
+                b"CAF\xC9 LITERATURE",
             ),
             (
                 |team| team.banners[2].number = 0xAB,
@@ -1390,6 +1390,8 @@ fn a_rival_a_banner_and_their_flags_write_their_own_bits() {
                 bytes,
                 "{version:?} edit {n}"
             );
+            let read = read_team(&written, schema.team).expect("decode the written team");
+            assert_eq!(read, team, "{version:?} edit {n} reads back");
         }
     }
 }
