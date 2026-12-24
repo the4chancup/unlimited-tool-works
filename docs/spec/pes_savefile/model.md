@@ -561,8 +561,7 @@ machine (PES 16: 28 distinct saves, 17: 73, 18: 9, 19: 23, 21: 15; 15 and 20 the
 measured what those other bytes hold, so that modeling any of them starts here and not from a
 new reading of the payload.
 
-The schema tables cover 12 to 27% of a payload's bits (PES 15 17.9%, 16 17.2%, 17 19.7%, 18
-26.7%, 19 15.7%, 20 12.9%, 21 12.4%), and almost all of the rest is empty capacity. Each section
+The schema tables cover a small part of a payload's bits, and almost all of the rest is empty capacity. Each section
 is a fixed array of slots (25,000 player slots on 15/16, 21,000 on 17/18, 32,000 on 19, 30,000
 on 20/21; 650 to 850 team slots; 715 to 990 roster and tactics slots), and the unused slots are
 zeros or the `0x0003FFFF` "no team" filler, identical in every save. The data that varies
