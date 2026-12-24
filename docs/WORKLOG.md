@@ -43,7 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The second review of the DpFileList upgrade (`S2dpflold`), and the small fixes of the day's rulings (`reviewwords`).
+- The second review round over the exports that the Export upgrader can't upgrade (`S2refusedrow`), and the gates over what was merged
+  today (`CK1700`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
   checks in the game and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -4275,8 +4276,17 @@ and no phase closes with one outstanding.
   - [x] **base2misc** 2026-12-24 `7b88367fe`, merged `04bce967c`: `base2` of the PES 2016 cups takes the name after `base`'s and not the one before it, as
     `dpflorder` had it, because the two CPKs hold eleven files in common and their order counts. By the lead. The Compiler's checks pass and three wrong
     versions are red (`.tmp/process/base2misc_checks.log`); on the stand-ins of the real lists only `base2`'s name changes (`.tmp/lead/dpfl_try_base2.txt`)
-  - [~] **S2dpflold** the second free round, over `dpflorder` and `base2misc`, in `4cc-studio-temp/review_dec24`
-  - [ ] **A1dpflold** its paid round, after it
+  - [x] **dpflold-leftout** 2026-12-24, which CPKs with files the upgrade leaves under a name today's list lacks, so that the game no longer loads them, on the 24 real
+    lists (`.tmp/lead/dpfl_try_base2.txt`). The run lists each with its size, and deletes none. All are meant.
+    PES 2019, all four lists: `10_scoreboard`, `11_interface`, `12_cutscenes`, `13_competition`; the PES 2021 folder's older list: `10_interface`, `12_competition`. One
+      name stands for them today (the spec says why they get none); merging them is proposal P92.
+    VGL 26's PES 2021 folder: `60_midcup` and `76_midcup` to `79_midcup`, since it has files in twenty midcups and the official list has fifteen.
+    PES 2016, eight of the nine lists: `10_dag` or `10_menus`, and in VGL 7's folder also `33_vglstadiums`, `50_vglfaces`, `55_vgluniform`, `70_fetus` and two
+      test CPKs. No list of another version has these kinds, and no cup plays PES 2016 now (`S1dpflold`'s ruling).
+    PES 2018's `DpFileListmax.bin`: `20_swipe`, `25_gametips`, `45_uniform`. The file is cut short, so it does not read as a list and nothing is renamed
+  - [x] **S2dpflold** the second free round, over `dpflorder` and `base2misc`, ruled 2026-12-24: five causes accepted, all of them sentences, so the loop ends
+    (`.tmp/lead/lowswe_rulings/S2dpflold_duck_rulings.md`). Their fixes are in `reviewwords`
+  - [ ] **A1dpflold** its paid round, ready
   - [x] **dpflold-pes21** 2026-12-24, the folder upgraded with it, line for line as the dry run said (`.tmp/lead/dpfl23/yes.txt`). A compile then took
     its colour files from a renamed midcup and installed its CPK (`.tmp/lead/dpfl23/look/compile.txt`). In the game, the players looked at
     in two teams show their own heads from the renamed CPKs, and three of /out/ the skin, sleeves, boots and gloves that the compile gave them
@@ -5512,9 +5522,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Select has two choices, the bytes before the banner texts hold each banner's number, and every stadium setting has its bits, in
       `spec/pes_savefile/model.md` "The team record". Of the goal nets' 15 designs, two have their number. The live save and the test CPK slot are back as
       they were
-    - [ ] **teamextras** the automatic lineup, the rivals and the banners read, written and carried by the Team TOML. The stadium's settings are left out
-      (DECISIONS "a Team TOML leaves out the stadium's settings")
-    - [ ] **tedtest** [after presetswitch, teamextras] the test of a real Texport to a Team TOML and back, per version
+    - [x] **teamextras** 2026-12-24 `6f3bdf1dd`, merged `ba0d81f7a`: the automatic lineup, the rivals and the banners read, written and carried by the Team TOML.
+      The stadium's settings are left out (DECISIONS "a Team TOML leaves out the stadium's settings"). By an Opus sidekick, landed the first time; the lead
+      added one test, of a banner holding quotes
+      - [ ] **S1teamextras** its free round (Tier 1: it writes a member's save), in five parts, queued (`4cc-studio-temp/review_teamextras`)
+      - [ ] **A1teamextras** its paid round, after it
+    - [x] **tedtest** 2026-12-24 `b895b5d57`, merged `4f9536aad`, by the lead: a real Texport of each version from PES 16 to 21 goes through a Team TOML onto teams of a save, and every field
+      the crate reads comes back, but for what is left out on purpose. PES 15 has no Texport among the fixtures. Of this item the reviews are left, and
+      the maintainer's word on `presetcheck`
+      - [ ] **S1tedtest** its free round, with the next one over `pes_savefile`
   - [x] 8.13 the release stage after the version: `v0.0.1 pre-alpha` from
     `shell::version_label`. Done 2026-10-23 (with 8.11)
   - [x] 8.14 the shell's own icon font: `scripts/fonts/make_icons.py` builds
@@ -5657,7 +5673,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         2026-12-23 (DECISIONS "a player who wears a copy gets no face folder"). Two slices, one after the other:
         - [x] **copycompile** the Compiler: the three checks, no face folder, the patch's `base_copy_id` (TC-STR-21, TC-SAV-20,
           TC-MOD-112). Merged 2026-12-23 (`23aa8d749`, Opus 5.6), its spec sections moved
-        - [ ] **S1copycompile** the SWE-2 loop's first round over `copycompile` (Tier 1), then Astra's loop
+        - [x] **S1copycompile** the SWE-2 loop's first round over `copycompile` (Tier 1), ruled 2026-12-24: six causes accepted, all of them holes in the
+          tests or sentences of the spec, so the loop ends (`.tmp/lead/lowswe_rulings/S1copycompile_duck_rulings.md`). The fixes came with
+          `reviewwords`. Astra's loop is one with `S1copyupgrade`'s
         - [x] **copyupgrade** the upgrader's step 8: the link written from the save's record, the Warning when his old face folder holds
           a face, and a stray `.copy` file of an old export dropped (EU-SET-12, EU-SET-13, EU-SET-18). Merged 2026-12-23 (`0caea8869`,
           Opus 5.6), its spec sections moved
@@ -10121,6 +10139,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK1700** the gates over main past `f183bb410`, run with no mutants (`.tmp/process/pipeline_1224d.log`): the Team TOML's three additions,
+                      the test of real Texports and the fixes of the day's reviews (`teamextras`, `tedtest`, `reviewwords`). Beside it the mutants of the lines
+                      changed since `04bce967c` (`.tmp/process/mutants_1224d.log`)
                     - [x] **CK1513** the gates over main past `d90c2abbd`, at `f183bb410`, with the fixes of three reviews (`collarsign`, `watchself`,
                       `dpflorder`, `saveargs2`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants
                       (`.tmp/process/pipeline_1224c.log`). Of the mutants of the lines changed since `d90c2abbd`, up to `04bce967c`, one was missed
@@ -11412,8 +11433,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `4cc-studio-temp/held_music/.tmp/`). Its card is `upgrader-left-out-referees` on the UI decisions page
         - [x] **S1lookfixes** its free round (Tier 1: it decides what the upgrade writes), ruled 2026-12-24: one cause accepted, two texts that name
           one of the list's two file names, so the loop ends (`.tmp/lead/lowswe_rulings/S1lookfixes_duck_rulings.md`)
-        - [~] **reviewwords** the small fixes of the rounds ruled on 2026-12-24, by the lead: those two texts, and an exclusion for `CK1513`'s one
-          missed mutant. In `4cc-studio-temp/sk_nightfix`
+        - [x] **reviewwords** 2026-12-24 `79038a92f`, merged `0dca61596`: the small fixes of the rounds ruled that day, by the lead: those two texts, an
+          exclusion for `CK1513`'s one missed mutant, the tests that `S1refusedrow` and `S1copycompile` asked for, and sentences of the
+          spec that `S1copycompile` and `S2dpflold` found wrong. Its wrong versions are red (`.tmp/process/reviewfixes_perturb.log`,
+          `reviewfixes_checks2.log`, `reviewfixes_checks3.log`)
         - [ ] **A1lookfixes** its paid round, ready
     - [x] **argspath** 2026-12-23 (merge `c6af9b874`), a long install path made the row over the grid wider than the window, which
       hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
@@ -11503,9 +11526,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         comes back. The two crates' checks pass over the merge with main (`.tmp/lead/verify_refusedrow.log`), and the lead's wrong
         versions are red (`4cc-studio-temp/sk_stripclose/.tmp/perturb_lead.log`, `perturb_lead_cli.log`). Seen in the built window (`testbuild10`).
         Its card is `upgrader-refused-rows` on the UI decisions page
-        - [ ] **S1refusedrow** its free round (Tier 1: it decides what is upgraded, and moves a member's export), in the `LOWSWE` queue, in three
-          parts (`4cc-studio-temp/review_dec23/.tmp/S1refusedrow_a.md`, `_b.md`, `_c.md`). The first two are ruled, with three concerns accepted
-          (`.tmp/lead/lowswe_rulings/S1refusedrow_duck_rulings.md`)
+        - [x] **S1refusedrow** its free round (Tier 1: it decides what is upgraded, and moves a member's export), in three parts, ruled 2026-12-24: seven
+          causes accepted, one of reach (a), so another round is owed (`.tmp/lead/lowswe_rulings/S1refusedrow_duck_rulings.md`)
         - [x] **collarsign** 2026-12-24 `a36f12c37`, merged `c65c9c299`: the fix of that concern, by the lead. An upgraded export with a `Collars`
           folder was taken for an old one, though the upgrade carries that folder over (EU-CLI-17). No real export with a collar is known. The
           crate's checks pass and three wrong versions are red (`.tmp/process/collarsign_checks.log`)
@@ -11513,6 +11535,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Explorer, which Windows reports to the parent folder's watch alone, the rows went on saying that their upgraded folders exist. The
           Compiler's grid has the same watch. The two crates' tests pass here and on Linux (`.tmp/process/watchself_checks.log`,
           `watchself_linux.log`), and four wrong versions are red
+        - [~] **S2refusedrow** the second free round, over the fixes: `collarsign`, `watchself` and `reviewwords`' part
         - [ ] **A1refusedrow** its paid round, after it
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
