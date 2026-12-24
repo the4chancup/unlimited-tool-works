@@ -934,6 +934,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    folder gets the copied ID's `<id>.copy` link (`spec/aesthetics_export/player_folders.md`) in
    place of the `ingame_face.toml`. An ID of 0 or his own copies no one. The record's base-copy
    flag isn't read, since the game shows the copy with it clear too (`spec/pes_savefile/operations.md`).
+   We take any other ID as it is, even a leftover one for which the game has no face. The game shows that player
+   with his own face, but nothing in the save tells a leftover from a real copy.
 
    - A player with a face of his own keeps it and gets no link. The game showed the copy over that
      face, so the cup never saw it, and `base_copy_beside_face` (W: his face folder, the copied ID)
@@ -1378,7 +1380,7 @@ validation's findings on what was written.
 | Code | Sev | When | Context |
 |---|---|---|---|
 | `no_old_export` | E | step 1: the input holds nothing an old export holds; nothing is written | - |
-| `already_upgraded` | E | step 1, before the check above: the root is a team export's in the UTW format (a `Players` or `Kits` folder, and none of `Faces`, `Kit Configs`, `Kit Textures`, `Collars`, `Logo`, `Other`) or a referee export's (a `players.txt`, and no `refs.txt` or `refs list.txt`); a Note is no sign either way; nothing is written | - |
+| `already_upgraded` | E | step 1, before the check above: the root is a team export's in the UTW format (a `Players` or `Kits` folder, and none of `Faces`, `Kit Configs`, `Kit Textures`, `Logo`, `Other`) or a referee export's (a `players.txt`, and no `refs.txt` or `refs list.txt`); a Note is no sign either way; nothing is written | - |
 | `export_extract_failed` | E | the archive does not open or its listing is refused (the compiler's code); nothing is written | `path`, `error` |
 | `source_read_failed` | E | a file of the input does not read after its listing did (the compiler's code); it is not migrated and the run reports on and ends not clean, so nothing is written; an unreadable Note (it decides the team) or a referee export's `refs.txt` (it decides the roster) stops the run at once | `path`, `error` |
 | `team_name_unknown` | E | the Note's `Team:` value, or the export name's first word, is no team name (empty, or holding a space or an inner `/`; the compiler's code, step 6), the `Team:` line's file or the export named; nothing is written | `name` |

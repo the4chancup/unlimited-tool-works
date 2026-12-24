@@ -205,16 +205,9 @@ pub(crate) fn holds_old_export(files: &[String], folders: &[String]) -> bool {
         })
 }
 
-/// The folders only the old format has at a team export's root, matched in any
-/// letter case.
-const OLD_ONLY_FOLDERS: [&str; 6] = [
-    "faces",
-    "kit configs",
-    "kit textures",
-    "collars",
-    "logo",
-    "other",
-];
+/// The folders that only the old format has at a team export's root, matched in
+/// any letter case. `Collars` is in both: an upgrade carries it over.
+const OLD_ONLY_FOLDERS: [&str; 5] = ["faces", "kit configs", "kit textures", "logo", "other"];
 
 /// Whether `files`' and `folders`' direct entries are those of an export
 /// already in the UTW format, names in any letter case:
@@ -515,7 +508,7 @@ mod tests {
             (TEAM, &[], &["Players", "Faces"], false),
             (TEAM, &[], &["Players", "Kit Configs"], false),
             (TEAM, &[], &["Players", "Kit Textures"], false),
-            (TEAM, &[], &["Players", "Collars"], false),
+            (TEAM, &[], &["Players", "Collars"], true),
             (TEAM, &[], &["Players", "Logo"], false),
             (TEAM, &[], &["Players", "OTHER"], false),
             (TEAM, &["Kits"], &[], false),

@@ -237,6 +237,7 @@ fn an_export_already_upgraded_is_refused_by_one_finding() {
     let sandbox = Sandbox::new("in_already_upgraded");
     sandbox.copy_fixture_dir("co Spring", "co Spring");
     sandbox.write("co Spring/Faces/XXX05 - A/face_diff.bin", b"diff");
+    sandbox.write("co Spring/Collars/collar_120.fmdl", b"collar");
     sandbox.write("refs Spring/refs.txt", b"01 arbiter\n");
     sandbox.write("refs Spring/Players/arbiter/boots.fmdl", b"boots");
     sandbox.save("EDIT");
@@ -251,7 +252,11 @@ fn an_export_already_upgraded_is_refused_by_one_finding() {
         let run = upgrade(old, flags, &upgraded);
         assert_eq!(run.exit_code(), 0, "premise: {}", run.stdout());
     }
-    for premise in ["co Full Spring/notes.txt", "co Full Spring/Players"] {
+    for premise in [
+        "co Full Spring/notes.txt",
+        "co Full Spring/Players",
+        "co Full Spring/Collars",
+    ] {
         let path = sandbox.path("upgraded").join(premise);
         assert!(path.exists(), "premise: the upgrade writes {premise}");
     }

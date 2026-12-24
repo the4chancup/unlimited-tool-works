@@ -23369,3 +23369,19 @@ names, and the PES 2021 one, of the 4cc winter 2023 cup, would have lost its dat
 The CPKs whose files `4cc_10_seasonal` holds now (`interface`, `competition`, `scoreboard`, `cutscenes`) are still listed as no longer loaded: several of them would need the one name, and
 merging CPKs into one is work nobody has asked for (proposal P92).
 Plan: `spec/team_compiler/pipeline.md` "DpFileList upgrade"; TC-DEP-13.
+
+## 2026-12-24 — export_upgrader — a `Collars` folder is no sign of an old export
+
+Decision: `Collars` leaves the folders that only the old format has, by which `already_upgraded` tells a team's old export from an upgraded one. `Faces`, `Kit Configs`, `Kit Textures`, `Logo` and `Other` stay.
+This corrects "an export already upgraded is refused by one finding" (2026-12-23).
+Why: an upgrade carries `Collars` over, so an upgraded export that holds one was read as an old one again. No export at hand has a collar, so the folders of real exports never showed it.
+Plan: `plans/export_upgrader.md` "CLI"; EU-CLI-17.
+
+## 2026-12-24 — export_upgrader — a copied ID is taken as the save gives it, a leftover one included
+
+Decision: the upgrade writes the `<id>.copy` link for every ID a record copies but 0 and the player's own. It does not look whether the game has a face for that ID.
+Why: some records hold a leftover ID for which the game has no face (608 and 3146336 on PES 2018, whose archives hold none for either), and the game shows those players with their own face. Of 16 real saves looked at, one,
+of 2019, has hundreds of them. Nothing in a save tells a leftover from a real copy: it holds no record of the game's own players, the base-copy flag is clear on real copies too, and the game has faces with IDs as low as 16.
+A list of the game's face IDs for each version would tell them, which is more to keep than one old save is worth. With that save, a player with no face folder gets the link in place of his in-game face, and the link's
+name shows the ID.
+Plan: `spec/export_upgrader.md`, "A copied face".
