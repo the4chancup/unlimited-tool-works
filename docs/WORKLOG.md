@@ -45,7 +45,6 @@ below, and only there: a copy kept here fell behind.
 
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- The Save editor's Save onto a file that a compile changed: the fixes of its free round (`stalefixes`).
 
 **Started, paused**
 
@@ -11712,9 +11711,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     versions red (`perturb_savestale.log`)
     - [x] **S1savestale** its SWE-2 loop's first round (Tier 1: it writes a member's save), ruled 2026-12-24: five accepted, none of reach (a), so no second
       (`.tmp/lead/lowswe_rulings/S1savestale_duck_rulings.md`)
-    - [~] **stalefixes** the fixes of that round, by the lead: the help says whose look wins, the repro journal and the comments no longer name a dialog that a plain Save never shows, and the
-      journal lists a merge only once the file is written
-    - [ ] **A1savestale** its paid round, once `stalefixes` is merged
+    - [x] **stalefixes** 2026-12-24, merged `41b3422d8`: the fixes of that round, by the lead. The help says whose look wins, the repro journal and the comments no longer name a dialog that a
+      plain Save never shows, and the journal lists a merge only once the file is written. Five wrong versions red (`.tmp/process/stalefixes_checks.log`)
+    - [ ] **A1savestale** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1savestale.md`)
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
