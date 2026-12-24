@@ -205,7 +205,7 @@ exclude_re = [
     # rejects a group that is its own parent, so on every validated model the
     # group's own entry already fails `keep[g]` independently of the child
     # scan: including the group itself in `group_children` changes nothing.
-    "hand_split/mod\\.rs:282:25: replace \\+ with \\*",
+    "hand_split/mod\\.rs:300:25: replace \\+ with \\*",
     # `quantize_weights`' `remaining_weight > 0.0` -> `>=` is equivalent. Before the last
     # slot, `remaining_weight` becomes exactly 0 only after a slot whose weight equals what
     # remained (`x - y == 0` only when `x == y`), and that slot took `round(1.0 * total)`, the

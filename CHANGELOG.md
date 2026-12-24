@@ -161,6 +161,10 @@
   `.model` files was left out with `skl_merge_conflict` in most exports holding one, because
   the converted files disagreed by rounding errors or by a bone one file left without its
   parent. Such parts now merge into one model.
+- **Compiler**: on PES 2018 to 2021, a `glove_l.model` or `glove_r.model` that also holds the
+  player's arms or knees showed the arms stretched far outside his body and hid the knees, because
+  a glove there moves with the hand and forearm bones alone. The arms and knees now go with his
+  face.
 - **Compiler**: on PES 2015 to 2017, a player lost his hair when his `face.xml` didn't list it,
   and had it stretched down to his ankles when his folder held no `face.xml`. The game loads
   `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always

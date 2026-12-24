@@ -345,7 +345,7 @@ const BUILD_HELP = {
           "code": "model_hand_split",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "A face model's vertices are weighted to the hand bones (`skh_`), so its hands were cut off at the wrist into the player's gloves (two more `face.xml` entries on PES 2015 to 2017)."
+          "when": "A face model's vertices are weighted to the hand bones (`skh_`), so its hands were cut off at the wrist into the player's gloves (two more `face.xml` entries on PES 2015 to 2017). In PES 2018 to 2021 this is also done to a `.model` named as gloves that holds the player's arms or knees too: its hands stay his gloves and the rest is added to his face, because a glove in these games moves with the bones of the hand and forearm alone."
         },
         {
           "code": "merge_material_conflict",

@@ -24,7 +24,7 @@ use crate::{Face, findings_of, sorted_faces};
 
 /// The `hand_split` fixture `name`: the full-body strip with both hands on, as a pre-Fox
 /// pair (`tests/fixtures/hand_split/README.md`).
-fn hand_split_fixture(name: &str) -> Vec<u8> {
+pub(crate) fn hand_split_fixture(name: &str) -> Vec<u8> {
     fs::read(
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures/hand_split")
@@ -35,7 +35,7 @@ fn hand_split_fixture(name: &str) -> Vec<u8> {
 
 /// The faces of the `.model` `bytes`, read back with `pes_model`, each in the `.model`'s own
 /// winding, sorted (`sorted_faces`).
-fn faces(bytes: &[u8]) -> Vec<Face> {
+pub(crate) fn faces(bytes: &[u8]) -> Vec<Face> {
     let model = Model::from_file(&PreFoxModel::read(bytes).unwrap()).unwrap();
     sorted_faces(
         model

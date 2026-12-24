@@ -89,14 +89,39 @@ content, and the gloves join the player's `glove_l`/`glove_r` parts as if they w
 separate files. The rest of the pipeline (merge, ID assignment, packing) is transparent to
 whether the gloves were auto-split or authored.
 
-A model named as boots or gloves, and every model of a shared `Boots/` or `Gloves/` folder, is
-never split, whatever its weights:
+On PES 18 to 21 it also applies to a **hand model that holds more than hands**: a `.model` named
+as gloves (`glove_l.model`) whose vertices carry weight both on a finger bone and on a
+**body-only bone**. Those games draw a glove with the hand skeleton, so whatever else the model
+holds cannot follow the body: in PES 21, a player's bare arms stretched far outside him and his
+knees did not show. Its hands become `glove_l`/`glove_r` parts of the player's gloves, and the
+rest joins his face models as a model of no part's name does, in the `fcl_hair` merge. We do not
+tie those parts to the forearm instead, because the arms would stop bending and the knees would
+have no bone at all.
 
-- an authored glove is all hand vertices, so splitting it would carve its forearm off as face
-  content;
-- a boots model is on the body skeleton already (the one boots model with hand weights found on
-  the maintainer's machine, FNG's `Boots/k2214 - Park`, carries 9 stray vertices per hand, which
-  a split would cut into two tiny gloves).
+A body-only bone is one that some version's body skeleton has and that neither hand skeleton
+has: an elbow, an upper arm, a leg. Every version's body skeleton counts, whatever the target,
+since a model may be made for a version whose bones the others lack (`dsk_upperarm_m_l` is in PES
+15's alone). The wrist and forearm bones, which both skeletons have, are not body-only, nor is a
+face bone (`skf_`) or a custom one. A weight on it counts from the same threshold as a finger's
+("Split", step 1).
+
+The model may be the player's own, one of a shared `Faces/` folder he links, or a `Common/` one
+that a `.model.common` link of his brings in.
+
+These are packed whole:
+
+- a `.model` named as gloves that lacks either weight: an authored glove is all hand vertices, so
+  splitting it would carve its forearm off as face content;
+- an FMDL named as gloves, whatever its weights: no export on record has one that holds arms or
+  knees;
+- every model named as gloves, on PES 15 to 17;
+- every model of a shared `Gloves/` folder, whether the player links it plainly or combines it
+  with gloves of his own, and the gloves of a player with `ingame_face.toml` or a `.copy` link:
+  neither the folder nor that player has a face to take the rest;
+- a model named as boots, and every model of a shared `Boots/` folder: they are on the body
+  skeleton already (the one boots model with hand weights found on the maintainer's machine,
+  FNG's `Boots/k2214 - Park`, carries 9 stray vertices per hand, which a split would cut into two
+  tiny gloves).
 
 There is no weight or vertex-count threshold: no face model on the maintainer's machine carries
 stray hand weights, and a full-body model's are thousands (the `fcl_hair.fmdl` of Red's sample

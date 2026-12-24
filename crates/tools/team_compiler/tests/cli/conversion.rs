@@ -1123,7 +1123,7 @@ fn face_count(entries: &BTreeMap<String, Vec<u8>>, path: &str, name: &str) -> us
 
 /// The faces of the model `name` in the package at `path` in `entries`, read back with
 /// `fmdl`, sorted (`sorted_faces`).
-fn fmdl_faces(entries: &BTreeMap<String, Vec<u8>>, path: &str, name: &str) -> Vec<Face> {
+pub(crate) fn fmdl_faces(entries: &BTreeMap<String, Vec<u8>>, path: &str, name: &str) -> Vec<Face> {
     let package = fpk::FpkFile::read(&entries[path]).unwrap();
     let file = fmdl::FmdlFile::read(package.get(name).unwrap()).unwrap();
     let model = fmdl::Model::from_file(&file).unwrap();
@@ -1138,7 +1138,7 @@ fn fmdl_faces(entries: &BTreeMap<String, Vec<u8>>, path: &str, name: &str) -> Ve
 /// The faces of the `.model` `bytes`, read back with `pes_model`, in FMDL winding: a `.model`
 /// lists a face's last two vertices the other way round (`[a, c, b]` for an FMDL's
 /// `[a, b, c]`), so each is swapped back. Sorted (`sorted_faces`).
-fn model_faces_fox_winding(bytes: &[u8]) -> Vec<Face> {
+pub(crate) fn model_faces_fox_winding(bytes: &[u8]) -> Vec<Face> {
     let file = pes_model::format::PreFoxModel::read(bytes).unwrap();
     let model = pes_model::model::Model::from_file(&file).unwrap();
     let swapped: Vec<Vec<[u16; 3]>> = model

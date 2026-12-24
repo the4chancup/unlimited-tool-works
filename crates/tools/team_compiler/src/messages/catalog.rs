@@ -295,7 +295,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_hand_split",
         CatalogSeverity::Info,
-        r#"A face model's vertices are weighted to the hand bones (`skh_`), so its hands were cut off at the wrist into the player's gloves (two more `face.xml` entries on PES 2015 to 2017)."#,
+        r#"A face model's vertices are weighted to the hand bones (`skh_`), so its hands were cut off at the wrist into the player's gloves (two more `face.xml` entries on PES 2015 to 2017). In PES 2018 to 2021 this is also done to a `.model` named as gloves that holds the player's arms or knees too: its hands stay his gloves and the rest is added to his face, because a glove in these games moves with the bones of the hand and forearm alone."#,
         r#"Nothing to do."#,
     ),
     (

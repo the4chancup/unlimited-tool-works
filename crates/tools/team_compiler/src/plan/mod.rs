@@ -258,10 +258,11 @@ pub(crate) struct ModelFolder {
     /// player's boots and gloves resolve a `.mtl.common` link there too (`ModelFolder::roles`),
     /// and point a copied Common `.mtl` at the textures among them.
     pub(crate) common_files: Vec<FileDescriptor>,
-    /// The export paths of the player folder's **hand-split parts**: its face models whose
-    /// vertices the deep pass found carrying hand weights (`hand_split_parts`). On Fox the face
-    /// task packs each one's body, and the folder's gloves task, planned even with no
-    /// glove-named file, reads each one and makes its hands `glove_l`/`glove_r` parts. On
+    /// The export paths of the player folder's **hand-split parts** (`hand_split_parts`): its
+    /// face models whose vertices carry hand weights and, on Fox, its `.model` files named as
+    /// gloves that hold more than hands. On Fox each one is a part of the face, a glove too
+    /// (`roles`): the face task packs its body, and the folder's gloves task, planned even with
+    /// no glove-named file, reads it and makes its hands `glove_l`/`glove_r` parts. On
     /// pre-Fox the face task alone splits each one, packing its hands as two more `face.xml`
     /// entries, and no gloves task is planned for them. Empty for a shared folder, whose models
     /// are never split.
@@ -359,6 +360,10 @@ impl ModelFolder {
     /// link likewise brings in its Common `.mtl` as one, the link kept beside it. Each Common
     /// file comes once per folder, however many links of its sources stand for it, the
     /// first source's winning: the player's own folder is the first source.
+    ///
+    /// A hand-split model named as gloves (`hand_split`) takes the role of a face model whose
+    /// name says no type, a part of `fcl_hair`, since what the split leaves of it is the
+    /// face's. The gloves task reads it as it reads every hand-split part, for its hands.
     pub(crate) fn roles(&self) -> Vec<SourceRoles<'_>> {
         let own_kind = match &self.textures {
             TextureHome::PlayerCommon { .. } => None,
@@ -481,6 +486,15 @@ impl ModelFolder {
                     packed.push(packs_as);
                 }
                 source_roles.push((file, role));
+            }
+            for (file, role) in &mut source_roles {
+                if let PlayerFile::Model { package, name }
+                | PlayerFile::CommonModel { package, name } = role
+                    && *package == ModelPackage::Gloves
+                    && self.hand_split.contains(&file.path)
+                {
+                    (*package, *name) = (ModelPackage::Face, "fcl_hair");
+                }
             }
             roles.push((package, path, source_roles));
         }
@@ -986,14 +1000,15 @@ fn linked_common_materials(folder: &ModelFolder) -> Vec<&FileDescriptor> {
 }
 
 /// The export paths of `folder`'s hand-split parts on a target of `engine`
-/// (`ModelFolder::hand_split`): its face models whose path is among `hand_weighted`, the
-/// models the deep pass found carrying hand weights (`is_hand_split`). On Fox those are its
-/// face parts, its own, a combined folder's or a Common model's. On pre-Fox they are the
+/// (`ModelFolder::hand_split`): the models of the sources feeding its face that `is_hand_split`
+/// takes, `hand_weighted` being those the deep pass found the split may take apart. The face is
+/// what takes the body, so a model of a combined boots or gloves folder is never one, nor any
+/// of an `ingame_face` player, who has no face. On Fox they are its face and its gloves parts,
+/// its own, a linked shared face's or a Common model's. On pre-Fox they are the
 /// `.model` files its face packs and names as face content, its own and a combined shared
 /// face's: never a model a `.common` link brings in, which the face lists by reference in the
-/// team's Common output and packs nothing of, and never an `ingame_face` player's part, which
-/// has no face. A face with a `face.xml`, the member's own or his linked shared face's, has
-/// none (`ModelFolder::face_xml`).
+/// team's Common output and packs nothing of. A face with a `face.xml`, the member's own or his
+/// linked shared face's, has none (`ModelFolder::face_xml`).
 fn hand_split_parts(
     folder: &ModelFolder,
     hand_weighted: &BTreeSet<ScopePath>,
@@ -1007,6 +1022,7 @@ fn hand_split_parts(
     folder
         .roles()
         .into_iter()
+        .filter(|(source, _, _)| *source == ModelPackage::Face)
         .flat_map(|(_, _, files)| {
             files
                 .into_iter()
@@ -1076,9 +1092,9 @@ pub(crate) struct ExportToPlan {
     /// The team's shared-IDs record the installed CPKs hold; `None` for a referee export, or
     /// when no CPK the working bins' walk reads holds one for the team.
     pub(crate) shared_ids: Option<SharedIds>,
-    /// The export paths of its models (`.fmdl`, `.model`) whose vertices carry hand weights,
-    /// as the deep pass found them (`deep::ContentPass::hand_weighted`): a player's face model
-    /// among them is hand auto-split (`ModelFolder::hand_split`).
+    /// The export paths of its models the hand auto-split may take apart, as the deep pass
+    /// found them (`deep::ContentPass::hand_weighted`): one that feeds a player's face is split
+    /// (`ModelFolder::hand_split`).
     pub(crate) hand_weighted: BTreeSet<ScopePath>,
     /// The export paths of its FMDLs holding a metal material, as the deep pass found them
     /// (`deep::ContentPass::metal_models`): a model folder one of whose pre-Fox packages
@@ -6231,6 +6247,135 @@ mod tests {
                 "Players/05 - A/body.model",
                 "Players/05 - A/body.mtl",
                 "Players/05 - A/face.xml",
+            ]
+        );
+    }
+
+    /// Each `Models` task of `report`'s face and gloves packages, as `<package> <folder>:
+    /// <hand-split parts> | <files read>`.
+    fn split_reads(report: &PlanReport) -> Vec<String> {
+        let models = report.manifest.tasks.iter().filter_map(|task| {
+            let TaskKind::Models {
+                folder, package, ..
+            } = &task.kind
+            else {
+                return None;
+            };
+            let split: Vec<&str> = folder.hand_split.iter().map(ScopePath::as_str).collect();
+            (*package != ModelPackage::Boots).then(|| {
+                format!(
+                    "{package:?} {}: {} | {}",
+                    folder.path.as_str(),
+                    split.join(", "),
+                    task_files(task).join(", ")
+                )
+            })
+        });
+        models.collect()
+    }
+
+    #[test]
+    fn a_recorded_glove_model_that_feeds_a_face_is_split_for_the_face_and_the_gloves() {
+        let models = [
+            // His own, one of the shared face he links, and one a `.common` link brings in.
+            "Players/05 - A/glove_l.model",
+            "Faces/Round/glove_r.model",
+            "Common/glove_l.model",
+            // Under `ingame_face` he has no face to take the body.
+            "Players/08 - D/glove_l.model",
+            // His own beside a shared gloves folder he combines, whose glove stays whole.
+            "Players/09 - E/glove_l.model",
+            "Gloves/Keeper/glove_r.model",
+            // A shared gloves folder linked plainly, and a boots model.
+            "Gloves/Wool/glove_l.model",
+            "Players/11 - G/boots.model",
+        ];
+        let mut files: Vec<(String, u64)> = Vec::new();
+        for model in models {
+            files.push((model.to_owned(), 3));
+            files.push((model.replace(".model", ".mtl"), 1));
+        }
+        let mut files: Vec<(&str, u64)> = files
+            .iter()
+            .map(|(path, size)| (path.as_str(), *size))
+            .collect();
+        files.extend([
+            ("Players/06 - B/Round.face", 0),
+            ("Players/07 - C/glove_l.model.common", 0),
+            ("Players/08 - D/ingame_face.toml", 0),
+            ("Players/09 - E/Keeper.gloves", 0),
+            ("Players/10 - F/Wool.gloves", 0),
+        ]);
+        let planned_for = |version| {
+            let export = resolved("co Midcup Gloves", &files, &[], None);
+            let mut planned = to_plan(ExportId(0), export, two_team_colors(), None);
+            planned.hand_weighted = models.map(scope_path).into();
+            plan_run(vec![planned], version, fpc::HideIds::CONVENTION)
+        };
+
+        // The face reads a split glove as the gloves do, its `.mtl` with it.
+        let a = "Players/05 - A/glove_l";
+        let round = "Faces/Round/glove_r";
+        let common = "Common/glove_l";
+        let e = "Players/09 - E/glove_l";
+        let keeper = "Gloves/Keeper/glove_r";
+        assert_eq!(
+            split_reads(&planned_for(PesVersion::Pes21)),
+            [
+                format!("Face Players/05 - A: {a}.model | {a}.model, {a}.mtl"),
+                format!("Gloves Players/05 - A: {a}.model | {a}.model, {a}.mtl"),
+                format!("Face Players/06 - B: {round}.model | {round}.model, {round}.mtl"),
+                format!("Gloves Players/06 - B: {round}.model | {round}.model, {round}.mtl"),
+                format!("Face Players/07 - C: {common}.model | {common}.model, {common}.mtl"),
+                format!("Gloves Players/07 - C: {common}.model | {common}.model, {common}.mtl"),
+                "Gloves Players/08 - D:  | Players/08 - D/glove_l.model, Players/08 - D/glove_l.mtl"
+                    .to_owned(),
+                format!("Face Players/09 - E: {e}.model | {e}.model, {e}.mtl"),
+                format!(
+                    "Gloves Players/09 - E: {e}.model | {e}.model, {e}.mtl, {keeper}.model, {keeper}.mtl"
+                ),
+                "Face Players/10 - F:  | ".to_owned(),
+                "Face Players/11 - G:  | ".to_owned(),
+                "Gloves Gloves/Wool:  | Gloves/Wool/glove_l.model, Gloves/Wool/glove_l.mtl"
+                    .to_owned(),
+            ]
+        );
+        for line in split_reads(&planned_for(PesVersion::Pes17)) {
+            assert!(line.contains(":  | "), "PES 17 splits no glove: {line}");
+        }
+    }
+
+    #[test]
+    fn a_referee_s_recorded_glove_is_split_and_his_linked_one_is_not() {
+        let glove = "Players/Ref A/glove_l.model";
+        let linked = "Gloves/Keeper/glove_r.model";
+        let referees = resolved(
+            "refs Cup",
+            &[
+                (glove, 3),
+                ("Players/Ref A/glove_l.mtl", 1),
+                ("Players/Ref A/Keeper.gloves", 0),
+                (linked, 3),
+                ("Gloves/Keeper/glove_r.mtl", 1),
+            ],
+            &[],
+            Some(b"01 Ref A\n"),
+        );
+        let mut planned = to_plan(ExportId(0), referees, None, None);
+        planned.hand_weighted = [glove, linked].map(scope_path).into();
+
+        let report = plan_run(vec![planned], PesVersion::Pes21, fpc::HideIds::CONVENTION);
+
+        // His face and his gloves go out under his slot, and both read the split glove.
+        assert_eq!(model_keys(&report), [vec![referee(1)], vec![referee(1)]]);
+        let own = "Players/Ref A/glove_l.model, Players/Ref A/glove_l.mtl";
+        assert_eq!(
+            split_reads(&report),
+            [
+                format!("Face Players/Ref A: {glove} | {own}"),
+                format!(
+                    "Gloves Players/Ref A: {glove} | {own}, {linked}, Gloves/Keeper/glove_r.mtl"
+                ),
             ]
         );
     }

@@ -19,15 +19,16 @@ use crate::bins::{SHARED_IDS_714, install_bins, record};
 use crate::common::Sandbox;
 use crate::common_links::texture_directories;
 use crate::compile::{cpk_entries, pes21_settings, pixels_cut_dds, tracer_kit, tracer_player_file};
-use crate::conversion::HOME_714_05;
+use crate::conversion::{HOME_714_05, fmdl_faces, model_faces_fox_winding};
 use crate::face_folders::assert_blank_face;
 use crate::patch::read_patch;
 use crate::prefox_faces::{
-    BOOTS_K0625, CLEAN, card_materials, card_model, compile_pes17, entries_under, materials_naming,
-    small_dds,
+    BOOTS_K0625, CLEAN, card_materials, card_model, compile_pes17, entries_under, face_cpk,
+    face_folder, materials_naming, nested_entries, small_dds,
 };
+use crate::prefox_hand_split::{faces, hand_split_fixture};
 use crate::textures::{hair_model_naming, tracer_model_pointing, tracer_model_renaming};
-use crate::{TEAM_COLORS_MISSING, clean_model, command_args, findings_of};
+use crate::{TEAM_COLORS_MISSING, clean_model, command_args, findings_of, sorted_faces};
 
 /// The entry names of the FPK `bytes`.
 pub(crate) fn package_names(bytes: &[u8]) -> Vec<String> {
@@ -1562,8 +1563,8 @@ fn a_gloves_link_combines_with_the_hands_split_from_the_player_s_face_model() {
     let export = "exports/co Midcup Hands";
     sandbox.write(&format!("{export}/Players/05 - A/body.fmdl"), &body);
     sandbox.write(&format!("{export}/Players/05 - A/Crocs.gloves"), b"");
-    // Crocs's gloves are the same strip under each glove's name, which is never split: their
-    // bones are the split hands' own, so the two merge.
+    // Crocs's gloves are the same strip under each glove's name, FMDLs of a shared gloves folder,
+    // which are packed whole: their bones are the split hands' own, so the two merge.
     for name in ["glove_l.fmdl", "glove_r.fmdl"] {
         sandbox.write(&format!("{export}/Gloves/Crocs/{name}"), &body);
     }
@@ -2872,6 +2873,109 @@ fn a_face_model_weighted_to_the_hand_bones_gives_its_hands_to_the_player_s_glove
             .any(|path| path.starts_with("Asset/model/character/glove/g0626/")),
         "no gloves for slot 06"
     );
+}
+
+/// The full-body strip's FMDL as a hair model of 40 faces: moved ten units up, so that no face
+/// of it is one of the strip's, and its finger bones made the upper arms, so that it is not
+/// hand-split itself.
+fn strip_as_hair() -> Vec<u8> {
+    let strip = hand_split_fixture("body.fmdl");
+    let mut model = Model::from_file(&FmdlFile::read(&strip).unwrap()).unwrap();
+    for bone in &mut model.bones {
+        bone.name = bone.name.replace("skh_index_mcp", "sk_upperarm");
+    }
+    for position in &mut model.meshes[0].vertices.positions {
+        position[1] += 10.0;
+    }
+    model.to_file().unwrap().write()
+}
+
+// TC-MOD-113
+#[test]
+fn a_hand_model_holding_a_body_gives_it_to_the_player_s_face() {
+    // The full-body strip (`tests/fixtures/hand_split/README.md`) as a hand model: 40 faces,
+    // of which each hand's split takes 8 and the body keeps 24.
+    let export = "co Midcup Hands";
+    let hair = strip_as_hair();
+    let written = |name: &str| {
+        let sandbox = Sandbox::new(name);
+        let player = format!("exports/{export}/Players/05 - A");
+        for extension in ["model", "mtl"] {
+            sandbox.write(
+                &format!("{player}/glove_l.{extension}"),
+                &hand_split_fixture(&format!("body.{extension}")),
+            );
+        }
+        sandbox.write(&format!("{player}/fcl_hair.fmdl"), &hair);
+        sandbox
+    };
+
+    let fox = written("mod_hand_split_glove");
+    let entries = compile_clean(
+        &fox,
+        export,
+        &[
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info team_colors_missing [Keep] ()",
+            "Info dummy_texture_added [Keep] at Players/05 - A (model=glove_l.model, material=0, sampler=NormalMap_Tex_NRM)",
+            "Info dummy_texture_added [Keep] at Players/05 - A (model=glove_l.model, material=0, sampler=SpecularMap_Tex_LIN)",
+            "Info model_hand_split [Keep] at Players/05 - A (model=glove_l.model, gloves=glove_l, glove_r)",
+            "Info fmdl_merged [Keep] at Players/05 - A (model=fcl_hair.fmdl)",
+        ],
+    );
+
+    let gloves = "Asset/model/character/glove/g0625/#Win/glove.fpk";
+    assert_eq!(
+        package_names(&entries[gloves]),
+        ["glove_l.fmdl", "glove_r.fmdl"]
+    );
+    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
+    let own = Model::from_file(&FmdlFile::read(&hair).unwrap()).unwrap();
+    let own = sorted_faces(
+        own.meshes
+            .iter()
+            .map(|mesh| (mesh.vertices.positions.as_slice(), mesh.faces.as_slice())),
+    );
+    let split = [
+        face_count(&entries, gloves, "glove_l.fmdl"),
+        face_count(&entries, gloves, "glove_r.fmdl"),
+        face_count(&entries, face, "fcl_hair.fmdl"),
+    ];
+    assert_eq!(split, [8, 8, own.len() + 24]);
+    let mut packed = [
+        fmdl_faces(&entries, gloves, "glove_l.fmdl"),
+        fmdl_faces(&entries, gloves, "glove_r.fmdl"),
+        fmdl_faces(&entries, face, "fcl_hair.fmdl"),
+    ]
+    .concat();
+    packed.sort_unstable();
+    let mut source = [
+        model_faces_fox_winding(&hand_split_fixture("body.model")),
+        own,
+    ]
+    .concat();
+    source.sort_unstable();
+    assert!(packed == source, "every face of the two models, once");
+
+    let pre_fox = written("mod_hand_split_glove_pes17");
+    let entries = compile_pes17(
+        &pre_fox,
+        export,
+        &[
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info team_colors_missing [Keep] ()",
+            "Info xml_face_neck_added [Keep] at Players/05 - A ()",
+        ],
+    );
+    let packed = nested_entries(&entries[&face_cpk(5)]);
+    let names: Vec<&str> = packed
+        .keys()
+        .map(|path| path.rsplit_once('/').unwrap().1)
+        .filter(|name| name.contains("glove"))
+        .collect();
+    assert_eq!(names, ["glove_l.mtl", "oral_glove_l_win32.model"]);
+    let glove = &packed[&format!("{}oral_glove_l_win32.model", face_folder(5))];
+    assert!(faces(glove) == faces(&hand_split_fixture("body.model")));
 }
 
 /// The FTEX of slot 05's texture at `below`, its path below the folder without extension, in

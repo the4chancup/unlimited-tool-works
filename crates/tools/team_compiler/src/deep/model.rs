@@ -9,7 +9,9 @@ use aesthetics_export::legacy_kit_tokens;
 use fmdl::{FmdlFile, Model};
 use model_convert::formats::fmdl::every_mesh_hidden;
 use model_convert::materials::{MaterialFamily, from_fox_shader};
-use model_convert::ops::hand_split::{fox_has_hand_weights, prefox_has_hand_weights};
+use model_convert::ops::hand_split::{
+    fox_has_hand_weights, prefox_has_body_only_weights, prefox_has_hand_weights,
+};
 use pes_model::format::PreFoxModel;
 use pes_model::format::mtl::{Material, MaterialEntry, MaterialSet};
 
@@ -77,11 +79,13 @@ pub(super) struct ModelRead {
     /// The rules the format crate's check fired on it.
     pub(super) fired: Vec<Fired>,
     /// A model whose vertices carry a positive weight on a hand-skeleton bone (`skh_*_l`,
-    /// `skh_*_r`), an FMDL or a pre-Fox `.model`, each read by its own format's check: on Fox
-    /// planning gives a player folder holding it as a face part a gloves task, and the face and
-    /// gloves tasks split it; on pre-Fox the face task splits it into two more `face.xml`
-    /// entries. Always `false` for a material set.
+    /// `skh_*_r`), an FMDL or a pre-Fox `.model`, each read by its own format's check. Always
+    /// `false` for a material set.
     pub(super) hand_weighted: bool,
+    /// A pre-Fox `.model` whose vertices carry weight on a bone the body skeleton has and the
+    /// hand skeletons lack (`prefox_has_body_only_weights`). Always `false` for a material set,
+    /// and for an FMDL, which is not asked: an FMDL glove is packed whole, whatever its weights.
+    pub(super) body_only_weighted: bool,
     /// An FMDL with a material the converter reads as the `metal` family
     /// (`model_convert::materials::from_fox_shader`): converted for PES 15-17 it is a
     /// `Basic_CNSR` material, which needs an environment map (`ContentPass::metal_models`).
@@ -169,6 +173,7 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
                     .map(Fired::fox)
                     .collect(),
                 hand_weighted: fox_has_hand_weights(&model),
+                body_only_weighted: false,
                 // The converter's own family rule, so the deep pass and the conversion agree
                 // on which material is metal (a shader naming both `glass` and `ggx` is glass).
                 metal: model.materials.iter().any(|material| {
@@ -202,6 +207,7 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
                     .map(Fired::pre_fox)
                     .collect(),
                 hand_weighted: prefox_has_hand_weights(&model),
+                body_only_weighted: prefox_has_body_only_weights(&model),
                 metal: false,
                 hidden: false,
                 materials,
@@ -219,6 +225,7 @@ pub(super) fn fired(kind: ModelKind, bytes: &[u8]) -> Result<ModelRead, String> 
                     .map(Fired::pre_fox)
                     .collect(),
                 hand_weighted: false,
+                body_only_weighted: false,
                 metal: false,
                 hidden: false,
                 materials: set.materials.into_iter().map(material_read).collect(),

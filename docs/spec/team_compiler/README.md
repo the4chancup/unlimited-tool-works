@@ -1553,6 +1553,14 @@ TC-MOD-112 GIVEN slot 05 holding 101334.copy, a model of no part's name (torso),
                 PES 17 a model linked from Common/, a model per kit and a face.xml THEN the
                 findings and the CPK are those of the same export with ingame_face.toml in place
                 of each link
+TC-MOD-113 GIVEN slot 05 holding fcl_hair.fmdl, and glove_l.model with its .mtl, whose vertices
+                 weigh on both hands' finger bones and on sk_chest
+           WHEN the export is compiled for PES 21
+           THEN g0625 holds glove_l.fmdl and glove_r.fmdl, the face's fcl_hair.fmdl holds the
+                rest beside his own, every face of the model is in exactly one of the three, and
+                model_hand_split names glove_l.model
+           WHEN it is compiled for PES 17
+           THEN his face packs glove_l.model whole, and model_hand_split is not reported
 ```
 
 **Textures**

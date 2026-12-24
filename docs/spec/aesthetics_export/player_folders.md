@@ -908,9 +908,16 @@ At compile time, the pipeline:
    conversion spec](../model_conversion/README.md)). Models without such weights pass through
    unchanged.
 
-   Only models step 1 makes face content are split: the body stays face content and the split
-   parts join the player's gloves. A model named as boots or gloves, or in a shared
-   `Boots/`/`Gloves/` folder, is never split.
+   Only two kinds of model are split:
+
+   - one that step 1 makes face content: the body stays face content and the split parts join the
+     player's gloves;
+   - on PES 18 to 21, a player's `.model` named as gloves that holds more than hands (his arms,
+     his knees): the hands stay his gloves and the rest becomes face content.
+
+   Any other model named as gloves, one named as boots, and every model of a shared
+   `Boots/`/`Gloves/` folder are packed whole ("Pipeline integration" in the [Hand auto-split
+   spec](../model_conversion/hand_split.md) has the exact rule).
 1. **Categorizes** each model file as face/boots/gloves, by filename convention or by
    face.xml-style metadata (the same categorization problem the 16→21 converter already solves via
    `parseFaceXml` and filename matching). Anything the conventions don't claim is **face content by

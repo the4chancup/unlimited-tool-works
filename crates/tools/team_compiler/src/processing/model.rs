@@ -92,7 +92,9 @@ enum PartTextures {
 /// stem would be (one beside it of other bytes is `skl_merge_conflict`), and is dropped with
 /// no finding for a role with no skeleton slot. A hand-split face part, converted or moved
 /// first, gives the face its body and the gloves its hands (`parts_of`), the gloves reading
-/// the part's `.skl` for that, before any texture path is rewritten. A merge of several parts
+/// the part's `.skl` for that, before any texture path is rewritten. A model named as gloves
+/// that is hand-split is such a part, of the hair (`ModelFolder::roles`), so a skeleton its
+/// conversion writes goes with its body. A merge of several parts
 /// into one model is noted in `findings` as `fmdl_merged`. A path into the game's kit texture
 /// folder keeps its spelling. Neither it nor a texture nobody supplies is a finding here:
 /// validation reports both before any task runs (`model_textures`), and the package is kept.
@@ -716,9 +718,10 @@ fn convert_part(
 
 /// The parts `part`, a model of the folder's that its task's findings name `model`
 /// (`deep::named_on_folder`), gives `package`: the part itself, or, when it is a hand-split
-/// face part (`hand_split`), what the hand auto-split leaves the package
-/// (`spec/model_conversion/hand_split.md` "Pipeline integration"). The face keeps the body,
-/// under the part's name and path, so it pairs the part's skeleton, and is told so by
+/// face part (`hand_split`; one named as gloves has the hair's role, `ModelFolder::roles`),
+/// what the hand auto-split leaves the package (`spec/model_conversion/hand_split.md` "Pipeline
+/// integration"). The face keeps the body, under the part's name and path, so it pairs the
+/// part's skeleton, and is told so by
 /// `model_hand_split` naming the model and the gloves made; a body left with no face (a model
 /// that was all hand) is no part at all. The gloves get a `glove_l` and a `glove_r` part, for
 /// each hand the model has, with the part's path and textures and no skeleton, merged with any
