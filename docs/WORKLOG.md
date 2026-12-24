@@ -5228,7 +5228,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (2026-12-11): they had never used it, then got past the tutorial themselves, which needed the game run
         with no DLC and letting it make a new Edit file of the real teams; both are reverted, the tutorial's
         completion stays in the system file, and Import Team now lists the custom `.ted` files. So the PES 2020
-        run goes again as briefed, minus the tutorial: under way since 2026-12-24 (`20/brief_k5d20b.md`, findings to `20/run2/`). PES 2021
+        run goes again as briefed, minus the tutorial: under way since 2026-12-24 (`20/brief_k5d20b.md`, findings to `20/run2/`). PES 2021's
+        run is prepared to go after it on the live save and VGL 26's DLC, whose import tutorial is completed, together with a first look at the
+        rivals and banners that a Team TOML writes (`21b/brief_k5d21b.md`). PES 2021
         prepared the same day (`.tmp/k5d/21/`): its live save holds no cup team (a vanilla one), so the run first puts
         `base/`, a copy of the save folder's newest cup save (`EDIT00000000.bak`), in its place by `saves.py put`;
         `renamed/` is that copy with 701's first player `QUADS ONLY` renamed `QUADS ONLZ` (the diff's only line), and
@@ -11540,6 +11542,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Compiler's grid has the same watch. The two crates' tests pass here and on Linux (`.tmp/process/watchself_checks.log`,
           `watchself_linux.log`), and four wrong versions are red
         - [~] **S2refusedrow** the second free round, over the fixes: `collarsign`, `watchself` and `reviewwords`' part
+          - [x] **watchmissing** 2026-12-24 `2d5aac9cd`, merged `b8d64fa71`: the fix of a gap it found, by the lead. With `old_exports` deleted and made
+            again, or missing when the window opens, the Export upgrader's window listed nothing until the program's next start. A missing folder's
+            parent is watched now. The two crates' tests pass here and on Linux (`.tmp/process/watchmissing_checks.log`,
+            `watchmissing_linux.log`), and four wrong versions are red. The round also found a test of that watch too loose: it passed with
+            the parent's whole tree watched, and fails now (`f858971fc`, `watchbeside_checks.log`)
         - [ ] **A1refusedrow** its paid round, after it
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
@@ -12511,6 +12518,8 @@ points there.
     portrait of his own, and check the portraits cell's VRAM
 - [x] **BONSAI095** 2026-12-24, the project moved to version 0.9.5 of the cycle, with this line's commit. Both lanes of the mutation driver were
   started again on it, and the maintainer's hold on the PC's lane was left in place (`HOLDGONE`)
+- [x] **BONSAI096** 2026-12-24, the project moved to version 0.9.6 of the cycle, with this line's commit. Its mutation driver is 0.9.5's, so neither lane
+  was started again
 - [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
   timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
   request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets
