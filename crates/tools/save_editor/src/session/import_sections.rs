@@ -10,9 +10,7 @@ use pes_savefile::settings_toml::{AppearanceSettings, MotionSettings};
 /// flags, its rivals, and each player's body, abilities, positions and skills;
 /// aesthetics is the team's colours, banners, kits and strip flag and each
 /// player's names, shirt number, nationality, age and look, every motion
-/// included; gameplan is the `[tactics]` table: the lineup and whether the game
-/// picks it, the set-piece takers and captain, the players who join the attack,
-/// the auto-tactics flags and the presets.
+/// included; gameplan is the whole `[tactics]` table.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Sections {
     pub(crate) stats: bool,
