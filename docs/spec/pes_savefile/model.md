@@ -852,4 +852,4 @@ Not determined by the census:
 - the edit flags' meanings beyond the section above (the wiki's words).
 
 Not measured in Edit mode: the manager entries, competitions, stadium names, the
-commentary-name id, the print name, and the team record's emblem, stadium and banner bytes.
+commentary-name id, the print name, and the team record's emblem bytes.
