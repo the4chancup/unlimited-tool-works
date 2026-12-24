@@ -68,6 +68,12 @@ pub struct TeamSection {
     pub color_1: Option<TeamColor>,
     /// Second team colour (PES 17+).
     pub color_2: Option<TeamColor>,
+    /// The three rival clubs as the save stores them (`RIVAL_OFF` for Off).
+    /// `apply` sets the edited-rivals flag when they differ from the team's.
+    pub rivals: Option<[u32; 3]>,
+    /// The four banners' texts. `apply` gives a text that differs from the
+    /// team's its number, and sets the edited-banners flag.
+    pub banners: Option<[String; 4]>,
     /// The ten kit slots (PES 17).
     pub kit_slots: Option<[KitSlot; 10]>,
     /// `[team.edit_flags]`.
@@ -102,6 +108,8 @@ pub struct TacticsSection {
     pub players_to_join_attack: Option<[u8; 3]>,
     /// Switch Preset Tactics (PES 19+).
     pub switch_preset_tactics: Option<bool>,
+    /// Auto Lineup Select: By Ability when true, Unedited when false (PES 17+).
+    pub auto_lineup_select: Option<bool>,
     /// `[tactics.auto]`.
     pub auto: AutoSection,
     /// `[tactics.preset_1]` to `[tactics.preset_3]`.

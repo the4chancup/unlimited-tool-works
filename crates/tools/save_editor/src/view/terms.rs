@@ -12,6 +12,7 @@
 use pes_savefile::interchange::team_toml::labels::{
     ABILITY_STATS, COM_STYLES, PLAYABLE_POSITIONS, POSITIONS, SKILLS, card_name, stat_name,
 };
+use pes_savefile::model::team::RIVAL_OFF;
 use pes_savefile::model::{TeamEntry, channel_to_show};
 use pes_savefile::ops::compare::{PlayerDiff, TeamDiff};
 use pes_savefile::schema::fields::{
@@ -99,7 +100,8 @@ fn report_term(diff: &PlayerDiff) -> Term {
 /// Tactics editor's roster rows of each side: a drag moves records between
 /// the roster's ids while a stored byte still names the slot, so the old
 /// side's names come from the baseline's roster, the new side's from the
-/// current's.
+/// current's. `team_name` names a team of the open save by its id, for the
+/// rivals.
 pub(super) fn team_row_terms(
     version: PesVersion,
     team: &TeamEntry,
@@ -107,6 +109,7 @@ pub(super) fn team_row_terms(
     old_roster: &[RosterRow<'_>],
     new_roster: &[RosterRow<'_>],
     diffs: &[TeamDiff],
+    team_name: &impl Fn(u32) -> String,
 ) -> Vec<(Term, Vec<TeamDiff>)> {
     let mut terms = Vec::with_capacity(diffs.len());
     let mut colours_done = [false; 2];
@@ -124,7 +127,15 @@ pub(super) fn team_row_terms(
             // A later channel of an already merged colour is no row.
             Some(_) => {}
             None => terms.push((
-                team_row_term(version, team, baseline_team, old_roster, new_roster, diff),
+                team_row_term(
+                    version,
+                    team,
+                    baseline_team,
+                    old_roster,
+                    new_roster,
+                    diff,
+                    team_name,
+                ),
                 vec![diff.clone()],
             )),
         }
@@ -140,11 +151,15 @@ fn team_row_term(
     old_roster: &[RosterRow<'_>],
     new_roster: &[RosterRow<'_>],
     diff: &TeamDiff,
+    team_name: &impl Fn(u32) -> String,
 ) -> Term {
     match diff {
         TeamDiff::Text { text, old, new } => match text {
             TeamText::Name => term(team::TEAM_LABEL, old.clone(), new.clone()),
             TeamText::ShortName => term(team::SHORT_LABEL, old.clone(), new.clone()),
+            TeamText::Banner(place) => {
+                term(format!("Banner {}", place + 1), old.clone(), new.clone())
+            }
         },
         TeamDiff::Field { field, old, new } => match field {
             TeamField::ManagerId => numbers(team::MANAGER_LABEL, *old, *new),
@@ -160,6 +175,19 @@ fn team_row_term(
                 *old / 64,
                 *new / 64,
             ),
+            TeamField::Rival(place) => {
+                let rival = |id: u32| {
+                    if id == RIVAL_OFF {
+                        "Off".to_owned()
+                    } else {
+                        team_name(id)
+                    }
+                };
+                term(format!("Rival {}", place + 1), rival(*old), rival(*new))
+            }
+            TeamField::BannerNumber(place) => {
+                numbers(format!("Banner {} number", place + 1), *old, *new)
+            }
             // The flags the view sets as a side effect, the id, and a
             // colour channel alone (a merge `team_row_terms` already
             // handled): named in words, as players' undrawn fields are.
@@ -168,6 +196,8 @@ fn team_row_term(
             | TeamField::EditedShortName
             | TeamField::EditedStadium
             | TeamField::EditedStrip
+            | TeamField::EditedRivals
+            | TeamField::EditedBanners
             | TeamField::Color1Red
             | TeamField::Color1Green
             | TeamField::Color1Blue

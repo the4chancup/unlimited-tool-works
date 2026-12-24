@@ -190,6 +190,12 @@ pub(super) fn rows(session: &Session) -> anyhow::Result<Vec<UnsavedRow>> {
         .map(|player| (player.id, player))
         .collect();
     let teams: HashMap<u32, &TeamEntry> = file.teams().iter().map(|team| (team.id, team)).collect();
+    let team_name = |id: u32| {
+        teams
+            .get(&id)
+            .map(|team| display_name(&team.name))
+            .unwrap_or_else(|| id.to_string())
+    };
     // The roster slots the All teams list shows (its order is the
     // players'): a `Shirt number` row of one goes under its player. The
     // table is not the list, so no category narrows it.
@@ -261,6 +267,7 @@ pub(super) fn rows(session: &Session) -> anyhow::Result<Vec<UnsavedRow>> {
                 &old_roster,
                 &new_roster,
                 &numbers,
+                &team_name,
             ) {
                 // Under its player the row is his shirt number, as the
                 // strip labels it: the slot's own words ("Player 04's
@@ -347,6 +354,7 @@ pub(super) fn rows(session: &Session) -> anyhow::Result<Vec<UnsavedRow>> {
             &old_roster,
             &new_roster,
             &remaining,
+            &team_name,
         ) {
             rows.push(UnsavedRow {
                 cells: ChangeRow {

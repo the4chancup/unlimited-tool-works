@@ -548,6 +548,16 @@ pub(crate) static TEAM: RecordSchema<TeamField, TeamText> = RecordSchema {
             bit_width: 1,
         },
         FieldSpec {
+            field: TeamField::EditedRivals,
+            bit_offset: 210,
+            bit_width: 1,
+        },
+        FieldSpec {
+            field: TeamField::EditedBanners,
+            bit_offset: 211,
+            bit_width: 1,
+        },
+        FieldSpec {
             field: TeamField::EditedStrip,
             bit_offset: 213,
             bit_width: 1,
@@ -568,6 +578,20 @@ pub(crate) static TEAM: RecordSchema<TeamField, TeamText> = RecordSchema {
             stride_bits: 32,
             bit_width: 24,
         },
+        ArraySpec {
+            make: TeamField::Rival,
+            count: 3,
+            base_bit: 544,
+            stride_bits: 32,
+            bit_width: 32,
+        },
+        ArraySpec {
+            make: TeamField::BannerNumber,
+            count: 4,
+            base_bit: 1184,
+            stride_bits: 8,
+            bit_width: 8,
+        },
     ],
     texts: &[
         TextSpec {
@@ -579,6 +603,26 @@ pub(crate) static TEAM: RecordSchema<TeamField, TeamText> = RecordSchema {
             text: TeamText::ShortName,
             byte_offset: 222,
             len: 4,
+        },
+        TextSpec {
+            text: TeamText::Banner(0),
+            byte_offset: 347,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(1),
+            byte_offset: 363,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(2),
+            byte_offset: 379,
+            len: 15,
+        },
+        TextSpec {
+            text: TeamText::Banner(3),
+            byte_offset: 395,
+            len: 15,
         },
     ],
     ingame_face: None,
@@ -675,6 +719,11 @@ pub(crate) static TACTICS: TacticsSchema = TacticsSchema {
             field: TacticsField::AutoAttackDefenceLevels,
             bit_offset: 4232,
             bit_width: 8,
+        },
+        FieldSpec {
+            field: TacticsField::AutoLineup,
+            bit_offset: 4241,
+            bit_width: 1,
         },
     ],
     arrays: &[

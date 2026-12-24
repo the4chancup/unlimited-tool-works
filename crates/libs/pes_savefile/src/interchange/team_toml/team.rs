@@ -20,15 +20,15 @@ use crate::model::instruction::Instruction;
 use crate::model::names::display_name;
 use crate::model::player::PlayerEntry;
 use crate::model::tactics::AdvancedInstruction;
-use crate::model::team::{KitSlot, TeamColor, TeamEntry};
+use crate::model::team::{KitSlot, RIVAL_OFF, TeamColor, TeamEntry};
 use crate::schema::fields::{PlayerText, TeamField, TeamText};
 use crate::schema::instruction;
 use crate::schema::schema_for;
 use crate::settings_toml::document::padded;
 
 use super::items::{
-    as_table, boolean, check_text, check_width, color, emit, gated, gated_flag, integer, kit_slots,
-    opt, reject, text, u16_val, u32_val,
+    as_table, banners, boolean, check_text, check_width, color, emit, gated, gated_flag, integer,
+    kit_slots, opt, reject, rivals, text, u16_val, u32_val,
 };
 use super::player;
 use super::tactics::{apply_tactics, emit_tactics, parse_tactics};
@@ -119,6 +119,8 @@ impl TeamToml {
                 stadium_id: team.stadium_id,
                 color_1: team.colors.map(|c| c[0]),
                 color_2: team.colors.map(|c| c[1]),
+                rivals: Some(team.rivals),
+                banners: Some(team.banners.clone().map(|banner| banner.text)),
                 kit_slots: team.kit_slots,
                 edit_flags: TeamEditFlagsSection {
                     name: Some(edit.name),
@@ -145,6 +147,7 @@ impl TeamToml {
                 },
                 players_to_join_attack: Some(tactics.players_to_join_attack),
                 switch_preset_tactics: tactics.switch_presets,
+                auto_lineup_select: tactics.auto_lineup,
                 auto: AutoSection {
                     substitution: tactics.auto.substitution,
                     offside_trap: tactics.auto.offside_trap,
@@ -353,6 +356,20 @@ fn emit_team(out: &mut String, team: &TeamSection) {
     }
     emit(
         out,
+        "rivals",
+        team.rivals.map(rivals_text),
+        "[0, 0, 0]",
+        "the team IDs of its three rival clubs; 0 = Off",
+    );
+    emit(
+        out,
+        "banners",
+        team.banners.as_ref().map(banners_text),
+        "[\"\", \"\", \"\", \"\"]",
+        "the texts on its supporters' four banners, 15 characters each at most; \"\" = no text",
+    );
+    emit(
+        out,
         "kit_slots",
         team.kit_slots.map(kit_slots_text),
         "[{ number = 0, binding = 0 }]",
@@ -395,6 +412,19 @@ fn color_text(c: TeamColor) -> String {
     format!("[{}, {}, {}]", c.red, c.green, c.blue)
 }
 
+fn rivals_text(rivals: [u32; 3]) -> String {
+    let ids = rivals.map(|id| if id == RIVAL_OFF { 0 } else { id });
+    format!("[{}, {}, {}]", ids[0], ids[1], ids[2])
+}
+
+fn banners_text(banners: &[String; 4]) -> String {
+    let texts: Vec<String> = banners
+        .iter()
+        .map(|text| Value::from(text.as_str()).to_string())
+        .collect();
+    format!("[{}]", texts.join(", "))
+}
+
 fn kit_slots_text(slots: [KitSlot; 10]) -> String {
     let entries: Vec<String> = slots
         .iter()
@@ -430,6 +460,8 @@ fn parse_team(item: &Item) -> Result<TeamSection, TeamTomlError> {
         stadium_id: opt(table, "team", "stadium_id", u16_val)?,
         color_1: opt(table, "team", "color_1", color)?,
         color_2: opt(table, "team", "color_2", color)?,
+        rivals: opt(table, "team", "rivals", rivals)?,
+        banners: opt(table, "team", "banners", banners)?,
         kit_slots: opt(table, "team", "kit_slots", kit_slots)?,
         edit_flags: TeamEditFlagsSection::default(),
     };
@@ -458,6 +490,8 @@ fn parse_team(item: &Item) -> Result<TeamSection, TeamTomlError> {
             "stadium_id",
             "color_1",
             "color_2",
+            "rivals",
+            "banners",
             "kit_slots",
             "edit_flags",
         ],
@@ -531,6 +565,30 @@ fn apply_team(
             &format!("team.color_{}", index + 1),
         )? {
             next.colors.get_or_insert_default()[index] = color;
+        }
+    }
+    // The game sets its edited flag with the first rival or banner a member
+    // changes, and writes a banner's place beside its text. An import that
+    // changes nothing leaves the flags and the numbers as the save holds them.
+    if let Some(rivals) = section.rivals
+        && rivals != next.rivals
+    {
+        next.rivals = rivals;
+        next.edit_flags.rivals = true;
+    }
+    if let Some(banners) = &section.banners {
+        for (place, (text, banner)) in (0u8..).zip(banners.iter().zip(&mut next.banners)) {
+            check_text(
+                &format!("team.banners.{place}"),
+                text,
+                text_max(schema.texts, TeamText::Banner(place)),
+                true,
+            )?;
+            if banner.text != *text {
+                banner.text = text.clone();
+                banner.number = if text.is_empty() { 0 } else { place };
+                next.edit_flags.banners = true;
+            }
         }
     }
     if let Some(kit_slots) = section.kit_slots
@@ -615,6 +673,7 @@ mod tests {
     use super::*;
     use crate::interchange::team_toml::{ImportNote, TeamToml, TeamTomlError};
     use crate::model::tactics::bench_fill;
+    use crate::model::team::Banner;
     use crate::test_support::{FIXTURES, open, test_salt};
 
     /// `team` with every field defaulted except `id` and `roster`, which Team
@@ -693,6 +752,15 @@ mod tests {
                 // team's, so the document's `name` renames it and the
                 // name flag comes out set where the version stores one.
                 expected.edit_flags.name = schema_for(version).team.has(TeamField::EditedName);
+                // Its rivals differ from every team's too, and its banners
+                // from any text the team has: both are written as edits.
+                expected.edit_flags.rivals = true;
+                expected.edit_flags.banners = false;
+                for (place, banner) in (0u8..).zip(&mut expected.banners) {
+                    let filled = !banner.text.is_empty();
+                    banner.number = if filled { place } else { 0 };
+                    expected.edit_flags.banners |= filled;
+                }
                 assert_eq!(&target, &expected, "{version:?} team {}", team.id);
             }
         }
@@ -940,55 +1008,293 @@ mod tests {
         assert!(text.lines().any(|l| l == line), "{line}\n{text}");
     }
 
-    /// `switch_preset_tactics` is written right after `players_to_join_attack`
-    /// and imports on and off alike; without the key the team keeps its own
-    /// value. PES 17, which does not store it, writes the commented example.
+    /// The Team TOML text of `team` without its players.
+    fn text_of(version: PesVersion, team: &TeamEntry) -> String {
+        TeamToml::from_team(version, team, &[])
+            .expect("from_team")
+            .to_toml()
+            .expect("to_toml")
+    }
+
+    /// `text` applied onto a copy of `team`, with no note.
+    fn imported(version: PesVersion, text: &str, team: &TeamEntry) -> TeamEntry {
+        let mut target = team.clone();
+        let notes = TeamToml::parse(text)
+            .expect("parses")
+            .apply(version, &mut target, &mut [])
+            .expect("applies");
+        assert!(notes.is_empty(), "{notes:?}");
+        target
+    }
+
+    /// `switch_preset_tactics` and `auto_lineup_select` are written right after
+    /// `players_to_join_attack` and import on and off alike; without the key
+    /// the team keeps its own value. A version that does not store one writes
+    /// its commented example.
     #[test]
-    fn the_preset_switch_is_carried_and_left_alone_when_absent() {
-        let line = |on: bool| {
-            let body = format!("switch_preset_tactics = {on}");
-            let gap = " ".repeat(32 - body.len());
-            format!(
-                "{body}{gap}# PES 19 and later; true = all three presets can be used in a match\n"
-            )
-        };
-        let text_of = |version, team| {
-            TeamToml::from_team(version, team, &[])
-                .expect("from_team")
-                .to_toml()
-                .expect("to_toml")
-        };
-        let (file, _) = open(PesVersion::Pes19);
-        let team_with = |on: bool| {
-            file.teams()
-                .iter()
-                .find(|team| team.tactics.switch_presets == Some(on))
-                .expect("premise: the fixture has teams with it on and with it off")
-        };
-        for on in [true, false] {
-            let text = text_of(PesVersion::Pes19, team_with(on));
-            let (above, below) = text.split_once(&line(on)).expect("the emitted line");
+    fn a_tactics_switch_is_carried_and_left_alone_when_absent() {
+        type Switch = fn(&TeamEntry) -> Option<bool>;
+        let cases: [(&str, &str, &str, Switch, PesVersion, PesVersion); 2] = [
+            (
+                "switch_preset_tactics",
+                "PES 19 and later; true = all three presets can be used in a match",
+                "players_to_join_attack = ",
+                |team| team.tactics.switch_presets,
+                PesVersion::Pes19,
+                PesVersion::Pes17,
+            ),
+            (
+                "auto_lineup_select",
+                "PES 17 and later; true = By Ability, the game picks the lineup itself; false = Unedited",
+                "# switch_preset_tactics = ",
+                |team| team.tactics.auto_lineup,
+                PesVersion::Pes17,
+                PesVersion::Pes16,
+            ),
+        ];
+        for (key, comment, above_it, switch, version, without) in cases {
+            let line = |on: bool| {
+                let body = format!("{key} = {on}");
+                let gap = " ".repeat(32 - body.len());
+                format!("{body}{gap}# {comment}\n")
+            };
+            let (file, _) = open(version);
+            let team_with = |on: bool| {
+                file.teams()
+                    .iter()
+                    .find(|team| switch(team) == Some(on))
+                    .expect("premise: the fixture has teams with it on and with it off")
+            };
+            for on in [true, false] {
+                let text = text_of(version, team_with(on));
+                let (above, below) = text.split_once(&line(on)).expect("the emitted line");
+                assert!(
+                    above
+                        .lines()
+                        .last()
+                        .is_some_and(|line| line.starts_with(above_it)),
+                    "{above}"
+                );
+                for (text, expected) in [(text.clone(), on), (format!("{above}{below}"), !on)] {
+                    let target = imported(version, &text, team_with(!on));
+                    assert_eq!(switch(&target), Some(expected), "{text}");
+                }
+            }
+
+            let (file, _) = open(without);
+            let text = text_of(without, file.teams().first().expect("a team"));
+            assert!(text.contains(&format!("\n# {}", line(false))), "{text}");
+        }
+    }
+
+    /// The first line of `text` that sets `key`, whole.
+    fn line_of<'a>(text: &'a str, key: &str) -> &'a str {
+        text.lines()
+            .find(|line| line.starts_with(&format!("{key} = ")))
+            .unwrap_or_else(|| panic!("no {key} line in:\n{text}"))
+    }
+
+    /// `rivals` and `banners` follow the colours in `[team]`, each with its
+    /// comment, a rival slot at Off written 0. A document with neither writes
+    /// the commented examples.
+    #[test]
+    fn the_rivals_and_the_banners_are_written_after_the_colours() {
+        let (file, _) = open(PesVersion::Pes15);
+        let text = text_of(PesVersion::Pes15, file.team(701).expect("team 701"));
+        let rivals =
+            "rivals = [722, 728, 0]          # the team IDs of its three rival clubs; 0 = Off";
+        assert_eq!(line_of(&text, "rivals"), rivals);
+        let text = text_of(PesVersion::Pes15, file.team(756).expect("team 756"));
+        let comment = "# the texts on its supporters' four banners, 15 characters each at most; \"\" = no text";
+        assert_eq!(
+            line_of(&text, "banners"),
+            format!("banners = [\"YURI\", \"PURE LOVE\", \"HOMU HOMU\", \"MACARONS\"] {comment}")
+        );
+        let team = text.split_once("[team]\n").expect("the team table").1;
+        let keys: Vec<&str> = team
+            .lines()
+            .map_while(|line| line.trim_start_matches("# ").split_once(" = "))
+            .map(|(key, _)| key)
+            .collect();
+        assert_eq!(
+            keys[5..],
+            ["color_1", "color_2", "rivals", "banners", "kit_slots"]
+        );
+
+        let text = TeamToml::default().to_toml().expect("to_toml");
+        for line in [
+            "# rivals = [0, 0, 0]              # the team IDs of its three rival clubs; 0 = Off",
+            &format!("# banners = [\"\", \"\", \"\", \"\"]      {comment}"),
+        ] {
+            assert!(text.lines().any(|l| l == line), "{line}\n{text}");
+        }
+    }
+
+    /// Each of the two keys, alone in a document, takes a team's rivals or
+    /// banners onto another, and a team without any clears them. Every other
+    /// field stays the target's, and a document without the keys changes
+    /// nothing.
+    #[test]
+    fn the_rivals_and_the_banners_are_carried_and_left_alone_when_absent() {
+        for (version, with_rivals, with_banners, without) in [
+            (PesVersion::Pes16, 702, 756, 703),
+            (PesVersion::Pes21, 785, 813, 703),
+        ] {
+            let (file, _) = open(version);
+            let team = |id| file.team(id).expect("in the fixture");
+            let (rivals, banners, none) = (team(with_rivals), team(with_banners), team(without));
+            assert!(rivals.rivals.iter().all(|id| *id != RIVAL_OFF), "premise");
             assert!(
-                above
-                    .lines()
-                    .last()
-                    .is_some_and(|line| line.starts_with("players_to_join_attack = ")),
-                "{above}"
+                banners.banners.iter().all(|b| !b.text.is_empty()),
+                "premise"
             );
-            for (text, expected) in [(text.clone(), on), (format!("{above}{below}"), !on)] {
-                let mut target = team_with(!on).clone();
-                let notes = TeamToml::parse(&text)
-                    .expect("parses")
-                    .apply(PesVersion::Pes19, &mut target, &mut [])
-                    .expect("applies");
-                assert!(notes.is_empty(), "{notes:?}");
-                assert_eq!(target.tactics.switch_presets, Some(expected), "{text}");
+            assert_eq!(none.rivals, [RIVAL_OFF; 3], "premise");
+            assert_eq!(none.banners, <[Banner; 4]>::default(), "premise");
+            assert!(
+                !none.edit_flags.rivals && !none.edit_flags.banners,
+                "premise"
+            );
+
+            for (from, onto) in [(rivals, none), (none, rivals)] {
+                let line = line_of(&text_of(version, from), "rivals").to_owned();
+                let mut expected = onto.clone();
+                expected.rivals = from.rivals;
+                expected.edit_flags.rivals = true;
+                let target = imported(version, &format!("[team]\n{line}\n"), onto);
+                assert_eq!(target, expected, "{version:?} {line}");
+            }
+            for (from, onto) in [(banners, none), (none, banners)] {
+                let line = line_of(&text_of(version, from), "banners").to_owned();
+                let mut expected = onto.clone();
+                expected.banners = from.banners.clone();
+                expected.edit_flags.banners = true;
+                let target = imported(version, &format!("[team]\n{line}\n"), onto);
+                assert_eq!(target, expected, "{version:?} {line}");
+            }
+            for team in [rivals, banners] {
+                assert_eq!(&imported(version, "[team]\nid = 1\n", team), team);
             }
         }
+    }
 
-        let (file, _) = open(PesVersion::Pes17);
-        let text = text_of(PesVersion::Pes17, file.teams().first().expect("a team"));
-        assert!(text.contains(&format!("\n# {}", line(false))), "{text}");
+    /// The edited flags and the banner numbers follow what an import changes:
+    /// the team's own values leave them as they are, whatever they hold.
+    #[test]
+    fn an_import_marks_the_rivals_and_banners_it_changes_and_no_other() {
+        let (file, _) = open(PesVersion::Pes21);
+        let mut team = file.team(701).expect("team 701").clone();
+        team.rivals = [702, RIVAL_OFF, 714];
+        // Numbers that do not match their texts, as some saves hold.
+        for (banner, (text, number)) in
+            team.banners
+                .iter_mut()
+                .zip([("ALPHA", 0), ("BRAVO", 0), ("", 2), ("DELTA", 0)])
+        {
+            banner.text = text.to_owned();
+            banner.number = number;
+        }
+        (team.edit_flags.rivals, team.edit_flags.banners) = (false, false);
+
+        type Change = fn(&mut TeamEntry);
+        let cases: [(&str, Change); 6] = [
+            ("rivals = [702, 0, 714]", |_| {}),
+            ("rivals = [702, 703, 714]", |team| {
+                team.rivals[1] = 703;
+                team.edit_flags.rivals = true;
+            }),
+            ("banners = [\"ALPHA\", \"BRAVO\", \"\", \"DELTA\"]", |_| {}),
+            ("banners = [\"ALPHA\", \"BRAVO\", \"\", \"ECHO\"]", |team| {
+                team.banners[3].text = "ECHO".to_owned();
+                team.banners[3].number = 3;
+                team.edit_flags.banners = true;
+            }),
+            (
+                "banners = [\"ALPHA\", \"BRAVO\", \"CHARLIE\", \"DELTA\"]",
+                |team| {
+                    team.banners[2].text = "CHARLIE".to_owned();
+                    team.edit_flags.banners = true;
+                },
+            ),
+            ("banners = [\"ALPHA\", \"\", \"\", \"DELTA\"]", |team| {
+                team.banners[1].text = String::new();
+                team.edit_flags.banners = true;
+            }),
+        ];
+        for (line, change) in cases {
+            let mut expected = team.clone();
+            change(&mut expected);
+            let target = imported(PesVersion::Pes21, &format!("[team]\n{line}\n"), &team);
+            assert_eq!(target, expected, "{line}");
+        }
+
+        // A numbered banner emptied goes back to 0.
+        team.banners[3].number = 3;
+        let line = "[team]\nbanners = [\"ALPHA\", \"BRAVO\", \"\", \"\"]\n";
+        let target = imported(PesVersion::Pes21, line, &team);
+        assert_eq!(target.banners[3], Banner::default());
+        assert_eq!(target.banners[2].number, 2, "an unchanged text's number");
+    }
+
+    /// A rival is a team id of 18 bits at most: 262143, the highest, is the
+    /// value the save stores for Off; one more, or less than 0, is refused.
+    #[test]
+    fn a_rival_past_18_bits_is_refused() {
+        let doc = TeamToml::parse("[team]\nrivals = [701, 262143, 0]\n").expect("the edge parses");
+        assert_eq!(doc.team.rivals, Some([701, RIVAL_OFF, RIVAL_OFF]));
+        for past in [262_144, -1] {
+            let err = TeamToml::parse(&format!("[team]\nrivals = [701, {past}, 0]\n"))
+                .expect_err("out of range");
+            assert!(
+                matches!(
+                    &err,
+                    TeamTomlError::OutOfRange { key, value, range }
+                        if key == "team.rivals" && *value == past && range == "0 to 262143"
+                ),
+                "{err:?}"
+            );
+        }
+    }
+
+    /// A banner holds 15 single-byte characters: a sixteenth, or a character
+    /// above U+00FF, is refused at its place with nothing written.
+    #[test]
+    fn a_banner_that_does_not_fit_its_field_is_refused() {
+        let (file, _) = open(PesVersion::Pes19);
+        let team = file.team(712).expect("team 712");
+        let line = |text: &str| format!("[team]\nbanners = [\"\", \"\", \"{text}\", \"\"]\n");
+        let fits = "FIFTEEN LETTERS";
+        let target = imported(PesVersion::Pes19, &line(fits), team);
+        assert_eq!(target.banners[2].text, fits);
+        for text in ["SIXTEEN LETTERS!", "Ā"] {
+            let mut target = team.clone();
+            let err = TeamToml::parse(&line(text))
+                .expect("parses")
+                .apply(PesVersion::Pes19, &mut target, &mut [])
+                .expect_err("does not fit");
+            let key = match &err {
+                TeamTomlError::TextTooLong { path, max: 15 } => path,
+                TeamTomlError::WrongType { key, .. } => key,
+                other => panic!("{text}: {other:?}"),
+            };
+            assert_eq!(key, "team.banners.2", "{err:?}");
+            assert_eq!(&target, team, "nothing was written");
+        }
+    }
+
+    /// A banner's quotes and backslashes come back from the file as the team
+    /// holds them.
+    #[test]
+    fn a_banners_quotes_survive_the_document() {
+        let (file, _) = open(PesVersion::Pes19);
+        let team = file.team(712).expect("team 712");
+        let mut quoted = team.clone();
+        quoted.banners[1] = Banner {
+            text: r#""W" \ 'L'"#.to_owned(),
+            number: 1,
+        };
+        let text = text_of(PesVersion::Pes19, &quoted);
+        let target = imported(PesVersion::Pes19, &text, team);
+        assert_eq!(target.banners, quoted.banners, "{text}");
     }
 
     /// The manager id follows the team, as the base copy id follows the
@@ -1403,10 +1709,16 @@ mod tests {
     /// across versions and an error within — `has` and `has_preset` both.
     #[test]
     fn a_version_gated_tactics_field_is_a_note_across_versions_and_an_error_within() {
-        for (version, table, key) in [
-            (PesVersion::Pes15, "tactics.auto", "attack_defence_levels"),
-            (PesVersion::Pes15, "tactics.preset_1.style", "fluid"),
-            (PesVersion::Pes17, "tactics", "switch_preset_tactics"),
+        for (version, table, key, from) in [
+            (
+                PesVersion::Pes15,
+                "tactics.auto",
+                "attack_defence_levels",
+                19,
+            ),
+            (PesVersion::Pes15, "tactics.preset_1.style", "fluid", 19),
+            (PesVersion::Pes17, "tactics", "switch_preset_tactics", 19),
+            (PesVersion::Pes16, "tactics", "auto_lineup_select", 17),
         ] {
             let (file, _) = open(version);
             let team = file.teams().first().expect("a team");
@@ -1422,7 +1734,7 @@ mod tests {
                 outcome
             };
 
-            let notes = import(&format!("pes_version = 19\n\n{keys}"))
+            let notes = import(&format!("pes_version = {from}\n\n{keys}"))
                 .expect("a foreign gated key is a note");
             assert_eq!(
                 notes,
@@ -1525,6 +1837,10 @@ mod tests {
             (
                 "players.01.shirt_name",
                 "[players.01]\nshirt_name = \"A\\u0000B\"\n",
+            ),
+            (
+                "team.banners.1",
+                "[team]\nbanners = [\"\", \"A\\u0000B\", \"\", \"\"]\n",
             ),
         ] {
             match TeamToml::parse(doc) {
@@ -1722,11 +2038,12 @@ mod tests {
         );
     }
 
-    /// A slot array of another length is refused naming its count, so a
-    /// member who left a starter out reads what is wrong; a wrong-typed
-    /// element is refused with its own error, not the array's.
+    /// An array of another length (of roster slots, rivals or banners) is
+    /// refused naming its count, so a member who left a starter out reads what
+    /// is wrong; a wrong-typed element is refused with its own error, not the
+    /// array's.
     #[test]
-    fn a_slot_arrays_error_names_its_count_and_an_elements_its_own() {
+    fn an_arrays_error_names_its_count_and_an_elements_its_own() {
         for (doc, key, expected) in [
             (
                 "[tactics]\nstarting_eleven = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\n",
@@ -1764,6 +2081,31 @@ mod tests {
                 "[tactics]\nplayers_to_join_attack = [1, 2]\n",
                 "tactics.players_to_join_attack",
                 "an array of three integers",
+            ),
+            (
+                "[team]\nrivals = [701, 702]\n",
+                "team.rivals",
+                "an array of three team IDs",
+            ),
+            (
+                "[team]\nrivals = [701, 702, 703, 704]\n",
+                "team.rivals",
+                "an array of three team IDs",
+            ),
+            (
+                "[team]\nrivals = [701, \"/a/\", 0]\n",
+                "team.rivals",
+                "an integer",
+            ),
+            (
+                "[team]\nbanners = [\"A\", \"B\", \"C\"]\n",
+                "team.banners",
+                "an array of four strings",
+            ),
+            (
+                "[team]\nbanners = [\"A\", \"B\", 3, \"D\"]\n",
+                "team.banners.2",
+                "a string",
             ),
         ] {
             match TeamToml::parse(doc) {

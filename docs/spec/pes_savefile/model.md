@@ -68,8 +68,11 @@ pub struct TeamEntry {
     pub manager_id: Option<u32>,          // 17+
     pub stadium_id: Option<u16>,          // every version
     pub colors: Option<[TeamColor; 2]>,   // 17+, 6 bits per channel
-    pub edit_flags: TeamEditFlags,        // name; short name (15), stadium (20/21), strip (17)
+    pub edit_flags: TeamEditFlags,        // name, rivals, banners; short name (15),
+                                          // stadium (20/21), strip (17)
     pub kit_slots: Option<[KitSlot; 10]>, // 17 only: kit number ↔ bound team id
+    pub rivals: [u32; 3],        // team ids; RIVAL_OFF (0x3FFFF) for a slot set to Off
+    pub banners: [Banner; 4],    // text (15 chars, single-byte on disk) and the number kept beside it
     pub roster: Vec<RosterSlot>, // one per roster array entry (32 or 40 by version):
                                  // player id (0 = empty) + shirt number (u16; 19+ stores
                                  // values above 99)
@@ -86,6 +89,7 @@ pub struct TeamTactics {
     pub auto: TeamAutoFlags,              // auto sub, offside trap, preset change (15+);
                                           // attack/defence levels (17+)
     pub switch_presets: Option<bool>,     // Switch Preset Tactics (19+)
+    pub auto_lineup: Option<bool>,        // Auto Lineup Select: By Ability or Unedited (17+)
 }
 
 pub struct TacticsPreset {
@@ -638,7 +642,7 @@ In the live saves:
 
 ### The team record
 
-The tables cover 15 to 27% of the team record's bits. The uncovered bytes by version, with the
+The tables cover 28 to 43% of the team record's bits. The uncovered bytes by version, with the
 wiki's names (what a Save editor's team page would model):
 
 - **15/16** (456 B):
@@ -648,10 +652,8 @@ wiki's names (what a Save editor's team page would model):
   - 18 to 19 edit flags (the tables' `EditedName` at 0x12:0 is the wiki's "Unknown A", and its
     "names edited" is 0x12:7);
   - 24 to 63 the kit slots;
-  - 64 to 75 three rival ids;
-  - 76 to 147 0xFF (145 to 147 set in about 600 records);
+  - 76 to 143 0xFF;
   - 222 to 342 the custom stadium name;
-  - 343 to 406 four banner texts at a 16-byte stride;
   - 407 to 455 the manager's name.
 - **17/18** (480 B):
   - 8 and 9, and 12 to 17, emblem, nationality, callname (the manager id at 4 to 7 and the
@@ -659,10 +661,8 @@ wiki's names (what a Save editor's team page would model):
   - 19 to 27 stadium settings and edit flags (bits 215 and 216 set in about 10,400 of 15,221
     records);
   - 28 to 67 the kit slots (uncovered on 18 alone);
-  - 68 to 79 rivals;
-  - 80 to 151 0xFF with banner-edited flags at 149 to 151;
-  - 226 to 346 the custom stadium name;
-  - 347 to 410 banners.
+  - 80 to 147 0xFF;
+  - 226 to 346 the custom stadium name.
 - **19** (416 B):
   - 8 and 9, and 12 to 22;
   - 25 to 31 the wiki's "Unknown B to E" (by 21's layout the goal-net colours, media backdrop,
@@ -671,19 +671,13 @@ wiki's names (what a Save editor's team page would model):
     follow it at 72 as on every other Fox version, so the byte counts between 25 and 51 are
     not to be trusted;
   - 32 to 71 the kit slots;
-  - 72 to 83 rivals;
-  - 85 to 87 banner flags;
-  - 162 to 178 the stadium name;
-  - 283 to 346 banners.
+  - 162 to 178 the stadium name.
 - **20/21** (528/588 B):
   - 8 and 9, and 12 to 22, the last five of which hold most of the goal nets' colours and design (below);
   - 25 to 33 media backdrop RGB, edited-stadium flags, goal, turf, sideline and seats, the rest of
     the goal nets, the 10-bit mask;
   - 36 to 47 three partner-image ids (0xFFFFFFFF);
   - 48 to 87 the kit slots;
-  - 88 to 99 rivals;
-  - 101 to 103 banner flags;
-  - 359 to 422 banners;
   - the 181-byte stadium name was set in no save.
 
 Measured on PES 21: Rival Clubs slot 1 is the u32 at +0x58 (0x0003FFFF is Off), and setting it
@@ -702,6 +696,10 @@ with the two in real saves. PES 15 takes 16's layout, with no save read, and PES
 | Edited-banners flag | bit 150 | 211 | 247 | 265 |
 
 - A rival slot at 0x0003FFFF is Off, on every version.
+- A banner's text is read as its first 15 bytes, and the tables leave out the sixteenth, which is 0 but on one team of the saves read:
+  on PES 21's `/4ccg/`, `/esg/` runs from the end of the third banner's 16 bytes into the fourth's.
+- A banner is read and written as one byte per character, as the short name is. Every banner of the saves read is plain ASCII, so
+  how the game shows a letter such as `É` there is not known.
 - A banner's number is its own place, 0 to 3, once the game has written its text, and 0 before, so the first banner's byte is always 0.
 - The game sets the flag with the first rival or text. In the saves, nearly every team with a flag set has the rivals or banners it stands for. On PES 17
   and 18, up to three in ten of the teams that have them hold the flag clear.
@@ -730,9 +728,10 @@ them. They are bits of the record:
 
 ### The tactics record
 
-The tables cover 4,121 of the record's 5,024 bits on 19 to 21 and 4,120 on 17 and 18 (4,088 of
-4,128 on 15, 4,112 of 4,160 on 16, where no uncovered bit is set in any save). The one bit more
-is byte 537's bit 0, Switch Preset Tactics:
+The tables cover 4,122 of the record's 5,024 bits on 19 to 21 and 4,121 on 17 and 18 (4,088 of
+4,128 on 15, 4,112 of 4,160 on 16, where no uncovered bit is set in any save).
+
+**Switch Preset Tactics** is bit 0 of byte 537, from PES 19 on:
 
 - It was measured on 21, where turning the setting from On to Off cleared it. It is set in 1,529 of
   8,388 PES 19 records and 1,185 of 3,180 PES 21 ones.
@@ -744,15 +743,20 @@ is byte 537's bit 0, Switch Preset Tactics:
 - The field is that bit alone, because the byte's other bits were not measured: a save with one of
   them set opens, and keeps it.
 
+**Auto Lineup Select** is bit 1 of byte 539 from PES 19 on, and of byte 530 on 17 and 18:
+
+- It was measured on 21: the byte is 0 for "Unedited" and 2 for "By Ability", the game's only two
+  choices. On "By Ability" the game picks the lineup again at once.
+- No PES 19 to 21 save read holds another value there. On 17 and 18 the byte is 2 in 288 records and
+  3 in 25.
+- The field is that bit alone, as the preset switch is.
+
 On 17 to 21 the uncovered bits that real saves set are these:
 
+- Bit 0 of byte 530 on 17 and 18, in the 25 records above; its meaning is not known.
 - Bytes 516 to 523 on 19 to 21 are lineup slots 32 to 39 of the wiki's 40-byte lineup at 0x1E4
   (the tables cover slots 0 to 31 as the starting eleven and the bench). On PES 20, 218 of 220
   records hold exactly 32 to 39 there.
-- Byte 539 is Auto Lineup Select (measured on 21): 0 is "Unedited" and 2 is "By Ability", the game's only
-  two choices. On "By Ability" the game picks the lineup again at once. No save read holds
-  another value there. On 17/18 that setting is byte 530 bit 1 (values 2 and 3 in 288 and 25
-  records).
 
 The wiki's PES 19 page lists its offsets after the lineup 3 bytes short; the tables and the data
 agree with each other.

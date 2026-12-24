@@ -30,6 +30,9 @@ pub struct TeamTactics {
     /// Switch Preset Tactics: whether all three presets can be used in a
     /// match, or one alone (PES 19+).
     pub switch_presets: Option<bool>,
+    /// Auto Lineup Select: whether the game picks the lineup itself (By
+    /// Ability) or keeps the team's own (Unedited) (PES 17+).
+    pub auto_lineup: Option<bool>,
 }
 
 /// The nine bench entries past the twelve, as the game writes them: the
@@ -351,6 +354,11 @@ impl TeamEntry {
                     .switch_presets
                     .ok_or_else(|| codec::missing(field))?,
             ),
+            TacticsField::AutoLineup => u32::from(
+                self.tactics
+                    .auto_lineup
+                    .ok_or_else(|| codec::missing(field))?,
+            ),
             TacticsField::Starting(i) => u32::from(
                 *self
                     .tactics
@@ -500,6 +508,9 @@ impl TeamEntry {
             }
             TacticsField::SwitchPresets => {
                 self.tactics.switch_presets = Some(codec::boolean(field, value)?);
+            }
+            TacticsField::AutoLineup => {
+                self.tactics.auto_lineup = Some(codec::boolean(field, value)?);
             }
             TacticsField::Starting(i) => {
                 *self

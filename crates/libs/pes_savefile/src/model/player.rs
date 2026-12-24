@@ -704,9 +704,9 @@ mod tests {
 
     /// `bare` carries every field the version stores at zero and leaves
     /// the fields it lacks absent: `abilities()` is `Some(0)` exactly
-    /// where the schema has the stat, and the tactics' auto flags and
-    /// preset switch are `Some` zero or false exactly where the tactics
-    /// schema has them.
+    /// where the schema has the stat, and the tactics' auto flags, preset
+    /// switch and automatic lineup are `Some` zero or false exactly where the
+    /// tactics schema has them.
     #[test]
     fn bare_records_carry_the_versions_fields() {
         use crate::model::tactics::TeamTactics;
@@ -726,6 +726,11 @@ mod tests {
                 tactics.switch_presets.is_some_and(|value| !value),
                 schema.tactic.has(TacticsField::SwitchPresets),
                 "{version:?} switch_presets"
+            );
+            assert_eq!(
+                tactics.auto_lineup.is_some_and(|value| !value),
+                schema.tactic.has(TacticsField::AutoLineup),
+                "{version:?} auto_lineup"
             );
             let auto = tactics.auto;
             assert_eq!(

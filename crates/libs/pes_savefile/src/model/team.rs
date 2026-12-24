@@ -5,7 +5,7 @@
 
 use crate::codec::{self, CodecError};
 use crate::model::tactics::TeamTactics;
-use crate::schema::fields::{RosterField, TeamField};
+use crate::schema::fields::{RosterField, TeamField, TeamText};
 
 /// One team of the save: identity, colours, the game's edit flags, kit slots,
 /// the roster and the tactics record's contents.
@@ -27,10 +27,28 @@ pub struct TeamEntry {
     pub edit_flags: TeamEditFlags,
     /// The ten kit slots: kit number to bound team (PES 17 only).
     pub kit_slots: Option<[KitSlot; 10]>,
+    /// The three rival clubs: team ids, [`RIVAL_OFF`] for a slot set to Off.
+    pub rivals: [u32; 3],
+    /// The supporters' four banners.
+    pub banners: [Banner; 4],
     /// The roster: one slot per roster array entry (32 or 40 by version).
     pub roster: Vec<RosterSlot>,
     /// The tactics record's contents.
     pub tactics: TeamTactics,
+}
+
+/// The value the game stores in a rival slot set to Off.
+pub const RIVAL_OFF: u32 = 0x3FFFF;
+
+/// One of the banners a team's supporters hold up in the stands.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Banner {
+    /// The text, empty for none (single-byte text on disk).
+    pub text: String,
+    /// The number the game keeps beside the text: the banner's own place, 0
+    /// to 3, once the game has written it, and 0 before. Kept as stored,
+    /// since some saves hold one that does not match its text.
+    pub number: u8,
 }
 
 /// One team colour, 6 bits per channel.
@@ -68,6 +86,10 @@ pub struct TeamEditFlags {
     pub stadium: Option<bool>,
     /// The strips were edited (PES 17 only).
     pub strip: Option<bool>,
+    /// The rival clubs were edited.
+    pub rivals: bool,
+    /// The banner texts were edited.
+    pub banners: bool,
 }
 
 /// One kit slot: a kit number bound to a team.
@@ -115,6 +137,30 @@ impl TeamEntry {
             }
         }
         out
+    }
+
+    /// The model text a team text field carries.
+    pub(crate) fn text(&self, text: TeamText) -> Result<&String, CodecError> {
+        match text {
+            TeamText::Name => Ok(&self.name),
+            TeamText::ShortName => Ok(&self.short_name),
+            TeamText::Banner(i) => match self.banners.get(usize::from(i)) {
+                Some(banner) => Ok(&banner.text),
+                None => Err(codec::index(text, i)),
+            },
+        }
+    }
+
+    /// `text` for writing.
+    pub(crate) fn text_mut(&mut self, text: TeamText) -> Result<&mut String, CodecError> {
+        match text {
+            TeamText::Name => Ok(&mut self.name),
+            TeamText::ShortName => Ok(&mut self.short_name),
+            TeamText::Banner(i) => match self.banners.get_mut(usize::from(i)) {
+                Some(banner) => Ok(&mut banner.text),
+                None => Err(codec::index(text, i)),
+            },
+        }
     }
 
     /// The model value a team bit run carries.
@@ -173,6 +219,18 @@ impl TeamEntry {
                     .ok_or_else(|| codec::index(field, i))?
                     .binding
             }
+            TeamField::Rival(i) => *self
+                .rivals
+                .get(usize::from(i))
+                .ok_or_else(|| codec::index(field, i))?,
+            TeamField::EditedRivals => u32::from(self.edit_flags.rivals),
+            TeamField::BannerNumber(i) => u32::from(
+                self.banners
+                    .get(usize::from(i))
+                    .ok_or_else(|| codec::index(field, i))?
+                    .number,
+            ),
+            TeamField::EditedBanners => u32::from(self.edit_flags.banners),
         };
         Ok(v)
     }
@@ -207,6 +265,20 @@ impl TeamEntry {
                     .ok_or_else(|| codec::index(field, i))?
                     .binding = value;
             }
+            TeamField::Rival(i) => {
+                *self
+                    .rivals
+                    .get_mut(usize::from(i))
+                    .ok_or_else(|| codec::index(field, i))? = value;
+            }
+            TeamField::EditedRivals => self.edit_flags.rivals = value != 0,
+            TeamField::BannerNumber(i) => {
+                self.banners
+                    .get_mut(usize::from(i))
+                    .ok_or_else(|| codec::index(field, i))?
+                    .number = value as u8;
+            }
+            TeamField::EditedBanners => self.edit_flags.banners = value != 0,
         }
         Ok(())
     }

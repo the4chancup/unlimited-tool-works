@@ -53,8 +53,8 @@ the editor exposes them as:
   stored name shows only with the flag set, so a file's clear flag imported with the stats
   alone would hide the names the target keeps. The file's
   `[team]` keys, which the squad file never carried, split: the name, short name, manager and
-  stadium, with their edit flags, go with gameplay; the two team colours, the kit slots and
-  the strip flag go with aesthetics, the team's look.
+  stadium, with their edit flags, and the rivals go with gameplay; the two team colours, the
+  banners, the kit slots and the strip flag go with aesthetics, the team's look.
 
   A shirt number past the target's range (420 on PES 2017, whose field ends at 255) is not a
   refusal: the import writes the range's end and lists the change among its notes, since one

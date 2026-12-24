@@ -40,9 +40,11 @@
 - **Save editor**: Team TOML files now write the automatic substitution setting by name
   (`substitution = "very_late"`), no longer as the number the save stores. A file that
   still holds a number imports as before.
-- **Save editor**: on PES 2019 and later, Team TOML files and a copied Gameplan now also carry the
-  game's Switch Preset Tactics setting, which lets a team use all three presets in a match.
-  An imported team was left with the setting of the team it replaced.
+- **Save editor**: importing a Team TOML file or a Texport now also brings the team's rivals, the
+  texts on its supporters' banners and two of the game's tactics settings: Switch Preset Tactics
+  (PES 2019 and later), which lets a team use all three presets in a match, and Auto Lineup Select
+  (PES 2017 and later), which lets the game pick the lineup. An imported team was left with those
+  of the team it replaced. A copied Gameplan now carries the two settings too.
 - **Save editor**: a team's colors now show as their red, green and blue from 0 to 63
   (`10 20 30`), the numbers the game's Team Colour screen shows, no longer as a hex color.
   The color picker's R, G and B fields now show and take the same numbers for a team

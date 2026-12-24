@@ -58,6 +58,13 @@ pub(super) fn emit_tactics(
         "false",
         "PES 19 and later; true = all three presets can be used in a match",
     );
+    emit(
+        out,
+        "auto_lineup_select",
+        tactics.auto_lineup_select.map(|v| v.to_string()),
+        "false",
+        "PES 17 and later; true = By Ability, the game picks the lineup itself; false = Unedited",
+    );
     let sp = &tactics.set_pieces;
     out.push('\n');
     out.push_str(&padded(
@@ -368,6 +375,7 @@ pub(super) fn parse_tactics(item: &Item) -> Result<TacticsSection, TeamTomlError
             slots::<3>(item, key, "an array of three integers")
         })?,
         switch_preset_tactics: opt(table, "tactics", "switch_preset_tactics", boolean)?,
+        auto_lineup_select: opt(table, "tactics", "auto_lineup_select", boolean)?,
         ..TacticsSection::default()
     };
     if let Some(item) = table.get("set_pieces") {
@@ -429,6 +437,7 @@ pub(super) fn parse_tactics(item: &Item) -> Result<TacticsSection, TeamTomlError
             "bench_order",
             "players_to_join_attack",
             "switch_preset_tactics",
+            "auto_lineup_select",
             "set_pieces",
             "auto",
             "preset_1",
@@ -729,6 +738,16 @@ pub(super) fn apply_tactics(
         )?
     {
         tactics.switch_presets = Some(switch);
+    }
+    if let Some(lineup) = section.auto_lineup_select
+        && gated(
+            notes,
+            foreign,
+            schema.has(TacticsField::AutoLineup),
+            "tactics.auto_lineup_select",
+        )?
+    {
+        tactics.auto_lineup = Some(lineup);
     }
     let sp = &section.set_pieces;
     let takers = &mut tactics.set_pieces;

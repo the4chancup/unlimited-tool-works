@@ -9,7 +9,8 @@ use super::{
 };
 use crate::model::ingame_face::IngameFace;
 use crate::model::player::{PlayerEntry, STRIPPED_APPEARANCE_ID};
-use crate::model::team::{RosterSlot, TeamEntry};
+use crate::model::tactics::TeamTactics;
+use crate::model::team::{RIVAL_OFF, RosterSlot, TeamEntry};
 use crate::schema::fields::{
     InstructionSide, PlayerField, PlayerText, RosterField, TacticsField, TeamField, TeamText,
 };
@@ -1201,6 +1202,198 @@ fn team_701_and_team_100_literals() {
     assert_eq!(kit.binding, 701 * 0x40);
 }
 
+/// Where a version's team record keeps the rivals and the banners: bytes, but
+/// for the two flags, which are bits.
+struct SupporterPlaces {
+    rivals: usize,
+    edited_rivals: usize,
+    texts: usize,
+    numbers: usize,
+    edited_banners: usize,
+}
+
+fn supporter_places(version: PesVersion) -> SupporterPlaces {
+    let (rivals, edited_rivals, texts, numbers, edited_banners) = match version {
+        PesVersion::Pes15 | PesVersion::Pes16 => (64, 149, 343, 144, 150),
+        PesVersion::Pes17 | PesVersion::Pes18 => (68, 210, 347, 148, 211),
+        PesVersion::Pes19 => (72, 246, 283, 84, 247),
+        PesVersion::Pes20 | PesVersion::Pes21 => (88, 264, 359, 100, 265),
+    };
+    SupporterPlaces {
+        rivals,
+        edited_rivals,
+        texts,
+        numbers,
+        edited_banners,
+    }
+}
+
+/// Every team's rivals, banners and their edited flags are the record's bytes
+/// at the version's own places.
+#[test]
+fn the_rivals_and_the_banners_read_their_own_bytes() {
+    for version in FIXTURES {
+        let payload = payload(version);
+        let schema = schema_for(version);
+        let at = supporter_places(version);
+        let mut records: Vec<Vec<u8>> = (0..count(&payload, &schema.teams))
+            .map(|i| record(&payload, &schema.teams, schema.team.size, i).to_vec())
+            .collect();
+        let rival = |rec: &[u8], i: usize| {
+            let from = at.rivals + 4 * i;
+            u32::from_le_bytes(rec[from..from + 4].try_into().expect("four bytes"))
+        };
+        let bit = |rec: &[u8], bit: usize| rec[bit / 8] >> (bit % 8) & 1 == 1;
+        // The PES 20 fixture has no team with a rival or a banner, and neither
+        // it nor PES 15's has one with a flag set: a copy of the last record gets them.
+        let copy = records.last().expect("a team").clone();
+        if !records.iter().any(|rec| rival(rec, 0) != RIVAL_OFF) {
+            let mut copy = copy.clone();
+            copy[at.rivals..at.rivals + 4].copy_from_slice(&702u32.to_le_bytes());
+            records.push(copy);
+        }
+        if !records.iter().any(|rec| rec[at.texts] != 0) {
+            let mut copy = copy.clone();
+            copy[at.texts + 16..at.texts + 21].copy_from_slice(b"ALPHA");
+            copy[at.texts] = b'B';
+            copy[at.numbers + 1] = 1;
+            records.push(copy);
+        }
+        for flag in [at.edited_rivals, at.edited_banners] {
+            if !records.iter().any(|rec| bit(rec, flag)) {
+                let mut copy = copy.clone();
+                copy[flag / 8] |= 1 << (flag % 8);
+                records.push(copy);
+            }
+        }
+
+        let (mut rivals, mut banners, mut numbers) = (0, 0, 0);
+        for rec in &records {
+            let team = read_team(rec, schema.team).expect("decode team");
+            let label = format!("{version:?} team {}", team.id);
+            for i in 0..3 {
+                assert_eq!(team.rivals[i], rival(rec, i), "{label} rival {i}");
+                rivals += usize::from(team.rivals[i] != RIVAL_OFF);
+            }
+            for (i, banner) in team.banners.iter().enumerate() {
+                let field = &rec[at.texts + 16 * i..at.texts + 16 * i + 15];
+                let text: String = field
+                    .iter()
+                    .take_while(|byte| **byte != 0)
+                    .map(|byte| char::from(*byte))
+                    .collect();
+                assert_eq!(banner.text, text, "{label} banner {i}");
+                assert_eq!(banner.number, rec[at.numbers + i], "{label} number {i}");
+                banners += usize::from(!banner.text.is_empty());
+                numbers += usize::from(banner.number != 0);
+            }
+            assert_eq!(
+                (team.edit_flags.rivals, team.edit_flags.banners),
+                (bit(rec, at.edited_rivals), bit(rec, at.edited_banners)),
+                "{label} flags"
+            );
+        }
+        assert!(
+            rivals > 0 && banners > 0 && numbers > 0,
+            "premise: {version:?} has a team with a rival, one with a banner and one with a number"
+        );
+    }
+}
+
+/// Some saves hold banner numbers that do not match the texts: a number whose
+/// text is empty, or four texts with every number at 0. Both are kept.
+#[test]
+fn banner_numbers_that_do_not_match_their_texts_write_back() {
+    let texts = ["YURI", "PURE LOVE", "HOMU HOMU", "MACARONS"];
+    for version in FIXTURES {
+        let payload = payload(version);
+        let schema = schema_for(version);
+        let at = supporter_places(version);
+        for (filled, numbers) in [(3, [0, 1, 2, 3]), (4, [0, 0, 0, 0])] {
+            let mut rec = record(&payload, &schema.teams, schema.team.size, 0).to_vec();
+            rec[at.texts..at.texts + 64].fill(0);
+            for (i, text) in texts[..filled].iter().enumerate() {
+                let from = at.texts + 16 * i;
+                rec[from..from + text.len()].copy_from_slice(text.as_bytes());
+            }
+            rec[at.numbers..at.numbers + 4].copy_from_slice(&numbers);
+            let team = read_team(&rec, schema.team).expect("decode team");
+            // Other numbers under the write, so that it has to bring them back.
+            let mut written = rec.clone();
+            written[at.numbers..at.numbers + 4].fill(9);
+            write_team(&team, &mut written, schema.team).expect("encode team");
+            assert_eq!(written, rec, "{version:?}, {filled} texts");
+        }
+    }
+}
+
+/// Writing one of the rivals, the banners and their flags changes its own bits
+/// and no other of the record.
+#[test]
+fn a_rival_a_banner_and_their_flags_write_their_own_bits() {
+    for version in FIXTURES {
+        let payload = payload(version);
+        let schema = schema_for(version);
+        let at = supporter_places(version);
+        let mut rec = record(&payload, &schema.teams, schema.team.size, 0).to_vec();
+        // The byte after the second banner's field, which no write touches.
+        let after_text = at.texts + 16 + 15;
+        rec[after_text] = 0x2A;
+        let rec = rec;
+        let full = "FIFTEEN LETTERS";
+        // Each edit, the bits it may change, and the bytes the first of them hold after it.
+        type Edit = fn(&mut TeamEntry);
+        let text_bits = (at.texts + 16) * 8;
+        let edits: [(Edit, std::ops::Range<usize>, &[u8]); 5] = [
+            (
+                |team| team.rivals[1] = 0x0001_0203,
+                (at.rivals + 4) * 8..(at.rivals + 8) * 8,
+                &[3, 2, 1, 0],
+            ),
+            (
+                |team| team.banners[1].text = "FIFTEEN LETTERS".to_owned(),
+                text_bits..text_bits + 15 * 8,
+                full.as_bytes(),
+            ),
+            (
+                |team| team.banners[2].number = 0xAB,
+                (at.numbers + 2) * 8..(at.numbers + 3) * 8,
+                &[0xAB],
+            ),
+            (
+                |team| team.edit_flags.rivals = !team.edit_flags.rivals,
+                at.edited_rivals..at.edited_rivals + 1,
+                &[],
+            ),
+            (
+                |team| team.edit_flags.banners = !team.edit_flags.banners,
+                at.edited_banners..at.edited_banners + 1,
+                &[],
+            ),
+        ];
+        for (n, (edit, bits, bytes)) in edits.into_iter().enumerate() {
+            let mut team = read_team(&rec, schema.team).expect("decode team");
+            edit(&mut team);
+            let mut written = rec.clone();
+            write_team(&team, &mut written, schema.team).expect("encode team");
+            let changed: Vec<usize> = (0..rec.len() * 8)
+                .filter(|bit| (written[bit / 8] ^ rec[bit / 8]) >> (bit % 8) & 1 == 1)
+                .collect();
+            assert!(!changed.is_empty(), "{version:?} edit {n} writes");
+            assert!(
+                changed.iter().all(|bit| bits.contains(bit)),
+                "{version:?} edit {n} changes bits {changed:?} outside {bits:?}"
+            );
+            let from = bits.start / 8;
+            assert_eq!(
+                &written[from..from + bytes.len()],
+                bytes,
+                "{version:?} edit {n}"
+            );
+        }
+    }
+}
+
 #[test]
 fn a_team_text_filling_its_field_writes_with_no_nul() {
     let payload = payload(PesVersion::Pes19);
@@ -1441,76 +1634,106 @@ fn tactics_entry(rec: &[u8], schema: &TacticsSchema) -> TeamEntry {
     team
 }
 
-/// Where Switch Preset Tactics sits in a PES 19 to 21 tactics record: bit 0
-/// of this byte.
-const PRESET_SWITCH_BYTE: usize = 537;
+/// A setting of the tactics record that is one bit of a byte whose other bits
+/// have no known meaning.
+struct TacticsSwitch {
+    name: &'static str,
+    /// Its byte and its bit in `version`'s record, `None` where the version
+    /// does not store it.
+    place: fn(PesVersion) -> Option<(usize, u32)>,
+    value: fn(&mut TeamTactics) -> &mut Option<bool>,
+}
 
-/// Every team's Switch Preset Tactics is bit 0 of its record's byte 537 on
-/// PES 19 to 21, and absent on the versions before.
+const TACTICS_SWITCHES: [TacticsSwitch; 2] = [
+    TacticsSwitch {
+        name: "Switch Preset Tactics",
+        place: |version| match version {
+            PesVersion::Pes15 | PesVersion::Pes16 | PesVersion::Pes17 | PesVersion::Pes18 => None,
+            PesVersion::Pes19 | PesVersion::Pes20 | PesVersion::Pes21 => Some((537, 0)),
+        },
+        value: |tactics| &mut tactics.switch_presets,
+    },
+    TacticsSwitch {
+        name: "Auto Lineup Select",
+        place: |version| match version {
+            PesVersion::Pes15 | PesVersion::Pes16 => None,
+            PesVersion::Pes17 | PesVersion::Pes18 => Some((530, 1)),
+            PesVersion::Pes19 | PesVersion::Pes20 | PesVersion::Pes21 => Some((539, 1)),
+        },
+        value: |tactics| &mut tactics.auto_lineup,
+    },
+];
+
+/// Every team's switches are their own bits of its record, and absent on the
+/// versions that do not store them.
 #[test]
-fn the_preset_switch_reads_its_own_bit() {
+fn each_tactics_switch_reads_its_own_bit() {
     for version in FIXTURES {
         let payload = payload(version);
         let schema = schema_for(version);
-        let stored = matches!(
-            version,
-            PesVersion::Pes19 | PesVersion::Pes20 | PesVersion::Pes21
-        );
-        let mut seen = Vec::new();
-        for i in 0..count(&payload, &schema.tactics) {
-            let rec = record(&payload, &schema.tactics, schema.tactic.size, i);
-            let team = tactics_entry(rec, schema.tactic);
-            let expected = stored.then(|| rec[PRESET_SWITCH_BYTE] & 1 == 1);
-            assert_eq!(
-                team.tactics.switch_presets, expected,
-                "{version:?} team {}",
-                team.id
-            );
-            seen.push(expected);
-        }
-        if stored {
-            assert!(
-                seen.contains(&Some(true)) && seen.contains(&Some(false)),
-                "premise: the {version:?} fixture has a team with it on and one with it off"
-            );
+        for TacticsSwitch { name, place, value } in &TACTICS_SWITCHES {
+            let mut seen = Vec::new();
+            for i in 0..count(&payload, &schema.tactics) {
+                let rec = record(&payload, &schema.tactics, schema.tactic.size, i);
+                let mut team = tactics_entry(rec, schema.tactic);
+                let expected = place(version).map(|(byte, bit)| rec[byte] >> bit & 1 == 1);
+                assert_eq!(
+                    *value(&mut team.tactics),
+                    expected,
+                    "{version:?} {name}, team {}",
+                    team.id
+                );
+                seen.push(expected);
+            }
+            if place(version).is_some() {
+                assert!(
+                    seen.contains(&Some(true)) && seen.contains(&Some(false)),
+                    "premise: the {version:?} fixture has a team with {name} on and one with it off"
+                );
+            }
         }
     }
 }
 
-/// Writing Switch Preset Tactics changes its one bit and nothing else of
-/// the record. The byte's other bits have no known meaning, so a record
-/// with them set reads, and keeps them.
+/// Writing a switch changes its one bit and nothing else of the record. A
+/// record with the byte's other bits set reads, and keeps them.
 #[test]
-fn the_preset_switch_writes_its_own_bit() {
-    for version in [PesVersion::Pes19, PesVersion::Pes20, PesVersion::Pes21] {
+fn each_tactics_switch_writes_its_own_bit() {
+    for version in FIXTURES {
         let payload = payload(version);
         let schema = schema_for(version);
-        let mut rec = record(&payload, &schema.tactics, schema.tactic.size, 0).to_vec();
-        for (byte, on, flipped) in [
-            (0x00, false, 0x01),
-            (0x01, true, 0x00),
-            (0xFE, false, 0xFF),
-            (0xFF, true, 0xFE),
-        ] {
-            rec[PRESET_SWITCH_BYTE] = byte;
-            let mut team = tactics_entry(&rec, schema.tactic);
-            assert_eq!(
-                team.tactics.switch_presets,
-                Some(on),
-                "{version:?} byte {byte:#04x}"
-            );
-            team.tactics.switch_presets = Some(!on);
-            let mut written = rec.clone();
-            write_tactics(&team, &mut written, schema.tactic).expect("encode tactics");
-            let changed: Vec<(usize, u8)> = (0..rec.len())
-                .filter(|&i| written[i] != rec[i])
-                .map(|i| (i, written[i]))
-                .collect();
-            assert_eq!(
-                changed,
-                [(PRESET_SWITCH_BYTE, flipped)],
-                "{version:?} byte {byte:#04x}"
-            );
+        for TacticsSwitch { name, place, value } in &TACTICS_SWITCHES {
+            let Some((at, bit)) = place(version) else {
+                continue;
+            };
+            let alone = 1u8 << bit;
+            let mut rec = record(&payload, &schema.tactics, schema.tactic.size, 0).to_vec();
+            for (byte, on, flipped) in [
+                (0x00, false, alone),
+                (alone, true, 0x00),
+                (0xFF - alone, false, 0xFF),
+                (0xFF, true, 0xFF - alone),
+            ] {
+                rec[at] = byte;
+                let mut team = tactics_entry(&rec, schema.tactic);
+                assert_eq!(
+                    *value(&mut team.tactics),
+                    Some(on),
+                    "{version:?} {name}, byte {byte:#04x}"
+                );
+                *value(&mut team.tactics) = Some(!on);
+                let mut written = rec.clone();
+                write_tactics(&team, &mut written, schema.tactic).expect("encode tactics");
+                let changed: Vec<(usize, u8)> = (0..rec.len())
+                    .filter(|&i| written[i] != rec[i])
+                    .map(|i| (i, written[i]))
+                    .collect();
+                assert_eq!(
+                    changed,
+                    [(at, flipped)],
+                    "{version:?} {name}, byte {byte:#04x}"
+                );
+            }
         }
     }
 }

@@ -7,11 +7,12 @@ use pes_savefile::settings_toml::{AppearanceSettings, MotionSettings};
 
 /// The import's three section choices: which parts of a team file it writes.
 /// Stats is the team's name, short name, manager and stadium, with their edit
-/// flags, and each player's body, abilities, positions and skills; aesthetics
-/// is the team's colours, kits and strip flag and each player's names, shirt
-/// number, nationality, age and look, every motion included; gameplan is the
-/// `[tactics]` table: the lineup, the set-piece takers and captain, the
-/// players who join the attack, the auto-tactics flags and the presets.
+/// flags, its rivals, and each player's body, abilities, positions and skills;
+/// aesthetics is the team's colours, banners, kits and strip flag and each
+/// player's names, shirt number, nationality, age and look, every motion
+/// included; gameplan is the `[tactics]` table: the lineup and whether the game
+/// picks it, the set-piece takers and captain, the players who join the attack,
+/// the auto-tactics flags and the presets.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Sections {
     pub(crate) stats: bool,
@@ -47,8 +48,9 @@ fn kept<T: Default>(chosen: bool, value: T) -> T {
 }
 
 /// The `[team]` table's name half (name, short name, manager, stadium, their
-/// edit flags) loads with stats, its look (the colours, the kit slots, the
-/// strip flag) with aesthetics. The id stays whatever the choice:
+/// edit flags, the rivals) loads with stats, its look (the colours, the
+/// banners, the kit slots, the strip flag) with aesthetics. The id stays
+/// whatever the choice:
 /// the import never writes it, and `apply` reads it as the team the file came from, whose
 /// `id × 100 + slot` base-copy id means "none" and becomes the target player's own id.
 fn kept_team(team: TeamSection, sections: Sections) -> TeamSection {
@@ -65,6 +67,8 @@ fn kept_team(team: TeamSection, sections: Sections) -> TeamSection {
         stadium_id,
         color_1,
         color_2,
+        rivals,
+        banners,
         kit_slots,
         edit_flags,
     } = team;
@@ -82,6 +86,8 @@ fn kept_team(team: TeamSection, sections: Sections) -> TeamSection {
         stadium_id: kept(stats, stadium_id),
         color_1: kept(aesthetics, color_1),
         color_2: kept(aesthetics, color_2),
+        rivals: kept(stats, rivals),
+        banners: kept(aesthetics, banners),
         kit_slots: kept(aesthetics, kit_slots),
         edit_flags: TeamEditFlagsSection {
             name: kept(stats, name_edited),
@@ -276,6 +282,7 @@ mod tests {
             key("team.short_name", &team.short_name),
             key("team.manager_id", &team.manager_id),
             key("team.stadium_id", &team.stadium_id),
+            key("team.rivals", &team.rivals),
             key("team.edit_flags.name", &flags.name),
             key("team.edit_flags.short_name", &flags.short_name),
             key("team.edit_flags.stadium", &flags.stadium),
@@ -286,6 +293,7 @@ mod tests {
         vec![
             key("team.color_1", &team.color_1),
             key("team.color_2", &team.color_2),
+            key("team.banners", &team.banners),
             key("team.kit_slots", &team.kit_slots),
             key("team.edit_flags.strip", &team.edit_flags.strip),
         ]
@@ -304,6 +312,7 @@ mod tests {
                 "tactics.switch_preset_tactics",
                 &tactics.switch_preset_tactics,
             ),
+            key("tactics.auto_lineup_select", &tactics.auto_lineup_select),
             key("tactics.auto", &tactics.auto),
             key("tactics.presets", &tactics.presets),
         ]
@@ -724,9 +733,17 @@ mod tests {
         assert_eq!(team.short_name, None, "aesthetics drops the short name");
         assert_eq!(team.manager_id, None, "aesthetics drops the manager");
         assert_eq!(team.stadium_id, None, "aesthetics drops the stadium");
+        assert!(original.team.rivals.is_some() && original.team.banners.is_some());
+        assert_eq!(team.rivals, None, "aesthetics drops the rivals");
+        assert_eq!(
+            team.banners, original.team.banners,
+            "aesthetics keeps the banners"
+        );
 
         let (_, stats) = filtered(ONLY_STATS);
         let team = &stats.team;
+        assert_eq!(team.rivals, original.team.rivals, "stats keeps the rivals");
+        assert_eq!(team.banners, None, "stats drops the banners");
         assert_eq!(team.name, original.team.name, "stats keeps the name");
         assert_eq!(
             team.short_name, original.team.short_name,

@@ -5,6 +5,7 @@ use std::fs;
 
 use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::TeamToml;
+use pes_savefile::model::team::{Banner, RIVAL_OFF};
 use pes_version::PesVersion;
 
 use crate::{GAME_SAVE, Sandbox, WritingCommand, own_game_runs, payload, payload_after};
@@ -136,6 +137,38 @@ fn a_minimal_document_writes_its_keys_and_nothing_else() {
         },
     );
     assert_eq!(switch("OUT"), Some(true));
+
+    // The rivals, the banners and the automatic lineup, onto a team with none.
+    sandbox.fixture(PesVersion::Pes21, "EDIT");
+    let team = |save: &str| {
+        let file = EditFile::load(&sandbox.path(save)).unwrap();
+        file.team(CO).unwrap().clone()
+    };
+    let before = team("EDIT");
+    assert_eq!(before.rivals, [RIVAL_OFF; 3], "premise: no rival");
+    assert_eq!(before.banners, <[Banner; 4]>::default(), "premise");
+    assert_eq!(before.tactics.auto_lineup, Some(false), "premise");
+    assert!(!before.edit_flags.rivals && !before.edit_flags.banners);
+    sandbox.assert_minimal_import(
+        &format!(
+            "[team]\nid = {CO}\nrivals = [702, 0, 715]\nbanners = [\"\", \"PURE LOVE\", \"\", \"\"]\n\n\
+             [tactics]\nauto_lineup_select = true\n"
+        ),
+        |file| {
+            let team = file.team_mut(CO).unwrap();
+            team.rivals = [702, RIVAL_OFF, 715];
+            team.banners[1] = Banner {
+                text: "PURE LOVE".to_owned(),
+                number: 1,
+            };
+            (team.edit_flags.rivals, team.edit_flags.banners) = (true, true);
+            team.tactics.auto_lineup = Some(true);
+        },
+    );
+    let after = team("OUT");
+    assert_eq!(after.rivals, [702, RIVAL_OFF, 715]);
+    assert_eq!(after.banners[1].text, "PURE LOVE");
+    assert_eq!(after.tactics.auto_lineup, Some(true));
 }
 
 // SE-TOML-05

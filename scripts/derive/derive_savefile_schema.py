@@ -499,33 +499,49 @@ WIDTH_FIXES = {(18, "mo_armd"): 3}
 # each preset's eleven-byte man-marking run within a preset block (byte i is own
 # formation slot i's assignment: the marked opponent's formation slot, 0xFF
 # none); the three presets sit one preset_stride apart, and PES 21 shares PES
-# 20's tables. "tactics": (field, byte, bit width) of the tactics record's other
-# fields. PES 15's are its three auto-flag bytes, in the order PES 16's derived
-# walk reads them. PES 19 and 20's is Switch Preset Tactics: turning it off on
-# PES 2021 cleared bit 0 of the byte, and the byte's other bits were not measured,
-# so the field is that bit alone. "team_ids": (field, byte, bit width) of the team
+# 20's tables. "tactics": (field, bit, bit width) of the tactics record's other
+# fields, the bit counted from the record's start. PES 15's are its three auto-flag
+# bytes, in the order PES 16's derived walk reads them. PES 19 and 20's first is
+# Switch Preset Tactics: turning it off on PES 2021 cleared bit 0 of the byte, and
+# the byte's other bits were not measured, so the field is that bit alone. Auto
+# Lineup Select, from PES 17 on, is one bit for the same reason: bit 1 of its byte.
+# "team_ids": (field, byte, bit width) of the team
 # record ids the reference reads from PES 19 on at most. PES 17 and 18 keep them at
 # PES 19's offsets: on the reference saves the u32 at +4 equals the team id on 218
 # of 220 PES 17 teams and 200 of 202 PES 18 ones, and the u16 at +10 equals the
 # same team's PES 19 stadium on 198 of 210 and 168 of 202. PES 15 and 16 lack the
 # manager id's four bytes and keep the stadium at +6: it equals PES 19's on 198 of
 # 210 PES 15 teams and 158 of 192 PES 16 ones (and PES 17's on 166 of 192).
+# "team_extras": where the team record keeps the three rivals (32 bits each), the four
+# banner texts (16 bytes apart, the last of the sixteen being the text's end) and the
+# banners' numbers (a byte each), as byte offsets, and the edited flags of the two, as
+# bit offsets. PES 21's own team record keeps them where PES 20's does.
 MEASURED_FIELDS = {
     "man_marking": {15: 0x73, 16: 0x73, 17: 0x95, 18: 0x95, 19: 0x95, 20: 0x95},
     "tactics": {
         15: [
-            ("auto_substitution", 0x1FE, 8),
-            ("auto_offside_trap", 0x1FF, 8),
-            ("auto_preset_change", 0x200, 8),
+            ("auto_substitution", 0x1FE * 8, 8),
+            ("auto_offside_trap", 0x1FF * 8, 8),
+            ("auto_preset_change", 0x200 * 8, 8),
         ],
-        19: [("switch_presets", 537, 1)],
-        20: [("switch_presets", 537, 1)],
+        17: [("auto_lineup", 530 * 8 + 1, 1)],
+        18: [("auto_lineup", 530 * 8 + 1, 1)],
+        19: [("switch_presets", 537 * 8, 1), ("auto_lineup", 539 * 8 + 1, 1)],
+        20: [("switch_presets", 537 * 8, 1), ("auto_lineup", 539 * 8 + 1, 1)],
     },
     "team_ids": {
         15: [("stadium_id", 6, 16)],
         16: [("stadium_id", 6, 16)],
         17: [("manager_id", 4, 32), ("stadium_id", 10, 16)],
         18: [("manager_id", 4, 32), ("stadium_id", 10, 16)],
+    },
+    "team_extras": {
+        15: {"rivals": 64, "texts": 343, "numbers": 144, "edited_rivals": 149, "edited_banners": 150},
+        16: {"rivals": 64, "texts": 343, "numbers": 144, "edited_rivals": 149, "edited_banners": 150},
+        17: {"rivals": 68, "texts": 347, "numbers": 148, "edited_rivals": 210, "edited_banners": 211},
+        18: {"rivals": 68, "texts": 347, "numbers": 148, "edited_rivals": 210, "edited_banners": 211},
+        19: {"rivals": 72, "texts": 283, "numbers": 84, "edited_rivals": 246, "edited_banners": 247},
+        20: {"rivals": 88, "texts": 359, "numbers": 100, "edited_rivals": 264, "edited_banners": 265},
     },
 }
 PLAYER_TEXT = {"name": "Name",
@@ -546,8 +562,13 @@ TEAM = {
     "color2_blue": "Color2Blue",
     "stripBlock[].stripNumber": "KitSlotNumber",
     "stripBlock[].stripTeamId": "KitSlotTeam",
+    "rivals[]": "Rival",
+    "edited_rivals": "EditedRivals",
+    "banner_numbers[]": "BannerNumber",
+    "edited_banners": "EditedBanners",
 }
-TEAM_TEXT = {"name": "Name", "short_name": "ShortName"}
+TEAM_TEXT = {"name": "Name", "short_name": "ShortName",
+             **{f"banners[{i}]": f"Banner({i})" for i in range(4)}}
 ROSTER = {"team_id": "TeamId",
           "players[]": "Player",
           "numbers[]": "Number"}
@@ -565,6 +586,7 @@ TACTICS_SCALAR = {
     "auto_preset_change": "AutoPresetChange",
     "auto_change_atk_def_levels": "AutoAttackDefenceLevels",
     "switch_presets": "SwitchPresets",
+    "auto_lineup": "AutoLineup",
     "starting11[]": "Starting",
     "bench_order[]": "Bench",
     "players_to_join_attack[]": "PlayerToJoinAttack",
@@ -771,13 +793,35 @@ VERSIONS = {
 
 def insert_by_offset(fields, row):
     """`fields` with an injected bit-run `row` before the first bit run that starts after it,
-    so the emitted table keeps the walk's order."""
+    or at the end, so the emitted table keeps the walk's order."""
     at = next(
-        i
-        for i, f in enumerate(fields)
-        if f["kind"] == "bits" and f["bit_offset"] > row["bit_offset"]
+        (
+            i
+            for i, f in enumerate(fields)
+            if f["kind"] == "bits" and f["bit_offset"] > row["bit_offset"]
+        ),
+        len(fields),
     )
     return fields[:at] + [row] + fields[at:]
+
+
+def with_team_extras(fields, places):
+    """A team record's `fields` with the measured rivals, banners and their edited flags."""
+    for flag in ("edited_rivals", "edited_banners"):
+        fields = insert_by_offset(fields, {"field": flag, "kind": "bits", "bit_offset": places[flag], "width": 1})
+    rivals = [
+        {"field": f"rivals[{i}]", "kind": "bits", "bit_offset": places["rivals"] * 8 + i * 32, "width": 32}
+        for i in range(3)
+    ]
+    numbers = [
+        {"field": f"banner_numbers[{i}]", "kind": "bits", "bit_offset": places["numbers"] * 8 + i * 8, "width": 8}
+        for i in range(4)
+    ]
+    texts = [
+        {"field": f"banners[{i}]", "kind": "string", "byte_offset": places["texts"] + i * 16, "len": 15}
+        for i in range(4)
+    ]
+    return fields + rivals + numbers + texts
 
 
 def version_rs(version, spec, walks):
@@ -815,11 +859,12 @@ def version_rs(version, spec, walks):
     fields = rec["fields"]
     for name, byte, width in MEASURED_FIELDS["team_ids"].get(version, []):
         fields = insert_by_offset(fields, {"field": name, "kind": "bits", "bit_offset": byte * 8, "width": width})
-    s, a, t = split_rows(fields, TEAM, TEAM_TEXT)
+    extras = MEASURED_FIELDS["team_extras"][version]
+    s, a, t = split_rows(with_team_extras(fields, extras), TEAM, TEAM_TEXT)
     body += record_rs("TEAM", "TeamField", "TeamText", rec["size"], s, a, t, f"The {label.split(' and')[0]} team record.")
     if "team21" in spec:
         rec = walks[spec["team21"]]
-        s, a, t = split_rows(rec["fields"], TEAM, TEAM_TEXT)
+        s, a, t = split_rows(with_team_extras(rec["fields"], extras), TEAM, TEAM_TEXT)
         body += record_rs("TEAM_21", "TeamField", "TeamText", rec["size"], s, a, t, "The PES 21 team record.")
     rec = walks[spec["roster"]]
     fields = [{"field": "team_id", "kind": "bits", "bit_offset": 0, "width": 32}] + [f for f in rec["fields"]]
@@ -828,8 +873,8 @@ def version_rs(version, spec, walks):
     rec = walks[spec["tactics"]]
     rec = dict(rec, fields=[{"field": "team_id", "kind": "bits", "bit_offset": 0, "width": 32}] + rec["fields"])
     rec["fields"] += [
-        {"field": name, "kind": "bits", "bit_offset": byte * 8, "width": width}
-        for name, byte, width in MEASURED_FIELDS["tactics"].get(version, [])
+        {"field": name, "kind": "bits", "bit_offset": bit, "width": width}
+        for name, bit, width in MEASURED_FIELDS["tactics"].get(version, [])
     ]
     body += tactics_rs("TACTICS", rec, f"The {label} tactics record.",
                        MEASURED_FIELDS["man_marking"][version] * 8)

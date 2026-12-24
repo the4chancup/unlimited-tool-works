@@ -20,22 +20,6 @@ aesthetics.
 
 What exists of this is in `spec/pes_savefile/operations.md` "Team TOML". Planned on top of it:
 
-**The settings a Team TOML still misses.** Everything the crate models survives the trip from a Texport through a Team TOML, but for what is left
-out on purpose (the bench's last nine places, the shirt numbers of empty roster slots, bits no version uses). Three things that teams set in game
-are not modelled, so a team brought into another save keeps what the slot held before:
-
-- **Auto Lineup Select** (PES 17 and later): `auto_lineup_select` in `[tactics]`, after `switch_preset_tactics`. The game has two choices, Unedited
-  and By Ability (`spec/pes_savefile/model.md` "The tactics record"), so the key is true for By Ability and false for Unedited.
-- **The three rivals**: `rivals = [701, 702, 0]` in `[team]`, by team ID, 0 for Off. No save read holds a rival 0, so the number is free.
-- **The four banner texts**: `banners = ["ALPHA", "", "", ""]` in `[team]`, 15 bytes each at most, the longest in any save read.
-
-An import that changes the rivals or the banners also sets the game's edited flag for them, and each banner's number is written with its text, as the
-game does (`spec/pes_savefile/model.md` "The team record"). The flags get no key: an import that leaves the values as they are leaves the flags too.
-
-We add no key for the stadium's settings (goal nets, turf and the like), the emblem, the nationality, the callname, the stadium name, the partner
-images, the manager's record or a player's commentary name, because nearly every team of the real cup saves leaves them at their default. The kit
-slots belong to the aesthetics half.
-
 **For 0.0.1: the bench is twelve, and the comments read as sentences.** A 4cc team has 23
 players, and players past 23 are not supported (the Save editor's bench list shows 12 for a 4cc
 team), so `bench_order` lists the first 12 of the record's 21 entries: the bench. The other nine
