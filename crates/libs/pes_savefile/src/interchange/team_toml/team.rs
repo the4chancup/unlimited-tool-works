@@ -366,7 +366,7 @@ fn emit_team(out: &mut String, team: &TeamSection) {
         "banners",
         team.banners.as_ref().map(banners_text),
         "[\"\", \"\", \"\", \"\"]",
-        "the texts on its supporters' four banners, 15 characters each at most; \"\" = no text",
+        "the texts on its supporters' four banners, 15 characters each at most; the game draws a black square for an accented letter such as É; \"\" = no text",
     );
     emit(
         out,
@@ -1105,7 +1105,7 @@ mod tests {
             "rivals = [722, 728, 0]          # the team IDs of its three rival clubs; 0 = Off";
         assert_eq!(line_of(&text, "rivals"), rivals);
         let text = text_of(PesVersion::Pes15, file.team(756).expect("team 756"));
-        let comment = "# the texts on its supporters' four banners, 15 characters each at most; \"\" = no text";
+        let comment = "# the texts on its supporters' four banners, 15 characters each at most; the game draws a black square for an accented letter such as É; \"\" = no text";
         assert_eq!(
             line_of(&text, "banners"),
             format!("banners = [\"YURI\", \"PURE LOVE\", \"HOMU HOMU\", \"MACARONS\"] {comment}")
