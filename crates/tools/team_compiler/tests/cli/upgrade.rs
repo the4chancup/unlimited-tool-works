@@ -231,6 +231,59 @@ fn an_old_dlc_s_cpks_take_their_stems_official_names_in_list_order() {
     assert_placeholders(&sandbox, &taken);
 }
 
+// TC-DEP-13
+#[test]
+fn an_empty_cpk_gives_its_name_up_and_the_older_stems_take_today_s() {
+    let sandbox = Sandbox::new("upgrade_empty");
+    let empty = ["4cc_61_midcup.cpk", "4cc_76_midcup.cpk"];
+    let full = [
+        "4cc_01_base.cpk",
+        "4cc_03_stockkit.cpk",
+        "4cc_10_interface.cpk",
+        "4cc_13_seasonal.cpk",
+        "4cc_60_midcup.cpk",
+        "4cc_79_midcup.cpk",
+    ];
+    let mut names = [full.as_slice(), &empty].concat();
+    names.sort_unstable();
+    install_names(&sandbox, &names);
+    for name in full {
+        sandbox.write(&format!("PES/download/{name}"), &kib_of(name));
+    }
+    for name in empty {
+        sandbox.write(&format!("PES/download/{name}"), &placeholder());
+    }
+
+    let run = upgrade(&sandbox, true);
+
+    let moves = [
+        ("4cc_01_base.cpk", "4cc_01_db.cpk"),
+        ("4cc_03_stockkit.cpk", "4cc_02_misc.cpk"),
+        ("4cc_13_seasonal.cpk", "4cc_10_seasonal.cpk"),
+        ("4cc_79_midcup.cpk", "4cc_62_midcup.cpk"),
+        ("4cc_60_midcup.cpk", "4cc_61_midcup.cpk"),
+    ];
+    let taken = moves.map(|(_, to)| to);
+    let mut lines: Vec<String> = moves.iter().map(|(from, to)| renamed(from, to)).collect();
+    lines.extend(placeholders_but(&taken));
+    lines.push(replaced(&sandbox));
+    lines.push(
+        "Warning dpfilelist_cpk_dropped [Keep] (cpk=4cc_10_interface.cpk, size=1 KiB)".to_owned(),
+    );
+    assert_eq!(run.messages(), lines);
+    assert_eq!(run.exit_code(), 0);
+    let files = download(&sandbox);
+    for (old, name) in moves {
+        assert!(
+            files[Path::new(name)] == kib_of(old),
+            "{name} holds {old}'s bytes"
+        );
+        assert!(!files.contains_key(Path::new(old)), "{old} is renamed");
+    }
+    assert!(files[Path::new("4cc_76_midcup.cpk")] == placeholder());
+    assert_placeholders(&sandbox, &taken);
+}
+
 // TC-DEP-15
 #[test]
 fn a_second_run_finds_the_list_up_to_date_and_writes_nothing() {

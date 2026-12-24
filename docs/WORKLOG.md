@@ -43,6 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
+- What the night's review rounds asked for (`nightfix`), and the CPKs that `upgrade-dpfl` leaves out of an old DLC (`dpflold-midcups`,
+  `dpflold-aliases`): both written, their checks running.
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
   checks in the game and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -4102,8 +4104,8 @@ and no phase closes with one outstanding.
     when nothing fits a component, and now refuses such a mesh as `fmdl`'s does. Its test failed first
     (`4cc-studio-temp/held_music/.tmp/pesfallback_red.log`) and takes the place of the three that held the fallback, one wrong version is
     red (`perturb_pesfallback.log`), and the full checks passed with `model_convert`'s (`.tmp/lead/verify_pesfallback.log`)
-    - [ ] **S1pesfallback** its SWE-2 round (Tier 1), briefed (`4cc-studio-temp/review_n2runcells/.tmp/S1pesfallback.md`), in the
-      `LOWSWE` queue; Astra's round joins `A1panicfix`'s
+    - [x] **S1pesfallback** its SWE-2 round (Tier 1), ruled 2026-12-24: four accepted, all on the error's words and the tests, none of reach (a), so
+      the loop ends (`.tmp/lead/lowswe_rulings/S1pesfallback_duck_rulings.md`). Fixed in `nightfix`; Astra's round joins `A1panicfix`'s
 - [x] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
@@ -4258,12 +4260,14 @@ and no phase closes with one outstanding.
 - [ ] **dpflold** `upgrade-dpfl` leaves out CPKs that a real old DLC needs. Found 2026-12-24 by a dry run on the 4cc winter 2023 cup's PES 2021
   DLC (the maintainer's `H:/Games/PES2021/download`, left as it is for the fix; the plan it printed is remade by
   `.tmp/lead/dpfl23/app/UTW.exe compiler upgrade-dpfl`). Each fix goes in the spec first ("An old DLC's CPKs are renamed by stem")
-  - [ ] **dpflold-midcups** the midcups, 60 to 79, are twenty for fifteen names. The last five are empty placeholders and keep their names, which
-    blocks the renames below them, so `4cc_60_midcup` (4.8 MiB) is dropped. An empty placeholder holds nothing, so it should take no name
-  - [ ] **dpflold-aliases** `4cc_01_base` is today's `4cc_01_db`, and `4cc_03_stockkit` is `4cc_02_misc` (byte for byte VGL 26's): two aliases more.
-    Without the base's database the game may refuse the saves
-  - [ ] **dpflold-interface** `4cc_10_interface` (56 MiB) and `4cc_12_competition` (24 MiB) have no stem in the official list. First see which CPK
-    holds their files in VGL 26's DLC (`download_vgl26` beside it). `DPFL19`'s PES 2019 list lost the same kinds: base, interface, competition
+  - [~] **dpflold-midcups** the midcups, 60 to 79, are twenty for fifteen names. The last five are empty placeholders and keep their names, which
+    blocks the renames below them, so `4cc_60_midcup` (4.8 MiB) is dropped. An empty placeholder now takes no name and gives its own up. Written by the
+    lead on `sk/dpflold`, with the aliases; its checks run (`.tmp/process/dpflold_checks.log`)
+  - [~] **dpflold-aliases** `4cc_01_base` is today's `4cc_01_db`, and `4cc_03_stockkit` is `4cc_02_misc` (byte for byte VGL 26's): two aliases more.
+    Without the base's database the game may refuse the saves. On a list with a `db`, as `DPFL19`'s, `base` is `misc`
+  - [x] **dpflold-interface** 2026-12-24: VGL 26's `4cc_10_seasonal` holds the files of `4cc_10_interface`, `4cc_12_competition` and `4cc_13_seasonal`, so
+    three old CPKs have one name today. The first two stay listed as no longer loaded, and the spec says why; merging the three is proposal P92
+  - [ ] **S1dpflold** the free round (Tier 1: it renames a member's game files) of the two fixes, by the lead [after dpflold-midcups, dpflold-aliases]
   - [ ] **dpflold-pes21** [after dpflold-midcups, dpflold-aliases, dpflold-interface] the folder upgraded with it, and the Compiler tested on PES 2021
 - [ ] **pesaffinity** `game.py launch` holds PES 2018 to 2021 to CPUs 2 and 3, since players report that these versions busy-wait on every
   core. Written by the lead on 2026-12-24, with this line's commit. Left: a real launch with it, at the next look
@@ -5662,8 +5666,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             this line's commit; its seven wrong versions are red (`.tmp/process/stockpair_checks.log`)
             - [x] **stockpair18** 2026-12-24 `128576920`, merged `5e05dbd93`: the rule holds on PES 2015 to 2017 alone, since on PES 2018 and 2021 ID 0 shows the
               copied player's own boots (`copy18`, `copylook`). Its five wrong versions are red (`.tmp/process/stockpair18_checks2.log`)
-            - [ ] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief. Taken out of the queue on 2026-12-23 until
-              the brief is written again over `stockpair18`; then Astra's loop, in one with `S1copycompile`'s
+            - [ ] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief, which covers `stockpair18` too: in the `LOWSWE`
+              queue after `S1copyupgrade`'s; then Astra's loop, in one with `S1copycompile`'s
           - [x] **copy18** 2026-12-23, the same on PES 2018, at the second look (`.tmp/lead/ingame_copyboots/run18c/findings.md`): a copy of a stock player shows
             with the flag clear as with it set, and brings his face, his tattooed arm and, with boots ID 0, his boots. A boots ID or a skin colour of the
             player's own stays his. The first look settled nothing, being made on placeholders
@@ -10102,6 +10106,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [x] **CK1326** the gates over main past `cdecea500`, at `4a320dc89`, with the boots rule by engine (`stockpair18`) and the nearest
+                      names in the findings' texts (`closesttext`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants
+                      (`.tmp/process/pipeline_1224a.log`). No mutant of the lines changed since `cdecea500` was missed
+                      (`.tmp/process/mutants_1224a.log`), so the next mutation run starts at `4a320dc89`
                     - [x] **CK2057** the gates over main past `a7828ff57`, at `cdecea500`, with the upgrader's Cancel (`stripcancel`) and the
                       Switch Preset Tactics of a Team TOML (`presetswitch`): passed 2026-12-23 at the first try, here and on the VPS, run with no
                       mutants (`.tmp/process/pipeline_1223i.log`). No mutant of the lines changed since `a7828ff57` was missed
@@ -11427,9 +11435,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         upgraded from the window (EU-GUI-07). An Opus sidekick's, landed first time; the lead made `read_ahead` take any item, and
         gave a test a team that sorts after `refs`. Its checks pass and each wrong version is red (`.tmp/lead/verify_eachflags3.log`,
         `perturb_eachflags.log`, `perturb_eachflags3.log`)
-        - [ ] **S1eachflags** its free round (Tier 1: the upgrader's output), in the `LOWSWE` queue, in two parts
-          (`4cc-studio-temp/review_upfinish/.tmp/S1eachflags_a.md`, `_b.md`)
-        - [ ] **A1eachflags** its paid round, after it
+        - [x] **S1eachflags** its free round (Tier 1: the upgrader's output), ruled 2026-12-24: three accepted, on two scenarios and a test, none of
+          reach (a), so the loop ends (`.tmp/lead/lowswe_rulings/S1eachflags_duck_rulings.md`). Fixed in `nightfix`
+        - [ ] **A1eachflags** its paid round, ready
       - [x] **updrop** 2026-12-23 (`b35fbd660`, merge `c35e530cb`), an old export dropped on the window is copied into `old_exports`
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
         checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
@@ -11441,17 +11449,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         again, alone. An Opus sidekick's, landed first time; the lead added a test of a pick on an archive and corrected a tooltip. The
         three crates' checks pass over the merge (`.tmp/lead/verify_coveragepick.log`), and the lead's wrong versions are red
         (`perturb_coveragepick.log`). Its card is `upgrader-export-type` on the UI decisions page
-        - [ ] **S1coveragepick** its free round (Tier 1: the choice decides what the upgrade writes), with `wrapperopen`, in the `LOWSWE` queue, in
-          five parts (`4cc-studio-temp/review_upcells/.tmp/S1coveragepick_a.md` to `_e.md`)
-        - [ ] **A1coveragepick** its paid round, after it
+        - [x] **S1coveragepick** its free round (Tier 1: the choice decides what the upgrade writes), with `wrapperopen`, ruled 2026-12-24: seven
+          accepted over its five parts, on tests and comments, none of reach (a), so the loop ends
+          (`.tmp/lead/lowswe_rulings/S1coveragepick_duck_rulings.md`). Fixed in `nightfix`
+        - [ ] **A1coveragepick** its paid round, ready
       - [x] **saveargs** 2026-12-23 (merge `ed597f633`), upgrading without the save, asked first in a dialog, the Save field's Browse button,
         and the field red while the save lacks a listed team (EU-GUI-05, a part of EU-GUI-04). An Opus sidekick's, landed first time; the
         lead added a test of Cancel during such a run and reworded `wearer_assumed`, which named the command line's flags in the window.
         The two crates' checks pass over the merge with main (`.tmp/lead/verify_saveargs.log`), and the lead's wrong versions are red
         (`perturb_saveargs.log`). `unread_row`'s exclusion is gone. Seen in the built window (`testbuild10`).
         Its card is `upgrader-without-save` on the UI decisions page
-        - [ ] **S1saveargs** its free round (Tier 1: the switch decides what the upgrade writes), in the `LOWSWE` queue, in four parts
-          (`4cc-studio-temp/review_upargs/.tmp/S1saveargs_a.md` to `_d.md`)
+        - [x] **S1saveargs** its free round (Tier 1: the switch decides what the upgrade writes), ruled 2026-12-24: seven accepted over its four
+          parts, two of reach (a), so another round is owed (`.tmp/lead/lowswe_rulings/S1saveargs_duck_rulings.md`)
+        - [~] **nightfix** the fixes of the four rounds ruled 2026-12-24 (`S1pesfallback`, `S1eachflags`, `S1coveragepick`, `S1saveargs`), by the lead on
+          `sk/nightfix`: F1 opens nothing under a tool's dialog, a save picked again with Browse is read again, and what the tests and the texts missed.
+          Its checks run (`.tmp/process/nightfix_checks.log`)
+        - [ ] **S2saveargs** its second free round, over `nightfix` [after nightfix]
         - [ ] **A1saveargs** its paid round, after it
       - [x] **refusedrow** 2026-12-23 (merge `1e7e2cda9`), the two exports the window cannot upgrade each say so on one line: one already in
         the UTW format, which the command too refuses by one finding, with Move to exports beside it (EU-CLI-17, EU-GUI-18), and one
