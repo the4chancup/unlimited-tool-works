@@ -501,10 +501,12 @@ describing the install the window opened on.
   rules.
 - **Shallow check, then a deep one in its turn (`.7z` exports)**: a solid `.7z` is read by
   decompressing it whole into one buffer, so its deep check costs its whole unpacked size in
-  memory. A `.7z` therefore gets a shallow check first: its entry table alone (file names,
-  sizes, structure), read without decompressing, which catches naming, nesting and file-type
-  issues in milliseconds. Everything that needs a file's contents (config parsing, the models, the
-  textures) waits for the deep check.
+  memory. A `.7z` therefore gets a shallow check first, of its entry table alone (file names,
+  sizes, structure), read without decompressing. In milliseconds it runs the structure pass
+  (naming, nesting, file types) and finds the team. Every other finding waits for the deep check.
+  Names alone would settle some of them, but most come from checks that also need what the files
+  hold, such as a model's hand weights, and a guess on a blue cell could be taken back a second
+  later.
 
   An archive with a roster file (`players.txt`, or a referee export's `refs.txt`) gets no shallow
   check: only that file says which player each folder is, and reading it means unpacking the

@@ -1,5 +1,6 @@
 //! What the grid shows while a check goes, step by step. Where a scene holds a folder export and
-//! a `.7z`, the steps have one order: the first, the shallow checks', the folder's, the archive's.
+//! a `.7z` of different teams, the steps have one order: the first, the shallow checks', the
+//! folder's, the archive's.
 
 use super::*;
 
@@ -430,4 +431,39 @@ fn the_exports_of_one_team_take_their_results_together() {
         assert!(found, "{name}: the clash");
     }
     finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-04
+#[test]
+fn a_zip_export_is_checked_with_the_folders_and_has_no_shallow_check() {
+    // Its name comes after the archive's: one that took a turn would have it second.
+    let zip = "egg Midcup Tracer.zip";
+    let temp = archives("view_steps_zip", &[(zip, zip), (TRACER, ARCHIVE)]);
+    let (ctx, mut tool, _window) = started(&temp);
+    next_step(&mut tool, &ctx);
+    next_step(&mut tool, &ctx);
+    assert_eq!(state(keyed(tool.rows(), ARCHIVE)), CellState::PartialOk);
+    assert!(!has_cells(keyed(tool.rows(), zip)));
+
+    next_step(&mut tool, &ctx);
+    assert!(deep_checked(keyed(tool.rows(), zip)));
+    assert_eq!(state(keyed(tool.rows(), ARCHIVE)), CellState::PartialOk);
+    finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-04, TC-GUI-05
+#[test]
+fn an_archive_copied_in_shows_its_shallow_check_first() {
+    let temp = archives("view_steps_copied_in", &[]);
+    add_rostered(temp.path(), FOLDER);
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    add_archive(temp.path(), TRACER, ARCHIVE);
+    tool.start_check(&ctx, Reach::Changed);
+    next_step(&mut tool, &ctx);
+    next_step(&mut tool, &ctx);
+    assert_eq!(state(keyed(tool.rows(), ARCHIVE)), CellState::PartialOk);
+    finish_check(&mut tool, &ctx);
+    assert!(deep_checked(keyed(tool.rows(), ARCHIVE)));
 }
