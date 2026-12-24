@@ -23335,3 +23335,12 @@ player's boots, and one with ID 61 wore the plain white pair instead. So the rul
 the copy brings. The rule goes by engine because the versions tried split that way: PES 2017 on one side, PES 2018 and 2021 on the other. PES 2015, 2016,
 2019 and 2020 were not tried.
 Plan: `spec/pes_savefile/operations.md` "Aesthetics patch (new)"; SE-PAT-14.
+
+## 2026-12-24 — aesthetics_export — which of PES's own changes count as an edit made in PES
+
+Decision: the comparison that brings Edit mode's edits back into the export compares the values of the settings keys alone. It never reads the
+record's `Edited*` flags, and it leaves `pes15_jaw_depth` out on every version but PES 2015.
+Why: on PES 2021 (Edit mode, 2026-12-24) the game set some of those flags on a player who was only opened, and on one whose values were changed and
+put back. It also moved `pes15_jaw_depth` with the jawline, a key only PES 2015 draws, so each jawline edit would have brought a second key the
+member never touched.
+Plan: `plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export".

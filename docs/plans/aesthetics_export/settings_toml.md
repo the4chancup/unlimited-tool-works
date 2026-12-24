@@ -112,9 +112,16 @@ default, over the edit.
   game closed; the shell then offers **Apply to the save** (at once, when Studio starts with
   PES not running).
 
-Before this is built, an in-game check measures which keys an Edit-mode edit writes (the
-comparison's list above is read from Test 1 of the old stripped route, not measured key by
-key).
+What Edit mode writes was measured on PES 2021 (2026-12-24), on a save with a patch applied, by
+comparing the save before and after:
+
+- **Each change is in the save**: two motions, a neck length, the sleeves, the jawline and the hair
+  colour. Only one other key moved: `pes15_jaw_depth`, which PES 2021 moves with the jawline and
+  only PES 2015 draws. On the other versions the comparison leaves it out.
+- **The record's `Edited*` flags say nothing about an edit.** The game set some on a player who
+  was only opened, and on one whose values were changed and put back, so they are never compared.
+- **Face and Hairstyle are greyed out** for a player who has a face model, so his in-game face
+  can't be edited there.
 
 The record-to-keys conversion is `pes_savefile`'s `PlayerSettings::from_player_skipping`, a lib both
 tools already reach, never a copy in a tool crate: the Compiler finds and brings the

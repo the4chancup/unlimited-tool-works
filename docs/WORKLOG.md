@@ -4255,6 +4255,16 @@ and no phase closes with one outstanding.
   - [ ] **S1testlist** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
 - [ ] **S1pesclose** the free round (Tier 3) of a fix made by the lead on 2026-12-23 (`ec92741a0`): `game.py close` looks for up to 30 seconds
   before it says that PES still runs, where it looked once after two. It rides with the next review of scripts, as `S1pylint`
+- [ ] **dpflold** `upgrade-dpfl` leaves out CPKs that a real old DLC needs. Found 2026-12-24 by a dry run on the 4cc winter 2023 cup's PES 2021
+  DLC (the maintainer's `H:/Games/PES2021/download`, left as it is for the fix; the plan it printed is remade by
+  `.tmp/lead/dpfl23/app/UTW.exe compiler upgrade-dpfl`). Each fix goes in the spec first ("An old DLC's CPKs are renamed by stem")
+  - [ ] **dpflold-midcups** the midcups, 60 to 79, are twenty for fifteen names. The last five are empty placeholders and keep their names, which
+    blocks the renames below them, so `4cc_60_midcup` (4.8 MiB) is dropped. An empty placeholder holds nothing, so it should take no name
+  - [ ] **dpflold-aliases** `4cc_01_base` is today's `4cc_01_db`, and `4cc_03_stockkit` is `4cc_02_misc` (byte for byte VGL 26's): two aliases more.
+    Without the base's database the game may refuse the saves
+  - [ ] **dpflold-interface** `4cc_10_interface` (56 MiB) and `4cc_12_competition` (24 MiB) have no stem in the official list. First see which CPK
+    holds their files in VGL 26's DLC (`download_vgl26` beside it). `DPFL19`'s PES 2019 list lost the same kinds: base, interface, competition
+  - [ ] **dpflold-pes21** [after dpflold-midcups, dpflold-aliases, dpflold-interface] the folder upgraded with it, and the Compiler tested on PES 2021
 - [ ] **pesaffinity** `game.py launch` holds PES 2018 to 2021 to CPUs 2 and 3, since players report that these versions busy-wait on every
   core. Written by the lead on 2026-12-24, with this line's commit. Left: a real launch with it, at the next look
   - [ ] **S1pesaffinity** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
@@ -5317,11 +5327,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] 8.23 after 0.0.2: edits made in PES come back to the export
     (`plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export";
     DECISIONS of 2026-10-25; the maintainer's "even if Studio was not running" first):
-    - [ ] 8.23a the in-game check first (PES 21, a save with a compiled team's patch applied,
-      a backup before; after 8.36c): a motion and a face edit in Edit mode, which keys the
-      record then holds → verify: `manual:` lines with captures; the plan's key list corrected
-      to what it found. Look: Pending looks. Its brief is written (`.tmp/lead/ingame_edit21/brief_edit21.md`), to start
-      once `copy18` has ended, since both use the pad and OBS. It also looks at `copylook`'s players
+    - [x] 8.23a the in-game check first, 2026-12-24 on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`): each edit made in Edit
+      mode is in the save, one key more moves with the jawline, and the `Edited*` flags say nothing of an edit. The plan says it
     - [ ] 8.23b the compile record beside the patch (its format, written by every compile with
       a save step, run or skipped) → verify: a compile test reading it back
     - [ ] 8.23c the comparison and the notice (at start, on the views opening, before a
@@ -5641,11 +5648,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Until then, the upgrader takes every ID but 0 and his own
           - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), in two parts, queued after `S1copycompile`'s; then Astra's loop, in one
             with that one's
-        - [ ] **copylook** in game, on PES 2021: a copying player has boots with ID 61, which nobody has seen on such a player yet, and is
-          barefoot with ID 0. In the same run as 8.23a, whose test save has three players for it. No CPK goes with it: PES 2021 is only on the
-          external drive, where nothing is installed, and boots compiled for a player are drawn by their ID as the game's own are. The save holds a
-          sign that the game reads these records: players 5 to 7 of the same team are black-skinned by theirs, and an earlier run in this
-          game showed it (`.tmp/pes21patch/run/findings.md`). The brief has the run see it again before anything else
+        - [x] **copylook** 2026-12-24, in game on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`, in one run with 8.23a): with boots ID 0, a player who copies
+          one of the game's own wears that player's boots, as on PES 2018, and is not barefoot. With ID 61 he wears the plain white pair, the
+          same that a player who copies nobody has with 61. ID 0's pair is black there. A black-skinned player of the team showed that the
+          game read these records
           - [x] **copy17** the same on PES 2017, ahead of the code (2026-12-23, `.tmp/lead/ingame_copy/run/findings.md`): a copy covers the
             player's own face folder and the boots in it, a teammate's face model is copied too, and the base-copy flag changes nothing
           - [x] **copyboots** the boots of a copying player on PES 2017 (2026-12-23, `.tmp/lead/ingame_copyboots/run17/findings.md`): with boots ID 0,
@@ -5654,12 +5660,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **stockpair** a copying player is never left with boots ID 0: applying the patch writes 61, by its texture the white pair that
             ID 0 gives anyone else (SE-PAT-14, DECISIONS "a player who copies another never keeps boots ID 0"). 2026-12-23, by the lead, with
             this line's commit; its seven wrong versions are red (`.tmp/process/stockpair_checks.log`)
-            - [/] **stockpair18** the rule left out on PES 2018, where `copy18` shows that it does harm: with boots ID 0, a player who copies one of the game's own wears
-              that player's boots, and 61 would put a plain white pair over them. Nor is 61 ID 0's pair there, which is black. PES 2019 to 2021 keep 61
-              until a look (`copylook` for PES 2021), since bare feet are worse than plain boots. Written with its tests and texts on the branch
-              `sk/stockpair18`, 2026-12-23. Left: its checks, which build (`.tmp/lead/stockpair18_checks.sh`), and the merge
-            - [ ] **S1stockpair** [after stockpair18] its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief, which takes `stockpair18`
-              in before it runs; then Astra's loop, in one with `S1copycompile`'s
+            - [x] **stockpair18** 2026-12-24 `128576920`, merged `5e05dbd93`: the rule holds on PES 2015 to 2017 alone, since on PES 2018 and 2021 ID 0 shows the
+              copied player's own boots (`copy18`, `copylook`). Its five wrong versions are red (`.tmp/process/stockpair18_checks2.log`)
+            - [ ] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief. Taken out of the queue on 2026-12-23 until
+              the brief is written again over `stockpair18`; then Astra's loop, in one with `S1copycompile`'s
           - [x] **copy18** 2026-12-23, the same on PES 2018, at the second look (`.tmp/lead/ingame_copyboots/run18c/findings.md`): a copy of a stock player shows
             with the flag clear as with it set, and brings his face, his tattooed arm and, with boots ID 0, his boots. A boots ID or a skin colour of the
             player's own stays his. The first look settled nothing, being made on placeholders
@@ -11342,9 +11346,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/lead/stripcancel_checks.log`). Part `b`, two accepted, fixed in `cdecea500`: both
           on a test that cut the run at the first place it could. It now cuts the second export at its second file, and three wrong versions are red
           (`.tmp/lead/stripcancel_b_perturb.log`)
-          - [/] **stripcancelc** part `c`'s one accepted: no test has an export end after the Cancel click and before the run's next check, as a small
-            one often does. The fix is in the tests alone, with the two nits of the same rulings, and `A1parallelrun` reads it. Written on
-            `stockpair18`'s branch, 2026-12-23. Left: that branch's checks and its merge
+          - [x] **stripcancelc** 2026-12-24 `719ebc6c5`, merged `5e05dbd93`: a test has an export end after the Cancel click and before the run's next check, as a
+            small one often does. A window that drops those events fails it (`.tmp/process/stockpair18_checks2.log`). `A1parallelrun` reads it
       - [x] **stripclose** 2026-12-13 `16c1d9fbf`, merged `0b756fbea`: the close prompt during a run, the
         Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`87dfd6f8e`; the Compiler's six
         close tests pass on it and three failed on its words swapped) and shared: the upgrader holds its close
@@ -12321,8 +12324,6 @@ one of them means that page).
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness. Held: `--legacy-ids` left
   main for the branch `vgl27` (DECISIONS 2026-11-22 "VGL27's legacy mode leaves main"), so this look runs only if
   that branch is built for a cup again
-- A motion and a face edit in Edit mode on a save with a compiled team's patch: which keys the
-  record then holds; PES 2021; 8.23a; harness
 - SE-GUI-118: a Texport the panel exports, imported by the game's team import; PES 2020 and
   2021; 8.9k's k5d, whose two runs go again as briefed; harness
 - Whether a team-file import writes the DLC team bin's name into the save, as on PES 2017; PES
