@@ -44,6 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`).
+- What the review of a Team TOML's rivals and banners asked for (`itemplace`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -5556,7 +5557,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         PES 16's places with no PES 15 save read, since the census looked for `EDIT00000000` and theirs is `EDIT.bin`. Found by the lead while weighing part e of the round: in 12 PES 15
         saves the two bits are clear in every team, the 80 or so with rivals included, while the rivals, the banners and their numbers do stand at 16's places
         (`.tmp/lead/pes15_census.txt`, `pes15_flag_search.txt`). Committed as `2530956eb`, its five wrong versions red (`.tmp/process/pes15flags_checks.log`)
-      - [ ] **S2teamextras** the second free round, over those fixes, with `tedtest`'s test: in the `LOWSWE` queue (`4cc-studio-temp/review_teamextras`)
+      - [ ] **S2teamextras** the second free round, over those fixes, with `tedtest`'s test: in the `LOWSWE` queue (`4cc-studio-temp/review_teamextras`). Part b, of two, is ruled
+        2026-12-24 but for one concern: three accepted (`.tmp/lead/lowswe_rulings/S2teamextras_duck_rulings.md`), one of which changes what a member sees
+        - [~] **itemplace** its fixes, by the lead, on `sk/itemplace` (`4cc-studio-temp/sk_nightfix`): an error in one entry of a Team TOML's list of tables names the entry and its key
+          (`players.2.x`) and no longer the list alone. They are merged once part a is ruled too
       - [ ] **A1teamextras** its paid round, after it
     - [x] **tedtest** 2026-12-24 `b895b5d57`, merged `4f9536aad`, by the lead: a real Texport of each version from PES 16 to 21 goes through a Team TOML onto teams of a save, and every field
       the crate reads comes back, but for what is left out on purpose. PES 15 has no Texport among the fixtures. Of this item the reviews are left, and
