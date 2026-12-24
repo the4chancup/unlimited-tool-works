@@ -45,6 +45,7 @@ probably three across, with left and right moving one row; that is not yet tried
   the drive gets another letter). Each game has Sider at the path `GAMES` gives, but PES 14, 15,
   16 and 18 (used for save measurements) and PES 20 (used for team exports), which have none.
   `game.py launch` starts Sider first, then the game, not elevated.
+- For `launch`: `pip install psutil`.
 - For the pad: the ViGEmBus driver and `pip install vgamepad`, and the game's settings tool set
   to XInput controllers (with DirectInput and no pad assigned, the game ignores the pad).
 - For `obs-shot`: OBS with a profile for in-game checks with a 1280x720 canvas, the
@@ -84,7 +85,8 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
    It stays plugged in until `pad-stop`; a pad plugged in per command is never taken by the game.
    `pad-serve` first closes a running AntiMicroX, since that program would turn each pad press into a keystroke
    typed into the window in front.
-4. `python scripts/ingame/game.py launch 17`.
+4. `python scripts/ingame/game.py launch 17`. PES 2018 to 2021 are then held to two CPUs, because they would
+   otherwise keep them all busy.
 5. Drive to what the check looks at, with
    `python scripts/ingame/game.py obs-shot .tmp/ingame/step.png 512` after each move to see where
    the menus went. Menu positions depend on the save and the team, so these sequences are where to

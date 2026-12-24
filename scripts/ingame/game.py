@@ -4,7 +4,9 @@ Each command is one process call, so whoever drives a check reads a screenshot b
 `README.md` beside this file has the procedure of a whole check.
 
   python scripts/ingame/game.py launch GAME              start Sider, then the game (not
-                                                         elevated); waits up to 120 s for its window
+                                                         elevated); waits up to 120 s for its
+                                                         window, then holds PES 2018 to 2021 to
+                                                         two CPUs (`FOX_CPUS`)
   python scripts/ingame/game.py shot GAME OUT.png [SCALE]   screenshot of the game's client area
                                                          (SCALE 0.5 halves it)
   python scripts/ingame/game.py keys GAME KEY [KEY ...]  press keys in order (pydirectinput names;
@@ -45,7 +47,7 @@ so the window is brought to the front before keys or a shot. `pad` and `obs-shot
 focus where it is: the game reads a virtual pad (`vgamepad`, over the ViGEmBus driver) in the
 background, and OBS's Game Capture source draws the game even under other windows, so a check
 driven by them does not take the user's keyboard after `launch`. Nothing here touches a save or
-a game file. Needs Windows, `mss` and `Pillow` (for `shot`), `pydirectinput` (for `keys`),
+a game file. Needs Windows, `psutil`, `mss` and `Pillow` (for `shot`), `pydirectinput` (for `keys`),
 `vgamepad` (for `pad`) and `obs-websocket-py` with OBS's WebSocket server on (for `obs-shot`).
 """
 
@@ -58,6 +60,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+import psutil
 
 # The external drive's games folder: the drive's letter changes when it is plugged in again.
 DRIVE = "H:/Games"
@@ -85,6 +89,11 @@ GAMES = {
            "title": "eFootball PES 2021 SEASON UPDATE"},
 }
 COMMANDS = ("launch", "shot", "keys", "pad", "chars", "status", "close")
+# PES 2021 fills the CPUs it is given even in Edit mode, and players report busy waits on every
+# core in all the Fox versions. Two CPUs are enough for a check, and leave the others to the
+# builds running beside it.
+FOX_PROCS = ("pes2018.exe", "pes2019.exe", "pes2020.exe", "pes2021.exe")
+FOX_CPUS = [2, 3]
 # OBS's WebSocket server (Tools > WebSocket Server Settings), authentication off; the profile
 # made for in-game checks (a 1280x720 canvas) and the maintainer's scene collection whose scene
 # holds a Game Capture source per game, which `obs-shot` switches to; and the scene it builds
@@ -237,6 +246,10 @@ def cmd_launch(game: dict[str, str]) -> None:
         win = main_window(pids)
         if win:
             print(f"window {win[0]:#x} {win[1]!r} {client_rect(win[0])}")
+            if game["proc"] in FOX_PROCS:
+                for pid in pids:
+                    psutil.Process(pid).cpu_affinity(FOX_CPUS)
+                print(f"held to CPUs {FOX_CPUS}")
             return
     raise SystemExit("no game window after 120 s")
 
