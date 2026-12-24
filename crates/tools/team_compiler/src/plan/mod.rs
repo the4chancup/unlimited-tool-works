@@ -264,8 +264,8 @@ pub(crate) struct ModelFolder {
     /// (`roles`): the face task packs its body, and the folder's gloves task, planned even with
     /// no glove-named file, reads it and makes its hands `glove_l`/`glove_r` parts. On
     /// pre-Fox the face task alone splits each one, packing its hands as two more `face.xml`
-    /// entries, and no gloves task is planned for them. Empty for a shared folder, whose models
-    /// are never split.
+    /// entries, and no gloves task is planned for them. Empty for a shared folder's own package,
+    /// which splits nothing.
     pub(crate) hand_split: BTreeSet<ScopePath>,
     /// One of the folder's packages converts an FMDL holding a metal material for PES 15-17
     /// (`converts_metal`): a player's face, an `ingame_face` player's boots or gloves, or a

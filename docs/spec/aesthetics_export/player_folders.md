@@ -912,8 +912,8 @@ At compile time, the pipeline:
 
    - one that step 1 makes face content: the body stays face content and the split parts join the
      player's gloves;
-   - on PES 18 to 21, a player's `.model` named as gloves that holds more than hands (his arms,
-     his knees): the hands stay his gloves and the rest becomes face content.
+   - on PES 18 to 21, a `.model` named as gloves that holds more than hands (a player's arms, his
+     knees): the hands stay his gloves and the rest becomes face content.
 
    Any other model named as gloves, one named as boots, and every model of a shared
    `Boots/`/`Gloves/` folder are packed whole ("Pipeline integration" in the [Hand auto-split

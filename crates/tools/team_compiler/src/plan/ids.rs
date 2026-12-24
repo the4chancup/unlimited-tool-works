@@ -139,9 +139,8 @@ pub(crate) fn assigned_shared_ids(
 /// A shared face never takes one (on Fox it merges into the player's face; pre-Fox it is
 /// copied per player). Neither does a folder only unmapped folders link, since they are not
 /// compiled, nor a refs export's, whose every link feeds the referee's own slot package
-/// (`link_feeds_own_package`). `hand_weighted` is
-/// the models the deep pass found carrying hand weights, whose split hands make a player's
-/// gloves link combine.
+/// (`link_feeds_own_package`). `hand_weighted` is the models the hand auto-split may take apart
+/// (`ContentPass::hand_weighted`), whose split hands make a player's gloves link combine.
 pub(crate) fn shared_folders_taking_ids<'a>(
     export: &'a ValidatedAestheticsExport,
     engine: Engine,

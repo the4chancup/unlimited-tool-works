@@ -63,8 +63,7 @@
 //! The model folders and `Common/`'s files are checked in parallel on the caller's rayon
 //! pool, each worker reading and holding one file at a time, and the findings are collected
 //! in file order (`content_findings`). Each model it parses (`.fmdl`, `.model`) is also asked,
-//! on the same parse, whether its vertices carry hand weights, which planning needs for the
-//! hand auto-split.
+//! on the same parse, whether the hand auto-split may take it apart, which planning needs.
 
 pub(crate) mod collar;
 mod documents;
@@ -258,8 +257,8 @@ impl KeptCommon {
 }
 
 /// The content findings of `export`, the sanitized export read from `content` and compiled for
-/// `version`, with the models among its files that carry hand weights and the FMDLs among
-/// them holding a metal material (`ContentPass`). The
+/// `version`, with the models among its files that the hand auto-split may take apart and the
+/// FMDLs among them holding a metal material (`ContentPass`). The
 /// findings come in file order: each player folder's models, material sets and textures, then
 /// its face diff, its portrait, its `settings.toml` and its `ingame_face.toml`; then each
 /// shared folder's (faces with
@@ -1219,8 +1218,8 @@ struct ReadFolder<'a> {
 /// a `Common/` `.mtl` a link pairs with, against `Common/`'s textures, right after the link's
 /// (once per folder); and for a player folder's `.common` link whose target the pass dropped as
 /// hidden, its `model_hidden_dropped` at its place (`hidden_link_finding`); with the models
-/// among them that carry hand weights, the materials of the pre-Fox ones and whether the folder
-/// shows the team's kit (`shows_kit`). The files are
+/// among them that the hand auto-split may take apart, the materials of the pre-Fox ones and
+/// whether the folder shows the team's kit (`shows_kit`). The files are
 /// read and checked in parallel, each worker holding one file, and
 /// the models' materials compared after, from what each read kept.
 ///

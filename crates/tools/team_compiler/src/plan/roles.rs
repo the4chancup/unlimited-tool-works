@@ -176,7 +176,8 @@ pub(crate) fn link_name(kind: SharedKind, name: &str) -> String {
 /// face's boots or gloves model, or for his gloves the hands split off a face model. On pre-Fox
 /// it is only a part `ingame_face` gives him: without the marker his and a linked face's boots
 /// and gloves models are parts of his face, and the link keeps its plain meaning.
-/// `hand_weighted` is the models the deep pass found carrying hand weights.
+/// `hand_weighted` is the models the hand auto-split may take apart
+/// (`ContentPass::hand_weighted`).
 pub(crate) fn link_combines(
     export: &ValidatedAestheticsExport,
     player: &PlayerFolder,
@@ -3643,8 +3644,8 @@ mod tests {
     }
 
     /// `has_effective_part` for `package` of the one player folder of the export `co Midcup
-    /// Parts` holding `files`, compiled for `engine`, `hand_weighted` naming the models the deep
-    /// pass found carrying hand weights.
+    /// Parts` holding `files`, compiled for `engine`, `hand_weighted` naming the models the hand
+    /// auto-split may take apart.
     fn effective_part(
         files: &[&str],
         hand_weighted: &[&str],

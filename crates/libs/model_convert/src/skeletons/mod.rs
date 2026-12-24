@@ -171,7 +171,7 @@ pub(crate) fn is_standard(name: &str) -> bool {
 }
 
 /// Whether `name` is a body-only bone: some version's body skeleton has it, and neither hand
-/// skeleton does. The wrist and forearm bones, which both have, are not.
+/// skeleton does. The wrist and forearm bones, which the hand skeletons have too, are not.
 pub(crate) fn is_body_only(name: &str) -> bool {
     PesVersion::ALL.into_iter().any(|version| {
         let tables = skeletons(version);

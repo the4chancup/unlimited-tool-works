@@ -1340,7 +1340,7 @@ fn no_model_messages(
 /// - `file_not_used` for each file a model folder admits that no package reads, planning
 ///   giving it no role, and for a texture or a texture link of a mapped player folder planning
 ///   no package (`plans_a_package`), which gets no textures task. `hand_weighted` is the models
-///   the deep pass found carrying hand weights.
+///   the hand auto-split may take apart (`ContentPass::hand_weighted`).
 ///
 /// A `.common` model link is reported like the model it brings in, naming the link: the
 /// fallback by the linked name's suffix, `skl_no_slot` when `Common/` holds the `.skl` of a

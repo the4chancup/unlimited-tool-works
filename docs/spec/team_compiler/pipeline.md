@@ -409,7 +409,7 @@ adapted throughout to the new export format.
    link brings in) a gloves task, the weighted model among that task's files.
 
    A `.model` named as gloves is recorded only when it holds more than hands: besides the finger
-   weights it has weights on a bone that only the body skeleton has, an elbow or a leg
+   weights it has weights on a bone of the body that the hand skeletons lack, such as an elbow's
    ("Pipeline integration" in the same spec). On PES 18-21 planning then makes it a part of the
    player's face, in the `fcl_hair` merge, and his gloves task still reads it for its hands.
 
