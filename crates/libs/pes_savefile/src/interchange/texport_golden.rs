@@ -281,8 +281,8 @@ fn every_record_decodes_to_what_the_codec_reads_at_the_literal_offsets() {
 /// of a save, gives them all that the crate reads from it. What differs after
 /// is what a Team TOML leaves out on purpose (the bench's last nine places, the
 /// shirt number of an empty roster slot, the edited flags of the rivals and the
-/// banners) and the team's and the players' name flags, which an import sets
-/// with the names.
+/// banners, a face's unused bits) and the team's and the players' name flags,
+/// which an import sets with the names.
 #[test]
 fn a_team_toml_carries_all_that_is_read_from_a_texport() {
     let mut files = vec![pes16_texport_bytes(), pes17_texport()];
@@ -325,9 +325,8 @@ fn a_team_toml_carries_all_that_is_read_from_a_texport() {
         };
         for other in file.teams().iter().filter(has_room).step_by(10) {
             let theirs = other.roster.iter().map(|slot| file.player(slot.player_id));
-            // The team takes the Texport's ids, which a Team TOML never
-            // carries, and its players the appearance ids, which no import
-            // changes.
+            // The team takes the Texport's ids, and its players the
+            // appearance ids: an import writes neither.
             let mut onto = other.clone();
             onto.id = team.id;
             for (slot, own) in onto.roster.iter_mut().zip(&team.roster) {

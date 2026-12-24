@@ -68,7 +68,7 @@ pub struct TeamEntry {
     pub manager_id: Option<u32>,          // 17+
     pub stadium_id: Option<u16>,          // every version
     pub colors: Option<[TeamColor; 2]>,   // 17+, 6 bits per channel
-    pub edit_flags: TeamEditFlags,        // name, rivals, banners; short name (15),
+    pub edit_flags: TeamEditFlags,        // name; rivals, banners (16+); short name (15),
                                           // stadium (20/21), strip (17)
     pub kit_slots: Option<[KitSlot; 10]>, // 17 only: kit number ↔ bound team id
     pub rivals: [u32; 3],        // team ids; RIVAL_OFF (0x3FFFF) for a slot set to Off
@@ -603,8 +603,8 @@ and 0x54 to 0x55 (`06 29` to `76 27`, both pairs), unexplained; PES 16 rewrites 
 Every version's team record holds a block of ten u32 kit slots, each `(team id << 14) |
 strip number`:
 
-- the outfield 1st to 4th strips are 0 to 3 (the editor's Add menu offers those and the
-  goalkeeper's 1st; 4 to 8 occur on one team of one save);
+- the outfield 1st to 4th strips are 0 to 3 (Edit mode's Add, on the versions that have it, offers
+  those and the goalkeeper's 1st; 4 to 8 occur on one team of one save);
 - the goalkeeper's 1st is 0x80;
 - an unused slot is 0xFFFFC000.
 

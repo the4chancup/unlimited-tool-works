@@ -444,7 +444,7 @@ stadium_id = 12
 color_1 = [31, 58, 15]          # PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them
 color_2 = [63, 63, 63]          # PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them
 rivals = [0, 0, 0]              # the team IDs of its three rival clubs; 0 = Off
-banners = ["", "", "", ""]      # the texts on its supporters' four banners, 15 characters each at most; the game draws a black square for an accented letter such as É; "" = no text
+banners = ["", "", "", ""]      # the texts on its supporters' four banners, 15 characters each at most; PES 2021 draws a black square for an accented letter such as É; "" = no text
 kit_slots = [{ number = 0, binding = 0 }, ...]   # PES 17 only; as the game stores them
 
 [team.edit_flags]
