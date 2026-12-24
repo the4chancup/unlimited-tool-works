@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The DpFileList upgrade tried on an old cup's PES 2021 folder, with the Compiler (`dpflold-pes21`).
+- What PES 2021 stores for a team's automatic lineup, banners and stadium, looked up in the game (`teamlooks`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
   checks in the game and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -4266,14 +4266,20 @@ and no phase closes with one outstanding.
     On a list with a `db`, as `DPFL19`'s, `base` is `misc`
   - [x] **dpflold-interface** 2026-12-24: VGL 26's `4cc_10_seasonal` holds the files of `4cc_10_interface`, `4cc_12_competition` and `4cc_13_seasonal`, so
     three old CPKs have one name today. The first two stay listed as no longer loaded, and the spec says why; merging the three is proposal P92
-  - [ ] **S1dpflold** the free round (Tier 1: it renames a member's game files) of the two fixes, by the lead, running since 2026-12-24
-    (`4cc-studio-temp/review_dec24/.tmp/S1dpflold.md`)
+  - [x] **S1dpflold** the free round (Tier 1: it renames a member's game files) of the two fixes, by the lead, ruled 2026-12-24: ten causes accepted,
+    four of reach (a), so another round is owed (`.tmp/lead/lowswe_rulings/S1dpflold_duck_rulings.md`)
+  - [x] **dpflorder** 2026-12-24 `55e453f1f`, merged `fa44718b2`: its fixes, by the lead. Midcups that move to a lower name are renamed first to last, so
+    that none is left out; `4cc_05_base2` of the PES 2016 cups is the database; an empty CPK goes with the rename and not before it. The
+    Compiler's checks pass and eight wrong versions are red (`.tmp/process/dpflorder_checks.log`). Tried on stand-ins of the 24 real lists from
+    PES 2015 to 2021, before and after: only those of PES 2016 change, and rightly (`.tmp/lead/dpfl_try_new.txt`)
+  - [ ] **S2dpflold** the second free round, over `dpflorder`
   - [ ] **A1dpflold** its paid round, after it
-  - [~] **dpflold-pes21** the folder upgraded with it, and the Compiler tested on PES 2021. The folder was upgraded on 2026-12-24, line for line as
-    the dry run said (`.tmp/lead/dpfl23/yes.txt`), and a compile then took its colour files from a renamed midcup and installed its CPK
-    (`.tmp/lead/dpfl23/look/compile.txt`). What is left is the look in the game (`.tmp/lead/dpfl23/look/brief_dpfl21.md`)
-- [ ] **pesaffinity** `game.py launch` holds PES 2018 to 2021 to CPUs 2 and 3, since players report that these versions busy-wait on every
-  core. Written by the lead on 2026-12-24, with this line's commit. Left: a real launch with it, at the next look
+  - [x] **dpflold-pes21** 2026-12-24, the folder upgraded with it, line for line as the dry run said (`.tmp/lead/dpfl23/yes.txt`). A compile then took
+    its colour files from a renamed midcup and installed its CPK (`.tmp/lead/dpfl23/look/compile.txt`). In the game, the players looked at
+    in two teams show their own heads from the renamed CPKs, and three of /out/ the skin, sleeves, boots and gloves that the compile gave them
+    (`.tmp/lead/dpfl23/look/run2/findings.md`)
+- [x] **pesaffinity** 2026-12-24, `game.py launch` holds PES 2018 to 2021 to CPUs 2 and 3, since players report that these versions busy-wait on every
+  core. By the lead. PES 2021 ran a whole look held to them (`dpflold-pes21`): its title came two minutes after the launch, and nothing hung
   - [ ] **S1pesaffinity** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
 - [x] **gatefast** 2026-12-23, with this line's commit: a commit waits about 23 seconds less for the doc-pointer and comment gates. The
   first skips the lines that name no document, and the second reads only the files a commit changes. The patch is the cycle's lead's, the tests this
@@ -5497,8 +5503,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         reads the shirt number too (`A1fshirt`)
       - [ ] **presetcheck** a check of it in the VGL rulesets, and its row in the Tactics screen: waits for the maintainer
         (`switch-preset-check`)
-    - [ ] **teamlooks** in game, on PES 19 or 21: the choices of Auto Lineup Select and their values, what the four bytes before the banner texts do,
-      and which bits hold the goal net, the turf and the other stadium settings. Look: Pending looks
+    - [~] **teamlooks** in game, on PES 21: the choices of Auto Lineup Select and their values, what the four bytes before the banner texts do,
+      and which bits hold the goal net, the turf and the other stadium settings. Running since 2026-12-24
+      (`.tmp/lead/ingame_teamlooks/brief_teamlooks21.md`)
     - [ ] **teamextras** [after teamlooks] the automatic lineup, the rivals and the banners read, written and carried by the Team TOML
     - [ ] **tedtest** [after presetswitch, teamextras] the test of a real Texport to a Team TOML and back, per version
   - [x] 8.13 the release stage after the version: `v0.0.1 pre-alpha` from
@@ -11470,8 +11477,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `S1coveragepick`, `S1saveargs`), by the lead. F1 opens nothing under a tool's dialog, a save picked again with Browse is read again, and what
           the tests and the texts missed. The five crates' checks pass (`.tmp/process/nightfix_checks.log`), and the ten wrong versions are red
           (`.tmp/process/nightfix_perturb.log`)
-        - [ ] **S2saveargs** its second free round, over `nightfix`, running since 2026-12-24 (`4cc-studio-temp/review_dec24/.tmp/S2saveargs.md`)
-        - [ ] **A1saveargs** its paid round, after it
+        - [x] **S2saveargs** its second free round, over `nightfix`, ruled 2026-12-24: four accepted, none of reach (a), so the loop ends
+          (`.tmp/lead/lowswe_rulings/S2saveargs_duck_rulings.md`)
+        - [x] **saveargs2** 2026-12-24 `d266c920e`, merged `c7b80bd29`: its fixes, by the lead, three tests and a doc comment. The two crates' checks
+          pass and two wrong versions are red (`.tmp/process/saveargs2_checks.log`)
+        - [ ] **A1saveargs** its paid round, ready
       - [x] **refusedrow** 2026-12-23 (merge `1e7e2cda9`), the two exports the window cannot upgrade each say so on one line: one already in
         the UTW format, which the command too refuses by one finding, with Move to exports beside it (EU-CLI-17, EU-GUI-18), and one
         whose upgraded folder is already in `exports`, with Open the existing folder (EU-GUI-04). An Opus sidekick's, landed first
@@ -11480,11 +11490,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         versions are red (`4cc-studio-temp/sk_stripclose/.tmp/perturb_lead.log`, `perturb_lead_cli.log`). Seen in the built window (`testbuild10`).
         Its card is `upgrader-refused-rows` on the UI decisions page
         - [ ] **S1refusedrow** its free round (Tier 1: it decides what is upgraded, and moves a member's export), in the `LOWSWE` queue, in three
-          parts (`4cc-studio-temp/review_dec23/.tmp/S1refusedrow_a.md`, `_b.md`, `_c.md`). The first is ruled, with one concern accepted
+          parts (`4cc-studio-temp/review_dec23/.tmp/S1refusedrow_a.md`, `_b.md`, `_c.md`). The first two are ruled, with three concerns accepted
           (`.tmp/lead/lowswe_rulings/S1refusedrow_duck_rulings.md`)
         - [x] **collarsign** 2026-12-24 `a36f12c37`, merged `c65c9c299`: the fix of that concern, by the lead. An upgraded export with a `Collars`
           folder was taken for an old one, though the upgrade carries that folder over (EU-CLI-17). No real export with a collar is known. The
           crate's checks pass and three wrong versions are red (`.tmp/process/collarsign_checks.log`)
+        - [x] **watchself** 2026-12-24 `f16f6ccb6`, merged `a0db50d8c`: the fix of the second part's, by the lead. With the whole exports folder deleted in
+          Explorer, which Windows reports to the parent folder's watch alone, the rows went on saying that their upgraded folders exist. The
+          Compiler's grid has the same watch. The two crates' tests pass here and on Linux (`.tmp/process/watchself_checks.log`,
+          `watchself_linux.log`), and four wrong versions are red
         - [ ] **A1refusedrow** its paid round, after it
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
