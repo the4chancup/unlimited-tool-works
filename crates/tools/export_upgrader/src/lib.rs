@@ -184,8 +184,8 @@ pub struct Tool {
     /// marks are final.
     passed: usize,
     /// `reads.rows()` with the passed exports' outcomes applied, while a
-    /// run's outcomes show; a row whose upgraded folder has gone since shows as
-    /// read.
+    /// run's outcomes show. A row that said its upgraded folder exists shows as
+    /// read once that folder has gone.
     outcome_rows: Option<Vec<export_grid::Row>>,
     /// The ended run's strip line, `Upgrade finished in …` or `Cancelled after
     /// …`, until the next run starts or a read ends.
