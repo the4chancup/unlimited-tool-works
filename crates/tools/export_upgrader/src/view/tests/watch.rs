@@ -149,9 +149,15 @@ fn a_change_in_old_exports_reads_it_again() {
     changed_read(&mut w, "the folder itself deleted");
     assert!(shows(&w, "No old exports found"), "the list");
     assert!(strip::parts(&w.tool).is_empty(), "no count without it");
-    // No new watch can be made over a folder that is gone, and the old one,
-    // kept, would tell of the same change at every frame.
+    // The old watch, kept, would tell of the same change at every frame.
     no_read_starts(&mut w, "a second read of the folder that is gone");
+
+    old_export(&w, "co Spring");
+    changed_read(&mut w, "the folder made again");
+    assert_eq!(shown_exports(&w), ["co Spring"]);
+    minimal_old_export(&w, "a Winter", "/a/");
+    changed_read(&mut w, "an export copied into the folder made again");
+    assert_eq!(shown_exports(&w), ["a Winter", "co Spring"]);
 }
 
 // EU-GUI-16
