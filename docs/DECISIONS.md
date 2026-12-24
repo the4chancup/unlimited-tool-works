@@ -23359,6 +23359,7 @@ Decision: in the Export upgrader, every pick made with Browse reads the exports 
 Why: PES writes a changed save over the old one, so a member who adds a missing team in the game and picks the save again picks the same path. Nothing was read then: the row went on
 saying that the save lacks the team, and Upgrade stayed greyed. We do not watch the save's file, because the pick already says when to read it, and a run loads the save as it is by then.
 Plan: `plans/export_upgrader.md` "GUI", "The arguments"; EU-GUI-04.
+
 ## 2026-12-24 — team_compiler — an empty CPK gives its name up in the DpFileList upgrade, and `base` and `stockkit` have today's names
 
 Decision: `upgrade-dpfl` counts a file that is the placeholder CPK byte for byte as a free name. It takes no official name, a rename may take its place, and it is not listed when its

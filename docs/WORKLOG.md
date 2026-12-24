@@ -43,8 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- What the night's review rounds asked for (`nightfix`), and the CPKs that `upgrade-dpfl` leaves out of an old DLC (`dpflold-midcups`,
-  `dpflold-aliases`): both written, their checks running.
+- The gates over the fixes of the night's review rounds and of the DpFileList upgrade (`CK1349`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
   checks in the game and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -4260,11 +4259,11 @@ and no phase closes with one outstanding.
 - [ ] **dpflold** `upgrade-dpfl` leaves out CPKs that a real old DLC needs. Found 2026-12-24 by a dry run on the 4cc winter 2023 cup's PES 2021
   DLC (the maintainer's `H:/Games/PES2021/download`, left as it is for the fix; the plan it printed is remade by
   `.tmp/lead/dpfl23/app/UTW.exe compiler upgrade-dpfl`). Each fix goes in the spec first ("An old DLC's CPKs are renamed by stem")
-  - [~] **dpflold-midcups** the midcups, 60 to 79, are twenty for fifteen names. The last five are empty placeholders and keep their names, which
-    blocks the renames below them, so `4cc_60_midcup` (4.8 MiB) is dropped. An empty placeholder now takes no name and gives its own up. Written by the
-    lead on `sk/dpflold`, with the aliases; its checks run (`.tmp/process/dpflold_checks.log`)
-  - [~] **dpflold-aliases** `4cc_01_base` is today's `4cc_01_db`, and `4cc_03_stockkit` is `4cc_02_misc` (byte for byte VGL 26's): two aliases more.
-    Without the base's database the game may refuse the saves. On a list with a `db`, as `DPFL19`'s, `base` is `misc`
+  - [x] **dpflold-midcups** 2026-12-24 `b8f8d2ba3`, merged `d5db52943`, with the aliases: an empty placeholder takes no name and gives its own up, so the midcups that
+    hold files keep one. The Compiler's checks pass, seven wrong versions are red (`.tmp/process/dpflold_checks.log`), and a dry run on that DLC now drops
+    the interface and competition CPKs alone, the folder unchanged (`.tmp/lead/dpfl23/plan2.txt`)
+  - [x] **dpflold-aliases** 2026-12-24, the same commit: `4cc_01_base` is today's `4cc_01_db`, and `4cc_03_stockkit` is `4cc_02_misc` (byte for byte VGL 26's).
+    On a list with a `db`, as `DPFL19`'s, `base` is `misc`
   - [x] **dpflold-interface** 2026-12-24: VGL 26's `4cc_10_seasonal` holds the files of `4cc_10_interface`, `4cc_12_competition` and `4cc_13_seasonal`, so
     three old CPKs have one name today. The first two stay listed as no longer loaded, and the spec says why; merging the three is proposal P92
   - [ ] **S1dpflold** the free round (Tier 1: it renames a member's game files) of the two fixes, by the lead [after dpflold-midcups, dpflold-aliases]
@@ -10106,6 +10105,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK1349** the gates over main past `4a320dc89`, at `d90c2abbd`, with the review rounds' fixes (`nightfix`) and the DpFileList upgrade's
+                      (`dpflold`): they run since 2026-12-24 13:48, with no mutants (`.tmp/process/pipeline_1224b.log`), and the mutants of the lines changed
+                      beside them (`.tmp/process/mutants_1224b.log`)
                     - [x] **CK1326** the gates over main past `cdecea500`, at `4a320dc89`, with the boots rule by engine (`stockpair18`) and the nearest
                       names in the findings' texts (`closesttext`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants
                       (`.tmp/process/pipeline_1224a.log`). No mutant of the lines changed since `cdecea500` was missed
@@ -11461,9 +11463,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         Its card is `upgrader-without-save` on the UI decisions page
         - [x] **S1saveargs** its free round (Tier 1: the switch decides what the upgrade writes), ruled 2026-12-24: seven accepted over its four
           parts, two of reach (a), so another round is owed (`.tmp/lead/lowswe_rulings/S1saveargs_duck_rulings.md`)
-        - [~] **nightfix** the fixes of the four rounds ruled 2026-12-24 (`S1pesfallback`, `S1eachflags`, `S1coveragepick`, `S1saveargs`), by the lead on
-          `sk/nightfix`: F1 opens nothing under a tool's dialog, a save picked again with Browse is read again, and what the tests and the texts missed.
-          Its checks run (`.tmp/process/nightfix_checks.log`)
+        - [x] **nightfix** 2026-12-24 `4539c8fb9`, merged `d90c2abbd`: the fixes of the four rounds ruled that day (`S1pesfallback`, `S1eachflags`,
+          `S1coveragepick`, `S1saveargs`), by the lead. F1 opens nothing under a tool's dialog, a save picked again with Browse is read again, and what
+          the tests and the texts missed. The five crates' checks pass (`.tmp/process/nightfix_checks.log`), and the ten wrong versions are red
+          (`.tmp/process/nightfix_perturb.log`)
         - [ ] **S2saveargs** its second free round, over `nightfix` [after nightfix]
         - [ ] **A1saveargs** its paid round, after it
       - [x] **refusedrow** 2026-12-23 (merge `1e7e2cda9`), the two exports the window cannot upgrade each say so on one line: one already in
