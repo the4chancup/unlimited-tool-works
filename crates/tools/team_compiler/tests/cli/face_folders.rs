@@ -518,6 +518,7 @@ fn a_link_to_a_face_folder_holding_textures_alone_gives_no_face() {
 
 /// What a compile gives of the export `co Midcup Alike`.
 struct Compiled {
+    exit_code: u8,
     /// The export's findings.
     findings: Vec<String>,
     /// The CPK's entries by path.
@@ -545,6 +546,7 @@ fn compiled(name: &str, version: u8, files: &[(&str, Vec<u8>)], asked: &str) -> 
     );
     let lines = run.messages();
     Compiled {
+        exit_code: run.exit_code(),
         findings: findings_of(&lines, "co Midcup Alike")
             .into_iter()
             .map(str::to_owned)
@@ -571,6 +573,7 @@ fn assert_compiled_alike(name: &str, version: u8, files: &[(&str, Vec<u8>)]) -> 
         "the premise, PES {version}"
     );
     assert!(!holds(&linked, "/face/real/"), "PES {version}");
+    assert_eq!(linked.exit_code, 0, "{:#?}", linked.findings);
     assert_eq!(linked.findings, marked.findings, "PES {version}");
     assert_eq!(
         paths(&linked.entries),
@@ -737,6 +740,13 @@ fn a_copy_link_sends_every_file_where_ingame_face_toml_does() {
             "{finding}: {:#?}",
             linked.findings
         );
+    }
+    let entries = paths(&linked.entries);
+    for path in [
+        "common/character0/model/character/boots/k0627/boots.model",
+        "common/character1/model/character/uniform/common/714/07 - C/skin.dds",
+    ] {
+        assert!(entries.contains(&path), "{path}: {entries:#?}");
     }
 }
 

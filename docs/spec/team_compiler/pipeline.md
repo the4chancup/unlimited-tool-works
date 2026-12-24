@@ -1999,16 +1999,19 @@ not a serial scheduling requirement.
     Each installed entry the official list lacks, whose file is in `download/`, is matched to
     the official entries of its stem, trying in order:
     1. the same stem;
-    2. the stem without trailing digits (`stadiums0` is `stadiums`);
-    3. a fixed alias, for a stem that another one took the place of:
-       - `faces` and `uniform` are `teams`, and `other_faces` and `other_uniform` are `teams2`;
-       - `stockkit` is `misc`;
-       - `base` is `db`, or `misc` when the installed list has a `db`: the PES 2021 DLC of the
-         4cc winter 2023 cup kept its database in `4cc_01_base`, while a PES 2019 list has
-         `4cc_01_db` and, in `4cc_03_base`, what `misc` holds now;
-       - `base2` is `misc`. In the DLCs of the PES 2016 cups it held the database, and `base` what
-         `misc` holds now. A name decides the load order alone, and some collars and sleeves are in
-         both CPKs, so the two take the names in their old order.
+    2. the stem's alias (below), for a stem that another one took the place of;
+    3. the stem without trailing digits (`stadiums0` is `stadiums`);
+    4. the alias of that one.
+
+    The aliases are fixed:
+    - `faces` and `uniform` are `teams`, and `other_faces` and `other_uniform` are `teams2`;
+    - `stockkit` is `misc`;
+    - `base` is `db`, or `misc` when the installed list has a `db`: the PES 2021 DLC of the
+      4cc winter 2023 cup kept its database in `4cc_01_base`, while a PES 2019 list has
+      `4cc_01_db` and, in `4cc_03_base`, what `misc` holds now;
+    - `base2` is `misc`. In the DLCs of the PES 2016 cups it held the database, and `base` what
+      `misc` holds now. A name decides the load order alone, and some collars and sleeves are in
+      both CPKs, so the two take the names in their old order.
 
     Some old lists split what `4cc_10_seasonal` holds now over several CPKs (`interface`,
     `competition`, `scoreboard`, `cutscenes`). These have no alias: the official list has one
@@ -2029,9 +2032,12 @@ not a serial scheduling requirement.
     files once one of them needs a name, those already under an official name included (in
     the example, `4cc_61_midcup` becomes 62).
 
-    Files moving to higher numbers are renamed last first, and files moving to lower ones first
-    to last. So none lands on a file not yet moved, and the files are in their order after each
-    rename: a run that is stopped partway is finished by the next one.
+    Files moving to a lower name that the old list has are renamed first to last, and all others
+    last first. So, in every list found so far, none lands on a file not yet moved, and a run that is
+    stopped partway is finished by the next one. The exception is a stem whose files still to
+    move are all under official names already, which the next run leaves alone: after a stop between
+    the two stadium CPKs of a PES 2016 DLC, `4cc_30_stadiums` keeps its name, and so loads after the
+    one that moved.
 
     A rename never overwrites a file but an empty placeholder. So a file whose new name is held by
     one that does not move keeps its own name, and so do those before it that wait for it: with
@@ -2097,6 +2103,7 @@ not a serial scheduling requirement.
     "From 0.1.0, a pre-match screen that shows the kit");
   - his resolved boots and gloves IDs: the authored stock ID, else the marker's or the
     coverage's default, or the auto-assigned ID of a package that was actually packed;
+  - the ID of the player whose face he wears, from his `.copy` link;
   - from a `write_names` export, his name and shirt name.
 
   It is written with the CPKs as one more file of the run's publication, test and sideload

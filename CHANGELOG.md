@@ -192,7 +192,7 @@
 - **Ruleset editor**: on the start page, the reason a rules file could not be opened now shows
   at once, where it could stay out of sight until you scrolled down.
 - **Export upgrader**: a referee export is no longer refused because some of its folders are not
-  in `refs.txt`. Those folders are left out with a warning.
+  in its referee list. Those folders are left out with a warning.
 
 ### Minor fixes
 

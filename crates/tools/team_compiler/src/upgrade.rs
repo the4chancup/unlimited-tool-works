@@ -26,10 +26,11 @@ use crate::templates::{self, Templates};
 const BACKUP: &str = "DpFileList.bin.bak";
 
 /// The official stem that took the place of `old`, a stem of the older lists; `None` when none
-/// did. The `teams` runs replaced the faces/uniform split. `base` was the database on a list
-/// with no `db`, and what `misc` holds now on one that has it (`db_listed`). In the PES 2016
-/// cups' lists the database was in `base2`, after `base`: they take the two names in that
-/// order, because a name decides the load order alone and the two hold files in common.
+/// did. The `teams` runs replaced the faces/uniform split. `base` was the database in the PES
+/// 2021 lists with no `db`, and what `misc` holds now in a list that has one (`db_listed`). The
+/// PES 2016 cups' lists have no `db` either, but their database was in `base2`, after `base`:
+/// the two take `db` and `misc` in that order, because a name decides the load order alone and
+/// they hold files in common.
 fn alias(old: &str, db_listed: bool) -> Option<&'static str> {
     match old {
         "base" if !db_listed => Some("db"),
@@ -82,9 +83,10 @@ fn plan(
             .collect();
         // A file moves off a name before another takes it: first to last towards lower names,
         // last to first towards higher ones. So the files stay in their order at each step, and
-        // a run cut short is finished by the next, which reads the installed list again. A name
-        // that list lacks is taken last to first either way: a file already there is in no
-        // group of the next run, whose other files take the names before it.
+        // a run cut short is finished by the next, which reads the installed list again (but
+        // skips a group left with official names alone). A name that list lacks is taken last
+        // to first either way: a file already there is in no group of the next run, whose
+        // other files take the names before it.
         let (lower, others): (Vec<_>, Vec<_>) = moves
             .into_iter()
             .partition(|(from, to)| to < from && installed.contains(to));

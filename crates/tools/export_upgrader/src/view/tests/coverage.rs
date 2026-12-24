@@ -13,8 +13,9 @@ use super::detail::archive_export;
 use super::outcome::{colours, label_rects};
 use super::{
     Window, bad_note_export, button, centre, clean_old_export, click, draw_empty, fills_over,
-    game_save, grid_row, minimal_old_export, open, painted, read_to_end, released_run,
-    replace_save, tick_until_done, tooltip_shows, tree, upgrade_to_end, written_alone,
+    game_save, grid_row, minimal_old_export, open, painted, read_to_end, read_with_a_save,
+    released_run, replace_save, tick_until_done, tooltip_shows, tree, upgrade_to_end,
+    written_alone,
 };
 use crate::cli::Coverage;
 use crate::test_support::complete_old_with_a_face;
@@ -28,13 +29,6 @@ fn read_window(test: &str, names: &[&str]) -> Window {
     }
     read_with_a_save(&mut w);
     w
-}
-
-/// The exports `w` holds read with a save that holds `/co/`.
-fn read_with_a_save(w: &mut Window) {
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(w);
-    read_to_end(w);
 }
 
 /// The combos `nodes` hold, from the top row's down.
