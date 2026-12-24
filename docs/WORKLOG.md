@@ -43,8 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`).
-- What the review of a Team TOML's rivals and banners asked for (`itemplace`).
+- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`), and their review (`S1glovearms`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -5557,15 +5556,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         PES 16's places with no PES 15 save read, since the census looked for `EDIT00000000` and theirs is `EDIT.bin`. Found by the lead while weighing part e of the round: in 12 PES 15
         saves the two bits are clear in every team, the 80 or so with rivals included, while the rivals, the banners and their numbers do stand at 16's places
         (`.tmp/lead/pes15_census.txt`, `pes15_flag_search.txt`). Committed as `2530956eb`, its five wrong versions red (`.tmp/process/pes15flags_checks.log`)
-      - [ ] **S2teamextras** the second free round, over those fixes, with `tedtest`'s test: in the `LOWSWE` queue (`4cc-studio-temp/review_teamextras`). Part b, of two, is ruled
-        2026-12-24 but for one concern: three accepted (`.tmp/lead/lowswe_rulings/S2teamextras_duck_rulings.md`), one of which changes what a member sees
-        - [~] **itemplace** its fixes, by the lead, on `sk/itemplace` (`4cc-studio-temp/sk_nightfix`): an error in one entry of a Team TOML's list of tables names the entry and its key
-          (`players.2.x`) and no longer the list alone. They are merged once part a is ruled too
-      - [ ] **A1teamextras** its paid round, after it
+      - [x] **S2teamextras** the second free round, over those fixes, with `tedtest`'s test, in two parts, ruled 2026-12-24: four accepted, one of reach (a), so no third
+        (`.tmp/lead/lowswe_rulings/S2teamextras_duck_rulings.md`)
+        - [x] **itemplace** 2026-12-24 `038c82cb7`, merged `43aa3df1e`: its fixes, by the lead. An error in one entry of a Team TOML's formation, kit slots or instructions names the entry and its key
+          (`players.2.x`) and no longer the list alone. Every wrong version red (`.tmp/process/itemplace_checks.log`, `itemplace_checks2.log`, `itemplace_checks3.log`)
+      - [ ] **A1teamextras** its paid round (Tier 1): ready, its brief still to write (`.tmp/lead/astra_queue.md`)
     - [x] **tedtest** 2026-12-24 `b895b5d57`, merged `4f9536aad`, by the lead: a real Texport of each version from PES 16 to 21 goes through a Team TOML onto teams of a save, and every field
-      the crate reads comes back, but for what is left out on purpose. PES 15 has no Texport among the fixtures. Of this item the reviews are left, and
+      the crate reads comes back, but for what is left out on purpose. PES 15 has no Texport among the fixtures. Of this item its paid round is left, within `A1teamextras`, and
       the maintainer's word on `presetcheck`
-      - [ ] **S1tedtest** its free round, within `S2teamextras`
+      - [x] **S1tedtest** its free round, within `S2teamextras`, ruled 2026-12-24
   - [x] 8.13 the release stage after the version: `v0.0.1 pre-alpha` from
     `shell::version_label`. Done 2026-10-23 (with 8.11)
   - [x] 8.14 the shell's own icon font: `scripts/fonts/make_icons.py` builds
@@ -10378,7 +10377,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   the designs on this PC have such hands: MMRR's rabilol, 4CCTANGIBLES' "Galvanizes the Locker Room" and the
                   Autumn 26 referee "witch" (`.tmp/lead/glove_census_up.txt`, `glove_census_lib.txt`). The fix splits
                   such a model as a full-body one is split (`DECISIONS.md` 2026-12-24 "a hand model with arms or knees is
-                  split too"). Tier 1; a look at the three on PES 21 follows it
+                  split too"). Written by an Opus sidekick, `af9c8eb73` on `sk/glovearms`, landed the first time; the lead added one test, of a hand-split
+                  face part named for another part. The three designs, compiled for PES 21, leave no weight in a glove on a bone that the hand
+                  skeleton lacks (`.tmp/lead/look_glovearms/bones.txt`). Tier 1; it is merged once its round is ruled. Left alone: beside a face
+                  FMDL of the player's own whose bones hold other local positions, the split body fails to merge and he loses his face, with
+                  `skl_merge_conflict`; of some 1,750 player folders here one mixes the two formats in his face, and none has such a glove too
+                  (`.tmp/lead/mixed_faces.txt`, `mixed_faces_cups.txt`, `mixed_faces_lab.txt`)
+                  - [~] **S1glovearms** its free round, in two parts, going since 2026-12-24 (`4cc-studio-temp/review_shallow`)
+                  - [ ] **glovearmslook** the three designs in PES 21: the CPK and the save are made (`.tmp/lead/look_glovearms/`)
+                  - [ ] **A1glovearms** its paid round, after both
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
