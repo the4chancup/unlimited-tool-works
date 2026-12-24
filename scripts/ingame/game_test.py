@@ -60,19 +60,28 @@ class MissingCpks(unittest.TestCase):
         self.assertIn("4cc_90_test.cpk", str(refused.exception))
         popen.assert_not_called()
 
-    def test_launch_starts_an_install_that_lacks_none(self):
+    def test_launch_starts_an_install_that_lacks_none_and_holds_a_fox_game_to_its_cpus(self):
         (self.download / "DpFileList.bin").write_bytes(cpk_list("4cc_90_test.cpk"))
         self.put("4cc_90_test.cpk")
-        install = {"dir": str(self.install), "exe": "PES2021.exe", "sider": None, "proc": "pes2021.exe"}
-        # No game runs before the launch; once started, it shows its window at the first look.
-        with mock.patch.object(game, "pids_of", side_effect=[[], [4321]]), \
-                mock.patch.object(game, "main_window", return_value=(0x10, "PES2021")), \
-                mock.patch.object(game, "client_rect", return_value=(0, 0, 1280, 720)), \
-                mock.patch.object(game.time, "sleep"), \
-                mock.patch.object(game.subprocess, "Popen") as popen:
-            game.cmd_launch(install)
-        popen.assert_called_once()
-        self.assertEqual(popen.call_args.args[0], [f"{self.install}/PES2021.exe"])
+        for name, held in (("PES2017", False), ("PES2018", True), ("PES2019", True), ("PES2020", True),
+                           ("PES2021", True)):
+            install = {"dir": str(self.install), "exe": f"{name}.exe", "sider": None, "proc": f"{name.lower()}.exe"}
+            # No game runs before the launch; once started, it shows its window at the first look.
+            with self.subTest(name), \
+                    mock.patch.object(game, "pids_of", side_effect=[[], [4321]]), \
+                    mock.patch.object(game, "main_window", return_value=(0x10, name)), \
+                    mock.patch.object(game, "client_rect", return_value=(0, 0, 1280, 720)), \
+                    mock.patch.object(game.time, "sleep"), \
+                    mock.patch.object(game.psutil, "Process") as process, \
+                    mock.patch.object(game.subprocess, "Popen") as popen:
+                game.cmd_launch(install)
+                popen.assert_called_once()
+                self.assertEqual(popen.call_args.args[0], [f"{self.install}/{name}.exe"])
+                if held:
+                    process.assert_called_once_with(4321)
+                    process.return_value.cpu_affinity.assert_called_once_with([2, 3])
+                else:
+                    process.assert_not_called()
 
 
 @unittest.skipUnless(sys.platform == "win32", SKIP)

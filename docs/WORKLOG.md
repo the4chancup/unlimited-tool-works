@@ -4255,6 +4255,9 @@ and no phase closes with one outstanding.
   - [ ] **S1testlist** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
 - [ ] **S1pesclose** the free round (Tier 3) of a fix made by the lead on 2026-12-23 (`ec92741a0`): `game.py close` looks for up to 30 seconds
   before it says that PES still runs, where it looked once after two. It rides with the next review of scripts, as `S1pylint`
+- [ ] **pesaffinity** `game.py launch` holds PES 2018 to 2021 to CPUs 2 and 3, since players report that these versions busy-wait on every
+  core. Written by the lead on 2026-12-24, with this line's commit. Left: a real launch with it, at the next look
+  - [ ] **S1pesaffinity** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
 - [x] **gatefast** 2026-12-23, with this line's commit: a commit waits about 23 seconds less for the doc-pointer and comment gates. The
   first skips the lines that name no document, and the second reads only the files a commit changes. The patch is the cycle's lead's, the tests this
   project's: eight wrong versions are red, and both test files pass here and on Linux
