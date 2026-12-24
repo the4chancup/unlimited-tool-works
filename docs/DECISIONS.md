@@ -23394,3 +23394,11 @@ Why: that change brought the first renames towards lower names. Tried last to fi
 run read wrongly. The DLCs of the PES 2016 cups keep the database in `4cc_05_base2`, and boots and gloves in `4cc_01_base`: the upgrade put the second in the database's place and left the first out. A rename refused
 after the deletion left the old list naming a file that was gone, and the game then loads none of the folder.
 Plan: `spec/team_compiler/pipeline.md` "DpFileList upgrade"; TC-DEP-13.
+
+## 2026-12-24 — team_compiler — in the DpFileList upgrade, `base` and `base2` keep their order
+
+Decision: `base2` is `misc`, and `base` is `db` whenever the old list has no `db`, a list with a `base2` included. This corrects the aliases of "renames towards lower names first to last" (2026-12-24), which gave `base2`, the
+database, the first of the two names.
+Why: a name decides the load order and nothing else. Two of the three PES 2016 DLCs looked at hold eleven collars and sleeves in both CPKs, with other bytes in each, so the names in the other order would have changed
+which ones the game shows.
+Plan: `spec/team_compiler/pipeline.md` "DpFileList upgrade"; TC-DEP-13.

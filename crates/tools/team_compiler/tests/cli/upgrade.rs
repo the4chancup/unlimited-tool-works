@@ -284,11 +284,11 @@ fn an_empty_cpk_gives_its_name_up_and_the_older_stems_take_today_s() {
     assert_placeholders(&sandbox, &taken);
 }
 
-// The PES 2016 cups' database CPK, and two midcups with files where the first is to make room for
-// the second.
+// The PES 2016 cups' two base CPKs, and two midcups with files where the first is to make room
+// for the second.
 // TC-DEP-13
 #[test]
-fn a_midcup_makes_room_for_the_next_and_base2_is_the_database() {
+fn a_midcup_makes_room_for_the_next_and_base2_loads_after_base() {
     let sandbox = Sandbox::new("upgrade_chain");
     let empty = ["4cc_60_midcup.cpk", "4cc_61_midcup.cpk"];
     let full = [
@@ -312,8 +312,8 @@ fn a_midcup_makes_room_for_the_next_and_base2_is_the_database() {
     assert_eq!(run.exit_code(), 0);
     let files = download(&sandbox);
     let moves = [
-        ("4cc_01_base.cpk", "4cc_02_misc.cpk"),
-        ("4cc_05_base2.cpk", "4cc_01_db.cpk"),
+        ("4cc_01_base.cpk", "4cc_01_db.cpk"),
+        ("4cc_05_base2.cpk", "4cc_02_misc.cpk"),
         ("4cc_62_midcup.cpk", "4cc_61_midcup.cpk"),
         ("4cc_79_midcup.cpk", "4cc_62_midcup.cpk"),
     ];
