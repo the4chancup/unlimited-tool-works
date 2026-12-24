@@ -269,8 +269,12 @@ mod tests {
     #[test]
     fn a_change_beside_the_folder_is_no_change() {
         let folder = exports_folder("folder_watch_beside").join("co Full");
+        let other = folder.with_file_name("rr Full");
+        fs::create_dir(&other).unwrap();
         let (watch, wakes) = watched(&folder);
         fs::write(folder.with_file_name("settings.toml"), "written").unwrap();
+        fs::write(other.join("settings.toml"), "written").unwrap();
+        fs::rename(&other, folder.with_file_name("rr Midcup")).unwrap();
         // waitbound: a window in which no wake must come; a report takes milliseconds.
         assert!(wakes.recv_timeout(Duration::from_millis(500)).is_err());
         assert_eq!(watch.change(Instant::now()), FolderChange::None);
