@@ -934,6 +934,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    folder gets the copied ID's `<id>.copy` link (`spec/aesthetics_export/player_folders.md`) in
    place of the `ingame_face.toml`. An ID of 0 or his own copies no one. The record's base-copy
    flag isn't read, since the game shows the copy with it clear too (`spec/pes_savefile/operations.md`).
+   We take any other ID as it is, even a leftover one for which the game has no face. The game shows that player
+   with his own face, but nothing in the save tells a leftover from a real copy.
 
    - A player with a face of his own keeps it and gets no link. The game showed the copy over that
      face, so the cup never saw it, and `base_copy_beside_face` (W: his face folder, the copied ID)
