@@ -23344,3 +23344,18 @@ Why: on PES 2021 (Edit mode, 2026-12-24) the game set some of those flags on a p
 put back. It also moved `pes15_jaw_depth` with the jawline, a key only PES 2015 draws, so each jawline edit would have brought a second key the
 member never touched.
 Plan: `plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export".
+
+## 2026-12-24 — studio_core — F1 opens nothing under a tool's dialog
+
+Decision: while a tool's dialog asks for an answer, F1 opens nothing. A dialog of the shell's own (Settings, About, the update's and the report's) still closes for the
+help, as before.
+Why: the help window stands under every dialog's shade, so there it could be neither read nor clicked, and it stood open once the dialog was answered. We do not close the tool's
+dialog as we close the shell's, because it asks a question that only the member can answer.
+Plan: `plans/core/gui.md` "Help window", "Opening"; ST-HELP-01.
+
+## 2026-12-24 — export_upgrader — a save picked again with Browse is read again
+
+Decision: in the Export upgrader, every pick made with Browse reads the exports again, the save already in the Save field included.
+Why: PES writes a changed save over the old one, so a member who adds a missing team in the game and picks the save again picks the same path. Nothing was read then: the row went on
+saying that the save lacks the team, and Upgrade stayed greyed. We do not watch the save's file, because the pick already says when to read it, and a run loads the save as it is by then.
+Plan: `plans/export_upgrader.md` "GUI", "The arguments"; EU-GUI-04.

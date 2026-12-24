@@ -10,11 +10,11 @@ use crate::testing::bounds;
 const TIP: &str = "What the two are";
 const WAITS: &str = "Once the check or the run ends";
 
-/// `row` named `key` by its key and its label, with a choice showing the option `picked`.
-fn choosing(key: &str, picked: usize, row: Row) -> Row {
+/// `row` with the label `label`, its key [`key`]'s, and a choice showing the option `picked`.
+fn choosing(label: &str, picked: usize, row: Row) -> Row {
     Row {
-        key: key.to_owned(),
-        label: Cell::new(key, CellState::FullOk),
+        key: key(label),
+        label: Cell::new(label, CellState::FullOk),
         choice: Some(RowChoice {
             options: &["Full", "Midcup"],
             picked,
@@ -24,6 +24,11 @@ fn choosing(key: &str, picked: usize, row: Row) -> Row {
         }),
         ..row
     }
+}
+
+/// The key of [`choosing`]'s row, which its label does not show.
+fn key(label: &str) -> String {
+    format!("{label} Spring")
 }
 
 /// The combos `drawn` holds, from the top one down.
@@ -153,16 +158,19 @@ fn another_option_than_the_one_shown_reports_its_row_and_the_option() {
 }
 
 #[test]
-fn a_notch_of_the_wheel_picks_the_next_option() {
-    let rows = [choosing("/a/", 0, team_row())];
-    let mut window = Headless::new();
-    let mut frame =
-        |events| window.frame_with(events, |ui| plain_with(ui, &COLUMNS, &rows, idle()));
-    let at = bounds(combos(&frame(Vec::new()).1)[0]).center();
-    frame(vec![egui::Event::PointerMoved(at)]);
-    let row = "/a/".to_owned();
-    let picked = frame(wheel(at, vec2(0.0, -50.0))).0.picked;
-    assert_eq!(picked, Some(RowPick { row, option: 1 }));
+fn a_notch_of_the_wheel_picks_the_next_option_and_stops_at_the_last() {
+    for (shown, option) in [(0, Some(1)), (1, None)] {
+        let rows = [choosing("/a/", shown, team_row())];
+        let mut window = Headless::new();
+        let mut frame =
+            |events| window.frame_with(events, |ui| plain_with(ui, &COLUMNS, &rows, idle()));
+        let at = bounds(combos(&frame(Vec::new()).1)[0]).center();
+        frame(vec![egui::Event::PointerMoved(at)]);
+        let picked = frame(wheel(at, vec2(0.0, -50.0))).0.picked;
+        let row = key("/a/");
+        let expected = option.map(|option| RowPick { row, option });
+        assert_eq!(picked, expected, "from option {shown}");
+    }
 }
 
 /// A grid with nothing in flight.
@@ -211,7 +219,7 @@ fn a_check_of_one_row_leaves_the_other_rows_choices_open() {
         choosing("/a/", 0, team_row()),
         choosing("/co/", 0, team_row()),
     ];
-    let keys = BTreeSet::from(["/a/".to_owned()]);
+    let keys = BTreeSet::from([key("/a/")]);
     let painting = Painting {
         checking: Checking::Rows(&keys),
         ..idle()
@@ -291,7 +299,7 @@ fn an_open_list_stays_its_row_s_while_the_grid_scrolls() {
     let at = item(&drawn, "Midcup")
         .expect("the list stays open")
         .center();
-    let row = "/10/".to_owned();
+    let row = key("/10/");
     let picked = click(&mut window, &rows, at).picked;
     assert_eq!(picked, Some(RowPick { row, option: 1 }));
 }

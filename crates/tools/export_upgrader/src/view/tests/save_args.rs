@@ -36,7 +36,7 @@ const UNDERSTOOD: &str = "I understand the players' looks will be lost";
 fn save_with_trg(w: &Window) -> PathBuf {
     let path = game_save(&w.root.join("Picked"), PesVersion::Pes21, None);
     let mut file = EditFile::from_bytes(&fs::read(&path).unwrap()).unwrap();
-    file.team_mut(750).unwrap().name = "/trg/".to_owned();
+    file.team_mut(822).unwrap().name = "/trg/".to_owned();
     fs::write(&path, file.to_bytes(&[7; 320]).unwrap()).unwrap();
     path
 }
@@ -179,6 +179,15 @@ fn teams_the_save_lacks_are_named_at_their_rows_and_at_the_red_field() {
     game_save(&w.documents, PesVersion::Pes21, None);
     first_read(&mut w);
     assert!(!field_is_red(&mut w), "the save holds the one team");
+
+    // A save that does not load lacks no team by its name.
+    replace_save(&mut w, "C:/saves/NOPE00000000");
+    read_to_end(&mut w);
+    let RowBody::Messages(messages) = &grid_row(&w, "co Spring").body else {
+        panic!("the row says that the save does not load")
+    };
+    assert!(messages.iter().all(|message| message.buttons.is_empty()));
+    assert!(!field_is_red(&mut w), "a save that does not load");
 }
 
 // The Note changed on disk: only the pick reads it, since the window under test does not watch
@@ -227,7 +236,7 @@ fn browse_starts_in_the_found_save_s_folder_and_its_pick_is_an_edit() {
     for (test, index) in [("save_args_browse", 0), ("save_args_browse_row", 1)] {
         let mut w = open(test, PesVersion::Pes21);
         minimal_old_export(&w, "trg Spring", "/trg/");
-        // Another save without `/trg/`, typed over what discovery finds.
+        // A save without `/trg/`, typed in the field that discovery left empty.
         let typed = game_save(&w.root.join("Typed"), PesVersion::Pes21, None);
         draw_empty(&mut w);
         replace_save(&mut w, &typed.display().to_string());
@@ -247,6 +256,8 @@ fn browse_starts_in_the_found_save_s_folder_and_its_pick_is_an_edit() {
         answer_picker(&mut w, Some(&picked));
         let nodes = draw_empty(&mut w);
         click(&mut w, browses(&nodes)[index]);
+        assert!(field_is_red(&mut w), "{test}: red until read again");
+        assert_eq!(missing_message(&w, "trg Spring").as_deref(), Some(NO_TRG));
         read_to_end(&mut w);
         let picked = picked.display().to_string();
         assert_eq!(w.tool.save_text, picked, "{test}");
@@ -280,7 +291,23 @@ fn a_pick_over_the_found_save_stays_and_a_cancelled_picker_changes_nothing() {
         let other = other.display().to_string();
         let after = if picks { picked } else { other };
         assert_eq!(w.tool.save_text, after, "{test}: another version");
+        read_to_end(&mut w);
     }
+}
+
+// EU-GUI-04
+#[test]
+fn the_field_s_own_save_picked_again_is_read_again() {
+    let mut w = trg_window("save_args_written_over");
+    let found = PathBuf::from(&w.tool.save_text);
+    fs::copy(save_with_trg(&w), &found).unwrap();
+    answer_picker(&mut w, Some(&found));
+    let nodes = draw_empty(&mut w);
+    click(&mut w, browses(&nodes)[1]);
+    read_to_end(&mut w);
+    assert_eq!(PathBuf::from(&w.tool.save_text), found, "the same path");
+    assert_eq!(w.tool.reads.ready(), [true], "read with what it now holds");
+    assert!(!field_is_red(&mut w));
 }
 
 // EU-GUI-04
@@ -296,10 +323,8 @@ fn the_switch_reads_the_exports_again_without_the_save_and_back() {
     let nodes = click_switch(&mut w);
     assert!(toggled(switch(&nodes)));
     assert!(w.tool.reads.is_running(), "ticked: read again");
-    assert!(
-        !field_is_red(&mut w),
-        "though its row still has the message"
-    );
+    assert_eq!(missing_message(&w, "trg Spring").as_deref(), Some(NO_TRG));
+    assert!(!field_is_red(&mut w), "though its row still says so");
     read_to_end(&mut w);
     assert!(matches!(grid_row(&w, "trg Spring").body, RowBody::Lines(_)));
     let nodes = draw_empty(&mut w);
@@ -553,6 +578,8 @@ fn an_export_copied_in_behind_the_dialog_greys_its_upgrade_until_read() {
     draw_until(&mut w, true, "Upgrade did not come back", |nodes| {
         !greyed(nodes)
     });
+    let nodes = draw_empty(&mut w);
+    assert!(checkbox(&nodes, UNDERSTOOD).is_some(), "still the dialog's");
     assert_eq!(w.tool.reads.ready(), [true, true], "the new export's too");
 }
 
@@ -601,7 +628,9 @@ fn a_boots_window_says_whether_the_save_or_the_id_gives_them() {
         }
         fixture_export(&w, "co Spring", &files);
         let save = game_save(&w.documents, PesVersion::Pes21, None);
-        wear(&save, &[(71405, 105, 0)]);
+        // Without the save, what it says of the folder counts for nothing.
+        let wearer = if loose { 71406 } else { 71405 };
+        wear(&save, &[(wearer, 105, 0)]);
         first_read(&mut w);
         if loose {
             click_switch(&mut w);

@@ -752,6 +752,15 @@ impl StudioApp {
         texts
     }
 
+    /// Whether one of the modals [`Self::open_help`] closes is open.
+    fn shell_dialog_open(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.update_dialog.is_open() || self.report.is_open() {
+            return true;
+        }
+        self.settings_menu.is_open() || self.sidebar.about_open
+    }
+
     /// Opens the help window at `target`. A shell modal (the settings menu, the About
     /// popup, the update and report dialogs) closes first so it cannot cover the
     /// non-modal window.
@@ -1078,8 +1087,12 @@ impl eframe::App for StudioApp {
             self.first_run
                 .show(ui.ctx(), &mut self.ctx, &mut self.sidebar);
         } else {
-            // F1 opens the help on the active tool's chapter, as the sidebar's `?` does.
-            if ui.input(|input| input.key_pressed(egui::Key::F1)) {
+            // F1 opens the help on the active tool's chapter, as the sidebar's `?` does. It
+            // closes a dialog of the shell's own first, but a tool's asks for an answer, and
+            // the help would open under it.
+            let tools_dialog =
+                !self.shell_dialog_open() && ui.memory(|memory| memory.top_modal_layer()).is_some();
+            if !tools_dialog && ui.input(|input| input.key_pressed(egui::Key::F1)) {
                 let target = HelpTarget {
                     tool: self
                         .tools

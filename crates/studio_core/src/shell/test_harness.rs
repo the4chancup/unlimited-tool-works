@@ -82,6 +82,8 @@ pub(super) struct Calls {
     /// While `Some`, the stub's `view` draws an `egui::Window` fixed at the rect:
     /// a tool's floating window, as the Save editor's Comparator is.
     pub(super) floating: Mutex<Option<egui::Rect>>,
+    /// While set, the stub's `view` draws a modal, as a tool's own dialog is.
+    pub(super) dialog: Mutex<bool>,
     /// What `targets_pes_version` reports: `stub_parts` sets it, the sidebar's
     /// tests being about a selector in use, so they keep their meaning; a test
     /// clears it for a tool the selector is not shown for.
@@ -214,6 +216,12 @@ impl StudioTool for StubTool {
                 .collapsible(false);
             crate::widgets::show_window(ui.ctx(), floating, |ui| {
                 ui.label("A tool's floating window.");
+            });
+        }
+        if *self.calls.dialog.lock().unwrap() {
+            let id = egui::Id::unique("stub-dialog");
+            crate::widgets::modal(ui.ctx(), id, "A tool's dialog", |ui| {
+                ui.label("It asks for an answer.");
             });
         }
     }

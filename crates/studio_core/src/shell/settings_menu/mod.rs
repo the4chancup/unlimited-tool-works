@@ -87,6 +87,11 @@ impl SettingsMenu {
             .collect();
     }
 
+    /// Whether the menu is open.
+    pub(super) fn is_open(&self) -> bool {
+        self.open
+    }
+
     /// Closes the menu without a click: a held window close makes the holder's prompt the
     /// view, and the menu's modal must not cover it.
     pub(super) fn close(&mut self) {

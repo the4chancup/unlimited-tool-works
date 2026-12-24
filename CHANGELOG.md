@@ -203,6 +203,8 @@
   path was typed with `/`.
 - **Help**: a table wider than the Help window now wraps its cells, where its last column ran
   past the window's edge and was cut off.
+- **Help**: pressing F1 while a dialog waits for an answer no longer opens the Help window
+  underneath it.
 - **Save editor**: when the unsaved changes list or the close prompt is scrolled sideways, the
   lines between its rows no longer run past its left edge.
 - **Save editor**: a long File menu that fits the window no longer shows a scroll bar for a

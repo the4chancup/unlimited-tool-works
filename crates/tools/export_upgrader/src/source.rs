@@ -41,8 +41,8 @@ pub(crate) struct OldExport {
     /// The root's prefix in the source: `""` or `co Spring/`.
     prefix: String,
     /// The pairs of top folder and child path flattened by step 1's
-    /// same-named subfolder rule (`faces` → `faces/faces`): `read` puts the
-    /// level back to find the bytes.
+    /// same-named subfolder rule (`faces` → `faces/faces`), whose level
+    /// [`Self::stored`] puts back.
     flattened: Vec<(String, String)>,
     reader: Reader,
 }
@@ -119,7 +119,7 @@ impl OldExport {
     /// `path`, a path below the root, as the source stores it: under the
     /// root's prefix, and with the level of a flattened same-named subfolder
     /// put back. `Faces/XXX15/x` is stored `Faces/Faces/XXX15/x` (the child's
-    /// own spelling, `kit configs/x` → `Kit Configs/kit configs/x`).
+    /// own spelling, `Kit Configs/x` → `Kit Configs/kit configs/x`).
     fn stored(&self, path: &str) -> String {
         if let Some((top, rest)) = path.split_once('/')
             && let Some((_, child)) = self.flattened.iter().find(|(name, _)| name.as_str() == top)
@@ -130,7 +130,7 @@ impl OldExport {
     }
 
     /// Where the file or folder at `path`, a path below the root, is on disk;
-    /// `None` for an archive's.
+    /// `None` in an archive.
     pub(crate) fn on_disk(&self, path: &str) -> Option<PathBuf> {
         match self.reader {
             Reader::Folder => Some(self.path.join(self.stored(path))),

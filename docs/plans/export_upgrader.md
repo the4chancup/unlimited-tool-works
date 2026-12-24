@@ -197,7 +197,9 @@ the bundle's folders already say where old and new exports live.
 - **The arguments**, one row under the title bar:
   - **Save**, prefilled with the newest save `pes_savefile::discovery` finds for the
     selected PES version (empty when it finds none), with a Browse button, whose file picker
-    opens in that save's folder (in the system's own choice when there is none). It follows the
+    opens in that save's folder (in the system's own choice when there is none). Every export is
+    read again with the save picked, even when it is the one already in the field, because PES
+    writes a changed save over the old one. The field follows the
     selected version's discovered save until the member edits or picks one; a version selected
     during a run is followed once the run has ended. One save serves
     every export, since a cup's teams come from one save. The field turns red while any
@@ -490,7 +492,8 @@ EU-GUI-01  GIVEN the selector at PES 21, EU-CLI-01's `co - Spring` export in old
                 until a save is picked or the loose switch ticked; WHEN the pointer rests on the
                 disabled Upgrade THEN its tooltip gives the reason: the old exports are still
                 to be read, the Save field is empty, or no old export is ready; GIVEN the Save field
-                holding a flag (`--loose`) where the path goes THEN Upgrade starts no run and
+                holding a flag (`--loose`) where the path goes, and a referee export beside the
+                team's, WHEN Upgrade is clicked THEN no run starts and
                 the log gives an Error line naming `--savefile`; GIVEN old_exports cannot be
                 listed THEN Old export is named with `cannot be read`; GIVEN old_exports
                 holding only a folder with no old export in it THEN its row is one message
@@ -517,7 +520,9 @@ EU-GUI-04  GIVEN two exports, one of a team the save does not hold, one whose up
                 opens the same file picker as the Save field's, in the folder of the save found
                 for the sidebar's PES version; the second's carries Open the existing folder beside
                 its message; Upgrade is disabled; WHEN a save is picked THEN it fills the field, the
-                exports are read with it, and it stays when another version is chosen; WHEN the
+                exports are read with it, and it stays when another version is chosen; GIVEN the
+                field's own save now holding the first's team WHEN it is picked again THEN the
+                first is read and no longer refused; WHEN the
                 picker is cancelled THEN nothing changes; WHEN the loose switch
                 is ticked THEN the first is read and Upgrade is enabled, and choosing another
                 version reads nothing again; WHILE a run goes THEN the Save
@@ -717,7 +722,10 @@ EU-GUI-16  GIVEN the view open on old_exports holding one export, read
                 export is deleted THEN a second later its row and its log lines go; WHEN the last one is
                 deleted THEN the list reads No old exports found, the strip shows no count and
                 Upgrade is disabled; WHEN the folder changes again while a read runs THEN
-                another read follows it; GIVEN an upgrade in flight WHEN the folder changes
+                another read follows it; GIVEN old_exports gone, or holding a team export that the
+                window has not listed while the Save field is empty, WHEN Upgrade is clicked THEN no
+                run starts and the log gives an Error line saying why; GIVEN an upgrade in flight
+                WHEN the folder changes
                 THEN the read waits for the upgrade's end; WHEN another PES version is selected
                 THEN the Save field keeps the upgrade's save and no read starts until its end
 EU-GUI-20  GIVEN neither old_exports nor the exports folder there

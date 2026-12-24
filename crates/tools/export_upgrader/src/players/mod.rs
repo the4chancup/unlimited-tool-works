@@ -86,7 +86,7 @@ pub(crate) struct WornFolder {
     pub(crate) id: u32,
     /// The folder's input path (`Boots/k0430 - Crocs`).
     pub(crate) folder: String,
-    /// Its wearers' slots, ascending; without a save, one at most.
+    /// Its wearers' slots, ascending; without a save, the one its ID points at.
     pub(crate) wearers: Vec<u8>,
     /// Whether it merges into its one wearer's player folder (a Fox export, no
     /// clash); a shared folder is linked from each wearer's folder instead, and

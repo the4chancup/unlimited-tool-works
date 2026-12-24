@@ -124,6 +124,11 @@ impl UpdateDialog {
         self.open = true;
     }
 
+    /// Whether the dialog is up.
+    pub(super) fn is_open(&self) -> bool {
+        self.open
+    }
+
     /// Hides the dialog without an answer, as the shell closes its other
     /// modals (a held close, the help window opening). The stage stays, a
     /// running install too.

@@ -1,8 +1,9 @@
 //! The window's read of each listed export: the read `upgrade` makes up to
-//! the write, turned into the export grid's rows — one row per export, its
-//! label, its Face, Boots and Gloves lines and its Full or Midcup choice, or
-//! one message line when it cannot be read or its upgraded folder already
-//! exists, with the button that resolves it when there is one.
+//! the write, turned into the export grid's rows, one per export: its label,
+//! then a team's Face, Boots and Gloves lines and its Full or Midcup choice, or
+//! a referee export's two lines. An export that cannot be read, or whose upgraded
+//! folder already exists, has one message line in place of them, with the button
+//! that resolves it when there is one.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;

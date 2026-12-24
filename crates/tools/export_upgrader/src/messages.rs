@@ -518,7 +518,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "wearer_assumed",
         Severity::Info,
-        r#"In an upgrade without the save, a boots or gloves folder went to the player at its ID's position in the team's old block of 25."#,
+        r#"In an upgrade without the save, a boots or gloves folder was taken as belonging to the player at its ID's position in the team's old block of 25."#,
         r#"The pairing is reported so it can be checked. If it is wrong, rename the folder, or upgrade with the save the team was made in."#,
     ),
     (

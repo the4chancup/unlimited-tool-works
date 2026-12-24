@@ -1363,6 +1363,28 @@ fn f1_opens_nothing_while_the_first_run_dialog_is_up() {
     assert_eq!(app.help_window.showing(), None);
 }
 
+// The shell's own dialogs close for the help
+// (`an_openhelp_notice_opens_the_window_at_the_target_closing_a_modal`).
+// ST-HELP-01
+#[test]
+fn f1_opens_nothing_under_a_tool_s_dialog() {
+    let dir = TestDir::new("help_tool_dialog");
+    let Shell { mut app, calls, .. } = help_shell(dir.path());
+    let egui_ctx = test_context();
+    let press = || vec![key(egui::Key::F1, true)];
+    let set = |open: bool| *calls[1].dialog.lock().unwrap() = open;
+
+    set(true);
+    idle(&egui_ctx, &mut app, 2);
+    frame(&egui_ctx, &mut app, press(), true);
+    assert_eq!(app.help_window.showing(), None, "the dialog is up");
+
+    set(false);
+    idle(&egui_ctx, &mut app, 2);
+    frame(&egui_ctx, &mut app, press(), true);
+    assert!(app.help_window.showing().is_some(), "the dialog is gone");
+}
+
 #[test]
 fn the_tree_marks_the_current_topic_entry_selected() {
     let dir = TestDir::new("help_sel");
