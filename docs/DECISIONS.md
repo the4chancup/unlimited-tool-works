@@ -23402,3 +23402,11 @@ database, the first of the two names.
 Why: a name decides the load order and nothing else. Two of the three PES 2016 DLCs looked at hold eleven collars and sleeves in both CPKs, with other bytes in each, so the names in the other order would have changed
 which ones the game shows.
 Plan: `spec/team_compiler/pipeline.md` "DpFileList upgrade"; TC-DEP-13.
+
+## 2026-12-24 — pes_savefile — a Team TOML leaves out the stadium's settings
+
+Decision: the goal nets, turf, sideline, seats and goal style that a team sets under Home Ground get no key in a Team TOML. The automatic lineup, the three rivals and the four banner texts get theirs, as "what a Team TOML still misses
+of a Texport" (2026-12-23) says. Auto Lineup Select is on or off, since the game has two choices.
+Why: a look in PES 2021 found the bits, but few teams use them: 5 of the 210 cup teams in the save of the 4cc winter 2023 cup have any such setting, and none of the 220 in the newest PES 2021 save here. A Team TOML would
+carry eight more keys that nearly every member leaves alone. The bits are in the specification, should a cup want them.
+Plan: `plans/pes_savefile/operations.md` "Team TOML"; `spec/pes_savefile/model.md` "The team record".

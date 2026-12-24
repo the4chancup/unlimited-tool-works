@@ -24,15 +24,15 @@ What exists of this is in `spec/pes_savefile/operations.md` "Team TOML". Planned
 out on purpose (the bench's last nine places, the shirt numbers of empty roster slots, bits no version uses). Three things that teams set in game
 are not modelled, so a team brought into another save keeps what the slot held before:
 
-- **Auto Lineup Select** (PES 17 and later), beside `switch_preset_tactics` in `[tactics]`. Which value stands for which of the game's choices is known for two of them
-  (`spec/pes_savefile/model.md` "The tactics record"); a look in game gives the others before the key is named.
+- **Auto Lineup Select** (PES 17 and later), beside `switch_preset_tactics` in `[tactics]`. The game has two choices, Unedited and By Ability
+  (`spec/pes_savefile/model.md` "The tactics record"), so the key is on or off.
 - **The three rivals**, in `[team]`, by team ID.
-- **The four banner texts**, in `[team]`. Four bytes before the texts are 0 on a team without banners and 0, 1, 2, 3 on most teams with them. A look in
-  game says what they do before the key is built.
+- **The four banner texts**, in `[team]`. Writing a text also writes the banner's number and the edited-banners flag, as the game does
+  (`spec/pes_savefile/model.md` "The team record").
 
-The stadium's own settings (goal net, turf and the like) differ between teams too, and a look in game has to tell which bit is which before any is
-added. We add no key for the emblem, the nationality, the callname, the stadium name, the partner images, the manager's record or a player's
-commentary name, because nearly every team of the real cup saves leaves them at their default. The kit slots belong to the aesthetics half.
+We add no key for the stadium's settings (goal nets, turf and the like), the emblem, the nationality, the callname, the stadium name, the partner
+images, the manager's record or a player's commentary name, because nearly every team of the real cup saves leaves them at their default. The kit
+slots belong to the aesthetics half.
 
 **For 0.0.1: the bench is twelve, and the comments read as sentences.** A 4cc team has 23
 players, and players past 23 are not supported (the Save editor's bench list shows 12 for a 4cc

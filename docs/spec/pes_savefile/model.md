@@ -676,9 +676,9 @@ wiki's names (what a Save editor's team page would model):
   - 162 to 178 the stadium name;
   - 283 to 346 banners.
 - **20/21** (528/588 B):
-  - 8 and 9, and 12 to 22;
-  - 25 to 33 goal-net colours, media backdrop RGB, edited-stadium flags, goal, turf, sideline
-    and seats, the 10-bit mask;
+  - 8 and 9, and 12 to 22, the last five of which hold most of the goal nets' colours and design (below);
+  - 25 to 33 media backdrop RGB, edited-stadium flags, goal, turf, sideline and seats, the rest of
+    the goal nets, the 10-bit mask;
   - 36 to 47 three partner-image ids (0xFFFFFFFF);
   - 48 to 87 the kit slots;
   - 88 to 99 rivals;
@@ -689,6 +689,34 @@ wiki's names (what a Save editor's team page would model):
 Measured on PES 21: Rival Clubs slot 1 is the u32 at +0x58 (0x0003FFFF is Off), and setting it
 also set bit 264, inferred to be the 10-bit mask's edited-rivals flag; the team colours are at
 the tables' bits (`codec.md` "Reference readings the derivation flagged").
+
+**The banners**, measured on PES 21 and the same in the saves of PES 16 to 19:
+
+- The four texts take 16 bytes each. The four bytes that the lists above call flags hold each banner's own
+  number, 0 to 3, once the game has written its text, and 0 before, so the first banner's byte is always 0.
+- Writing a text also sets bit 265, the edited-banners flag of the 10-bit mask. This was seen on PES 21 alone.
+- About 20 of the 240 teams with banners in the saves read keep other bytes: four texts with all four bytes at 0, or
+  a number whose text is gone. Whether the game then shows the text was not looked at.
+
+**The stadium's settings** (Home Ground, Detailed Settings), measured on PES 21 with one change to a team. No table reads
+them. They are bits of the record:
+
+| Setting | Bits | Values |
+|---|---|---|
+| Goal style | 224 to 227 | 0 to 3, Type 1 to Type 4 |
+| Turf pattern | 228 to 231 | 1 to 8, Type 1 to Type 8 |
+| Sideline colour | 232 to 235 | 1 to 8, the swatches from the left |
+| Seat colour | 236 to 239 | 1 to 8, the swatches from the left |
+| Net pattern | 252 to 255 | 0 and 1, Type 1 and Type 2 |
+| Goal netting design | 156 to 159 | 0 White, 10 Green; the 15 designs take 0 to 14, in another order than the game's list |
+| Goal net colour 1 | 144 to 149, 150 to 155, 256 to 261 | red, green, blue, six bits each |
+| Goal net colour 2 | 160 to 165, 166 to 171, 172 to 177 | red, green, blue, six bits each |
+
+- Turf, sideline and seats are 0 on a team whose stadium settings were never changed. The first change of any setting
+  wrote 1 in those left alone, except in the seats of the team whose sideline was changed. The teams of real saves with a sideline
+  or seats of their own nearly all hold 0 in the turf.
+- The order of a colour's three parts is inferred from the teams that have colours of their own, since the test set a grey.
+- The two net colours can be picked only for the designs named Type 1 to Type 12.
 
 ### The tactics record
 
@@ -711,10 +739,10 @@ On 17 to 21 the uncovered bits that real saves set are these:
 - Bytes 516 to 523 on 19 to 21 are lineup slots 32 to 39 of the wiki's 40-byte lineup at 0x1E4
   (the tables cover slots 0 to 31 as the starting eleven and the bench). On PES 20, 218 of 220
   records hold exactly 32 to 39 there.
-- Byte 539 is Auto Lineup Select (measured on 21: "Unedited" is 0 and the next entry right,
-  "By Ability", is 2, on which the game re-picked the lineup at once and swapped two lineup
-  bytes; the other entries were not stepped through). On 17/18 that setting is byte 530 bit 1
-  (values 2 and 3 in 288 and 25 records).
+- Byte 539 is Auto Lineup Select (measured on 21): 0 is "Unedited" and 2 is "By Ability", the game's only
+  two choices. On "By Ability" the game picks the lineup again at once. No save read holds
+  another value there. On 17/18 that setting is byte 530 bit 1 (values 2 and 3 in 288 and 25
+  records).
 
 The wiki's PES 19 page lists its offsets after the lineup 3 bytes short; the tables and the data
 agree with each other.

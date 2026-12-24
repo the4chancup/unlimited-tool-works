@@ -43,8 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The mutants of the fixes of three reviews (`CK1513`), and the second review of the DpFileList upgrade (`S2dpflold`).
-- What PES 2021 stores for a team's automatic lineup, banners and stadium, looked up in the game (`teamlooks`).
+- The second review of the DpFileList upgrade (`S2dpflold`), and the small fixes of the day's rulings (`reviewwords`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
   checks in the game and the reviews.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -5508,10 +5507,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         reads the shirt number too (`A1fshirt`)
       - [ ] **presetcheck** a check of it in the VGL rulesets, and its row in the Tactics screen: waits for the maintainer
         (`switch-preset-check`)
-    - [~] **teamlooks** in game, on PES 21: the choices of Auto Lineup Select and their values, what the four bytes before the banner texts do,
-      and which bits hold the goal net, the turf and the other stadium settings. Running since 2026-12-24
-      (`.tmp/lead/ingame_teamlooks/brief_teamlooks21.md`)
-    - [ ] **teamextras** [after teamlooks] the automatic lineup, the rivals and the banners read, written and carried by the Team TOML
+    - [x] **teamlooks** 2026-12-24, in game, on PES 21: one change on each of eleven teams (`.tmp/lead/ingame_teamlooks/run/findings.md`), the saved file then
+      compared with the one before, byte by byte (`rawdiff.txt` in the folder above), and the values counted over 224 saves (`team_census.txt`). Auto Lineup
+      Select has two choices, the bytes before the banner texts hold each banner's number, and every stadium setting has its bits, in
+      `spec/pes_savefile/model.md` "The team record". Of the goal nets' 15 designs, two have their number. The live save and the test CPK slot are back as
+      they were
+    - [ ] **teamextras** the automatic lineup, the rivals and the banners read, written and carried by the Team TOML. The stadium's settings are left out
+      (DECISIONS "a Team TOML leaves out the stadium's settings")
     - [ ] **tedtest** [after presetswitch, teamextras] the test of a real Texport to a Team TOML and back, per version
   - [x] 8.13 the release stage after the version: `v0.0.1 pre-alpha` from
     `shell::version_label`. Done 2026-10-23 (with 8.11)
@@ -10119,10 +10121,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK1513** the gates over main past `d90c2abbd`, at `f183bb410`, with the fixes of three reviews (`collarsign`, `watchself`,
+                    - [x] **CK1513** the gates over main past `d90c2abbd`, at `f183bb410`, with the fixes of three reviews (`collarsign`, `watchself`,
                       `dpflorder`, `saveargs2`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants
-                      (`.tmp/process/pipeline_1224c.log`). The mutants of the lines changed since `d90c2abbd` run since 15:23, up to `04bce967c`
-                      (`.tmp/process/mutants_1224c.log`)
+                      (`.tmp/process/pipeline_1224c.log`). Of the mutants of the lines changed since `d90c2abbd`, up to `04bce967c`, one was missed
+                      (`.tmp/process/mutants_1224c.log`): `<` to `<=` in the DpFileList upgrade's `plan`, which changes no outcome and gets its exclusion
+                      (`reviewwords`). The next mutation run starts at `04bce967c`
                     - [x] **CK1349** the gates over main past `4a320dc89`, at `d90c2abbd`, with the review rounds' fixes (`nightfix`) and the DpFileList upgrade's
                       (`dpflold`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1224b.log`). No
                       mutant of the lines changed since `4a320dc89` was missed (`.tmp/process/mutants_1224b.log`), so the next mutation run starts at
@@ -11407,9 +11410,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         on a cell opened Documents, since the path given to Explorer held `/`. The two crates' checks pass
         (`.tmp/lead/verify_lookfixes.log`), and each wrong version is red (`perturb_lookfixes_core.log`, `perturb_lookfixes_up.log` in
         `4cc-studio-temp/held_music/.tmp/`). Its card is `upgrader-left-out-referees` on the UI decisions page
-        - [ ] **S1lookfixes** its free round (Tier 1: it decides what the upgrade writes), briefed
-          (`4cc-studio-temp/review_ready/.tmp/S1lookfixes.md`) for the review queue (`LOWSWE`)
-        - [ ] **A1lookfixes** its paid round, after it
+        - [x] **S1lookfixes** its free round (Tier 1: it decides what the upgrade writes), ruled 2026-12-24: one cause accepted, two texts that name
+          one of the list's two file names, so the loop ends (`.tmp/lead/lowswe_rulings/S1lookfixes_duck_rulings.md`)
+        - [~] **reviewwords** the small fixes of the rounds ruled on 2026-12-24, by the lead: those two texts, and an exclusion for `CK1513`'s one
+          missed mutant. In `4cc-studio-temp/sk_nightfix`
+        - [ ] **A1lookfixes** its paid round, ready
     - [x] **argspath** 2026-12-23 (merge `c6af9b874`), a long install path made the row over the grid wider than the window, which
       hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
       folder failed a test that measures the row. The checks pass (`.tmp/lead/verify_argspath.log`), and each wrong version a member
@@ -12351,9 +12356,6 @@ one of them means that page).
   picker shows for each. The face types past the ones real saves hold: which draw; PES 2017; harness
 - The same two on PES 2021: the edited flag, and the keeper as Counter Target, Defensive's target and
   Anchoring's; PES 2021; `lookahead1/attack`; harness
-- What the Save editor doesn't read yet of a team, for its Team TOML (`teamlooks`): each choice of Auto Lineup Select and the value it stores,
-  the banners with one text and with four, and the goal net, the turf and the other stadium settings changed one at a time, each save compared
-  with the one before; PES 2019 or 2021; harness
 - A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
   DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
@@ -12429,10 +12431,8 @@ points there.
 - [x] **HOOKFROZEN** 2026-12-23, its cause fixed outside this repository: a check that the Devin CLI runs before a command was found
   suspended for good, its parent gone, once on 2026-12-22 and several times on 2026-12-23. The checks' time limit was too short for a loaded
   machine, as the cycle's lead found, and is 60 seconds now. Nothing waited on any of them
-- [ ] **CLONESDEL** open: `tend clones --diff <base>` fails on a diff that deletes a tracked file,
-  in the cycle's version this project is on. Its fix is in the cycle's main, not yet in a version.
-  Until this project moves to a version that holds it, a slice's emptied file is deleted only after
-  `tend clones` has run on the slice. Closed by that move, which is the lead's
+- [x] **CLONESDEL** 2026-12-24: `tend clones --diff <base>` failed on a diff that deletes a tracked file. The cycle's version 0.9.5, which this
+  project is on, holds the fix: tried over a deleted test file, it ended with exit 0
 - [x] **DETAILGROW** 2026-12-18, closed with no change: whether a detail window with many findings
   stops short of the screen's bottom when nothing but its own repaints gives it frames. Headless
   in `egsurvfix` it grows 27 points a frame and asks for no immediate repaint while it grows. In
