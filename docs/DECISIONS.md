@@ -23344,3 +23344,13 @@ Why: on PES 2021 (Edit mode, 2026-12-24) the game set some of those flags on a p
 put back. It also moved `pes15_jaw_depth` with the jawline, a key only PES 2015 draws, so each jawline edit would have brought a second key the
 member never touched.
 Plan: `plans/aesthetics_export/settings_toml.md` "Edits made in PES come back to the export".
+
+## 2026-12-24 — team_compiler — an empty CPK gives its name up in the DpFileList upgrade, and `base` and `stockkit` have today's names
+
+Decision: `upgrade-dpfl` counts a file that is the placeholder CPK byte for byte as a free name. It takes no official name, a rename may take its place, and it is not listed when its
+own name goes. Two stems more have an alias: `stockkit` is `misc`, and `base` is `db`, or `misc` when the installed list has a `db`.
+Why: of seven DLCs with an older list, one for each of PES 2015 to 2021, three would have lost midcups that hold files (PES 2017's 77 to 79, 560 MB) while empty ones kept the official
+names, and the PES 2021 one, of the 4cc winter 2023 cup, would have lost its database too. The placeholder is the same file in all seven, and the upgrade writes it itself, so nothing is lost with it.
+The CPKs whose files `4cc_10_seasonal` holds now (`interface`, `competition`, `scoreboard`, `cutscenes`) are still listed as no longer loaded: several of them would need the one name, and
+merging CPKs into one is work nobody has asked for (proposal P92).
+Plan: `spec/team_compiler/pipeline.md` "DpFileList upgrade"; TC-DEP-13.

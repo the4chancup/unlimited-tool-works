@@ -2842,7 +2842,12 @@ TC-DEP-13  GIVEN an installed DPFL listing 4cc_38_balls, 4cc_40_faces, 4cc_45_un
            THEN the files are named 4cc_16_balls, 4cc_41_teams, 4cc_42_teams, 4cc_61_midcup (the
                 old 4cc_60's bytes) and 4cc_62_midcup (the old 4cc_61's), each byte for byte,
                 4cc_86_mine.cpk is still present and reported as no longer loaded, and every
-                other official entry is the 6,272-byte placeholder
+                other official entry is the 6,272-byte placeholder; GIVEN an old DLC's
+                4cc_01_base, 4cc_03_stockkit, 4cc_10_interface and 4cc_13_seasonal, its
+                4cc_60_midcup and 4cc_79_midcup, and the placeholder in 4cc_61_midcup and
+                4cc_76_midcup THEN they are named 4cc_01_db, 4cc_02_misc, 4cc_10_seasonal (the
+                old 4cc_13's bytes), 4cc_61_midcup and 4cc_62_midcup, 4cc_10_interface alone is
+                reported as no longer loaded, and 4cc_76_midcup is still present
 TC-DEP-14  GIVEN an installed DPFL holding the official list's entries, and download/ holding
            every listed CPK but 4cc_62_midcup.cpk, and a PES 19 savefile
            WHEN /co/ is compiled for PES 21 with the default cpk_name
