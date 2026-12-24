@@ -26,14 +26,14 @@ use crate::templates::{self, Templates};
 const BACKUP: &str = "DpFileList.bin.bak";
 
 /// The official stem that took the place of `old`, a stem of the older lists; `None` when none
-/// did. The `teams` runs replaced the faces/uniform split. `base` was the database, or what
-/// `misc` holds now on a list with a database of its own (`db_listed`): its `db`, or the PES
-/// 2016 cups' `base2`.
+/// did. The `teams` runs replaced the faces/uniform split. `base` was the database on a list
+/// with no `db`, and what `misc` holds now on one that has it (`db_listed`). In the PES 2016
+/// cups' lists the database was in `base2`, after `base`: they take the two names in that
+/// order, because a name decides the load order alone and the two hold files in common.
 fn alias(old: &str, db_listed: bool) -> Option<&'static str> {
     match old {
-        "base2" => Some("db"),
         "base" if !db_listed => Some("db"),
-        "base" | "stockkit" => Some("misc"),
+        "base" | "base2" | "stockkit" => Some("misc"),
         "faces" | "uniform" => Some("teams"),
         "other_faces" | "other_uniform" => Some("teams2"),
         _ => None,
@@ -125,9 +125,7 @@ fn stem_groups<'a>(
     official: &'a [String],
     full: &BTreeSet<String>,
 ) -> Vec<(&'a str, Vec<&'a String>)> {
-    let db_listed = installed
-        .iter()
-        .any(|entry| matches!(stem(entry), Some("db" | "base2")));
+    let db_listed = installed.iter().any(|entry| stem(entry) == Some("db"));
     let mut groups: Vec<(&str, Vec<&String>)> = Vec::new();
     for entry in installed.iter().filter(|entry| full.contains(*entry)) {
         let Some(stem) = official_stem(entry, official, db_listed) else {
@@ -671,7 +669,7 @@ mod tests {
     // PES 2019 install's, and those of the PES 2016 cups. A `db` counts whether its file is there
     // or not.
     #[test]
-    fn a_base_cpk_is_the_database_unless_the_list_has_another() {
+    fn the_first_cpks_take_the_names_of_the_database_and_misc_in_their_order() {
         let official = Templates::embedded().official_list();
         let missing = "4cc_01_db.cpk";
         for (installed, expected) in [
@@ -689,8 +687,8 @@ mod tests {
             (
                 ["4cc_01_base.cpk", "4cc_05_base2.cpk"],
                 vec![
-                    ("4cc_01_base", "4cc_02_misc"),
-                    ("4cc_05_base2", "4cc_01_db"),
+                    ("4cc_01_base", "4cc_01_db"),
+                    ("4cc_05_base2", "4cc_02_misc"),
                 ],
             ),
         ] {

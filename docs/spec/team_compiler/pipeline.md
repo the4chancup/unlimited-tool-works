@@ -2003,10 +2003,12 @@ not a serial scheduling requirement.
     3. a fixed alias, for a stem that another one took the place of:
        - `faces` and `uniform` are `teams`, and `other_faces` and `other_uniform` are `teams2`;
        - `stockkit` is `misc`;
-       - `base2` is `db`: it held the database in the DLCs of the PES 2016 cups;
-       - `base` is `misc` when the installed list has a `db` or a `base2`, else `db`: a PES 2019
-         list has `4cc_01_db` and, in `4cc_03_base`, what `misc` holds now, while the PES 2021
-         DLC of the 4cc winter 2023 cup kept its database in `4cc_01_base`.
+       - `base` is `db`, or `misc` when the installed list has a `db`: the PES 2021 DLC of the
+         4cc winter 2023 cup kept its database in `4cc_01_base`, while a PES 2019 list has
+         `4cc_01_db` and, in `4cc_03_base`, what `misc` holds now;
+       - `base2` is `misc`. In the DLCs of the PES 2016 cups it held the database, and `base` what
+         `misc` holds now. A name decides the load order alone, and some collars and sleeves are in
+         both CPKs, so the two take the names in their old order.
 
     Some old lists split what `4cc_10_seasonal` holds now over several CPKs (`interface`,
     `competition`, `scoreboard`, `cutscenes`). These have no alias: the official list has one
