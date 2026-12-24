@@ -211,7 +211,7 @@ pub(crate) fn write_text(record: &mut [u8], byte_offset: u32, len: u32, bytes: &
     }
 }
 
-/// The single-byte encoding shared by shirt and team short names: each char is
+/// The encoding of the texts that store one byte per character: each char is
 /// one byte U+00XX.
 pub(crate) fn single_byte(text: &str, name: &'static str) -> Result<Vec<u8>, CodecError> {
     let mut encoded = Vec::with_capacity(text.len());
@@ -241,8 +241,8 @@ pub(crate) enum TextMisfit {
 /// The apply-side text rule the interchange documents share: no NUL (the
 /// codec reads up to the first NUL, so the value would reload truncated), no
 /// char above U+00FF when `single_byte` (the codec encodes one byte per
-/// char), and the field's capacity — UTF-8 bytes for the `name` fields, chars
-/// for the single-byte `short_name`/`shirt_name`.
+/// char), and the field's capacity: `max` chars when `single_byte`, `max` UTF-8
+/// bytes otherwise.
 pub(crate) fn text_misfit(text: &str, max: usize, single_byte: bool) -> Option<TextMisfit> {
     if text.contains('\0') {
         return Some(TextMisfit::Nul);

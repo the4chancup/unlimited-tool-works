@@ -366,7 +366,7 @@ fn emit_team(out: &mut String, team: &TeamSection) {
         "banners",
         team.banners.as_ref().map(banners_text),
         "[\"\", \"\", \"\", \"\"]",
-        "the texts on its supporters' four banners, 15 characters each at most; \"\" = no text",
+        "the texts on its supporters' four banners, 15 characters each at most; the game draws a black square for an accented letter such as É; \"\" = no text",
     );
     emit(
         out,
@@ -567,19 +567,22 @@ fn apply_team(
             next.colors.get_or_insert_default()[index] = color;
         }
     }
-    // The game sets its edited flag with the first rival or banner a member
-    // changes, and writes a banner's place beside its text. An import that
-    // changes nothing leaves the flags and the numbers as the save holds them.
+    // The game sets its edited flag, where the version has one, with the first
+    // rival or banner a member changes, and writes a banner's place beside its
+    // text. An import that changes nothing leaves the flags and the numbers as
+    // the save holds them.
     if let Some(rivals) = section.rivals
         && rivals != next.rivals
     {
         next.rivals = rivals;
-        next.edit_flags.rivals = true;
+        if schema.has(TeamField::EditedRivals) {
+            next.edit_flags.rivals = Some(true);
+        }
     }
     if let Some(banners) = &section.banners {
         for (place, (text, banner)) in (0u8..).zip(banners.iter().zip(&mut next.banners)) {
             check_text(
-                &format!("team.banners.{place}"),
+                &format!("team.banners.{}", place + 1),
                 text,
                 text_max(schema.texts, TeamText::Banner(place)),
                 true,
@@ -587,7 +590,9 @@ fn apply_team(
             if banner.text != *text {
                 banner.text = text.clone();
                 banner.number = if text.is_empty() { 0 } else { place };
-                next.edit_flags.banners = true;
+                if schema.has(TeamField::EditedBanners) {
+                    next.edit_flags.banners = Some(true);
+                }
             }
         }
     }
@@ -604,7 +609,7 @@ fn apply_team(
         let width = schema
             .bit_width(TeamField::KitSlotTeam(0))
             .expect("a record with kit slot numbers stores their team bindings");
-        for (i, slot) in kit_slots.iter().enumerate() {
+        for (i, slot) in (1..).zip(&kit_slots) {
             check_width(&format!("team.kit_slots.{i}.binding"), slot.binding, width)?;
         }
         next.kit_slots = Some(kit_slots);
@@ -753,14 +758,17 @@ mod tests {
                 // name flag comes out set where the version stores one.
                 expected.edit_flags.name = schema_for(version).team.has(TeamField::EditedName);
                 // Its rivals differ from every team's too, and its banners
-                // from any text the team has: both are written as edits.
-                expected.edit_flags.rivals = true;
-                expected.edit_flags.banners = false;
+                // from any text the team has: both are written as edits, and
+                // PES 15 has no flag for either.
+                let flagged = version != PesVersion::Pes15;
+                let mut texts = false;
                 for (place, banner) in (0u8..).zip(&mut expected.banners) {
                     let filled = !banner.text.is_empty();
                     banner.number = if filled { place } else { 0 };
-                    expected.edit_flags.banners |= filled;
+                    texts |= filled;
                 }
+                expected.edit_flags.rivals = flagged.then_some(true);
+                expected.edit_flags.banners = (flagged && texts).then_some(true);
                 assert_eq!(&target, &expected, "{version:?} team {}", team.id);
             }
         }
@@ -1105,7 +1113,7 @@ mod tests {
             "rivals = [722, 728, 0]          # the team IDs of its three rival clubs; 0 = Off";
         assert_eq!(line_of(&text, "rivals"), rivals);
         let text = text_of(PesVersion::Pes15, file.team(756).expect("team 756"));
-        let comment = "# the texts on its supporters' four banners, 15 characters each at most; \"\" = no text";
+        let comment = "# the texts on its supporters' four banners, 15 characters each at most; the game draws a black square for an accented letter such as É; \"\" = no text";
         assert_eq!(
             line_of(&text, "banners"),
             format!("banners = [\"YURI\", \"PURE LOVE\", \"HOMU HOMU\", \"MACARONS\"] {comment}")
@@ -1133,12 +1141,13 @@ mod tests {
     /// Each of the two keys, alone in a document, takes a team's rivals or
     /// banners onto another, and a team without any clears them. Every other
     /// field stays the target's, and a document without the keys changes
-    /// nothing.
+    /// nothing. PES 15 has no edited flag for them.
     #[test]
     fn the_rivals_and_the_banners_are_carried_and_left_alone_when_absent() {
-        for (version, with_rivals, with_banners, without) in [
-            (PesVersion::Pes16, 702, 756, 703),
-            (PesVersion::Pes21, 785, 813, 703),
+        for (version, with_rivals, with_banners, without, clear, set) in [
+            (PesVersion::Pes15, 707, 756, 702, None, None),
+            (PesVersion::Pes16, 702, 756, 703, Some(false), Some(true)),
+            (PesVersion::Pes21, 785, 813, 703, Some(false), Some(true)),
         ] {
             let (file, _) = open(version);
             let team = |id| file.team(id).expect("in the fixture");
@@ -1150,8 +1159,9 @@ mod tests {
             );
             assert_eq!(none.rivals, [RIVAL_OFF; 3], "premise");
             assert_eq!(none.banners, <[Banner; 4]>::default(), "premise");
-            assert!(
-                !none.edit_flags.rivals && !none.edit_flags.banners,
+            assert_eq!(
+                (none.edit_flags.rivals, none.edit_flags.banners),
+                (clear, clear),
                 "premise"
             );
 
@@ -1159,7 +1169,7 @@ mod tests {
                 let line = line_of(&text_of(version, from), "rivals").to_owned();
                 let mut expected = onto.clone();
                 expected.rivals = from.rivals;
-                expected.edit_flags.rivals = true;
+                expected.edit_flags.rivals = set;
                 let target = imported(version, &format!("[team]\n{line}\n"), onto);
                 assert_eq!(target, expected, "{version:?} {line}");
             }
@@ -1167,7 +1177,7 @@ mod tests {
                 let line = line_of(&text_of(version, from), "banners").to_owned();
                 let mut expected = onto.clone();
                 expected.banners = from.banners.clone();
-                expected.edit_flags.banners = true;
+                expected.edit_flags.banners = set;
                 let target = imported(version, &format!("[team]\n{line}\n"), onto);
                 assert_eq!(target, expected, "{version:?} {line}");
             }
@@ -1193,31 +1203,31 @@ mod tests {
             banner.text = text.to_owned();
             banner.number = number;
         }
-        (team.edit_flags.rivals, team.edit_flags.banners) = (false, false);
+        (team.edit_flags.rivals, team.edit_flags.banners) = (Some(false), Some(false));
 
         type Change = fn(&mut TeamEntry);
         let cases: [(&str, Change); 6] = [
             ("rivals = [702, 0, 714]", |_| {}),
             ("rivals = [702, 703, 714]", |team| {
                 team.rivals[1] = 703;
-                team.edit_flags.rivals = true;
+                team.edit_flags.rivals = Some(true);
             }),
             ("banners = [\"ALPHA\", \"BRAVO\", \"\", \"DELTA\"]", |_| {}),
             ("banners = [\"ALPHA\", \"BRAVO\", \"\", \"ECHO\"]", |team| {
                 team.banners[3].text = "ECHO".to_owned();
                 team.banners[3].number = 3;
-                team.edit_flags.banners = true;
+                team.edit_flags.banners = Some(true);
             }),
             (
                 "banners = [\"ALPHA\", \"BRAVO\", \"CHARLIE\", \"DELTA\"]",
                 |team| {
                     team.banners[2].text = "CHARLIE".to_owned();
-                    team.edit_flags.banners = true;
+                    team.edit_flags.banners = Some(true);
                 },
             ),
             ("banners = [\"ALPHA\", \"\", \"\", \"DELTA\"]", |team| {
                 team.banners[1].text = String::new();
-                team.edit_flags.banners = true;
+                team.edit_flags.banners = Some(true);
             }),
         ];
         for (line, change) in cases {
@@ -1276,7 +1286,7 @@ mod tests {
                 TeamTomlError::WrongType { key, .. } => key,
                 other => panic!("{text}: {other:?}"),
             };
-            assert_eq!(key, "team.banners.2", "{err:?}");
+            assert_eq!(key, "team.banners.3", "{err:?}");
             assert_eq!(&target, team, "nothing was written");
         }
     }
@@ -1841,7 +1851,7 @@ mod tests {
                 "[players.01]\nshirt_name = \"A\\u0000B\"\n",
             ),
             (
-                "team.banners.1",
+                "team.banners.2",
                 "[team]\nbanners = [\"\", \"A\\u0000B\", \"\", \"\"]\n",
             ),
         ] {
@@ -1867,14 +1877,14 @@ mod tests {
         let instruction = "{ instruction = \"off\", player = 0 }";
         for (key, doc) in [
             (
-                "team.kit_slots.0.extra",
+                "team.kit_slots.1.extra",
                 format!(
                     "[team]\nkit_slots = [{{ number = 0, binding = 0, extra = 3 }}, {}]\n",
                     (0..9).map(|_| kit_slot).collect::<Vec<_>>().join(", ")
                 ),
             ),
             (
-                "tactics.preset_1.formation_1.players.0.extra",
+                "tactics.preset_1.formation_1.players.1.extra",
                 format!(
                     "[tactics.preset_1.formation_1]\nplayers = [{{ position = \"CF\", x = 1, y = 1, extra = 2 }}, {}]\n",
                     (0..10)
@@ -1884,7 +1894,7 @@ mod tests {
                 ),
             ),
             (
-                "tactics.preset_1.instructions.attack.0.extra",
+                "tactics.preset_1.instructions.attack.1.extra",
                 format!(
                     "[tactics.preset_1.instructions]\nattack = [{{ instruction = \"off\", player = 0, extra = 1 }}, {instruction}]\ndefence = [{instruction}, {instruction}]\n"
                 ),
@@ -2106,7 +2116,7 @@ mod tests {
             ),
             (
                 "[team]\nbanners = [\"A\", \"B\", 3, \"D\"]\n",
-                "team.banners.2",
+                "team.banners.3",
                 "a string",
             ),
         ] {
@@ -2182,7 +2192,7 @@ mod tests {
                     ref key,
                     value: 16777216,
                     ..
-                } if key.starts_with("team.kit_slots")
+                } if key == "team.kit_slots.1.binding"
             ),
             "{err:?}"
         );

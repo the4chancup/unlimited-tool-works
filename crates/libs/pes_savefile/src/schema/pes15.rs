@@ -575,16 +575,6 @@ pub(crate) static TEAM: RecordSchema<TeamField, TeamText> = RecordSchema {
             bit_offset: 145,
             bit_width: 1,
         },
-        FieldSpec {
-            field: TeamField::EditedRivals,
-            bit_offset: 149,
-            bit_width: 1,
-        },
-        FieldSpec {
-            field: TeamField::EditedBanners,
-            bit_offset: 150,
-            bit_width: 1,
-        },
     ],
     arrays: &[
         ArraySpec {

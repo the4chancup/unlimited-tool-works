@@ -4,6 +4,7 @@ use super::*;
 use crate::file::EditFile;
 use crate::interchange::team_toml::{TeamToml, TeamTomlError};
 use crate::model::ingame_face::IngameFace;
+use crate::model::team::RIVAL_OFF;
 use crate::schema::ingame_face::IngameFaceField;
 use crate::test_support::{FIXTURES, open};
 
@@ -2395,9 +2396,16 @@ fn a_team_taken_to_another_version_keeps_every_value_it_stores() {
     ] {
         let (from, to) = (versions[source], versions[target]);
         let (source_file, target_file) = (&files[source], &files[target]);
-        let source_team = source_file.team(701).expect("team 701 is in every fixture");
+        let mut source_team = source_file
+            .team(701)
+            .expect("team 701 is in every fixture")
+            .clone();
+        // The fixtures' team has these as an empty one does, so losing them would not show.
+        source_team.rivals = [702, RIVAL_OFF, 714];
+        source_team.banners[1].text = "PURE LOVE".to_owned();
+        source_team.tactics.auto_lineup = Some(true);
         let refs: Vec<&PlayerEntry> = source_file.players().iter().collect();
-        let document = TeamToml::from_team(from, source_team, &refs).expect("from_team");
+        let document = TeamToml::from_team(from, &source_team, &refs).expect("from_team");
 
         let mut team = TeamEntry {
             id: source_team.id,

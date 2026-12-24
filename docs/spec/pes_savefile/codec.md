@@ -144,8 +144,8 @@ its `MEASURED_FIELDS` table, so a regeneration keeps them:
 - PES 15's three auto flags;
 - PES 19 to 21's preset switch and PES 17 to 21's automatic lineup, one bit each (`model.md` "The
   tactics record");
-- the team record's rivals and banners, with their edited flags (every version; `model.md` "The team
-  record");
+- the team record's rivals and banners (every version), with their edited flags (all but PES 15;
+  `model.md` "The team record");
 - the team record's ids:
   - on PES 17 and 18, its manager id (the u32 at +4) and home stadium id (the u16 at +10),
     which the reference reads only from PES 19 on;
@@ -163,7 +163,8 @@ values over 273 teams), and PES 17's on 166 of 192; no other even offset from 4 
 more than once. The game confirms the 15/16 offset (2026-12-06): with one team's u16 at +6 changed
 through a Team TOML import, Edit mode shows that team's Home Ground as the new value's stadium. On
 PES 15, 3 shows Stadium.blend and 29 KONAMI Stadium; on PES 16, 8 shows the stadium of another team
-holding 8.
+holding 8. It confirms PES 17's +10 the same way (2026-12-24): 8 shows Semen Uke Stadium, 29 KONAMI Stadium,
+and 3 no name at all on the install used.
 
 Variant names are the readable model names (`TightPossession`, not `tight_pos`). The table
 module's doc comment says which reference walk it was derived from, and this section is the

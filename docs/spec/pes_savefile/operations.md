@@ -420,11 +420,11 @@ so a stored preset the list lacks is refused. A key whose values are written by 
 past its list, which the field's bits can still hold, is written as its integer. On import
 such a key takes either form: a name, or an integer read as the stored value.
 
-An import that changes the rivals or the banners also sets the game's edited flag for them, and
-gives each banner it changes the number the game would (`model.md` "The team record"). The two
-flags get no key: a file that holds the team's own values leaves the flags and the numbers as they
-are. A rival's ID is written as the file has it, so a file imported onto one of its own rivals
-makes that team its own rival.
+An import that changes the rivals or the banners also sets the game's edited flag for them (PES 15
+has none), and gives each banner it changes the number the game would (`model.md` "The team
+record"), or 0 where it empties one. The two flags get no key: a file that holds the team's own
+values leaves the flags and the numbers as they are. A rival's ID is written as the file has it, so
+a file imported onto one of its own rivals makes that team its own rival.
 
 The file has no key for the stadium's settings (goal nets, turf and the like), the emblem, the
 nationality, the callname, the stadium name, the partner images, the manager's record or a
@@ -444,7 +444,7 @@ stadium_id = 12
 color_1 = [31, 58, 15]          # PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them
 color_2 = [63, 63, 63]          # PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them
 rivals = [0, 0, 0]              # the team IDs of its three rival clubs; 0 = Off
-banners = ["", "", "", ""]      # the texts on its supporters' four banners, 15 characters each at most; "" = no text
+banners = ["", "", "", ""]      # the texts on its supporters' four banners, 15 characters each at most; the game draws a black square for an accented letter such as É; "" = no text
 kit_slots = [{ number = 0, binding = 0 }, ...]   # PES 17 only; as the game stores them
 
 [team.edit_flags]

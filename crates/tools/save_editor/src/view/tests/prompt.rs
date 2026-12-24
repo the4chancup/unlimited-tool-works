@@ -860,17 +860,18 @@ fn unlisted_players_run_in_id_order() {
     );
 }
 
-// A changed rival's row names the club as the open save holds it, by its
-// number where the save has no such team.
+// A changed rival's row names the club as the open save holds it, its name's
+// colour codes left out, or by its number where the save has no such team.
 // SE-GUI-05
 #[test]
 fn a_rivals_row_names_the_club_in_the_save() {
     let path = fixture(PesVersion::Pes21, "prompt_rivals");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    file.team_mut(702).unwrap().name = "\x11cff0000ff/a/".to_owned();
+    assert!(file.team(9999).is_none(), "premise");
+    file.save(&path).unwrap();
     let mut view = SaveView::new();
     view.open(&path);
-    assert_eq!(team_entry(&view, 702).name, "/a/", "premise");
-    let file = view.session.as_ref().unwrap().file();
-    assert!(file.team(9999).is_none(), "premise");
     let mut team = team_entry(&view, 701);
     assert_eq!(team.rivals, [RIVAL_OFF; 3], "premise");
     team.rivals = [702, 9999, RIVAL_OFF];

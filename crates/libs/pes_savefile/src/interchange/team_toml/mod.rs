@@ -69,10 +69,12 @@ pub struct TeamSection {
     /// Second team colour (PES 17+).
     pub color_2: Option<TeamColor>,
     /// The three rival clubs as the save stores them (`RIVAL_OFF` for Off).
-    /// `apply` sets the edited-rivals flag when they differ from the team's.
+    /// `apply` sets the edited-rivals flag when they differ from the team's
+    /// (PES 15 has none).
     pub rivals: Option<[u32; 3]>,
-    /// The four banners' texts. `apply` gives a text that differs from the
-    /// team's its number, and sets the edited-banners flag.
+    /// The four banners' texts. Where one differs from the team's, `apply`
+    /// also writes its number, 0 for one it empties, and sets the
+    /// edited-banners flag (PES 15 has none).
     pub banners: Option<[String; 4]>,
     /// The ten kit slots (PES 17).
     pub kit_slots: Option<[KitSlot; 10]>,

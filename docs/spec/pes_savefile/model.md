@@ -561,8 +561,7 @@ machine (PES 16: 28 distinct saves, 17: 73, 18: 9, 19: 23, 21: 15; 15 and 20 the
 measured what those other bytes hold, so that modeling any of them starts here and not from a
 new reading of the payload.
 
-The schema tables cover 12 to 27% of a payload's bits (PES 15 17.9%, 16 17.2%, 17 19.7%, 18
-26.7%, 19 15.7%, 20 12.9%, 21 12.4%), and almost all of the rest is empty capacity. Each section
+The schema tables cover a small part of a payload's bits, and almost all of the rest is empty capacity. Each section
 is a fixed array of slots (25,000 player slots on 15/16, 21,000 on 17/18, 32,000 on 19, 30,000
 on 20/21; 650 to 850 team slots; 715 to 990 roster and tactics slots), and the unused slots are
 zeros or the `0x0003FFFF` "no team" filler, identical in every save. The data that varies
@@ -609,7 +608,7 @@ strip number`:
 - the goalkeeper's 1st is 0x80;
 - an unused slot is 0xFFFFC000.
 
-The block is at +0x1C on 17 and 18 (measured on 18), +0x20 on 19 (measured) and +0x30 on 20/21
+The block is at +0x1C on 17 and 18 (measured on both), +0x20 on 19 (measured) and +0x30 on 20/21
 (measured on 21). On 15/16 bytes 24 to 63 are set and uncovered, the same size, inferred to be
 the same block. The schema tables carry the `KitSlotNumber`/`KitSlotTeam` rows for 17 alone
 ("The team side" above), so the rows for the other versions are what modeling this adds.
@@ -622,7 +621,7 @@ Measured on 18, 19 and 21, Edit > Teams > Strip > Add:
   after it move down one slot);
 - and adds 1 to the header's kit-entry count.
 
-Nothing else changes.
+Nothing else changes. PES 17's Strip screen has no Add: it lists the strips that the team's slots name, and nothing more.
 
 The entry's body is the strip's design: on 20/21 a `FF 07 00 50` word and RGB-looking
 triplets (`36 36 36` in a default entry), inferred to be the kit colours; the layout is
@@ -685,25 +684,27 @@ also set bit 264, the edited-rivals flag; the team colours are at
 the tables' bits (`codec.md` "Reference readings the derivation flagged").
 
 **The rivals and the banners**, by version. The places on PES 21 were measured in the game, and those of 16 to 19 read from the bits that go
-with the two in real saves. PES 15 takes 16's layout, with no save read, and PES 20 takes 21's, whose saves here hold neither:
+with the two in real saves. PES 15 keeps them at 16's places. PES 20 takes 21's places, since its own saves here hold neither:
 
 | | 15/16 | 17/18 | 19 | 20/21 |
 |---|---|---|---|---|
 | Rivals, three u32 team IDs | bytes 64 to 75 | 68 to 79 | 72 to 83 | 88 to 99 |
-| Edited-rivals flag | bit 149 | 210 | 246 | 264 |
+| Edited-rivals flag | bit 149, none on 15 | 210 | 246 | 264 |
 | Banner texts, 16 bytes each | bytes 343 to 406 | 347 to 410 | 283 to 346 | 359 to 422 |
 | Banner numbers, a byte each | bytes 144 to 147 | 148 to 151 | 84 to 87 | 100 to 103 |
-| Edited-banners flag | bit 150 | 211 | 247 | 265 |
+| Edited-banners flag | bit 150, none on 15 | 211 | 247 | 265 |
 
 - A rival slot at 0x0003FFFF is Off, on every version.
-- A banner's text is read as its first 15 bytes, and the tables leave out the sixteenth, which is 0 but on one team of the saves read:
+- A banner's text is read as its first 15 bytes, and the tables leave out the sixteenth, which is 0 except on one team of the saves read:
   on PES 21's `/4ccg/`, `/esg/` runs from the end of the third banner's 16 bytes into the fourth's.
 - A banner is read and written as one byte per character, as the short name is. Every banner of the saves read is plain ASCII. PES 21
   draws a black square for an `É` written this way (Edit mode, 2026-12-24), and no other way of writing it was tried.
 - A banner's number is its own place, 0 to 3, once the game has written its text, and 0 before, so the first banner's byte is always 0.
 - The game sets the flag with the first rival or text. In the saves, nearly every team with a flag set has the rivals or banners it stands for. On PES 17
   and 18, up to three in ten of the teams that have them hold the flag clear.
-- About 20 of the 240 teams with banners in the saves read keep other numbers: four texts with all four bytes at 0, or
+- No such flag was found on PES 15: in the 12 saves read, 16's two bits are clear in every team, the 80 or so with rivals included, and no other bit
+  of the record goes with the rivals or the banners as those do on 16. So an import sets none there.
+- About one in ten of the teams with banners in the saves read keep other numbers: four texts with all four bytes at 0, or
   a number whose text is gone. Whether the game then shows the text was not looked at.
 
 **The stadium's settings** (Home Ground, Detailed Settings), measured on PES 21 with one change to a team. No table reads
@@ -821,7 +822,10 @@ The Save editor sets `player` when a member types a name or a shirt name, as 4cc
 import (a Team TOML, or a Texport or legacy file read as one) sets it too when it changes a
 player's name or shirt name, whatever the file's own `player` flag says; with the names equal it
 leaves the flag as it is, and a player section with no name key writes the file's flag as it
-stands. Other versions are unmeasured.
+stands.
+
+On PES 2017 too, a name shows only with `player` set: without it, the roster and the Edit Player menu say PLACEHOLDER
+(2026-12-24). Its other flags, and the other versions, are unmeasured.
 
 PES 2019's own Texport import sets the face, physique and strip flags on every player of the
 team it writes, though the file carries them clear (2026-12-05). The aesthetics patch leaves
@@ -836,7 +840,8 @@ the mode has a row for shows as stored, with two exceptions:
 
 - an eyebrow thickness of 3 shows `+0` (see "Colours and two-bit lists");
 - Counter Target given to the goalkeeper shows OFF: the game's target picker lists the ten
-  outfield players only.
+  outfield players only. PES 2017's picker has the same ten, but there the instruction still shows Counter Target
+  (2026-12-24).
 
 ### Open points
 
@@ -850,4 +855,4 @@ Not determined by the census:
 - the edit flags' meanings beyond the section above (the wiki's words).
 
 Not measured in Edit mode: the manager entries, competitions, stadium names, the
-commentary-name id, the print name, and the team record's emblem, stadium and banner bytes.
+commentary-name id, the print name, and the team record's emblem bytes.
