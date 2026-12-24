@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use teams_list::{TeamName, TeamsList};
 
-use crate::reader::{Routed, SourceRevision};
+use crate::reader::{Route, Routed, SourceRevision};
 
 /// What a check saw of the exports, which the next one compares with what it sees itself. A
 /// check still going has one per step, in which the exports it has yet to read count as changed
@@ -55,9 +55,14 @@ fn joined(mut reached: BTreeSet<Tie>, exports: &[BTreeSet<Tie>]) -> BTreeSet<Tie
 
 /// `routed` in one group per set of exports their ties join ([`Tie`]), in the order of each
 /// group's first export; the order inside a group stays that of `routed`. What each shows is
-/// known only once its whole group is checked. An export with no tie is a group of its own.
+/// known only once its whole group is checked. An export with no tie is a group of its own, and
+/// so is one not headed for validation (a disabled one): it refuses no other of its team.
 pub(super) fn tied_groups(mut routed: Vec<Routed>) -> Vec<Vec<Routed>> {
-    let ties_of = |routed: &Routed| ties(routed.source.team_name.as_ref(), routed.holds_collar());
+    let ties_of = |routed: &Routed| {
+        let team = routed.source.team_name.as_ref();
+        let validated = matches!(routed.route, Route::Validate { .. });
+        ties(team.filter(|_| validated), routed.holds_collar())
+    };
     let all: Vec<BTreeSet<Tie>> = routed.iter().map(ties_of).collect();
     let mut groups = Vec::new();
     while !routed.is_empty() {
@@ -325,6 +330,7 @@ mod tests {
         for export in [
             "-",
             "_",
+            "a Midcup Off",
             "a Midcup One",
             "a Midcup Two",
             "egg Midcup Tracer",
@@ -332,6 +338,7 @@ mod tests {
         ] {
             write(root, &format!("{export}/players.txt"), "01 A");
         }
+        write(root, "a Midcup Off/NO_USE", "");
         two_collars(root);
         let routed = reader::route(reader::discover(root, &[]).unwrap().sources);
         let names = |group: Vec<Routed>| -> Vec<String> {
@@ -344,6 +351,7 @@ mod tests {
             [
                 vec!["-"],
                 vec!["_"],
+                vec!["a Midcup Off"],
                 vec!["a Midcup One", "a Midcup Two", "v Midcup Spring"],
                 vec!["egg Midcup Tracer"],
             ]

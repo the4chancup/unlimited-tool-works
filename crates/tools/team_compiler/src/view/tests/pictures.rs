@@ -783,7 +783,7 @@ fn a_picture_is_read_again_once_a_check_reads_its_export_and_kept_until_then() {
 
     add_archive(root, "co Midcup Spring.7z", archive);
     tool.start_check(&ctx, Reach::Changed);
-    for step in ["first", "the archive's"] {
+    for step in ["first", "the shallow check's"] {
         next_step(&mut tool, &ctx);
         let held = tool.detail.pictures.texture(&egui_ctx, &file);
         assert!(held.is_some(), "kept, step: {step}");
