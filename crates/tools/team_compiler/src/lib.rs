@@ -910,7 +910,8 @@ impl StudioTool for Tool {
     ///
     /// The exports that changed are checked again once the exports folder has changed and then
     /// been quiet for a second ([`LiveCheck::folder_change`]); until then a frame is asked for
-    /// at that second's end. During a run the change waits for the check at the run's end.
+    /// at that second's end. After a check refused because that folder is missing, they are
+    /// checked as soon as it is there. During a run the change waits for the check at the run's end.
     ///
     /// A queued game's start is made on the first tick, unless that version already runs. Any
     /// other queued autorun fires when a check ends, never at a step before (`fire_autorun`);
@@ -1016,6 +1017,8 @@ impl StudioTool for Tool {
                 self.fire_autorun(ctx);
             }
             Polled::Refused(refusal) => {
+                // The folder the last check found empty may be the missing one now.
+                self.detail.empty_folder = None;
                 self.run_log.set_check_refusal(&refusal);
                 self.fire_autorun(ctx);
             }

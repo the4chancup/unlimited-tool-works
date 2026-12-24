@@ -317,7 +317,8 @@ TC-GUI-47  GIVEN an exports folder with no export
                 a .txt; WHEN the copy fails THEN both say why and nothing of it is left; WHEN another export is
                 then copied and checked THEN those lines stay; WHEN a compile runs or a check is made
                 while an export is being copied THEN neither takes it; WHILE files are dragged over the
-                window the grid's place is outlined
+                window the grid's place is outlined; GIVEN the exports folder is missing WHEN it is
+                there again, with an export in it THEN the export's row appears
 TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/player_05.dds and a player
                 folder holding settings.toml.txt
            WHEN the detail windows of its label, its portraits and that player are shown

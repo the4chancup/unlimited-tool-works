@@ -15,7 +15,7 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use crossbeam_channel::{Receiver, Sender, TryRecvError, unbounded};
+use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TryRecvError, bounded, unbounded};
 use export_grid::{Checking, Row};
 use pipeline::{FolderChange, FolderWatch};
 use rayon::prelude::*;
@@ -36,9 +36,57 @@ use crate::validation::{
 };
 
 /// What a check's thread gives at its end: the watch over the exports folder, made just before
-/// the check listed it, or the text of the refusal's `Error - ` line. A refusal has no watch: no
-/// change in the exports folder lifts one.
-type Outcome = Result<Option<FolderWatch>, String>;
+/// the check listed it, or why the check was refused.
+type Outcome = Result<Option<FolderWatch>, Refusal>;
+
+/// Why a check was refused.
+struct Refusal {
+    /// The text of its `Error - ` line.
+    error: String,
+    /// The exports folder, when it is missing: the window checks again once it is there.
+    missing: Option<PathBuf>,
+}
+
+impl From<String> for Refusal {
+    fn from(error: String) -> Refusal {
+        Refusal {
+            error,
+            missing: None,
+        }
+    }
+}
+
+/// How often a missing exports folder is looked for.
+const LOOK_EVERY: Duration = Duration::from_millis(if cfg!(test) { 20 } else { 2000 });
+
+/// The wait for a missing exports folder, on a thread of its own, since looking at a path on a
+/// network may take seconds. The thread ends once the folder is there or the wait is dropped.
+struct FolderWait {
+    /// Holds a message once the folder is there.
+    found: Receiver<()>,
+    /// Closed as the wait is dropped, which ends the thread.
+    _stop: Sender<()>,
+}
+
+impl FolderWait {
+    /// Waits for `folder`, then asks `ctx` for a frame, so a window at rest ticks again.
+    fn new(folder: PathBuf, ctx: &ToolContext) -> FolderWait {
+        let (there, found) = bounded(1);
+        let (stop, stopped) = bounded::<()>(1);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            while !folder.is_dir() {
+                if stopped.recv_timeout(LOOK_EVERY) != Err(RecvTimeoutError::Timeout) {
+                    return;
+                }
+            }
+            if there.send(()).is_ok() {
+                ctx.request_repaint_after(Duration::ZERO);
+            }
+        });
+        FolderWait { found, _stop: stop }
+    }
+}
 
 /// What a check has found so far. Each step holds the whole of it, so the window replaces all it
 /// has with the step's.
@@ -133,6 +181,9 @@ pub(crate) struct LiveCheck {
     /// The watch the last check that ended made just before it listed the exports folder;
     /// `None` before a check has ended, after a refused one, and when it could not be made.
     watch: Option<FolderWatch>,
+    /// The wait for the exports folder, after a check refused because it is missing and until
+    /// the next check starts.
+    wait: Option<FolderWait>,
     running: Option<Running>,
     /// The widest reach asked for since a check's first step was last taken. From that step on
     /// `seen` says which exports are left to read, so the reach goes back to `Changed`. A check
@@ -169,6 +220,7 @@ impl LiveCheck {
             teams_list_file: None,
             make_watch,
             watch: None,
+            wait: None,
             running: None,
             reach: Reach::Every,
             reading: BTreeSet::new(),
@@ -189,6 +241,7 @@ impl LiveCheck {
             running.steps = None;
             return;
         }
+        self.wait = None;
         let last = match self.reach {
             Reach::Changed => self.seen.clone(),
             Reach::Every => None,
@@ -226,7 +279,8 @@ impl LiveCheck {
     /// Takes the next step of the check in flight, or its end once it has no more. At most one
     /// step a call, so that each is drawn; a frame is asked for at once when more are waiting.
     /// At the end the check's watch takes the last one's place. A check that is refused or
-    /// crashes leaves the rows and no watch. A replaced check gives nothing: the call that finds
+    /// crashes leaves the rows and no watch; refused because the exports folder is missing, it
+    /// leaves a wait for that folder. A replaced check gives nothing: the call that finds
     /// its thread ended starts the check that was asked for. Never waits for the check.
     pub(crate) fn poll(&mut self, ctx: &ToolContext) -> Polled {
         let Some(running) = &self.running else {
@@ -247,7 +301,7 @@ impl LiveCheck {
                 Polled::Step(self.take_step(step))
             }
             Err(TryRecvError::Empty) => Polled::Nothing,
-            Err(TryRecvError::Disconnected) => self.take_end(),
+            Err(TryRecvError::Disconnected) => self.take_end(ctx),
         }
     }
 
@@ -268,7 +322,7 @@ impl LiveCheck {
 
     /// Takes the end of the check in flight, whose steps are closed: its thread is over but for
     /// its last instructions.
-    fn take_end(&mut self) -> Polled {
+    fn take_end(&mut self, ctx: &ToolContext) -> Polled {
         let running = self.running.take().expect("the check whose steps closed");
         // Dropped whatever the outcome: the change this check was started for would stay
         // settled in it, and start another check at every tick.
@@ -278,7 +332,10 @@ impl LiveCheck {
                 self.watch = watch;
                 Polled::Ended
             }
-            Ok(Err(error)) => Polled::Refused(error),
+            Ok(Err(refusal)) => {
+                self.wait = refusal.missing.map(|folder| FolderWait::new(folder, ctx));
+                Polled::Refused(refusal.error)
+            }
             Err(_) => Polled::Refused("the grid's check stopped because it crashed".to_owned()),
         }
     }
@@ -324,12 +381,17 @@ impl LiveCheck {
         }
     }
 
-    /// What has happened in the exports folder, as of `now`, since the last check listed it.
+    /// What has happened in the exports folder, as of `now`, since the last check listed it, or
+    /// since it was refused because the folder was missing: `Settled` once that folder is there.
     /// `None` while a check is in flight, whose own watch comes at its end, and while
-    /// the folder is not watched.
+    /// the folder is neither watched nor waited for.
     pub(crate) fn folder_change(&self, now: Instant) -> FolderChange {
-        match &self.watch {
-            Some(watch) if !self.is_running() => watch.change(now),
+        if self.is_running() {
+            return FolderChange::None;
+        }
+        match (&self.watch, &self.wait) {
+            (_, Some(wait)) if !wait.found.is_empty() => FolderChange::Settled,
+            (Some(watch), _) => watch.change(now),
             _ => FolderChange::None,
         }
     }
@@ -427,7 +489,13 @@ fn check_rows(
 ) -> Outcome {
     let inputs = RunInputs {
         made_sizes,
-        ..cli::check_inputs(ctx).map_err(|error| error.to_string())?
+        ..cli::check_inputs(ctx).map_err(|error| {
+            let folder = cli::exports_root(None, &ctx.common(), &ctx.paths().exe_dir);
+            Refusal {
+                error: error.to_string(),
+                missing: (!folder.is_dir()).then_some(folder),
+            }
+        })?
     };
     let watch = make_watch(&inputs.exports_root, ctx);
     let discovery = reader::discover(&inputs.exports_root, &inputs.exports)

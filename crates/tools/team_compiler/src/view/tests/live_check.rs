@@ -337,6 +337,53 @@ fn a_refused_check_s_line_is_replaced_by_the_next_check_s() {
     assert_eq!(tool.run_log.texts(), check);
 }
 
+// The refusal's line tells the member to create the folder and put their exports inside, and the
+// window sees them do it. The folder's own parent is missing too, as on a drive not plugged in.
+// TC-GUI-47
+#[test]
+fn a_missing_exports_folder_is_checked_once_it_is_there() {
+    let temp = sandbox("view_check_folder_made");
+    let missing = temp.path().join("cup/exports");
+    let setting = format!("exports_folder_path = '{}'\n", missing.display());
+    let ctx = tool_context(temp.path(), &setting);
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    let refused = tool.run_log.texts();
+    assert!(refused[0].starts_with("Error - "), "premise: {refused:?}");
+    tool.tick(&ctx);
+    assert!(!tool.live_check.is_running(), "nothing to check yet");
+
+    let asked = asked_frames(&ctx);
+    fs::create_dir(temp.path().join("cup")).unwrap();
+    fs::rename(temp.path().join("exports"), &missing).unwrap();
+    // A window at rest draws no frame, and ticks nothing, until one is asked for.
+    poll_until_done(|| asked.lock().unwrap().is_empty());
+    settled_check(&mut tool, &ctx);
+    assert!(!tool.live_check.rows().is_empty(), "the exports' rows");
+    let texts = tool.run_log.texts();
+    assert!(!texts.contains(&refused[0]), "{texts:?}");
+    no_check_starts(&mut tool, &ctx, "the folder was found once");
+}
+
+/// Waiting for a folder that is already there would check again without end.
+#[test]
+fn a_check_refused_with_its_exports_folder_there_starts_no_other() {
+    let temp = sandbox("view_check_refused_folder_there");
+    // A team added by copying another's line, its ID left as it was.
+    write_teams_list(temp.path(), "714\t/egg/\n");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    let refused = tool.run_log.texts();
+    assert!(
+        refused[0].contains("is not a valid teams list"),
+        "premise: {refused:?}"
+    );
+    no_check_starts(&mut tool, &ctx, "nothing has changed");
+}
+
 // waitbound: a window in which a check nothing asked for must not start, never a bound on a wait.
 /// A little over the second after which a changed exports folder is checked again.
 const PAST_THE_QUIET_SECOND: Duration = Duration::from_millis(1200);

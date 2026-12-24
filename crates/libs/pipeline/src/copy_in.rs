@@ -33,6 +33,15 @@ pub enum CopyInError {
 /// left something, which goes first. It takes its own name once whole. A copy that fails removes
 /// what it wrote.
 pub fn copy_in(source: &Path, folder: &Path) -> Result<(), CopyInError> {
+    copy_in_by(copy, source, folder)
+}
+
+/// [`copy_in`], the files copied by `copy`, given the source and where to write it.
+fn copy_in_by(
+    copy: impl FnOnce(&Path, &Path) -> io::Result<()>,
+    source: &Path,
+    folder: &Path,
+) -> Result<(), CopyInError> {
     // Resolved, or a path through `..` or a link would hide that one holds the other.
     if fs::canonicalize(folder)?.starts_with(fs::canonicalize(source)?) {
         return Err(CopyInError::HoldsFolder);
@@ -183,6 +192,27 @@ mod tests {
         assert_eq!(fs::read_dir(&exports).unwrap().count(), 2, "nothing else");
         assert_eq!(tree(&root.join("co Full")), folder, "the original");
         assert!(root.join("co Midcup.7z").exists(), "the original");
+    }
+
+    /// What lists the folder during the copy finds no export of that name.
+    #[test]
+    fn a_copy_stands_under_a_name_of_its_own_until_it_is_whole() {
+        let root = scene("copy_in_meanwhile");
+        let exports = root.join("exports");
+        for name in ["co Full", "co Midcup.7z"] {
+            let copying = exports.join(format!("{name}.copying"));
+            let mut whole = false;
+            let watched = |source: &Path, target: &Path| {
+                copy(source, target)?;
+                assert_eq!(target, copying);
+                assert!(!exports.join(name).exists(), "{name}, not in place yet");
+                whole = true;
+                Ok(())
+            };
+            copy_in_by(watched, &root.join(name), &exports).unwrap();
+            assert!(whole && exports.join(name).exists(), "{name}, in place");
+            assert!(!copying.exists(), "{name}, renamed");
+        }
     }
 
     #[test]
