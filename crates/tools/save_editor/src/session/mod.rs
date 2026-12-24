@@ -174,7 +174,7 @@ fn file_stamp(path: &Path) -> Option<FileStamp> {
 /// and teams as opened or last saved).
 pub(crate) struct Session {
     file: EditFile,
-    /// The path `open` read, or the last `save_to` wrote: where Save writes.
+    /// The file this editor last read or wrote: where Save writes.
     path: PathBuf,
     /// `path`'s stamp when this editor read or wrote it, which any
     /// other write changes.
@@ -941,7 +941,7 @@ impl Session {
     /// asked first), and a plain Save's onto a file changed outside it
     /// (`changed_outside`): `path`, the file it writes — under Save the session's
     /// own, under Save as onto the game's save that save — is read again,
-    /// holding whatever the save's game wrote when the member left its Edit mode.
+    /// holding whatever the game or a compile wrote into it.
     /// This editor's unsaved changes are written onto it
     /// (`unsaved_changes`: each player holding another's record first, his id taking
     /// `moved_record` of the read file's records — the origin's as the
@@ -953,22 +953,21 @@ impl Session {
     /// longer holds him fails naming him, the team and the member's two
     /// ways on), and the merged
     /// model is written to `path` as `save_to` writes — the same `.bak`,
-    /// the `wrote` step — the running-game refusal skipped, the dialog
-    /// having asked. The journal records the read-again as an open of
+    /// the `wrote` step — with no look at a running game: both callers made
+    /// it. The journal records the read-again as an open of
     /// the kept input and one row per field the merge changed: a
-    /// player's row as an operation a bundle replays onto the file the
-    /// game wrote, a team's (a shirt number's included) as a note, as
-    /// every team edit is journaled; a merge that fails records neither. The written model becomes the
+    /// player's row as an operation a bundle replays onto the file read
+    /// again, a team's (a shirt number's included) as a note, as
+    /// every team edit is journaled; a merge or a write that fails records neither. The written model becomes the
     /// session's file, `path` its
     /// path, the baselines and a clean `dirty` as after `save_to`, a
     /// fresh `revision`. The undo history is sealed as `save_to` seals it
-    /// when the file read again holds the baselines (the game wrote
-    /// nothing), both stacks cleared when it does not: an undo restores
-    /// whole records, and an entry older than the game's changes would
-    /// write its record back over them. Returns whether the history was
-    /// kept. A file that cannot be read or does not parse is an error
+    /// when the file read again holds the baselines (nothing else wrote
+    /// a player or a team), both stacks cleared when it does not: an undo restores
+    /// whole records, and an entry older than the other writer's changes would
+    /// write its record back over them. A file that cannot be read or does not parse is an error
     /// naming it: nothing written, the session unchanged.
-    pub(crate) fn reload_and_save(&mut self, path: &Path) -> anyhow::Result<bool> {
+    pub(crate) fn reload_and_save(&mut self, path: &Path) -> anyhow::Result<()> {
         let bytes = match std::fs::read(path) {
             Ok(bytes) => bytes,
             Err(error) => {
@@ -987,14 +986,15 @@ impl Session {
         };
         // The file read again is a journal input like the open's; its
         // index is the read-again step's op, recorded below once the
-        // merge has succeeded — a failed merge leaves no step.
+        // merge is written — a failed merge or write leaves no step.
         let read_again: Arc<[u8]> = bytes.into();
         let input = keep_read_input(&self.recorder, path, read_again.clone());
-        // The game wrote nothing when the file read again holds the
-        // players and teams the baselines hold (the file as opened or
+        // Nothing else wrote a player or a team when the file read again
+        // holds those the baselines hold (the file as opened or
         // last written): what undo restores is those entries alone.
         let (read_players, read_teams) = baselines(&reread);
-        let game_wrote = read_players != self.baseline_players || read_teams != self.baseline_teams;
+        let wrote_outside =
+            read_players != self.baseline_players || read_teams != self.baseline_teams;
         let changes = self.unsaved_changes()?;
         // The file as read again, before the merge writes onto `reread`:
         // the journal rows' old values below.
@@ -1083,14 +1083,14 @@ impl Session {
                 .with_context(|| format!("team {id}"))?;
             }
         }
-        // The merge's journal rows, recorded only now that it has
-        // succeeded: the read-again as an open of the kept input — its op
-        // puts replay on the file the game wrote — then one row per
-        // field each changed entry differs by, the old value the file
-        // read again's (`as_read_again`).
+        // The merge's journal rows, recorded once it is written: the
+        // read-again as an open of the kept input — its op
+        // puts replay on the file read again — then one row per
+        // field each changed entry differs by, the old value that
+        // file's (`as_read_again`).
         let mut steps = vec![Step {
             line: format!(
-                "read {} again for Reload and Save ({}, {} bytes)",
+                "read {} again before saving ({}, {} bytes)",
                 path.display(),
                 reread.version(),
                 read_again.len()
@@ -1114,21 +1114,22 @@ impl Session {
                 steps.extend(team_lines(before, team, schema));
             }
         }
-        self.changed(steps);
         self.write_model(&reread, path)?;
+        self.changed(steps);
+        self.record_written(path);
         self.path = path.to_path_buf();
         self.stamp = file_stamp(path);
         self.file = reread;
         (self.baseline_players, self.baseline_teams) = baselines(&self.file);
         self.origins.clear();
-        if game_wrote {
+        if wrote_outside {
             self.undo = UndoStack::new();
         } else {
             self.undo.seal();
         }
         self.dirty = false;
         self.revision = NEXT_REVISION.fetch_add(1, Ordering::Relaxed);
-        Ok(!game_wrote)
+        Ok(())
     }
 
     /// The Team TOML text of the team with `id`: its entry, tactics and every rostered
@@ -1230,18 +1231,25 @@ impl Session {
     /// level, as every save does); `out` may be the path the save was opened from.
     /// A failed write records `could not write <path>` and keeps nothing.
     pub(crate) fn write(&self, out: &Path) -> anyhow::Result<()> {
-        self.write_model(&self.file, out)
+        self.write_model(&self.file, out)?;
+        self.record_written(out);
+        Ok(())
     }
 
-    /// `write` for a model that is not the session's `file`
-    /// (`reload_and_save`'s merged one): the same `.bak`, the same
-    /// journal steps.
+    /// `write`'s file write alone, of the session's `file` or of
+    /// `reload_and_save`'s merged one: a failed one is in the journal, one
+    /// that succeeds is `record_written`'s to record.
     fn write_model(&self, file: &EditFile, out: &Path) -> anyhow::Result<()> {
         if let Err(error) = file.save(out) {
             write_failed(out, &self.recorder, &error);
             return Err(anyhow::Error::new(error)
                 .context(format!("{}: cannot write the save", out.display())));
         }
+        Ok(())
+    }
+
+    /// Keeps the save just written to `out` for a repro bundle, and records its `wrote` step.
+    fn record_written(&self, out: &Path) {
         let output = match std::fs::read(out) {
             Ok(written) => {
                 let written: Arc<[u8]> = written.into();
@@ -1273,7 +1281,6 @@ impl Session {
             format!("wrote {}", out.display()),
             op_table(&Op::Wrote { output }),
         );
-        Ok(())
     }
 
     /// The session's state for a repro bundle's `state/` section: the open
