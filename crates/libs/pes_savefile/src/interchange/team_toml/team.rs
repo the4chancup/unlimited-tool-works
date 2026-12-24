@@ -1706,7 +1706,7 @@ mod tests {
     }
 
     /// A tactics key the target's schema lacks is a `NotInThisVersion` note
-    /// across versions and an error within — `has` and `has_preset` both.
+    /// across versions and an error within, on or off — `has` and `has_preset` both.
     #[test]
     fn a_version_gated_tactics_field_is_a_note_across_versions_and_an_error_within() {
         for (version, table, key, from) in [
@@ -1722,30 +1722,32 @@ mod tests {
         ] {
             let (file, _) = open(version);
             let team = file.teams().first().expect("a team");
-            let keys = format!("[{table}]\n{key} = true\n");
             let path = format!("{table}.{key}");
             let own = u16::from(version);
             let import = |text: &str| {
                 let doc = TeamToml::parse(text).expect("parses");
                 let mut target = team.clone();
-                let mut players = file.players().to_vec();
-                let outcome = doc.apply(version, &mut target, &mut players);
+                let outcome = doc.apply(version, &mut target, &mut []);
                 assert_eq!(&target, team, "{text:?}");
                 outcome
             };
 
-            let notes = import(&format!("pes_version = {from}\n\n{keys}"))
-                .expect("a foreign gated key is a note");
-            assert_eq!(
-                notes,
-                vec![ImportNote::NotInThisVersion { path: path.clone() }]
-            );
-            for text in [keys.clone(), format!("pes_version = {own}\n\n{keys}")] {
-                let err = import(&text).expect_err("a same-version gated key is an error");
-                assert!(
-                    matches!(&err, TeamTomlError::NotInThisVersion { path: at } if *at == path),
-                    "{text:?}: {err:?}"
+            for value in [true, false] {
+                let keys = format!("[{table}]\n{key} = {value}\n");
+                let notes = import(&format!("pes_version = {from}\n\n{keys}"))
+                    .expect("a foreign gated key is a note");
+                assert_eq!(
+                    notes,
+                    vec![ImportNote::NotInThisVersion { path: path.clone() }],
+                    "{keys:?}"
                 );
+                for text in [keys.clone(), format!("pes_version = {own}\n\n{keys}")] {
+                    let err = import(&text).expect_err("a same-version gated key is an error");
+                    assert!(
+                        matches!(&err, TeamTomlError::NotInThisVersion { path: at } if *at == path),
+                        "{text:?}: {err:?}"
+                    );
+                }
             }
         }
     }

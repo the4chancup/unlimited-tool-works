@@ -728,8 +728,7 @@ them. They are bits of the record:
 
 ### The tactics record
 
-The tables cover 4,122 of the record's 5,024 bits on 19 to 21 and 4,121 on 17 and 18 (4,088 of
-4,128 on 15, 4,112 of 4,160 on 16, where no uncovered bit is set in any save).
+The tables cover most of the record. On 15 and 16 no bit they leave out is set in any save.
 
 **Switch Preset Tactics** is bit 0 of byte 537, from PES 19 on:
 
