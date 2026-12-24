@@ -2003,9 +2003,10 @@ not a serial scheduling requirement.
     3. a fixed alias, for a stem that another one took the place of:
        - `faces` and `uniform` are `teams`, and `other_faces` and `other_uniform` are `teams2`;
        - `stockkit` is `misc`;
-       - `base` is `db`, or `misc` when the installed list has a `db`: the PES 2021 DLC of the
-         4cc winter 2023 cup kept its database in `4cc_01_base`, while a PES 2019 list has
-         `4cc_01_db` and, in `4cc_03_base`, what `misc` holds now.
+       - `base2` is `db`: it held the database in the DLCs of the PES 2016 cups;
+       - `base` is `misc` when the installed list has a `db` or a `base2`, else `db`: a PES 2019
+         list has `4cc_01_db` and, in `4cc_03_base`, what `misc` holds now, while the PES 2021
+         DLC of the 4cc winter 2023 cup kept its database in `4cc_01_base`.
 
     Some old lists split what `4cc_10_seasonal` holds now over several CPKs (`interface`,
     `competition`, `scoreboard`, `cutscenes`). These have no alias: the official list has one
@@ -2020,17 +2021,21 @@ not a serial scheduling requirement.
     ten, as 61 to 70.
 
     Within one official stem the old files, in their list order, take the official names in
-    their list order, so load order is kept (`4cc_60_midcup` to `4cc_74_midcup` become 61 to
-    75; `4cc_40_faces` and `4cc_45_uniform` become `4cc_41_teams` and `4cc_42_teams`;
+    their list order, so load order is kept (fifteen midcups in 60 to 74 become 61 to 75;
+    `4cc_40_faces` and `4cc_45_uniform` become `4cc_41_teams` and `4cc_42_teams`;
     `4cc_38_balls` becomes `4cc_16_balls`). The old files of a stem are all its installed
     files once one of them needs a name, those already under an official name included (in
     the example, `4cc_61_midcup` becomes 62).
 
-    The renames run last first, so none lands on a file not yet moved. A file whose new name is
-    held by a file outside its stem's renames is not renamed. An old file with no official
-    name left for it (a sixteenth midcup, a stem the official list does not have) is not
-    renamed and is listed (`dpfilelist_cpk_dropped`). A rename never overwrites a file but an
-    empty placeholder.
+    Files moving to higher numbers are renamed last first, and files moving to lower ones first
+    to last. So none lands on a file not yet moved, and the files are in their order after each
+    rename: a run that is stopped partway is finished by the next one.
+
+    A rename never overwrites a file but an empty placeholder. So a file whose new name is held by
+    one that does not move keeps its own name, and so do those before it that wait for it: with
+    files in all of 60 to 79, 61 to 75 stay as they are. A file left without an official name (60
+    and 76 to 79 there, or a stem the official list does not have) is listed
+    (`dpfilelist_cpk_dropped`).
     `upgrade-dpfl` without `--yes` shows every rename before anything is done.
   - **The upgrade leaves no listed CPK missing.** After the renames, for every official entry
     with no file in `download/` it writes the empty placeholder CPK ("Every slot is always

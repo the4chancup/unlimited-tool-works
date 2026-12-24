@@ -142,11 +142,13 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
 - **DpFileList upgrade**: with any of the preflight's DpFileList findings the GUI shows
   **Upgrade DpFileList**, which asks before it writes. The dialog is honest about the override:
   it lists every installed entry that the official list does not contain and that is not
-  renamed as "will no longer be loaded", and shows every rename before anything is done.
+  renamed as "will no longer be loaded", an empty placeholder aside, and shows every rename
+  before anything is done.
 
   For each entry the dialog lists as "will no longer be loaded" whose `.cpk` still sits in
   `download/`, it shows the size and offers deletion, since renaming a 3.7 GB file as a backup
-  is pointless. The user confirms per file, and nothing is deleted without that confirmation.
+  is pointless. The user confirms per file, and none of these is deleted without that
+  confirmation.
 - **Destination writability preflight**: the two failure modes users actually hit are
   detectable long before Compile:
   - the download folder needs elevation because PES sits under `Program Files`;

@@ -19,17 +19,19 @@ use studio_core::{Disposition, Message, Scope, Severity, ToolContext};
 use crate::events::RunEvents;
 use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::{DPFILELIST, UPGRADE_COMMAND};
-use crate::paths::{rename_entry, replace_file};
+use crate::paths::{rename_entry, rename_over, replace_file};
 use crate::templates::{self, Templates};
 
 /// The file the replaced list is kept as, beside it in `download/`.
 const BACKUP: &str = "DpFileList.bin.bak";
 
 /// The official stem that took the place of `old`, a stem of the older lists; `None` when none
-/// did. The `teams` runs replaced the faces/uniform split. `base` was the database on a list
-/// with no `db`, and what `misc` holds now on one that has it (`db_listed`).
+/// did. The `teams` runs replaced the faces/uniform split. `base` was the database, or what
+/// `misc` holds now on a list with a database of its own (`db_listed`): its `db`, or the PES
+/// 2016 cups' `base2`.
 fn alias(old: &str, db_listed: bool) -> Option<&'static str> {
     match old {
+        "base2" => Some("db"),
         "base" if !db_listed => Some("db"),
         "base" | "stockkit" => Some("misc"),
         "faces" | "uniform" => Some("teams"),
@@ -78,9 +80,16 @@ fn plan(
             .zip(names)
             .filter(|(from, to)| from != to)
             .collect();
-        // Last first, so a file moves off a name before the one before it takes the name; a
-        // rename whose target is still held is not made, so none overwrites a file.
-        for (from, to) in moves.into_iter().rev() {
+        // A file moves off a name before another takes it: first to last towards lower names,
+        // last to first towards higher ones. So the files stay in their order at each step, and
+        // a run cut short is finished by the next, which reads the installed list again. A name
+        // that list lacks is taken last to first either way: a file already there is in no
+        // group of the next run, whose other files take the names before it.
+        let (lower, others): (Vec<_>, Vec<_>) = moves
+            .into_iter()
+            .partition(|(from, to)| to < from && installed.contains(to));
+        // A rename whose target is still held is not made, so none overwrites a file.
+        for (from, to) in lower.into_iter().chain(others.into_iter().rev()) {
             if full.contains(to) {
                 continue;
             }
@@ -107,17 +116,20 @@ fn plan(
     }
 }
 
-/// The `installed` entries whose file is `present`, grouped by the official stem each one's
-/// CPK takes (`official_stem`): the groups in the order of their first entry, each group's
-/// entries in list order. An entry that takes no official stem is in no group.
+/// The `installed` entries among the `full` CPKs, those that hold something, grouped by the
+/// official stem each one takes (`official_stem`): the groups in the order of their first
+/// entry, each group's entries in list order. An entry that takes no official stem is in no
+/// group.
 fn stem_groups<'a>(
     installed: &'a [String],
     official: &'a [String],
-    present: &BTreeSet<String>,
+    full: &BTreeSet<String>,
 ) -> Vec<(&'a str, Vec<&'a String>)> {
-    let db_listed = installed.iter().any(|entry| stem(entry) == Some("db"));
+    let db_listed = installed
+        .iter()
+        .any(|entry| matches!(stem(entry), Some("db" | "base2")));
     let mut groups: Vec<(&str, Vec<&String>)> = Vec::new();
-    for entry in installed.iter().filter(|entry| present.contains(*entry)) {
+    for entry in installed.iter().filter(|entry| full.contains(*entry)) {
         let Some(stem) = official_stem(entry, official, db_listed) else {
             continue;
         };
@@ -130,14 +142,15 @@ fn stem_groups<'a>(
 }
 
 /// The stem of the `official` list whose names the CPK `entry` takes: its own stem when an
-/// official entry has it (always, for an official entry), else its stem without trailing
-/// digits (`stadiums0` is `stadiums`), else that stem's [`alias`]; `None` when none is
-/// official or `entry` has no stem. `db_listed` is `alias`'s.
+/// official entry has it (always, for an official entry), else its [`alias`], else its stem
+/// without trailing digits (`stadiums0` is `stadiums`), else that stem's alias; `None` when
+/// none is official or `entry` has no stem. `db_listed` is `alias`'s.
 fn official_stem<'a>(entry: &str, official: &'a [String], db_listed: bool) -> Option<&'a str> {
     let own = stem(entry)?;
     let without_digits = own.trim_end_matches(|character: char| character.is_ascii_digit());
     let candidates = [
         Some(own),
+        alias(own, db_listed),
         Some(without_digits),
         alias(without_digits, db_listed),
     ];
@@ -232,8 +245,8 @@ pub(crate) struct Preview {
     /// placeholder CPK.
     pub(crate) placeholders: usize,
     /// The installed entries the official list lacks that are not renamed, in the installed
-    /// order, each with its file's size in bytes when the file is in `download/` (`None`
-    /// when it is not): the game no longer loads them.
+    /// order, an empty placeholder's left out, each with its file's size in bytes when the file
+    /// is in `download/` (`None` when it is not): the game no longer loads them.
     pub(crate) dropped: Vec<(String, Option<u64>)>,
     /// The installed list already is the official one and every CPK it names is in
     /// `download/`: nothing to do (the other fields are then empty).
@@ -307,13 +320,12 @@ pub(crate) fn run(
     }
     for (from, to) in &plan.renames {
         if apply {
-            let target = download.join(to);
-            if empty.contains(to) {
-                fs::remove_file(&target).with_context(|| {
-                    format!("cannot replace the empty CPK {}", target.display())
-                })?;
-            }
-            rename_entry(&download.join(from), &target)?;
+            let rename = if empty.contains(to) {
+                rename_over
+            } else {
+                rename_entry
+            };
+            rename(&download.join(from), &download.join(to))?;
         }
         let context = vec![("from", from.clone()), ("to", to.clone())];
         events.message(finding(Code::DpfilelistCpkRenamed, context));
@@ -586,20 +598,82 @@ mod tests {
         assert_eq!(
             plan.renames,
             renames(&[
-                ("4cc_79_midcup", "4cc_70_midcup"),
-                ("4cc_78_midcup", "4cc_69_midcup"),
                 ("4cc_77_midcup", "4cc_68_midcup"),
+                ("4cc_78_midcup", "4cc_69_midcup"),
+                ("4cc_79_midcup", "4cc_70_midcup"),
             ])
         );
         assert_eq!(plan.placeholders, strings(&[]));
         assert_eq!(plan.dropped, strings(&[]));
     }
 
-    // The database's and the stock kits' CPKs: the PES 2021 DLC of the 4cc winter 2023 cup, and
-    // the PES 2019 install's.
+    // Each run is cut short after each number of renames, and the next one works out the rest
+    // from what it left. The numbers are the midcups that hold files, of a PES 2017 list's
+    // twenty; its other CPKs all do.
     #[test]
-    fn a_base_cpk_is_the_database_unless_the_list_has_one() {
+    fn a_run_cut_short_between_two_renames_is_finished_by_the_next() {
+        /// The files with something in them, by name with the name each had at first, after
+        /// `renames`; the empty ones a rename took the place of leave `empty`.
+        fn rename(
+            files: &mut BTreeMap<String, String>,
+            empty: &mut BTreeSet<String>,
+            renames: &[(String, String)],
+        ) {
+            for (from, to) in renames {
+                empty.remove(to);
+                let held = files.remove(from).unwrap();
+                assert_eq!(files.insert(to.clone(), held), None, "{to} is overwritten");
+            }
+        }
+        let installed = pes17_list();
         let official = Templates::embedded().official_list();
+        let midcups = run_of("midcup", 60..=79);
+        for numbers in [
+            [61, 62, 63, 64, 65, 66, 67, 77, 78, 79].as_slice(),
+            &[62, 79],
+            &[61, 63, 64, 79],
+            &[60, 61, 62, 70],
+        ] {
+            let full = |name: &String| {
+                !midcups.contains(name)
+                    || numbers
+                        .iter()
+                        .any(|n| *name == format!("4cc_{n}_midcup.cpk"))
+            };
+            let before = || {
+                let (full, empty): (Vec<_>, Vec<_>) = installed.iter().cloned().partition(full);
+                let files: BTreeMap<_, _> = full.into_iter().map(|n| (n.clone(), n)).collect();
+                (files, BTreeSet::from_iter(empty))
+            };
+            let planned = |files: &BTreeMap<String, String>, empty: &BTreeSet<String>| {
+                let present = files.keys().chain(empty).cloned().collect();
+                plan(&installed, &official, &present, empty)
+            };
+            let (mut files, mut empty) = before();
+            let whole = planned(&files, &empty);
+            assert_eq!(whole.dropped, strings(&[]), "{numbers:?}");
+            rename(&mut files, &mut empty, &whole.renames);
+            for (name, old) in run_of("midcup", 61..=75).iter().zip(numbers) {
+                assert_eq!(files[name], format!("4cc_{old}_midcup.cpk"), "{numbers:?}");
+            }
+
+            for done in 0..whole.renames.len() {
+                let (mut cut, mut empty) = before();
+                rename(&mut cut, &mut empty, &whole.renames[..done]);
+                let rest = planned(&cut, &empty);
+                rename(&mut cut, &mut empty, &rest.renames);
+                assert_eq!(cut, files, "{numbers:?}, cut after {done} renames");
+            }
+        }
+    }
+
+    // The database's and the stock kits' CPKs: the PES 2021 DLC of the 4cc winter 2023 cup, the
+    // PES 2019 install's, and those of the PES 2016 cups. A `db` counts whether its file is there
+    // or not.
+    #[test]
+    fn a_base_cpk_is_the_database_unless_the_list_has_another() {
+        let official = Templates::embedded().official_list();
+        let missing = "4cc_01_db.cpk";
         for (installed, expected) in [
             (
                 ["4cc_01_base.cpk", "4cc_03_stockkit.cpk"],
@@ -612,9 +686,17 @@ mod tests {
                 ["4cc_01_db.cpk", "4cc_03_base.cpk"],
                 vec![("4cc_03_base", "4cc_02_misc")],
             ),
+            (
+                ["4cc_01_base.cpk", "4cc_05_base2.cpk"],
+                vec![
+                    ("4cc_01_base", "4cc_02_misc"),
+                    ("4cc_05_base2", "4cc_01_db"),
+                ],
+            ),
         ] {
             let installed = strings(&installed);
-            let present: BTreeSet<String> = installed.iter().cloned().collect();
+            let mut present: BTreeSet<String> = installed.iter().cloned().collect();
+            present.remove(missing);
 
             let plan = plan(&installed, &official, &present, &BTreeSet::new());
 

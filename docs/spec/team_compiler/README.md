@@ -2847,13 +2847,17 @@ TC-DEP-13  GIVEN an installed DPFL listing 4cc_38_balls, 4cc_40_faces, 4cc_45_un
                 4cc_60_midcup and 4cc_79_midcup, and the placeholder in 4cc_61_midcup and
                 4cc_76_midcup THEN they are named 4cc_01_db, 4cc_02_misc, 4cc_10_seasonal (the
                 old 4cc_13's bytes), 4cc_61_midcup and 4cc_62_midcup, 4cc_10_interface alone is
-                reported as no longer loaded, and 4cc_76_midcup is still present
+                reported as no longer loaded, and 4cc_76_midcup is still present; GIVEN a PES 2016
+                cup's 4cc_01_base and 4cc_05_base2, midcups in 4cc_62_midcup and 4cc_79_midcup, and
+                the placeholder in 4cc_60_midcup and 4cc_61_midcup THEN they are named 4cc_02_misc,
+                4cc_01_db, 4cc_61_midcup and 4cc_62_midcup
 TC-DEP-14  GIVEN an installed DPFL holding the official list's entries, and download/ holding
            every listed CPK but 4cc_62_midcup.cpk, and a PES 19 savefile
            WHEN /co/ is compiled for PES 21 with the default cpk_name
            THEN dpfilelist_cpk_missing is reported naming 4cc_62_midcup.cpk and no savefile_
                 finding is, the run's CPK is deployed, and the exit code is 0
 TC-DEP-15  GIVEN an installed DPFL holding the official list's entries, or those plus one of its own
+           whose CPK is not the placeholder
            WHEN upgrade-dpfl --yes runs
            THEN the official list is not rewritten: dpfilelist_up_to_date when download/ holds
                 every listed CPK, else a placeholder is written for each missing one; a list with
@@ -2867,7 +2871,9 @@ TC-DEP-17  GIVEN TC-DEP-09's install with a 4cc_38_balls.cpk too, and its faces 
            delete sharing
            WHEN upgrade-dpfl --yes runs, and again once the faces CPK is closed
            THEN the first run is refused naming the faces CPK (exit code 3), with the balls CPK
-                renamed and nothing else in download/ changed, and the second finishes the upgrade
+                renamed and nothing else in download/ changed, and the second finishes the upgrade;
+                GIVEN a 4cc_79_midcup held open that is to take the place of the placeholder in
+                4cc_61_midcup THEN the run is refused and nothing in download/ is changed
 TC-DEP-18  GIVEN an installed DPFL lacking the referees CPK, a refs export disabled by NO_USE,
            and an active team export
            WHEN a deploying compile runs
