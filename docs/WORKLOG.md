@@ -1043,8 +1043,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          first time. An archive with a roster file still gets its cells from its deep check alone; none of the real
          exports at hand holds one. The sidekick's twenty wrong versions red, and the lead's three
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_shallow.log`); the full checks passed (`.tmp/lead/verify_shallow.log`)
-         - [ ] **S1shallow** its SWE-2 loop's first round (Tier 2), in three parts, briefed, in the `LOWSWE` queue, in
-           `4cc-studio-temp/review_shallow` (don't move it)
+         - [x] **S1shallow** its SWE-2 loop's first round (Tier 2), in three parts, ruled 2026-12-24: eight accepted, none of reach (a), so no second
+           (`.tmp/lead/lowswe_rulings/S1shallow_duck_rulings.md`)
+           - [x] **shallowfix** 2026-12-24, merged `ffc96d134`: its fixes, by the lead. A disabled `.7z` no longer waits for the full check of another export of its team, four gaps in the tests are closed, and the
+             plan says what the shallow check covers. Seven wrong versions red (`.tmp/process/shallowfix_checks1.log`, `shallowfix_perturb2.log`)
          - [x] **A1shallow** 2026-12-23, gone to `areas/compchecks`: Astra's one round (Tier 2)
          - [x] **shallowlook** 2026-12-22, the blue cells in the built window (`0.1.0-test.6`), on two real exports packed as
            `.7z`: drawn within half a second of opening the Compiler, while the folders were still being checked, and
