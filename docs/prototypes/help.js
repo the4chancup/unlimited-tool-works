@@ -2024,7 +2024,7 @@ const BUILD_HELP = {
           "code": "base_copy_of_save_player",
           "effect": "The copy is written with that ID. If the cup you compile for numbers that team otherwise, rename the `.copy` file to the ID the copied player has in that cup.",
           "severity": "Info",
-          "when": "In the save, a player copies the face of another cup player, whose ID starts with the number that this save gives his team."
+          "when": "In the save, a player copies the face of another cup player. The copied player's ID starts with his team's number in this save."
         },
         {
           "code": "settings_value_refused",
