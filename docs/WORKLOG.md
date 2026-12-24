@@ -43,7 +43,9 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`), their review (`S1glovearms`) and the look at them in the game (`glovearmslook`).
+- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`), and their review (`S1glovearms`); thighs that show through
+  the shorts, from another cause (`thighbone`).
+- The Compiler's window checking again once a missing exports folder is there (`folderback`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -824,8 +826,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          run on Linux. Its card is `export-drop-copying` on the UI decisions page
          - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_n1n1cicfix` (don't move it)
-         - [ ] **folderback** the grid is checked again once a missing exports folder is there. A check that finds no exports folder is refused, and its line in the log says to create it; a member who does so keeps a blank
-           window until a setting changes, a compile ends or the app restarts. Found by the first part of `S1drop`; a test shows it first, and it is fixed with that round's other fixes. The Export upgrader's list is read for the same fault
+         - [~] **folderback** the grid is checked again once a missing exports folder is there. A check that finds no exports folder is refused, and its line in the log says to create it; a member who does so keeps a blank
+           window until a setting changes, a compile ends or the app restarts. Found by the first part of `S1drop`; going on `sk/dropfix` since 2026-12-25 with that round's other fixes, a test first. The Export upgrader hasn't the
+           fault: its list's watch is made with the folder missing too, and sees it made
          - [x] **A1drop** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `A1b35esurv`'s
          - [x] **droplook** 2026-12-22, the empty grid, the outline over it and over a filled grid, and exports dropped on both,
            in the built window beside the draft (`0.1.0-test.7`, captures in `.tmp/lead/look7`): as the draft draws them, and
@@ -10392,10 +10395,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   `skl_merge_conflict`; of some 1,750 player folders here one mixes the two formats in his face, and none has such a glove too
                   (`.tmp/lead/mixed_faces.txt`, `mixed_faces_cups.txt`, `mixed_faces_lab.txt`)
                   - [~] **S1glovearms** its free round, in two parts, going since 2026-12-24 (`4cc-studio-temp/review_shallow`)
-                  - [~] **glovearmslook** the three designs in PES 21, looked at by SWE-2.1 on 2026-12-24 (`.tmp/lead/look_glovearms/run/findings.md`): rabilol's and the witch's arms, wrists and knees are whole, standing and
-                    running, and nothing stretches any more. The save and the test slot are back as they were. Two things to explain before the merge: their thighs show through the front of their shorts, and
-                    no arm joins the hands of "Galvanizes" to his barrel while he runs
-                  - [ ] **A1glovearms** its paid round, after both
+                  - [x] **glovearmslook** 2026-12-25, the three designs in PES 21, looked at by SWE-2.1 (`.tmp/lead/look_glovearms/run/findings.md`): rabilol's and the witch's arms, wrists and knees are whole, standing and
+                    running, and nothing stretches any more. What else the shots showed was explained from the files, and none of it comes from the split (`source_vs_compiled.txt`, `own_game.txt` and `census2.txt` there):
+                    rabilol's thighs show through his shorts because of `thighbone`; the witch's leg and hem are, at rest, exactly as her author made them; the man in the barrel is half his size because his author
+                    gave every vertex half its weight, a known way to scale a model, and his hands float because the game scales a glove around its wrist (`spec/model_conversion/hand_split.md` "Pipeline integration")
+                  - [ ] **A1glovearms** its paid round, after `S1glovearms`; it reads `thighbone`'s change too
+                - [~] **thighbone** the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found 2026-12-25 on `glovearmslook`'s shots, and older than the split. The
+                  name `dsk_thigh_*` stands for a bone at the top of the thigh on PES 15 and for another, halfway down it, on PES 19 and 21, and the conversion moved the vertices from one place to the other.
+                  It now gives that bone's weight to `sk_thigh_*`, as it does where the bone is missing. No other name means two bones (`same_name.py`). Of some 6,500 community models here, those of two players have
+                  it: rabilol, and "Gym Rat" of 4CCTANGIBLES (`census2.txt`). On `sk/thighbone`; tier 1
+                  - [ ] **S1thighbone** its free round
+                  - [ ] **thighlook** once it and `glovearms` are merged: rabilol and "Gym Rat" compiled for PES 21, and the thighs measured against the shorts from the files (`source_vs_compiled.py`); no game needed
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
@@ -12457,8 +12467,6 @@ are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pendi
 one of them means that page).
 
 - The face types past the ones real saves hold: which draw; PES 2017; `lookahead1/attack`; harness
-- A hand model with arms or knees of its own, once `glovearms` splits it: rabilol, "Galvanizes the Locker Room" and the referee
-  "witch"; PES 2021; `glovearms`; harness
 - A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
   DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
