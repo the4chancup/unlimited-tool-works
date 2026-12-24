@@ -68,7 +68,7 @@ pub struct TeamEntry {
     pub manager_id: Option<u32>,          // 17+
     pub stadium_id: Option<u16>,          // every version
     pub colors: Option<[TeamColor; 2]>,   // 17+, 6 bits per channel
-    pub edit_flags: TeamEditFlags,        // name, rivals, banners; short name (15),
+    pub edit_flags: TeamEditFlags,        // name; rivals, banners (16+); short name (15),
                                           // stadium (20/21), strip (17)
     pub kit_slots: Option<[KitSlot; 10]>, // 17 only: kit number ↔ bound team id
     pub rivals: [u32; 3],        // team ids; RIVAL_OFF (0x3FFFF) for a slot set to Off
