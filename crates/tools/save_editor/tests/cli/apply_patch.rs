@@ -676,15 +676,19 @@ fn a_base_copy_id_links_him_and_the_flag_stands_or_clears() {
 
 // SE-PAT-14
 #[test]
-fn a_player_given_a_copy_and_no_boots_gets_the_plain_pair() {
-    for version in [PesVersion::Pes17, PesVersion::Pes21] {
+fn a_player_given_a_copy_and_no_boots_gets_the_plain_pair_on_pes_17_alone() {
+    for (version, in_place_of_0) in [
+        (PesVersion::Pes17, 61),
+        (PesVersion::Pes18, 0),
+        (PesVersion::Pes21, 0),
+    ] {
         let sandbox = Sandbox::new(&format!("patch_copy_boots_{}", version.number()));
         sandbox.fixture(version, "EDIT");
         // Slots 03 to 06: the save's boots, the entry's boots, the entry's copy, the boots
         // each ends with.
         let cases = [
-            (3, 12, Some(0), Some(7511), 61),
-            (4, 0, None, Some(7511), 61),
+            (3, 12, Some(0), Some(7511), in_place_of_0),
+            (4, 0, None, Some(7511), in_place_of_0),
             (5, 0, Some(12), Some(7511), 12),
             (6, 12, Some(0), None, 0),
         ];

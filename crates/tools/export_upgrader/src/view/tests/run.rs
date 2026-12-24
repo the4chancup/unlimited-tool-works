@@ -304,7 +304,8 @@ fn a_cancel_after_the_first_export_gives_it_its_outcome() {
         draw_empty(&mut w);
         read_to_end(&mut w);
 
-        // The events end with the first export's, in the upgrade's order (its
+        // The first export ends after the click and before the run's next check, as a
+        // small one often does. Its events are the last, in the upgrade's order (its
         // ExportProcessed, then its verdict): no event of the second has passed
         // it, so only the cancel's own pass can give the first export its outcome.
         let mut events = vec![at_export(
@@ -315,7 +316,7 @@ fn a_cancel_after_the_first_export_gives_it_its_outcome() {
             events.push(at_export(0, written()));
         }
         let (release, cancel) =
-            scripted_run(&mut w, &["co Autumn", "co Summer"], events, Vec::new());
+            scripted_run(&mut w, &["co Autumn", "co Summer"], Vec::new(), events);
         let nodes = draw_empty(&mut w);
         click(&mut w, button(&nodes, "Cancel"));
         assert!(w.tool.run.is_some(), "premise: the run has not ended");
@@ -377,6 +378,10 @@ fn a_cancel_the_run_never_checked_ends_as_a_finished_run() {
 
     let nodes = draw_empty(&mut w);
     click(&mut w, button(&nodes, "Cancel"));
+    assert!(
+        w.tool.cancel.is_cancelled(),
+        "premise: the click reached the run's cancel"
+    );
     release.send(()).unwrap();
     tick_until_done(&mut w);
 

@@ -15,7 +15,7 @@ use super::{
 };
 
 /// The strip's parts as the member reads them: the text runs painted on the
-/// Upgrade button's row left of it, left to right — read off the frame's
+/// run button's row left of it, left to right — read off the frame's
 /// shapes, since the accesskit tree reports a scrolled log's lines in its
 /// content's space, bounds that can reach the strip's row.
 fn strip_parts(w: &Window, nodes: &[accesskit::Node]) -> Vec<String> {
@@ -24,11 +24,15 @@ fn strip_parts(w: &Window, nodes: &[accesskit::Node]) -> Vec<String> {
     } else {
         button(nodes, "Upgrade")
     };
-    let upgrade = run_button.bounds().expect("a widget has bounds");
+    let run_bounds = run_button.bounds().expect("a widget has bounds");
     let compiler = button(nodes, "Switch to the Compiler")
         .bounds()
         .expect("a widget has bounds");
-    let (ux0, uy0, uy1) = (upgrade.x0 as f32, upgrade.y0 as f32, upgrade.y1 as f32);
+    let (rx0, ry0, ry1) = (
+        run_bounds.x0 as f32,
+        run_bounds.y0 as f32,
+        run_bounds.y1 as f32,
+    );
     let (cx0, cy0, cx1, cy1) = (
         compiler.x0 as f32,
         compiler.y0 as f32,
@@ -45,11 +49,11 @@ fn strip_parts(w: &Window, nodes: &[accesskit::Node]) -> Vec<String> {
             };
             let rect = egui::Rect::from_min_size(shape.pos, shape.galley.rect.size());
             let middle = (rect.min.y + rect.max.y) / 2.0;
-            let on_row = uy0 < middle && middle < uy1;
-            let left_of_upgrade = rect.max.x <= ux0;
+            let on_row = ry0 < middle && middle < ry1;
+            let left_of_run_button = rect.max.x <= rx0;
             let in_compiler =
                 cy0 < middle && middle < cy1 && cx0 <= rect.min.x && rect.max.x <= cx1;
-            (on_row && left_of_upgrade && !in_compiler)
+            (on_row && left_of_run_button && !in_compiler)
                 .then(|| (rect.min.x, shape.galley.text().to_owned()))
         })
         .collect();
