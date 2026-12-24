@@ -840,8 +840,8 @@ the mode has a row for shows as stored, with two exceptions:
 
 - an eyebrow thickness of 3 shows `+0` (see "Colours and two-bit lists");
 - Counter Target given to the goalkeeper shows OFF: the game's target picker lists the ten
-  outfield players only. PES 2017's picker has the same ten, but there the instruction still shows Counter Target, and
-  names no player (2026-12-24).
+  outfield players only. PES 2017's picker has the same ten, but there the instruction still shows Counter Target
+  (2026-12-24).
 
 ### Open points
 
