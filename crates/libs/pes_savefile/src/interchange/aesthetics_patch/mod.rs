@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use pes_version::PesVersion;
+use pes_version::{Engine, PesVersion};
 use toml_edit::{DocumentMut, Item, TableLike, Value};
 
 use crate::codec::{text_max, write_player};
@@ -34,8 +34,8 @@ pub const ALLOCATION_SCHEME_VERSION: u32 = 1;
 /// the range a patch's `boots_id`/`gloves_id` takes, not `settings.toml`'s stock band.
 const MODEL_ID_MAX: u16 = 16383;
 
-/// The boots a player given a base copy gets in place of ID 0: the plain white pair the game
-/// shows for ID 0, under an ID of its own, which every version's own files hold.
+/// The boots a player given a base copy gets in place of ID 0 on the pre-Fox versions: a plain
+/// white pair that each one's own files hold.
 const PLAIN_BOOTS_ID: u32 = 61;
 
 /// The first line of a generated `aesthetics_patch.toml`.
@@ -338,7 +338,7 @@ impl AestheticsPatch {
     /// `[appearance]` makes the record his too (appearance id set to his own
     /// id; base copy set to his own id and the base-copy flag cleared, unless
     /// the entry names a `base_copy_id`, which also puts a plain stock pair
-    /// in place of boots ID 0). Every refusal runs
+    /// in place of boots ID 0 on the pre-Fox versions). Every refusal runs
     /// before any write: a version or allocation-scheme mismatch, and in
     /// pass 1 each player's names against the version's text fields, each
     /// `Some` appearance key against its range in the version and the
@@ -427,7 +427,7 @@ impl AestheticsPatch {
 /// left as the save holds it. The `Some` model IDs land in the appearance
 /// block's boots and gloves fields; a player the entry links to another who is
 /// then left with boots ID 0, the entry's or the save's, gets
-/// `PLAIN_BOOTS_ID`. A `Some` name or shirt name sets the
+/// `PLAIN_BOOTS_ID` on the pre-Fox versions. A `Some` name or shirt name sets the
 /// edited-player flag, as the Save editor's own name edit does (PES 2019
 /// shows a name only with it set); the other edit flags but `base_copy`
 /// are not touched. The copy is encoded into a scratch record of the
@@ -529,9 +529,13 @@ fn build(
     if let Some(id) = patch.boots_id {
         next.appearance.boots_id = u32::from(id);
     }
-    // Boots ID 0 leaves a player who copies one of the game's own barefoot.
     if patch.base_copy_id.is_some() && next.appearance.boots_id == 0 {
-        next.appearance.boots_id = PLAIN_BOOTS_ID;
+        match schema.version.engine() {
+            // ID 0 leaves a player who copies one of the game's own barefoot.
+            Engine::PreFox => next.appearance.boots_id = PLAIN_BOOTS_ID,
+            // It shows the copied player's boots, which the plain pair would replace.
+            Engine::Fox => {}
+        }
     }
     if let Some(id) = patch.gloves_id {
         next.appearance.gloves_id = u32::from(id);

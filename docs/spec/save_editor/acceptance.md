@@ -276,13 +276,14 @@ SE-PAT-13  GIVEN a PES 19 patch writing a name to one player and a shirt name to
            WHEN apply-patch is run
            THEN both players' edited-player flag is set (on PES 2019 a name shows in game only
                 with it), and their other edit flags are as the save held them
-SE-PAT-14  GIVEN the PES 17 and PES 21 fixture saves, and for each a patch of its version with
-                 four entries, each holding an [appearance]: base_copy_id = 7511 and
+SE-PAT-14  GIVEN the PES 17, PES 18 and PES 21 fixture saves, and for each a patch of its
+                 version with four entries, each holding an [appearance]: base_copy_id = 7511 and
                  boots_id = 0; base_copy_id = 7511 and no boots_id, for a player whose record
                  holds boots 0; base_copy_id = 7511 and boots_id = 12; and boots_id = 0 with no
                  base_copy_id
            WHEN apply-patch is run on each
-           THEN the first two players' boots are 61, since boots 0 leaves a player who copies
-                one of the game's own barefoot; the third's are 12 and the fourth's 0, and all
-                four keep gloves 0
+           THEN on PES 17 the first two players' boots are 61, since boots 0 leaves a player who
+                copies one of the game's own barefoot; on PES 18 and PES 21 they are 0, which
+                shows the copied player's boots there; on all three the third's are 12 and the
+                fourth's 0, and all four keep gloves 0
 ```

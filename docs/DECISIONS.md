@@ -23325,3 +23325,13 @@ Why: the window and the log already print the finding's fields above the text, s
 the names from, could not show it. The fifth, `file_type_disallowed`, goes without: a misspelled marker is one case of the many its long text covers,
 and one more line pushed its Rename button out of view on a player with two such findings.
 Plan: `spec/team_compiler/messages.md` "Message structure"; the sentence in `plans/team_compiler/messages.md` is gone.
+
+## 2026-12-24 — pes_savefile — on PES 2018 to 2021 a player who copies another keeps boots ID 0
+
+Decision: applying an aesthetics patch writes boots ID 61 in place of 0 on PES 2015 to 2017 alone. On PES 2018 to 2021 a player given a base copy
+keeps the 0. This narrows the entry "a player who copies another never keeps boots ID 0", which held on every version.
+Why: in Edit mode, on PES 2018 (2026-12-23) and on PES 2021 (2026-12-24), a player with boots ID 0 who copies one of the game's own wore that
+player's boots, and one with ID 61 wore the plain white pair instead. So the rule, made for the bare feet seen on PES 2017, took away boots that
+the copy brings. The rule goes by engine because the versions tried split that way: PES 2017 on one side, PES 2018 and 2021 on the other. PES 2015, 2016,
+2019 and 2020 were not tried.
+Plan: `spec/pes_savefile/operations.md` "Aesthetics patch (new)"; SE-PAT-14.

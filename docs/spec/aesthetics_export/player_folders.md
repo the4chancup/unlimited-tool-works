@@ -251,8 +251,9 @@ and on PES 2015 to 2017 his boots and gloves into folders of their own. The game
 face in place of his face folder, so whatever we packed there would never be seen: in PES 2017's
 Edit mode (2026-12-23) neither the head nor the boots of a player's face folder were drawn under a
 copy, while the same boots in a folder of their own were. His body keeps the skin colour his own
-settings give it. The copied player's boots do not come with the face, and boots ID 0 could then
-leave him barefoot, so the patch gives him a plain white pair in its place
+settings give it. With boots ID 0, the copied player's boots come with the face on PES 2018 to
+2021. On PES 2015 to 2017 they do not, and the 0 could leave him barefoot, so there the patch
+gives him a plain white pair in its place
 (`spec/pes_savefile/operations.md` "Aesthetics patch (new)").
 
 A link stands when his `settings.toml` is refused: the patch then holds no look for him, and still

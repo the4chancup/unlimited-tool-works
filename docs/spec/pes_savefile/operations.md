@@ -885,16 +885,22 @@ player's face and hair over his own:
   that flag alone cleared), and over the player's own `face.fpk` too (two players with one
   each, flag set and clear, given a base copy).
 - PES 17's Edit mode (2026-12-23) shows the copy over the player's own face CPK too, and with the
-  base-copy flag clear as with it set. So `apply` leaves that flag as it is. PES 2015, 2016 and
-  2018, whose records hold it too, were not tried.
+  base-copy flag clear as with it set. PES 18's shows it with the flag clear as well (the same
+  day). So `apply` leaves that flag as it is. PES 2015 and 2016, whose records hold it too, were
+  not tried.
 
-**A player given a base copy never keeps boots ID 0.** With that ID, one who copies a player of
-the game's own is barefoot, while one who copies a teammate has the plain white pair that ID 0
-gives everyone else (PES 17's Edit mode, 2026-12-23). So when an entry holds `base_copy_id` and
-his boots ID would end at 0, `apply` writes 61. Judging by its texture, that is the same white
-pair, and the game's own files hold it on every version from 2015 to 2021. The low IDs would not
-do, because they come from the cup's pack, which an install can lack. Any other ID stays, the one
-that hides an FPC player's boots included.
+**On PES 2015 to 2017 a player given a base copy never keeps boots ID 0.** With that ID, one who
+copies a player of the game's own is barefoot, while one who copies a teammate has the plain white
+pair that ID 0 gives everyone else (PES 17's Edit mode, 2026-12-23). So when an entry holds
+`base_copy_id` and his boots ID would end at 0, `apply` writes 61. Judging by its texture, that is
+the same white pair, and the game's own files hold it on every version from 2015 to 2021. The low
+IDs would not do, because they come from the cup's pack, which an install can lack. Any other ID
+stays, the one that hides an FPC player's boots included.
+
+On PES 2018 to 2021 `apply` leaves the 0. With it, one who copies a player of the game's own wears
+that player's boots there, and 61 would put a plain white pair in their place (PES 18's Edit mode,
+2026-12-23, and PES 21's, 2026-12-24). PES 2015, 2016, 2019 and 2020 were not tried, and are taken
+to do as the tried versions of their engine.
 
 `apply` does this and not the Compiler, because the 0 can be the save's own: a `Midcup` export
 that brings him no boots writes no `boots_id`, and only `apply` sees the save. So a patch can
