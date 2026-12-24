@@ -812,7 +812,7 @@ entry holds:
   settings in exports" reaches (a committed custom output's assigned ID, else the authored
   stock ID 0 to 100, else the FPC marker's default). A category whose requested output
   failed, or a `Midcup` export's markerless default, carries no key, so the save keeps its
-  current ID.
+  current ID (but for the 0 of a player given a base copy, below).
 
   The compiler plans the patch before its tasks run and fills these two keys once each task's
   outcome is known, then writes the file once: the file never holds an ID conditioned on a
@@ -941,7 +941,7 @@ Rules:
 
 - **Everything is resolved.** `name = true` is the derived string; `fpc_on`/`fpc_off` are the
   preset's concrete field values; the IDs are the resolved ones, already filtered by the compiler's
-  "only for content that was actually packed" rule. The patch answers "what will the save contain",
+  "only for content that was actually packed" rule. The patch answers "what goes into the save",
   never "what did the export say": the export is not needed to apply it.
 - **Applying is `pes_savefile`'s operation** (`AestheticsPatch::apply`): for each player, apply
   what the file holds, through the same `apply_appearance` `settings_toml` shares. It is one
@@ -993,7 +993,7 @@ pub struct PatchPlayer {
     pub name: Option<String>,
     pub shirt_name: Option<String>,
     /// The resolved boots ID over the field's whole stored range (0 to 16383); `None` =
-    /// the save keeps his.
+    /// the save keeps his. With a `base_copy_id`, `apply` may replace a 0.
     pub boots_id: Option<u16>,
     /// Like `boots_id`.
     pub gloves_id: Option<u16>,
