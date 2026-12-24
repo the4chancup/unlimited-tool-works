@@ -255,7 +255,8 @@ pub enum FolderChange {
     Settled,
 }
 
-/// A watch over a folder and everything under it, ended when it is dropped.
+/// A watch over a folder and everything under it, the folder's own removal or renaming included,
+/// ended when it is dropped.
 pub struct FolderWatch { /* the time of the last change, the system's watch */ }
 
 impl FolderWatch {
@@ -280,6 +281,10 @@ Two reports of the system's count as no change, or each read of the folder would
   rename does count.
 
 A report that some changes may have been missed counts as one.
+
+The folder's parent is watched too, for the folder alone: Windows tells only the parent's watch that a
+folder was renamed, and deleting one in Explorer renames it into the Recycle Bin. A change to
+anything beside the folder does not count.
 
 ## Tests
 

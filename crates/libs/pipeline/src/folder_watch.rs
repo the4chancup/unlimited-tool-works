@@ -24,9 +24,9 @@ pub enum FolderChange {
     Settled,
 }
 
-/// A watch over a folder and everything under it. It tells that something changed and not what,
-/// since its caller reads the folder again. Files being read count as no change, or reading the
-/// folder would ask for another read.
+/// A watch over a folder and everything under it, the folder's own removal or renaming included.
+/// It tells that something changed and not what, since its caller reads the folder again. Files
+/// being read count as no change, or reading the folder would ask for another read.
 ///
 /// The watch ends when it is dropped. To forget the changes seen so far, a caller about to read
 /// the folder makes a new watch first, so a change made during the read is seen by that one.
@@ -52,9 +52,10 @@ impl FolderWatch {
     pub fn new(folder: &Path, wake: impl Fn() + Send + 'static) -> Result<FolderWatch, WatchError> {
         let last_change = Arc::new(Mutex::new(None));
         let seen = Arc::clone(&last_change);
+        let watched = folder.to_owned();
         let on_event = move |reported: notify::Result<Event>| {
             // An error counts as a change: it says that some changes may have been missed.
-            if reported.is_ok_and(|event| is_folder_update(&event)) {
+            if reported.is_ok_and(|event| is_folder_update(&event) || is_beside(&event, &watched)) {
                 return;
             }
             *seen.lock().unwrap() = Some(Instant::now());
@@ -65,6 +66,15 @@ impl FolderWatch {
         RecommendedWatcher::new(on_event, config)
             .and_then(|mut watcher| {
                 watcher.watch(folder, RecursiveMode::Recursive)?;
+                // Windows reports a folder's renaming to its parent's watch alone, and a folder
+                // sent to the Recycle Bin is renamed into it.
+                if let Some(parent) = folder.parent() {
+                    #[expect(
+                        clippy::let_underscore_must_use,
+                        reason = "a parent that cannot be watched costs that one change, not the watch"
+                    )]
+                    let _ = watcher.watch(parent, RecursiveMode::NonRecursive);
+                }
                 Ok(FolderWatch {
                     last_change,
                     _watcher: watcher,
@@ -93,6 +103,13 @@ fn is_folder_update(event: &Event) -> bool {
         EventKind::Modify(_) => event.paths.iter().any(|path| path.is_dir()),
         _ => false,
     }
+}
+
+/// Whether `event` is only about what stands beside `folder` in its parent, which is watched for
+/// `folder` itself. An event that names no path is about the watch: it may have missed changes.
+fn is_beside(event: &Event, folder: &Path) -> bool {
+    let beside = |path: &PathBuf| path != folder && path.parent() == folder.parent();
+    !event.paths.is_empty() && event.paths.iter().all(beside)
 }
 
 /// Whether a folder last changed at `last` has been quiet for long enough at `now`.
@@ -184,7 +201,7 @@ mod tests {
     #[test]
     fn each_kind_of_change_deep_in_the_folder_wakes_and_settles() {
         type Change = fn(&Path);
-        let changes: [(&str, Change); 5] = [
+        let changes: [(&str, Change); 7] = [
             ("written", |folder| {
                 fs::write(folder.join(FILE), "after").unwrap();
             }),
@@ -199,6 +216,13 @@ mod tests {
             }),
             ("folder_added", |folder| {
                 fs::create_dir(folder.join("co Full/Kits")).unwrap();
+            }),
+            ("itself_deleted", |folder| {
+                fs::remove_dir_all(folder).unwrap();
+            }),
+            ("itself_moved", |folder| {
+                let bin = test_scratch::fresh(&test_scratch::build_folder(), "folder_watch_bin");
+                fs::rename(folder, bin.join("exports")).unwrap();
             }),
         ];
         for (name, change) in changes {
@@ -235,6 +259,19 @@ mod tests {
         // waitbound: a window in which no wake must come; a report takes milliseconds.
         assert!(wakes.recv_timeout(Duration::from_millis(500)).is_err());
         assert_eq!(watch.change(Instant::now()), FolderChange::None);
+    }
+
+    #[test]
+    fn a_change_beside_the_folder_is_no_change() {
+        let folder = exports_folder("folder_watch_beside").join("co Full");
+        let (watch, wakes) = watched(&folder);
+        fs::write(folder.with_file_name("settings.toml"), "written").unwrap();
+        // waitbound: a window in which no wake must come; a report takes milliseconds.
+        assert!(wakes.recv_timeout(Duration::from_millis(500)).is_err());
+        assert_eq!(watch.change(Instant::now()), FolderChange::None);
+        let missed_some = Event::new(EventKind::Other);
+        let of_the_folder = missed_some.clone().add_path(folder.clone());
+        assert!(!is_beside(&missed_some, &folder) && !is_beside(&of_the_folder, &folder));
     }
 
     #[test]
