@@ -23369,3 +23369,10 @@ names, and the PES 2021 one, of the 4cc winter 2023 cup, would have lost its dat
 The CPKs whose files `4cc_10_seasonal` holds now (`interface`, `competition`, `scoreboard`, `cutscenes`) are still listed as no longer loaded: several of them would need the one name, and
 merging CPKs into one is work nobody has asked for (proposal P92).
 Plan: `spec/team_compiler/pipeline.md` "DpFileList upgrade"; TC-DEP-13.
+
+## 2026-12-24 — export_upgrader — a `Collars` folder is no sign of an old export
+
+Decision: `Collars` leaves the folders that only the old format has, by which `already_upgraded` tells a team's old export from an upgraded one. `Faces`, `Kit Configs`, `Kit Textures`, `Logo` and `Other` stay.
+This corrects "an export already upgraded is refused by one finding" (2026-12-23).
+Why: an upgrade carries `Collars` over, so an upgraded export that holds one was read as an old one again. No export at hand has a collar, so the folders of real exports never showed it.
+Plan: `plans/export_upgrader.md` "CLI"; EU-CLI-17.

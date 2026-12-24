@@ -92,7 +92,8 @@ built: `spec/export_upgrader.md` "CLI"):
   written. Read as an old one, it would give an Error for each of its player files, hundreds of lines that never say
   what is wrong.
   - A team's export is one when its root has a `Players` or `Kits` folder and none of the folders only
-    the old format has: `Faces`, `Kit Configs`, `Kit Textures`, `Collars`, `Logo`, `Other`. A `Kits`
+    the old format has: `Faces`, `Kit Configs`, `Kit Textures`, `Logo`, `Other`. We do not count
+    `Collars` among them, because an upgrade carries that folder over. A `Kits`
     folder alone at the top is such an export, not a main folder with an export inside it.
   - A referee export is one when its root has a `players.txt` and neither `refs.txt` nor
     `refs list.txt`.
@@ -458,8 +459,8 @@ EU-CLI-15  GIVEN two exports named, the second of a team the save lacks
                 nothing an old export holds, a name that is no team, an archive that does not
                 open, an archive whose Note does not read, a referee export with no
                 `refs.txt` or an unreadable one) THEN each counts as done once
-EU-CLI-17  GIVEN the output of EU-CLI-01's upgrade, which holds a `notes.txt`, EU-REF-01's, and one
-                that holds `Kits` alone
+EU-CLI-17  GIVEN the output of EU-CLI-01's upgrade, which holds a `notes.txt` and, from the old
+                export, a `Collars` folder, EU-REF-01's, and one that holds `Kits` alone
            WHEN each is upgraded, as a folder and as a .zip
            THEN `already_upgraded` is the only finding, nothing is written, and the
                 exit code is 1; GIVEN an old export with a `Players` or `Kits` folder beside a folder
