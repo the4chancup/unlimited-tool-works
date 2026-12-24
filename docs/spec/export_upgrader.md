@@ -2175,10 +2175,10 @@ EU-SET-12  GIVEN a save whose records copy another player: slot 05's 101334, wit
            WHEN the export is upgraded with that save
            THEN Players/05 holds 101334.copy and boots.fmdl and no ingame_face.toml;
                 Players/06 holds its face model and no .copy, and base_copy_beside_face is
-                reported once, naming that folder and 7511; Players/07 holds 101334.copy and
-                no ingame_face.toml; Players/08 holds no .copy; and the shared validation
-                ("Verification") reports no copy_link_ finding, the run ending
-                migration_clean
+                reported once, naming that folder and 7511; Players/07 holds its face model
+                and 101334.copy, and no ingame_face.toml; Players/08 holds no .copy; and the
+                shared validation ("Verification") reports no copy_link_ finding, the run
+                ending migration_clean
 EU-SET-13  GIVEN EU-SET-12's export
            WHEN it is upgraded with --loose
            THEN the output is written, Players/06 holding its face model as in EU-SET-12,

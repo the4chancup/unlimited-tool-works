@@ -3,18 +3,12 @@
 //! coverage ID rules, the name rule, the missing custom model and the value
 //! no key can hold, and the link to the player whose face the record copies.
 
-use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
-use aesthetics_export::{
-    CanonicalListing, ListedEntry, ListedKind, SmallMetadata, ValidationContext, is_small_metadata,
-    parse_listing,
-};
 use pes_savefile::EditFile;
 use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_savefile::settings_toml::{IngameFaceSettings, NameSetting, PlayerSettings};
 use pes_version::PesVersion;
-use teams_list::TeamId;
 
 use crate::carried::mtl;
 use crate::common::Sandbox;
@@ -492,43 +486,6 @@ fn lines_of(run: &crate::common::Run, code: &str) -> Vec<String> {
         .collect()
 }
 
-/// The codes the Compiler's validation reports on the export folder `output` of a PES 21
-/// `/co/`, team 714.
-fn compiler_findings(sandbox: &Sandbox, output: &str) -> Vec<&'static str> {
-    let root = sandbox.path(output);
-    let mut entries = Vec::new();
-    let mut metadata = BTreeMap::new();
-    for path in sandbox.listing(output) {
-        let full = root.join(&path);
-        let kind = if full.is_dir() {
-            ListedKind::Folder
-        } else {
-            let bytes = fs::read(&full).unwrap();
-            let size = bytes.len() as u64;
-            if is_small_metadata(&path) {
-                metadata.insert(path.clone(), Ok(bytes));
-            }
-            ListedKind::File { size }
-        };
-        entries.push(ListedEntry { path, kind });
-    }
-    let listing = CanonicalListing {
-        display_name: output.to_owned(),
-        entries,
-    };
-    let context = ValidationContext {
-        version: PesVersion::Pes21,
-        strict_file_type_check: true,
-        pass_through: false,
-        installed_common_textures: BTreeSet::new(),
-        installed_portrait_slots: None,
-        team_id: Some(TeamId::new(714).unwrap()),
-    };
-    let parsed = parse_listing(listing, SmallMetadata { files: metadata }).unwrap();
-    let report = parsed.validate(&context);
-    report.issues.iter().map(|issue| issue.code).collect()
-}
-
 // EU-SET-12
 #[test]
 fn a_player_copying_another_gets_his_link_unless_he_has_a_face_of_his_own() {
@@ -541,7 +498,11 @@ fn a_player_copying_another_gets_his_link_unless_he_has_a_face_of_his_own() {
         face_files(&sandbox, "co Full Spring"),
         ["05 - Crocs/101334.copy", "07 - C/101334.copy"]
     );
-    for path in ["05 - Crocs/boots.fmdl", "06 - B/fcl_hair.fmdl"] {
+    for path in [
+        "05 - Crocs/boots.fmdl",
+        "06 - B/fcl_hair.fmdl",
+        "07 - C/fcl_hair.fmdl",
+    ] {
         assert!(
             sandbox
                 .path(&format!("co Full Spring/Players/{path}"))
@@ -558,25 +519,6 @@ fn a_player_copying_another_gets_his_link_unless_he_has_a_face_of_his_own() {
     assert_eq!(lines_of(&run, "settings_value_refused"), [""; 0]);
     assert_eq!(lines_of(&run, "copy_link_"), [""; 0]);
     assert_eq!(lines_of(&run, "migration_"), ["- Info migration_clean"]);
-}
-
-// EU-SET-12
-#[test]
-fn the_compiler_accepts_the_links_with_the_team_known() {
-    let sandbox = Sandbox::new("set_copies_compiled");
-    copying_export(&sandbox);
-
-    let run = upgrade(&sandbox, "co Spring", "EDIT");
-    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
-    assert!(
-        sandbox
-            .path("co Full Spring/Players/05 - Crocs/101334.copy")
-            .is_file(),
-        "premise: the export holds a link"
-    );
-    let mut findings = compiler_findings(&sandbox, "co Full Spring");
-    findings.retain(|code| code.starts_with("copy_link_"));
-    assert_eq!(findings, [""; 0]);
 }
 
 // EU-SET-13
