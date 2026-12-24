@@ -30,9 +30,9 @@ pub(crate) fn single_byte(which: PlayerText) -> bool {
 
 /// Whether `text` fits `version`'s name field, by the codec's own rule
 /// (`text_misfit` counting UTF-8 bytes: a plain letter one, an accented
-/// letter two or more, a colour code ten): the editors refuse what
-/// `to_bytes` would, and a NUL too — `to_bytes` would write it, and a read
-/// would cut the name at it.
+/// letter two or more, a colour code ten): the editors refuse what the
+/// codec's writer would, and a NUL too, which it would write and a read
+/// would cut the name at.
 pub fn name_fits(version: PesVersion, text: &str) -> bool {
     text_misfit(
         text,
@@ -44,8 +44,8 @@ pub fn name_fits(version: PesVersion, text: &str) -> bool {
 
 /// Whether `text` fits `version`'s team `which` field, by the codec's own rule
 /// (`text_misfit`: the name counts UTF-8 bytes, the short name and a banner single-byte chars,
-/// none holds a NUL): the editors refuse what `to_bytes` would, and a NUL too —
-/// `to_bytes` would write it, and a read would cut the name at it.
+/// none holds a NUL): the editors refuse what the codec's writer would, and a NUL too,
+/// which it would write and a read would cut the text at.
 pub fn team_text_fits(version: PesVersion, which: TeamText, text: &str) -> bool {
     text_misfit(
         text,

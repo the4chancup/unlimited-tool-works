@@ -582,7 +582,7 @@ fn apply_team(
     if let Some(banners) = &section.banners {
         for (place, (text, banner)) in (0u8..).zip(banners.iter().zip(&mut next.banners)) {
             check_text(
-                &format!("team.banners.{place}"),
+                &format!("team.banners.{}", place + 1),
                 text,
                 text_max(schema.texts, TeamText::Banner(place)),
                 true,
@@ -609,7 +609,7 @@ fn apply_team(
         let width = schema
             .bit_width(TeamField::KitSlotTeam(0))
             .expect("a record with kit slot numbers stores their team bindings");
-        for (i, slot) in kit_slots.iter().enumerate() {
+        for (i, slot) in (1..).zip(&kit_slots) {
             check_width(&format!("team.kit_slots.{i}.binding"), slot.binding, width)?;
         }
         next.kit_slots = Some(kit_slots);
@@ -1286,7 +1286,7 @@ mod tests {
                 TeamTomlError::WrongType { key, .. } => key,
                 other => panic!("{text}: {other:?}"),
             };
-            assert_eq!(key, "team.banners.2", "{err:?}");
+            assert_eq!(key, "team.banners.3", "{err:?}");
             assert_eq!(&target, team, "nothing was written");
         }
     }
@@ -1851,7 +1851,7 @@ mod tests {
                 "[players.01]\nshirt_name = \"A\\u0000B\"\n",
             ),
             (
-                "team.banners.1",
+                "team.banners.2",
                 "[team]\nbanners = [\"\", \"A\\u0000B\", \"\", \"\"]\n",
             ),
         ] {
@@ -1877,14 +1877,14 @@ mod tests {
         let instruction = "{ instruction = \"off\", player = 0 }";
         for (key, doc) in [
             (
-                "team.kit_slots.0.extra",
+                "team.kit_slots.1.extra",
                 format!(
                     "[team]\nkit_slots = [{{ number = 0, binding = 0, extra = 3 }}, {}]\n",
                     (0..9).map(|_| kit_slot).collect::<Vec<_>>().join(", ")
                 ),
             ),
             (
-                "tactics.preset_1.formation_1.players.0.extra",
+                "tactics.preset_1.formation_1.players.1.extra",
                 format!(
                     "[tactics.preset_1.formation_1]\nplayers = [{{ position = \"CF\", x = 1, y = 1, extra = 2 }}, {}]\n",
                     (0..10)
@@ -1894,7 +1894,7 @@ mod tests {
                 ),
             ),
             (
-                "tactics.preset_1.instructions.attack.0.extra",
+                "tactics.preset_1.instructions.attack.1.extra",
                 format!(
                     "[tactics.preset_1.instructions]\nattack = [{{ instruction = \"off\", player = 0, extra = 1 }}, {instruction}]\ndefence = [{instruction}, {instruction}]\n"
                 ),
@@ -2116,7 +2116,7 @@ mod tests {
             ),
             (
                 "[team]\nbanners = [\"A\", \"B\", 3, \"D\"]\n",
-                "team.banners.2",
+                "team.banners.3",
                 "a string",
             ),
         ] {
@@ -2192,7 +2192,7 @@ mod tests {
                     ref key,
                     value: 16777216,
                     ..
-                } if key.starts_with("team.kit_slots")
+                } if key == "team.kit_slots.1.binding"
             ),
             "{err:?}"
         );

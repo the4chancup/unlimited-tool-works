@@ -225,12 +225,12 @@ pub(super) fn rivals(item: &Item, key: &str) -> Result<[u32; 3], TeamTomlError> 
     Ok(rivals)
 }
 
-/// The texts of the four banners; a text's own error names its place, from 0
-/// (`team.banners.2`).
+/// The texts of the four banners. An error of one item of a list names its
+/// place from 1 (`team.banners.3`), as the document's own keys count.
 pub(super) fn banners(item: &Item, key: &str) -> Result<[String; 4], TeamTomlError> {
     let array = array_of(item, key, 4, "an array of four strings")?;
     let mut banners = <[String; 4]>::default();
-    for (i, (banner, value)) in banners.iter_mut().zip(array.iter()).enumerate() {
+    for (i, (banner, value)) in (1..).zip(banners.iter_mut().zip(array.iter())) {
         *banner = text(&Item::Value(value.clone()), &format!("{key}.{i}"))?;
     }
     Ok(banners)
@@ -239,7 +239,7 @@ pub(super) fn banners(item: &Item, key: &str) -> Result<[String; 4], TeamTomlErr
 pub(super) fn kit_slots(item: &Item, key: &str) -> Result<[KitSlot; 10], TeamTomlError> {
     let array = array_of(item, key, 10, "an array of ten { number, binding } tables")?;
     let mut slots = [KitSlot::default(); 10];
-    for (i, (slot, value)) in slots.iter_mut().zip(array.iter()).enumerate() {
+    for (i, (slot, value)) in (1..).zip(slots.iter_mut().zip(array.iter())) {
         let entry = value
             .as_inline_table()
             .ok_or_else(|| TeamTomlError::WrongType {

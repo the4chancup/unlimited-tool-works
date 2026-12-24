@@ -494,7 +494,7 @@ EXPECTED_RUN = {15: (22, 46), 16: (22, 50), 17: (138, 50), 18: (138, 50), 19: (1
 # census measured: PES 18 records set bit 297 for 2,808 players where the walk reads
 # only 2 of mo_armd's bits.
 WIDTH_FIXES = {(18, "mo_armd"): 3}
-# Fields the reference never reads, measured in-game, as byte offsets.
+# Fields the reference never reads, measured in-game.
 # "man_marking": the first byte of
 # each preset's eleven-byte man-marking run within a preset block (byte i is own
 # formation slot i's assignment: the marked opponent's formation slot, 0xFF
@@ -513,7 +513,7 @@ WIDTH_FIXES = {(18, "mo_armd"): 3}
 # manager id's four bytes and keep the stadium at +6: it equals PES 19's on 198 of
 # 210 PES 15 teams and 158 of 192 PES 16 ones (and PES 17's on 166 of 192).
 # "team_extras": where the team record keeps the three rivals (32 bits each), the four
-# banner texts (16 bytes apart, the last of the sixteen being the text's end) and the
+# banner texts (16 bytes apart, of which the tables take the first fifteen) and the
 # banners' numbers (a byte each), as byte offsets, and the edited flags of the two, as
 # bit offsets. PES 21's own team record keeps them where PES 20's does. PES 15's has no
 # such flag: 16's two bits are clear in every team of the 12 saves read.

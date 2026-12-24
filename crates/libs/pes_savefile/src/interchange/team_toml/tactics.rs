@@ -585,7 +585,7 @@ pub(super) fn formation_players(
     let expected = "an array of eleven { position, x, y } tables";
     let array = array_of(item, key, 11, expected)?;
     let mut players = [FormationSlot::default(); 11];
-    for (i, (slot, value)) in players.iter_mut().zip(array.iter()).enumerate() {
+    for (i, (slot, value)) in (1..).zip(players.iter_mut().zip(array.iter())) {
         let entry = value
             .as_inline_table()
             .ok_or_else(|| TeamTomlError::WrongType {
@@ -625,7 +625,7 @@ pub(super) fn instruction_entries(
     let expected = "an array of two { instruction, player } tables";
     let array = array_of(item, key, 2, expected)?;
     let mut entries = [InstructionEntry::default(); 2];
-    for (i, (entry, value)) in entries.iter_mut().zip(array.iter()).enumerate() {
+    for (i, (entry, value)) in (1..).zip(entries.iter_mut().zip(array.iter())) {
         let table = value
             .as_inline_table()
             .ok_or_else(|| TeamTomlError::WrongType {

@@ -695,10 +695,10 @@ with the two in real saves. PES 15 keeps them at 16's places. PES 20 takes 21's 
 | Edited-banners flag | bit 150, none on 15 | 211 | 247 | 265 |
 
 - A rival slot at 0x0003FFFF is Off, on every version.
-- A banner's text is read as its first 15 bytes, and the tables leave out the sixteenth, which is 0 but on one team of the saves read:
+- A banner's text is read as its first 15 bytes, and the tables leave out the sixteenth, which is 0 except on one team of the saves read:
   on PES 21's `/4ccg/`, `/esg/` runs from the end of the third banner's 16 bytes into the fourth's.
-- A banner is read and written as one byte per character, as the short name is. Every banner of the saves read is plain ASCII, so
-  how the game shows a letter such as `É` there is not known.
+- A banner is read and written as one byte per character, as the short name is. Every banner of the saves read is plain ASCII, and
+  PES 21 draws a black square for a letter such as `É`.
 - A banner's number is its own place, 0 to 3, once the game has written its text, and 0 before, so the first banner's byte is always 0.
 - The game sets the flag with the first rival or text. In the saves, nearly every team with a flag set has the rivals or banners it stands for. On PES 17
   and 18, up to three in ten of the teams that have them hold the flag clear.
