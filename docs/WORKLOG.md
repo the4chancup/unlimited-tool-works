@@ -12556,6 +12556,7 @@ points there.
 - [x] **BONSAI096** 2026-12-24, the project moved to version 0.9.6 of the cycle, with this line's commit. Its mutation driver is 0.9.5's, so neither lane
   was started again
 - [x] **BONSAI097** 2026-12-24, the project moved to version 0.9.7 of the cycle, with this line's commit. The mutation driver runs on as it is
+- [x] **BONSAI098** 2026-12-24, the project moved to version 0.9.8 of the cycle, with this line's commit. The mutation driver runs on as it is
 - [ ] **SAVEHANG** open, seen once: on 2026-12-24 at 18:16 the Save editor's window froze behind its Save dialog (a Texport's) and never came back, using no CPU.
   Cause not found: Windows refused the debugger. At that moment 10 GB were being copied on the drive of PES 2021, a script of ours had just moved
   the game's CPKs into another folder while the editor held them open, and another had typed into the dialog as it opened. A minute after the copy, the same steps on the same save worked. To be looked into if it comes back
