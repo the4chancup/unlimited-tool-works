@@ -203,6 +203,7 @@
 - **Compiler and Save editor**: PES 2021 has no White skin, since the game draws it as Light. The
   Save editor no longer offers it on a PES 2021 save, and a `"white"` skin in `settings.toml` or
   in a Team TOML file from another version is now written there as `"light"`, with a warning.
+- **Compiler**: a damaged `.7z` export no longer takes minutes to be reported.
 - **All tools**: the window no longer flashes white as it closes.
 - **All tools**: a button that opens a folder no longer opens Documents instead when the folder's
   path was typed with `/`.
