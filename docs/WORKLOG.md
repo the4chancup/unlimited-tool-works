@@ -43,10 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The second review round over the exports that the Export upgrader can't upgrade (`S2refusedrow`), and the gates over what was merged
-  today (`CK1700`).
-- A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
-  checks in the game and the reviews.
+- The second review round over the exports that the Export upgrader can't upgrade (`S2refusedrow`).
+- The Save editor's Texports imported by the game itself, on PES 2020 (`k5d`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -58,9 +56,10 @@ below, and only there: a copy kept here fell behind.
   and Sizes (`sizes`), all built and waiting on reviews; its cells during a run (`run`), built and waiting on the maintainer's
   look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the 35 pre-Fox exports PES 21 still
   refused (`n1cic2`), the suite's own collars (`collarids`).
+- A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it, and it waits on its
+  paid review.
 - The Export upgrader's window: its detail window (`detail`), built and waiting on reviews and two of the maintainer's cards.
-- The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`), the game's own import of its
-  Texports (`k5d`).
+- The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`).
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
   (`ruleslines`), Multi-team AATF's report (`aatflist`).
 - The places most likely to panic on a member's file (`PANICS`), fixed and waiting on a paid review.
@@ -5197,7 +5196,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`ae9fd2a2`); release build checked 2026-10-30
       - [x] k5b2r the rework of SWE-2 round 1 on k5b2 and round 2 on k5a, and of k5c's round 1.
         Merged 2026-10-29 (`e194f974`, tests `17cfd6d8`)
-      - [/] **k5d** after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: 0.0.1
+      - [~] **k5d** after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: 0.0.1
         targets PES 2017 only):
         a Texport the panel exports imported by the game's own team import: done in PES 18 and 19 (SE-GUI-29), left in
         PES 20 and 21 (SE-GUI-118). Saves backed up first. Look: Pending looks.
@@ -5229,7 +5228,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (2026-12-11): they had never used it, then got past the tutorial themselves, which needed the game run
         with no DLC and letting it make a new Edit file of the real teams; both are reverted, the tutorial's
         completion stays in the system file, and Import Team now lists the custom `.ted` files. So the PES 2020
-        run goes again as briefed, minus the tutorial. PES 2021
+        run goes again as briefed, minus the tutorial: under way since 2026-12-24 (`20/brief_k5d20b.md`, findings to `20/run2/`). PES 2021
         prepared the same day (`.tmp/k5d/21/`): its live save holds no cup team (a vanilla one), so the run first puts
         `base/`, a copy of the save folder's newest cup save (`EDIT00000000.bak`), in its place by `saves.py put`;
         `renamed/` is that copy with 701's first player `QUADS ONLY` renamed `QUADS ONLZ` (the diff's only line), and
@@ -5668,14 +5667,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         pre-Fox (TC-SAV-19, TC-BIN-50 to 59, TC-MOD-95 to 99). Done 2026-11-05 (SWE-2)
       - [x] c2b the player tables go (about 2,400 lines; TC-BIN-37 and TC-SAV-07 removed).
         Done 2026-11-05 (SWE-2)
-      - [~] **copylink** (step c3) the `<id>.copy` link, by which a player wears another's face and hair, in the Compiler
+      - [/] **copylink** (step c3) the `<id>.copy` link, by which a player wears another's face and hair, in the Compiler
         and the Export upgrader: the last scenarios of either tool that nothing builds yet. What the plan left open was settled on
         2026-12-23 (DECISIONS "a player who wears a copy gets no face folder"). Two slices, one after the other:
         - [x] **copycompile** the Compiler: the three checks, no face folder, the patch's `base_copy_id` (TC-STR-21, TC-SAV-20,
           TC-MOD-112). Merged 2026-12-23 (`23aa8d749`, Opus 5.6), its spec sections moved
         - [x] **S1copycompile** the SWE-2 loop's first round over `copycompile` (Tier 1), ruled 2026-12-24: six causes accepted, all of them holes in the
           tests or sentences of the spec, so the loop ends (`.tmp/lead/lowswe_rulings/S1copycompile_duck_rulings.md`). The fixes came with
-          `reviewwords`. Astra's loop is one with `S1copyupgrade`'s
+          `reviewwords`
         - [x] **copyupgrade** the upgrader's step 8: the link written from the save's record, the Warning when his old face folder holds
           a face, and a stray `.copy` file of an old export dropped (EU-SET-12, EU-SET-13, EU-SET-18). Merged 2026-12-23 (`0caea8869`,
           Opus 5.6), its spec sections moved
@@ -5683,8 +5682,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             taken as the save gives it"). On PES 2018 the players who copy 608 and 3146336 show a face of their own, and none of its archives
             has a face for either (`.tmp/lead/dpfl23/faces18/`). One real save of 16 holds such leftovers (`.tmp/lead/copy_census.txt`),
             and nothing in it tells them from a real copy
-          - [ ] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), in two parts, queued after `S1copycompile`'s; then Astra's loop, in one
-            with that one's
+          - [x] **S1copyupgrade** its SWE-2 loop's first round (Tier 1), in two parts, ruled 2026-12-24: two causes accepted, both in the tests, so
+            the loop ends (`.tmp/lead/lowswe_rulings/S1copyupgrade_duck_rulings.md`)
+          - [x] **copyupfix** 2026-12-24 `f18f9d1ee`, merged `580a8ea2a`: the fixes of that round, by the lead: a player who gets a link is seen to keep
+            the files of his face folder, a test that could not fail on its own is gone, and one message says whose team it means. The new check is
+            red on its wrong version (`.tmp/process/copyupfix_checks2.log`)
+        - [ ] **A1copylink** the paid round over both halves, `copycompile` and `copyupgrade` with `stockpair`, once `S1stockpair` is ruled
         - [x] **copylook** 2026-12-24, in game on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`, in one run with 8.23a): with boots ID 0, a player who copies
           one of the game's own wears that player's boots, as on PES 2018, and is not barefoot. With ID 61 he wears the plain white pair, the
           same that a player who copies nobody has with 61. ID 0's pair is black there. A black-skinned player of the team showed that the
@@ -5700,7 +5703,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [x] **stockpair18** 2026-12-24 `128576920`, merged `5e05dbd93`: the rule holds on PES 2015 to 2017 alone, since on PES 2018 and 2021 ID 0 shows the
               copied player's own boots (`copy18`, `copylook`). Its five wrong versions are red (`.tmp/process/stockpair18_checks2.log`)
             - [ ] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief, which covers `stockpair18` too: in the `LOWSWE`
-              queue after `S1copyupgrade`'s; then Astra's loop, in one with `S1copycompile`'s
+              queue after `S1copyupgrade`'s; its paid round is `A1copylink`
           - [x] **copy18** 2026-12-23, the same on PES 2018, at the second look (`.tmp/lead/ingame_copyboots/run18c/findings.md`): a copy of a stock player shows
             with the flag clear as with it set, and brings his face, his tattooed arm and, with boots ID 0, his boots. A boots ID or a skin colour of the
             player's own stays his. The first look settled nothing, being made on placeholders
@@ -10139,9 +10142,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK1700** the gates over main past `f183bb410`, run with no mutants (`.tmp/process/pipeline_1224d.log`): the Team TOML's three additions,
-                      the test of real Texports and the fixes of the day's reviews (`teamextras`, `tedtest`, `reviewwords`). Beside it the mutants of the lines
-                      changed since `04bce967c` (`.tmp/process/mutants_1224d.log`)
+                    - [x] **CK1700** the gates over main past `f183bb410`, at `e0b420fd5`, with the Team TOML's three additions, the test of real Texports and the
+                      fixes of the day's reviews (`teamextras`, `tedtest`, `reviewwords`): passed 2026-12-24 at the first try, here and on the VPS, run with no
+                      mutants (`.tmp/process/pipeline_1224d.log`). Of the mutants of the lines changed since `04bce967c` none was missed
+                      (`.tmp/process/mutants_1224d.log`). The next mutation run starts at `e0b420fd5`
                     - [x] **CK1513** the gates over main past `d90c2abbd`, at `f183bb410`, with the fixes of three reviews (`collarsign`, `watchself`,
                       `dpflorder`, `saveargs2`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants
                       (`.tmp/process/pipeline_1224c.log`). Of the mutants of the lines changed since `d90c2abbd`, up to `04bce967c`, one was missed
