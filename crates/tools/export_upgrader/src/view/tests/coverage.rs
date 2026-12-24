@@ -169,6 +169,9 @@ fn an_upgrade_writes_each_export_as_its_own_command_does() {
             pick(&mut w, 0, option);
             read_to_end(&mut w);
         }
+        let takes_it = |(_, cell): (_, &Cell)| cell.text == "K2" && !cell.from.is_empty();
+        let shown = cell_places(grid_row(&w, "co Spring")).any(takes_it);
+        assert_eq!(shown, carried, "{test}: its kit's cell");
         let nodes = draw_empty(&mut w);
         upgrade_to_end(&mut w, &nodes);
         assert_eq!(tag_lines(&w, true), [tag, GUESSED], "{test}");
@@ -302,6 +305,10 @@ fn a_combo_starts_at_the_name_s_guess_and_its_tooltip_says_why() {
     read_to_end(&mut w);
     let to = goes_to(&w, "co Day 8 Additions");
     assert_eq!(to, Some("exports/co Full Day 8 Additions"));
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    let tags = tag_lines(&w, true);
+    assert_eq!(tags[0], "tag=Full, source=flag)", "{tags:?}");
 }
 
 // EU-GUI-06
@@ -449,4 +456,5 @@ fn a_row_listed_and_not_read_yet_shows_its_export_s_pick() {
         .insert("co Winter".to_owned(), Coverage::Midcup);
     let nodes = draw_empty(&mut w);
     assert_eq!(shown(&nodes), [("Full", true), ("Midcup", true)]);
+    read_to_end(&mut w);
 }

@@ -1898,7 +1898,7 @@ const BUILD_HELP = {
           "code": "wearer_assumed",
           "effect": "The pairing is reported so it can be checked. If it is wrong, rename the folder, or upgrade with the save the team was made in.",
           "severity": "Info",
-          "when": "In an upgrade without the save, a boots or gloves folder went to the player at its ID's position in the team's old block of 25."
+          "when": "In an upgrade without the save, a boots or gloves folder was taken as belonging to the player at its ID's position in the team's old block of 25."
         },
         {
           "code": "wearer_by_name",

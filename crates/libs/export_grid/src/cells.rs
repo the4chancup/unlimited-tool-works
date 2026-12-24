@@ -152,7 +152,8 @@ pub struct Painting<'a> {
     /// wait ([`crate::GridButton::waits`]) and their choices ([`crate::Row::choice`]) are
     /// greyed. A row that is off keeps its grey through all of it ([`crate::Row::off`]).
     pub checking: Checking<'a>,
-    /// A run of the tool's is in flight: every row's buttons that wait and choice are greyed.
+    /// A run of the tool's is in flight: every row's buttons that wait, and its choice, are
+    /// greyed.
     pub running: bool,
     /// What the cells are coloured by.
     pub colouring: Colouring,

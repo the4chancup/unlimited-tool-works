@@ -8,8 +8,9 @@
 //! With Upgrade without the save ticked, the reads and the run take no save
 //! (`--loose`), and the Save field's text waits for the switch to be unticked.
 //!
-//! Full or Midcup picked in a row's combo reads that row's export again, alone,
-//! and both the reads and the run pass it as the export's `--coverage`.
+//! Full or Midcup picked in a row's combo reads that row's export again, alone.
+//! One that is not the name's guess is the export's `--coverage` in the reads and
+//! in the run.
 //!
 //! An export dropped on the window is copied into `old_exports`. One already in
 //! the UTW format is moved into the exports folder at its row's button.
@@ -269,14 +270,16 @@ impl Tool {
 
     /// Browse's click, beside the Save field or on a row: the file picker, which
     /// starts in the folder of the newest save found for the selected version.
-    /// The picked file fills the Save field as the member's edit; a cancelled
-    /// picker changes nothing.
+    /// The picked file fills the Save field as the member's edit, and every
+    /// export is read again with it, the path the field already held included:
+    /// PES writes over its save. A cancelled picker changes nothing.
     pub(crate) fn browse(&mut self, ctx: &ToolContext) {
         let newest = self.newest_save(ctx.common().pes_version);
         let start = newest.as_deref().and_then(Path::parent);
         if let Some(picked) = (self.pick_save)(start) {
             self.save_text = picked.display().to_string();
             self.save_edited = true;
+            self.read_every(ctx);
         }
     }
 

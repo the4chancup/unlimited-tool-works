@@ -54,8 +54,8 @@ fn an_upgrade_the_parser_refuses_is_an_error_line_in_the_log() {
     );
 }
 
-/// A clean referee export at `old_exports/<name>`, its `refs.txt` spelled as
-/// `players.txt` is not.
+/// A clean referee export at `old_exports/<name>`, its `refs.txt` holding a
+/// number with no leading zero, which `players.txt` gives it.
 fn referee_export(w: &Window, name: &str) {
     let folder = w.root.join("old_exports").join(name);
     fs::create_dir_all(&folder).unwrap();
@@ -184,12 +184,14 @@ fn a_save_that_does_not_load_refuses_the_team_exports_alone() {
     assert_notice(&w, "Upgraded 1 export");
 }
 
+// EU-GUI-16
 #[test]
 fn a_click_that_cannot_make_its_commands_starts_no_run() {
     // `old_exports` changed since its read: gone, or holding a team export
-    // that the empty Save field gives no save.
+    // that the empty Save field gives no save. It sorts after the referee
+    // export, whose command is made before its own is refused.
     let remove: fn(&Window) = |w| fs::remove_dir_all(w.root.join("old_exports")).unwrap();
-    let add_a_team: fn(&Window) = |w| clean_old_export(w, "co Spring");
+    let add_a_team: fn(&Window) = |w| clean_old_export(w, "spring co");
     for (test, change, reason) in [
         ("run_folder_gone", remove, "does not exist"),
         ("run_team_unread", add_a_team, "'--savefile"),

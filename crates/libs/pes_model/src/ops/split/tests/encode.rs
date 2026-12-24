@@ -54,13 +54,19 @@ fn lods_refuse_to_split() {
     ));
 }
 
-// Copies of one vertex always travel together, so more of them than a
-// component holds are refused, on a face or loose.
+// Copies of one vertex always travel together, so a component that cannot
+// hold those of a face's three corners, or of a loose vertex, is refused.
 #[test]
-fn a_vertex_copied_past_the_soft_limit_is_refused() {
-    for faces in [vec![[0, 1, 2]], Vec::new()] {
+fn a_mesh_whose_vertex_copies_fit_no_component_is_refused() {
+    // Past the soft limit for the three corners together alone: the faces
+    // are what makes this mesh split.
+    let corners = (0..VERTEX_LIMIT_SOFT + 3).map(|at| [(at % 3) as f32, 0.0, 0.0]);
+    for (positions, faces) in [
+        (corners.collect(), vec![[0, 1, 2]; FACE_LIMIT_HARD + 1]),
+        (vec![[0.0; 3]; VERTEX_LIMIT_HARD + 1], Vec::new()),
+    ] {
         let mut mesh = grid(2, 2, 0);
-        mesh.vertices.positions = vec![[0.0; 3]; VERTEX_LIMIT_HARD + 1];
+        mesh.vertices.positions = positions;
         mesh.vertices.normals = None;
         mesh.vertices.uvs = Vec::new();
         mesh.faces = faces;
@@ -68,7 +74,7 @@ fn a_vertex_copied_past_the_soft_limit_is_refused() {
         assert!(matches!(
             encode(&mut model, &[]),
             Err(ModelError::InvalidModel(message))
-                if message == "too many copies of one vertex to split the mesh"
+                if message == "too many vertex copies to split the mesh"
         ));
     }
 }

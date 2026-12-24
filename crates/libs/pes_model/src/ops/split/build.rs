@@ -320,7 +320,7 @@ fn build_component(
         // exporter writes.
         if taken_faces.is_empty() && taken_loose.is_empty() {
             return Err(ModelError::InvalidModel(
-                "too many copies of one vertex to split the mesh",
+                "too many vertex copies to split the mesh",
             ));
         }
         taken = StorableItems {
@@ -744,8 +744,7 @@ mod tests {
         assert_eq!(select_base_bone(&model, &items), None);
     }
 
-    /// `pieces` over `count` singleton sets of one vertex each; `faces`
-    /// selects which of `face_vertices` exist.
+    /// The `Pieces` of these fields, `set_of` worked out from `sets`.
     fn pieces_of(
         face_vertices: Vec<[usize; 3]>,
         sets: Vec<Vec<usize>>,
@@ -854,7 +853,7 @@ mod tests {
 
     #[test]
     fn build_component_takes_faces_to_the_soft_limit() {
-        // FACE_LIMIT_SOFT + 2 faces of three singleton sets each: the
+        // FACE_LIMIT_SOFT + 2 faces, the corners of each one set: the
         // fragment takes exactly FACE_LIMIT_SOFT.
         let count = (FACE_LIMIT_SOFT + 2) * 3;
         let sets: Vec<Vec<usize>> = (0..FACE_LIMIT_SOFT + 2)

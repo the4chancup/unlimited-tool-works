@@ -590,8 +590,8 @@ exclude_re = [
     "export_grid/src/cells\\.rs:\\d+:\\d+: replace < with <= in size_fill",
     # export_grid: `megabytes`' thresholds of 0.05 and 9.95 MB, `<` -> `<=`: neither is a whole
     # number of bytes, so no size equals one. The third, 1023.5 MB, is one and stays measured.
-    "export_grid/src/cells\\.rs:510:11: replace < with <=",
-    "export_grid/src/cells\\.rs:512:18: replace < with <=",
+    "export_grid/src/cells\\.rs:511:11: replace < with <=",
+    "export_grid/src/cells\\.rs:513:18: replace < with <=",
     # export_grid: `tile`'s `2.0 * TILE_GAP` -> `2.0 + TILE_GAP` is the same while the gap is 2.
     # Re-check if `TILE_GAP` changes.
     "export_grid/src/detail\\.rs:1066:47: replace \\* with \\+",
