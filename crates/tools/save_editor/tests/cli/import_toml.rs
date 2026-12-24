@@ -148,7 +148,8 @@ fn a_minimal_document_writes_its_keys_and_nothing_else() {
     assert_eq!(before.rivals, [RIVAL_OFF; 3], "premise: no rival");
     assert_eq!(before.banners, <[Banner; 4]>::default(), "premise");
     assert_eq!(before.tactics.auto_lineup, Some(false), "premise");
-    assert!(!before.edit_flags.rivals && !before.edit_flags.banners);
+    let flags = (before.edit_flags.rivals, before.edit_flags.banners);
+    assert_eq!(flags, (Some(false), Some(false)), "premise");
     sandbox.assert_minimal_import(
         &format!(
             "[team]\nid = {CO}\nrivals = [702, 0, 715]\nbanners = [\"\", \"PURE LOVE\", \"\", \"\"]\n\n\
@@ -161,7 +162,7 @@ fn a_minimal_document_writes_its_keys_and_nothing_else() {
                 text: "PURE LOVE".to_owned(),
                 number: 1,
             };
-            (team.edit_flags.rivals, team.edit_flags.banners) = (true, true);
+            (team.edit_flags.rivals, team.edit_flags.banners) = (Some(true), Some(true));
             team.tactics.auto_lineup = Some(true);
         },
     );

@@ -86,10 +86,10 @@ pub struct TeamEditFlags {
     pub stadium: Option<bool>,
     /// The strips were edited (PES 17 only).
     pub strip: Option<bool>,
-    /// The rival clubs were edited.
-    pub rivals: bool,
-    /// The banner texts were edited.
-    pub banners: bool,
+    /// The rival clubs were edited (PES 16 and later).
+    pub rivals: Option<bool>,
+    /// The banner texts were edited (PES 16 and later).
+    pub banners: Option<bool>,
 }
 
 /// One kit slot: a kit number bound to a team.
@@ -223,14 +223,22 @@ impl TeamEntry {
                 .rivals
                 .get(usize::from(i))
                 .ok_or_else(|| codec::index(field, i))?,
-            TeamField::EditedRivals => u32::from(self.edit_flags.rivals),
+            TeamField::EditedRivals => u32::from(
+                self.edit_flags
+                    .rivals
+                    .ok_or_else(|| codec::missing(field))?,
+            ),
             TeamField::BannerNumber(i) => u32::from(
                 self.banners
                     .get(usize::from(i))
                     .ok_or_else(|| codec::index(field, i))?
                     .number,
             ),
-            TeamField::EditedBanners => u32::from(self.edit_flags.banners),
+            TeamField::EditedBanners => u32::from(
+                self.edit_flags
+                    .banners
+                    .ok_or_else(|| codec::missing(field))?,
+            ),
         };
         Ok(v)
     }
@@ -271,14 +279,14 @@ impl TeamEntry {
                     .get_mut(usize::from(i))
                     .ok_or_else(|| codec::index(field, i))? = value;
             }
-            TeamField::EditedRivals => self.edit_flags.rivals = value != 0,
+            TeamField::EditedRivals => self.edit_flags.rivals = Some(value != 0),
             TeamField::BannerNumber(i) => {
                 self.banners
                     .get_mut(usize::from(i))
                     .ok_or_else(|| codec::index(field, i))?
                     .number = value as u8;
             }
-            TeamField::EditedBanners => self.edit_flags.banners = value != 0,
+            TeamField::EditedBanners => self.edit_flags.banners = Some(value != 0),
         }
         Ok(())
     }

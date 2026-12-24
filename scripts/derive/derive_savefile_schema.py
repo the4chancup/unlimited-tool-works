@@ -515,7 +515,8 @@ WIDTH_FIXES = {(18, "mo_armd"): 3}
 # "team_extras": where the team record keeps the three rivals (32 bits each), the four
 # banner texts (16 bytes apart, the last of the sixteen being the text's end) and the
 # banners' numbers (a byte each), as byte offsets, and the edited flags of the two, as
-# bit offsets. PES 21's own team record keeps them where PES 20's does.
+# bit offsets. PES 21's own team record keeps them where PES 20's does. PES 15's has no
+# such flag: 16's two bits are clear in every team of the 12 saves read.
 MEASURED_FIELDS = {
     "man_marking": {15: 0x73, 16: 0x73, 17: 0x95, 18: 0x95, 19: 0x95, 20: 0x95},
     "tactics": {
@@ -536,7 +537,7 @@ MEASURED_FIELDS = {
         18: [("manager_id", 4, 32), ("stadium_id", 10, 16)],
     },
     "team_extras": {
-        15: {"rivals": 64, "texts": 343, "numbers": 144, "edited_rivals": 149, "edited_banners": 150},
+        15: {"rivals": 64, "texts": 343, "numbers": 144},
         16: {"rivals": 64, "texts": 343, "numbers": 144, "edited_rivals": 149, "edited_banners": 150},
         17: {"rivals": 68, "texts": 347, "numbers": 148, "edited_rivals": 210, "edited_banners": 211},
         18: {"rivals": 68, "texts": 347, "numbers": 148, "edited_rivals": 210, "edited_banners": 211},
@@ -806,9 +807,10 @@ def insert_by_offset(fields, row):
 
 
 def with_team_extras(fields, places):
-    """A team record's `fields` with the measured rivals, banners and their edited flags."""
+    """A team record's `fields` with the measured rivals, banners and, where it has them, their edited flags."""
     for flag in ("edited_rivals", "edited_banners"):
-        fields = insert_by_offset(fields, {"field": flag, "kind": "bits", "bit_offset": places[flag], "width": 1})
+        if flag in places:
+            fields = insert_by_offset(fields, {"field": flag, "kind": "bits", "bit_offset": places[flag], "width": 1})
     rivals = [
         {"field": f"rivals[{i}]", "kind": "bits", "bit_offset": places["rivals"] * 8 + i * 32, "width": 32}
         for i in range(3)

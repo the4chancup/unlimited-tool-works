@@ -144,8 +144,8 @@ its `MEASURED_FIELDS` table, so a regeneration keeps them:
 - PES 15's three auto flags;
 - PES 19 to 21's preset switch and PES 17 to 21's automatic lineup, one bit each (`model.md` "The
   tactics record");
-- the team record's rivals and banners, with their edited flags (every version; `model.md` "The team
-  record");
+- the team record's rivals and banners (every version), with their edited flags (all but PES 15;
+  `model.md` "The team record");
 - the team record's ids:
   - on PES 17 and 18, its manager id (the u32 at +4) and home stadium id (the u16 at +10),
     which the reference reads only from PES 19 on;

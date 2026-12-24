@@ -1202,29 +1202,31 @@ fn team_701_and_team_100_literals() {
     assert_eq!(kit.binding, 701 * 0x40);
 }
 
-/// Where a version's team record keeps the rivals and the banners: bytes, but
-/// for the two flags, which are bits.
+/// Where a version's team record keeps the rivals and the banners.
 struct SupporterPlaces {
+    /// The first byte of the three rivals.
     rivals: usize,
-    edited_rivals: usize,
+    /// The first byte of the four texts.
     texts: usize,
+    /// The first byte of the four numbers.
     numbers: usize,
-    edited_banners: usize,
+    /// The bits of the rivals' and the banners' edited flags; PES 15 has none.
+    edited: Option<[usize; 2]>,
 }
 
 fn supporter_places(version: PesVersion) -> SupporterPlaces {
-    let (rivals, edited_rivals, texts, numbers, edited_banners) = match version {
-        PesVersion::Pes15 | PesVersion::Pes16 => (64, 149, 343, 144, 150),
-        PesVersion::Pes17 | PesVersion::Pes18 => (68, 210, 347, 148, 211),
-        PesVersion::Pes19 => (72, 246, 283, 84, 247),
-        PesVersion::Pes20 | PesVersion::Pes21 => (88, 264, 359, 100, 265),
+    let (rivals, texts, numbers, edited) = match version {
+        PesVersion::Pes15 => (64, 343, 144, None),
+        PesVersion::Pes16 => (64, 343, 144, Some([149, 150])),
+        PesVersion::Pes17 | PesVersion::Pes18 => (68, 347, 148, Some([210, 211])),
+        PesVersion::Pes19 => (72, 283, 84, Some([246, 247])),
+        PesVersion::Pes20 | PesVersion::Pes21 => (88, 359, 100, Some([264, 265])),
     };
     SupporterPlaces {
         rivals,
-        edited_rivals,
         texts,
         numbers,
-        edited_banners,
+        edited,
     }
 }
 
@@ -1244,8 +1246,8 @@ fn the_rivals_and_the_banners_read_their_own_bytes() {
             u32::from_le_bytes(rec[from..from + 4].try_into().expect("four bytes"))
         };
         let bit = |rec: &[u8], bit: usize| rec[bit / 8] >> (bit % 8) & 1 == 1;
-        // The PES 20 fixture has no team with a rival or a banner, and neither
-        // it nor PES 15's has one with a flag set: a copy of the last record gets them.
+        // The PES 20 fixture has no team with a rival, a banner or a flag set: a
+        // copy of the last record gets them.
         let copy = records.last().expect("a team").clone();
         if !records.iter().any(|rec| rival(rec, 0) != RIVAL_OFF) {
             let mut copy = copy.clone();
@@ -1259,7 +1261,7 @@ fn the_rivals_and_the_banners_read_their_own_bytes() {
             copy[at.numbers + 1] = 1;
             records.push(copy);
         }
-        for flag in [at.edited_rivals, at.edited_banners] {
+        for flag in at.edited.into_iter().flatten() {
             if !records.iter().any(|rec| bit(rec, flag)) {
                 let mut copy = copy.clone();
                 copy[flag / 8] |= 1 << (flag % 8);
@@ -1288,8 +1290,9 @@ fn the_rivals_and_the_banners_read_their_own_bytes() {
                 numbers += usize::from(banner.number != 0);
             }
             assert_eq!(
-                (team.edit_flags.rivals, team.edit_flags.banners),
-                (bit(rec, at.edited_rivals), bit(rec, at.edited_banners)),
+                [team.edit_flags.rivals, team.edit_flags.banners],
+                at.edited
+                    .map_or([None; 2], |flags| flags.map(|flag| Some(bit(rec, flag)))),
                 "{label} flags"
             );
         }
@@ -1343,7 +1346,7 @@ fn a_rival_a_banner_and_their_flags_write_their_own_bits() {
         // Each edit, the bits it may change, and the bytes the first of them hold after it.
         type Edit = fn(&mut TeamEntry);
         let text_bits = (at.texts + 16) * 8;
-        let edits: [(Edit, std::ops::Range<usize>, &[u8]); 5] = [
+        let mut edits: Vec<(Edit, std::ops::Range<usize>, &[u8])> = vec![
             (
                 |team| team.rivals[1] = 0x0001_0203,
                 (at.rivals + 4) * 8..(at.rivals + 8) * 8,
@@ -1360,17 +1363,19 @@ fn a_rival_a_banner_and_their_flags_write_their_own_bits() {
                 (at.numbers + 2) * 8..(at.numbers + 3) * 8,
                 &[0xAB],
             ),
-            (
-                |team| team.edit_flags.rivals = !team.edit_flags.rivals,
-                at.edited_rivals..at.edited_rivals + 1,
-                &[],
-            ),
-            (
-                |team| team.edit_flags.banners = !team.edit_flags.banners,
-                at.edited_banners..at.edited_banners + 1,
-                &[],
-            ),
         ];
+        if let Some([rivals, banners]) = at.edited {
+            edits.push((
+                |team| team.edit_flags.rivals = team.edit_flags.rivals.map(|set| !set),
+                rivals..rivals + 1,
+                &[],
+            ));
+            edits.push((
+                |team| team.edit_flags.banners = team.edit_flags.banners.map(|set| !set),
+                banners..banners + 1,
+                &[],
+            ));
+        }
         for (n, (edit, bits, bytes)) in edits.into_iter().enumerate() {
             let mut team = read_team(&rec, schema.team).expect("decode team");
             edit(&mut team);
