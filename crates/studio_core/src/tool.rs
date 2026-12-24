@@ -481,8 +481,8 @@ impl ToolContext {
 
     /// Asks the shell to open the help window at `target`: the way a tool's view opens
     /// it, a log line's message-code link being the case it exists for. The shell
-    /// closes a modal first, so it cannot
-    /// cover the window. The send wakes the GUI, as every request does.
+    /// closes a dialog of its own first, which would cover the window; a tool's dialog
+    /// stays, over it. The send wakes the GUI, as every request does.
     pub fn open_help(&self, target: HelpTarget) {
         self.request(ShellRequest::OpenHelp(target));
     }

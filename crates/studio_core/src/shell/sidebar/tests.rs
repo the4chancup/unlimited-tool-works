@@ -2057,6 +2057,14 @@ fn the_logo_opens_about_and_copy_puts_the_version_block_on_the_clipboard() {
     click(&egui_ctx, &mut app, entry(&nodes, "Close"));
     assert!(!app.sidebar.about_open, "Close dismisses the popup");
 
+    // F1 does too, and opens the help.
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    click(&egui_ctx, &mut app, entry(&nodes, "4cc"));
+    assert!(app.sidebar.about_open && app.help_window.showing().is_none());
+    frame(&egui_ctx, &mut app, key(egui::Key::F1), true);
+    assert!(!app.sidebar.about_open, "F1 dismisses the popup");
+    assert!(app.help_window.showing().is_some(), "F1 opens the help");
+
     // The popup's Help link closes it and opens the help window on Setting up.
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     click(&egui_ctx, &mut app, entry(&nodes, "4cc"));

@@ -19,7 +19,7 @@ use super::{
     draw_empty, fixture_export, game_save, grid_row, labeled, minimal_old_export, open, painted,
     pointer_button, press, read_to_end, release, released_run, replace_save, save_field,
     scripted_run, strokes_over, tick, tick_until_done, toggled, tooltip_shows, tree,
-    upgrade_to_end, wear, written_alone,
+    upgrade_to_end, wait_until, wear, written_alone,
 };
 use crate::cli::Coverage;
 use crate::grid_rows::{ListedExport, read_rows};
@@ -186,7 +186,12 @@ fn teams_the_save_lacks_are_named_at_their_rows_and_at_the_red_field() {
     let RowBody::Messages(messages) = &grid_row(&w, "co Spring").body else {
         panic!("the row says that the save does not load")
     };
-    assert!(messages.iter().all(|message| message.buttons.is_empty()));
+    let [message] = messages.as_slice() else {
+        panic!("one message: {messages:?}")
+    };
+    let refusal = "cannot read the savefile C:/saves/NOPE00000000";
+    assert!(message.text.starts_with(refusal), "{}", message.text);
+    assert!(message.buttons.is_empty());
     assert!(!field_is_red(&mut w), "a save that does not load");
 }
 
@@ -308,6 +313,24 @@ fn the_field_s_own_save_picked_again_is_read_again() {
     assert_eq!(PathBuf::from(&w.tool.save_text), found, "the same path");
     assert_eq!(w.tool.reads.ready(), [true], "read with what it now holds");
     assert!(!field_is_red(&mut w));
+}
+
+// EU-GUI-04
+#[test]
+fn a_save_picked_again_while_a_read_goes_is_read_after_it() {
+    let mut w = trg_window("save_args_written_over_twice");
+    let found = PathBuf::from(&w.tool.save_text);
+    answer_picker(&mut w, Some(&found));
+    let nodes = draw_empty(&mut w);
+    click(&mut w, browses(&nodes)[1]);
+    wait_until("the first pick's read did not end", || {
+        w.tool.reads.ended_unpolled()
+    });
+    fs::copy(save_with_trg(&w), &found).unwrap();
+    let nodes = draw_empty(&mut w);
+    click(&mut w, browses(&nodes)[0]);
+    read_to_end(&mut w);
+    assert_eq!(w.tool.reads.ready(), [true], "read with what it now holds");
 }
 
 // EU-GUI-04

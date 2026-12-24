@@ -55,7 +55,7 @@ fn an_upgrade_the_parser_refuses_is_an_error_line_in_the_log() {
 }
 
 /// A clean referee export at `old_exports/<name>`, its `refs.txt` holding a
-/// number with no leading zero, which `players.txt` gives it.
+/// number as `1`, which the upgraded `players.txt` writes as `01`.
 fn referee_export(w: &Window, name: &str) {
     let folder = w.root.join("old_exports").join(name);
     fs::create_dir_all(&folder).unwrap();
