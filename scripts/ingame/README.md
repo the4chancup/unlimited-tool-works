@@ -157,9 +157,12 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
 
 ## The game's saves
 
-- The game writes its save itself when Edit mode is left: PES 2021 even with nothing changed there
-  (2026-12-23), PES 2017 only after a change. So a look confirms no change, and a check that
-  compares a PES 2021 save compares its players and teams (`UTW save-editor diff`), not its hash.
+- The game may write its save itself when Edit mode is left, even with nothing changed there (seen on
+  PES 2017 and 2021), which gives the file another hash. So a look confirms no change, and a check
+  compares what the save holds: its players with `UTW save-editor diff`, which leaves the teams out,
+  and each team in question with `UTW save-editor export-toml` on both saves.
+- On the maintainer's PES 2017, the Edit Menu's Stadium list closes the game, whatever the save
+  (2026-12-24). No check opens it.
 - `saves.py` does not keep the `EDIT00000000.bak` beside the live save, which every Save of the
   Save editor over that save replaces. A check that saves there copies it aside first and puts it
   back after.

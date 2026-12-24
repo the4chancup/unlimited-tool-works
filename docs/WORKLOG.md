@@ -45,6 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
+- The Save editor's Save onto a file that a compile changed: the fixes of its free round (`stalefixes`).
 
 **Started, paused**
 
@@ -4186,14 +4187,14 @@ and no phase closes with one outstanding.
       it are broken by real files (95 chunked frames whose pieces miss their record, 23,194 with
       more than 7 bytes left past their chunks: `.tmp/lead/census_chunk_sums.txt`), so a comment
       at the branch names it
-    - [ ] **A1panicfix** Astra's round over the three fix commits and that comment, after the
-      queued ones (`.tmp/lead/astra_queue.md`); briefed in `4cc-studio-temp/review_a1panicfix`
-      (`.tmp/a1panicfix.md` there)
+    - [ ] **A1panicfix** Astra's round over the three fix commits and that comment, with `pesfallback`'s change to the mesh split, after the
+      queued ones (`.tmp/lead/astra_queue.md`); briefed anew 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1panicfix.md`)
 - [x] **PYLINT** 2026-12-23 (merge `168000fd3`), a Python analyzer, ruff, reads the scripts at each commit that changes one (the
   maintainer, 2026-12-18), with the attached cycle's rule set (`ruff.toml`). Of its 53 first findings one hid a fault: `saves.py` took a
   failed `tasklist` for a closed game before it put back a live save. The changed scripts' tests pass, here and on Linux
-  - [ ] **S1pylint** its free round (Tier 3), which rides with the next review of scripts: one changed behaviour, the rest is
-    `check=False` written out
+  - [ ] **S1pylint** its free round (Tier 3), within `S1scripts`: one changed behaviour, the rest is `check=False` written out
+- [ ] **S1scripts** one free round (Tier 3) over six small changes to scripts that waited for a shared one: `S1pylint`, `S1testlist`, `S1pesclose`,
+  `S1pesaffinity`, `S1gatefast` and `S1proseids`. Briefed 2026-12-24 (`4cc-studio-temp/review_scripts/.tmp/S1scripts.md`), in the `LOWSWE` queue
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -4246,14 +4247,21 @@ and no phase closes with one outstanding.
       such a file dropped, every test passed (`.tmp/lead/perturb_atka8.log`). The code was right. The crate's tests and clippy pass, six wrong
       versions red (`.tmp/lead/ft_checks.log`)
       - [x] **S1foreignteam** its SWE-2 round (Tier 1's tests), in `S1stockpair`'s brief: ruled 2026-12-24, two holes in the test, closed in `stockwords`
+    - [x] **facts17** 2026-12-24, the look on PES 2017 that the attack asked for: a team's strips and stadium stand where the tables have them, and a name shows only with the player's
+      edited flag set. The goalkeeper as Counter Target still shows Counter Target, and the target picker leaves him out (`.tmp/lead/ingame_facts17/run/findings.md`, seven shots seen by
+      the lead; the facts are in `docs/spec/pes_savefile/`). The game wrote nothing but its header's 32 bytes, and the live save is back (`842302a3`), read again by the lead.
+      `saves.py status 17` had stopped with a traceback before the look: that is how it says that no backup exists yet. The face types wait for a look of their own
+      - [x] **stadlist17** 2026-12-24, a second look at PES 2017: opening the Edit Menu's own Stadium list, which had closed the game in the first one with a stadium that the install
+        lacks, closes it with the maintainer's unchanged save too, twice out of twice (`.tmp/lead/ingame_stad17/run/findings.md`). So the number is not the cause, and
+        the Save editor needs nothing. The live save never changed. `scripts/ingame/README.md` says to leave that list alone
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
   measures and tests nothing, and is now `scripts/provenance/kit_uv/number_atlas/remap_fit.py`. Four wrong versions are red
   (`.tmp/lead/testlist/perturb.log`)
-  - [ ] **S1testlist** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
+  - [ ] **S1testlist** its free round (Tier 3), within `S1scripts`
 - [ ] **S1pesclose** the free round (Tier 3) of a fix made by the lead on 2026-12-23 (`ec92741a0`): `game.py close` looks for up to 30 seconds
-  before it says that PES still runs, where it looked once after two. It rides with the next review of scripts, as `S1pylint`
+  before it says that PES still runs, where it looked once after two. Within `S1scripts`
 - [ ] **dpflold** `upgrade-dpfl` leaves out CPKs that a real old DLC needs. Found 2026-12-24 by a dry run on the 4cc winter 2023 cup's PES 2021
   DLC (the maintainer's `H:/Games/PES2021/download`, left as it is for the fix; the plan it printed is remade by
   `.tmp/lead/dpfl23/app/UTW.exe compiler upgrade-dpfl`). Each fix goes in the spec first ("An old DLC's CPKs are renamed by stem")
@@ -4283,7 +4291,7 @@ and no phase closes with one outstanding.
     PES 2018's `DpFileListmax.bin`: `20_swipe`, `25_gametips`, `45_uniform`. The file is cut short, so it does not read as a list and nothing is renamed
   - [x] **S2dpflold** the second free round, over `dpflorder` and `base2misc`, ruled 2026-12-24: five causes accepted, all of them sentences, so the loop ends
     (`.tmp/lead/lowswe_rulings/S2dpflold_duck_rulings.md`). Their fixes are in `reviewwords`
-  - [ ] **A1dpflold** its paid round, ready
+  - [ ] **A1dpflold** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1dpflold.md`)
   - [x] **dpflold-pes21** 2026-12-24, the folder upgraded with it, line for line as the dry run said (`.tmp/lead/dpfl23/yes.txt`). A compile then took
     its colour files from a renamed midcup and installed its CPK (`.tmp/lead/dpfl23/look/compile.txt`). In the game, the players looked at
     in two teams show their own heads from the renamed CPKs, and three of /out/ the skin, sleeves, boots and gloves that the compile gave them
@@ -4291,11 +4299,11 @@ and no phase closes with one outstanding.
 - [x] **pesaffinity** 2026-12-24, `game.py launch` holds PES 2018 to 2021 to CPUs 2 and 3, since players report that these versions busy-wait on every
   core. By the lead. PES 2021 ran a whole look held to them (`dpflold-pes21`), and nothing hung. Whether the hold slows its loading is not
   known: builds ran beside both launches so far
-  - [ ] **S1pesaffinity** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
+  - [ ] **S1pesaffinity** its free round (Tier 3), within `S1scripts`
 - [x] **gatefast** 2026-12-23, with this line's commit: a commit waits about 23 seconds less for the doc-pointer and comment gates. The
   first skips the lines that name no document, and the second reads only the files a commit changes. The patch is the cycle's lead's, the tests this
   project's: eight wrong versions are red, and both test files pass here and on Linux
-  - [ ] **S1gatefast** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
+  - [ ] **S1gatefast** its free round (Tier 3), within `S1scripts`
 - [ ] **P1waitbound_rs** one paid round over the Rust tests' wait bounds changed on
   2026-11-28 (`78670b85`, and the `source.rs` marker in `32e17c76`): waits in test code that
   now give up after 120 s (`crates/studio/src/`'s `instance.rs`, `console.rs` and
@@ -5534,14 +5542,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       added one test, of a banner holding quotes
       - [x] **extraslook** 2026-12-24, in game on PES 2021, in `k5d`'s run: `/a/`, given its rivals, banners and automatic lineup by a Team TOML, shows them as written
         (`.tmp/k5d/21b/run/`, shots `016_a_rival_clubs.png`, `018_a_banner.png`, `023_a_support_settings.png`), but for the `É` of `CAFÉ`: the game draws a black square
-      - [ ] **bannerplain** the comment beside `banners` in a Team TOML says that the game doesn't draw accented letters as the file writes them, since a member who types one finds a
-        black square on his banner. Nothing is refused: no banner of the saves read has such a letter
-      - [ ] **S1teamextras** its free round (Tier 1: it writes a member's save), in five parts, queued (`4cc-studio-temp/review_teamextras`)
+      - [x] **bannerplain** 2026-12-24 `d292c93ed`, merged `cde5b34a7`: the comment beside `banners` in a Team TOML says that the game doesn't draw accented letters as the file writes them,
+        since a member who types one finds a black square on his banner. Nothing is refused: no banner of the saves read has such a letter
+      - [x] **S1teamextras** its free round (Tier 1: it writes a member's save), in five parts, ruled 2026-12-24: fifteen accepted, two of reach (a), so it owes a second round
+        (`.tmp/lead/lowswe_rulings/S1teamextras_duck_rulings.md`)
+      - [x] **extrasfixes** 2026-12-24, merged `cde5b34a7`: the fixes of that round, by the lead. A member could meet one: an error about a banner named its place from 0, so a third banner
+        too long was `team.banners.2`. All six such places count from 1 now. Twelve wrong versions red (`.tmp/process/extrasfixes_checks.log`, `extrasfixes_checks2.log`, `places_checks.log`)
+      - [x] **pes15flags** 2026-12-24, merged `cde5b34a7`: an import that changes a team's rivals or banners no longer sets two bits that PES 15 never does. The two edited flags were taken from
+        PES 16's places with no PES 15 save read, since the census looked for `EDIT00000000` and theirs is `EDIT.bin`. Found by the lead while weighing part e of the round: in 12 PES 15
+        saves the two bits are clear in every team, the 80 or so with rivals included, while the rivals, the banners and their numbers do stand at 16's places
+        (`.tmp/lead/pes15_census.txt`, `pes15_flag_search.txt`). Committed as `2530956eb`, its five wrong versions red (`.tmp/process/pes15flags_checks.log`)
+      - [ ] **S2teamextras** the second free round, over those fixes, with `tedtest`'s test: in the `LOWSWE` queue (`4cc-studio-temp/review_teamextras`)
       - [ ] **A1teamextras** its paid round, after it
     - [x] **tedtest** 2026-12-24 `b895b5d57`, merged `4f9536aad`, by the lead: a real Texport of each version from PES 16 to 21 goes through a Team TOML onto teams of a save, and every field
       the crate reads comes back, but for what is left out on purpose. PES 15 has no Texport among the fixtures. Of this item the reviews are left, and
       the maintainer's word on `presetcheck`
-      - [ ] **S1tedtest** its free round, with the next one over `pes_savefile`
+      - [ ] **S1tedtest** its free round, within `S2teamextras`
   - [x] 8.13 the release stage after the version: `v0.0.1 pre-alpha` from
     `shell::version_label`. Done 2026-10-23 (with 8.11)
   - [x] 8.14 the shell's own icon font: `scripts/fonts/make_icons.py` builds
@@ -5699,8 +5715,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **copyupfix** 2026-12-24 `f18f9d1ee`, merged `580a8ea2a`: the fixes of that round, by the lead: a player who gets a link is seen to keep
             the files of his face folder, a test that could not fail on its own is gone, and one message says whose team it means. The new check is
             red on its wrong version (`.tmp/process/copyupfix_checks2.log`)
-        - [ ] **A1copylink** the paid round over both halves, `copycompile` and `copyupgrade` with `stockpair`: ready since 2026-12-24, its brief to write
-          (`.tmp/lead/astra_queue.md`)
+        - [ ] **A1copylink** the paid round over both halves, `copycompile` and `copyupgrade` with `stockpair`, briefed 2026-12-24
+          (`4cc-studio-temp/review_a1next/.tmp/a1copylink.md`)
         - [x] **copylook** 2026-12-24, in game on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`, in one run with 8.23a): with boots ID 0, a player who copies
           one of the game's own wears that player's boots, as on PES 2018, and is not barefoot. With ID 61 he wears the plain white pair, the
           same that a player who copies nobody has with 61. ID 0's pair is black there. A black-skinned player of the team showed that the
@@ -10672,7 +10688,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         of a missing texture gives Warnings alone, so it is Tier 2 and gone to `areas/compchecks`
       - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, over all that the merge changed in it: `marker`, `collars` and
         `conflict` had their round before it. Its brief is written (`4cc-studio-temp/review_a1dec/.tmp/a1fcompile.md`)
-      - [ ] **A1fshirt** ready since 2026-12-24, its brief to write: the shirt number imported into the save (Tier 1), in one round with the preset switch, since
+      - [ ] **A1fshirt** briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1fshirt.md`): the shirt number imported into the save (Tier 1), in one round with the preset switch, since
         both change what a Team TOML's import writes. The other three squad branches are Tier 2, read with their areas: the first run in
         `areas/shell`, the Ruleset editor's undo in `areas/rulesets`, the player that `check-aatf` names in `areas/saveeditor`
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
@@ -11462,7 +11478,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           exclusion for `CK1513`'s one missed mutant, the tests that `S1refusedrow` and `S1copycompile` asked for, and sentences of the
           spec that `S1copycompile` and `S2dpflold` found wrong. Its wrong versions are red (`.tmp/process/reviewfixes_perturb.log`,
           `reviewfixes_checks2.log`, `reviewfixes_checks3.log`)
-        - [ ] **A1lookfixes** its paid round, ready
+        - [ ] **A1lookfixes** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1lookfixes.md`)
     - [x] **argspath** 2026-12-23 (merge `c6af9b874`), a long install path made the row over the grid wider than the window, which
       hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
       folder failed a test that measures the row. The checks pass (`.tmp/lead/verify_argspath.log`), and each wrong version a member
@@ -11511,7 +11527,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `perturb_eachflags.log`, `perturb_eachflags3.log`)
         - [x] **S1eachflags** its free round (Tier 1: the upgrader's output), ruled 2026-12-24: three accepted, on two scenarios and a test, none of
           reach (a), so the loop ends (`.tmp/lead/lowswe_rulings/S1eachflags_duck_rulings.md`). Fixed in `nightfix`
-        - [ ] **A1eachflags** its paid round, ready
+        - [ ] **A1eachflags** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1eachflags.md`)
       - [x] **updrop** 2026-12-23 (`b35fbd660`, merge `c35e530cb`), an old export dropped on the window is copied into `old_exports`
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
         checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
@@ -11526,7 +11542,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1coveragepick** its free round (Tier 1: the choice decides what the upgrade writes), with `wrapperopen`, ruled 2026-12-24: seven
           accepted over its five parts, on tests and comments, none of reach (a), so the loop ends
           (`.tmp/lead/lowswe_rulings/S1coveragepick_duck_rulings.md`). Fixed in `nightfix`
-        - [ ] **A1coveragepick** its paid round, ready
+        - [ ] **A1coveragepick** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1coveragepick.md`)
       - [x] **saveargs** 2026-12-23 (merge `ed597f633`), upgrading without the save, asked first in a dialog, the Save field's Browse button,
         and the field red while the save lacks a listed team (EU-GUI-05, a part of EU-GUI-04). An Opus sidekick's, landed first time; the
         lead added a test of Cancel during such a run and reworded `wearer_assumed`, which named the command line's flags in the window.
@@ -11543,7 +11559,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/lead/lowswe_rulings/S2saveargs_duck_rulings.md`)
         - [x] **saveargs2** 2026-12-24 `d266c920e`, merged `c7b80bd29`: its fixes, by the lead, three tests and a doc comment. The two crates' checks
           pass and two wrong versions are red (`.tmp/process/saveargs2_checks.log`)
-        - [ ] **A1saveargs** its paid round, ready
+        - [ ] **A1saveargs** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1saveargs.md`)
       - [x] **refusedrow** 2026-12-23 (merge `1e7e2cda9`), the two exports the window cannot upgrade each say so on one line: one already in
         the UTW format, which the command too refuses by one finding, with Move to exports beside it (EU-CLI-17, EU-GUI-18), and one
         whose upgraded folder is already in `exports`, with Open the existing folder (EU-GUI-04). An Opus sidekick's, landed first
@@ -11567,7 +11583,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             parent is watched now. The two crates' tests pass here and on Linux (`.tmp/process/watchmissing_checks.log`,
             `watchmissing_linux.log`), and four wrong versions are red. The round also found a test of that watch too loose: it passed with
             the parent's whole tree watched, and fails now (`f858971fc`, `watchbeside_checks.log`)
-        - [ ] **A1refusedrow** its paid round: ready since 2026-12-24, its brief to write (`.tmp/lead/astra_queue.md`)
+        - [ ] **A1refusedrow** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1refusedrow.md`)
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
         once, in a test. The lead's change; its tests pass and each wrong version is red (`.tmp/lead/droplock_full.log`)
@@ -11694,8 +11710,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     next Save put the old ones back (a test showed it). When the file has changed since the editor read or wrote it, Save now
     reads it again and adds the unsaved changes (SE-GUI-117, DECISIONS that day). The crate's tests pass (`.tmp/lead/savestale_green.log`), six wrong
     versions red (`perturb_savestale.log`)
-    - [ ] **S1savestale** its SWE-2 loop's first round (Tier 1: it writes a member's save), in the `LOWSWE` queue, in
-      `4cc-studio-temp/review_r14`, then Astra
+    - [x] **S1savestale** its SWE-2 loop's first round (Tier 1: it writes a member's save), ruled 2026-12-24: five accepted, none of reach (a), so no second
+      (`.tmp/lead/lowswe_rulings/S1savestale_duck_rulings.md`)
+    - [~] **stalefixes** the fixes of that round, by the lead: the help says whose look wins, the repro journal and the comments no longer name a dialog that a plain Save never shows, and the
+      journal lists a merge only once the file is written
+    - [ ] **A1savestale** its paid round, once `stalefixes` is merged
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
@@ -12403,13 +12422,8 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
-- Facts the suite writes by on PES 2017 that were measured on another version or read from a census
-  (`lookahead1/attack`; each checked on a copy of a cup save, one session). A team's kit slots: a strip added
-  in the game's Edit > Teams > Strip goes into the ten slots at +0x1C of its record, where the Save editor writes
-  them. Its stadium: another ID at +0x0A changes its Home Ground. A name written with the player's edited flag clear
-  shows PLACEHOLDER, and shows with it set. The keeper written as Counter Target and as Defensive's target: what the
-  picker shows for each. The face types past the ones real saves hold: which draw; PES 2017; harness
-- The same two on PES 2021: the edited flag, and the keeper as Counter Target, Defensive's target and
+- The face types past the ones real saves hold: which draw; PES 2017; `lookahead1/attack`; harness
+- What `facts17` settled on PES 2017, on PES 2021: the edited flag, and the keeper as Counter Target, Defensive's target and
   Anchoring's; PES 2021; `lookahead1/attack`; harness
 - A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
@@ -12541,8 +12555,8 @@ points there.
   was started again
 - [x] **BONSAI097** 2026-12-24, the project moved to version 0.9.7 of the cycle, with this line's commit. The mutation driver runs on as it is
 - [ ] **SAVEHANG** open, seen once: on 2026-12-24 at 18:16 the Save editor's window froze behind its Save dialog (a Texport's) and never came back, using no CPU.
-  Cause not found: Windows refused the debugger. At that moment 10 GB were being copied on the drive of PES 2021, whose CPKs the editor held
-  open, and a script had typed into the dialog as it opened. A minute after the copy, the same steps on the same save worked. To be looked into if it comes back
+  Cause not found: Windows refused the debugger. At that moment 10 GB were being copied on the drive of PES 2021, a script of ours had just moved
+  the game's CPKs into another folder while the editor held them open, and another had typed into the dialog as it opened. A minute after the copy, the same steps on the same save worked. To be looked into if it comes back
 - [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
   timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
   request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets
@@ -12552,7 +12566,7 @@ points there.
   the UI decisions page, where four questions moved. Its lead also found eight comments above tests that name a scenario and then go
   on in words, which the acceptance gate took for no citation and passed over. The gate now fails on them; it found three more, and all
   eleven are put right. One scenario had stood as unproven by them, EU-GUI-02: its two tests now cite it
-  - [ ] **S1proseids** the free round of that gate's change (Tier 3), which rides with the next review of scripts, as `S1pylint`
+  - [ ] **S1proseids** the free round of that gate's change (Tier 3), within `S1scripts`
 - [x] **BONSAI093** 2026-12-23, the project moved to version 0.9.3 of the cycle, whose new documents say how a project is started and kept
   in order. Read beside this project's own, nearly every point already held. Put right with this line's commit: who approves a dependency
   (`CONTRIBUTING.md` "Dependencies"), the build named in the proof of a check by hand, how the VPS's gates are stopped (`RUNBOOK.md`), and

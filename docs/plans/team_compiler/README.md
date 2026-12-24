@@ -552,7 +552,7 @@ TC-GUI-32  GIVEN a referee export holding ref_marker.dds and a logo.png, one hol
                 kit's cell no texture; GIVEN any of the three dropped whole by the check
                 THEN its label and its cells show the same
 TC-GUI-33  GIVEN a PES 2017 install whose DpFileList.bin is the old faces/uniform list, every
-                CPK it names in download/
+                CPK it names in download/, none of them the empty placeholder
            WHEN the Compiler's view opens, then Upgrade DpFileList is clicked, then Upgrade in
                 its dialog
            THEN before any Compile the log has dpfilelist_outdated, the button stands beside
