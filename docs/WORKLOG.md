@@ -43,8 +43,6 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The second review round over the exports that the Export upgrader can't upgrade (`S2refusedrow`).
-- The Save editor's Texports imported by the game itself, on PES 2020 (`k5d`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -4247,7 +4245,7 @@ and no phase closes with one outstanding.
       players' and the tactics' too, between PES 17, 19 and 21. The attack's ATKa-8, shown by its drill: with the stadium or the colours of
       such a file dropped, every test passed (`.tmp/lead/perturb_atka8.log`). The code was right. The crate's tests and clippy pass, six wrong
       versions red (`.tmp/lead/ft_checks.log`)
-      - [ ] **S1foreignteam** its SWE-2 round (Tier 1's tests), in `S1stockpair`'s brief
+      - [x] **S1foreignteam** its SWE-2 round (Tier 1's tests), in `S1stockpair`'s brief: ruled 2026-12-24, two holes in the test, closed in `stockwords`
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -5196,10 +5194,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`ae9fd2a2`); release build checked 2026-10-30
       - [x] k5b2r the rework of SWE-2 round 1 on k5b2 and round 2 on k5a, and of k5c's round 1.
         Merged 2026-10-29 (`e194f974`, tests `17cfd6d8`)
-      - [~] **k5d** after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: 0.0.1
+      - [x] **k5d** 2026-12-24, after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: 0.0.1
         targets PES 2017 only):
-        a Texport the panel exports imported by the game's own team import: done in PES 18 and 19 (SE-GUI-29), left in
-        PES 20 and 21 (SE-GUI-118). Saves backed up first. Look: Pending looks.
+        a Texport the panel exports imported by the game's own team import: done in PES 18 and 19 (SE-GUI-29) and in PES 20 and
+        21 (SE-GUI-118).
         PES 2018 under way 2026-12-06 (`.tmp/k5d/18/`): a copy of the live save with team 701's first player
         renamed by `import-toml`, opened in the built window to export 701's Texport, which the game then imports
         onto the live save's 701 (the game takes a Texport onto its own team only, as PES 2019 showed). The file is
@@ -5228,9 +5226,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (2026-12-11): they had never used it, then got past the tutorial themselves, which needed the game run
         with no DLC and letting it make a new Edit file of the real teams; both are reverted, the tutorial's
         completion stays in the system file, and Import Team now lists the custom `.ted` files. So the PES 2020
-        run goes again as briefed, minus the tutorial: under way since 2026-12-24 (`20/brief_k5d20b.md`, findings to `20/run2/`). PES 2021's
-        run is prepared to go after it on the live save and VGL 26's DLC, whose import tutorial is completed, together with a first look at the
-        rivals and banners that a Team TOML writes (`21b/brief_k5d21b.md`). PES 2021
+        run went again on 2026-12-24 (`20/brief_k5d20b.md`, findings in `20/run2/`) and passed: PES 2020 imported the Texport ("Finished Importing
+        Data.", shot `034_after_detail_ok.png`), and `/3/`'s squad list then begins `PLACEHOLDZ` (`039_league_open_post.png`, read by the lead).
+        It asks for no target team. In the save the game wrote then, that name and the player's edited flag are the only differences
+        (`save-editor diff` and `export-toml`, the two saves in `20/cmp/`). The live save was restored, its hash checked. PES 2021's
+        run went the same day on the live save and a copy of VGL 26's DLC (`21b/brief_k5d21b.md`, findings in `21b/run/`) and passed, with the same
+        screens as PES 2020: `/3/`'s first player, two rivals and one banner came with the Texport (shots `063_league_open_post.png`,
+        `066_3_rival_clubs_post.png`, `068_3_banner_post.png`), and in the save the game wrote, the team is the file's to the last key
+        (`export-toml`, `21b/cmp/`). The live save and the DLC are back as they were. Before that, PES 2021
         prepared the same day (`.tmp/k5d/21/`): its live save holds no cup team (a vanilla one), so the run first puts
         `base/`, a copy of the save folder's newest cup save (`EDIT00000000.bak`), in its place by `saves.py put`;
         `renamed/` is that copy with 701's first player `QUADS ONLY` renamed `QUADS ONLZ` (the diff's only line), and
@@ -5514,7 +5517,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       as `switch_preset_tactics`. First of the four: a team brought into another save by a Team TOML could end with one preset out of three, and nothing
       said so. The schema generator no longer writes `fields.rs`, whose hand edits it would undo. By an Opus sidekick, landed the first time; the four
       crates' tests, clippy and the wrong versions of both (`.tmp/lead/presetswitch_checks.log`)
-      - [ ] **S1presetswitch** its SWE-2 loop's first round (Tier 1), in two parts, queued (`4cc-studio-temp/review_presetswitch`). Astra's round after it
+      - [x] **switchwords** 2026-12-24, by the lead, with the merge named after it: the fixes of the round below. A tactics setting that an older save leaves out has its
+        note tested on and off, and two texts lose a copy that each new setting made false (`.tmp/process/switchwords_checks.log`)
+      - [x] **S1presetswitch** its SWE-2 loop's first round (Tier 1), in three parts, ruled 2026-12-24: three accepted, none of which changes a save, so the loop
+        ends (`.tmp/lead/lowswe_rulings/S1presetswitch_duck_rulings.md`). Astra's round after it
         reads the shirt number too (`A1fshirt`)
       - [ ] **presetcheck** a check of it in the VGL rulesets, and its row in the Tactics screen: waits for the maintainer
         (`switch-preset-check`)
@@ -5526,6 +5532,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **teamextras** 2026-12-24 `6f3bdf1dd`, merged `ba0d81f7a`: the automatic lineup, the rivals and the banners read, written and carried by the Team TOML.
       The stadium's settings are left out (DECISIONS "a Team TOML leaves out the stadium's settings"). By an Opus sidekick, landed the first time; the lead
       added one test, of a banner holding quotes
+      - [x] **extraslook** 2026-12-24, in game on PES 2021, in `k5d`'s run: `/a/`, given its rivals, banners and automatic lineup by a Team TOML, shows them as written
+        (`.tmp/k5d/21b/run/`, shots `016_a_rival_clubs.png`, `018_a_banner.png`, `023_a_support_settings.png`), but for the `É` of `CAFÉ`: the game draws a black square
+      - [ ] **bannerplain** the comment beside `banners` in a Team TOML says that the game doesn't draw accented letters as the file writes them, since a member who types one finds a
+        black square on his banner. Nothing is refused: no banner of the saves read has such a letter
       - [ ] **S1teamextras** its free round (Tier 1: it writes a member's save), in five parts, queued (`4cc-studio-temp/review_teamextras`)
       - [ ] **A1teamextras** its paid round, after it
     - [x] **tedtest** 2026-12-24 `b895b5d57`, merged `4f9536aad`, by the lead: a real Texport of each version from PES 16 to 21 goes through a Team TOML onto teams of a save, and every field
@@ -5689,7 +5699,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **copyupfix** 2026-12-24 `f18f9d1ee`, merged `580a8ea2a`: the fixes of that round, by the lead: a player who gets a link is seen to keep
             the files of his face folder, a test that could not fail on its own is gone, and one message says whose team it means. The new check is
             red on its wrong version (`.tmp/process/copyupfix_checks2.log`)
-        - [ ] **A1copylink** the paid round over both halves, `copycompile` and `copyupgrade` with `stockpair`, once `S1stockpair` is ruled
+        - [ ] **A1copylink** the paid round over both halves, `copycompile` and `copyupgrade` with `stockpair`: ready since 2026-12-24, its brief to write
+          (`.tmp/lead/astra_queue.md`)
         - [x] **copylook** 2026-12-24, in game on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`, in one run with 8.23a): with boots ID 0, a player who copies
           one of the game's own wears that player's boots, as on PES 2018, and is not barefoot. With ID 61 he wears the plain white pair, the
           same that a player who copies nobody has with 61. ID 0's pair is black there. A black-skinned player of the team showed that the
@@ -5704,8 +5715,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             this line's commit; its seven wrong versions are red (`.tmp/process/stockpair_checks.log`)
             - [x] **stockpair18** 2026-12-24 `128576920`, merged `5e05dbd93`: the rule holds on PES 2015 to 2017 alone, since on PES 2018 and 2021 ID 0 shows the
               copied player's own boots (`copy18`, `copylook`). Its five wrong versions are red (`.tmp/process/stockpair18_checks2.log`)
-            - [ ] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` in the same brief, which covers `stockpair18` too: in the `LOWSWE`
-              queue after `S1copyupgrade`'s; its paid round is `A1copylink`
+            - [x] **S1stockpair** its SWE-2 loop's first round (Tier 1), with `S1foreignteam` and `S1facefolder` in the same brief, which covers `stockpair18` too: ruled
+              2026-12-24, six accepted, none of which changes a save, so the loop ends (`.tmp/lead/lowswe_rulings/S1stockpair_duck_rulings.md`); its paid round is
+              `A1copylink`
+            - [x] **stockwords** 2026-12-24 `29168921d`, merged `e617a406b`: the fixes of that round, by the lead. The boots rule is tested without a look and on PES
+              2015 too, a team taken to another version may leave out only the listed values, the specification says which 0 the rule replaces, and the help says
+              where the old version's `quick_compile.bat` is. Four wrong versions are red (`.tmp/process/stockwords_checks.log`)
           - [x] **copy18** 2026-12-23, the same on PES 2018, at the second look (`.tmp/lead/ingame_copyboots/run18c/findings.md`): a copy of a stock player shows
             with the flag clear as with it set, and brings his face, his tattooed arm and, with boots ID 0, his boots. A boots ID or a skin colour of the
             player's own stays his. The first look settled nothing, being made on placeholders
@@ -10144,10 +10159,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [x] **CK1903** the gates over main past `e0b420fd5`, with the fixes of the day's later reviews, in two runs, both passed 2026-12-24 at
+                      the first try, here and on the VPS, run with no mutants: at `0545aee3d` with `copyupfix` and `watchmissing`
+                      (`.tmp/process/pipeline_1224e.log`), and at `9d37abd87` with `stockwords` and `switchwords` (`pipeline_1224f.log`). The lines
+                      changed up to `0545aee3d` gave no mutant to run (`mutants_1224e.log`). The next mutation run starts there
                     - [x] **CK1700** the gates over main past `f183bb410`, at `e0b420fd5`, with the Team TOML's three additions, the test of real Texports and the
                       fixes of the day's reviews (`teamextras`, `tedtest`, `reviewwords`): passed 2026-12-24 at the first try, here and on the VPS, run with no
                       mutants (`.tmp/process/pipeline_1224d.log`). Of the mutants of the lines changed since `04bce967c` none was missed
-                      (`.tmp/process/mutants_1224d.log`). The next mutation run starts at `e0b420fd5`
+                      (`.tmp/process/mutants_1224d.log`)
                     - [x] **CK1513** the gates over main past `d90c2abbd`, at `f183bb410`, with the fixes of three reviews (`collarsign`, `watchself`,
                       `dpflorder`, `saveargs2`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants
                       (`.tmp/process/pipeline_1224c.log`). Of the mutants of the lines changed since `d90c2abbd`, up to `04bce967c`, one was missed
@@ -10173,8 +10192,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       upgrader (`copylink`): passed 2026-12-23, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223f.log`).
                       Of the mutants of the lines changed since `c25fd609a`, three were missed (`.tmp/process/mutants_1223e.log`), all of
                       one function that only the Compiler's tests covered: it has a test in its own crate (`abb65ce52`)
-                      - [ ] **S1facefolder** the SWE-2 round (Tier 1's tests) of that test and of the help's words on going back a version, both
-                        in `abb65ce52`, in `S1stockpair`'s brief
+                      - [x] **S1facefolder** the SWE-2 round (Tier 1's tests) of that test and of the help's words on going back a version, both
+                        in `abb65ce52`, in `S1stockpair`'s brief: ruled 2026-12-24, one concern accepted, on the help (`stockwords`)
                     - [x] **CK1543** the gates over main past `1803fbc58`, with the kit strips (`GRID/swatch/d`) and the row by row check's
                       fixes: passed 2026-12-23 at `37324348f`, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1223e.log`). The
                       mutants of the lines changed up to `c25fd609a` ended the same day, none missed (`.tmp/process/mutants_1223d.log`)
@@ -10653,7 +10672,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         of a missing texture gives Warnings alone, so it is Tier 2 and gone to `areas/compchecks`
       - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, over all that the merge changed in it: `marker`, `collars` and
         `conflict` had their round before it. Its brief is written (`4cc-studio-temp/review_a1dec/.tmp/a1fcompile.md`)
-      - [ ] **A1fshirt** [after S1presetswitch] the shirt number imported into the save (Tier 1), in one round with the preset switch, since
+      - [ ] **A1fshirt** ready since 2026-12-24, its brief to write: the shirt number imported into the save (Tier 1), in one round with the preset switch, since
         both change what a Team TOML's import writes. The other three squad branches are Tier 2, read with their areas: the first run in
         `areas/shell`, the Ruleset editor's undo in `areas/rulesets`, the player that `check-aatf` names in `areas/saveeditor`
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
@@ -11541,13 +11560,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Explorer, which Windows reports to the parent folder's watch alone, the rows went on saying that their upgraded folders exist. The
           Compiler's grid has the same watch. The two crates' tests pass here and on Linux (`.tmp/process/watchself_checks.log`,
           `watchself_linux.log`), and four wrong versions are red
-        - [~] **S2refusedrow** the second free round, over the fixes: `collarsign`, `watchself` and `reviewwords`' part
+        - [x] **S2refusedrow** the second free round, over the fixes: `collarsign`, `watchself` and `reviewwords`' part. Ruled 2026-12-24: two accepted, fixed in
+          `watchmissing`, so the loop ends (`.tmp/lead/lowswe_rulings/S1refusedrow_duck_rulings.md`, its last round)
           - [x] **watchmissing** 2026-12-24 `2d5aac9cd`, merged `b8d64fa71`: the fix of a gap it found, by the lead. With `old_exports` deleted and made
             again, or missing when the window opens, the Export upgrader's window listed nothing until the program's next start. A missing folder's
             parent is watched now. The two crates' tests pass here and on Linux (`.tmp/process/watchmissing_checks.log`,
             `watchmissing_linux.log`), and four wrong versions are red. The round also found a test of that watch too loose: it passed with
             the parent's whole tree watched, and fails now (`f858971fc`, `watchbeside_checks.log`)
-        - [ ] **A1refusedrow** its paid round, after it
+        - [ ] **A1refusedrow** its paid round: ready since 2026-12-24, its brief to write (`.tmp/lead/astra_queue.md`)
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
         once, in a test. The lead's change; its tests pass and each wrong version is red (`.tmp/lead/droplock_full.log`)
@@ -12202,8 +12222,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       ST-REP-12 manual: checked 2026-12-03 (its `replay` clause waits for `replay`)
     - SE-GUI-29, on PES 2017 a Texport carrying the clover thumbnail imported in game (`13938d02`; what the editor writes for
       PES 2017 has not changed since), and one imported onto its own team on PES 2019 (`.tmp/0_0_2/pes19/ted4/findings.md`) and
-      on PES 2018 (`.tmp/k5d/18/run2/findings.md`). PES 2020 and 2021 are SE-GUI-118's. The proof lines:
+      on PES 2018 (`.tmp/k5d/18/run2/findings.md`). PES 2020 and 2021 are SE-GUI-118's (`k5d`). The proof lines:
       SE-GUI-29 manual: checked 2026-11-20
+      SE-GUI-118 manual: checked 2026-12-24
       SE-GUI-29 manual: checked 2026-12-05
       SE-GUI-29 manual: checked 2026-12-07
 
@@ -12406,8 +12427,6 @@ one of them means that page).
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness. Held: `--legacy-ids` left
   main for the branch `vgl27` (DECISIONS 2026-11-22 "VGL27's legacy mode leaves main"), so this look runs only if
   that branch is built for a cup again
-- SE-GUI-118: a Texport the panel exports, imported by the game's team import; PES 2020 and
-  2021; 8.9k's k5d, whose two runs go again as briefed; harness
 - Whether a team-file import writes the DLC team bin's name into the save, as on PES 2017; PES
   2015, 2016, 2018 to 2021; 8.9k's k5g; harness
 - The seasonal logos on an uncompressed 4096 main kit, looked at in the pre-match menu (its
@@ -12520,6 +12539,10 @@ points there.
   started again on it, and the maintainer's hold on the PC's lane was left in place (`HOLDGONE`)
 - [x] **BONSAI096** 2026-12-24, the project moved to version 0.9.6 of the cycle, with this line's commit. Its mutation driver is 0.9.5's, so neither lane
   was started again
+- [x] **BONSAI097** 2026-12-24, the project moved to version 0.9.7 of the cycle, with this line's commit. The mutation driver runs on as it is
+- [ ] **SAVEHANG** open, seen once: on 2026-12-24 at 18:16 the Save editor's window froze behind its Save dialog (a Texport's) and never came back, using no CPU.
+  Cause not found: Windows refused the debugger. At that moment 10 GB were being copied on the drive of PES 2021, whose CPKs the editor held
+  open, and a script had typed into the dialog as it opened. A minute after the copy, the same steps on the same save worked. To be looked into if it comes back
 - [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
   timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
   request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets

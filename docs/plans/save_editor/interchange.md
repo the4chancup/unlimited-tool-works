@@ -147,8 +147,8 @@ the editor exposes them as:
   `TEXPORT00000010` after `00000009`, a name the game reads as number 16.
 
   The game's own import, measured on PES 2017 and PES 2019, differs in two ways the panel keeps:
-  - the game offers only the Texport's own team as the target, where the panel imports onto
-    the selected team;
+  - the game offers only the Texport's own team as the target (PES 2020 and 2021 import onto it
+    without asking), where the panel imports onto the selected team;
   - and the game writes into the save the team name a team bin in the DLC (a binary file the
     game loads from a CPK in its download folder) gives the target's id, whatever the file and
     the save named the team, where the panel writes the file's. On PES 2017, `/gsg/` imported
