@@ -1799,7 +1799,7 @@ pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
         return false;
     };
     let replaced = target.exists();
-    let written = session.reload_and_save(target).map(|_| ());
+    let written = session.reload_and_save(target);
     let written = write_settled(
         view,
         target,

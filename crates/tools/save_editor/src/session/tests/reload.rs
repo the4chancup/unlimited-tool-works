@@ -58,9 +58,8 @@ fn a_reload_and_save_keeps_both_sides_changes_and_clears_the_history() {
         file.player_mut(70101).unwrap().name = "GAME".to_owned();
     });
 
-    let kept = session.reload_and_save(&path).expect("the reload and save");
+    session.reload_and_save(&path).expect("the reload and save");
 
-    assert!(!kept, "the game wrote: the history is cleared");
     assert!(!session.can_undo(), "no undo past the game's write");
     assert!(!session.can_redo(), "no redo either");
     assert_eq!(saved_player(&path, 70101).name, "GAME", "the game's name");
@@ -138,9 +137,8 @@ fn a_reload_and_save_with_nothing_from_the_game_keeps_the_history() {
     let players = session.file().players().to_vec();
     let teams = session.file().teams().to_vec();
 
-    let kept = session.reload_and_save(&path).expect("the reload and save");
+    session.reload_and_save(&path).expect("the reload and save");
 
-    assert!(kept, "the game wrote nothing: the history is kept");
     let written = EditFile::load(&path).expect("the written file reads");
     assert_eq!(
         written.players(),
@@ -291,7 +289,7 @@ fn a_reload_and_save_of_an_unreadable_file_changes_nothing() {
 }
 
 // The file read again is a journal input like the open's, and a step
-// says the file was read again for Reload and Save — a bundle taken
+// says the file was read again — a bundle taken
 // after the write holds the bytes the game wrote, which replay opens
 // before the merge's rows. The session was opened from a copy of another
 // name, so the kept input and the step line name the file read again,
@@ -324,7 +322,7 @@ fn a_reload_and_save_records_the_read_again_and_keeps_its_bytes() {
     let lines = recorder.step_lines();
     assert!(
         lines.contains(&format!(
-            "read {} again for Reload and Save (PES 2021, {} bytes)",
+            "read {} again before saving (PES 2021, {} bytes)",
             target.display(),
             read_bytes.len()
         )),
@@ -335,6 +333,48 @@ fn a_reload_and_save_records_the_read_again_and_keeps_its_bytes() {
         zip_entry(&bundle, "inputs/1-EDIT00000000"),
         read_bytes,
         "the kept input is the destination's bytes under its own name"
+    );
+}
+
+// A write that fails after the merge leaves the failed write in the
+// journal and no row of the merge, which the session never took.
+#[test]
+fn a_reload_and_save_that_cannot_write_records_no_merge() {
+    let dir = crate::test_support::scratch("reload_write_fails");
+    let path = dir.join("EDIT00000000");
+    std::fs::write(&path, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+    let recorder = Recorder::default();
+    let mut session = Session::open(&path, recorder.clone()).unwrap();
+    let mut edited = session.file().player(70102).unwrap().clone();
+    edited.stats.speed = edited.stats.speed.wrapping_add(1);
+    session.edit_player(1, edited);
+    game_writes(&path, |file| {
+        file.player_mut(70101).unwrap().name = "GAME".to_owned();
+    });
+    // The write first copies the old file to its `.bak`, which the game's
+    // write above left too: a folder of that name fails it on every platform.
+    let backup = dir.join("EDIT00000000.bak");
+    std::fs::remove_file(&backup).unwrap();
+    std::fs::create_dir(&backup).unwrap();
+    let before = recorder.step_lines();
+
+    let error = session
+        .reload_and_save(&path)
+        .expect_err("the write is refused");
+
+    assert!(
+        format!("{error:#}").contains("cannot write the save"),
+        "premise: the merge went through and the write failed: {error:#}"
+    );
+    let lines = recorder.step_lines();
+    let after = &lines[before.len()..];
+    assert!(
+        matches!(after, [line] if line.starts_with(&format!("could not write {}", path.display()))),
+        "the failed write alone: {after:?}"
+    );
+    assert!(
+        session.is_dirty() && session.can_undo(),
+        "nothing was taken"
     );
 }
 
@@ -353,14 +393,16 @@ fn a_reload_and_save_keeps_a_team_edit_and_the_games_team_change() {
         file.team_mut(701).unwrap().short_name = "G".to_owned();
     });
 
-    let kept = session.reload_and_save(&path).expect("the reload and save");
+    session.reload_and_save(&path).expect("the reload and save");
 
     let written = EditFile::load(&path).expect("the written file reads");
     let team = written.team(701).expect("team 701 is in it");
     assert_eq!(team.name, "EDITOR FC", "this editor's team name");
     assert_eq!(team.short_name, "G", "the game's short name");
-    assert!(!kept, "the game changed a team: the history is cleared");
-    assert!(!session.can_undo(), "no undo past the game's write");
+    assert!(
+        !session.can_undo(),
+        "no undo past the game's change of a team"
+    );
     assert_no_unsaved_changes(&session);
 }
 
