@@ -609,7 +609,7 @@ strip number`:
 - the goalkeeper's 1st is 0x80;
 - an unused slot is 0xFFFFC000.
 
-The block is at +0x1C on 17 and 18 (measured on 18), +0x20 on 19 (measured) and +0x30 on 20/21
+The block is at +0x1C on 17 and 18 (measured on both), +0x20 on 19 (measured) and +0x30 on 20/21
 (measured on 21). On 15/16 bytes 24 to 63 are set and uncovered, the same size, inferred to be
 the same block. The schema tables carry the `KitSlotNumber`/`KitSlotTeam` rows for 17 alone
 ("The team side" above), so the rows for the other versions are what modeling this adds.
@@ -622,7 +622,7 @@ Measured on 18, 19 and 21, Edit > Teams > Strip > Add:
   after it move down one slot);
 - and adds 1 to the header's kit-entry count.
 
-Nothing else changes.
+Nothing else changes. PES 17's Strip screen has no Add: it lists the strips that the team's slots name, and nothing more.
 
 The entry's body is the strip's design: on 20/21 a `FF 07 00 50` word and RGB-looking
 triplets (`36 36 36` in a default entry), inferred to be the kit colours; the layout is
@@ -823,7 +823,10 @@ The Save editor sets `player` when a member types a name or a shirt name, as 4cc
 import (a Team TOML, or a Texport or legacy file read as one) sets it too when it changes a
 player's name or shirt name, whatever the file's own `player` flag says; with the names equal it
 leaves the flag as it is, and a player section with no name key writes the file's flag as it
-stands. Other versions are unmeasured.
+stands.
+
+On PES 2017 too, a name shows only with `player` set: without it, the roster and the Edit Player menu say PLACEHOLDER
+(2026-12-24). Its other flags, and the other versions, are unmeasured.
 
 PES 2019's own Texport import sets the face, physique and strip flags on every player of the
 team it writes, though the file carries them clear (2026-12-05). The aesthetics patch leaves
@@ -838,7 +841,8 @@ the mode has a row for shows as stored, with two exceptions:
 
 - an eyebrow thickness of 3 shows `+0` (see "Colours and two-bit lists");
 - Counter Target given to the goalkeeper shows OFF: the game's target picker lists the ten
-  outfield players only.
+  outfield players only. PES 2017's picker has the same ten, but there the instruction still shows Counter Target, and
+  names no player (2026-12-24).
 
 ### Open points
 
