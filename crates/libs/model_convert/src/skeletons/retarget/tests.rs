@@ -276,6 +276,40 @@ fn same_version_is_a_noop() {
     assert_eq!(findings, Vec::<Finding>::new());
 }
 
+/// PES 2015's `dsk_thigh_*` sits at the top of the thigh, PES 2019's and 2021's halfway down it.
+#[test]
+fn a_thigh_bone_of_another_place_folds_and_one_of_the_same_place_stays() {
+    for (source, target, folds) in [
+        (PesVersion::Pes15, PesVersion::Pes21, true),
+        (PesVersion::Pes15, PesVersion::Pes19, true),
+        (PesVersion::Pes21, PesVersion::Pes15, true),
+        (PesVersion::Pes19, PesVersion::Pes21, false),
+        (PesVersion::Pes21, PesVersion::Pes21, false),
+    ] {
+        let names = ["sk_thigh_l", "sk_thigh_r", "dsk_thigh_l", "dsk_thigh_r"];
+        let ir = ir_with_bones(&names, source);
+        let before = ir.meshes[0].vertices.positions.clone();
+        let (ir, findings) = retarget(ir, target).expect("retarget");
+        let left: Vec<&str> = ir.bones.iter().map(|bone| bone.name.as_str()).collect();
+        let expected: &[(&str, &str)] = if folds {
+            assert_eq!(left, names[..2], "{source:?} to {target:?}");
+            &[
+                ("bone_folded_for_version", "dsk_thigh_l -> sk_thigh_l"),
+                ("bone_folded_for_version", "dsk_thigh_r -> sk_thigh_r"),
+            ]
+        } else {
+            assert_eq!(left, names, "{source:?} to {target:?}");
+            &[]
+        };
+        assert_eq!(codes(&findings), expected, "{source:?} to {target:?}");
+        // The thighs are in one place on every version, so no vertex moves.
+        assert_eq!(
+            ir.meshes[0].vertices.positions, before,
+            "{source:?} to {target:?}"
+        );
+    }
+}
+
 #[test]
 fn a_bone_with_no_fold_entry_folds_by_position() {
     let ir = ir_with_bones(&["sk_belly", "dsk_back"], PesVersion::Pes21);
