@@ -418,8 +418,8 @@ Combining is reported as `link_combined`. Consequences for Fox ID assignment:
   is still "referenced", so not `shared_folder_orphaned`).
 
 Pre-Fox only ever assigns IDs to shared boots/gloves folders, since player-exclusive ones don't
-exist there. The exception is `ingame_face.toml`, where the relocated gloves/boots parts form
-player-exclusive folders with their own IDs (see "ingame_face marker").
+exist there. The exceptions are `ingame_face.toml` and a `.copy` link, where the relocated
+gloves/boots parts form player-exclusive folders with their own IDs (see "ingame_face marker").
 
 **Common model links and model merging**: a model can be loaded from the export's `Common` folder
 instead of shipping in the player folder, through an empty link file named after the Common model

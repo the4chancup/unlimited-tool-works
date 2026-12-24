@@ -15,9 +15,9 @@ use super::coverage::pick;
 use super::detail::record_opens;
 use super::outcome::{colours, label_rects};
 use super::{
-    Window, button, centre, clean_old_export, click, draw_empty, fills_over, game_save, grid_row,
-    old_export, open, read_to_end, released_run, tick, tick_until_done, tooltip_shows, tree,
-    upgrade_to_end, wait_until, write_zip, written_alone,
+    Window, button, centre, clean_old_export, click, draw_empty, fills_over, grid_row, old_export,
+    open, read_to_end, read_with_a_save, released_run, shown_exports, tick, tick_until_done,
+    tooltip_shows, tree, upgrade_to_end, wait_until, write_zip, written_alone,
 };
 use crate::gui_run::watch_folder;
 use crate::test_support::complete_old_with_a_face;
@@ -25,13 +25,6 @@ use crate::test_support::complete_old_with_a_face;
 const MOVE: &str = "Move to exports";
 const OPEN: &str = "Open the existing folder";
 const ALREADY: &str = "The export is already in the UTW format.";
-
-/// The first look at the exports `w` holds, read to the end with a save that holds `/co/`.
-fn first_read(w: &mut Window) {
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(w);
-    read_to_end(w);
-}
 
 /// The one message `name`'s row shows, with its buttons' labels; `None` for a row of cells.
 /// Asserts that it is in the error colour, the row's label outlined Error.
@@ -47,12 +40,6 @@ fn message<'a>(w: &'a Window, name: &str) -> Option<(&'a str, Vec<&'static str>)
     assert_eq!(row.label.outline, Some(Outline::Error), "{name}");
     let labels = message.buttons.iter().map(|button| button.label).collect();
     Some((&message.text, labels))
-}
-
-/// The keys of the grid's rows, in its order: each export's file name.
-fn shown_exports(w: &Window) -> Vec<&str> {
-    let rows = w.tool.reads.rows().iter();
-    rows.map(|row| row.key.as_str()).collect()
 }
 
 /// The log's lines, as the log shows them.
@@ -105,7 +92,7 @@ fn an_export_already_upgraded_moves_to_exports_at_its_button() {
         let name = upgraded_export(&w, zipped);
         let export = tree(&w.root.join("old_exports"));
         clean_old_export(&w, "co Winter");
-        first_read(&mut w);
+        read_with_a_save(&mut w);
         assert_eq!(message(&w, &name), Some((ALREADY, vec![MOVE])), "{test}");
         assert_eq!(w.tool.reads.ready(), [false, true], "{test}");
         let line = "Error - /co/ - already_upgraded";
@@ -123,6 +110,7 @@ fn an_export_already_upgraded_moves_to_exports_at_its_button() {
         assert!(!w.root.join("old_exports").join(&name).exists(), "{test}");
         let text = format!("{name} moved into the exports folder");
         assert_eq!(notices(&w), [(NoticeKind::Success, text)], "{test}");
+        assert!(w.tool.reads.is_running(), "{test}: read again");
         read_to_end(&mut w);
         assert_eq!(shown_exports(&w), ["co Winter"], "{test}");
         let lines = log(&w);
@@ -147,7 +135,7 @@ fn an_export_whose_name_exports_holds_is_not_moved() {
             fs::create_dir(&taken).unwrap();
             fs::write(taken.join("colors.txt"), "another export").unwrap();
         }
-        first_read(&mut w);
+        read_with_a_save(&mut w);
         let trees = |w: &Window| ["old_exports", "exports"].map(|name| tree(&w.root.join(name)));
         let before = trees(&w);
 
@@ -174,7 +162,7 @@ fn a_move_the_system_refuses_says_its_error() {
         if blocked {
             w.settings.lock().unwrap().common.exports_folder_path = PathBuf::from(folder);
         }
-        first_read(&mut w);
+        read_with_a_save(&mut w);
         let error = if blocked {
             fs::create_dir_all(w.root.join(folder)).unwrap_err()
         } else {
@@ -196,7 +184,7 @@ fn a_run_greys_move_to_exports_and_not_open_the_existing_folder() {
     upgraded_export(&w, false);
     clean_old_export(&w, "co Winter");
     fs::create_dir_all(w.root.join("exports/co Full Winter")).unwrap();
-    first_read(&mut w);
+    read_with_a_save(&mut w);
     let greyed = |w: &mut Window| {
         let nodes = draw_empty(w);
         [MOVE, OPEN].map(|label| button(&nodes, label).is_disabled())
@@ -226,11 +214,10 @@ fn an_export_whose_upgraded_folder_exists_says_so_and_opens_it() {
     let refs = w.root.join("old_exports/refs 2026");
     fs::create_dir_all(&refs).unwrap();
     complete_old_with_a_face(&refs);
-    let folder = existing(&w, "co Full Spring");
-    existing(&w, "refs 2026 upgraded");
+    let folders = ["co Full Spring", "refs 2026 upgraded"].map(|name| existing(&w, name));
     // An export of the old name is no output of its upgrade.
     existing(&w, "co Winter");
-    first_read(&mut w);
+    read_with_a_save(&mut w);
 
     for loose in [false, true] {
         w.tool.loose = loose;
@@ -262,8 +249,10 @@ fn an_export_whose_upgraded_folder_exists_says_so_and_opens_it() {
         .filter(|node| node.label() == Some(OPEN))
         .collect();
     buttons.sort_by(|a, b| centre(a).y.total_cmp(&centre(b).y));
-    click(&mut w, buttons[0]);
-    assert_eq!(*opened.lock().unwrap(), [Open::Folder(folder)]);
+    for button in buttons {
+        click(&mut w, button);
+    }
+    assert_eq!(*opened.lock().unwrap(), folders.map(Open::Folder));
 }
 
 // The window under test watches no folder, so only a read can have it look.
@@ -273,7 +262,7 @@ fn the_other_tag_brings_the_cells_back_and_each_read_looks_again() {
     let mut w = open("refused_other_tag", PesVersion::Pes21);
     clean_old_export(&w, "co Spring");
     let folder = existing(&w, "co Full Spring");
-    first_read(&mut w);
+    read_with_a_save(&mut w);
     let full = "exports/co Full Spring already exists";
     assert_eq!(message(&w, "co Spring"), Some((full, vec![OPEN])));
     let nodes = draw_empty(&mut w);
@@ -304,7 +293,7 @@ fn a_pick_after_a_run_says_the_other_s_folder_exists() {
     let mut w = open("refused_after_run", PesVersion::Pes21);
     clean_old_export(&w, "co Spring");
     clean_old_export(&w, "co Winter");
-    first_read(&mut w);
+    read_with_a_save(&mut w);
     let nodes = draw_empty(&mut w);
     upgrade_to_end(&mut w, &nodes);
     for name in ["co Spring", "co Winter"] {
@@ -353,13 +342,15 @@ fn a_row_is_back_once_its_upgraded_folder_is_gone() {
     let unknown = w.root.join("old_exports/co Autumn/Players/05/face.fmdl");
     fs::create_dir_all(unknown.parent().unwrap()).unwrap();
     fs::write(unknown, "face").unwrap();
-    first_read(&mut w);
+    read_with_a_save(&mut w);
     assert!(exports_change(&w).is_none(), "no row says a folder exists");
     assert_eq!(w.tool.reads.ready(), [false, true, true], "premise");
     let as_read = ["co Autumn", "co Spring"].map(|name| grid_row(&w, name).clone());
     let folders = ["co Full Autumn", "co Full Spring"].map(|name| existing(&w, name));
     pick(&mut w, 2, "Midcup");
     read_to_end(&mut w);
+    let text = "exports/co Full Autumn already exists";
+    assert_eq!(message(&w, "co Autumn"), Some((text, vec![OPEN])));
     assert_eq!(w.tool.reads.ready(), [false, false, true], "premise");
     let untouched = grid_row(&w, "co Winter").clone();
 
@@ -389,7 +380,8 @@ fn a_row_back_while_its_pick_is_read_shows_the_pick() {
     w.tool.make_watch = watch_folder;
     clean_old_export(&w, "co Spring");
     let folder = existing(&w, "co Full Spring");
-    first_read(&mut w);
+    read_with_a_save(&mut w);
+    assert!(message(&w, "co Spring").is_some(), "premise");
     pick(&mut w, 0, "Midcup");
     fs::remove_dir(folder).unwrap();
     // The pick's read stays unpolled, so it runs for the window all along.
@@ -410,7 +402,7 @@ fn a_run_s_own_writes_leave_its_outcomes_on_the_grid() {
     clean_old_export(&w, "co Spring");
     clean_old_export(&w, "co Winter");
     let folder = existing(&w, "co Full Spring");
-    first_read(&mut w);
+    read_with_a_save(&mut w);
     let as_read = |w: &Window| w.tool.reads.ready().to_vec();
     assert_eq!(as_read(&w), [false, true], "premise");
     let nodes = draw_empty(&mut w);
@@ -428,6 +420,8 @@ fn a_run_s_own_writes_leave_its_outcomes_on_the_grid() {
         [fills(0, read), fills(1, done)]
     };
     assert_eq!(states(&mut w), [true, true]);
+    // On a busy machine that frame may already have looked after the run's writes.
+    fs::write(w.root.join("exports/a file"), "").unwrap();
     looked_again(&mut w);
     assert_eq!(states(&mut w), [true, true], "after the quiet second");
     assert!(message(&w, "co Spring").is_some());

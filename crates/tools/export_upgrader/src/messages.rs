@@ -55,8 +55,9 @@ pub(crate) enum Code {
     /// old format's layout — a top-level folder the AET does not define, a
     /// root file other than the format's own, a file under `Other/` — or
     /// inside it — a stray file, an item folder no save record names, a
-    /// file directly in `Faces/`, `Boots/` or `Gloves/`. Dropped, and the
-    /// run stays clean since the Studio export needs none of it.
+    /// file directly in `Faces/`, `Boots/` or `Gloves/`, a referee folder
+    /// the list does not name. Dropped, and the run stays clean since the
+    /// Studio export needs none of it.
     LeftoverDropped,
     /// An old `.mtl` held text between its elements: dropped as the file is
     /// written back, since the compiler's reader refuses it (step 7).
@@ -494,7 +495,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "leftover_dropped",
         Severity::Warning,
-        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a referee's folder that `refs.txt` does not list)."#,
+        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a referee's folder that the export's referee list leaves out)."#,
         r#"It is not written, but the run stays clean."#,
     ),
     (

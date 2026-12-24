@@ -592,8 +592,9 @@ pub(crate) enum Code {
     /// `upgrade-dpfl`: the installed `DpFileList.bin` replaced by the official one, the old one
     /// kept as `DpFileList.bin.bak`.
     DpfilelistReplaced,
-    /// `upgrade-dpfl`: an installed entry the official list lacks and that is not renamed: the
-    /// game no longer loads it, and its file is left for the user to remove.
+    /// `upgrade-dpfl`: an installed entry the official list lacks and that is not renamed, an
+    /// empty placeholder aside: the game no longer loads it, and its file is left for the user
+    /// to remove.
     DpfilelistCpkDropped,
     /// A dropped CPK the window's Upgrade DpFileList dialog deleted because the member ticked
     /// its box: the game would no longer load it. The command line never deletes.

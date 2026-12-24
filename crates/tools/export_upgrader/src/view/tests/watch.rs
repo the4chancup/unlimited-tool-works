@@ -10,8 +10,8 @@ use pes_version::PesVersion;
 use pipeline::FolderChange;
 
 use super::{
-    Window, button, click, draw_empty, game_save, minimal_old_export, old_export, open, painted,
-    read_to_end, released_run, tick, tick_until_done, wait_until,
+    Window, button, click, draw_empty, minimal_old_export, old_export, open, painted, read_to_end,
+    read_with_a_save, released_run, shown_exports, tick, tick_until_done, wait_until,
 };
 use crate::gui_run::watch_folder;
 use crate::view::strip;
@@ -26,9 +26,7 @@ fn watching_window(test: &str) -> Window {
     let mut w = open(test, PesVersion::Pes21);
     w.tool.make_watch = watch_folder;
     old_export(&w, "co Spring");
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
+    read_with_a_save(&mut w);
     assert_eq!(shown_exports(&w), ["co Spring"], "premise");
     w
 }
@@ -89,12 +87,6 @@ fn no_read_starts(w: &mut Window, why: &str) {
         tick(w);
         Instant::now() >= until
     });
-}
-
-/// The keys of the grid's rows, in its order: each export's folder name.
-fn shown_exports(w: &Window) -> Vec<&str> {
-    let rows = w.tool.reads.rows().iter();
-    rows.map(|row| row.key.as_str()).collect()
 }
 
 /// How many of the log's lines are about `team`.

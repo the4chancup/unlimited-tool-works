@@ -791,6 +791,19 @@ fn read_to_end(w: &mut Window) {
     }
 }
 
+/// The exports `w` holds read with a save that holds `/co/`.
+fn read_with_a_save(w: &mut Window) {
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(w);
+    read_to_end(w);
+}
+
+/// The keys of the grid's rows, in its order: each export's file name.
+fn shown_exports(w: &Window) -> Vec<&str> {
+    let rows = w.tool.reads.rows().iter();
+    rows.map(|row| row.key.as_str()).collect()
+}
+
 /// `text` replacing the Save field's whole content: the field clicked to
 /// focus it, all selected and deleted (an empty text event deletes
 /// nothing), then the text event; the frame after's nodes.

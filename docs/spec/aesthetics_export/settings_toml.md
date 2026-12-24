@@ -9,9 +9,9 @@ compile carries them to the game:
 
 - **On every engine: in the savefile, through the aesthetics patch.** The compile resolves the
   player's two settings files into the one `[appearance]` entry of `aesthetics_patch.toml`
-  (the motions inside it), beside his resolved boots and gloves IDs and a `write_names`
-  export's names, and the patch is applied to the save: by the compile itself on a
-  configured local savefile, by the save editor on the official one
+  (the motions inside it), beside his resolved boots and gloves IDs, the ID his `.copy` link
+  names and a `write_names` export's names, and the patch is applied to the save: by the
+  compile itself on a configured local savefile, by the save editor on the official one
   (`spec/pes_savefile/operations.md` "Aesthetics patch (new)"). The compiler writes no
   `PlayerAppearance.bin`, `BootsList.bin` or `GloveList.bin` rows, and no save is stripped.
 
@@ -480,6 +480,7 @@ Everything these files resolve reaches the savefile through the **aesthetics pat
 
 - the `[appearance]` look (the motions inside it);
 - the resolved boots and gloves IDs;
+- the ID of the player whose face he wears, from his `.copy` link;
 - the names of an export carrying the `write_names` marker at its root.
 
 The motivating case for the marker is an autopilot team: an aesthetics export by a caretaker, a

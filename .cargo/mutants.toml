@@ -745,4 +745,7 @@ exclude_re = [
     # `validate`'s is pinned by column, its other `>` staying measured; `decode_dds` has no other.
     "dds_convert/src/lib\\.rs:\\d+:23: replace > with >= in validate",
     "dds_convert/src/dds\\.rs:\\d+:\\d+: replace > with >= in decode_dds",
+    # team_compiler: `plan`'s `to < from` -> `<=` differ on a move onto the same name alone, and
+    # the filter just above leaves those out. The function's only `<`.
+    "team_compiler/src/upgrade\\.rs:\\d+:\\d+: replace < with <= in plan",
 ]

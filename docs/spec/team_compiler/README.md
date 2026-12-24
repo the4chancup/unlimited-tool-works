@@ -2891,6 +2891,7 @@ the local savefile. On every version, the patch carries:
 - every compiled player's look (his resolved `settings.toml` and `ingame_face.toml`, motions
   included);
 - his boots and gloves IDs (the default IDs included);
+- the ID of the player whose face he wears, from his `.copy` link;
 - a `write_names` export's names.
 
 The CPK carries no player table. The `PlayerAppearance.bin`, `BootsList.bin` and

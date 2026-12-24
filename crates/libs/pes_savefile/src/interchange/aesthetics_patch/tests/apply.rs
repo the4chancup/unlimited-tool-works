@@ -422,6 +422,29 @@ fn a_base_copy_id_links_him_while_a_look_clears_the_copy() {
     );
 }
 
+/// An entry of a link and no look, as a player whose `settings.toml` was refused has: the copy
+/// is written, and a clear flag stays clear with the rest of his record.
+#[test]
+fn a_base_copy_id_without_a_look_writes_the_copy_alone() {
+    for version in [PesVersion::Pes16, PesVersion::Pes18] {
+        let (mut save, _) = open(version);
+        let player = save.player_mut(70105).expect("present");
+        player.appearance.boots_id = 12;
+        player.edit_flags.base_copy = Some(false);
+        let mut expected = player.clone();
+        assert_ne!(expected.appearance.base_copy_id, 101334, "premise");
+        expected.appearance.base_copy_id = 101334;
+        let entry = PatchPlayer {
+            base_copy_id: Some(101334),
+            ..bare()
+        };
+        let patch = patch_at(version, vec![team(701, BTreeMap::from([(5, entry)]))]);
+        patch.apply(&mut save).expect("applies");
+        let after = save.player(70105).expect("the player");
+        assert_eq!(after, &expected, "{version:?}");
+    }
+}
+
 /// A player given a base copy never keeps boots ID 0 on a pre-Fox version, whether the 0 is the
 /// entry's or the save's, and keeps it on a Fox one. Any other ID stands, and so does the 0 of
 /// a player given no copy.

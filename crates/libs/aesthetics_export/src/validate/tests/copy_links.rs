@@ -157,6 +157,11 @@ fn a_folder_with_several_faults_reports_each() {
             // Two names that give no id are not one link.
             "Players/06 - B/0.copy",
             "Players/06 - B/Bob.copy",
+            // Nor are two spellings of such a name, while two of the player's own id are.
+            "Players/07 - C/Bob.copy",
+            "Players/07 - C/Bob.copy.txt",
+            "Players/08 - D/71408.copy",
+            "Players/08 - D/71408.copy.txt",
         ],
         None,
     );
@@ -171,6 +176,11 @@ fn a_folder_with_several_faults_reports_each() {
             "copy_link_duplicate DropFolder Players/06 - B: links=0.copy, Bob.copy",
             "copy_link_id_invalid DropFolder Players/06 - B: link=0.copy",
             "copy_link_id_invalid DropFolder Players/06 - B: link=Bob.copy",
+            "copy_link_duplicate DropFolder Players/07 - C: links=Bob.copy, Bob.copy.txt",
+            "copy_link_id_invalid DropFolder Players/07 - C: link=Bob.copy",
+            "copy_link_id_invalid DropFolder Players/07 - C: link=Bob.copy.txt",
+            "copy_link_id_invalid DropFolder Players/08 - D: link=71408.copy",
+            "copy_link_id_invalid DropFolder Players/08 - D: link=71408.copy.txt",
         ]
     );
 }
