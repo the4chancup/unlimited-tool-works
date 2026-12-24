@@ -60,9 +60,9 @@ probably three across, with left and right moving one row; that is not yet tried
   server's settings are `OBS` in `game.py`.
 - For keys and the screen: `pip install mss Pillow pydirectinput` (`pydirectinput` sends
   DirectInput scan codes, the only keys the games read).
-- `install.py` knows the test slots of PES 16, 17 and 21 (`download/4cc_90_test.cpk`) and PES 19
-  (`download/4cc_69_midcup.cpk`), each the last entry of its DpFileList, so it overrides every
-  other CPK. PES 16's is the exception: the external drive's PES 2016 lists no
+- `install.py` knows the test slots of PES 16 and 17 (`download/4cc_90_test.cpk`), PES 19
+  (`download/4cc_69_midcup.cpk`) and PES 21 (`download/4cc_99_test.cpk`), each the last entry of its
+  DpFileList, so it overrides every other CPK. PES 16's is the exception: the external drive's PES 2016 lists no
   `4cc_90_test.cpk` (its list ends with `4cc_removeplayers2.cpk`), so `install 16` refuses there
   until the list and the folder get it. Another game needs its own `TEST_SLOTS` entry: the
   slot's file and the SHA-256 of the file installed there.

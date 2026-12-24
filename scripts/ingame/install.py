@@ -48,7 +48,7 @@ TEST_SLOTS = {
         "original_sha256": "9aba63a7cb351a858aae33e89caf16dc9b0e9bc6dc62e1441ef4dd5730d31eba",
     },
     "21": {
-        "file": "download/4cc_90_test.cpk",
+        "file": "download/4cc_99_test.cpk",
         "original_sha256": "9aba63a7cb351a858aae33e89caf16dc9b0e9bc6dc62e1441ef4dd5730d31eba",
     },
 }

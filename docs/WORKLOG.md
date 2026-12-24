@@ -43,6 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
+- A look in PES 2021 at two players whose joined parts disagreed on a bone (`n1cic2look`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10357,10 +10358,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           `S1detailwindow`'s
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
                         repaint (`7b5efef40`)
-                    - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
-                      merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
-                      MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
-                      (in-game driving), after the fix's last slice merges; `n1cic2` stays open until it is done
+                    - [~] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
+                      merged by the fix, where a shared bone took the parented part's parent: the model sits and moves right,
+                      in Edit mode. Both exports of `n1cic2rest` are in it, MMRR's rabilol and 4CCCERN's Goal Cascade
+                      (`.tmp/lead/ingame_n1cic2/`); `n1cic2` stays open until it is done
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
@@ -12423,7 +12424,7 @@ one of them means that page).
 
 - The face types past the ones real saves hold: which draw; PES 2017; `lookahead1/attack`; harness
 - What `facts17` settled on PES 2017, on PES 2021: the edited flag, and the keeper as Counter Target, Defensive's target and
-  Anchoring's; PES 2021; `lookahead1/attack`; harness
+  Anchoring's; PES 2021; `lookahead1/attack`; harness. In the same session as `n1cic2look`
 - A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
   DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
