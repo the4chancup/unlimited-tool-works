@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The gates over the fixes of three reviews (`CK1513`).
+- The mutants of the fixes of three reviews (`CK1513`), and the second review of the DpFileList upgrade (`S2dpflold`).
 - What PES 2021 stores for a team's automatic lineup, banners and stadium, looked up in the game (`teamlooks`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it. What is left: the
   checks in the game and the reviews.
@@ -4267,20 +4267,24 @@ and no phase closes with one outstanding.
     On a list with a `db`, as `DPFL19`'s, `base` is `misc`
   - [x] **dpflold-interface** 2026-12-24: VGL 26's `4cc_10_seasonal` holds the files of `4cc_10_interface`, `4cc_12_competition` and `4cc_13_seasonal`, so
     three old CPKs have one name today. The first two stay listed as no longer loaded, and the spec says why; merging the three is proposal P92
-  - [x] **S1dpflold** the free round (Tier 1: it renames a member's game files) of the two fixes, by the lead, ruled 2026-12-24: ten causes accepted,
+  - [x] **S1dpflold** the free round (Tier 1: it renames a member's game files) of the two fixes, by the lead, ruled 2026-12-24: nine causes accepted,
     four of reach (a), so another round is owed (`.tmp/lead/lowswe_rulings/S1dpflold_duck_rulings.md`)
   - [x] **dpflorder** 2026-12-24 `55e453f1f`, merged `fa44718b2`: its fixes, by the lead. Midcups that move to a lower name are renamed first to last, so
     that none is left out; `4cc_05_base2` of the PES 2016 cups is the database; an empty CPK goes with the rename and not before it. The
     Compiler's checks pass and eight wrong versions are red (`.tmp/process/dpflorder_checks.log`). Tried on stand-ins of the 24 real lists from
     PES 2015 to 2021, before and after: only those of PES 2016 change, and rightly (`.tmp/lead/dpfl_try_new.txt`)
-  - [ ] **S2dpflold** the second free round, over `dpflorder`
+  - [x] **base2misc** 2026-12-24 `7b88367fe`, merged `04bce967c`: `base2` of the PES 2016 cups takes the name after `base`'s and not the one before it, as
+    `dpflorder` had it, because the two CPKs hold eleven files in common and their order counts. By the lead. The Compiler's checks pass and three wrong
+    versions are red (`.tmp/process/base2misc_checks.log`); on the stand-ins of the real lists only `base2`'s name changes (`.tmp/lead/dpfl_try_base2.txt`)
+  - [~] **S2dpflold** the second free round, over `dpflorder` and `base2misc`, in `4cc-studio-temp/review_dec24`
   - [ ] **A1dpflold** its paid round, after it
   - [x] **dpflold-pes21** 2026-12-24, the folder upgraded with it, line for line as the dry run said (`.tmp/lead/dpfl23/yes.txt`). A compile then took
     its colour files from a renamed midcup and installed its CPK (`.tmp/lead/dpfl23/look/compile.txt`). In the game, the players looked at
     in two teams show their own heads from the renamed CPKs, and three of /out/ the skin, sleeves, boots and gloves that the compile gave them
     (`.tmp/lead/dpfl23/look/run2/findings.md`)
 - [x] **pesaffinity** 2026-12-24, `game.py launch` holds PES 2018 to 2021 to CPUs 2 and 3, since players report that these versions busy-wait on every
-  core. By the lead. PES 2021 ran a whole look held to them (`dpflold-pes21`): its title came two minutes after the launch, and nothing hung
+  core. By the lead. PES 2021 ran a whole look held to them (`dpflold-pes21`), and nothing hung. Whether the hold slows its loading is not
+  known: builds ran beside both launches so far
   - [ ] **S1pesaffinity** its free round (Tier 3), which rides with the next review of scripts, as `S1pylint`
 - [x] **gatefast** 2026-12-23, with this line's commit: a commit waits about 23 seconds less for the doc-pointer and comment gates. The
   first skips the lines that name no document, and the second reads only the files a commit changes. The patch is the cycle's lead's, the tests this
@@ -10116,7 +10120,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
                     - [~] **CK1513** the gates over main past `d90c2abbd`, at `f183bb410`, with the fixes of three reviews (`collarsign`, `watchself`,
-                      `dpflorder`, `saveargs2`): running since 2026-12-24, with no mutants (`.tmp/process/pipeline_1224c.log`)
+                      `dpflorder`, `saveargs2`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants
+                      (`.tmp/process/pipeline_1224c.log`). The mutants of the lines changed since `d90c2abbd` run since 15:23, up to `04bce967c`
+                      (`.tmp/process/mutants_1224c.log`)
                     - [x] **CK1349** the gates over main past `4a320dc89`, at `d90c2abbd`, with the review rounds' fixes (`nightfix`) and the DpFileList upgrade's
                       (`dpflold`): passed 2026-12-24 at the first try, here and on the VPS, run with no mutants (`.tmp/process/pipeline_1224b.log`). No
                       mutant of the lines changed since `4a320dc89` was missed (`.tmp/process/mutants_1224b.log`), so the next mutation run starts at
@@ -12533,8 +12539,9 @@ points there.
   `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
   to the mode's end. Started 11:30 with `S1close`'s two parts.
   Since 2026-12-23 18:11 the number of Devin sessions at once has no limit (the maintainer). Until then the queue waited, for hours at
-  times, for two of seven places to be free. The free models' own hourly limit is still there (`FREELIMIT`), so the queue still runs
-  one round at a time.
+  times, for two of seven places to be free. Since 2026-12-24 14:53 the queue runs three rounds at once, as a trial: a run that the
+  free models' hourly limit (`FREELIMIT`) stops now waits for the reset and carries on by itself, though no run has yet had to. If one
+  stops and does not carry on, the queue goes back to one round at a time.
   A queued round's own item keeps its mark until the round is ruled.
   Since 2026-12-23 the queue runs tier 1 first, then tier 2, the scripts, and last the tests that answer mutation survivors
   - [ ] **SWEFIRST** [after the maintainer's yes, proposal P89] a trial of the queue's order, once `S1rowbuttons` has run, the cycle's lead's
@@ -12574,7 +12581,8 @@ points there.
   texts: resumed by hand, it raised five concerns, four accepted and fixed (`b412256d8`)
 - [x] **FREELIMIT** 2026-12-23, an hourly limit on the free models stopped the review rounds in flight three times, at 23:14 on
   2026-12-22, then at 00:14 and 01:25. The runs it cut were resumed and ended well. The overseer drew on the same limit, so it runs on Opus
-  alone while the queue goes. The queue runs one round at a time, and stays so: two at once met the limit within twelve minutes. The
+  alone while the queue goes. The queue then ran one round at a time, since two at once met the limit within twelve minutes (since
+  2026-12-24 three at once, `LOWSWE`). The
   first whole round since, `S1rowbuttons_b3`, ran from 03:47 to 05:10 without meeting it. A part over 650 lines is named by the queue's
   check (`.tmp/lead/queue_settled.py`). Two cards on the questions page are the maintainer's: how this project and the other one share
   the limit (`free-models-two-projects`), and whether days of waiting are acceptable (`review-queue-days`)
