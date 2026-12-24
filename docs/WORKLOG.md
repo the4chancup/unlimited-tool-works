@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- A look in PES 2021 at two players whose joined parts disagreed on a bone (`n1cic2look`).
+- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -53,8 +53,7 @@ below, and only there: a copy kept here fell behind.
   what 0.0.3, skipped, left to it (`REL003`).
 - The Compiler: what a member does from an export's row (`rows`), its exports checked again when their folder changes (`watcher`)
   and Sizes (`sizes`), all built and waiting on reviews; its cells during a run (`run`), built and waiting on the maintainer's
-  look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the 35 pre-Fox exports PES 21 still
-  refused (`n1cic2`), the suite's own collars (`collarids`).
+  look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the suite's own collars (`collarids`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it, and it waits on its
   paid review.
 - The Export upgrader's window: its detail window (`detail`), built and waiting on reviews and two of the maintainer's cards.
@@ -4256,6 +4255,9 @@ and no phase closes with one outstanding.
       - [x] **stadlist17** 2026-12-24, a second look at PES 2017: opening the Edit Menu's own Stadium list, which had closed the game in the first one with a stadium that the install
         lacks, closes it with the maintainer's unchanged save too, twice out of twice (`.tmp/lead/ingame_stad17/run/findings.md`). So the number is not the cause, and
         the Save editor needs nothing. The live save never changed. `scripts/ingame/README.md` says to leave that list alone
+    - [x] **facts21** 2026-12-24, the same questions on PES 2021, in `n1cic2look`'s session: a name shows only with the player's edited flag set, and Defensive, Anchoring and Counter
+      Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
+      system file and the test slot are back, their hashes read again by the lead
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -9855,8 +9857,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   TC-MOD-111's proves that both parts reached the packed model; the fix goes with `N1n1cic`'s. The
                   others were about the merge before the conversion, which `n1cic2fix` took out (rulings
                   `.tmp/lead/rulings_compilein.md`, section "S1n1cic1extra")
-                - [/] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: a new investigation
-                  and slice. Held for low-consumption mode, which ended 2026-12-10; its card and the review rounds'
+                - [x] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: a new investigation
+                  and slice, closed 2026-12-24 with its look in the game. Held for low-consumption mode, which ended 2026-12-10; its card and the review rounds'
                   went 2026-12-11, their question being what runs before the switch. The lead's
                   reading, from the code and one folder, unverified: a part kept out of a group (a hand-split face
                   part, whose hands go to the gloves, or a part whose textures resolve from another folder) is still
@@ -10360,10 +10362,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           `S1detailwindow`'s
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
                         repaint (`7b5efef40`)
-                    - [~] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
-                      merged by the fix, where a shared bone took the parented part's parent: the model sits and moves right,
-                      in Edit mode. Both exports of `n1cic2rest` are in it, MMRR's rabilol and 4CCCERN's Goal Cascade
-                      (`.tmp/lead/ingame_n1cic2/`); `n1cic2` stays open until it is done
+                    - [x] **n1cic2look** 2026-12-24, an in-game look, on PES 21, at a face or boots of several `.model` parts
+                      merged by the fix, where a shared bone took the parented part's parent, in both exports of `n1cic2rest`
+                      (`.tmp/lead/ingame_n1cic2/run/findings.md`, four shots seen by the lead). The legs and boots, where the parts
+                      disagreed, sit and move right on both players. All of 4CCCERN's Goal Cascade holds together. The arms of MMRR's
+                      rabilol are torn, from another cause: `glovearms`. A test run and clippy ran on this PC while his run was
+                      captured; his arms are torn in the shots taken standing too, with neither running
+                - [~] **glovearms** a pre-Fox hand model that holds the player's arms or knees too is torn on PES 21: the arms
+                  stretch far outside the body, and the knees do not show. Found 2026-12-24 by `n1cic2look`. The game draws a glove
+                  with its hand skeleton, which has no elbow, upper arm or leg, and the Compiler packs the model whole. Three of
+                  the designs on this PC have such hands: MMRR's rabilol, 4CCTANGIBLES' "Galvanizes the Locker Room" and the
+                  Autumn 26 referee "witch" (`.tmp/lead/glove_census_up.txt`, `glove_census_lib.txt`). The fix splits
+                  such a model as a full-body one is split (`DECISIONS.md` 2026-12-24 "a hand model with arms or knees is
+                  split too"). Tier 1; a look at the three on PES 21 follows it
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
@@ -12425,8 +12436,8 @@ are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pendi
 one of them means that page).
 
 - The face types past the ones real saves hold: which draw; PES 2017; `lookahead1/attack`; harness
-- What `facts17` settled on PES 2017, on PES 2021: the edited flag, and the keeper as Counter Target, Defensive's target and
-  Anchoring's; PES 2021; `lookahead1/attack`; harness. In the same session as `n1cic2look`
+- A hand model with arms or knees of its own, once `glovearms` splits it: rabilol, "Galvanizes the Locker Room" and the referee
+  "witch"; PES 2021; `glovearms`; harness
 - A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
   DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;

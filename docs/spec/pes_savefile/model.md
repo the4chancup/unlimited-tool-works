@@ -824,8 +824,8 @@ player's name or shirt name, whatever the file's own `player` flag says; with th
 leaves the flag as it is, and a player section with no name key writes the file's flag as it
 stands.
 
-On PES 2017 too, a name shows only with `player` set: without it, the roster and the Edit Player menu say PLACEHOLDER
-(2026-12-24). Its other flags, and the other versions, are unmeasured.
+On PES 2017 and PES 2021 too, a name shows only with `player` set: without it, the roster and the Edit Player menu say
+PLACEHOLDER (2026-12-24). Their other flags, and the other versions, are unmeasured.
 
 PES 2019's own Texport import sets the face, physique and strip flags on every player of the
 team it writes, though the file carries them clear (2026-12-05). The aesthetics patch leaves
@@ -840,8 +840,8 @@ the mode has a row for shows as stored, with two exceptions:
 
 - an eyebrow thickness of 3 shows `+0` (see "Colours and two-bit lists");
 - Counter Target given to the goalkeeper shows OFF: the game's target picker lists the ten
-  outfield players only. PES 2017's picker has the same ten, but there the instruction still shows Counter Target
-  (2026-12-24).
+  outfield players only. PES 2021 does the same, and shows Defensive and Anchoring as Off too when the goalkeeper is
+  their target. PES 2017's picker has the same ten, but there the instruction still shows Counter Target (2026-12-24).
 
 ### Open points
 

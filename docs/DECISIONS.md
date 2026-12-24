@@ -23410,3 +23410,12 @@ of a Texport" (2026-12-23) says. Auto Lineup Select is on or off, since the game
 Why: a look in PES 2021 found the bits, but few teams use them: 5 of the 210 cup teams in the save of the 4cc winter 2023 cup have any such setting, and none of the 220 in the newest PES 2021 save here. A Team TOML would
 carry eight more keys that nearly every member leaves alone. The bits are in the specification, should a cup want them.
 Plan: `plans/pes_savefile/operations.md` "Team TOML"; `spec/pes_savefile/model.md` "The team record".
+
+## 2026-12-24 — team_compiler — a hand model with arms or knees is split too
+
+Decision: on PES 18 to 21, a player's `.model` named as gloves is split as a full-body model is when it carries finger weights and also weighs on a body bone that the hand skeleton lacks (an elbow, an upper arm, a leg).
+The hands stay his gloves, and the rest joins his face models. Any other glove is packed whole, as before.
+Why: the rule was that a glove is never split, because it is all hand. Three designs on record hold the arms or the knees too. PES 21 tears the arms of the one looked at and doesn't show his knees, because the game
+draws a glove with the hand skeleton alone. We don't tie those parts to the forearm instead: the arms would stop bending, and the knees would have no bone at all. We don't refuse the model either, since its author would then have to cut it by hand, which the split exists to spare them.
+A glove in a shared `Gloves/` folder, one of a player on `ingame_face`, and an FMDL glove stay whole. The first two have no face of their own to take the rest, and no export on record has any of the three with such parts.
+Plan: `spec/model_conversion/hand_split.md` "Pipeline integration".
