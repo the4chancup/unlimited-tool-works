@@ -447,11 +447,13 @@ fn a_base_copy_id_without_a_look_writes_the_copy_alone() {
 
 /// A player given a base copy never keeps boots ID 0 on a pre-Fox version, whether the 0 is the
 /// entry's or the save's, and keeps it on a Fox one. Any other ID stands, and so does the 0 of
-/// a player given no copy.
+/// a player given no copy. An entry without a look, as a refused `settings.toml` leaves, does
+/// the same.
 #[test]
 fn a_linked_player_without_boots_gets_the_plain_pair_on_the_pre_fox_versions() {
     let copy = Some(101334);
     for (version, in_place_of_0) in [
+        (PesVersion::Pes15, 61),
         (PesVersion::Pes16, 61),
         (PesVersion::Pes17, 61),
         (PesVersion::Pes18, 0),
@@ -465,27 +467,30 @@ fn a_linked_player_without_boots_gets_the_plain_pair_on_the_pre_fox_versions() {
             (12, Some(0), None, 0),
             (0, None, None, 0),
         ] {
-            let case =
-                format!("{version:?}: saved {saved}, entry {entry:?}, copy {base_copy_id:?}");
             let (mut save, _) = open(version);
-            let player = save.player_mut(70105).expect("present");
-            player.appearance.boots_id = saved;
-            player.appearance.gloves_id = 0;
-            let before = player.clone();
-            let patch_player = PatchPlayer {
-                boots_id: entry,
-                base_copy_id,
-                appearance: Some(look_of(&before, version, &[])),
-                ..bare()
-            };
-            let mut expected = patched(&before, &patch_player, version);
-            expected.appearance.boots_id = want;
-            let patch = patch_at(
-                version,
-                vec![team(701, BTreeMap::from([(5, patch_player)]))],
-            );
-            patch.apply(&mut save).expect("applies");
-            assert_eq!(save.player(70105).expect("the player"), &expected, "{case}");
+            for with_look in [true, false] {
+                let case = format!(
+                    "{version:?}: saved {saved}, entry {entry:?}, copy {base_copy_id:?}, look {with_look}"
+                );
+                let player = save.player_mut(70105).expect("present");
+                player.appearance.boots_id = saved;
+                player.appearance.gloves_id = 0;
+                let before = player.clone();
+                let patch_player = PatchPlayer {
+                    boots_id: entry,
+                    base_copy_id,
+                    appearance: with_look.then(|| look_of(&before, version, &[])),
+                    ..bare()
+                };
+                let mut expected = patched(&before, &patch_player, version);
+                expected.appearance.boots_id = want;
+                let patch = patch_at(
+                    version,
+                    vec![team(701, BTreeMap::from([(5, patch_player)]))],
+                );
+                patch.apply(&mut save).expect("applies");
+                assert_eq!(save.player(70105).expect("the player"), &expected, "{case}");
+            }
         }
     }
 }

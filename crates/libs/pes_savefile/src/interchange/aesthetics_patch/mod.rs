@@ -79,7 +79,7 @@ pub struct PatchPlayer {
     /// Like `name`.
     pub shirt_name: Option<String>,
     /// The resolved boots ID over the field's whole stored range (0 to 16383); `None` =
-    /// the save keeps his.
+    /// the save keeps his. With a `base_copy_id`, [`AestheticsPatch::apply`] may replace a 0.
     pub boots_id: Option<u16>,
     /// Like `boots_id`.
     pub gloves_id: Option<u16>,
@@ -337,8 +337,9 @@ impl AestheticsPatch {
     /// model IDs and base copy as his entry holds them — an entry's
     /// `[appearance]` makes the record his too (appearance id set to his own
     /// id; base copy set to his own id and the base-copy flag cleared, unless
-    /// the entry names a `base_copy_id`, which also puts a plain stock pair
-    /// in place of boots ID 0 on the pre-Fox versions). Every refusal runs
+    /// the entry names a `base_copy_id`). On the pre-Fox versions a
+    /// `base_copy_id`, with a look or without, also puts a plain stock pair in
+    /// place of boots ID 0. Every refusal runs
     /// before any write: a version or allocation-scheme mismatch, and in
     /// pass 1 each player's names against the version's text fields, each
     /// `Some` appearance key against its range in the version and the

@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::*;
 use crate::file::EditFile;
@@ -2367,7 +2367,8 @@ fn written_values(document: &TeamToml) -> BTreeMap<String, String> {
 /// A team taken to another version keeps every value that version stores: its own, its
 /// tactics' and its players'. The values are read back by the export, never by the import
 /// under test, and onto a blank team with other players, so that a value left out shows.
-/// A value the target cannot store has its note, but for an edit flag that marks nothing.
+/// A value the target cannot store has its note, but for an edit flag that marks nothing, and
+/// no other value has one.
 #[test]
 fn a_team_taken_to_another_version_keeps_every_value_it_stores() {
     // A name brought in marks its team or player as edited, so that the game shows it, and
@@ -2378,7 +2379,20 @@ fn a_team_taken_to_another_version_keeps_every_value_it_stores() {
     let versions = [PesVersion::Pes17, PesVersion::Pes19, PesVersion::Pes21];
     let files = versions.map(|version| open(version).0);
     let mut lost = Vec::new();
-    for (source, target) in [(2, 0), (0, 1), (1, 2)] {
+    let pes21_to_17 = [
+        "players.NN.appearance.motion.dribbling",
+        "players.NN.appearance.presentation.playing_attitude",
+        "players.NN.appearance.presentation.star_rating",
+        "players.NN.positions.stronger_hand",
+        "players.NN.stats.aggression",
+        "players.NN.stats.tight_possession",
+        "tactics.switch_preset_tactics",
+    ];
+    for (source, target, not_stored) in [
+        (2, 0, &pes21_to_17[..]),
+        (0, 1, &["team.kit_slots"]),
+        (1, 2, &[]),
+    ] {
         let (from, to) = (versions[source], versions[target]);
         let (source_file, target_file) = (&files[source], &files[target]);
         let source_team = source_file.team(701).expect("team 701 is in every fixture");
@@ -2390,6 +2404,10 @@ fn a_team_taken_to_another_version_keeps_every_value_it_stores() {
             roster: source_team.roster.clone(),
             ..TeamEntry::default()
         };
+        // Every shirt number moved off the source's, so that one left unwritten shows.
+        for slot in &mut team.roster {
+            slot.number = if slot.number == 1 { 2 } else { 1 };
+        }
         let mut players = foreign_players(target_file, &team);
         // A skill the document's version lacks stays as the target player has it.
         for player in &mut players {
@@ -2411,6 +2429,20 @@ fn a_team_taken_to_another_version_keeps_every_value_it_stores() {
                 ImportNote::EmptySlot { .. } => None,
             })
             .collect();
+        let noted_keys: BTreeSet<String> = noted_paths
+            .iter()
+            .map(|path| {
+                let of_a_player = path
+                    .strip_prefix("players.")
+                    .and_then(|p| p.split_once('.'));
+                of_a_player.map_or(path.to_string(), |(_, key)| format!("players.NN.{key}"))
+            })
+            .collect();
+        assert_eq!(
+            Vec::from_iter(&noted_keys),
+            not_stored,
+            "{from:?} to {to:?}"
+        );
         for (key, value) in written_values(&document) {
             let kept = after.get(&key);
             // A note on one skill of a list names it after the list's key.
