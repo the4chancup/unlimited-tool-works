@@ -24,11 +24,13 @@ What exists of this is in `spec/pes_savefile/operations.md` "Team TOML". Planned
 out on purpose (the bench's last nine places, the shirt numbers of empty roster slots, bits no version uses). Three things that teams set in game
 are not modelled, so a team brought into another save keeps what the slot held before:
 
-- **Auto Lineup Select** (PES 17 and later), beside `switch_preset_tactics` in `[tactics]`. The game has two choices, Unedited and By Ability
-  (`spec/pes_savefile/model.md` "The tactics record"), so the key is on or off.
-- **The three rivals**, in `[team]`, by team ID.
-- **The four banner texts**, in `[team]`. Writing a text also writes the banner's number and the edited-banners flag, as the game does
-  (`spec/pes_savefile/model.md` "The team record").
+- **Auto Lineup Select** (PES 17 and later): `auto_lineup_select` in `[tactics]`, after `switch_preset_tactics`. The game has two choices, Unedited
+  and By Ability (`spec/pes_savefile/model.md` "The tactics record"), so the key is true for By Ability and false for Unedited.
+- **The three rivals**: `rivals = [701, 702, 0]` in `[team]`, by team ID, 0 for Off. No save read holds a rival 0, so the number is free.
+- **The four banner texts**: `banners = ["ALPHA", "", "", ""]` in `[team]`, 15 bytes each at most, the longest in any save read.
+
+An import that changes the rivals or the banners also sets the game's edited flag for them, and each banner's number is written with its text, as the
+game does (`spec/pes_savefile/model.md` "The team record"). The flags get no key: an import that leaves the values as they are leaves the flags too.
 
 We add no key for the stadium's settings (goal nets, turf and the like), the emblem, the nationality, the callname, the stadium name, the partner
 images, the manager's record or a player's commentary name, because nearly every team of the real cup saves leaves them at their default. The kit

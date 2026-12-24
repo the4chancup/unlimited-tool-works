@@ -687,15 +687,25 @@ wiki's names (what a Save editor's team page would model):
   - the 181-byte stadium name was set in no save.
 
 Measured on PES 21: Rival Clubs slot 1 is the u32 at +0x58 (0x0003FFFF is Off), and setting it
-also set bit 264, inferred to be the 10-bit mask's edited-rivals flag; the team colours are at
+also set bit 264, the edited-rivals flag; the team colours are at
 the tables' bits (`codec.md` "Reference readings the derivation flagged").
 
-**The banners**, measured on PES 21 and the same in the saves of PES 16 to 19:
+**The rivals and the banners**, by version. The places on PES 21 were measured in the game, and those of 16 to 19 read from the bits that go
+with the two in real saves. PES 15 takes 16's layout, with no save read, and PES 20 takes 21's, whose saves here hold neither:
 
-- The four texts take 16 bytes each. The four bytes that the lists above call flags hold each banner's own
-  number, 0 to 3, once the game has written its text, and 0 before, so the first banner's byte is always 0.
-- Writing a text also sets bit 265, the edited-banners flag of the 10-bit mask. This was seen on PES 21 alone.
-- About 20 of the 240 teams with banners in the saves read keep other bytes: four texts with all four bytes at 0, or
+| | 15/16 | 17/18 | 19 | 20/21 |
+|---|---|---|---|---|
+| Rivals, three u32 team IDs | bytes 64 to 75 | 68 to 79 | 72 to 83 | 88 to 99 |
+| Edited-rivals flag | bit 149 | 210 | 246 | 264 |
+| Banner texts, 16 bytes each | bytes 343 to 406 | 347 to 410 | 283 to 346 | 359 to 422 |
+| Banner numbers, a byte each | bytes 144 to 147 | 148 to 151 | 84 to 87 | 100 to 103 |
+| Edited-banners flag | bit 150 | 211 | 247 | 265 |
+
+- A rival slot at 0x0003FFFF is Off, on every version.
+- A banner's number is its own place, 0 to 3, once the game has written its text, and 0 before, so the first banner's byte is always 0.
+- The game sets the flag with the first rival or text. In the saves, nearly every team with a flag set has the rivals or banners it stands for. On PES 17
+  and 18, up to three in ten of the teams that have them hold the flag clear.
+- About 20 of the 240 teams with banners in the saves read keep other numbers: four texts with all four bytes at 0, or
   a number whose text is gone. Whether the game then shows the text was not looked at.
 
 **The stadium's settings** (Home Ground, Detailed Settings), measured on PES 21 with one change to a team. No table reads
