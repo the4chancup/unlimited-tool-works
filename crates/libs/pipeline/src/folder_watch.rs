@@ -24,7 +24,8 @@ pub enum FolderChange {
     Settled,
 }
 
-/// A watch over a folder and everything under it, the folder's own removal or renaming included.
+/// A watch over a folder and everything under it, the folder's own making, removal or renaming
+/// included.
 /// It tells that something changed and not what, since its caller reads the folder again. Files
 /// being read count as no change, or reading the folder would ask for another read.
 ///
@@ -37,7 +38,8 @@ pub struct FolderWatch {
     _watcher: RecommendedWatcher,
 }
 
-/// A folder that cannot be watched: it does not exist, or the system refused the watch.
+/// A folder that cannot be watched: neither it nor its parent exists, or the system refused the
+/// watch.
 #[derive(Debug, thiserror::Error)]
 #[error("cannot watch {}: {source}", folder.display())]
 pub struct WatchError {
@@ -46,9 +48,10 @@ pub struct WatchError {
 }
 
 impl FolderWatch {
-    /// Watches `folder`, which must exist. `wake` is called at each change, on a thread of the
-    /// watch's own, so that a window asleep until its next input asks [`FolderWatch::change`]
-    /// again.
+    /// Watches `folder`. While it is missing, its making is the one change seen, and the caller
+    /// then makes a new watch as after any other. `wake` is called at each change, on a thread of
+    /// the watch's own, so that a window asleep until its next input asks
+    /// [`FolderWatch::change`] again.
     pub fn new(folder: &Path, wake: impl Fn() + Send + 'static) -> Result<FolderWatch, WatchError> {
         let last_change = Arc::new(Mutex::new(None));
         let seen = Arc::clone(&last_change);
@@ -65,15 +68,17 @@ impl FolderWatch {
         let config = Config::default().with_event_kinds(EventKindMask::CORE);
         RecommendedWatcher::new(on_event, config)
             .and_then(|mut watcher| {
-                watcher.watch(folder, RecursiveMode::Recursive)?;
                 // Windows reports a folder's renaming to its parent's watch alone, and a folder
-                // sent to the Recycle Bin is renamed into it.
-                if let Some(parent) = folder.parent() {
-                    #[expect(
-                        clippy::let_underscore_must_use,
-                        reason = "a parent that cannot be watched costs that one change, not the watch"
-                    )]
-                    let _ = watcher.watch(parent, RecursiveMode::NonRecursive);
+                // sent to the Recycle Bin is renamed into it. A parent that cannot be watched
+                // costs that one change. It comes first, so that a missing folder made
+                // while this runs is seen.
+                let parent_watched = folder.parent().is_some_and(|parent| {
+                    let watched = watcher.watch(parent, RecursiveMode::NonRecursive);
+                    watched.is_ok()
+                });
+                match watcher.watch(folder, RecursiveMode::Recursive) {
+                    Err(_) if parent_watched && !folder.exists() => {}
+                    watched => watched?,
                 }
                 Ok(FolderWatch {
                     last_change,
@@ -264,8 +269,12 @@ mod tests {
     #[test]
     fn a_change_beside_the_folder_is_no_change() {
         let folder = exports_folder("folder_watch_beside").join("co Full");
+        let other = folder.with_file_name("rr Full");
+        fs::create_dir(&other).unwrap();
         let (watch, wakes) = watched(&folder);
         fs::write(folder.with_file_name("settings.toml"), "written").unwrap();
+        fs::write(other.join("settings.toml"), "written").unwrap();
+        fs::rename(&other, folder.with_file_name("rr Midcup")).unwrap();
         // waitbound: a window in which no wake must come; a report takes milliseconds.
         assert!(wakes.recv_timeout(Duration::from_millis(500)).is_err());
         assert_eq!(watch.change(Instant::now()), FolderChange::None);
@@ -275,8 +284,25 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_folder_is_refused_by_name() {
-        let missing = exports_folder("folder_watch_missing").join("exports");
+    fn a_missing_folder_is_watched_for_being_made() {
+        let parent = exports_folder("folder_watch_to_make");
+        let missing = parent.join("old_exports");
+        let (watch, wakes) = watched(&missing);
+        fs::create_dir(parent.join("exports")).unwrap();
+        // waitbound: a window in which no wake must come; a report takes milliseconds.
+        assert!(wakes.recv_timeout(Duration::from_millis(500)).is_err());
+        assert_eq!(watch.change(Instant::now()), FolderChange::None);
+
+        fs::create_dir(&missing).unwrap();
+        wakes
+            .recv_timeout(REPORTED)
+            .expect("the folder's making was never reported");
+        assert_ne!(watch.change(Instant::now()), FolderChange::None);
+    }
+
+    #[test]
+    fn a_folder_missing_with_its_parent_is_refused_by_name() {
+        let missing = exports_folder("folder_watch_missing").join("gone/exports");
         let error = FolderWatch::new(&missing, || {}).err().unwrap();
         let shown = error.to_string();
         let named = format!("cannot watch {}: ", missing.display());

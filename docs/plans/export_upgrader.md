@@ -722,8 +722,9 @@ EU-GUI-16  GIVEN the view open on old_exports holding one export, read
                 every export is read again and its label's window names that folder; WHEN an
                 export is deleted THEN a second later its row and its log lines go; WHEN the last one is
                 deleted THEN the list reads No old exports found, the strip shows no count and
-                Upgrade is disabled; WHEN the folder changes again while a read runs THEN
-                another read follows it; GIVEN old_exports gone, or holding a team export that the
+                Upgrade is disabled; WHEN old_exports itself is deleted and later made again with an
+                export in it THEN that export has its row; WHEN the folder changes again while a
+                read runs THEN another read follows it; GIVEN old_exports gone, or holding a team export that the
                 window has not listed while the Save field is empty, WHEN Upgrade is clicked THEN no
                 run starts and the log gives an Error line saying why; GIVEN an upgrade in flight
                 WHEN the folder changes
