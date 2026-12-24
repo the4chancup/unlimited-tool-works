@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`), and their review (`S1glovearms`).
+- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`), their review (`S1glovearms`) and the look at them in the game (`glovearmslook`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -824,6 +824,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          run on Linux. Its card is `export-drop-copying` on the UI decisions page
          - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_n1n1cicfix` (don't move it)
+         - [ ] **folderback** the grid is checked again once a missing exports folder is there. A check that finds no exports folder is refused, and its line in the log says to create it; a member who does so keeps a blank
+           window until a setting changes, a compile ends or the app restarts. Found by the first part of `S1drop`; a test shows it first, and it is fixed with that round's other fixes. The Export upgrader's list is read for the same fault
          - [x] **A1drop** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `A1b35esurv`'s
          - [x] **droplook** 2026-12-22, the empty grid, the outline over it and over a filled grid, and exports dropped on both,
            in the built window beside the draft (`0.1.0-test.7`, captures in `.tmp/lead/look7`): as the draft draws them, and
@@ -5271,6 +5273,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         team file in game and check whether the import writes the team name the DLC's team
         bin gives the target's id into the save, as on PES 2017 (`plans/save_editor/interchange.md` "Interchange
         formats in the UI", the Texport bullet); the bin's editing is future work, no plan yet.
+        The imports of 2026-12-24 on PES 2020 and 2021 (`k5d`) don't settle it: the save and the file both named the team `/3/`. The look needs one name in the
+        save, another in the file and a third in the bin, as `ted5` had.
         Look: Pending looks
       - [x] k5rev the cross-family review loop over k5a-k5c, ended 2026-10-30 (rulings
         `.tmp/phase_08/8_9k5/rulings_k5.md`; fixes merged `83fea5f2`)
@@ -5560,7 +5564,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/lowswe_rulings/S2teamextras_duck_rulings.md`)
         - [x] **itemplace** 2026-12-24 `038c82cb7`, merged `43aa3df1e`: its fixes, by the lead. An error in one entry of a Team TOML's formation, kit slots or instructions names the entry and its key
           (`players.2.x`) and no longer the list alone. Every wrong version red (`.tmp/process/itemplace_checks.log`, `itemplace_checks2.log`, `itemplace_checks3.log`)
-      - [ ] **A1teamextras** its paid round (Tier 1): ready, its brief still to write (`.tmp/lead/astra_queue.md`)
+      - [ ] **A1teamextras** its paid round (Tier 1): its brief is written, and it waits for its turn (`.tmp/lead/astra_queue.md`)
     - [x] **tedtest** 2026-12-24 `b895b5d57`, merged `4f9536aad`, by the lead: a real Texport of each version from PES 16 to 21 goes through a Team TOML onto teams of a save, and every field
       the crate reads comes back, but for what is left out on purpose. PES 15 has no Texport among the fixtures. Of this item its paid round is left, within `A1teamextras`, and
       the maintainer's word on `presetcheck`
@@ -10182,6 +10186,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [x] **CK2114** the gates over main past `9d37abd87`, in three runs, each passed 2026-12-24 at the first try, here and on the VPS, run with
+                      no mutants: at `509b7c606` with `bannerplain` and `stalefixes` (`.tmp/process/pipeline_1224g.log`), at `d86b400b9` with
+                      `shallowfix` (`pipeline_1224h.log`), and at `5d70e8023` with `itemplace` (`pipeline_1224i.log`). The lines changed up to
+                      `5d70e8023` left no mutant alive (`mutants_1224g.log`, `mutants_1224h.log`, `mutants_1224i.log`). The next mutation run starts there
                     - [x] **CK1903** the gates over main past `e0b420fd5`, with the fixes of the day's later reviews, in two runs, both passed 2026-12-24 at
                       the first try, here and on the VPS, run with no mutants: at `0545aee3d` with `copyupfix` and `watchmissing`
                       (`.tmp/process/pipeline_1224e.log`), and at `9d37abd87` with `stockwords` and `switchwords` (`pipeline_1224f.log`). The lines
@@ -10384,7 +10392,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   `skl_merge_conflict`; of some 1,750 player folders here one mixes the two formats in his face, and none has such a glove too
                   (`.tmp/lead/mixed_faces.txt`, `mixed_faces_cups.txt`, `mixed_faces_lab.txt`)
                   - [~] **S1glovearms** its free round, in two parts, going since 2026-12-24 (`4cc-studio-temp/review_shallow`)
-                  - [ ] **glovearmslook** the three designs in PES 21: the CPK and the save are made (`.tmp/lead/look_glovearms/`)
+                  - [~] **glovearmslook** the three designs in PES 21, looked at by SWE-2.1 on 2026-12-24 (`.tmp/lead/look_glovearms/run/findings.md`): rabilol's and the witch's arms, wrists and knees are whole, standing and
+                    running, and nothing stretches any more. The save and the test slot are back as they were. Two things to explain before the merge: their thighs show through the front of their shorts, and
+                    no arm joins the hands of "Galvanizes" to his barrel while he runs
                   - [ ] **A1glovearms** its paid round, after both
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
