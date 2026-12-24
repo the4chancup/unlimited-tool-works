@@ -153,8 +153,8 @@
   didn't list the referees CPK, even with the referees export disabled by a `NO_USE` file. A
   disabled referees export is now left out entirely.
 - **Compiler**: the DpFileList upgrade left some CPKs of an older DLC out of the game: midcups with files
-  in them, while empty ones kept the official names, and the CPKs then named `base` and `stockkit`. They
-  now get an official name, in place of an empty CPK if need be.
+  in them, while empty ones kept the official names, and the CPKs then named `base`, `base2` and
+  `stockkit`. They now get an official name, in place of an empty CPK if need be.
 - **Compiler**: compiling for PES 2018 to 2021, a face, boots or gloves made of several
   `.model` files was left out with `skl_merge_conflict` in most exports holding one, because
   the converted files disagreed by rounding errors or by a bone one file left without its

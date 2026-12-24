@@ -540,6 +540,11 @@ pub(crate) fn rename_entry(source: &Path, target: &Path) -> anyhow::Result<()> {
             target.display()
         );
     }
+    rename_over(source, target)
+}
+
+/// Renames the file at `source` to the path `target`, in the place of a file already there.
+pub(crate) fn rename_over(source: &Path, target: &Path) -> anyhow::Result<()> {
     fs::rename(source, target).map_err(|error| {
         let refusal = format!(
             "cannot rename {} to {}, {}",

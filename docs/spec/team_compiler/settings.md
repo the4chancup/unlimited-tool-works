@@ -151,7 +151,7 @@ mode would; `quick_compile_close_on_success` says whether the window closes when
 
 `upgrade-dpfl` prints what the override changes (entries that will no longer be loaded, with the
 sizes of any matching `.cpk` files found in `download/`) and stops unless `--yes` is given. It
-never deletes CPK files non-interactively: those are listed for the user to remove. See
+never deletes a CPK that holds files: those are listed for the user to remove. See
 "DpFileList upgrade" under "Post-processing".
 
 It prints as the other commands do, one finding per line (`dpfilelist_cpk_renamed`,

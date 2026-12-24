@@ -473,3 +473,17 @@ why = """\
     drives `rename`'s failure line, which holds no mutant a Linux test does not also reach \
     (`a_target_held_...` forces the same refusal)\
 """
+
+[[test]]
+file = "crates/tools/team_compiler/tests/cli/upgrade.rs"
+name = "a_refused_rename_leaves_the_empty_cpk_it_was_to_replace"
+why = """\
+    drives the same failure line onto an empty CPK's name; the rename itself, and which of the \
+    two renames is made, are what `a_midcup_makes_room_for_the_next_and_base2_is_the_database` \
+    asserts on Linux\
+"""
+
+[[test]]
+file = "crates/tools/team_compiler/tests/cli/upgrade.rs"
+name = "hold_open"
+why = "opens a file for the two tests above, and asserts nothing"

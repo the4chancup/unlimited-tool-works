@@ -23385,3 +23385,12 @@ of 2019, has hundreds of them. Nothing in a save tells a leftover from a real co
 A list of the game's face IDs for each version would tell them, which is more to keep than one old save is worth. With that save, a player with no face folder gets the link in place of his in-game face, and the link's
 name shows the ID.
 Plan: `spec/export_upgrader.md`, "A copied face".
+
+## 2026-12-24 — team_compiler — the DpFileList upgrade renames towards lower names first to last, and `base2` was the database
+
+Decision: within one stem, `upgrade-dpfl` renames the files moving to a lower name of the old list first to last, and the others last to first, as before. `base2` is `db`, and `base` is `misc` on a list with a `db` or a
+`base2`. An empty placeholder is replaced by the rename itself, no longer deleted before it. This completes "an empty CPK gives its name up" (2026-12-24).
+Why: that change brought the first renames towards lower names. Tried last to first, a midcup whose new name the one before it still held was dropped, and a run stopped between two of them left an order that the next
+run read wrongly. The DLCs of the PES 2016 cups keep the database in `4cc_05_base2`, and boots and gloves in `4cc_01_base`: the upgrade put the second in the database's place and left the first out. A rename refused
+after the deletion left the old list naming a file that was gone, and the game then loads none of the folder.
+Plan: `spec/team_compiler/pipeline.md` "DpFileList upgrade"; TC-DEP-13.

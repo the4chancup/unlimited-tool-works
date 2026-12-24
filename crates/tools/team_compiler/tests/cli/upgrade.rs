@@ -284,6 +284,48 @@ fn an_empty_cpk_gives_its_name_up_and_the_older_stems_take_today_s() {
     assert_placeholders(&sandbox, &taken);
 }
 
+// The PES 2016 cups' database CPK, and two midcups with files where the first is to make room for
+// the second.
+// TC-DEP-13
+#[test]
+fn a_midcup_makes_room_for_the_next_and_base2_is_the_database() {
+    let sandbox = Sandbox::new("upgrade_chain");
+    let empty = ["4cc_60_midcup.cpk", "4cc_61_midcup.cpk"];
+    let full = [
+        "4cc_01_base.cpk",
+        "4cc_05_base2.cpk",
+        "4cc_62_midcup.cpk",
+        "4cc_79_midcup.cpk",
+    ];
+    let mut names = [full.as_slice(), &empty].concat();
+    names.sort_unstable();
+    install_names(&sandbox, &names);
+    for name in full {
+        sandbox.write(&format!("PES/download/{name}"), &kib_of(name));
+    }
+    for name in empty {
+        sandbox.write(&format!("PES/download/{name}"), &placeholder());
+    }
+
+    let run = upgrade(&sandbox, true);
+
+    assert_eq!(run.exit_code(), 0);
+    let files = download(&sandbox);
+    let moves = [
+        ("4cc_01_base.cpk", "4cc_02_misc.cpk"),
+        ("4cc_05_base2.cpk", "4cc_01_db.cpk"),
+        ("4cc_62_midcup.cpk", "4cc_61_midcup.cpk"),
+        ("4cc_79_midcup.cpk", "4cc_62_midcup.cpk"),
+    ];
+    for (old, name) in moves {
+        assert!(
+            files[Path::new(name)] == kib_of(old),
+            "{name} holds {old}'s bytes"
+        );
+    }
+    assert_placeholders(&sandbox, &moves.map(|(_, to)| to));
+}
+
 // TC-DEP-15
 #[test]
 fn a_second_run_finds_the_list_up_to_date_and_writes_nothing() {
@@ -437,26 +479,53 @@ fn a_missing_pes_folder_or_download_folder_is_refused_naming_it() {
     assert!(!sandbox.root.join("PES/download").exists(), "not created");
 }
 
+/// `name` in `download/` held open as PES holds its CPKs, until the file is dropped: read, not
+/// deleted or renamed. Windows only: Linux renames a file another process holds open.
+#[cfg(windows)]
+fn hold_open(sandbox: &Sandbox, name: &str) -> fs::File {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ: u32 = 1;
+    fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(sandbox.root.join("PES/download").join(name))
+        .unwrap()
+}
+
+// The game loads none of `download/` while the list names a CPK that is not there.
+#[cfg(windows)]
+// TC-DEP-17
+#[test]
+fn a_refused_rename_leaves_the_empty_cpk_it_was_to_replace() {
+    let sandbox = Sandbox::new("upgrade_held_midcup");
+    install_names(&sandbox, &["4cc_61_midcup.cpk", "4cc_79_midcup.cpk"]);
+    sandbox.write("PES/download/4cc_61_midcup.cpk", &placeholder());
+    sandbox.write(
+        "PES/download/4cc_79_midcup.cpk",
+        &kib_of("4cc_79_midcup.cpk"),
+    );
+    let before = download(&sandbox);
+    let held_open = hold_open(&sandbox, "4cc_79_midcup.cpk");
+
+    let run = upgrade(&sandbox, true);
+
+    drop(held_open);
+    let refusal = "perhaps because another program has it open";
+    run.assert_refused(3, &["4cc_79_midcup.cpk", "4cc_61_midcup.cpk", refusal]);
+    assert!(download(&sandbox) == before, "nothing changed");
+}
+
 #[cfg(windows)]
 // TC-DEP-17
 #[test]
 fn a_cpk_held_open_stops_the_upgrade_naming_it_and_a_second_run_finishes() {
-    // Windows only: Linux renames a file another process holds open.
-    use std::os::windows::fs::OpenOptionsExt;
-    /// `FILE_SHARE_READ` alone, as PES holds its CPKs: read, not deleted or renamed.
-    const FILE_SHARE_READ: u32 = 1;
-
     let sandbox = Sandbox::new("upgrade_held_open");
     install_pes17_with_faces(&sandbox);
     sandbox.write("PES/download/4cc_38_balls.cpk", &kib_of("4cc_38_balls.cpk"));
     let mut expected = download(&sandbox);
     let balls = expected.remove(Path::new("4cc_38_balls.cpk")).unwrap();
     expected.insert("4cc_16_balls.cpk".into(), balls);
-    let held_open = fs::OpenOptions::new()
-        .read(true)
-        .share_mode(FILE_SHARE_READ)
-        .open(sandbox.root.join("PES/download/4cc_40_faces.cpk"))
-        .unwrap();
+    let held_open = hold_open(&sandbox, "4cc_40_faces.cpk");
 
     let run = upgrade(&sandbox, true);
 
