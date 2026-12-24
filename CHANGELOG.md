@@ -242,6 +242,8 @@
   PES 2017 to 2021 save now show the game's own pitch.
 - **Save editor**: in `Team file interchange`, Apply now ends the `Sections` row, and the
   sentence saying the changes stay unsaved until you click Save now shows only after Apply.
+- **Save editor**: an error in a Team TOML file's formations, instructions or kit slots now names
+  the entry, counted from 1, and its key: `players.2.x` is the second player's `x`.
 - **Ruleset editor**: one Ctrl+Z now undoes a whole turn of the mouse wheel over a box, no longer
   one notch of it.
 - **Ruleset editor**: a rules file that can't be opened or saved now has its problems listed in

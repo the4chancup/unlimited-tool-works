@@ -240,28 +240,18 @@ pub(super) fn kit_slots(item: &Item, key: &str) -> Result<[KitSlot; 10], TeamTom
     let array = array_of(item, key, 10, "an array of ten { number, binding } tables")?;
     let mut slots = [KitSlot::default(); 10];
     for (i, (slot, value)) in (1..).zip(slots.iter_mut().zip(array.iter())) {
-        let entry = value
-            .as_inline_table()
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected: "an array of ten { number, binding } tables",
-            })?;
-        reject(entry, &format!("{key}.{i}"), &["number", "binding"])?;
-        let number = entry
-            .get("number")
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected: "an array of ten { number, binding } tables",
-            })?;
-        let binding = entry
-            .get("binding")
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected: "an array of ten { number, binding } tables",
-            })?;
+        let path = format!("{key}.{i}");
+        let wrong = || TeamTomlError::WrongType {
+            key: path.clone(),
+            expected: "a { number, binding } table",
+        };
+        let entry = value.as_inline_table().ok_or_else(wrong)?;
+        reject(entry, &path, &["number", "binding"])?;
+        let number = entry.get("number").ok_or_else(wrong)?;
+        let binding = entry.get("binding").ok_or_else(wrong)?;
         *slot = KitSlot {
-            number: u8_val(&Item::Value(number.clone()), key)?,
-            binding: u32_val(&Item::Value(binding.clone()), key)?,
+            number: u8_val(&Item::Value(number.clone()), &format!("{path}.number"))?,
+            binding: u32_val(&Item::Value(binding.clone()), &format!("{path}.binding"))?,
         };
     }
     Ok(slots)

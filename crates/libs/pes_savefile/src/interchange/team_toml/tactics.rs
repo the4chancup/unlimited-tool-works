@@ -582,37 +582,32 @@ pub(super) fn formation_players(
     item: &Item,
     key: &str,
 ) -> Result<[FormationSlot; 11], TeamTomlError> {
-    let expected = "an array of eleven { position, x, y } tables";
-    let array = array_of(item, key, 11, expected)?;
+    let array = array_of(
+        item,
+        key,
+        11,
+        "an array of eleven { position, x, y } tables",
+    )?;
     let mut players = [FormationSlot::default(); 11];
     for (i, (slot, value)) in (1..).zip(players.iter_mut().zip(array.iter())) {
-        let entry = value
-            .as_inline_table()
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected,
-            })?;
-        reject(entry, &format!("{key}.{i}"), &["position", "x", "y"])?;
+        let path = format!("{key}.{i}");
+        let wrong = || TeamTomlError::WrongType {
+            key: path.clone(),
+            expected: "a { position, x, y } table",
+        };
+        let entry = value.as_inline_table().ok_or_else(wrong)?;
+        reject(entry, &path, &["position", "x", "y"])?;
         let position = entry
             .get("position")
             .and_then(|v| v.as_str())
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected,
-            })?;
-        let position = label_position(position, key, &labels::POSITIONS)?;
-        let x = entry.get("x").ok_or_else(|| TeamTomlError::WrongType {
-            key: key.to_string(),
-            expected,
-        })?;
-        let y = entry.get("y").ok_or_else(|| TeamTomlError::WrongType {
-            key: key.to_string(),
-            expected,
-        })?;
+            .ok_or_else(wrong)?;
+        let position = label_position(position, &format!("{path}.position"), &labels::POSITIONS)?;
+        let x = entry.get("x").ok_or_else(wrong)?;
+        let y = entry.get("y").ok_or_else(wrong)?;
         *slot = FormationSlot {
             position: u8::try_from(position).expect("13 positions fit u8"),
-            x: ranged(&Item::Value(x.clone()), key, 0, 255)?,
-            y: ranged(&Item::Value(y.clone()), key, 0, 255)?,
+            x: ranged(&Item::Value(x.clone()), &format!("{path}.x"), 0, 255)?,
+            y: ranged(&Item::Value(y.clone()), &format!("{path}.y"), 0, 255)?,
         };
     }
     Ok(players)
@@ -622,34 +617,30 @@ pub(super) fn instruction_entries(
     item: &Item,
     key: &str,
 ) -> Result<[InstructionEntry; 2], TeamTomlError> {
-    let expected = "an array of two { instruction, player } tables";
-    let array = array_of(item, key, 2, expected)?;
+    let array = array_of(
+        item,
+        key,
+        2,
+        "an array of two { instruction, player } tables",
+    )?;
     let mut entries = [InstructionEntry::default(); 2];
     for (i, (entry, value)) in (1..).zip(entries.iter_mut().zip(array.iter())) {
-        let table = value
-            .as_inline_table()
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected,
-            })?;
-        reject(table, &format!("{key}.{i}"), &["instruction", "player"])?;
+        let path = format!("{key}.{i}");
+        let wrong = || TeamTomlError::WrongType {
+            key: path.clone(),
+            expected: "an { instruction, player } table",
+        };
+        let table = value.as_inline_table().ok_or_else(wrong)?;
+        reject(table, &path, &["instruction", "player"])?;
         let name = table
             .get("instruction")
             .and_then(|v| v.as_str())
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected,
-            })?;
-        let index = label_position(name, key, &labels::INSTRUCTIONS)?;
-        let player = table
-            .get("player")
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected,
-            })?;
+            .ok_or_else(wrong)?;
+        let index = label_position(name, &format!("{path}.instruction"), &labels::INSTRUCTIONS)?;
+        let player = table.get("player").ok_or_else(wrong)?;
         *entry = InstructionEntry {
             instruction: Instruction::ALL[index],
-            player: slot(&Item::Value(player.clone()), key)?,
+            player: slot(&Item::Value(player.clone()), &format!("{path}.player"))?,
         };
     }
     Ok(entries)

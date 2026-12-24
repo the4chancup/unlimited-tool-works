@@ -366,7 +366,7 @@ fn emit_team(out: &mut String, team: &TeamSection) {
         "banners",
         team.banners.as_ref().map(banners_text),
         "[\"\", \"\", \"\", \"\"]",
-        "the texts on its supporters' four banners, 15 characters each at most; the game draws a black square for an accented letter such as É; \"\" = no text",
+        "the texts on its supporters' four banners, 15 characters each at most; PES 2021 draws a black square for an accented letter such as É; \"\" = no text",
     );
     emit(
         out,
@@ -1113,7 +1113,7 @@ mod tests {
             "rivals = [722, 728, 0]          # the team IDs of its three rival clubs; 0 = Off";
         assert_eq!(line_of(&text, "rivals"), rivals);
         let text = text_of(PesVersion::Pes15, file.team(756).expect("team 756"));
-        let comment = "# the texts on its supporters' four banners, 15 characters each at most; the game draws a black square for an accented letter such as É; \"\" = no text";
+        let comment = "# the texts on its supporters' four banners, 15 characters each at most; PES 2021 draws a black square for an accented letter such as É; \"\" = no text";
         assert_eq!(
             line_of(&text, "banners"),
             format!("banners = [\"YURI\", \"PURE LOVE\", \"HOMU HOMU\", \"MACARONS\"] {comment}")
@@ -2157,6 +2157,79 @@ mod tests {
             match TeamToml::parse(&doc) {
                 Err(TeamTomlError::WrongType { key: found, .. }) => assert_eq!(found, key),
                 other => panic!("{key}: expected WrongType, got {other:?}"),
+            }
+        }
+    }
+
+    /// A wrong entry of a list of tables is named with its place, from 1, and
+    /// with the key at fault where the entry has it.
+    #[test]
+    fn a_wrong_entry_of_a_list_is_named_by_its_place_and_key() {
+        let kit_slots = |second: &str| {
+            let rest = ", { number = 0, binding = 0 }".repeat(8);
+            format!("[team]\nkit_slots = [{{ number = 0, binding = 0 }}, {second}{rest}]\n")
+        };
+        let formation = |second: &str| {
+            let rest = ", { position = \"CB\", x = 0, y = 0 }".repeat(9);
+            format!(
+                "[tactics.preset_1.formation_1]\nplayers = [{{ position = \"GK\", x = 0, y = 0 }}, {second}{rest}]\n"
+            )
+        };
+        let instructions = |second: &str| {
+            let off = "{ instruction = \"off\", player = 1 }";
+            format!(
+                "[tactics.preset_1.instructions]\nattack = [{off}, {second}]\ndefence = [{off}, {off}]\n"
+            )
+        };
+        let slot = "team.kit_slots.2";
+        let player = "tactics.preset_1.formation_1.players.2";
+        let attack = "tactics.preset_1.instructions.attack.2";
+        for (doc, entry, key) in [
+            (kit_slots("7"), slot, ""),
+            (kit_slots("{ binding = 0 }"), slot, ""),
+            (kit_slots("{ number = 0 }"), slot, ""),
+            (kit_slots("{ number = 256, binding = 0 }"), slot, ".number"),
+            (kit_slots("{ number = 0, binding = -1 }"), slot, ".binding"),
+            (formation("7"), player, ""),
+            (formation("{ x = 0, y = 0 }"), player, ""),
+            (formation("{ position = \"CB\", y = 0 }"), player, ""),
+            (formation("{ position = \"CB\", x = 0 }"), player, ""),
+            (
+                formation("{ position = \"XX\", x = 0, y = 0 }"),
+                player,
+                ".position",
+            ),
+            (
+                formation("{ position = \"CB\", x = 256, y = 0 }"),
+                player,
+                ".x",
+            ),
+            (
+                formation("{ position = \"CB\", x = 0, y = 256 }"),
+                player,
+                ".y",
+            ),
+            (instructions("7"), attack, ""),
+            (instructions("{ player = 1 }"), attack, ""),
+            (instructions("{ instruction = \"off\" }"), attack, ""),
+            (
+                instructions("{ instruction = \"of\", player = 1 }"),
+                attack,
+                ".instruction",
+            ),
+            (
+                instructions("{ instruction = \"off\", player = 256 }"),
+                attack,
+                ".player",
+            ),
+        ] {
+            match TeamToml::parse(&doc) {
+                Err(
+                    TeamTomlError::WrongType { key: found, .. }
+                    | TeamTomlError::OutOfRange { key: found, .. }
+                    | TeamTomlError::UnknownLabel { key: found, .. },
+                ) => assert_eq!(found, format!("{entry}{key}"), "{doc}"),
+                other => panic!("{doc}: expected a wrong value, got {other:?}"),
             }
         }
     }

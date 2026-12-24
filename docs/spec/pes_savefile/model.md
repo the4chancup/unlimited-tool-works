@@ -603,8 +603,8 @@ and 0x54 to 0x55 (`06 29` to `76 27`, both pairs), unexplained; PES 16 rewrites 
 Every version's team record holds a block of ten u32 kit slots, each `(team id << 14) |
 strip number`:
 
-- the outfield 1st to 4th strips are 0 to 3 (the editor's Add menu offers those and the
-  goalkeeper's 1st; 4 to 8 occur on one team of one save);
+- the outfield 1st to 4th strips are 0 to 3 (Edit mode's Add, on the versions that have it, offers
+  those and the goalkeeper's 1st; 4 to 8 occur on one team of one save);
 - the goalkeeper's 1st is 0x80;
 - an unused slot is 0xFFFFC000.
 
