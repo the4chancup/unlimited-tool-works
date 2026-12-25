@@ -483,7 +483,8 @@ fn legend(ui: &mut egui::Ui, detail: &mut GridDetail) {
 fn empty_grid(ui: &mut egui::Ui, folder: &Path) -> GridResponse {
     let mut response = GridResponse::default();
     egui::Frame::NONE.inner_margin(8).show(ui, |ui| {
-        empty_state(ui, "No exports found", folder, |ui| {
+        // The button is no paragraph: only the frame's padding stands under it.
+        empty_state(ui, "No exports found", folder, 24, |ui| {
             ui.label("Drop an export here: a folder, a .zip or a .7z.");
             if ui.button("Open exports folder").clicked() {
                 response.open = Some(Open::Folder(folder.to_owned()));

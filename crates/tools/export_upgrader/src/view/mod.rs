@@ -492,7 +492,8 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent>
         }
         _ => {
             margin.show(ui, |ui| {
-                empty_state(ui, "No old exports found", &old_exports, |ui| {
+                // The last line keeps a paragraph's space under it, as the first does above it.
+                empty_state(ui, "No old exports found", &old_exports, 37, |ui| {
                     ui.label("Drop an old export here: a folder, a .zip or a .7z.");
                 });
             });

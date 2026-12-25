@@ -144,6 +144,23 @@ fn an_empty_exports_folder_is_named_and_opened_in_the_grids_place() {
         assert!(shows_text(&nodes, text), "{text}");
     }
     assert!(!shows_text(&nodes, WORDS.full_ok), "the legend is gone");
+    let under = node_rect(button(&nodes, OPEN)).unwrap().bottom();
+    let edge = scene
+        .scene
+        .window
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            // The box's sides are dashed too: only a level dash is of its bottom.
+            egui::Shape::LineSegment { points: [a, b], .. } if a.y == b.y => Some(a.y),
+            _ => None,
+        })
+        .filter(|y| *y > under)
+        .fold(f32::INFINITY, f32::min);
+    assert!(
+        (edge - under - 24.0).abs() <= 1.0,
+        "the edge {edge}, under the button's {under}"
+    );
 
     // The settings name another folder by the click: the one opened is the one shown, and an
     // export dropped then goes where the next check looks.
