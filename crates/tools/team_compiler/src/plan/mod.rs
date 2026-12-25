@@ -2076,8 +2076,8 @@ fn drop_common_gltfs(
 ///
 /// A mapped player's sets span his own files and those of the shared folders whose link feeds
 /// his own package (`link_feeds_own_package`), as his packages are built
-/// (`ModelFolder::roles`). `hand_weighted` is the models the deep pass found carrying hand
-/// weights. A set is reported on the player when it holds a file of his own, a set split
+/// (`ModelFolder::roles`). `hand_weighted` is the models the deep pass found the hand split may
+/// take apart. A set is reported on the player when it holds a file of his own, a set split
 /// between him and such a folder included. A shared folder reports the sets of its own files,
 /// once however many players combine it.
 fn kit_variant_model_messages(
@@ -6281,8 +6281,9 @@ mod tests {
             "Players/05 - A/glove_l.model",
             "Faces/Round/glove_r.model",
             "Common/glove_l.model",
-            // Under `ingame_face` he has no face to take the body.
+            // Under `ingame_face` or a `.copy` link he has no face to take the body.
             "Players/08 - D/glove_l.model",
+            "Players/12 - H/glove_l.model",
             // His own beside a shared gloves folder he combines, whose glove stays whole.
             "Players/09 - E/glove_l.model",
             "Gloves/Keeper/glove_r.model",
@@ -6305,6 +6306,7 @@ mod tests {
             ("Players/08 - D/ingame_face.toml", 0),
             ("Players/09 - E/Keeper.gloves", 0),
             ("Players/10 - F/Wool.gloves", 0),
+            ("Players/12 - H/101334.copy", 0),
         ]);
         let planned_for = |version| {
             let export = resolved("co Midcup Gloves", &files, &[], None);
@@ -6336,6 +6338,8 @@ mod tests {
                 ),
                 "Face Players/10 - F:  | ".to_owned(),
                 "Face Players/11 - G:  | ".to_owned(),
+                "Gloves Players/12 - H:  | Players/12 - H/glove_l.model, Players/12 - H/glove_l.mtl"
+                    .to_owned(),
                 "Gloves Gloves/Wool:  | Gloves/Wool/glove_l.model, Gloves/Wool/glove_l.mtl"
                     .to_owned(),
             ]

@@ -90,7 +90,7 @@ separate files. The rest of the pipeline (merge, ID assignment, packing) is tran
 whether the gloves were auto-split or authored.
 
 On PES 18 to 21 it also applies to a **hand model that holds more than hands**: a `.model` named
-as gloves (`glove_l.model`) whose vertices carry weight both on a finger bone and on a
+as gloves (`glove_l.model`), some of whose vertices have weight on a finger bone and others on a
 **body-only bone**. Those games draw a glove with the hand skeleton, so whatever else the model
 holds cannot follow the body: in PES 21, a player's bare arms stretched far outside him and his
 knees did not show. Its hands become `glove_l`/`glove_r` parts of the player's gloves, and the
