@@ -43,6 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
+- The Compiler's and the Export upgrader's views in a window wider than the default (`wideviews`), and the detail window's spacing (`notegaps`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -759,8 +760,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `a33cef8a0`). At the default window "Move to unused" was cut off at the right edge. With it, the Sort
          label's gap to its list, the two lines between the controls 14 high, and the line under the upgrader's
          arguments. Ten wrong versions red. Seen in the built window at that commit (`.tmp/lead/viewedge/`), both tools
-         - [ ] **S1viewedge** its SWE-2 round (shipped code), with the strip's count that `n1runcellsfix` corrected, briefed
-           (`4cc-studio-temp/review_viewedge/.tmp/S1viewedge.md`) for the review queue (`LOWSWE`)
+         - [x] **S1viewedge** 2026-12-25, its SWE-2 round (shipped code), with the strip's count that `n1runcellsfix` corrected (rulings
+           `.tmp/lead/lowswe_rulings/S1viewedge_duck_rulings.md`): five accepted, one of them met by every member, so a second round is owed (`S1wideviews`). The detail
+           window opened flush with the window's edge, where the drafts leave 8 points; the bars' frame was written three times; a test and a comment. Fixed with `wideviews`,
+           but for the comment, in `notegaps`, and a sentence of the plan
+       - [~] **wideviews** the Compiler's and the Export upgrader's views keep their default width in a larger window, centred, but for what `plans/core/gui.md` "A window larger
+         than the default" lets grow; both drafts do. The code has no such limit (read, not seen in a window yet), so their bars and legend spread. It was to come with these views (8.10) and was left out; `S1viewedge` found it. Before 0.1.0,
+         which presents both windows. Written by the lead on `sk/wideviews`, with the detail window's first place beside the centred grid, as both drafts have it. Its checks and
+         its look in a maximized window are left
+         - [ ] **S1wideviews** [after wideviews] its SWE-2 round (shipped code), over `notegaps` too, which is also `viewedge`'s second and the second of `sizes4`'s window
        - [x] **S1rowbuttons** 2026-12-23, the SWE-2 loop's first round, over both slices, in six parts, all ruled
          (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): eight causes accepted, two on a real input, so the loop runs again
          - [x] **rowfixes** 2026-12-23 (merge `0a38b7da5`), their fixes, the lead's. After a compile, an export that a later check drops
@@ -831,8 +839,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            the app restarted. The Export upgrader hadn't the fault: its list's watch is made with the folder missing too, and sees it made
          - [x] **A1drop** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `A1b35esurv`'s
          - [x] **droplook** 2026-12-22, the empty grid, the outline over it and over a filled grid, and exports dropped on both,
-           in the built window beside the draft (`0.1.0-test.7`, captures in `.tmp/lead/look7`): as the draft draws them, and
-           the copies the same as their originals. The strip's Copying line was not caught, as four exports of 224 MB each
+           in the built window beside the draft (`0.1.0-test.7`, captures in `.tmp/lead/look7`): as the draft draws them, but for 13 points too many under the Compiler's button, which this
+           look missed and `S1drop` found, and the copies the same as their originals. The strip's Copying line was not caught, as four exports of 224 MB each
            were copied before the first capture; its tests cover it. The look found `dropnotice`. In the cold run, an agent shown
            pictures alone took a refused drop for its worst stumble (proposal P86); its answers are on the UI decisions cards
          - [x] **dropnotice** 2026-12-22 (`d9803b42c`, merge `c1b4e20dc`), a dropped export that is refused, or whose copy fails, is
@@ -1330,7 +1338,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            the draft stacks them, in the Compiler and the Export upgrader. By the lead; eight wrong versions red, the full
            checks passed (`.tmp/lead/verify_detailgaps.log`), seen in the built window. `S1sizes4` reviews it too
          - [ ] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2), over `sizes4` and `detailgaps`, in two parts,
-           briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_s1sizesfix_b` (don't move it)
+           the first ruled 2026-12-25 (five accepted: `notegaps`; its second round is `S1wideviews`), the second under way, in `4cc-studio-temp/sk_s1sizesfix_b` (don't move it; rulings `.tmp/lead/lowswe_rulings/S1sizes4_duck_rulings.md`)
+           - [~] **notegaps** the detail window's gaps where its first review found them unlike the draft: 8 points between a path and a finding in place of 6, and an Export upgrader cell's notes with no space between them,
+             each a paragraph in the draft. The paths and notes scroll with the findings too, since a long enough list of left-out files pushes the buttons off the screen (read in the code; how many files real exports leave out isn't counted). With a test for each, and one for the heading over a portraits cell's files. Written on a branch, merged once both parts are ruled
          - [x] **A1sizes4** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), over
            this slice and `sizes2b` together
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -5290,13 +5300,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         written from templates and the open save"). Landed `740388f4` (Opus sidekick);
         SE-GUI-29's PES 17 case checked in game 2026-10-30; with the zero emblem the
         team keeps its own in Select Team (`.tmp/lead/clover17/run/`, seen 2026-11-20)
-      - [ ] k5g after 0.0.2, PES 2019's case measured 2026-12-05 in 0.0.2-pes19's **ted5**, as on PES 2017 (the maintainer, 2026-10-30: "the behavior applies to all
+      - [/] **k5g** after 0.0.2, PES 2019's case measured 2026-12-05 in 0.0.2-pes19's **ted5**, as on PES 2017 (the maintainer, 2026-10-30: "the behavior applies to all
         versions, but we'll have to confirm it"): on PES 2015, 2016 and 2018-2021, import a
         team file in game and check whether the import writes the team name the DLC's team
         bin gives the target's id into the save, as on PES 2017 (`plans/save_editor/interchange.md` "Interchange
         formats in the UI", the Texport bullet); the bin's editing is future work, no plan yet.
         The imports of 2026-12-24 on PES 2020 and 2021 (`k5d`) don't settle it: the save and the file both named the team `/3/`. The look needs one name in the
         save, another in the file and a third in the bin, as `ted5` had.
+        PES 2021 does as they do, measured 2026-12-25: `UTW SAVE` in the save and `UTW FILE` in the file left `/3/`, in the game and in the save it wrote, the "name edited" flag cleared
+        (`.tmp/k5g/21/run/findings.md`; VGL 26's DLC, whose bin was not read). The maintainer's save and DLC are back, by their hashes and the DLC's list.
+        Left: PES 2015, 2016, 2018 and 2020, once a cup plays on one
         Look: Pending looks
       - [x] k5rev the cross-family review loop over k5a-k5c, ended 2026-10-30 (rulings
         `.tmp/phase_08/8_9k5/rulings_k5.md`; fixes merged `83fea5f2`)
@@ -12486,6 +12499,10 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
+- The Compiler's empty exports box beside its draft, the room under its button above all; the box going when a check is refused, and the
+  grid filling once a missing exports folder is made; `folderback`; before the next push; the built window
+- The Compiler and the Export upgrader (both looks) in a maximized window beside their drafts, and the detail window's first place, at both
+  sizes; `wideviews`; the built window
 - The face types past the ones real saves hold: which draw; PES 2017; `lookahead1/attack`; harness
 - A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
@@ -12503,8 +12520,8 @@ one of them means that page).
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness. Held: `--legacy-ids` left
   main for the branch `vgl27` (DECISIONS 2026-11-22 "VGL27's legacy mode leaves main"), so this look runs only if
   that branch is built for a cup again
-- Whether a team-file import writes the DLC team bin's name into the save, as on PES 2017; PES
-  2015, 2016, 2018 to 2021; 8.9k's k5g; harness
+- Whether a team-file import writes the DLC team bin's name into the save, as on PES 2017, 2019 and 2021; PES
+  2015, 2016, 2018 and 2020, once a cup is to be played on one; 8.9k's k5g; harness
 - The seasonal logos on an uncompressed 4096 main kit, looked at in the pre-match menu (its
   two demonstration players, when they wear the default kit models) or in a match: Edit
   mode never places them, no competition type being chosen there. With it, whether the

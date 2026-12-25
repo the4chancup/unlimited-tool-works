@@ -52,14 +52,13 @@ would drift apart.
   This is the same overwrite flow Red's prompt offered, kept because its purpose is correcting
   a stale teams list.
 
-  The teams-list write is picked up like any file change: every export re-resolves and
-  revalidates, so a reassignment's effect on other rows (the team that lost the ID turning red)
-  is immediately visible. While a row is being checked, its ID cell takes the Checking
-  colours, in Sizes as in Status, and offers no field: it shows what the last check read, so
-  a team that was just given its ID still reads `???` until the check ends. We do not keep the field
-  open, because an ID typed during the check after a write would be judged against the list
-  from before it: an ID just given to one team would look free, and a second team would take it
-  without the reassign question.
+  After the write, the exports of the team that gained the ID and of the one that lost it are
+  checked again ("Kept results" below), so the team that lost it turns red at once. While a row
+  is being checked, its ID cell takes the Checking colours, in Sizes as in Status, and offers no
+  field: it shows what the last check read, so a team that was just given its ID still reads
+  `???` until its new row comes. The other rows keep their fields. An ID typed there is judged
+  against the teams list as its file holds it then, or one just given to another team would look
+  free and be taken without the reassign question.
   If the write fails because the data directory is not writable, the
   cell reverts and stays red with `teams_list_read_only` in its tooltip. There is no elevation
   path (see `spec/team_compiler/pipeline.md` "Resolved decisions", "Teams list").

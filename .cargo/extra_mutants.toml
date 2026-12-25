@@ -172,7 +172,7 @@ why = "encode_model overwrites it (worklog 5.0g2)"
 [[exclude]]
 path = "crates/libs/archives/src/lib.rs"
 kind = "bool"
-description = "in read: Ok arg 1: false becomes true | removed: false"
+description = "in decompress: Ok arg 1: false becomes true | removed: false"
 why = "stopping early only saves work: the mismatch is returned after the iteration either way"
 
 [[exclude]]
