@@ -224,6 +224,17 @@ importers put it there); the pass rewrites the bones and vertices in place:
    on PES15); a unit test walks every entry against every version and fails on a chain that ends
    nowhere or loops.
 
+   **A name that means two bones** folds as if the target lacked it, when the model uses it for
+   another bone than the target does. There is one such name, `dsk_thigh_*`: on PES 15 it sits at
+   the top of the thigh, where `sk_thigh_*` is, and on PES 19 and 21 halfway down it, 23.6 cm away.
+   PES 16, 17 and 18 have none.
+   The model's own pose says which bone it is: one in the target's place (within item 3's tolerance)
+   stays, as from PES 19 to 21, and any other folds. When such a bone was re-bound instead, it
+   dragged the thigh's vertices by up to 7 cm, and in PES 21 a player's thighs showed through his
+   shorts. The other
+   bones whose place differs from PES 15 to the later versions are the same bones moved, so they
+   re-bind: the later pre-Fox games draw a PES 15 model that way too.
+
    A removed bone with no entry (PES21's `dsk_back`, the `pos_arm_target_*` IK helpers) falls
    back to the **nearest target body bone by rest position** (the model's own bind translation
    against the target table's).

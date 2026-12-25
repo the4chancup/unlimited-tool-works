@@ -1,6 +1,7 @@
 //! Skeleton retargeting: conforming an IR model to another PES version's skeleton. A
-//! standard bone the target lacks folds onto the bone that takes its weight when a vertex
-//! weights it, and is dropped when nothing does; every surviving standard bone whose pose
+//! standard bone the target lacks (a thigh bone whose name is another bone's there counts as
+//! lacking) folds onto the bone that takes its weight when a vertex weights it, and is dropped
+//! when nothing does; every surviving standard bone whose pose
 //! differs from the target's by more than `MOVED_TOLERANCE` re-binds from its source pose
 //! to the target's (the `Dᵢ = B_target · B_source⁻¹` blend per vertex), and a nearer one
 //! keeps its own. A same-version retarget is a no-op by construction.
@@ -13,8 +14,8 @@ use crate::ir::{Bone, CanonicalModel, validate};
 use crate::loss::{Finding, Subject};
 
 use super::{
-    PesBone, fold_target, is_face_bone, is_standard, render_parent, skeletons, version_bone,
-    version_bone_hand_first,
+    PesBone, VersionSkeletons, fold_target, is_face_bone, is_standard, render_parent, skeletons,
+    version_bone, version_bone_hand_first,
 };
 
 /// The moved threshold on a delta matrix's components, past which a bone counts as moved
@@ -33,6 +34,15 @@ pub(crate) fn bone_delta(source: &Affine, target: &Affine) -> Option<Affine> {
 pub(crate) fn bone_moved(source: &Affine, target: &Affine) -> Option<bool> {
     bone_delta(source, target)
         .map(|delta| delta.max_component_delta(&Affine::IDENTITY) > MOVED_TOLERANCE)
+}
+
+/// Whether `tables` holds no bone that is `bone`. The `dsk_thigh_*` name stands for two bones: one
+/// at the top of the thigh on PES 2015, one halfway down it on PES 2019 and 2021. Re-bound from
+/// one place to the other, it would drag the thigh's vertices with it.
+fn lacks(tables: &VersionSkeletons, bone: &Bone) -> bool {
+    version_bone(tables, &bone.name).is_none_or(|own| {
+        bone.name.starts_with("dsk_thigh_") && bone_moved(&bone.matrix, &own.matrix) == Some(true)
+    })
 }
 
 /// The Euclidean distance between two translations.
@@ -84,7 +94,7 @@ pub fn retarget(
     let mut removed = vec![false; count];
     let mut folds: Vec<Option<String>> = vec![None; count];
     for (index, bone) in ir.bones.iter().enumerate() {
-        if !is_standard(&bone.name) || version_bone(tables, &bone.name).is_some() {
+        if !is_standard(&bone.name) || !lacks(tables, bone) {
             continue;
         }
         removed[index] = true;

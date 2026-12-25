@@ -589,7 +589,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "bone_folded_for_version",
         CatalogSeverity::Info,
-        r#"A converted model uses a bone the target version's skeleton lacks, so its weights were moved to the bone the fold table names, or the nearest one."#,
+        r#"A converted model uses a bone the target version's skeleton lacks, or one whose name means another bone there, so its weights were moved to the bone that does its work there."#,
         r#"Nothing to do."#,
     ),
     (
