@@ -27,14 +27,15 @@ them.
 Releases stay `0.x` until **1.0.0**, which is cut when the coming Winter Cup ends, in early
 February 2027, and no earlier, even with its tools ready before then. It must hold the
 Compiler, the Export upgrader and the Save editor, each of them perfected, and its main target is
-PES 2019. Every other tool
+PES 2019, for the Spring Cup. Every other tool
 prepared and perfected by then goes out with it, and the ones that are not follow in later
 releases. We do not make 1.0.0 wait for the last phase: those three are the tools the cups'
 work needs, and every other tool replaces a legacy tool that keeps working until then.
 "First release" in the plans means 1.0.0, so a "first-release" feature may land after 0.1.0.
 
-**PES 2021 comes first now**, because the /vt/ League 12 Friendlies are played on it. PES 2017 is no longer a priority, since its cup, DBC7, is
-over: it stays supported, and what only it needs (a look in the game, a measurement, a fix) waits behind PES 2021's.
+**PES 2021 comes first now**, because the /vt/ League 12 Friendlies are played on it, and PES 2019 after it, for the Spring Cup.
+PES 2017 is no longer a priority: DBC7 is over, and the Winter Cup, although played on PES 2017, is not a target. It gives
+1.0.0 its date and nothing else. PES 2017 stays supported, and what only it needs (a look in the game, a measurement, a fix) waits behind the other two's.
 
 **`0.x` releases are test releases.** They go to a restricted group of testers, who are told in
 person of every change that reaches them, so everything can still change. No released surface

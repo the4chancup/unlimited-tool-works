@@ -4307,7 +4307,8 @@ and no phase closes with one outstanding.
         the Save editor needs nothing. The live save never changed. `scripts/ingame/README.md` says to leave that list alone
     - [~] **faces17** the face types past the game's own range on PES 2017, since our program may write one: does the game draw them, take them as 0, or close? Run by
       SWE-2.1 from 2026-12-25 12:20, on a save with a case for each player of /out/ (`.tmp/lead/ingame_faces17/`). It was cut that day by the PC's stop at 14:09, after
-      eight of the 23 players, and goes on since 20:09. The last look at PES 2017 for now, since PES 2021 comes first (DECISIONS 2026-12-25)
+      eight of the 23 players, and goes on since 20:09. The last look at PES 2017 for now, since PES 2021 comes first, and nothing more goes into the
+      face types: a member who needs a custom face almost always uses a face folder (DECISIONS 2026-12-25)
     - [x] **facts21** 2026-12-24, the same questions on PES 2021, in `n1cic2look`'s session: a name shows only with the player's edited flag set, and Defensive, Anchoring and Counter
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
