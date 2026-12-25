@@ -66,7 +66,6 @@ below, and only there: a copy kept here fell behind.
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
   (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
   (`UNTRIAGED`).
-- How the work runs: the hold on the PC's mutation runs (`HOLDGONE`).
 
 The last commit to pass the checkpoint is `refs/checkpoints/gated`: `tend checkpoint status` prints it, with how far HEAD is
 past it.
@@ -4307,7 +4306,8 @@ and no phase closes with one outstanding.
         lacks, closes it with the maintainer's unchanged save too, twice out of twice (`.tmp/lead/ingame_stad17/run/findings.md`). So the number is not the cause, and
         the Save editor needs nothing. The live save never changed. `scripts/ingame/README.md` says to leave that list alone
     - [~] **faces17** the face types past the game's own range on PES 2017, since our program may write one: does the game draw them, take them as 0, or close? Run by
-      SWE-2.1 from 2026-12-25 12:20, on a save with a case for each player of /out/ (`.tmp/lead/ingame_faces17/`)
+      SWE-2.1 from 2026-12-25 12:20, on a save with a case for each player of /out/ (`.tmp/lead/ingame_faces17/`). It was cut that day by the PC's stop at 14:09, after
+      eight of the 23 players, and goes on since 20:09. The last look at PES 2017 for now, since PES 2021 comes first (DECISIONS 2026-12-25)
     - [x] **facts21** 2026-12-24, the same questions on PES 2021, in `n1cic2look`'s session: a name shows only with the player's edited flag set, and Defensive, Anchoring and Counter
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
@@ -10311,9 +10311,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [ ] **ckrecord** [after HOLDGONE] a checkpoint with its mutants, which the hold on the PC lane keeps from ending: its
-                        base is `6de89adce` until one does. The run of 2026-12-25 over the lines changed up to `759ed0199` can't end either
-                        (`.tmp/process/mutants_20261225.log`), since `studio_core`'s last step runs here. That crate's two survivors are in
+                      - [ ] **ckrecord** a checkpoint with its mutants, ready since the hold on the PC lane was lifted (`HOLDGONE`): its
+                        base is `6de89adce` until one ends. The run of 2026-12-25 over the lines changed up to `759ed0199` stopped with this PC that day
+                        (`.tmp/process/mutants_20261225.log`), before `studio_core`'s last step, which the driver still runs here. That crate's two survivors are in
                         Windows-only code, and both fail a test when planted by hand (`.tmp/lead/perturb_core1225.log`). The other
                         twelve crates ended with nothing missed but `archives`' stale exclusion (`stalemut/names`). A second run goes over the
                         lines changed from there to `98301a247`, started from the gate worktree, since the first still holds main's lock. It ended
@@ -12684,7 +12684,7 @@ points there.
 - [x] **BONSAI090** 2026-12-23, what the cycle's lead asked of this project's texts with version 0.9.0: the runbook
   searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
-  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself once the
+  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself now that the
     PC lane is not held (`HOLDGONE`): its survivors answered
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines. Each thing it said was still owed has an open item of its own
@@ -12692,10 +12692,7 @@ points there.
 - [x] **DRV081** 2026-12-23, the project moved to version 0.9.0 of the cycle, and the mutation driver restarted on it, on this
   PC and on the VPS. Since 0.8.2 the cycle runs a mutant again on this PC when the VPS counted it as caught only because its
   test was killed for memory
-  - [/] **HOLDGONE** the maintainer's hold on the PC lane, which stays until they release it: they held the lane again at 20:06
-    on 2026-12-23. They had taken the hold off themselves at 02:51 that day, in a terminal. No session's commands showed
-    it, so the lead had put it back at 03:02. Once they release it again, the lead doesn't put it back, and `SEWHOLE` and
-    `ckrecord` can start
+  - [x] **HOLDGONE** 2026-12-25, the hold on the PC lane, lifted at the maintainer's word: `SEWHOLE` and `ckrecord` can start
   - [ ] **killednote** the first time the VPS kills a test so, the cycle's lead is told what the driver printed and where it
     filed the mutant
 - [x] **XMSORT** 2026-12-23 (`555e07605`), the one survivor of `extra_mutants`' whole run (`0d7f46563`): `list` without its

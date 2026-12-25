@@ -23431,3 +23431,8 @@ Plan: `plans/save_editor/editing_ui.md`, the paragraph on a save holding no cup 
 Decision: a detail window the member has not moved opens 8 points inside the main window's right edge, in the Compiler and the Export upgrader alike. In a main window wider than the default, this is in the room beside the centred view, where the entry of 2026-12-19 would have it on the grid's right edge.
 Why: both drafts place it there, and the Save editor's floating windows follow the same rule (`plans/core/gui.md` "A window larger than the default"). Kept on the grid's right edge, it would cover the grid's last columns with empty room right beside it.
 Plan: `team_compiler/gui.md` "Where it opens" edited; worklog `wideviews`.
+
+## 2026-12-25 — core — PES 2021 comes first, and PES 2017 is no longer a priority
+Decision: the maintainer puts PES 2021 ahead of PES 2017. The look at PES 2017 under way (`faces17`) goes on to its end; after it, what only PES 2017 needs waits behind PES 2021's.
+Why: DBC7, played on PES 2017, is over, and the VTL12 Friendlies are played on PES 2021.
+Plan: `core/development_plan.md` "Development Plan", the paragraph on which version comes first.

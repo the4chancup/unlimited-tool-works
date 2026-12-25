@@ -33,6 +33,9 @@ releases. We do not make 1.0.0 wait for the last phase: those three are the tool
 work needs, and every other tool replaces a legacy tool that keeps working until then.
 "First release" in the plans means 1.0.0, so a "first-release" feature may land after 0.1.0.
 
+**PES 2021 comes first now**, because the /vt/ League 12 Friendlies are played on it. PES 2017 is no longer a priority, since its cup, DBC7, is
+over: it stays supported, and what only it needs (a look in the game, a measurement, a fix) waits behind PES 2021's.
+
 **`0.x` releases are test releases.** They go to a restricted group of testers, who are told in
 person of every change that reaches them, so everything can still change. No released surface
 (export layout, `settings.toml`/`ingame_face.toml`/`config.toml` keys, CLI flags and exit
