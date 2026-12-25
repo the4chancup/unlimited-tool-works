@@ -28,8 +28,9 @@
 //!   `"tangent_w"`), the FMDL's redundant local-space `"bone_matrices"`, an SKL parent
 //!   disagreeing with the FMDL's (`"skl_parent"` — the FMDL's wins), and the Fox
 //!   shadow-flag bit a `.mtl` cannot express (`"no_shadow_cast"`).
-//! - `bone_folded_for_version` (Bone): a bone the target version lacks folded onto the bone
-//!   the fold table names; `detail` is `"<bone> -> <target>"`.
+//! - `bone_folded_for_version` (Bone): a bone the target version lacks, or whose name is
+//!   another bone's there, folded onto the bone the fold table names; `detail` is
+//!   `"<bone> -> <target>"`.
 //! - `bone_folded_by_position` (Bone): no fold-table entry, so the bone folded onto the
 //!   nearest target body bone by rest position — a guess the user should hear about;
 //!   `detail` is `"<bone> -> <target>"`.

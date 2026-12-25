@@ -129,7 +129,7 @@ conversion"). Before the face task's files included it, the case was refused wit
 `model_conversion_failed`, the face reading no Common file; the refusal's reason went with the
 pre-check, and one rule covers both.
 
-A model scaled through its weights (all of them adding up to 0.5, say, for half its size) keeps
+A model scaled through its weights (each vertex's adding up to 0.5, say, for half its size) keeps
 its scale in every part, but not around one point: the face is drawn scaled around the player's
 feet and a glove around its wrist. So the hands of a half-size body made as hand models float at
 the height of a full-size player's (seen in PES 21). The split does nothing about it: Fox has no

@@ -639,7 +639,7 @@ const BUILD_HELP = {
           "code": "bone_folded_for_version",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "A converted model uses a bone the target version's skeleton lacks, or one whose name means another bone there, so its weights were moved to the bone that does its work there, or the nearest one."
+          "when": "A converted model uses a bone the target version's skeleton lacks, or one whose name means another bone there, so its weights were moved to the bone that does its work there."
         },
         {
           "code": "skeleton_retargeted",

@@ -283,7 +283,9 @@ fn a_thigh_bone_of_another_place_folds_and_one_of_the_same_place_stays() {
         (PesVersion::Pes15, PesVersion::Pes21, true),
         (PesVersion::Pes15, PesVersion::Pes19, true),
         (PesVersion::Pes21, PesVersion::Pes15, true),
+        (PesVersion::Pes19, PesVersion::Pes15, true),
         (PesVersion::Pes19, PesVersion::Pes21, false),
+        (PesVersion::Pes15, PesVersion::Pes15, false),
         (PesVersion::Pes21, PesVersion::Pes21, false),
     ] {
         let names = ["sk_thigh_l", "sk_thigh_r", "dsk_thigh_l", "dsk_thigh_r"];

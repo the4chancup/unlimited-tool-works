@@ -364,9 +364,9 @@ pub(crate) enum Code {
     /// carry, dropped from a converted model's material (the conversion's form of the glTF
     /// role the target has no sampler for).
     MaterialTextureUnused,
-    /// A used bone the target PES version's skeleton lacks, or names another bone by, had its
-    /// weights transferred to the fold table's (or nearest) bone, in a model converted for the
-    /// target.
+    /// A used bone that the target PES version's skeleton lacks, or whose name is another bone's
+    /// there, had its weights transferred to the bone the fold table names, in a model converted
+    /// for the target.
     BoneFoldedForVersion,
     /// A converted model's bind pose was re-bound from its source version's skeleton to the
     /// target's (bones moved more than tolerance).
