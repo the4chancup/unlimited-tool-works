@@ -142,7 +142,7 @@ fn upload(
 }
 
 /// `file` read from its export's folder or `.zip`, as [`picture::image`] makes it. A `.7z`'s
-/// file is asked for only when its check could not read it, and fails here too: no folder is
+/// file is asked for only when its check kept no picture of it, and fails here: no folder is
 /// at the archive's path.
 fn read(file: &PictureFile) -> anyhow::Result<egui::ColorImage> {
     // For a `.zip` export `export` is the archive itself, opened again for each picture:

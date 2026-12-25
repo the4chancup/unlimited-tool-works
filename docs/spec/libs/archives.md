@@ -42,6 +42,10 @@ solid archive is quadratic. The Compiler's memory budget charges a 7z export by 
 its `entries()` sizes for that reason (its spec already says so); dropping the `Archive` releases
 the buffer.
 
+When that first `read` fails, as on a damaged archive, the error is kept and every later `read` gives
+it at once. A check asks for every file of an export, and with nothing kept it decompressed a damaged
+archive again for each of them, for minutes.
+
 Names are normalized (`\` to `/`, empty segments collapsed, a leading `/` or `./` stripped, a
 directory entry's trailing `/` too).
 

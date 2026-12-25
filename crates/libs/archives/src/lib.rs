@@ -123,6 +123,46 @@ fn seven_error(error: sevenz_rust2::Error) -> ArchiveError {
     }
 }
 
+/// Every file of a 7z, decompressed, by its normalized path; or why that failed.
+fn decompress<R: Read + Seek>(
+    reader: &mut sevenz_rust2::ArchiveReader<R>,
+) -> Result<HashMap<String, Vec<u8>>, String> {
+    let mut all: HashMap<String, Vec<u8>> = HashMap::new();
+    // The callback yields the crate's own `Result`, so a size mismatch cannot be our error:
+    // it is collected and surfaced after the iteration stops.
+    let mut mismatch: Option<String> = None;
+    reader
+        .for_each_entries(|entry, data| {
+            if is_directory_entry(entry.is_directory(), entry.name()) {
+                return Ok(true);
+            }
+            let mut bytes = Vec::new();
+            data.read_to_end(&mut bytes)?;
+            let decoded = u64::try_from(bytes.len()).expect("usize fits u64");
+            if decoded != entry.size() {
+                mismatch = Some(format!(
+                    "entry {}: declared {} bytes, decoded {}",
+                    entry.name(),
+                    entry.size(),
+                    bytes.len()
+                ));
+                return Ok(false);
+            }
+            all.insert(entry.name().to_string(), bytes);
+            Ok(true)
+        })
+        .map_err(|error| error.to_string())?;
+    if let Some(message) = mismatch {
+        return Err(message);
+    }
+    let mut normalized = HashMap::with_capacity(all.len());
+    for (raw, bytes) in all {
+        let path = normalize(&raw).map_err(|error| error.to_string())?;
+        normalized.insert(path, bytes);
+    }
+    Ok(normalized)
+}
+
 enum Inner<R: Read + Seek> {
     Zip {
         archive: zip::ZipArchive<R>,
@@ -132,8 +172,9 @@ enum Inner<R: Read + Seek> {
     SevenZ {
         reader: Box<sevenz_rust2::ArchiveReader<R>>,
         /// The whole archive decompressed on first `read` (a solid block decompresses
-        /// whole; per-entry extraction is quadratic).
-        contents: Option<HashMap<String, Vec<u8>>>,
+        /// whole; per-entry extraction is quadratic). A failure is kept too, or a damaged
+        /// archive would be decompressed again for each of its files.
+        contents: Option<Result<HashMap<String, Vec<u8>>, String>>,
     },
 }
 
@@ -241,7 +282,7 @@ impl<R: Read + Seek> Archive<R> {
 
     /// One entry's bytes. `path` is compared as given — pass what `entries()` returned.
     /// On a 7z the first call decompresses the whole archive into memory and later reads
-    /// are lookups.
+    /// are lookups; when it fails, every later read gives the same error.
     pub fn read(&mut self, path: &str) -> Result<Vec<u8>, ArchiveError> {
         match &mut self.inner {
             Inner::Zip { archive, index } => {
@@ -257,46 +298,13 @@ impl<R: Read + Seek> Archive<R> {
                 Ok(contents)
             }
             Inner::SevenZ { reader, contents } => {
-                if contents.is_none() {
-                    let mut all: HashMap<String, Vec<u8>> = HashMap::new();
-                    // The callback yields the crate's own `Result`, so a size mismatch
-                    // cannot be our error: it is collected and surfaced after the
-                    // iteration stops.
-                    let mut mismatch: Option<ArchiveError> = None;
-                    let result = reader.for_each_entries(|entry, data| {
-                        if is_directory_entry(entry.is_directory(), entry.name()) {
-                            return Ok(true);
-                        }
-                        let mut bytes = Vec::new();
-                        data.read_to_end(&mut bytes)?;
-                        let decoded = u64::try_from(bytes.len()).expect("usize fits u64");
-                        if decoded != entry.size() {
-                            mismatch = Some(ArchiveError::SevenZ(format!(
-                                "entry {}: declared {} bytes, decoded {}",
-                                entry.name(),
-                                entry.size(),
-                                bytes.len()
-                            )));
-                            return Ok(false);
-                        }
-                        all.insert(entry.name().to_string(), bytes);
-                        Ok(true)
-                    });
-                    result.map_err(seven_error)?;
-                    if let Some(error) = mismatch {
-                        return Err(error);
-                    }
-                    let mut normalized = HashMap::with_capacity(all.len());
-                    for (raw, bytes) in all {
-                        normalized.insert(normalize(&raw)?, bytes);
-                    }
-                    *contents = Some(normalized);
+                match contents.get_or_insert_with(|| decompress(reader)) {
+                    Ok(contents) => contents
+                        .get(path)
+                        .cloned()
+                        .ok_or_else(|| ArchiveError::NotFound(path.to_string())),
+                    Err(message) => Err(ArchiveError::SevenZ(message.clone())),
                 }
-                let contents = contents.as_ref().expect("filled above");
-                contents
-                    .get(path)
-                    .cloned()
-                    .ok_or_else(|| ArchiveError::NotFound(path.to_string()))
             }
         }
     }
@@ -322,7 +330,8 @@ impl Archive<std::fs::File> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Cursor;
+    use std::cell::Cell;
+    use std::io::{Cursor, SeekFrom};
 
     const SAMPLE_7Z: &[u8] = include_bytes!("../tests/fixtures/sample.7z");
     const SAMPLE_7ZIP_ZIP: &[u8] = include_bytes!("../tests/fixtures/sample_7zip.zip");
@@ -534,6 +543,51 @@ mod tests {
             bzip2.read("Sample Export/Faces/Player Two/empty.txt").ok(),
             Some(sample_bytes("Sample Export/Faces/Player Two/empty.txt"))
         );
+    }
+
+    /// A source that counts the reads made of it.
+    struct Counted<'a> {
+        source: Cursor<Vec<u8>>,
+        reads: &'a Cell<usize>,
+    }
+
+    impl Read for Counted<'_> {
+        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+            self.reads.set(self.reads.get() + 1);
+            self.source.read(buffer)
+        }
+    }
+
+    impl Seek for Counted<'_> {
+        fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
+            self.source.seek(to)
+        }
+    }
+
+    /// A check asks for every file of an export, and unpacking 160 MB again for each took minutes.
+    #[test]
+    fn a_damaged_7z_is_decompressed_once() {
+        let mut bytes = SAMPLE_7Z.to_vec();
+        // The files' data starts at 32, after the signature header.
+        for byte in &mut bytes[100..108] {
+            *byte ^= 0xff;
+        }
+        let reads = Cell::new(0);
+        let source = Counted {
+            source: Cursor::new(bytes),
+            reads: &reads,
+        };
+        let mut archive = Archive::seven_z(source).expect("the header is whole");
+        let paths = archive.entries().iter().map(|entry| entry.path.clone());
+        let paths: Vec<String> = paths.collect();
+        let opened = reads.get();
+        let first = archive.read(&paths[0]).unwrap_err().to_string();
+        let once = reads.get();
+        assert!(once > opened, "premise: the first read decompresses");
+        for path in &paths {
+            assert_eq!(archive.read(path).unwrap_err().to_string(), first);
+        }
+        assert_eq!(reads.get(), once, "the source is read once");
     }
 
     #[test]
