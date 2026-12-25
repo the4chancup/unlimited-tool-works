@@ -16,6 +16,9 @@ use super::{
 /// The Upgrade button's arrow.
 const ARROW: &str = "\u{23f7}";
 
+/// Its tooltip.
+const ARROW_TIP: &str = "Open a folder, or copy the report";
+
 /// The menu's entries, from the top one down.
 const ENTRIES: [&str; 3] = [
     "Open old_exports folder",
@@ -56,8 +59,7 @@ fn the_arrow_opens_its_menu_above_itself() {
     let nodes = draw_empty(&mut w);
     assert!(shown(&nodes).is_empty(), "no menu before the click");
     let arrow = centre(button(&nodes, ARROW));
-    let tip = "Open a folder, or copy the report";
-    assert!(tooltip_shows(&mut w, arrow, |text| text == tip));
+    assert!(tooltip_shows(&mut w, arrow, |text| text == ARROW_TIP));
 
     let nodes = open_menu(&mut w);
     assert_eq!(shown(&nodes), ENTRIES);
@@ -72,9 +74,12 @@ fn the_arrow_opens_its_menu_above_itself() {
 fn the_arrow_is_disabled_while_an_upgrade_runs() {
     let mut w = open("more_menu_run", PesVersion::Pes21);
     let release = released_run(&mut w);
-    let nodes = open_menu(&mut w);
-    assert!(shown(&nodes).is_empty());
-    assert!(button(&nodes, ARROW).is_disabled());
+    let nodes = draw_empty(&mut w);
+    let arrow = button(&nodes, ARROW);
+    assert!(arrow.is_disabled());
+    // Before the click: after one, egui shows no tooltip until the pointer moves.
+    assert!(tooltip_shows(&mut w, centre(arrow), |text| text == ARROW_TIP));
+    assert!(shown(&open_menu(&mut w)).is_empty());
     release.send(()).expect("the run waits");
     tick_until_done(&mut w);
     assert_eq!(shown(&open_menu(&mut w)), ENTRIES, "once it has ended");

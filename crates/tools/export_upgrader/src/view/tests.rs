@@ -2028,7 +2028,7 @@ fn an_export_that_cannot_be_read_is_one_message_line() {
     assert_eq!(message.tone, Tone::Error);
     assert!(message.buttons.is_empty());
     assert_eq!(no_export.label.outline, Some(Outline::Error));
-    assert!(!no_export.off, "refused, and not drawn as left out");
+    assert!(!no_export.off, "stopped, and not drawn as left out");
 
     let refused = grid_row(&w, "trg Spring");
     let export_grid::RowBody::Messages(messages) = &refused.body else {
@@ -2040,6 +2040,7 @@ fn an_export_that_cannot_be_read_is_one_message_line() {
     assert_eq!(message.tone, Tone::Error);
     assert_eq!(message.text, "The save holds no team named /trg/");
     assert_eq!(refused.label.outline, Some(Outline::Error));
+    assert!(!refused.off, "refused, and not drawn as left out");
 
     let clean = grid_row(&w, "co Spring");
     assert!(

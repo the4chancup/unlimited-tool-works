@@ -1676,7 +1676,7 @@ enum EditAction {
 /// on Squad, the same cells: Copy dead when Ctrl+C would copy nothing,
 /// Paste dead only with no target or no cell selected (the window cannot
 /// read the clipboard before it asks for it), both dead with no save
-/// open. A dead entry keeps its hover ([`clipboard::tooltips`]). The menu
+/// open. A dead Copy or Paste keeps the hover it has ([`clipboard::tooltips`]). The menu
 /// button itself is always enabled. Returns the entry clicked this frame,
 /// `None` with none: the toolbar runs it, for a click as for a key.
 fn edit_menu(ui: &mut egui::Ui, view: &SaveView) -> Option<EditAction> {

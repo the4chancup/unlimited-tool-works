@@ -388,6 +388,17 @@ fn the_strip_ends_with_the_exports_total_in_the_sizes_colouring() {
     let nodes = click_labeled(&mut window, &nodes, "Status", &mut tool, &ctx);
     let strip = strip_parts(&nodes).concat();
     assert!(!strip.contains("MB"), "{strip}");
+
+    // An archive that cannot be read has no size at all, on disk either.
+    add_file(root, "tv Midcup Broken.7z", b"no archive");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    finish_check(&mut tool, &ctx);
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+    let strip = strip_parts(&nodes);
+    assert_eq!(strip[strip.len() - 1], "at least 600 MB on disk");
 }
 
 /// The label reading `text`.
