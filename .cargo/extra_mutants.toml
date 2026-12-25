@@ -79,6 +79,14 @@ kind = "bool"
 description = "in fired: metal: false becomes true | removed: false"
 why = "the .mtl arm's flag; converts_metal asks metal_models.contains() of converted-model paths, never a .mtl"
 
+# Also drops the FMDL arm's `body_only_weighted: false`, which a test catches:
+# the site naming cannot tell the two apart (accepted loss).
+[[exclude]]
+path = "crates/tools/team_compiler/src/deep/model.rs"
+kind = "bool"
+description = "in fired: body_only_weighted: false becomes true | removed: false"
+why = "the .mtl arm's flag; it is read only beside a true hand_weighted, which that arm never gives"
+
 [[exclude]]
 path = "crates/tools/team_compiler/src/deep/model.rs"
 kind = "bool"
