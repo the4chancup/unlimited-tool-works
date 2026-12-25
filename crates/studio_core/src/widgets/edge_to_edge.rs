@@ -26,7 +26,7 @@ pub fn default_width(ui: &mut egui::Ui) -> egui::Ui {
 }
 
 /// The frame of such a view's bar, a toolbar or a row of fields: its widgets stand 8 points
-/// inside the view's edges, where the shell's margin would have put them.
+/// inside the view's sides, where the shell's margin would have put them.
 pub fn bar_frame(ui: &egui::Ui) -> egui::Frame {
     egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4))
 }

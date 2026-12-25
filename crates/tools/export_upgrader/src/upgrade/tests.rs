@@ -857,18 +857,26 @@ fn codes(findings: &[Message]) -> Vec<&str> {
 }
 
 #[test]
-fn a_far_model_is_reported_after_the_folders_findings() {
-    // No player has the slot 24, so his folder is refused.
+fn a_far_model_is_reported_between_the_folders_findings_and_the_kits() {
+    // No player has the slot 24, so his folder is refused, and the kit config
+    // does not decode.
     let far = crate::far::tests::shifted_fmdl(6000.0);
     let read = read_loose(
         "read_far_order",
         &[
             ("Faces/XXX02 - GIANT/face_high.fmdl", &far),
             ("Faces/XXX24 - Ann/face_high.fmdl", b"face"),
+            ("Kit Configs/XXX_DEF_1st_realUni.bin", b"bad"),
         ],
     );
-    let steps = codes(&read.steps);
-    assert_eq!(steps[..2], ["unmigrated_content", "model_far_dropped"]);
+    assert_eq!(
+        codes(&read.steps),
+        [
+            "unmigrated_content",
+            "model_far_dropped",
+            "unmigrated_content"
+        ]
+    );
 }
 
 #[test]

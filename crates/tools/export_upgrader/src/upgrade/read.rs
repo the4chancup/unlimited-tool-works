@@ -590,9 +590,9 @@ struct StepsPlan {
 /// Plans the output's files below its root. A team export: steps 2-4's plan
 /// for the face and item folders, step 5's kits and step 8's `settings.toml`
 /// files. A referee export: step 9's referee folders (`referees.rs`), and no
-/// kits or settings (it holds no `Kit Configs`/`Kit Textures`: the fallback
-/// reports any). Then, for both, step 7's carried folders, the kit magic, the
-/// model renames, the `.mtl` rewrites and the `face.xml` respells.
+/// kits or settings, which its format has no place for (the fallback reports
+/// any kit file). Then, for both, step 7's carried folders, the kit magic, the
+/// model renames, the material rewrites and the `face.xml` respells.
 ///
 /// `unlisted` holds the files of the referee folders the list does not name,
 /// `note` the Note's path and text, `roster` the save and the team's players
@@ -757,8 +757,8 @@ fn plan_steps(
 }
 
 /// The files the write puts into the staging folder after the root ones, in
-/// write order: the copies a rewrite does not replace, then each list's own
-/// files. Each is a part the progress line counts once planning is over. A
+/// write order: the copies a rewrite does not replace, then the files the
+/// steps made. Each is a part the progress line counts once planning is over. A
 /// rewritten `.mtl` or `face.xml` replaces its input's copy, and a written
 /// `ingame_face.toml` the empty marker at its path (step 8), so each decision
 /// is made once, here.
