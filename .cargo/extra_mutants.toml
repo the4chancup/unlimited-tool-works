@@ -79,6 +79,14 @@ kind = "bool"
 description = "in fired: metal: false becomes true | removed: false"
 why = "the .mtl arm's flag; converts_metal asks metal_models.contains() of converted-model paths, never a .mtl"
 
+# Also drops the FMDL arm's `body_only_weighted: false`, which a test catches:
+# the site naming cannot tell the two apart (accepted loss).
+[[exclude]]
+path = "crates/tools/team_compiler/src/deep/model.rs"
+kind = "bool"
+description = "in fired: body_only_weighted: false becomes true | removed: false"
+why = "the .mtl arm's flag; it is read only beside a true hand_weighted, which that arm never gives"
+
 [[exclude]]
 path = "crates/tools/team_compiler/src/deep/model.rs"
 kind = "bool"
@@ -493,13 +501,13 @@ why = "the line before empties missing, so every later step skips the unworn fol
 [[exclude]]
 path = "crates/tools/export_upgrader/src/upgrade/read.rs"
 kind = "call"
-description = "in read_export: the retain() statement is deleted | removed: kits.copies .retain(|(input, _)| !ftex_dropped.contains(input.as_str()));"
+description = "in plan_steps: the retain() statement is deleted | removed: kits.copies .retain(|(input, _)| !ftex_dropped.contains(input.as_str()));"
 why = "an .ftex kit texture is converted into the written files, never kits.copies, so no kits copy is ever the .ftex of a pair"
 
 [[exclude]]
 path = "crates/tools/export_upgrader/src/upgrade/read.rs"
 kind = "call"
-description = "in read_export: the retain() statement is deleted | removed: kits.copies .retain(|(input, _)| !dds_dropped.contains(input));"
+description = "in plan_steps: the retain() statement is deleted | removed: kits.copies .retain(|(input, _)| !dds_dropped.contains(input));"
 why = "every .ftex is converted to .dds, so no Kits/ output ends .ftex, no pair forms there, and no kits copy is ever a dropped .dds"
 
 [[exclude]]

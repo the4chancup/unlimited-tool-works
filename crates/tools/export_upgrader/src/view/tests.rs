@@ -274,13 +274,7 @@ fn findings_of(read: &crate::upgrade::ExportRead) -> Vec<&studio_core::Message> 
 
 /// Every planned write's output path.
 fn planned_outputs(read: &crate::upgrade::ExportRead) -> Vec<&str> {
-    read.planned
-        .iter()
-        .map(|write| match write {
-            crate::staging::PlannedWrite::Copy { output, .. }
-            | crate::staging::PlannedWrite::Bytes { output, .. } => output.as_str(),
-        })
-        .collect()
+    read.planned.iter().map(|write| write.output()).collect()
 }
 
 /// A minimal old export of `team` at `old_exports/<name>`, as `tests/cli`'s
@@ -1371,20 +1365,13 @@ fn a_read_export_s_face_line_holds_its_slots_and_portraits() {
         panic!("co Autumn reads through")
     };
     assert!(
-        read.planned.iter().any(|write| {
-            let output = match write {
-                crate::staging::PlannedWrite::Copy { output, .. }
-                | crate::staging::PlannedWrite::Bytes { output, .. } => output,
-            };
-            output == "Portraits/05.dds"
-        }),
+        read.planned
+            .iter()
+            .any(|write| write.output() == "Portraits/05.dds"),
         "the planned writes hold Portraits/05.dds: {:?}",
         read.planned
             .iter()
-            .map(|write| match write {
-                crate::staging::PlannedWrite::Copy { output, .. }
-                | crate::staging::PlannedWrite::Bytes { output, .. } => output.as_str(),
-            })
+            .map(|write| write.output())
             .collect::<Vec<_>>()
     );
     drop(read);

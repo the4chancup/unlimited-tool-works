@@ -33,9 +33,7 @@ use crate::cancel::RunCancel;
 use crate::cli::{ABORTED, CLEAN, ERRORS, INVALID, UpgradeArgs};
 use crate::messages::{Code, INPUT, OUTPUT, extract_failed, issue_message, tool_message};
 use crate::source::{self, FolderListing, SourceFailure};
-use crate::staging::{
-    PlannedWrite, claim_staging, finish_staging, write_output_file, write_planned,
-};
+use crate::staging::{claim_staging, finish_staging, write_output_file, write_planned};
 
 mod read;
 
@@ -708,10 +706,7 @@ pub(crate) fn planned_findings(read: &ExportRead) -> Vec<Message> {
         files.push(((*name).to_owned(), 0));
     }
     for write in &read.planned {
-        let output = match write {
-            PlannedWrite::Copy { output, .. } | PlannedWrite::Bytes { output, .. } => output,
-        };
-        files.push((output.clone(), 0));
+        files.push((write.output().to_owned(), 0));
     }
     let folders = read.folders.values().cloned().collect();
     match listing_issues(&read.output_name, (files, folders), metadata, read.version) {

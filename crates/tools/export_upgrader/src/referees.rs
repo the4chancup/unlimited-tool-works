@@ -88,7 +88,7 @@ pub(crate) fn players_txt(refs_txt: &[u8]) -> Option<String> {
 
 /// Whether `files` are in the refs compiler's layout, whose referee folders
 /// stand directly at the root: no path is under `Players/`.
-fn is_root_layout(files: &[String]) -> bool {
+pub(crate) fn is_root_layout(files: &[String]) -> bool {
     !files.iter().any(|file| under(file, "Players").is_some())
 }
 

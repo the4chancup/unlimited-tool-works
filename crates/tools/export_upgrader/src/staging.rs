@@ -90,6 +90,15 @@ pub(crate) enum PlannedWrite {
     },
 }
 
+impl PlannedWrite {
+    /// The staging-relative path written, whichever kind of write it is.
+    pub(crate) fn output(&self) -> &str {
+        match self {
+            PlannedWrite::Copy { output, .. } | PlannedWrite::Bytes { output, .. } => output,
+        }
+    }
+}
+
 /// Writes every `planned` file into `staging` in list order, until the run's
 /// Cancel stops it with an error. Each file is a part the run's progress
 /// counts: `Progress` goes once before the first, `done` the files the run

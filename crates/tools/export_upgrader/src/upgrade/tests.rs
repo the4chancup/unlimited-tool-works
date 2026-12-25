@@ -792,6 +792,13 @@ fn the_read_s_findings_are_the_upgrade_s_input_findings_in_order() {
         read.root
     );
     assert!(
+        read.steps
+            .iter()
+            .any(|m| m.code.code.as_ref() == "config_without_kit_entry"),
+        "{:?}",
+        read.steps
+    );
+    assert!(
         read.fallback.iter().any(|m| {
             m.code.code.as_ref() == "leftover_dropped"
                 && matches!(&m.scope, Scope::File { path, .. } if path.as_str() == "Other/readme.txt")
@@ -823,6 +830,63 @@ fn the_read_s_findings_are_the_upgrade_s_input_findings_in_order() {
         .map(as_reported)
         .collect();
     assert_eq!(sent, expected);
+}
+
+/// The loose read of the export `co Spring` holding `files`, each a path and its bytes, written
+/// in the scratch folder `test`.
+fn read_loose(test: &str, files: &[(&str, &[u8])]) -> Box<ExportRead> {
+    let root = scratch(test);
+    let export = root.join("co Spring");
+    for (path, bytes) in files {
+        let file = export.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, bytes).unwrap();
+    }
+    let mut args = args_into(&export, None, &root.join("out"));
+    args.loose = true;
+    let invocation = check_export(&export, &args).unwrap();
+    match read_export(&invocation, &args, None).unwrap() {
+        ReadOutcome::Read(read) => read,
+        ReadOutcome::Stopped(finding) => panic!("the read stopped: {finding:?}"),
+    }
+}
+
+/// The codes of `findings`, in order.
+fn codes(findings: &[Message]) -> Vec<&str> {
+    findings.iter().map(|m| m.code.code.as_ref()).collect()
+}
+
+#[test]
+fn a_far_model_is_reported_after_the_folders_findings() {
+    // No player has the slot 24, so his folder is refused.
+    let far = crate::far::tests::shifted_fmdl(6000.0);
+    let read = read_loose(
+        "read_far_order",
+        &[
+            ("Faces/XXX02 - GIANT/face_high.fmdl", &far),
+            ("Faces/XXX24 - Ann/face_high.fmdl", b"face"),
+        ],
+    );
+    let steps = codes(&read.steps);
+    assert_eq!(steps[..2], ["unmigrated_content", "model_far_dropped"]);
+}
+
+#[test]
+fn a_file_no_step_takes_alone_makes_the_read_hold_unmigrated_content() {
+    let read = read_loose(
+        "read_second_note",
+        &[
+            ("Faces/XXX05 - Bob/face_high.fmdl", b"face"),
+            ("co Note.txt", b"Team: /co/\r\n"),
+            ("team note.txt", b"Team: /co/\r\n"),
+        ],
+    );
+    assert_eq!(codes(&read.fallback), ["unmigrated_content"]);
+    for findings in [&read.root, &read.steps] {
+        let premise = !codes(findings).contains(&"unmigrated_content");
+        assert!(premise, "premise: only the fallback's: {findings:?}");
+    }
+    assert!(read.any_unmigrated);
 }
 
 /// What the read of `export` says the run will report on its output, and what the run does
@@ -937,22 +1001,13 @@ fn a_rewritten_face_xml_replaces_its_copy_in_the_plan() {
     let planned_for = |output: &str| {
         read.planned
             .iter()
-            .filter(|write| {
-                let path = match write {
-                    crate::staging::PlannedWrite::Copy { output, .. }
-                    | crate::staging::PlannedWrite::Bytes { output, .. } => output,
-                };
-                path.as_str() == output
-            })
+            .filter(|write| write.output() == output)
             .collect::<Vec<_>>()
     };
     let outputs = |writes: &[&crate::staging::PlannedWrite]| {
         writes
             .iter()
-            .map(|write| match write {
-                crate::staging::PlannedWrite::Copy { output, .. }
-                | crate::staging::PlannedWrite::Bytes { output, .. } => output.clone(),
-            })
+            .map(|write| write.output().to_owned())
             .collect::<Vec<_>>()
     };
     let wrapped = planned_for("Players/05 - A/face.xml");
