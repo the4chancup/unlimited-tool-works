@@ -10,8 +10,8 @@ use pes_version::PesVersion;
 use super::coverage::pick;
 use super::referee::full_window;
 use super::{
-    Window, bad_note_export, button, centre, clean_old_export, click, draw, draw_empty, game_save,
-    grid_row, labeled, minimal_old_export, open, painted, read_to_end, reads, rest, toggled,
+    Window, all, bad_note_export, button, centre, clean_old_export, click, draw, draw_empty,
+    game_save, grid_row, labeled, minimal_old_export, open, painted, read_to_end, rest, toggled,
     tooltip_shows, tree, upgrade_to_end, window_on,
 };
 use crate::cli::Coverage;
@@ -35,13 +35,6 @@ fn read(w: &mut Window) -> Vec<Node> {
 /// Whether each of the toggle's names is drawn picked, Files first.
 fn toggle(nodes: &[Node]) -> [bool; 2] {
     ["Files", "Grid"].map(|name| toggled(button(nodes, name)))
-}
-
-/// The nodes that read `text`, from the left.
-fn all<'a>(nodes: &'a [Node], text: &str) -> Vec<&'a Node> {
-    let mut found: Vec<&Node> = nodes.iter().filter(|node| reads(node, text)).collect();
-    found.sort_by(|a, b| centre(a).x.total_cmp(&centre(b).x));
-    found
 }
 
 // EU-GUI-01

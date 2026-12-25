@@ -15,8 +15,8 @@ use export_grid::{
     Painting, RowPick, StateWords, Unit, Width, WindowLook, drop_outline, empty_state, path_label,
 };
 use studio_core::widgets::{
-    add_enabled, add_enabled_ui, checkbox, edge_to_edge, menu_above, menu_separator, resting_edge,
-    show_strip, split_arrow, split_main, text_box, text_box_error,
+    add_enabled, add_enabled_ui, bar_frame, checkbox, default_width, edge_to_edge, menu_above,
+    menu_separator, resting_edge, show_strip, split_arrow, split_main, text_box, text_box_error,
 };
 use studio_core::{HelpTarget, LogLine, Severity, ToolContext};
 
@@ -200,8 +200,10 @@ const LEGEND: [&[LegendEntry]; 4] = [
 /// The window over `tool`'s state: the arguments row, the export grid or the
 /// `old_exports` states, the toolbar and the log, laid out as the Compiler's
 /// view lays out its toolbar and log (the dock claims the bottom first, the
-/// toolbar the row above it), and over them the open dialog. The `Intent` the
-/// member asked for this frame, when there is one.
+/// toolbar the row above it), and over them the open dialog. In a window wider
+/// than the default only the log and the Files look's maps grow with it: the
+/// rest keeps its width, centred. The `Intent` the member asked for this frame,
+/// when there is one.
 pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent> {
     let ui = &mut edge_to_edge(ui);
     let running = tool.run.is_some();
@@ -220,17 +222,18 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
     {
         tool.detail.go_to(cell);
     }
+    let pane = ui.max_rect().x_range();
+    let ui = &mut default_width(ui);
     let mut intent = toolbar(ui, ctx, tool, running);
-    let frame = egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4));
     let browse = egui::Panel::top((TOOL_ID, "arguments"))
         .resizable(false)
-        .frame(frame)
+        .frame(bar_frame(ui))
         .show(ui, |ui| arguments(ui, ctx, tool, running))
         .inner;
     if browse {
         intent = Some(Intent::Browse);
     }
-    if let Some(asked) = list(ui, ctx, tool) {
+    if let Some(asked) = list(ui, pane, ctx, tool) {
         intent = Some(asked);
     }
     if let Some(mut question) = tool.loose_question.take() {
@@ -384,9 +387,15 @@ fn look(tool: &Tool) -> Look {
 /// centres `No old exports found`, the folder's path and the drop's invitation
 /// in a frame with a dashed edge; any other listing error gives `Old export`,
 /// its message and the path. While files are dragged over the window,
-/// whichever stands there is outlined, the legend left out. Returns what a row
-/// was asked this frame: the Full or Midcup picked in it, or its button.
-fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent> {
+/// whichever stands there is outlined, the legend left out. The maps span
+/// `pane`, the window's whole width, which their two columns share. Returns what
+/// a row was asked this frame: the Full or Midcup picked in it, or its button.
+fn list(
+    ui: &mut egui::Ui,
+    pane: egui::Rangef,
+    ctx: &ToolContext,
+    tool: &mut Tool,
+) -> Option<Intent> {
     let old_exports = old_exports(ctx);
     // The view's edges are the panel's: the grid and its legend bring their own margins,
     // and what stands in their place takes this one.
@@ -406,6 +415,9 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent>
                 ),
             }
             area = ui.available_rect_before_wrap();
+            if look == Look::Files {
+                area = egui::Rect::from_x_y_ranges(pane, area.y_range());
+            }
             let reading = tool.reads.rows_read();
             let checking = match &reading {
                 RowsRead::Every => Checking::EveryRow,
@@ -438,7 +450,7 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent>
                         options: &MAP_OPTIONS,
                     };
                     export_grid::show_maps(
-                        ui,
+                        &mut ui.new_child(egui::UiBuilder::new().max_rect(area)),
                         (TOOL_ID, "maps"),
                         &maps,
                         painting,
@@ -536,10 +548,9 @@ fn more_menu(ui: &mut egui::Ui, lines: &[LogLine]) -> Option<Intent> {
 ///   accent once a run has written an export, until the next run starts;
 /// - the strip (`strip::parts`).
 fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool) -> Option<Intent> {
-    let frame = egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4));
     egui::Panel::bottom((TOOL_ID, "toolbar"))
         .resizable(false)
-        .frame(frame)
+        .frame(bar_frame(ui))
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

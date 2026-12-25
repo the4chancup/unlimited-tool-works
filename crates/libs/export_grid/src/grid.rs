@@ -255,7 +255,9 @@ fn draw_window(
     pictures: &mut dyn FnMut(&PictureFile) -> Option<egui::TextureHandle>,
 ) -> GridResponse {
     let room = scroll.inner_rect;
-    let window = detail.window(ui, id, room, title_row_height(ui), contents, pictures);
+    // At the pane's right, not the grid's: a view centred in a wider pane leaves room beside it.
+    let place = room.with_max_x(ui.ctx().content_rect().right() - RIGHT_MARGIN);
+    let window = detail.window(ui, id, place, title_row_height(ui), contents, pictures);
     let double_clicked = scroll.inner.as_ref();
     GridResponse {
         open: double_clicked

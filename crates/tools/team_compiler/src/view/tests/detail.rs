@@ -20,9 +20,10 @@ pub(super) fn pin_cell(
 }
 
 /// The detail window's rect on screen, looked up in egui's memory by the `Area` id the
-/// grid's `("compiler", "grid")` salt builds.
+/// grid's `("compiler", "grid")` salt builds in the column `default_width` makes.
 fn window_rect(ctx: &egui::Context) -> egui::Rect {
-    let id = view_id().with((TOOL_ID, "grid")).with("detail");
+    let column = view_id().with(egui::IdSalt::new("child"));
+    let id = column.with((TOOL_ID, "grid")).with("detail");
     ctx.memory(|memory| memory.area_rect(id))
         .expect("the detail window's area has a rect")
 }

@@ -372,7 +372,7 @@ fn the_grids_area_is_outlined_while_files_are_dragged_over_the_window() {
         let nodes = scene.scene.frame(Vec::new());
         let edge = outline(&scene.scene.window).expect("an outline");
         // 4 points inside the area, and `dashed_rect` draws half a point further in.
-        assert_eq!([edge.left(), edge.right()], [4.5, 1275.5], "{name}");
+        assert_eq!([edge.left(), edge.right()], [4.5, 1219.5], "{name}");
         let toolbar = node_rect(button(&nodes, "Compile")).unwrap();
         assert!(edge.bottom() < toolbar.top(), "{name}: over the toolbar");
         if filled {

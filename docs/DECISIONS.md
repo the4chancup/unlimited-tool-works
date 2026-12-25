@@ -23426,3 +23426,8 @@ Decision: on a save that holds no cup team, Output rosters to TSV, Save formatio
 Why: two of them did nothing and said nothing, and the third wrote an empty sheet and reported it as written. The command line already refuses such a save for its own reports, in the same words. A gray entry says it before the press,
 where a message after it would send the member through a menu for nothing.
 Plan: `plans/save_editor/editing_ui.md`, the paragraph on a save holding no cup team; scenario SE-GUI-119.
+
+## 2026-12-25 — export_grid — in a wider window, the detail window first opens beside the grid
+Decision: a detail window the member has not moved opens 8 points inside the main window's right edge, in the Compiler and the Export upgrader alike. In a main window wider than the default, this is in the room beside the centred view, where the entry of 2026-12-19 would have it on the grid's right edge.
+Why: both drafts place it there, and the Save editor's floating windows follow the same rule (`plans/core/gui.md` "A window larger than the default"). Kept on the grid's right edge, it would cover the grid's last columns with empty room right beside it.
+Plan: `team_compiler/gui.md` "Where it opens" edited; worklog `wideviews`.

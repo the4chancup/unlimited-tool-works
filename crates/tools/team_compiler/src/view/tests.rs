@@ -13,6 +13,7 @@ use crossbeam_channel::{Receiver, unbounded};
 use egui::accesskit;
 use export_grid::{Cell, IdCell, KitIcon, Position, RowBody, Tone, TopBox};
 use pes_version::PesVersion;
+use studio_core::shell::DEFAULT_PANE_WIDTH;
 use studio_core::{
     AppPaths, Disposition, ExportId, Message, MessageCode, Scope, Settings, ShellRequest,
     StudioTool,
@@ -31,6 +32,9 @@ use crate::testing::{
 /// collapsing header is fully open on the frame after its click), run a frame at a time.
 struct Headless {
     ctx: egui::Context,
+    /// The size of the pane a frame is drawn in: the default window's width, until a test
+    /// changes it.
+    screen: egui::Vec2,
     /// The last frame's ask for the next repaint: `Duration::MAX` when nothing asked.
     repaint_delay: Duration,
     /// The last frame's painted shapes.
@@ -54,6 +58,7 @@ impl Headless {
         ctx.global_style_mut(|style| style.animation_time = 0.0);
         Headless {
             ctx,
+            screen: egui::vec2(DEFAULT_PANE_WIDTH, 780.0),
             repaint_delay: Duration::MAX,
             shapes: Vec::new(),
             copied: None,
@@ -62,19 +67,16 @@ impl Headless {
         }
     }
 
-    /// Runs one frame of `contents` on a 1280 by 780 screen, the window's own size, with
-    /// `events` as its input; returns what `contents` returned and the frame's AccessKit
-    /// nodes, and keeps its shapes in `shapes`.
+    /// Runs one frame of `contents` in a pane of `screen`'s size with `events` as its input;
+    /// returns what `contents` returned and the frame's AccessKit nodes, and keeps its shapes
+    /// in `shapes`.
     fn frame<R>(
         &mut self,
         events: Vec<egui::Event>,
         mut contents: impl FnMut(&mut egui::Ui) -> R,
     ) -> (R, Vec<accesskit::Node>) {
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(1280.0, 780.0),
-            )),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)),
             events,
             dropped_files: std::mem::take(&mut self.dropped),
             hovered_files: self.hovered.clone(),
@@ -864,6 +866,7 @@ mod save_question;
 mod settings_form;
 mod sizes;
 mod sort;
+mod stretch;
 mod toolbar;
 mod upgrade_dpfl;
 mod writability;

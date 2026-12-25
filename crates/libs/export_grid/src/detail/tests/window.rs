@@ -116,14 +116,13 @@ fn copy_messages_is_on_a_label_with_log_lines_alone() {
 // A member clicking a cell sees its window open at the grid's top right corner: the
 // window's outer box 300 wide, its right edge on the grid's right and its top at the
 // title row's bottom — the grid standing below the screen's top, as under the
-// Compiler's toolbar, and 8 inside the screen's right, as the central panel's margin
-// leaves it.
+// Compiler's legend.
 #[test]
 fn the_window_opens_at_the_grid_s_top_right_under_its_title_row() {
     let mut scene = Scene::new();
-    // A button stands above the grid, as the Compiler's toolbar does, and the grid
-    // ends 8 inside the screen's right: neither the screen's top nor its right is
-    // the grid's, so a window placed against the screen would sit wrong.
+    // A button stands above the grid, as the Compiler's legend does, and the grid
+    // ends 8 inside the screen's right, where its last column does in the
+    // Compiler: a window placed against the screen would sit wrong.
     scene.menu = true;
     scene.right_margin = 8.0;
     let at = spots(&scene.idle());
@@ -148,6 +147,20 @@ fn the_window_opens_at_the_grid_s_top_right_under_its_title_row() {
         (window.top() - cover.bottom()).abs() <= 0.5,
         "the top under the title row: {window:?} vs {cover:?}"
     );
+}
+
+#[test]
+fn the_window_opens_8_points_inside_the_pane_also_beside_a_centred_view() {
+    for beside in [0.0, 320.0] {
+        let mut scene = Scene::new();
+        scene.right_margin = beside;
+        let at = spots(&scene.idle());
+        let (_, drawn) = scene.click(at.three);
+        let (window, cover) = (window_rect(&drawn), cover(&drawn));
+        assert_eq!(cover.right(), 1280.0 - beside, "premise: the grid's right");
+        assert_eq!(window.right(), 1272.0, "{beside} beside the grid");
+        assert!((window.top() - cover.bottom()).abs() <= 0.5);
+    }
 }
 
 /// A title far wider than the title bar's room.
