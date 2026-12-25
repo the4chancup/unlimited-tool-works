@@ -3975,7 +3975,8 @@ and no phase closes with one outstanding.
   - [x] **rangenone** 2026-12-25 (`78ff4c1e2`, merge `b12055574`), the Savefile menu's "Save formation pictures for a range of teams…" and "Multi-team AATF…" did nothing and said nothing on a save with no cup team, and "Output rosters to TSV…"
     wrote an empty sheet there. The three are gray, with the reason in their tooltips (SE-GUI-119). Seen in the built window on 2026-12-25: gray on a save with no cup team, usable on one with cup teams,
     and as the draft has them, with the reason on hover (`.tmp/lead/look_rangenone/shots/`)
-    - [ ] **S1rangenone** its free round (tier 2), briefed and in the queue, in `4cc-studio-temp/sk_thighbone` (don't move it)
+    - [x] **S1rangenone** 2026-12-25, its free round (tier 2), ruled (`.tmp/lead/lowswe_rulings/S1rangenone_duck_rulings.md`): five accepted over three defects, two gaps in the test and the reason shown on
+      usable entries in the draft. Fixed in `7fe69f8d7` on `sk/linesfix`, which waits for `S1euviewcellslines`. No second round
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -11104,7 +11105,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **leaveedit** 2026-12-23, by the lead: PES 2021 writes its save on leaving Edit mode even with nothing changed there, so the Save
       editor's question, both command lines and the help now say to leave Edit mode whenever it is open, on every version (DECISIONS that day).
       Both crates' tests, clippy and `studio`'s help tests pass, one wrong version red (`.tmp/lead/le_checks.log`)
-      - [ ] **S1leaveedit** its SWE-2 round (Tier 2, texts), in `S1notinstalled`'s brief
+      - [x] **S1leaveedit** 2026-12-25, its SWE-2 round (Tier 2, texts), in `S1notinstalled`'s brief and rulings: none accepted, since `editload21`
+        showed that the texts it questioned are right. No second round
+      - [x] **editload21** 2026-12-25, a look by SWE-2.1: PES 2021 reads the save again each time Edit mode is opened, after a write made while the game
+        runs, so what our questions, helps and refusals say holds there as on PES 2017 (`.tmp/lead/ingame_load21/run/findings.md`). It also left the file
+        alone on leaving Edit mode, where only a roster had been looked at: it writes the save once a player's screens were opened. The specs, the plan and
+        `scripts/ingame/README.md` say so now, and the advice stays the same
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -11821,8 +11827,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     alone. Met in `wiring`'s look, on a first start with no PES in its usual folder. The notice now says, in the error colour, that the
     export is not in the game (TC-GUI-51, DECISIONS that day). Four findings end so, the old CPK in use by a running game among them. The crate's tests
     and clippy pass, nine wrong versions red (`.tmp/lead/ni_checks.log`)
-    - [ ] **S1notinstalled** its SWE-2 round (Tier 2), in one brief with `S1leaveedit`, in the `LOWSWE` queue, in
-      `4cc-studio-temp/review_r15` (don't move it)
+    - [x] **S1notinstalled** 2026-12-25, its SWE-2 round (Tier 2), in one brief with `S1leaveedit`, ruled
+      (`.tmp/lead/lowswe_rulings/S1notinstalled_duck_rulings.md`): one accepted, the draft that still ended such a compile green.
+      Fixed in `7fe69f8d7` on `sk/linesfix`, which waits for `S1euviewcellslines`. No second round
     - [x] **notinstalledlook** 2026-12-23, seen in `0.1.0-test.15` on a first start with no PES folder (`.tmp/lead/look15/shots/`): red, with
       Open output. That build is the one the tasks page has the maintainer try, in place of `0.1.0-test.13`
   - [x] **savestale** 2026-12-23, by the lead: a compile's looks were lost when the save it wrote was open in the Save editor, whose
