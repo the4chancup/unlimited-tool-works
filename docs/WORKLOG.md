@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The checkpoint with its mutants over the lines changed since the last one that ended (`ckrecord`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1savelink` and `S1readsplit`) and those of the branches merged late
+- The paid rounds on Astra, one at a time, from the VTL12 Friendlies ruleset's (`A1vtl12f`) on.
+- The review rounds owed: the free ones (`LOWSWE`, now `S2detaile` and `S1outcome`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -888,8 +889,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            Save editor on the compile's patch, or on its start panel asking for a save first (TC-GUI-50). Merged 2026-12-23 (`7b8a7784d`),
            the lead's own. 14 wrong versions red (`4cc-studio-temp/held_music/.tmp/perturb_savelink.log`), its full checks
            passed (`verify_savelink.log` beside it)
-           - [~] **S1savelink** its SWE-2 loop's first round (Tier 2), with `XMSORT`'s test, briefed in two parts, in the `LOWSWE`
-             queue, in `4cc-studio-temp/sk_vtl12ffix2` (don't move it). Part b is ruled. Astra's is `A1saveask`
+           - [x] **S1savelink** its SWE-2 loop's only round (Tier 2), with `XMSORT`'s test, in two parts, ruled 2026-12-25: no fault
+             that a member can meet, five gaps in the tests, all closed (`0c7f31750`). Astra's is `A1saveask`
            - [x] **savelinklook** 2026-12-23, in the same build (pictures `missing_04`, `welcome_00`, `patch_02`, `listed_01` and
              `refused_01`): the link opens the welcome panel, the patch's changes over an open save, or the refusal over a
              save of another version, as TC-GUI-50 says
@@ -10986,8 +10987,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           dropped, each tier taken off each special. All 148 wrong versions red, planted again over main's changed
           sample team (`4cc-studio-temp/sk_vtl12ffix2/.tmp/perturb_all_1222.log`), `aatf`'s full checks passed
           (`.tmp/lead/verify_vtl12ffix2.log`). Its `mincards` group is also `mincards`' red run, which its commit lacked
-      - [x] **A1vtl12f** 2026-12-23, gone to `areas/rulesets`: the tier 2 paid round on Astra, over the ruleset, its fixtures and
-        the fix, with the helpers every ruleset's fixtures now share (`FIXDUP`)
+      - [~] **A1vtl12f** the tier 2 paid round on Astra, over the ruleset, its fixtures and the fix, with the helpers every ruleset's
+        fixtures now share (`FIXDUP`): `areas/rulesets`' part that doesn't wait for the release. Started 2026-12-26 in
+        `4cc-studio-temp/review_a1dec`, its two wiki pages read again that day: the rules page now states injury resistance 1, which the
+        ruleset checks already
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
       as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
       is read against that commit. Shared before `parity` and `A1vtl12f`
@@ -11275,8 +11278,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **readsplit** the review's fixes, with `read_export` split first, since they change it (`FNCAP/touched`): one function per step of the
             read. By an Opus sidekick, merged 2026-12-25 (`1a76c9f76`). Nothing an upgrade does has changed: three teams' real exports and a referee
             one, upgraded before and after it in 16 runs, gave the same files and the same report (`.tmp/lead/splitcmp.py`)
-            - [~] **S1readsplit** its SWE-2 loop's first round (Tier 1), in two parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_readsplit`
-              (don't move it). It changes no behaviour, so its paid round rides with the upgrader's next one (`.tmp/lead/astra_queue.md`)
+            - [x] **S1readsplit** its SWE-2 loop's only round (Tier 1), in two parts, ruled 2026-12-26: an upgrade does what it did; one gap in a
+              test and four comments, all closed (`8d95b7d67`). Its paid round rides with the upgrader's next one (`.tmp/lead/astra_queue.md`)
       - [/] **view** the window reading each export on a thread through that read, and its Grid look's
         cells, legend and detail window, an export with an Error not written (EU-GUI-01's Grid half, 02's
         count cell, 03, 11). In four slices, one after the other on the same branch:
@@ -11417,7 +11420,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 double-click on a worn, the Note and a carried cell (-4), two left-out paths (-5), a kit with no Note
                 entry and the kit From read as one ordered list (-6, -11), a gloves case (-7), two Common files
                 (-8), the nit -9. Before `outcome`'s slice, which also touches `grid_rows.rs`
-              - [ ] **S2detaile** part e's second round, over `s1detailefix`: briefed 2026-12-13 in
+              - [~] **S2detaile** part e's second round, over `s1detailefix`: briefed 2026-12-13 in
                 `4cc-studio-temp/review_detaile2` at `13feaacf2`, two parts (`.tmp/s2detaile_a.md` the code and the
                 kit tests, 122 diff lines and the file's lines 864-1128; `_b` the other paths tests, about 445),
                 the first round's rulings copied in as `.tmp/s1detaile_rulings.md`; queued after `S1detaillog`
@@ -11508,7 +11511,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `48473017a`): export_upgrader's 389 unit, 155 CLI and 3 golden tests, clippy, fmt and the text
           gates pass (`.tmp/lead_verify.log` there), and on main after the merge
           (`.tmp/lead/outcome_main_test.log`)
-          - [ ] **S1outcome** its SWE-2 round (shipped code): briefed 2026-12-13 in
+          - [~] **S1outcome** its SWE-2 round (shipped code): briefed 2026-12-13 in
             `4cc-studio-temp/review_outcome` at `6f96fd828`, the look's fix included (`.tmp/s1outcome.md`, one part
             over `.tmp/outcome.diff`, 638 lines); queued behind `S1detaillog` part a, `S1detaillog` part b and `S2detaile`
           - [x] **outcomelook** the built window after a run beside the draft's `startRun`, on the portable
