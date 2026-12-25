@@ -8,7 +8,7 @@ use pes_version::PesVersion;
 
 use super::{
     Window, button, draw_empty, dropped_at, fixture_export, game_save, grid_row, open, read_to_end,
-    replace_save,
+    replace_save, wear,
 };
 use crate::test_support::complete_old_with_a_face;
 
@@ -86,33 +86,44 @@ fn portraits_cell<'a>(w: &'a Window, key: &str) -> &'a Cell {
 // EU-GUI-01
 #[test]
 fn the_portraits_cell_counts_the_slots_a_portrait_lands_in() {
-    // Three player folders, two holding a `Portrait.PNG`, which lands in the
-    // player folder as named: its stem counts whatever its case, and the
-    // third folder counts none.
+    // Slot 5's `Portrait.PNG` lands in the player folder as named: its stem
+    // counts whatever its case. Slot 6 has the same portrait in its face folder
+    // and in `Portraits/`, and counts once. Slot 7 has none, and neither has
+    // slot 8, whose player folder comes from the boots it wears.
     let mut w = open("rows_portraits", PesVersion::Pes21);
     let export = w.root.join("old_exports/co Spring");
     fs::create_dir_all(&export).unwrap();
     fs::write(export.join("co Note.txt"), b"Team: /co/\r\n").unwrap();
     for (folder, portrait) in [
-        ("XXX05 - A", true),
-        ("XXX06 - B", true),
-        ("XXX07 - C", false),
+        ("XXX05 - A", Some("Portrait.PNG")),
+        ("XXX06 - B", Some("portrait.dds")),
+        ("XXX07 - C", None),
     ] {
         let face = export.join("Faces").join(folder);
         fs::create_dir_all(&face).unwrap();
         fs::write(face.join("face_diff.bin"), b"diff").unwrap();
-        if portrait {
-            fs::write(face.join("Portrait.PNG"), b"png").unwrap();
+        if let Some(portrait) = portrait {
+            fs::write(face.join(portrait), b"portrait").unwrap();
         }
     }
+    for (path, bytes) in [
+        ("Portraits/player_XXX06.dds", b"portrait".as_slice()),
+        ("Boots/k0430 - Crocs/boots.fmdl", b"boots"),
+    ] {
+        let path = export.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
     complete_old_with_a_face(&export);
-    game_save(&w.documents, PesVersion::Pes21, None);
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    // `/co/`'s slot 8 is player 71408.
+    wear(&save, &[(71408, 430, 0)]);
     draw_empty(&mut w);
     read_to_end(&mut w);
     assert_eq!(
         portraits_cell(&w, "co Spring").text,
-        "2/3",
-        "two of the three slots hold a portrait"
+        "2/4",
+        "two of the four slots hold a portrait"
     );
 }
 
