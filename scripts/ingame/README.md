@@ -28,7 +28,9 @@ before each command, since the game reads keys only from the foreground: they ta
 keyboard. Use the pad and OBS; keys and the screen are the fallback when OBS cannot be used.
 
 When an `obs-shot` shows no game (black, or another window), the check stops and reports it, with
-what `scripts/built_window/monitors.py` prints. Once it meant that Windows had no real display: a
+the monitors that Windows has at that moment: their sizes, their scaling and which is the main one
+(`tend look monitors` prints them where the development cycle is attached, and Windows' display
+settings show them). Once it meant that Windows had no real display: a
 single 640x480 desktop, the monitor in standby. A check never changes OBS's sources or settings, a
 Windows setting, the display mode or the registry to get a picture back.
 

@@ -4244,8 +4244,9 @@ and no phase closes with one outstanding.
   monitors, and brought back an old one. `vdisplay.py on` now puts the other screens back as they were, and Windows remembers that: traced on the screen in use, corrected within half a second at the first run, unchanged
   at the second (`.tmp/lead/vdisplay_trace1.txt` to `vdisplay_trace3.txt`)
   - [ ] **S1vdisplay** its free round (Tier 3), within `S1scripts`
-- [ ] **looksbonsai** the scripts of the built-window looks (`scripts/built_window/`) moved to Bonsai, for any project with a GUI (the maintainer's word, 2026-12-25: now). It waits for the version of Bonsai that has them; UTW then uses
-  that copy and deletes its own, but for `setup.py`, which writes UTW's settings. Until then nothing in that folder changes, but for the concerns that `S1vdisplay` accepts, which go to Bonsai's lead too
+- [x] **looksbonsai** 2026-12-25, the scripts of the built-window looks moved to Bonsai, for any project with a GUI (the maintainer's word): Bonsai 0.9.9
+  has them as `tend look`, and UTW's own are deleted but for `setup.py`, which writes UTW's settings. Before that, one look at the Export upgrader's
+  window went through each action the looks use, the hover, the held drag and the file dialog included (`.tmp/lead/looktend/`). What `S1vdisplay` accepts goes to Bonsai's lead
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -9466,10 +9467,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               dropped (cargo-mutants' listing with and without the config shows the same mutants excluded). Six
               wrong versions red (`.tmp/lead/pinned_perturb.py`); the file's tests on Linux in
               `.tmp/lead/pinned_wsl.log`
-        - [/] **stalemut/names** the same kind of stale entry by its function's name: `archives`' `read` had become `decompress`, and the
+        - [x] **stalemut/names** the same kind of stale entry by its function's name: `archives`' `read` had become `decompress`, and the
           `.cargo/extra_mutants.toml` entry that still said `in read` let its mutant through as a survivor in the whole run of 2026-12-24.
-          The entry is corrected (`805d02fce`). `tend mutants_check` reports such an entry from Bonsai's next version on, the one with `tend look`;
-          it finds none here (2026-12-25). Closed once `bonsai.version` names that version
+          The entry is corrected (`805d02fce`). `tend mutants_check` reports such an entry since Bonsai 0.9.9, and finds none here (2026-12-25)
     - [x] **mcheck5** the checkpoint after `GATESFIRST`, `VPSHOLDLEFT` and `REFIELD`, and the Linux gates
       `mcheck4` still owed: `just pipeline --remote` at `be0d3bb24` (log `.tmp/pipeline_be0d3bb2.log`),
       2026-12-08: passed the checkpoint and the Linux gates. The first run with the Linux gates beside the

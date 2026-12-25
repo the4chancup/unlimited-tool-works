@@ -176,6 +176,14 @@ name = "wsl"
 check = ["wsl.exe", "-d", "Ubuntu-22.04", "-u", "utwbuild", "--", "true"]
 run = ["tend", "driver", "hold-while", "just", "gates-wsl", "{head}"]
 
+# The copy of the program that `tend look` runs: a folder of its own, with its own settings, which
+# `scripts/built_window/setup.py` fills. No release answers at that address, so that no notice of an
+# update stands in a capture.
+[look]
+folder = ".tmp/0_0_1s4t_v2/app"
+run = ["UTW.exe"]
+env = { UTW_RELEASES_URL = "http://127.0.0.1:0/" }
+
 # What the sweeps of a diff's review search its added lines for: regular expressions, matched
 # against the whole line as the diff has it, its `+` included. A hit is a line to look at.
 [sweep]

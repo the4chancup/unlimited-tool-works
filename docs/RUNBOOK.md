@@ -96,8 +96,9 @@ is the one the build follows meanwhile. Which drafts are buildable is listed in 
 a tool's code that a member does not see (a rename, a test) still lands, and a test that
 clicks its UI is fixed in the test.
 
-**How a built window is looked at.** The release build is captured at each state the look names
-(`scripts/built_window/`), with the draft rendered at the same state beside it. The states
+**How a built window is looked at.** The release build is captured at each state the look names, with
+the draft rendered at the same state beside it. `tend look` starts, drives and captures a copy of the
+program, which `scripts/built_window/setup.py` fills first (that folder's `README.md`). The states
 include each tool's first open, from a fresh start, beside the draft's first view: the Ruleset
 editor once opened on a full page where its draft opens a dialog. A difference traced to a
 draft's CSS rule is searched for in that rule's other selectors too (`.sel` in the help's tree
