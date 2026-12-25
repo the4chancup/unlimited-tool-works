@@ -25,13 +25,21 @@ after the release, since no current export carries glTF and it depends on the Bl
 them.
 
 Releases stay `0.x` until **1.0.0**, which is cut when the coming Winter Cup ends, in early
-February 2027, and no earlier, even with its tools ready before then. It must hold the
+February 2027, because members start preparing for the Spring Cup then. It goes out no earlier, even with
+its tools ready before then. It must hold the
 Compiler, the Export upgrader and the Save editor, each of them perfected, and its main target is
-PES 2019. Every other tool
+PES 2019, for the Spring Cup. Every other tool
 prepared and perfected by then goes out with it, and the ones that are not follow in later
 releases. We do not make 1.0.0 wait for the last phase: those three are the tools the cups'
 work needs, and every other tool replaces a legacy tool that keeps working until then.
 "First release" in the plans means 1.0.0, so a "first-release" feature may land after 0.1.0.
+
+**PES 2021 comes first now**, because the /vt/ League 12 Friendlies are played on it, and PES 2019 after it, for the Spring Cup.
+PES 2017 is no longer a priority: DBC7 is over, and the Winter Cup, although played on PES 2017, is not a target.
+PES 2017 stays supported, and what only it needs (a look in the game, a measurement, a fix) waits behind the other two's.
+
+**1.0.0 is tested on the exports of the Autumn Cup and of the Winter Cup.** Those are the ones members will convert for the Spring Cup, from
+Red's format on PES 2017 to ours on PES 2019: the Export upgrader takes them as they were sent for the cup, and the Compiler compiles the result for PES 2019.
 
 **`0.x` releases are test releases.** They go to a restricted group of testers, who are told in
 person of every change that reaches them, so everything can still change. No released surface

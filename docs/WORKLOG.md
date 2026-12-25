@@ -45,10 +45,10 @@ below, and only there: a copy kept here fell behind.
 
 - The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellslines`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- What could still go wrong on the way to 1.0.0 (`lookahead1`): a look at PES 2017 (`faces17`). The rest waits for the maintainer to say what 1.0.0 takes.
 
 **Started, paused**
 
+- What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), with the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor tested in PES 2021 (`PES21GAME`);
   what 0.0.3, skipped, left to it (`REL003`).
 - The Compiler: what a member does from an export's row (`rows`), its exports checked again when their folder changes (`watcher`)
@@ -66,7 +66,6 @@ below, and only there: a copy kept here fell behind.
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
   (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
   (`UNTRIAGED`).
-- How the work runs: the hold on the PC's mutation runs (`HOLDGONE`).
 
 The last commit to pass the checkpoint is `refs/checkpoints/gated`: `tend checkpoint status` prints it, with how far HEAD is
 past it.
@@ -3976,7 +3975,8 @@ and no phase closes with one outstanding.
   - [x] **rangenone** 2026-12-25 (`78ff4c1e2`, merge `b12055574`), the Savefile menu's "Save formation pictures for a range of teams…" and "Multi-team AATF…" did nothing and said nothing on a save with no cup team, and "Output rosters to TSV…"
     wrote an empty sheet there. The three are gray, with the reason in their tooltips (SE-GUI-119). Seen in the built window on 2026-12-25: gray on a save with no cup team, usable on one with cup teams,
     and as the draft has them, with the reason on hover (`.tmp/lead/look_rangenone/shots/`)
-    - [ ] **S1rangenone** its free round (tier 2), briefed and in the queue, in `4cc-studio-temp/sk_thighbone` (don't move it)
+    - [x] **S1rangenone** 2026-12-25, its free round (tier 2), ruled (`.tmp/lead/lowswe_rulings/S1rangenone_duck_rulings.md`): five accepted over three defects, two gaps in the test and the reason shown on
+      usable entries in the draft. Fixed in `7fe69f8d7` on `sk/linesfix`, which waits for `S1euviewcellslines`. No second round
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -4255,7 +4255,7 @@ and no phase closes with one outstanding.
   Since Cargo refuses dependency cycles between crates, coupling can only show inside a
   crate or through shared data and texts kept in step by hand. Whether the other tools'
   level 3 follows depends on what the pilot finds.
-- [~] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
+- [/] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
   maintainer, 2026-11-28). It starts from the two outcomes that count as failure
   (DECISIONS 2026-11-28 "a look-ahead starts from two
   outcomes"): 1.0.0 late for the coming Winter Cup's end, and a crash or malformed output
@@ -4306,11 +4306,16 @@ and no phase closes with one outstanding.
       - [x] **stadlist17** 2026-12-24, a second look at PES 2017: opening the Edit Menu's own Stadium list, which had closed the game in the first one with a stadium that the install
         lacks, closes it with the maintainer's unchanged save too, twice out of twice (`.tmp/lead/ingame_stad17/run/findings.md`). So the number is not the cause, and
         the Save editor needs nothing. The live save never changed. `scripts/ingame/README.md` says to leave that list alone
-    - [~] **faces17** the face types past the game's own range on PES 2017, since our program may write one: does the game draw them, take them as 0, or close? Run by
-      SWE-2.1 from 2026-12-25 12:20, on a save with a case for each player of /out/ (`.tmp/lead/ingame_faces17/`)
+    - [x] **faces17** 2026-12-25, the face types past PES 16's range on PES 2017: the game never closes on one. The highest value our program can write draws a blank white mask
+      for the face for six types of the eleven, and an intact face for the other five (`docs/spec/pes_savefile/operations.md`; the lead read the picture of all 23
+      players, `.tmp/lead/ingame_faces17/run/heads.png`). The caps stay as they are, and nothing more goes into the face types (DECISIONS 2026-12-25). The live save is
+      back (`842302a3`), its hash read again by the lead
     - [x] **facts21** 2026-12-24, the same questions on PES 2021, in `n1cic2look`'s session: a name shows only with the player's edited flag set, and Defensive, Anchoring and Counter
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
+    - [ ] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
+      PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). It waits for the files: the maintainer brings the Autumn Cup's, and
+      the Winter Cup's come once members have sent them. Run on copies
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -10311,9 +10316,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [ ] **ckrecord** [after HOLDGONE] a checkpoint with its mutants, which the hold on the PC lane keeps from ending: its
-                        base is `6de89adce` until one does. The run of 2026-12-25 over the lines changed up to `759ed0199` can't end either
-                        (`.tmp/process/mutants_20261225.log`), since `studio_core`'s last step runs here. That crate's two survivors are in
+                      - [ ] **ckrecord** a checkpoint with its mutants, ready since the hold on the PC lane was lifted (`HOLDGONE`): its
+                        base is `6de89adce` until one ends. The run of 2026-12-25 over the lines changed up to `759ed0199` stopped with this PC that day
+                        (`.tmp/process/mutants_20261225.log`), before `studio_core`'s last step, which the driver still runs here. That crate's two survivors are in
                         Windows-only code, and both fail a test when planted by hand (`.tmp/lead/perturb_core1225.log`). The other
                         twelve crates ended with nothing missed but `archives`' stale exclusion (`stalemut/names`). A second run goes over the
                         lines changed from there to `98301a247`, started from the gate worktree, since the first still holds main's lock. It ended
@@ -11100,7 +11105,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **leaveedit** 2026-12-23, by the lead: PES 2021 writes its save on leaving Edit mode even with nothing changed there, so the Save
       editor's question, both command lines and the help now say to leave Edit mode whenever it is open, on every version (DECISIONS that day).
       Both crates' tests, clippy and `studio`'s help tests pass, one wrong version red (`.tmp/lead/le_checks.log`)
-      - [ ] **S1leaveedit** its SWE-2 round (Tier 2, texts), in `S1notinstalled`'s brief
+      - [x] **S1leaveedit** 2026-12-25, its SWE-2 round (Tier 2, texts), in `S1notinstalled`'s brief and rulings: none accepted, since `editload21`
+        showed that the texts it questioned are right. No second round
+      - [x] **editload21** 2026-12-25, a look by SWE-2.1: PES 2021 reads the save again each time Edit mode is opened, after a write made while the game
+        runs, so what our questions, helps and refusals say holds there as on PES 2017 (`.tmp/lead/ingame_load21/run/findings.md`). It also left the file
+        alone on leaving Edit mode, where only a roster had been looked at: it writes the save once a player's screens were opened. The specs, the plan and
+        `scripts/ingame/README.md` say so now, and the advice stays the same
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -11817,8 +11827,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     alone. Met in `wiring`'s look, on a first start with no PES in its usual folder. The notice now says, in the error colour, that the
     export is not in the game (TC-GUI-51, DECISIONS that day). Four findings end so, the old CPK in use by a running game among them. The crate's tests
     and clippy pass, nine wrong versions red (`.tmp/lead/ni_checks.log`)
-    - [ ] **S1notinstalled** its SWE-2 round (Tier 2), in one brief with `S1leaveedit`, in the `LOWSWE` queue, in
-      `4cc-studio-temp/review_r15` (don't move it)
+    - [x] **S1notinstalled** 2026-12-25, its SWE-2 round (Tier 2), in one brief with `S1leaveedit`, ruled
+      (`.tmp/lead/lowswe_rulings/S1notinstalled_duck_rulings.md`): one accepted, the draft that still ended such a compile green.
+      Fixed in `7fe69f8d7` on `sk/linesfix`, which waits for `S1euviewcellslines`. No second round
     - [x] **notinstalledlook** 2026-12-23, seen in `0.1.0-test.15` on a first start with no PES folder (`.tmp/lead/look15/shots/`): red, with
       Open output. That build is the one the tasks page has the maintainer try, in place of `0.1.0-test.13`
   - [x] **savestale** 2026-12-23, by the lead: a compile's looks were lost when the save it wrote was open in the Save editor, whose
@@ -12569,6 +12580,10 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
+- [ ] **PCSTOPS** open: this PC stopped with no warning on 2026-12-25 at 14:09, as on 2026-10-11 at 00:34 and on 2026-11-18 at 11:44. The last stop ended every
+  local run and left one review's findings file empty, rebuilt since. Windows recorded no crash, no planned restart and no hardware error, and
+  the network was down for four minutes after it, so a power cut is likely but not proven (`.tmp/lead/restart_why.txt`). If it was none, the power supply is
+  the first thing to check. It waits for the maintainer's answer (questions page, `pc-stop-december-25`)
 - [ ] **RWSTALL** open: a Save editor test failed in the gates of 2026-12-23 19:27 (`.tmp/process/pipeline_1223g.log`) because egui waited ten
   seconds for a lock and gave up: `a_category_tick_scrolls_the_list_to_the_kept_selection`. The cause is probable, not proven. Alone it passes in
   0.3 s, and a test that locked itself out would fail every time. The lead's census ran eight threads beside the gates in those minutes, and the
@@ -12684,7 +12699,7 @@ points there.
 - [x] **BONSAI090** 2026-12-23, what the cycle's lead asked of this project's texts with version 0.9.0: the runbook
   searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
-  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself once the
+  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself now that the
     PC lane is not held (`HOLDGONE`): its survivors answered
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines. Each thing it said was still owed has an open item of its own
@@ -12692,10 +12707,7 @@ points there.
 - [x] **DRV081** 2026-12-23, the project moved to version 0.9.0 of the cycle, and the mutation driver restarted on it, on this
   PC and on the VPS. Since 0.8.2 the cycle runs a mutant again on this PC when the VPS counted it as caught only because its
   test was killed for memory
-  - [/] **HOLDGONE** the maintainer's hold on the PC lane, which stays until they release it: they held the lane again at 20:06
-    on 2026-12-23. They had taken the hold off themselves at 02:51 that day, in a terminal. No session's commands showed
-    it, so the lead had put it back at 03:02. Once they release it again, the lead doesn't put it back, and `SEWHOLE` and
-    `ckrecord` can start
+  - [x] **HOLDGONE** 2026-12-25, the hold on the PC lane, lifted at the maintainer's word: `SEWHOLE` and `ckrecord` can start
   - [ ] **killednote** the first time the VPS kills a test so, the cycle's lead is told what the driver printed and where it
     filed the mutant
 - [x] **XMSORT** 2026-12-23 (`555e07605`), the one survivor of `extra_mutants`' whole run (`0d7f46563`): `list` without its

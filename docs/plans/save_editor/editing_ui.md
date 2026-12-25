@@ -1334,16 +1334,17 @@ Improvements policy: each of the above exists to remove a real friction point
 The command line's half is built: `spec/save_editor/README.md` "CLI", the bullet "Writing a save",
 and SE-CLI-03. What follows is the window's.
 
-A save can be written while its own version's PES runs. PES writes the save it holds over
-the file when the member leaves Edit mode. PES 2021 does so even with nothing changed there, and
-PES 2017 only after a change, even one undone again; the other versions were not measured. The rule
+A save can be written while its own version's PES runs. PES can write the save it holds over
+the file when the member leaves Edit mode. PES 2021 does so once a player's screens were opened, even
+with nothing changed there, and leaves the file alone when only a team's roster was looked at. PES 2017
+does so only after a change, even one undone again; the other versions were not measured. The rule
 is one for all of them, because a member told "if you changed anything" could lose a write on PES
 2021. So:
 - a write made while Edit mode is open can be lost then, unless Edit mode's **Load** (Data
   Management > Load) reads it in first;
 - a write made with Edit mode closed stands, and opening Edit mode reads it in without
-  restarting the game (seen on PES 2017; on PES 2021 the check used Load after reopening Edit
-  mode).
+  restarting the game (seen on PES 2017, and on PES 2021 both the first time Edit mode is opened
+  and when it is opened again).
 
 The tool therefore tells the member, before writing, how to keep the write rather than
 refusing. We do not refuse, as the first rule did on the belief that the game writes its save

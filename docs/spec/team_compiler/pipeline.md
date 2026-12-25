@@ -2143,7 +2143,8 @@ not a serial scheduling requirement.
   `EDIT00000000` (`EDIT.bin` on PES 15) in its folder under `Documents\KONAMI`, the shape
   discovery finds, under any root — the savefile is written only when `compile` is given
   `--edit-mode-closed`**, in any output mode. PES can write the save it holds over the file when
-  the member leaves Edit mode (PES 2021 even with nothing changed there), so a write made while Edit mode is
+  the member leaves Edit mode (PES 2021 even with nothing changed there, once a player's screens were
+  opened), so a write made while Edit mode is
   open can be lost then unless Edit mode's **Load** reads it in first. One made with Edit mode
   closed stands, and opening Edit mode reads it in without restarting the game. The flag is the
   member's word that Edit mode is closed.

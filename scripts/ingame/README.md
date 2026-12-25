@@ -159,8 +159,9 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
 
 ## The game's saves
 
-- The game may write its save itself when Edit mode is left, even with nothing changed there (seen on
-  PES 2017 and 2021), which gives the file another hash. So a look confirms no change, and a check
+- The game may write its save itself when Edit mode is left, even with every value as it was: PES 2021
+  once a player's screens were opened, PES 2017 after a change that was undone again. The file then has
+  another hash. So a look confirms no change, and a check
   compares what the save holds: its players with `UTW save-editor diff`, which leaves the teams out,
   and each team in question with `UTW save-editor export-toml` on both saves.
 - On the maintainer's PES 2017, the Edit Menu's Stadium list closes the game, whatever the save

@@ -23431,3 +23431,19 @@ Plan: `plans/save_editor/editing_ui.md`, the paragraph on a save holding no cup 
 Decision: a detail window the member has not moved opens 8 points inside the main window's right edge, in the Compiler and the Export upgrader alike. In a main window wider than the default, this is in the room beside the centred view, where the entry of 2026-12-19 would have it on the grid's right edge.
 Why: both drafts place it there, and the Save editor's floating windows follow the same rule (`plans/core/gui.md` "A window larger than the default"). Kept on the grid's right edge, it would cover the grid's last columns with empty room right beside it.
 Plan: `team_compiler/gui.md` "Where it opens" edited; worklog `wideviews`.
+
+## 2026-12-25 — core — PES 2021 comes first, and PES 2017 is no longer a priority
+Decision: the maintainer puts PES 2021 ahead of PES 2017. The look at PES 2017 under way (`faces17`) goes on to its end; after it, what only PES 2017 needs waits behind PES 2021's.
+Why: DBC7, played on PES 2017, is over, and the VTL12 Friendlies are played on PES 2021.
+Plan: `core/development_plan.md` "Development Plan", the paragraph on which version comes first.
+
+## 2026-12-25 — core — 1.0.0 is aimed at the Spring Cup, and the Winter Cup is not a target
+Decision: the maintainer states which cup 1.0.0 is for: the Spring Cup, played on PES 2019. The Winter Cup, played on PES 2017 in a few weeks, is not a target. The date of 1.0.0's cut stays as decided on 2026-11-28.
+The face types past the game's own range are very low priority: the look under way (`faces17`) ends, and nothing more goes into them.
+Why: a member who needs a custom face almost always uses a face folder, and hardly ever the game's own face types.
+Plan: `core/development_plan.md` "Development Plan", the paragraphs on 1.0.0 and on which version comes first.
+
+## 2026-12-25 — core — 1.0.0 is tested on the Autumn and Winter Cups' exports
+Decision: the maintainer names 1.0.0's test data: the exports of the Autumn Cup and of the coming Winter Cup. The date of the cut stays early February 2027, when the Winter Cup finishes.
+Why: members start preparing for the Spring Cup once the Winter Cup is over, and those exports are the ones they will convert, from Red's format on PES 2017 to ours on PES 2019.
+Plan: `core/development_plan.md` "Development Plan", the paragraphs on 1.0.0 and on which version comes first; worklog `cupexports`.

@@ -176,7 +176,7 @@ Rules every command shares:
   root — a command that writes a save writes only when given
   `--edit-mode-closed`, the member's word that the game's Edit mode is closed. The game can write
   the save it holds over the file when the member leaves Edit mode (PES 2021 even with nothing
-  changed there). So a write made while Edit mode is open can be lost then unless Edit mode's Load reads it
+  changed there, once a player's screens were opened). So a write made while Edit mode is open can be lost then unless Edit mode's Load reads it
   in first, while one made with it closed stands and opening Edit mode reads it in without
   restarting the game. Closed is the state the flag asks for: the only one that keeps the write
   with no step in game after it.
