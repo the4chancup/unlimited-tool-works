@@ -130,6 +130,12 @@ values past 16's caps there (79 players of the PES 18 fixture save, `cheek_type`
 them) and an assumed cap would reset a look the game shows. PES 19's cheek and forehead were
 measured in its editor (26 cup players on the maintainer's save use the types past 16's caps).
 
+A PES 17 save with players who each had one type past PES 16's cap was looked at in Edit mode, and the game closed on none of them. The highest value the bits hold draws the
+whole face as a blank white mask for six types: cheek 31, forehead 7, facial hair 31, upper eyelid 31, lower eyelid 15 and eyebrow 31. Cheek 4, forehead 6, facial hair 13,
+upper eyelid 7, lower eyelid 3 and eyebrow 6 each draw an intact face. The highest laughter lines, neck line, nose and lip types draw an intact face too, the
+laughter lines and the nose with no difference from type 0. So the tops of those six types on PES 17 are below their caps here, which stay at the bit maxima: a member who
+needs a custom face almost always uses a face folder, so finding each top is not worth more looks.
+
 PES 17 to 19 are therefore wider than 20 and 21 on every type, measured or by their bits: a 19
 to 20 conversion resets a cheek 4 or 5, or a facial hair type past 19, like any face type past
 the target's cap.

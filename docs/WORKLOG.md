@@ -45,10 +45,10 @@ below, and only there: a copy kept here fell behind.
 
 - The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellslines`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
-- What could still go wrong on the way to 1.0.0 (`lookahead1`): a look at PES 2017 (`faces17`). The rest waits for the maintainer to say what 1.0.0 takes.
 
 **Started, paused**
 
+- What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), with the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor tested in PES 2021 (`PES21GAME`);
   what 0.0.3, skipped, left to it (`REL003`).
 - The Compiler: what a member does from an export's row (`rows`), its exports checked again when their folder changes (`watcher`)
@@ -4254,7 +4254,7 @@ and no phase closes with one outstanding.
   Since Cargo refuses dependency cycles between crates, coupling can only show inside a
   crate or through shared data and texts kept in step by hand. Whether the other tools'
   level 3 follows depends on what the pilot finds.
-- [~] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
+- [/] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
   maintainer, 2026-11-28). It starts from the two outcomes that count as failure
   (DECISIONS 2026-11-28 "a look-ahead starts from two
   outcomes"): 1.0.0 late for the coming Winter Cup's end, and a crash or malformed output
@@ -4305,10 +4305,10 @@ and no phase closes with one outstanding.
       - [x] **stadlist17** 2026-12-24, a second look at PES 2017: opening the Edit Menu's own Stadium list, which had closed the game in the first one with a stadium that the install
         lacks, closes it with the maintainer's unchanged save too, twice out of twice (`.tmp/lead/ingame_stad17/run/findings.md`). So the number is not the cause, and
         the Save editor needs nothing. The live save never changed. `scripts/ingame/README.md` says to leave that list alone
-    - [~] **faces17** the face types past the game's own range on PES 2017, since our program may write one: does the game draw them, take them as 0, or close? Run by
-      SWE-2.1 from 2026-12-25 12:20, on a save with a case for each player of /out/ (`.tmp/lead/ingame_faces17/`). It was cut that day by the PC's stop at 14:09, after
-      eight of the 23 players, and goes on since 20:09. The last look at PES 2017 for now, since PES 2021 comes first, and nothing more goes into the
-      face types: a member who needs a custom face almost always uses a face folder (DECISIONS 2026-12-25)
+    - [x] **faces17** 2026-12-25, the face types past PES 16's range on PES 2017: the game never closes on one. The highest value our program can write draws a blank white mask
+      for the face for six types of the eleven, and an intact face for the other five (`docs/spec/pes_savefile/operations.md`; the lead read the picture of all 23
+      players, `.tmp/lead/ingame_faces17/run/heads.png`). The caps stay as they are, and nothing more goes into the face types (DECISIONS 2026-12-25). The live save is
+      back (`842302a3`), its hash read again by the lead
     - [x] **facts21** 2026-12-24, the same questions on PES 2021, in `n1cic2look`'s session: a name shows only with the player's edited flag set, and Defensive, Anchoring and Counter
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
@@ -12573,6 +12573,10 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
+- [ ] **PCSTOPS** open: this PC stopped with no warning on 2026-12-25 at 14:09, as on 2026-10-11 at 00:34 and on 2026-11-18 at 11:44. The last stop ended every
+  local run and left one review's findings file empty, rebuilt since. Windows recorded no crash, no planned restart and no hardware error, and
+  the network was down for four minutes after it, so a power cut is likely but not proven (`.tmp/lead/restart_why.txt`). If it was none, the power supply is
+  the first thing to check. It waits for the maintainer's answer (questions page, `pc-stop-december-25`)
 - [ ] **RWSTALL** open: a Save editor test failed in the gates of 2026-12-23 19:27 (`.tmp/process/pipeline_1223g.log`) because egui waited ten
   seconds for a lock and gave up: `a_category_tick_scrolls_the_list_to_the_kept_selection`. The cause is probable, not proven. Alone it passes in
   0.3 s, and a test that locked itself out would fail every time. The lead's census ran eight threads beside the gates in those minutes, and the
