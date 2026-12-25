@@ -43,6 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
+- The Export upgrader's reading of an export, split into its steps (`readsplit`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellsread`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10312,7 +10313,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         base is `6de89adce` until one does. The run of 2026-12-25 over the lines changed up to `759ed0199` can't end either
                         (`.tmp/process/mutants_20261225.log`), since `studio_core`'s last step runs here. That crate's two survivors are in
                         Windows-only code, and both fail a test when planted by hand (`.tmp/lead/perturb_core1225.log`). The other
-                        twelve crates ended with nothing missed but `archives`' stale exclusion (`stalemut/names`)
+                        twelve crates ended with nothing missed but `archives`' stale exclusion (`stalemut/names`). A second run goes over the
+                        lines changed from there to `98301a247`, started from the gate worktree, since the first still holds main's lock
+                        (`.tmp/process/mutants_20261225c.log`, its results in that tree's `mutants.diff/`)
                     - [x] **CKC6AF** the checkpoint pipeline over main past `6de89adce`, at `c6af9b874`, 2026-12-23
                       (`.tmp/lead/pipeline_c6af9b87.log`): what `CK0A38` covered, then the upgrader's `refusedrow`, `lookfixes` and
                       `argspath`, and the Python analyzer. Its gates passed here and on the VPS. Of its four survivors, two got a test and
@@ -11252,9 +11255,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         that had the read refusing an existing output folder; the order test seen red on the write sending
         the root findings before the heading. Merged 2026-12-13 (`1a8673315`, merge `93a5c060d`):
         export_upgrader 335, 155 and 3; clippy and fmt clean
-        - [~] **S1euviewcellsread** its SWE-2 round (shipped code), in six parts: three ended and ruled 2026-12-25, five concerns accepted, none on a real
-          input; the last three under way (`.tmp/lead/lowswe_rulings/S1euviewcellsread_duck_rulings.md`). One of the five is `FNCAP/touched`; the
-          others are fixed together once every part has ended
+        - [~] **S1euviewcellsread** its SWE-2 round (shipped code), in six parts: four ended and ruled 2026-12-25, six concerns accepted, none on a real
+          input; the last two under way (`.tmp/lead/lowswe_rulings/S1euviewcellsread_duck_rulings.md`). The fixes are `readsplit`'s
+          - [~] **readsplit** the review's fixes, with `read_export` split first, since they change it (`FNCAP/touched`): one function per step of the
+            read, no change in what an upgrade does. With them, a test for `studio_core`'s `bar_frame`, the first survivor of the mutation run that
+            `ckrecord` names. By an Opus sidekick (`4cc-studio-temp/sk_dropfix/.tmp/brief_readsplit.md`), merged once the review's last parts are ruled
       - [/] **view** the window reading each export on a thread through that read, and its Grid look's
         cells, legend and detail window, an export with an Error not written (EU-GUI-01's Grid half, 02's
         count cell, 03, 11). In four slices, one after the other on the same branch:
