@@ -2467,7 +2467,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         `DpFileList.bin`'s order decides, and by convention it lists them by number (the maintainer, 2026-12-06,
         DECISIONS). Open: which files are read at startup (`startuptest`); the order among
         `Data/`'s CPKs is the maintainer's word, untested in game
-      - [ ] **startuptest** which files a cup CPK cannot replace. As far as the maintainer knows, only those inside
+      - [ ] **startuptest** which files a cup CPK cannot replace. It waits for the end of the review queue (`LOWSWE`): the run is SWE-2.1's, menu by
+        menu in the game, and the free models' hourly limit, which the queue meets, would stop it midway with the game open. As far as the maintainer knows, only those inside
         `common_package.fpk` (2026-12-12, DECISIONS), but the skin textures `runs2` could not replace lie beside
         it, loose in `dt00` (listed from PES 2021's `dt00_x64.cpk` by the `cpk_list` example: the package holds the
         players' shared models and skeletons). An in-game run tells "the package's load also reads the skin
@@ -10315,7 +10316,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         twelve crates ended with nothing missed but `archives`' stale exclusion (`stalemut/names`). A second run goes over the
                         lines changed from there to `98301a247`, started from the gate worktree, since the first still holds main's lock. It ended
                         the same day with two survivors in seven crates (`.tmp/process/mutants_20261225c.log`), both answered in `readsplit`'s
-                        merge: `studio_core`'s `bar_frame` has a test, and a flag of the Compiler's `deep/model.rs`, never read for an `.mtl`, is excluded
+                        merge: `studio_core`'s `bar_frame` has a test, and a flag of the Compiler's `deep/model.rs`, never read for an `.mtl`, is excluded.
+                        A third, over that merge's own lines up to `817f6585a`, missed nothing (`.tmp/process/mutants_20261225_split.log`)
                     - [x] **CKC6AF** the checkpoint pipeline over main past `6de89adce`, at `c6af9b874`, 2026-12-23
                       (`.tmp/lead/pipeline_c6af9b87.log`): what `CK0A38` covered, then the upgrader's `refusedrow`, `lookfixes` and
                       `argspath`, and the Python analyzer. Its gates passed here and on the VPS. Of its four survivors, two got a test and
@@ -11310,7 +11312,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 `b_relook_zoom.png`): each label spans its three lines, 6 points stand between exports, the
                 four-digit IDs sit inside their squares, and Note, Logo and Common are a size under the slots'
                 numbers, as the draft's `draft_grid.png`
-          - [~] **S1euviewcellsrows** its SWE-2 round (shipped code)
+          - [~] **S1euviewcellsrows** its SWE-2 round (shipped code), in four parts (`.tmp/lead/lowswe_rulings/S1euviewcellsrows_duck_rulings.md`)
         - [x] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
           cells (Note, Logo, Common, Collar) and the left-out count cell, each taking its findings from
           the label (one finding, one cell: DECISIONS 2026-12-13). Its code map: a SWE-2 Flash search,
@@ -12718,9 +12720,11 @@ points there.
   `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
   to the mode's end. Started 11:30 with `S1close`'s two parts.
   Since 2026-12-23 18:11 the number of Devin sessions at once has no limit (the maintainer). Until then the queue waited, for hours at
-  times, for two of seven places to be free. Since 2026-12-24 14:53 the queue runs three rounds at once, as a trial: a run that the
-  free models' hourly limit (`FREELIMIT`) stops now waits for the reset and carries on by itself, though no run has yet had to. If one
-  stops and does not carry on, the queue goes back to one round at a time.
+  times, for two of seven places to be free. Since 2026-12-24 14:53 the queue runs three rounds at once, first as a trial, which it passed: a
+  run that the free models' hourly limit (`FREELIMIT`) stops waits for the reset and carries on by itself. In its first 21 hours 44 rounds
+  ended, about two an hour, where one or two at once had given about one an hour. The limit was first met on 2026-12-25 at 05:17 and then every
+  hour. The rounds that ended from then to 12:05 were 7, still about one an hour, and every run that was stopped carried on. So the queue
+  stays at three (`.tmp/lead/queue_pace.py`). If a run stops and does not carry on, it goes back to one round at a time.
   A queued round's own item keeps its mark until the round is ruled.
   Since 2026-12-23 the queue runs tier 1 first, then tier 2, the scripts, and last the tests that answer mutation survivors
   - [ ] **SWEFIRST** [after the maintainer's yes, proposal P89] a trial of the queue's order, once `S1rowbuttons` has run, the cycle's lead's
@@ -12760,7 +12764,8 @@ points there.
   texts: resumed by hand, it raised five concerns, four accepted and fixed (`b412256d8`)
 - [x] **FREELIMIT** 2026-12-23, an hourly limit on the free models stopped the review rounds in flight three times, at 23:14 on
   2026-12-22, then at 00:14 and 01:25. The runs it cut were resumed and ended well. The overseer drew on the same limit, so it runs on Opus
-  alone while the queue goes. The queue then ran one round at a time, since two at once met the limit within twelve minutes (since
+  alone while the queue goes (it ran on both models again from 2026-12-24 13:06 to 2026-12-25 10:08, when the queue was meeting the limit almost
+  every hour). The queue then ran one round at a time, since two at once met the limit within twelve minutes (since
   2026-12-24 three at once, `LOWSWE`). The
   first whole round since, `S1rowbuttons_b3`, ran from 03:47 to 05:10 without meeting it. A part over 650 lines is named by the queue's
   check (`.tmp/lead/queue_settled.py`). Two cards on the questions page are the maintainer's: how this project and the other one share
