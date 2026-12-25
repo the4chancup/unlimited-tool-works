@@ -3,17 +3,23 @@
 use std::path::Path;
 
 /// `title`, then `folder`'s path, then what `under` adds, each centred in a frame as wide as `ui`
-/// with a dashed edge. The lines are spaced as the draft's paragraphs: 24 points of padding and
-/// the body size's 12.5 points above and below them, 12.5 between them.
+/// with a dashed edge, `below` points under the last. The lines are spaced as the draft's
+/// paragraphs: 24 points of padding and the body size's 12.5 points above them, 12.5 between them.
 pub fn empty_state(
     ui: &mut egui::Ui,
     title: &str,
     folder: &Path,
+    below: i8,
     under: impl FnOnce(&mut egui::Ui),
 ) {
     let response = egui::Frame::new()
         // 24 + 12.5, rounded to the whole points a margin takes.
-        .inner_margin(egui::Margin::symmetric(24, 37))
+        .inner_margin(egui::Margin {
+            left: 24,
+            right: 24,
+            top: 37,
+            bottom: below,
+        })
         .show(ui, |ui| {
             ui.vertical_centered(|ui| {
                 ui.spacing_mut().item_spacing.y = 12.5;
@@ -45,11 +51,11 @@ mod tests {
     #[test]
     fn the_lines_stand_centred_one_under_another_inside_the_dashed_edge() {
         let mut window = Headless::new();
-        for under in [None, Some("under the path")] {
+        for (under, below) in [(None, 37), (Some("under the path"), 24)] {
             let mut room = egui::Rect::NOTHING;
             let drawn = window.frame(Vec::new(), |ui| {
                 room = ui.available_rect_before_wrap();
-                empty_state(ui, "No exports found", Path::new("exports"), |ui| {
+                empty_state(ui, "No exports found", Path::new("exports"), below, |ui| {
                     if let Some(text) = under {
                         ui.label(text);
                     }
@@ -71,7 +77,10 @@ mod tests {
                 above = line.bottom();
             }
             let left = edge.bottom() - above;
-            assert!((left - 37.0).abs() <= 1.0, "{under:?}: {left} below");
+            assert!(
+                (left - f32::from(below)).abs() <= 1.0,
+                "{under:?}: {left} below"
+            );
         }
     }
 }

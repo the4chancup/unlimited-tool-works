@@ -5,9 +5,10 @@ Part of the [Library crates spec](README.md). The shared scaffolding every compi
 spec's [Parallelism](../core/parallelism.md) section and the Compiler's
 [pipeline walkthrough](../team_compiler/pipeline.md); this part is the crate's contract.
 
-The crate holds five pieces: the memory budget and its cap, the thread count and `CpkStem`,
-built in Phase 3, and the watch over a folder of exports, built in Phase 8 for the windows that
-list one (the Compiler's grid, and later the Export upgrader's and Balls compiler's lists). The
+The crate holds the memory budget and its cap, the thread count and `CpkStem`, built in Phase 3,
+and what the windows that list a folder of exports share, built in Phase 8 (the Compiler's grid, the
+Export upgrader's, and later the Balls compiler's list): the watch over that folder, the copy
+of an export into it, and the retry of a step on a folder another process holds for a moment. The
 browser variants (`spec/core/gui.md` "Browser
 deployment: Studio Web") join with the web build's pipeline tier.
 
@@ -23,7 +24,9 @@ crates/libs/pipeline/
     ├── memory.rs       # memory_cap: the available physical memory, per OS
     ├── threads.rs      # thread_count_detect
     ├── cpk_stem.rs     # CpkStem, CpkStemError
-    └── folder_watch.rs # FolderWatch, FolderChange, WatchError; native targets only
+    ├── folder_watch.rs # FolderWatch, FolderChange, WatchError; native targets only
+    ├── copy_in.rs      # copy_in, CopyInError, COPYING, copy_tree; native targets only
+    └── locked.rs       # retry_while_locked; native targets only
 ```
 
 ## Memory budget

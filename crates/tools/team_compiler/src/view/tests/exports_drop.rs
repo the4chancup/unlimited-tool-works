@@ -144,6 +144,23 @@ fn an_empty_exports_folder_is_named_and_opened_in_the_grids_place() {
         assert!(shows_text(&nodes, text), "{text}");
     }
     assert!(!shows_text(&nodes, WORDS.full_ok), "the legend is gone");
+    let under = node_rect(button(&nodes, OPEN)).unwrap().bottom();
+    let edge = scene
+        .scene
+        .window
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            // The box's sides are dashed too: only a level dash is of its bottom.
+            egui::Shape::LineSegment { points: [a, b], .. } if a.y == b.y => Some(a.y),
+            _ => None,
+        })
+        .filter(|y| *y > under)
+        .fold(f32::INFINITY, f32::min);
+    assert!(
+        (edge - under - 24.0).abs() <= 1.0,
+        "the edge {edge}, under the button's {under}"
+    );
 
     // The settings name another folder by the click: the one opened is the one shown, and an
     // export dropped then goes where the next check looks.
@@ -171,13 +188,14 @@ fn a_folder_not_listed_yet_or_with_an_export_shows_no_empty_state() {
     let nodes = scene.scene.frame(Vec::new());
     assert!(!shows_text(&nodes, EMPTY), "before the first step");
 
+    finish_check(&mut scene.scene.tool, &scene.scene.ctx);
+    let nodes = scene.scene.frame(Vec::new());
+    assert!(shows_text(&nodes, EMPTY), "premise: the folder is empty");
+
     let missing = scene.scene.temp.path().join("missing");
     scene.settings.lock().unwrap().common.exports_folder_path = missing;
-    let ToolScene {
-        tool, ctx, window, ..
-    } = &mut scene.scene;
-    *tool = Tool::new();
-    let nodes = first_check(tool, ctx, window);
+    finish_check(&mut scene.scene.tool, &scene.scene.ctx);
+    let nodes = scene.scene.frame(Vec::new());
     assert!(!shows_text(&nodes, EMPTY), "a refused check");
 }
 

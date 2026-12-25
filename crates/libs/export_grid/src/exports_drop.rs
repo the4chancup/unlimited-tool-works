@@ -127,7 +127,7 @@ impl Copier {
         std::thread::spawn(move || {
             for (source, folder) in to_copy {
                 if end.send(copy_in(&source, &folder)).is_err() {
-                    log::debug!("{}: copied after the window closed", source.display());
+                    log::debug!("{}: copy ended after the window closed", source.display());
                     return;
                 }
                 ctx.request_repaint_after(Duration::ZERO);

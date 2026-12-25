@@ -364,6 +364,12 @@ second click would act on a name or a marker already gone.
 
   Windows lets nothing be dropped on a program that runs as administrator, so in a window
   restarted for a compile the drop does nothing.
+
+  **A missing exports folder** is another case: the check is refused, and its line in the log tells the
+  member to create the folder and put the exports in it. The window then looks for the folder every
+  two seconds, on a thread of its own, and checks the exports once it is there. We don't wait for it
+  with a watch over its parent folder, because the parent may be missing too (a drive not plugged
+  in, a path of several new folders).
 - **Compile one export, or a chosen few.** A right-click on a row's label opens a menu
   with **Open folder** and **Compile only this export**, which is the CLI's `--export` from the
   grid, in the current output mode. The compile is greyed on a row whose export a compile skips
