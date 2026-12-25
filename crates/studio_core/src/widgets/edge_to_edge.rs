@@ -84,4 +84,20 @@ mod tests {
             assert_eq!([column.top(), column.bottom()], [0.0, 150.0], "{pane}");
         }
     }
+
+    #[test]
+    fn what_a_bar_holds_stands_inside_its_edges() {
+        let ctx = context(egui::Theme::Dark);
+        let (_, (bar, held)) = frame(&ctx, Vec::new(), &mut |ui| {
+            let shown = bar_frame(ui).show(ui, |ui| {
+                ui.allocate_response(egui::vec2(50.0, 20.0), egui::Sense::hover())
+                    .rect
+            });
+            (shown.response.rect, shown.inner)
+        });
+        let sides = [held.left() - bar.left(), bar.right() - held.right()];
+        assert_eq!(sides, [8.0, 8.0], "{held} in {bar}");
+        let ends = [held.top() - bar.top(), bar.bottom() - held.bottom()];
+        assert_eq!(ends, [4.0, 4.0], "{held} in {bar}");
+    }
 }

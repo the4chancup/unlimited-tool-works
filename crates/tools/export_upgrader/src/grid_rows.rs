@@ -1082,10 +1082,8 @@ fn note_to(read: &ExportRead) -> Option<String> {
 /// Whether a planned write lands under `Portraits/`.
 fn portraits_planned(read: &ExportRead) -> bool {
     read.planned.iter().any(|write| {
-        let output = match write {
-            PlannedWrite::Copy { output, .. } | PlannedWrite::Bytes { output, .. } => output,
-        };
-        output
+        write
+            .output()
             .split('/')
             .next()
             .is_some_and(|first| first.eq_ignore_ascii_case("portraits"))
@@ -1188,12 +1186,9 @@ fn kit_name(slot: KitSlot) -> String {
 /// Whether the read plans any write under `Kits/<slot>/`.
 fn kit_planned(read: &ExportRead, slot: KitSlot) -> bool {
     let folder = format!("Kits/{}/", slot.as_str());
-    read.planned.iter().any(|write| {
-        let output = match write {
-            PlannedWrite::Copy { output, .. } | PlannedWrite::Bytes { output, .. } => output,
-        };
-        output.starts_with(&folder)
-    })
+    read.planned
+        .iter()
+        .any(|write| write.output().starts_with(&folder))
 }
 
 /// The kit's swatch for its cell: the two colors its planned `colors.txt`
@@ -1239,10 +1234,7 @@ fn kit_icon_number(read: &ExportRead, slot: KitSlot) -> u8 {
 fn portraits_held(read: &ExportRead) -> usize {
     let mut held = BTreeSet::new();
     for write in &read.planned {
-        let output = match write {
-            PlannedWrite::Copy { output, .. } | PlannedWrite::Bytes { output, .. } => output,
-        };
-        let Some((folder, file)) = output.rsplit_once('/') else {
+        let Some((folder, file)) = write.output().rsplit_once('/') else {
             continue;
         };
         let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);

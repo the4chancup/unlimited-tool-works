@@ -149,7 +149,7 @@ fn far_vertices(format: ModelFormat, bytes: &[u8]) -> Option<usize> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// `konami_highneck` (204 near vertices) and `konami_card`.
@@ -159,7 +159,7 @@ mod tests {
 
     /// The fixture `.fmdl` with every vertex moved `dx` units on x
     /// (`6000.0` makes the model far in every vertex).
-    fn shifted_fmdl(dx: f32) -> Vec<u8> {
+    pub(crate) fn shifted_fmdl(dx: f32) -> Vec<u8> {
         shifted_fmdl_by([dx, 0.0, 0.0])
     }
 
