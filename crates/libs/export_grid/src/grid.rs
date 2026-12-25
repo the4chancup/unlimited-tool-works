@@ -307,9 +307,9 @@ fn row_height(row: &Row) -> f32 {
     (SQUARE + SPACING) * lines as f32
 }
 
-/// A label's height: in a grid whose lines are named, its row's lines, without the spacing
-/// after the last one; one line's square for a message row, a row of no lines, and every
-/// row of a grid without line names, whose second line (the referees' positions past 23)
+/// A label's height. In a grid whose lines are named, it spans its row's lines, without the
+/// spacing after the last one. It is one square for a message row, for a row of no lines and
+/// in a grid without line names, where a second line (the referees' positions past 23) only
 /// continues the first.
 fn label_height(layout: &Layout, row: &Row) -> f32 {
     match &row.body {
@@ -330,8 +330,13 @@ fn cell_rect(layout: &Layout, rows: &[Row], key: &CellKey, origin: Pos2) -> Opti
             .iter()
             .map(|row| row_height(row) + layout.row_gap)
             .sum::<f32>();
-    let (x, width, line, label) = match key.place {
-        Place::Label => (layout.label, LABEL_WIDTH, 0, true),
+    let (x, width, line, height) = match key.place {
+        Place::Label => (
+            layout.label,
+            LABEL_WIDTH,
+            0,
+            label_height(layout, &rows[at]),
+        ),
         Place::Position { line, group, index } => {
             let RowBody::Lines(lines) = &rows[at].body else {
                 return None;
@@ -344,20 +349,10 @@ fn cell_rect(layout: &Layout, rows: &[Row], key: &CellKey, origin: Pos2) -> Opti
             let x = positions[..index].iter().fold(start, |x, position| {
                 x + span(position, column) * (column + SPACING)
             });
-            (x, column_width(cell.width), line, false)
+            (x, column_width(cell.width), line, SQUARE)
         }
     };
-    let line_top = top
-        + if label {
-            0.0
-        } else {
-            (SQUARE + SPACING) * line as f32
-        };
-    let height = if label {
-        label_height(layout, &rows[at])
-    } else {
-        SQUARE
-    };
+    let line_top = top + (SQUARE + SPACING) * line as f32;
     Some(Rect::from_min_size(
         pos2(origin.x + x, line_top),
         vec2(width, height),

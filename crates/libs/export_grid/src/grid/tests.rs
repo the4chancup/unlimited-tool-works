@@ -757,7 +757,7 @@ fn an_empty_wide_position_takes_two_square_columns() {
             name: Some("Boots"),
             groups: vec![empty(23), vec![Position::Empty], {
                 let mut kits = vec![Position::EmptyWide, word("Common")];
-                kits.extend(empty(8));
+                kits.extend(empty(6));
                 kits
             }],
         }]),
@@ -781,9 +781,9 @@ fn an_empty_wide_position_takes_two_square_columns() {
         drawn.fill_at(empty_wide),
         Some(palette(&visuals).faint_fill)
     );
-    // Past its wide width nothing is painted: no second square's fill.
-    let past = Rect::from_min_size(pos2(839.0 + WIDE + 1.0, top), vec2(WIDE, height));
-    assert_eq!(drawn.fill_at(past), None);
+    // The second of the two square columns it takes has no fill of its own.
+    let second = Rect::from_min_size(pos2(839.0 + SQUARE + SPACING, top), vec2(SQUARE, height));
+    assert_eq!(drawn.fill_at(second), None);
 }
 
 /// A grid whose first group is wide columns, its second square ones.
@@ -943,7 +943,7 @@ fn named_row(label: &str) -> Row {
 }
 
 /// The upgrader's three named lines under `label`, its Boots line holding the wide Logo
-/// and Common word cells.
+/// and Common cells.
 fn named_word_row(label: &str) -> Row {
     let word = |text: &str| {
         Position::Cell(Box::new(Cell {
@@ -1036,7 +1036,8 @@ fn a_row_of_three_lines_is_three_lines_high() {
 
 #[test]
 fn a_rows_label_spans_its_lines() {
-    let drawn = draw(&NAMED_COLUMNS, &[named_word_row("/up/"), team_row()], false);
+    let rows = [named_word_row("/up/"), team_row()];
+    let drawn = draw(&NAMED_COLUMNS, &rows, false);
     let label = drawn.one("/up/");
     let face_top = drawn.one("Face").center().y - SQUARE / 2.0;
     let gloves_bottom = drawn.one("Gloves").center().y + SQUARE / 2.0;
@@ -1045,6 +1046,20 @@ fn a_rows_label_spans_its_lines() {
         label.bottom(),
         gloves_bottom,
         "the label ends on the Gloves line"
+    );
+    let key = CellKey {
+        row: "/up/".to_owned(),
+        place: Place::Label,
+    };
+    assert_eq!(
+        cell_rect(
+            &Layout::new(&NAMED_COLUMNS),
+            &rows,
+            &key,
+            pos2(0.0, 26.65625)
+        ),
+        Some(label),
+        "scrolling to the label brings all of it into view"
     );
     assert_eq!(drawn.one("/a/").height(), SQUARE, "a one-line row's label");
 
@@ -1079,7 +1094,7 @@ fn the_grid_leaves_its_row_gap_under_each_row() {
     assert_eq!(
         drawn.one("/b/").top() - drawn.one("/a/").top(),
         3.0 * (SQUARE + SPACING),
-        "no gap under a row of the Compiler's columns"
+        "no gap under a row of a grid that asks for none"
     );
 
     let mut logos = gapped_drawn.all("Logo");

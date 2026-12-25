@@ -19,6 +19,11 @@ fn an_unworn_folder_named_for_a_player_pairs_his_unclaimed_id() {
         plan.copies
     );
     assert!(!plan.leftovers.contains("Boots/k2952 - BANISHED/boots.fmdl"));
+    let [worn] = plan.worn.as_slice() else {
+        panic!("one worn folder: {:?}", plan.worn)
+    };
+    assert_eq!(worn.id, 2952, "the folder's own ID, not the save's");
+    assert_eq!(worn.wearers, [5]);
     let finding = plan
         .findings
         .iter()

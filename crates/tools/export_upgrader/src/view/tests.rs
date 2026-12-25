@@ -1331,6 +1331,14 @@ fn a_read_export_s_face_line_holds_its_slots_and_portraits() {
             );
         }
     }
+    assert!(
+        !row.label
+            .messages
+            .iter()
+            .any(|message| message.code.code.as_ref() == "kit_without_config"),
+        "a kit's finding is on its cell alone: {:?}",
+        row.label.messages
+    );
     let nodes = draw_empty(&mut w);
     assert!(
         !button(&nodes, "Upgrade").is_disabled(),
@@ -1468,7 +1476,9 @@ fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
             ("Boots/k0431/boots - Copy.fmdl", b"copy"),
             ("Gloves/g0432 - Mitts/glove_l.fmdl", b"glove_l"),
             ("Gloves/g0432 - Mitts/glove_r.fmdl", b"glove_r"),
+            ("Gloves/g0432 - Mitts/glove_l - Copy.fmdl", b"copy"),
             ("Boots/k0433/boots.fmdl", b"boots"),
+            ("Collars/old.bak", b"bak"),
         ],
     );
     let save = game_save(&w.documents, PesVersion::Pes21, None);
@@ -1529,6 +1539,12 @@ fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
                 panic!("position 4 holds 0432's cell: {position:?}")
             };
             assert_eq!(cell.text, "0432");
+            assert_eq!(cell.outline, Some(Outline::Warning));
+            assert!(
+                dropped_at(&cell.messages, "Gloves/g0432 - Mitts/glove_l - Copy.fmdl"),
+                "the gloves' stray lands on their cell: {:?}",
+                cell.messages
+            );
         } else {
             assert!(
                 matches!(position, Position::Empty),
@@ -1564,6 +1580,7 @@ fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
         panic!("the Boots line's portraits position holds the Note cell")
     };
     assert_eq!(note.text, "Note");
+    assert_eq!(note.width, Width::Wide);
     let kits = &lines[1].groups[2];
     // Three wide positions span six columns, then four empty ones: ten.
     assert_eq!(kits.len(), 7);
@@ -1572,14 +1589,28 @@ fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
     };
     assert_eq!(logo.text, "Logo");
     assert_eq!(logo.width, Width::Wide);
-    for (index, position) in kits.iter().enumerate().skip(1) {
-        let want = if index < 3 {
-            matches!(position, Position::EmptyWide)
-        } else {
-            matches!(position, Position::Empty)
-        };
-        assert!(want, "kit position {index} is empty: {position:?}");
+    assert!(
+        matches!(kits[1], Position::EmptyWide),
+        "the export has no Common, whose place stays empty: {:?}",
+        kits[1]
+    );
+    let Position::Cell(collar) = &kits[2] else {
+        panic!("the kit group's third position holds the Collar cell")
+    };
+    assert_eq!(collar.text, "Collar");
+    for (index, position) in kits.iter().enumerate().skip(3) {
+        assert!(
+            matches!(position, Position::Empty),
+            "kit position {index} is empty: {position:?}"
+        );
     }
+    let kits = &lines[2].groups[2];
+    assert_eq!(kits.len(), 10);
+    assert!(
+        kits.iter()
+            .all(|position| matches!(position, Position::Empty)),
+        "the Gloves line has no kit cell: {kits:?}"
+    );
 }
 
 #[test]
@@ -1611,6 +1642,7 @@ fn the_ids_and_the_team_files_cells_take_the_drafts_text_sizes() {
         ("Collar", 10.0),
         ("1 out", 10.0),
         ("05", 11.0),
+        ("0/1", 11.0),
     ] {
         assert_eq!(painted_size(&w, text), size, "{text}'s font size");
     }
@@ -1756,8 +1788,9 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
         &w,
         "co Spring",
         &[
-            ("Kit Configs/XXX_DEF_5th_realUni.bin", b"bad"),
+            ("Kit Configs/XXX/XXX_DEF_5th_realUni.bin", b"bad"),
             ("Kit Textures/u0XXXp2.ftex", b"bad"),
+            ("Kit Textures/u0XXXp4.ftex", b"left"),
             ("Logo/old.bak", b"bak"),
             ("Common/old.bak", b"bak"),
             ("Collars/old.bak", b"bak"),
@@ -1766,8 +1799,9 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
     let save = game_save(&w.documents, PesVersion::Pes21, None);
 
     // The premises: an Error on the undecodable config and one on the
-    // undecodable texture, a `leftover_dropped` on each `old.bak`, and no
-    // write planned under `Kits/p5/` — the Note gives it no entry.
+    // undecodable texture, a `leftover_dropped` on each `old.bak` and on the
+    // texture of a kit the Note gives no entry, and no write planned under
+    // `Kits/p5/`, which it gives none either.
     let read = read_directly(&w, "co Spring", &save);
     let findings = findings_of(&read);
     let scoped_error = |path: &str| {
@@ -1777,14 +1811,19 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
             .any(|message| message.severity >= studio_core::Severity::Error && at(message, path))
     };
     assert!(
-        scoped_error("Kit Configs/XXX_DEF_5th_realUni.bin"),
+        scoped_error("Kit Configs/XXX/XXX_DEF_5th_realUni.bin"),
         "an Error at the config's path: {findings:?}"
     );
     assert!(
         scoped_error("Kit Textures/u0XXXp2.ftex"),
         "an Error at the texture's path: {findings:?}"
     );
-    for path in ["Logo/old.bak", "Common/old.bak", "Collars/old.bak"] {
+    for path in [
+        "Logo/old.bak",
+        "Common/old.bak",
+        "Collars/old.bak",
+        "Kit Textures/u0XXXp4.ftex",
+    ] {
         assert!(
             findings.iter().copied().any(|message| {
                 message.code.code.as_ref() == "leftover_dropped" && at(message, path)
@@ -1817,10 +1856,19 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
     assert!(
         k5.messages.iter().any(|message| {
             message.severity >= studio_core::Severity::Error
-                && at(message, "Kit Configs/XXX_DEF_5th_realUni.bin")
+                && at(message, "Kit Configs/XXX/XXX_DEF_5th_realUni.bin")
         }),
         "K5 holds the config's finding: {:?}",
         k5.messages
+    );
+    assert_eq!(k5.messages.len(), 1, "and no other: {:?}", k5.messages);
+    let Position::Cell(k4) = &kits[4] else {
+        panic!("K4 holds a cell for its texture's leftover: {:?}", kits[4])
+    };
+    assert!(
+        dropped_at(&k4.messages, "Kit Textures/u0XXXp4.ftex"),
+        "K4 holds its texture's leftover: {:?}",
+        k4.messages
     );
     let Position::Cell(k2) = &kits[2] else {
         panic!("K2 holds a cell for its texture's finding: {:?}", kits[2])
@@ -1855,6 +1903,7 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
             "{label} holds its old.bak's leftover: {:?}",
             cell.messages
         );
+        assert_eq!(cell.messages.len(), 1, "and no other: {:?}", cell.messages);
     }
 
     let Position::Cell(left_out) = &lines[2].groups[1][0] else {
@@ -1867,8 +1916,9 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
         left_out.messages
     );
     for path in [
-        "Kit Configs/XXX_DEF_5th_realUni.bin",
+        "Kit Configs/XXX/XXX_DEF_5th_realUni.bin",
         "Kit Textures/u0XXXp2.ftex",
+        "Kit Textures/u0XXXp4.ftex",
         "Logo/old.bak",
         "Common/old.bak",
         "Collars/old.bak",
@@ -1957,6 +2007,26 @@ fn an_export_with_no_note_and_nothing_left_out_leaves_their_places_empty() {
             .any(|message| { message.code.code.as_ref() == "config_without_kit_entry" }),
         "K1 holds the config_without_kit_entry: {:?}",
         k1.messages
+    );
+}
+
+#[test]
+fn two_exports_stand_six_points_further_apart_than_an_export_s_lines() {
+    let mut w = open("view_row_gap", PesVersion::Pes21);
+    minimal_old_export(&w, "co Spring", "/co/");
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let nodes = draw_empty(&mut w);
+    let [above, below] = ["/co/", "/trg/"].map(|label| {
+        let cell = nodes.iter().find(|node| node.value() == Some(label));
+        cell.expect("the export's label").bounds().unwrap()
+    });
+    assert_eq!(
+        below.y0 - above.y1,
+        2.0 + 6.0,
+        "the space after every line, then the space between exports"
     );
 }
 
@@ -2269,7 +2339,6 @@ fn while_a_read_runs_the_grid_paints_reading() {
     );
 }
 
-// All of the scenario but its count cell:
 // EU-GUI-02
 #[test]
 fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
@@ -2378,6 +2447,16 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
         Some(&egui::Stroke::new(1.0, edge)),
         "the accent's edge is the selection blue's own at rest"
     );
+    // The count cell still lists what the run left out.
+    click_cell(&mut w, "1 out");
+    rest(&mut w);
+    let nodes = draw_empty(&mut w);
+    assert_eq!(
+        detail::section_lines(&nodes, "From", "To"),
+        ["Other/readme.txt"]
+    );
+    detail::window_link(&w, &nodes, "leftover_dropped");
+    detail::escape(&mut w);
     // A log line's code is a link: the click asks the shell for the help at
     // that message.
     let nodes = draw_empty(&mut w);

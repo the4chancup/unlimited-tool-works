@@ -317,8 +317,8 @@ fn the_locked_savefile_menu_disables_fix_database_only() {
 }
 
 // A save made from the stock game holds none of the cup's teams, so the
-// three reports have nothing to read. The Comparator and Fix database, which
-// need no cup team to open or to run, stay.
+// three reports have nothing to read. The other entries, which need no cup
+// team to open or to run, stay.
 // SE-GUI-119
 #[test]
 fn a_save_holding_no_cup_team_disables_the_three_reports() {
@@ -343,15 +343,17 @@ fn a_save_holding_no_cup_team_disables_the_three_reports() {
         for report in reports {
             let entry = node_labeled(&nodes, Role::Button, report);
             assert_eq!(entry.is_disabled(), disabled, "{report}");
-            if disabled {
-                assert_eq!(
-                    tooltip_containing(&mut window, &mut view, centre(entry), "cup team"),
-                    Some("This save holds no cup team (ids 701 to 920).".to_owned()),
-                    "{report}"
-                );
-            }
+            assert_eq!(
+                tooltip_containing(&mut window, &mut view, centre(entry), "cup team"),
+                disabled.then(|| "This save holds no cup team (ids 701 to 920).".to_owned()),
+                "{report}"
+            );
         }
-        for other in ["Comparator\u{2026}", "Fix database"] {
+        for other in [
+            "Comparator\u{2026}",
+            "Apply aesthetics patch\u{2026}",
+            "Fix database",
+        ] {
             let entry = node_labeled(&nodes, Role::Button, other);
             assert!(!entry.is_disabled(), "{other}");
         }

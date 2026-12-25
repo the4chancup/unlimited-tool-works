@@ -1374,6 +1374,13 @@ mod tests {
             let cell = found_cell("05".to_owned(), vec![warning(disposition)]);
             assert_eq!(cell.outline, Some(outline), "{disposition:?}");
         }
+        for order in [
+            [Disposition::Keep, Disposition::DropFolder],
+            [Disposition::DropFolder, Disposition::Keep],
+        ] {
+            let cell = found_cell("05".to_owned(), order.map(warning).to_vec());
+            assert_eq!(cell.outline, Some(Outline::Error), "{order:?}");
+        }
     }
 
     #[test]
