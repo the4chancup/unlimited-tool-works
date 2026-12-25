@@ -180,7 +180,7 @@ pub(crate) fn unlisted_files(list: &str, files: &[String]) -> BTreeMap<String, S
 /// every root folder `OLD_FOLDERS` does not list is a referee folder the
 /// same way, and a file directly at the root stays nobody's: the fallback
 /// reports it, as a Note is. A file directly in `Players/` is nobody's
-/// either. `portraits` and `folders` stay empty: a referee has no save
+/// either. The result's maps by slot stay empty: a referee has no save
 /// record.
 pub(crate) fn referee_folders(
     files: &[String],

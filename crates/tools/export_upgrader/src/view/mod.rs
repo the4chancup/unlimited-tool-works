@@ -165,7 +165,7 @@ const fn entry(
 }
 
 /// The legend's columns: the unread and reading states, the Warning and
-/// Error rings, Ready and Upgraded, the two not-written-and-warned states.
+/// Error rings, Ready and Upgraded, Upgraded with warnings and Not written.
 const LEGEND: [&[LegendEntry]; 4] = [
     &[
         entry(export_grid::CellState::Unchecked, None, WORDS.unchecked),

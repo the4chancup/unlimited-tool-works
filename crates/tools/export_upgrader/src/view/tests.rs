@@ -1350,31 +1350,9 @@ fn a_read_export_s_face_line_holds_its_slots_and_portraits() {
     crate::test_support::complete_old_with_a_face(&export);
     let save = game_save(&w.documents, PesVersion::Pes21, None);
     // The premise: the read's planned writes hold `Portraits/05.dds`.
-    let args = crate::cli::UpgradeArgs {
-        exports: Vec::new(),
-        all: None,
-        savefile: Some(save.clone()),
-        loose: false,
-        coverage: None,
-        output: Some(w.root.join("exports")),
-    };
-    let invocation = crate::upgrade::check_export(&export, &args).unwrap();
-    let loaded = crate::upgrade::load_save(&args).unwrap();
-    let outcome = crate::upgrade::read_export(&invocation, &args, loaded.as_ref()).unwrap();
-    let crate::upgrade::ReadOutcome::Read(read) = outcome else {
-        panic!("co Autumn reads through")
-    };
-    assert!(
-        read.planned
-            .iter()
-            .any(|write| write.output() == "Portraits/05.dds"),
-        "the planned writes hold Portraits/05.dds: {:?}",
-        read.planned
-            .iter()
-            .map(|write| write.output())
-            .collect::<Vec<_>>()
-    );
-    drop(read);
+    let read = read_directly(&w, "co Autumn", &save);
+    let planned = planned_outputs(&read);
+    assert!(planned.contains(&"Portraits/05.dds"), "{planned:?}");
     draw_empty(&mut w);
     read_to_end(&mut w);
     let row = grid_row(&w, "co Autumn");
@@ -1393,13 +1371,12 @@ fn a_read_export_s_face_line_holds_its_slots_and_portraits() {
 fn a_finding_lands_on_the_cell_whose_old_folder_holds_it() {
     let mut w = open("view_read_finding", PesVersion::Pes21);
     old_export(&w, "co Spring");
-    // A stray file in slot 5's face folder, written after `old_export`'s
-    // completion: a leftover Warning on that slot's cell.
-    fs::write(
-        w.root.join("old_exports/co Spring/Faces/XXX05 - A/old.bak"),
-        b"bak",
-    )
-    .unwrap();
+    // Written after `old_export`'s completion: a stray file in slot 5's face
+    // folder, a leftover Warning on that slot's cell, and the folder's archive
+    // beside it, which is not in the folder though its path begins with it.
+    let faces = w.root.join("old_exports/co Spring/Faces");
+    fs::write(faces.join("XXX05 - A/old.bak"), b"bak").unwrap();
+    fs::write(faces.join("XXX05 - A.7z"), b"archive").unwrap();
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
@@ -1417,19 +1394,23 @@ fn a_finding_lands_on_the_cell_whose_old_folder_holds_it() {
         "the face folder's leftover lands on its slot's cell: {:?}",
         slot.messages
     );
-    assert!(
-        !dropped_at(&slot.messages, "Other/readme.txt"),
-        "the Other folder's leftover is not the slot's"
-    );
+    for path in ["Other/readme.txt", "Faces/XXX05 - A.7z"] {
+        assert!(
+            !dropped_at(&slot.messages, path),
+            "{path} is not the slot's"
+        );
+    }
     let Position::Cell(left_out) = &lines[2].groups[1][0] else {
         panic!("the Gloves line's portraits position holds the left-out cell")
     };
-    assert_eq!(left_out.text, "1 out");
-    assert!(
-        dropped_at(&left_out.messages, "Other/readme.txt"),
-        "the Other folder's leftover lands on the left-out cell: {:?}",
-        left_out.messages
-    );
+    assert_eq!(left_out.text, "2 out");
+    for path in ["Other/readme.txt", "Faces/XXX05 - A.7z"] {
+        assert!(
+            dropped_at(&left_out.messages, path),
+            "{path} lands on the left-out cell: {:?}",
+            left_out.messages
+        );
+    }
     assert!(
         !dropped_at(&row.label.messages, "Other/readme.txt"),
         "the Other folder's leftover is not on the label"
@@ -2214,6 +2195,26 @@ fn an_edit_while_a_read_runs_reads_again() {
         !button(&nodes, "Upgrade").is_disabled(),
         "the second read left the export ready"
     );
+}
+
+#[test]
+fn a_read_that_another_follows_leaves_the_rows_as_they_were() {
+    let mut w = open("view_read_superseded", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let before = grid_row(&w, "co Spring").clone();
+
+    // This read's row says that the save cannot be read.
+    replace_save(&mut w, "C:/saves/NOPE00000000");
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    replace_save(&mut w, &save.display().to_string());
+    wait_until("the first read did not end", || {
+        w.tool.reads.ended_unpolled()
+    });
+    tick(&mut w);
+    assert!(w.tool.reads.is_running(), "premise: the other has started");
+    assert_eq!(*grid_row(&w, "co Spring"), before);
 }
 
 #[test]
