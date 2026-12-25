@@ -51,8 +51,8 @@ pub enum MergeError {
     SkeletonConflict {
         /// The conflicting bone name.
         name: String,
-        /// The positions in `merge`'s slice of the part that first defined the name and
-        /// the one that differs from it.
+        /// The positions in `merge`'s slice of the part whose parent and positions the merged
+        /// bone has and the one that differs from it.
         parts: [usize; 2],
     },
     /// A part lists the same bone name twice; union by name is ambiguous
@@ -89,6 +89,9 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
     // bone name -> (part index, bone index) that first defined it, for the
     // bone-matrices union.
     let mut bone_source: Vec<(usize, usize)> = Vec::new();
+    // Unioned bone index -> the part its parent and positions come from, for
+    // `SkeletonConflict`'s `parts`.
+    let mut placed_by: Vec<usize> = Vec::new();
     let mut matrices_ok = true;
 
     for (part_index, part) in parts.iter().enumerate() {
@@ -118,7 +121,7 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
                 Some(&unioned) => {
                     let conflict = |name: &Bone| MergeError::SkeletonConflict {
                         name: name.name.clone(),
-                        parts: [bone_source[unioned].0, part_index],
+                        parts: [placed_by[unioned], part_index],
                     };
                     if !within_tolerance(output.bones[unioned].world_position, bone.world_position)
                     {
@@ -140,6 +143,7 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
                         (None, Some(_)) => {
                             output.bones[unioned].local_position = bone.local_position;
                             output.bones[unioned].world_position = bone.world_position;
+                            placed_by[unioned] = part_index;
                         }
                         (Some(_), None) => {}
                         // Two different parent names; `(None, None)` was taken above.
@@ -161,6 +165,7 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
                     let unioned = output.bones.len();
                     bone_of.insert(&bone.name, unioned);
                     bone_source.push((part_index, index));
+                    placed_by.push(part_index);
                     // The parent name is resolved below; store the index
                     // into the unioned list via the name map once all of
                     // this part's bones are placed.
@@ -726,6 +731,29 @@ mod tests {
         );
     }
 
+    // A part that has the bone as a root gives way to the first that parents it. One that only
+    // agrees with the bone as merged, a root or the same parent again, is never the one named.
+    #[test]
+    fn a_conflict_names_the_part_that_gave_the_bone_its_parent() {
+        let root = part(&[("shared", None)]);
+        let under_a = part(&[("root_a", None), ("shared", Some(0))]);
+        let under_b = part(&[("root_b", None), ("shared", Some(0))]);
+        for (first_two, named) in [
+            ([&root, &under_a], [1, 2]),
+            ([&under_a, &root], [0, 2]),
+            ([&under_a, &under_a], [0, 2]),
+        ] {
+            let parts = [first_two[0].clone(), first_two[1].clone(), under_b.clone()];
+            assert_eq!(
+                merge(&parts),
+                Err(MergeError::SkeletonConflict {
+                    name: "shared".to_owned(),
+                    parts: named,
+                })
+            );
+        }
+    }
+
     #[test]
     fn a_part_with_repeated_bone_names_errors() {
         let part = part(&[("A", Some(2)), ("A", Some(2)), ("P", None)]);
@@ -735,7 +763,7 @@ mod tests {
         ));
     }
 
-    // `parts` names the part that first defined the name and the one that
+    // `parts` names the part that the merged bone or material comes from and the one that
     // differs from it: the middle part lacks the name in conflict.
     #[test]
     fn a_conflict_names_the_first_definer_and_the_differing_part() {
