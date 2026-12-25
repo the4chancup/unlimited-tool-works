@@ -88,7 +88,10 @@ fn a_file_opened_in_a_tool_shows_that_tool_and_reaches_it_alone() {
     ctx.open_in_tool("zz", Path::new("out/third.toml"));
     apply_requests(&mut app);
     assert_eq!(app.active, 1);
-    assert_eq!(calls[1].opened().len(), 2);
+    assert_eq!(
+        calls[1].opened(),
+        ["out/patch.toml", "out/second.toml"].map(PathBuf::from)
+    );
     assert!(calls[0].opened().is_empty());
 }
 

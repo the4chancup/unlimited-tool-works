@@ -49,7 +49,7 @@ pub struct LogLink {
     pub tip: &'static str,
     /// The id of the tool that opens the file.
     pub tool: &'static str,
-    /// The file.
+    /// The file the link opens in `tool`.
     pub file: PathBuf,
 }
 
@@ -121,7 +121,8 @@ impl LogLine {
         }
     }
 
-    /// The whole line, head then body: what a copy of the log holds.
+    /// The line's text, head then body, without the link that may end it: what a copy of the
+    /// log holds.
     pub fn text(&self) -> String {
         format!("{}{}", self.head, self.body)
     }
