@@ -43,8 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The Export upgrader's reading of an export, split into its steps (`readsplit`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellsread`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellsrows`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -4161,10 +4160,10 @@ and no phase closes with one outstanding.
     restating CONTRIBUTING's rule without its "or", now a pointer to it; and the three texts say
     "lines of code", as clippy counts
   - [ ] **touched** the long functions that a change has touched since the limit came, each still to split or to give a reason (found by
-    `S1euviewcellsread`, 2026-12-25): 16 of the 45 left, listed by `.tmp/lead/long_fns_touched.py`. No brief had named the rule; the RUNBOOK's
+    `S1euviewcellsread`, 2026-12-25): 15 of the 44 left, listed by `.tmp/lead/long_fns_touched.py`. No brief had named the rule; the RUNBOOK's
     "What a brief names here" now does. The ones that changes keep touching first: the Compiler's `content_findings`, `folder_findings` and
-    `plan_run`, the upgrader's `read_export`, the squad table's `show`. Each split is a pure move with a review of its own, made when a
-    change is due in that function
+    `plan_run`, the squad table's `show`. Each split is a pure move with a review of its own, made when a change is due in that function,
+    as the upgrader's `read_export` was (`readsplit`)
 - [/] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
@@ -10314,8 +10313,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         (`.tmp/process/mutants_20261225.log`), since `studio_core`'s last step runs here. That crate's two survivors are in
                         Windows-only code, and both fail a test when planted by hand (`.tmp/lead/perturb_core1225.log`). The other
                         twelve crates ended with nothing missed but `archives`' stale exclusion (`stalemut/names`). A second run goes over the
-                        lines changed from there to `98301a247`, started from the gate worktree, since the first still holds main's lock
-                        (`.tmp/process/mutants_20261225c.log`, its results in that tree's `mutants.diff/`)
+                        lines changed from there to `98301a247`, started from the gate worktree, since the first still holds main's lock. It ended
+                        the same day with two survivors in seven crates (`.tmp/process/mutants_20261225c.log`), both answered in `readsplit`'s
+                        merge: `studio_core`'s `bar_frame` has a test, and a flag of the Compiler's `deep/model.rs`, never read for an `.mtl`, is excluded
                     - [x] **CKC6AF** the checkpoint pipeline over main past `6de89adce`, at `c6af9b874`, 2026-12-23
                       (`.tmp/lead/pipeline_c6af9b87.log`): what `CK0A38` covered, then the upgrader's `refusedrow`, `lookfixes` and
                       `argspath`, and the Python analyzer. Its gates passed here and on the VPS. Of its four survivors, two got a test and
@@ -10419,7 +10419,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       help link and empty state; two stale exclusions in `upgrade/mod.rs`) and `team_compiler`'s
                       `request_repaint_after` in `tick`. Four answered 2026-12-13 by the lead: the two kit-copy
                       filters are the two stale exclusions' mutants, their code moved unchanged from `upgrade_export`
-                      into `read_export` by the `read` slice, so the entries now name `read.rs` and `read_export`
+                      into `read_export` by the `read` slice, so the entries now name `read.rs` and `plan_steps`
                       (`.cargo/extra_mutants.toml`). The rest:
                       - [x] **bc79upgrader** the upgrader's other thirteen: nine tests answer ten, each seen red
                         on its mutant; three excluded in `.cargo/extra_mutants.toml` with their reasons (`load_save`'s
@@ -11255,11 +11255,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         that had the read refusing an existing output folder; the order test seen red on the write sending
         the root findings before the heading. Merged 2026-12-13 (`1a8673315`, merge `93a5c060d`):
         export_upgrader 335, 155 and 3; clippy and fmt clean
-        - [~] **S1euviewcellsread** its SWE-2 round (shipped code), in six parts: four ended and ruled 2026-12-25, six concerns accepted, none on a real
-          input; the last two under way (`.tmp/lead/lowswe_rulings/S1euviewcellsread_duck_rulings.md`). The fixes are `readsplit`'s
-          - [~] **readsplit** the review's fixes, with `read_export` split first, since they change it (`FNCAP/touched`): one function per step of the
-            read, no change in what an upgrade does. With them, a test for `studio_core`'s `bar_frame`, the first survivor of the mutation run that
-            `ckrecord` names. By an Opus sidekick (`4cc-studio-temp/sk_dropfix/.tmp/brief_readsplit.md`), merged once the review's last parts are ruled
+        - [x] **S1euviewcellsread** its SWE-2 round (shipped code), in six parts, ruled 2026-12-25: five concerns accepted, none on a real input, so
+          the loop ends (`.tmp/lead/lowswe_rulings/S1euviewcellsread_duck_rulings.md`). The fixes are `readsplit`'s
+          - [x] **readsplit** the review's fixes, with `read_export` split first, since they change it (`FNCAP/touched`): one function per step of the
+            read. By an Opus sidekick, merged 2026-12-25 (`1a76c9f76`). Nothing an upgrade does has changed: three teams' real exports and a referee
+            one, upgraded before and after it in 16 runs, gave the same files and the same report (`.tmp/lead/splitcmp.py`)
+            - [ ] **S1readsplit** its SWE-2 loop's first round (Tier 1), in two parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_readsplit`
+              (don't move it). It changes no behaviour, so its paid round rides with the upgrader's next one (`.tmp/lead/astra_queue.md`)
       - [/] **view** the window reading each export on a thread through that read, and its Grid look's
         cells, legend and detail window, an export with an Error not written (EU-GUI-01's Grid half, 02's
         count cell, 03, 11). In four slices, one after the other on the same branch:
@@ -11308,7 +11310,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 `b_relook_zoom.png`): each label spans its three lines, 6 points stand between exports, the
                 four-digit IDs sit inside their squares, and Note, Logo and Common are a size under the slots'
                 numbers, as the draft's `draft_grid.png`
-          - [ ] **S1euviewcellsrows** its SWE-2 round (shipped code)
+          - [~] **S1euviewcellsrows** its SWE-2 round (shipped code)
         - [x] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
           cells (Note, Logo, Common, Collar) and the left-out count cell, each taking its findings from
           the label (one finding, one cell: DECISIONS 2026-12-13). Its code map: a SWE-2 Flash search,
