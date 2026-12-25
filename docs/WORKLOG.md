@@ -43,10 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`), and their review (`S1glovearms`); thighs that show through
-  the shorts, from another cause (`thighbone`).
-- The Compiler's window checking again once a missing exports folder is there (`folderback`), and a damaged `.7z` export
-  whose check took minutes (`sevendamaged`).
+- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`), and their review (`S1glovearms`).
+- The Compiler's window checking again once a missing exports folder is there (`folderback`).
 - Small findings left in sidekicks' reports (`leftfinds`): the part that a merge's error names (`mergename`), in review (`S1mergename`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -60,6 +58,7 @@ below, and only there: a copy kept here fell behind.
   look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the suite's own collars (`collarids`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it, and it waits on its
   paid review.
+- The thighs of a player made on PES 2015's body (`thighbone`), fixed and waiting on a measurement and a paid review.
 - The Export upgrader's window: its detail window (`detail`), built and waiting on reviews and two of the maintainer's cards.
 - The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`).
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
@@ -1065,11 +1064,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          sidekick's, landed first time. On a real export of 24 pictures the check takes no longer than its runs vary by.
          The sidekick's wrong versions all red, and the lead's four (`4cc-studio-temp/sk_pick/.tmp/perturb_lead.log`), two of
          them on tests the lead added; the full checks passed (`.tmp/lead/verify_sevenpics.log`). Not run on Linux
-         - [ ] **S1sevenpics** its SWE-2 loop's first round (Tier 2), in three parts, briefed, in the `LOWSWE` queue, in
-           `4cc-studio-temp/sk_pick` (don't move it)
-         - [~] **sevendamaged** a damaged `.7z` is unpacked once. Every read of one unpacked the whole archive again, since only a success was kept, and a check reads every file: on a real export of 160 MB with 64 of its
-           packed bytes changed, a check that takes 10 seconds on the whole archive took 156 (`.tmp/lead/sevenpics_damaged/measure.log` and `full.log`). Found by `S1sevenpics`, and older than it. Done on `sk/sevendamaged`
-           (`4b00c8366`, 2026-12-25), where that check takes a second, with that round's other fix; it is merged once the round is ruled whole. One plain error for such an archive, in place of one for each file, is proposal P93
+         - [x] **S1sevenpics** 2026-12-25, its SWE-2 loop's first round (Tier 2), in three parts, ruled (`.tmp/lead/lowswe_rulings/S1sevenpics_duck_rulings.md`): two accepted, one of them `sevendamaged` and the other a comment. No second round
+         - [x] **sevendamaged** 2026-12-25 (`4b00c8366`, merge `395f5429b`), a damaged `.7z` is unpacked once. Every read of one unpacked the whole archive again, since only a success was kept, and a check reads every file: on a real
+           export of 160 MB with 64 of its packed bytes changed, a check that takes 10 seconds on the whole archive took 156, and now takes one (`.tmp/lead/sevenpics_damaged/measure.log` and `full.log`). Found by
+           `S1sevenpics`, and older than it. One plain error for such an archive, in place of one for each file, is proposal P93
          - [x] **A1sevenpics** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2)
          - [x] **sevenpicslook** 2026-12-22, a real `.7z`'s pictures in the built window (`0.1.0-test.7`): the logo, the 23 portraits,
            a kit and a player's portrait, each in its window
@@ -3953,7 +3951,9 @@ and no phase closes with one outstanding.
   - [~] **mergename** a bone conflict in a merge of three or more FMDLs names the right part. It named the first part that has the bone, even when a later one had given the merged bone its parent and positions, so the error could blame a file that agrees with both others.
     Done on `sk/mergename` (`f77623022`, 2026-12-25), which is merged after its round; tier 1
     - [~] **S1mergename** its free round, going since 2026-12-25 01:06 (`4cc-studio-temp/sk_mergename`)
-  - [ ] **rangenone** the Savefile menu's "Save formation pictures for a range of teams…" does nothing and says nothing on a save with no cup team. The entry goes gray there, with the reason in its tooltip: draft first, then the build
+  - [x] **rangenone** 2026-12-25 (`78ff4c1e2`, merge `b12055574`), the Savefile menu's "Save formation pictures for a range of teams…" and "Multi-team AATF…" did nothing and said nothing on a save with no cup team, and "Output rosters to TSV…"
+    wrote an empty sheet there. The three are gray, with the reason in their tooltips (SE-GUI-119). The draft was looked at (`.tmp/lead/rangenone_draft.png`), the built window was not
+    - [ ] **S1rangenone** its free round (tier 2), briefed and in the queue, in `4cc-studio-temp/sk_thighbone` (don't move it)
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -10411,11 +10411,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     rabilol's thighs show through his shorts because of `thighbone`; the witch's leg and hem are, at rest, exactly as her author made them; the man in the barrel is half his size because his author
                     gave every vertex half its weight, a known way to scale a model, and his hands float because the game scales a glove around its wrist (`spec/model_conversion/hand_split.md` "Pipeline integration")
                   - [ ] **A1glovearms** its paid round, after `S1glovearms`; it reads `thighbone`'s change too
-                - [~] **thighbone** the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found 2026-12-25 on `glovearmslook`'s shots, and older than the split. The
+                - [/] **thighbone** 2026-12-25 (`3e6c2a6ef`, `f5652ee8a`, merge `7fffc25a4`), the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found on `glovearmslook`'s shots, and older than the split. The
                   name `dsk_thigh_*` stands for a bone at the top of the thigh on PES 15 and for another, halfway down it, on PES 19 and 21, and the conversion moved the vertices from one place to the other.
                   It now gives that bone's weight to `sk_thigh_*`, as it does where the bone is missing. No other name means two bones (`same_name.py`). Of some 6,500 community models here, those of two players have
-                  it: rabilol, and "Gym Rat" of 4CCTANGIBLES (`census2.txt`). Done on `sk/thighbone` (`3e6c2a6ef`); its round's fixes and the merge are next; tier 1
-                  - [x] **S1thighbone** 2026-12-25, its free round, ruled (`.tmp/lead/lowswe_rulings/S1thighbone_duck_rulings.md`): four accepted, three of them texts and one a gap in the test. Their fixes go on the branch, then the merge
+                  it: rabilol, and "Gym Rat" of 4CCTANGIBLES (`census2.txt`). Tier 1: it waits on `thighlook`, and on `A1glovearms`, which reads it too
+                  - [x] **S1thighbone** 2026-12-25, its free round, ruled (`.tmp/lead/lowswe_rulings/S1thighbone_duck_rulings.md`): four accepted, three of them texts and one a gap in the test, all fixed in `f5652ee8a`. No second round
                   - [ ] **thighlook** once it and `glovearms` are merged: rabilol and "Gym Rat" compiled for PES 21, and the thighs measured against the shorts from the files (`source_vs_compiled.py`); no game needed
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
