@@ -23,7 +23,9 @@
 //! painting its own state draws (`at_rest`, `resting_edge`) or a row
 //! takes out, painting the picked one's edge (`row`), and the floating
 //! window whose title bar takes the player list's colour (`show_window`),
-//! and the view that reaches the edges of the shell's panel (`edge_to_edge`).
+//! and the view that reaches the edges of the shell's panel (`edge_to_edge`), with
+//! its bars' frame (`bar_frame`) and the column it keeps to in a larger window
+//! (`default_width`).
 //! Where they sit in a tool's view is that tool's choice; the widgets
 //! themselves know no tool.
 
@@ -58,7 +60,7 @@ pub use collapsing_header::collapsing_header;
 pub use combo::{combo_item, combo_label, combo_separator, combo_width};
 pub use dashed::dashed_rect;
 pub use dock::BottomDock;
-pub use edge_to_edge::edge_to_edge;
+pub use edge_to_edge::{bar_frame, default_width, edge_to_edge};
 pub use enabled::{add_enabled, add_enabled_ui, lock_selection};
 pub use in_use_frame::in_use_frame;
 pub use ink::ink_span;

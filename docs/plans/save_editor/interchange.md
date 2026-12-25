@@ -146,7 +146,7 @@ the editor exposes them as:
   lacks, so the dialog opens on a name that writes over nothing. A decimal count would suggest
   `TEXPORT00000010` after `00000009`, a name the game reads as number 16.
 
-  The game's own import, measured on PES 2017 and PES 2019, differs in two ways the panel keeps:
+  The game's own import, measured on PES 2017, 2019 and 2021, differs in two ways the panel keeps:
   - the game offers only the Texport's own team as the target (PES 2020 and 2021 import onto it
     without asking), where the panel imports onto the selected team;
   - and the game writes into the save the team name a team bin in the DLC (a binary file the
@@ -154,10 +154,11 @@ the editor exposes them as:
     the save named the team, where the panel writes the file's. On PES 2017, `/gsg/` imported
     onto a team the save names `/fgog/` and the bin `VGL 17` leaves `VGL 17`. On PES 2019,
     `/z/` imported onto a team the save names `/q/` and the bin `/a/` leaves `/a/`, and clears
-    the team's "name edited" flag.
+    the team's "name edited" flag. PES 2021 does both too: with a cup's DLC in place, `UTW FILE`
+    imported onto team 701, which the save names `UTW SAVE`, leaves `/3/`.
 
   So organizers retype each name (`/gsg/`) after importing the cup's Texports in game; PES 2015,
-  2016, 2018, 2020 and 2021 likely do the same, unconfirmed (worklog 8.9k5 k5g). Editing that bin, which
+  2016, 2018 and 2020 likely do the same, unconfirmed (worklog 8.9k5 k5g). Editing that bin, which
   would spare them, is future work with no plan yet.
 - **Aesthetics patch apply**: see `aesthetics.md` "Read-only aesthetics"; the patch is written by the
   Compiler, never by the editor.

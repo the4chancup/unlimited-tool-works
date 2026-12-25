@@ -324,8 +324,8 @@ struct Scene {
     label_menu_of: Option<&'static str>,
     /// The labels the last frame asked a menu for: each row's key and the label's rectangle.
     labels: Vec<(String, Rect)>,
-    /// Points the grid's right edge stands inside the screen's right, as a panel's
-    /// margin leaves it; 0 unless a test narrows the grid.
+    /// Points the grid's right edge stands inside the screen's right, as a view centred in a
+    /// wider pane leaves it; 0 unless a test narrows the grid.
     right_margin: f32,
     /// An `egui::Window` drawn over `rect` every frame (the Help window over the detail
     /// window). `help_clicked` holds whether its button has taken a click; `help_text` is

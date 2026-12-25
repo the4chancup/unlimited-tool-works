@@ -5,9 +5,9 @@
     just stop <path>           any tree, by path
     just stop <tree> --list    print what would be stopped, stopping nothing
 
-A background run stopped from the agent harness (Claude Code's TaskStop) ends its outer shell
-only: the script it ran goes on, and so does cargo, which holds the tree's build lock, and once
-cargo ends the script starts its next stage. So this stops, in the tree:
+A run started detached has no terminal or task to stop it from, and ending its outer shell alone
+leaves the script it ran going, and cargo, which holds the tree's build lock: once cargo ends, the
+script starts its next stage. So this stops, in the tree:
 - the builds: cargo, rustc, and anything run from the tree's `target/` (test binaries, build
   scripts);
 - what launched them, walking up from each build while the parent is a launcher working in

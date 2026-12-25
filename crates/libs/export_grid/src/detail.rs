@@ -589,10 +589,10 @@ impl Detail {
         }
     }
 
-    /// The window over the grid drawn in `grid`, on the pinned cell or the one a hover
-    /// opened, if any, from the grid's `contents`, its top box from `pictures`. `title` is
-    /// the height of the grid's title row: the window opens under it, its right edge on the
-    /// grid's right.
+    /// The window over the grid, on the pinned cell or the one a hover opened, if any, from
+    /// the grid's `contents`, its top box from `pictures`. `grid` starts at the grid's top and
+    /// ends at the right where the window does, and `title` is the height of the grid's title
+    /// row: the window opens under it.
     pub(crate) fn window(
         &mut self,
         ui: &egui::Ui,

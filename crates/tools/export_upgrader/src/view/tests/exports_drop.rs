@@ -346,7 +346,7 @@ fn the_strip_names_the_export_being_copied_unless_an_upgrade_runs() {
 
 /// The edge of what is outlined for a drop: the lines the last frame drew in the outline's
 /// stroke.
-fn outline(w: &Window) -> Option<egui::Rect> {
+pub(super) fn outline(w: &Window) -> Option<egui::Rect> {
     let color = w.window.ctx.global_style().visuals.selection.stroke.color;
     let stroke = egui::Stroke::new(2.0, color);
     let shapes = w.window.shapes.iter();
@@ -374,7 +374,7 @@ fn hover(w: &mut Window) -> (egui::Rect, Vec<accesskit::Node>) {
     let nodes = draw_empty(w);
     let edge = outline(w).expect("an outline");
     // 4 points inside the area, and `dashed_rect` draws half a point further in.
-    assert_eq!([edge.left(), edge.right()], [4.5, 1275.5]);
+    assert_eq!([edge.left(), edge.right()], [4.5, 1219.5]);
     let [toolbar, _] = top_and_bottom(button(&nodes, "Upgrade"));
     assert!(edge.bottom() < toolbar, "over the toolbar");
     let [_, arguments] = top_and_bottom(labeled(&nodes, "Save"));

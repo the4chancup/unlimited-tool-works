@@ -15,6 +15,7 @@ use crossbeam_channel::{Receiver, unbounded};
 use egui::accesskit;
 use export_grid::{CellState, Outline, Position, RowBody, Tone, Width};
 use pes_version::PesVersion;
+use studio_core::shell::DEFAULT_PANE_WIDTH;
 use studio_core::{
     ActionEffect, AppPaths, Disposition, HelpTarget, NoticeKind, PipelineEvent,
     PipelineEventEnvelope, RunId, Scope, Settings, ShellRequest, StudioTool, ToolContext,
@@ -43,6 +44,7 @@ mod refused;
 mod rows;
 mod run;
 mod save_args;
+mod stretch;
 mod strip;
 mod watch;
 
@@ -54,6 +56,9 @@ const KIT_NOTE: &str = "Team: /co/\r\n\r\nKit Colours:\r\n- 1st player: 035 110 
 /// run a frame at a time; the last frame's repaint ask and painted shapes.
 struct Headless {
     ctx: egui::Context,
+    /// The size of the pane a frame is drawn in: the default window's width,
+    /// until a test changes it.
+    screen: egui::Vec2,
     /// The last frame's ask for the next repaint: `Duration::MAX` when nothing asked.
     repaint_delay: Duration,
     /// The last frame's painted shapes.
@@ -84,6 +89,7 @@ impl Headless {
         ctx.global_style_mut(|style| style.animation_time = 0.0);
         Headless {
             ctx,
+            screen: egui::vec2(DEFAULT_PANE_WIDTH, 780.0),
             repaint_delay: Duration::MAX,
             shapes: Vec::new(),
             copied: None,
@@ -93,19 +99,17 @@ impl Headless {
         }
     }
 
-    /// Runs one frame of `contents` on a 1280 by 780 screen at the window's
-    /// `time` with `events` as its input; returns what `contents` returned and
-    /// the frame's AccessKit nodes, and keeps its shapes and repaint ask.
+    /// Runs one frame of `contents` in a pane of `screen`'s size at the
+    /// window's `time` with `events` as its input; returns what `contents`
+    /// returned and the frame's AccessKit nodes, and keeps its shapes and
+    /// repaint ask.
     fn frame<R>(
         &mut self,
         events: Vec<egui::Event>,
         mut contents: impl FnMut(&mut egui::Ui) -> R,
     ) -> (R, Vec<accesskit::Node>) {
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(1280.0, 780.0),
-            )),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)),
             time: Some(self.time),
             events,
             dropped_files: std::mem::take(&mut self.dropped),
@@ -500,6 +504,13 @@ fn click(w: &mut Window, node: &accesskit::Node) -> Vec<accesskit::Node> {
 /// Whether the node reads `text`, as a cell's or a window's does.
 fn reads(node: &accesskit::Node, text: &str) -> bool {
     node.value() == Some(text) || node.label() == Some(text)
+}
+
+/// The nodes that read `text`, from the left.
+fn all<'a>(nodes: &'a [accesskit::Node], text: &str) -> Vec<&'a accesskit::Node> {
+    let mut found: Vec<_> = nodes.iter().filter(|node| reads(node, text)).collect();
+    found.sort_by(|a, b| centre(a).x.total_cmp(&centre(b).x));
+    found
 }
 
 /// The node reading `text`: a grid cell's or a window's.
@@ -1020,7 +1031,7 @@ fn an_exports_path_too_long_for_the_row_is_cut_before_the_toggle() {
     let path = labeled(&nodes, &long);
     let bounds = |node: &accesskit::Node| node.bounds().expect("drawn");
     let right = bounds(button(&nodes, "Grid")).x1;
-    assert!((right - 1272.0).abs() <= 1.0, "the panel's margin: {right}");
+    assert!((right - 1216.0).abs() <= 1.0, "the panel's margin: {right}");
     let room = bounds(button(&nodes, "Files")).x0 - 16.0 - bounds(path).x1;
     assert!((-1.0..=10.0).contains(&room), "less than a letter: {room}");
     let into = bounds(labeled(&nodes, "into")).x1;

@@ -52,7 +52,7 @@ fn the_empty_state_stands_eight_points_inside_the_panel_under_the_arguments() {
         (gap - 12.0).abs() <= 1.0,
         "the frame's gap under the arguments: {gap}"
     );
-    assert_eq!([frame.left(), frame.right()], [8.0, 1272.0]);
+    assert_eq!([frame.left(), frame.right()], [8.0, 1216.0]);
     let line = w
         .window
         .shapes
@@ -63,7 +63,7 @@ fn the_empty_state_stands_eight_points_inside_the_panel_under_the_arguments() {
         })
         .find(|points| points[1].x - points[0].x > 1000.0 && points[0].y < frame.top())
         .expect("the line under the arguments");
-    assert_eq!([line[0].x, line[1].x], [0.0, 1280.0]);
+    assert_eq!([line[0].x, line[1].x], [0.0, 1224.0]);
     let under = f64::from(line[0].y) - bottom;
     assert!((under - 4.0).abs() <= 1.0, "the line's gap: {under}");
 }

@@ -6,8 +6,8 @@ use std::time::Instant;
 
 use export_grid::{Cell, CellState, Colouring, Row, Unit, cell_places, megabytes};
 use studio_core::widgets::{
-    StripCount, StripPart, add_enabled, counts, menu_above, menu_separator, resting_edge,
-    show_strip, split_arrow, split_main,
+    StripCount, StripPart, add_enabled, bar_frame, counts, menu_above, menu_separator,
+    resting_edge, show_strip, split_arrow, split_main,
 };
 use studio_core::{LogFilter, LogPanel, Severity, ToolContext};
 
@@ -354,10 +354,9 @@ pub(crate) fn show(
 ) -> Option<Intent> {
     let running = log.is_running();
     let served = cli::sideload_served(ctx.common().pes_version);
-    let frame = egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4));
     egui::Panel::bottom((TOOL_ID, "toolbar"))
         .resizable(false)
-        .frame(frame)
+        .frame(bar_frame(ui))
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = GAP;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

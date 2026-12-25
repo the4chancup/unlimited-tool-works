@@ -12,7 +12,7 @@ use crate::view::toolbar::{Summary, summary};
 
 /// The first `count` teams of the bundled teams list, each a clean row holding only the
 /// portraits cell every team export draws.
-fn listed_rows(count: usize) -> Vec<Row> {
+pub(super) fn listed_rows(count: usize) -> Vec<Row> {
     TeamsList::UPSTREAM
         .lines()
         .skip(1)
@@ -579,7 +579,7 @@ fn draw_frames(
 // TC-GUI-27
 #[test]
 fn the_log_starts_collapsed_when_open_it_would_hide_rows() {
-    // At the window's 1280 by 780, the open log leaves the grid room for about 15 rows.
+    // The open log leaves the grid room for about 15 rows.
     for (count, open) in [(30, false), (2, true)] {
         let rows = listed_rows(count);
         let mut panel = LogPanel::new(TOOL_ID);

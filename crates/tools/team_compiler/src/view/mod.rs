@@ -24,8 +24,8 @@ use export_grid::{
 };
 use pes_version::PesVersion;
 use studio_core::widgets::{
-    RunClose, add_enabled, add_enabled_ui, combo_item, combo_width, context_menu, edge_to_edge,
-    lock_selection,
+    RunClose, add_enabled, add_enabled_ui, combo_item, combo_width, context_menu, default_width,
+    edge_to_edge, lock_selection,
 };
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
@@ -260,7 +260,8 @@ impl GridDetail {
 /// the exports folder is empty ([`GridDetail::empty_folder`]), a box saying so takes the place of
 /// the grid and its legend. The grid's area, or the box's, is outlined while files are dragged
 /// over the window. At the first frame with rows the log is collapsed if, open, it left the grid
-/// too little room to show them all; after that only the member opens and closes it.
+/// too little room to show them all; after that only the member opens and closes it. In a window
+/// wider than the default only the log grows with it: the rest keeps its width, centred.
 pub(crate) fn show(
     ui: &mut egui::Ui,
     ctx: &ToolContext,
@@ -313,6 +314,7 @@ pub(crate) fn show(
     {
         detail.state.go_to(cell.clone());
     }
+    let ui = &mut default_width(ui);
     let mut intent = toolbar::show(ui, ctx, panel, rows, log, detail);
     if detail.empty_folder.is_none() {
         legend(ui, detail);
