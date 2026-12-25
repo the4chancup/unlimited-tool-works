@@ -78,7 +78,12 @@ fn a_patch_handed_over_with_no_save_open_waits_for_the_next_one() {
     };
     assert_eq!(asks(&mut window, &mut view), None, "no patch is waiting");
 
-    view.open_patch(&path);
+    let mut tool = Tool::new();
+    tool.view = view;
+    let folder = path.parent().expect("the test's folder");
+    let (ctx, ..) = tool_context(folder, studio_core::Settings::default());
+    tool.open_file(&path, &ctx);
+    view = tool.view;
     assert_eq!(asks(&mut window, &mut view), Some(true), "above the opens");
     // A save that does not open leaves the patch waiting.
     view.open(&path);

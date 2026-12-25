@@ -113,6 +113,12 @@ fn the_line_of_a_save_not_found_opens_the_patch_in_the_save_editor() {
     }
     let links = apply_links(&nodes);
     assert_eq!(links.len(), 1);
+    tooltip_is(
+        &mut window,
+        links[0],
+        "Opens the Save editor with this run's patch",
+        |window, events| window.frame(events, |ui| tool.view(ui, &ctx)).1,
+    );
     while requests.try_recv().is_ok() {}
     click_on(&mut window, links[0], |window, events| {
         window.frame(events, |ui| tool.view(ui, &ctx)).1

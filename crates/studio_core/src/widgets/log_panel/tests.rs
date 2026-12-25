@@ -1257,6 +1257,16 @@ fn three_lines() -> Vec<LogLine> {
     ]
 }
 
+/// A link that ends a line and opens a file in another tool.
+fn end_link() -> LogLink {
+    LogLink {
+        label: "Open it there",
+        tip: "Opens the file in the other tool",
+        tool: "other",
+        file: PathBuf::from("out/patch.toml"),
+    }
+}
+
 /// One frame of `panel` over `lines` with `events`: what the panel returned.
 fn respond(
     window: &mut Headless,
@@ -1410,12 +1420,7 @@ fn a_click_on_a_line_s_code_link_opens_the_help_and_is_not_the_line_s_click() {
 
 #[test]
 fn a_line_s_own_link_ends_it_and_a_click_on_it_is_not_the_line_s_click() {
-    let link = LogLink {
-        label: "Open it there",
-        tip: "Opens the file in the other tool",
-        tool: "other",
-        file: PathBuf::from("out/patch.toml"),
-    };
+    let link = end_link();
     let mut lines = three_lines();
     lines[1].link = Some(link.clone());
     assert!(
@@ -1456,13 +1461,8 @@ fn a_line_s_own_link_ends_it_and_a_click_on_it_is_not_the_line_s_click() {
 
 #[test]
 fn a_line_s_own_link_stays_on_one_row() {
-    let link = LogLink {
-        label: "Open it there",
-        tip: "Opens the file in the other tool",
-        tool: "other",
-        file: PathBuf::from("out/patch.toml"),
-    };
-    let mut moved = 0;
+    let link = end_link();
+    let (mut moved, mut wrapped) = (0, 0);
     for length in 80..130 {
         let text = "x".repeat(length);
         let mut line = LogLine::plain(Severity::Info, text.clone());
@@ -1487,11 +1487,17 @@ fn a_line_s_own_link_stays_on_one_row() {
                 (at.x0 - body.x0).abs() < 0.5,
                 "under the text, not the head"
             );
+        } else if body.y1 - body.y0 > 1.5 * height {
+            wrapped += 1;
+            assert!(
+                (at.y1 - body.y1).abs() < 0.5,
+                "after {length} characters it ends the text's last row, which has room"
+            );
         }
     }
     assert!(
-        moved > 0,
-        "premise: some length leaves too little room for it"
+        moved > 0 && wrapped > 0,
+        "premise: some length leaves too little room for it ({moved}), and some wraps ({wrapped})"
     );
 }
 
@@ -1556,15 +1562,16 @@ fn a_right_click_opens_the_menu_given_for_the_line_s_index_in_the_log() {
 }
 
 #[test]
-fn a_right_click_on_a_line_s_code_link_opens_the_line_s_menu() {
-    let lines = three_lines();
-    let (mut panel, mut window) = test_log();
-    let at = centre(entry(&window.idle(&mut panel, &lines), "player_unlisted"));
-    let (_, nodes) = right_click(&mut window, &mut panel, &lines, at);
-    assert!(
-        shows(&nodes, "Item"),
-        "the code's right-click opened the menu"
-    );
+fn a_right_click_on_a_line_s_links_opens_the_line_s_menu() {
+    let mut lines = three_lines();
+    lines[1].link = Some(end_link());
+    for link in ["player_unlisted", end_link().label] {
+        let (mut panel, mut window) = test_log();
+        let at = centre(entry(&window.idle(&mut panel, &lines), link));
+        let (released, nodes) = right_click(&mut window, &mut panel, &lines, at);
+        assert!(shows(&nodes, "Item"), "a right-click on {link}");
+        assert_eq!(released.link, None, "and no click on it");
+    }
 }
 
 #[test]
