@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellsrows`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellslines`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -11312,7 +11312,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 `b_relook_zoom.png`): each label spans its three lines, 6 points stand between exports, the
                 four-digit IDs sit inside their squares, and Note, Logo and Common are a size under the slots'
                 numbers, as the draft's `draft_grid.png`
-          - [~] **S1euviewcellsrows** its SWE-2 round (shipped code), in four parts (`.tmp/lead/lowswe_rulings/S1euviewcellsrows_duck_rulings.md`)
+          - [x] **S1euviewcellsrows** its SWE-2 round (shipped code), in four parts, ruled 2026-12-25: five concerns accepted, none on a real input, so
+            the loop ends (`.tmp/lead/lowswe_rulings/S1euviewcellsrows_duck_rulings.md`). Sixteen of its concerns named a wrong version that no
+            test would fail on. Planted one at a time, eleven were caught and five were not. Four of the five can happen in real use, and each
+            now has a test that fails on it (merge `bbd752f78`, a loop's closing fixes, so no round of its own)
         - [x] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
           cells (Note, Logo, Common, Collar) and the left-out count cell, each taking its findings from
           the label (one finding, one cell: DECISIONS 2026-12-13). Its code map: a SWE-2 Flash search,
@@ -11332,7 +11335,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             icons in two colours (the stretched pattern the maintainer accepted, DECISIONS 2026-11-23), Note, Logo
             and Common with an empty Collar place, `2 out` and `1 out`. One difference, for `cellslookfix`: the
             IDs and the words drawn at the cells' 11 points, where the draft draws 9 and 10
-          - [ ] **S1euviewcellslines** its SWE-2 round (shipped code)
+          - [~] **S1euviewcellslines** its SWE-2 round (shipped code), in the `LOWSWE` queue
         - [/] **detail** (built, its reviews and two of the maintainer's cards left) the detail window with the upgrader's state names, From and To, the wearers, the
           left-out list, Open the old folder, Copy messages on a label; a double-click opens the old path;
           log lines act for cells (EU-GUI-11). Its code map: a SWE-2 Flash search, 2026-12-13 07:42 to 07:46 in
