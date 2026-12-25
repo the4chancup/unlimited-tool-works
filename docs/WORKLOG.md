@@ -43,7 +43,6 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The thighs of two players measured in a compile for PES 21 (`thighlook`).
 - The Compiler's window checking again once a missing exports folder is there (`folderback`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -57,7 +56,7 @@ below, and only there: a copy kept here fell behind.
   look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the suite's own collars (`collarids`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it, and it waits on its
   paid review.
-- The thighs of a player made on PES 2015's body (`thighbone`), fixed and waiting on a measurement and a paid review; and the hand models that hold arms or knees too
+- The thighs of a player made on PES 2015's body (`thighbone`), fixed and waiting on a paid review; and the hand models that hold arms or knees too
   (`glovearms`), waiting on the same review.
 - The Export upgrader's window: its detail window (`detail`), built and waiting on reviews and two of the maintainer's cards.
 - The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`).
@@ -1018,8 +1017,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [x] **recheckwin** 2026-12-22, the grid following its folder, on the build of `onofflook`: a `.7z` whose
          date changed was checked again, its row alone in the Checking colours for about two seconds
          (`keptrows`); an old export copied into `old_exports` appeared in the Export upgrader's list (`euwatch`)
-       - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`, in
-         the `LOWSWE` queue; the paid round is `areas/compwindow`'s
+       - [x] **S1watch** 2026-12-25, its free round, over `folderwatch` and `recheck`, ruled (`.tmp/lead/lowswe_rulings/S1watch_duck_rulings.md`): two accepted, both gaps in tests, closed by `quietwatch`. No second round; the paid round is
+         `areas/compwindow`'s
+       - [x] **quietwatch** 2026-12-25 (`ddea43495`), two tests of the folder watch, asked for by `S1watch`: that a change waits out a whole quiet second, and each later one starts it again; and that an error from the system's watch counts as a change.
+         Three wrong versions red (`.tmp/process/quietwatch_checks.log`)
        - [x] **keptrows** 2026-12-22, a check leaves the unchanged exports their rows (TC-GUI-06), so an
          archive dropped in no longer has every `.7z` read again: an Opus sidekick's (`405e0f1ab`, merge `29c15b053`),
          with one short rework, since the slice's design let an ID typed during another row's check take that
@@ -3952,7 +3953,8 @@ and no phase closes with one outstanding.
     Tier 1: its paid round is `A1glovearms`, which reads it too
     - [x] **S1mergename** 2026-12-25, its free round, ruled (`.tmp/lead/lowswe_rulings/S1mergename_duck_rulings.md`): one accepted, a gap in the new test, fixed in `1c37f724f`. No second round
   - [x] **rangenone** 2026-12-25 (`78ff4c1e2`, merge `b12055574`), the Savefile menu's "Save formation pictures for a range of teams…" and "Multi-team AATF…" did nothing and said nothing on a save with no cup team, and "Output rosters to TSV…"
-    wrote an empty sheet there. The three are gray, with the reason in their tooltips (SE-GUI-119). The draft was looked at (`.tmp/lead/rangenone_draft.png`), the built window was not
+    wrote an empty sheet there. The three are gray, with the reason in their tooltips (SE-GUI-119). Seen in the built window on 2026-12-25: gray on a save with no cup team, usable on one with cup teams,
+    and as the draft has them (`.tmp/lead/look_rangenone/shots/`). The tooltip there was not (look: Pending looks)
     - [ ] **S1rangenone** its free round (tier 2), briefed and in the queue, in `4cc-studio-temp/sk_thighbone` (don't move it)
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
@@ -4210,8 +4212,14 @@ and no phase closes with one outstanding.
   maintainer, 2026-12-18), with the attached cycle's rule set (`ruff.toml`). Of its 53 first findings one hid a fault: `saves.py` took a
   failed `tasklist` for a closed game before it put back a live save. The changed scripts' tests pass, here and on Linux
   - [ ] **S1pylint** its free round (Tier 3), within `S1scripts`: one changed behaviour, the rest is `check=False` written out
-- [ ] **S1scripts** one free round (Tier 3) over six small changes to scripts that waited for a shared one: `S1pylint`, `S1testlist`, `S1pesclose`,
-  `S1pesaffinity`, `S1gatefast` and `S1proseids`. Briefed 2026-12-24 (`4cc-studio-temp/review_scripts/.tmp/S1scripts.md`), in the `LOWSWE` queue
+- [ ] **S1scripts** one free round (Tier 3) over seven small changes to scripts that waited for a shared one: `S1pylint`, `S1testlist`, `S1pesclose`,
+  `S1pesaffinity`, `S1gatefast`, `S1proseids` and `S1vdisplay`. Briefed 2026-12-24, the last one added 2026-12-25 (`4cc-studio-temp/review_scripts/.tmp/S1scripts.md`), in two parts, in the `LOWSWE` queue
+- [x] **vdisplaykeep** 2026-12-25 (a failure, met in a look), turning on the virtual monitor of the built-window looks changed the resolution of the screen in use, until it was turned off. Windows keeps a layout for each set of
+  monitors, and brought back an old one. `vdisplay.py on` now puts the other screens back as they were, and Windows remembers that: traced on the screen in use, corrected within half a second at the first run, unchanged
+  at the second (`.tmp/lead/vdisplay_trace1.txt` to `vdisplay_trace3.txt`)
+  - [ ] **S1vdisplay** its free round (Tier 3), within `S1scripts`
+- [ ] **looksbonsai** the scripts of the built-window looks (`scripts/built_window/`) moved to Bonsai, for any project with a GUI (the maintainer's suggestion, 2026-12-25). It waits for the maintainer's answer to card P09 of Bonsai's
+  proposals page: now, once a second project has a window, or never. If they move, UTW uses Bonsai's copy and deletes its own, but for `setup.py`, which writes UTW's settings. The concerns that `S1vdisplay` accepts go to Bonsai's lead too
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -10414,9 +10422,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 - [/] **thighbone** 2026-12-25 (`3e6c2a6ef`, `f5652ee8a`, merge `7fffc25a4`), the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found on `glovearmslook`'s shots, and older than the split. The
                   name `dsk_thigh_*` stands for a bone at the top of the thigh on PES 15 and for another, halfway down it, on PES 19 and 21, and the conversion moved the vertices from one place to the other.
                   It now gives that bone's weight to `sk_thigh_*`, as it does where the bone is missing. No other name means two bones (`same_name.py`). Of some 6,500 community models here, those of two players have
-                  it: rabilol, and "Gym Rat" of 4CCTANGIBLES (`census2.txt`). Tier 1: it waits on `thighlook`, and on `A1glovearms`, which reads it too
+                  it: rabilol, and "Gym Rat" of 4CCTANGIBLES (`census2.txt`). Tier 1: it waits on `A1glovearms`, which reads it too
                   - [x] **S1thighbone** 2026-12-25, its free round, ruled (`.tmp/lead/lowswe_rulings/S1thighbone_duck_rulings.md`): four accepted, three of them texts and one a gap in the test, all fixed in `f5652ee8a`. No second round
-                  - [~] **thighlook** rabilol and "Gym Rat" compiled for PES 21 by a build of `main` with it and `glovearms`, and the thighs measured against the shorts from the files (`.tmp/lead/look_thighs/`); no game needed
+                  - [x] **thighlook** 2026-12-25, rabilol and "Gym Rat" compiled for PES 21 by a build of `c80053426`, and measured from the files, with no game: every vertex of their thighs stands where the author put it, and only
+                    `sk_thigh_*` bones hold them. Before the fix, 104 vertices of rabilol's thighs stood out of his shorts at one height, where none does now (`.tmp/lead/look_thighs/measure.txt`, `before.txt`)
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
@@ -12505,6 +12514,8 @@ one of them means that page).
   0.0.2 (from 0.0.1l); harness
 - The Live AATF pitch's warning cross (`#D29922` from 0.0.2-noticeerr), drawn for a Warning-severity position mark (no
   real save under 4cc Autumn 26 raises one); any PES; 8.9m's m4; harness
+- The tooltip of the Savefile menu's three gray reports, on a save with no cup team: it reads `This save holds no cup team (ids 701 to 920).` in a
+  headless test; no game; `rangenone`; harness (`.tmp/lead/look_rangenone/` holds the app and the save), while nobody uses the PC
 
 ---
 
