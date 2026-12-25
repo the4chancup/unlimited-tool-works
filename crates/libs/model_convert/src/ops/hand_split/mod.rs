@@ -12,6 +12,7 @@ use crate::ir::{
     Bone, CanonicalModel, Mesh, MeshGroup, Vertices, bone_is_weighted, rebuild_bone_list,
     remap_bone_group, validate,
 };
+use crate::skeletons::is_body_only;
 
 /// Which hand a bone or a split part belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,6 +109,23 @@ pub fn fox_has_hand_weights(model: &::fmdl::Model) -> bool {
 /// bone group lists without any vertex weighing on it does not. A model with no bone weights
 /// at all has none.
 pub fn prefox_has_hand_weights(model: &::pes_model::model::Model) -> bool {
+    prefox_weighs_on(model, |bone| hand_of(bone).is_some())
+}
+
+/// Whether the pre-Fox `model` (a `.model`) carries weight on a body-only bone, one that some
+/// version's body skeleton has and the hand skeletons lack (an elbow, an upper arm, a leg).
+/// Weights are read as [`prefox_has_hand_weights`] reads them. Fox draws a glove with the hand
+/// skeleton, so a hand model for which this holds has parts a glove cannot show. A custom bone
+/// and a face bone (`skf_*`) are in no body skeleton, so neither is one.
+pub fn prefox_has_body_only_weights(model: &::pes_model::model::Model) -> bool {
+    prefox_weighs_on(model, is_body_only)
+}
+
+/// Whether a vertex of `model` carries weight, at least [`MIN_CARRIED_WEIGHT`], on a bone whose
+/// name `wanted` accepts.
+fn prefox_weighs_on(model: &::pes_model::model::Model, wanted: fn(&str) -> bool) -> bool {
+    // Asked once per bone, not once per weight: `is_body_only` searches every version's table.
+    let wanted: Vec<bool> = model.bones.iter().map(|bone| wanted(&bone.name)).collect();
     model.meshes.iter().any(|mesh| {
         let (Some(indices), Some(weights)) =
             (&mesh.vertices.bone_indices, &mesh.vertices.bone_weights)
@@ -120,8 +138,8 @@ pub fn prefox_has_hand_weights(model: &::pes_model::model::Model) -> bool {
                     && mesh
                         .bone_group
                         .get(usize::from(entry))
-                        .and_then(|&bone| model.bones.get(bone))
-                        .is_some_and(|bone| hand_of(&bone.name).is_some())
+                        .and_then(|&bone| wanted.get(bone))
+                        .is_some_and(|&wanted| wanted)
             })
         })
     })

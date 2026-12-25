@@ -421,15 +421,19 @@ check on record), or **Records disagree** (the repository states two different t
 
 ### RD-26: The hand auto-split moves hand-weighted meshes into the gloves
 
-- **Red:** packed the face model as authored.
+- **Red:** packed the face model and the glove models as authored.
 - **Ours:** a hand-weighted face part is split: its hand-bone (`skh_*`) weighted vertices
   become `glove_l`/`glove_r` parts of the gloves packages, merged with authored gloves;
-  reported `model_hand_split` (I).
+  reported `model_hand_split` (I). On PES 18-21 a `.model` named as gloves that also holds arms
+  or knees is split the same way, and what is not hand joins the player's face.
 - **Why:** the split gloves are the parts the cup's full-body models were authored around;
-  detection precedes planning because the gloves IDs and tasks are planned from file names.
+  detection precedes planning because the gloves IDs and tasks are planned from file names. A
+  glove is drawn with the hand skeleton alone, which has no bone for an arm or a knee.
 - **Evidence:** measured through the round trip on Red's `00007 - BLANK` `fcl_hair.fmdl`
   (the model's own bones are kept); the residue rule was measured in game on HDG VGL26's
-  `EAT` (6.16c): stray 1/255 hand weights move with their grow ring.
+  `EAT` (6.16c): stray 1/255 hand weights move with their grow ring. Two hand models holding a
+  player's arms and knees were seen in PES 21 on 2026-12-24, packed whole as his gloves: the arms
+  stretched far outside his body and the knees did not show.
 - **Status:** Checked.
 - **Stated in:** classes.md I23; `pipeline.md` "Fox mode fixups" item 3;
   `spec/model_conversion/hand_split.md`; DECISIONS 2026-10-20 "a hand split takes stray hand

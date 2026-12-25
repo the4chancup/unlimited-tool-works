@@ -170,6 +170,17 @@ pub(crate) fn is_standard(name: &str) -> bool {
     .any(|version| version_bone(skeletons(*version), name).is_some())
 }
 
+/// Whether `name` is a body-only bone: some version's body skeleton has it, and neither hand
+/// skeleton does. The wrist and forearm bones, which the hand skeletons have too, are not.
+pub(crate) fn is_body_only(name: &str) -> bool {
+    PesVersion::ALL.into_iter().any(|version| {
+        let tables = skeletons(version);
+        tables.body.bone(name).is_some()
+            && tables.hand_l.bone(name).is_none()
+            && tables.hand_r.bone(name).is_none()
+    })
+}
+
 /// Whether `name` is a face bone (`skf_*`): posed per face (the base face table moved by the
 /// player's own face diff), so no shared table is a reference for it. It keeps the model's own
 /// matrix through conformance, as a custom bone does.

@@ -169,6 +169,85 @@ fn the_model_check_follows_weights_not_names() {
     assert!(!prefox_has_hand_weights(&rigid));
 }
 
+/// The wrist mesh as a `.model` of the bones `sk_forearm_l`, `name` and `skh_index_l`, the
+/// column x = 0 weighing `weight` on `name` and the rest of its weight on the forearm, every
+/// other vertex fully on the forearm.
+fn model_weighing_on(name: &str, weight: f32) -> ::pes_model::model::Model {
+    let mut mesh = wrist_mesh();
+    let column: Vec<bool> = mesh
+        .vertices
+        .positions
+        .iter()
+        .map(|p| p[0] == 0.0)
+        .collect();
+    mesh.vertices.bone_indices = Some(vec![[0, 1, 0, 0]; column.len()]);
+    // Exported with a full weight, so the bone group lists the bone whatever `weight` is.
+    mesh.vertices.bone_weights = Some(vec![[0.5, 0.5, 0.0, 0.0]; column.len()]);
+    let ir = model(
+        vec![bone("sk_forearm_l"), bone(name), bone("skh_index_l")],
+        mesh,
+    );
+    let mut written = crate::formats::pes_model::ir_to_model(&ir).unwrap().model;
+    let position = written.bones.iter().position(|bone| bone.name == name);
+    let position = position.expect("the written model holds the bone");
+    let mesh = &mut written.meshes[0];
+    let entry = mesh.bone_group.iter().position(|&bone| bone == position);
+    let entry = u8::try_from(entry.expect("its group lists the bone")).unwrap();
+    let indices = mesh.vertices.bone_indices.as_ref().unwrap();
+    let weights = mesh.vertices.bone_weights.as_mut().unwrap();
+    for ((row, ws), in_column) in indices.iter().zip(weights).zip(column) {
+        let weight = if in_column { weight } else { 0.0 };
+        for (slot, &index) in row.iter().enumerate() {
+            if ws[slot] > 0.0 {
+                ws[slot] = if index == entry { weight } else { 1.0 - weight };
+            }
+        }
+    }
+    written
+}
+
+#[test]
+fn a_body_only_bone_is_one_a_body_skeleton_has_and_no_hand_skeleton_does() {
+    let weighs = |name: &str| prefox_has_body_only_weights(&model_weighing_on(name, 1.0));
+
+    // The arms and knees a hand model holds, and an upper arm bone only PES 15's body has.
+    for name in ["dsk_elbow_l", "sk_upperarm_l", "dsk_knee_l", "sk_leg_l"] {
+        assert!(weighs(name), "{name}");
+    }
+    assert!(weighs("dsk_upperarm_m_l"));
+    // Every bone of the hand skeletons, the wrist and forearm ones a body shares included.
+    // The left forearm is in every model the test writes.
+    let tables = crate::skeletons::skeletons(pes_version::PesVersion::Pes21);
+    for hand in [&tables.hand_l, &tables.hand_r] {
+        for bone in hand.bones.iter().filter(|bone| bone.name != "sk_forearm_l") {
+            assert!(!weighs(&bone.name), "{}", bone.name);
+        }
+    }
+    // A face bone, and one no skeleton of the games has.
+    assert!(tables.face.bone("skf_cheek_l").is_some());
+    assert!(!weighs("skf_cheek_l"));
+    assert!(!weighs("my_elbow"));
+}
+
+#[test]
+fn a_body_only_bone_counts_from_the_least_carried_weight() {
+    let weighs = |weight| prefox_has_body_only_weights(&model_weighing_on("dsk_elbow_l", weight));
+
+    assert!(weighs(MIN_CARRIED_WEIGHT));
+    assert!(!weighs(MIN_CARRIED_WEIGHT / 2.0));
+    // Exporter float noise, and a bone the group lists that no vertex weighs on.
+    assert!(!weighs(2.0f32.powi(-24)));
+    assert!(!weighs(0.0));
+
+    // No bone weights at all.
+    let mut rigid = model_weighing_on("dsk_elbow_l", 1.0);
+    for mesh in &mut rigid.meshes {
+        mesh.vertices.bone_indices = None;
+        mesh.vertices.bone_weights = None;
+    }
+    assert!(!prefox_has_body_only_weights(&rigid));
+}
+
 #[test]
 fn hand_of_names() {
     assert_eq!(hand_of("skh_thumb_mata_l"), Some(Hand::Left));

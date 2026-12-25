@@ -177,7 +177,8 @@ pub(crate) enum Code {
     /// meaning, so the merge has no rule to combine them; the package is left out.
     ModelMergeFlagsConflict,
     /// A face model's vertices carry hand-skeleton (`skh_`) weights: its hands were cut off at
-    /// the wrist into the player's gloves (the hand auto-split).
+    /// the wrist into the player's gloves (the hand auto-split). On Fox this is also done to a
+    /// `.model` named as gloves that holds more than hands, whose rest went to the player's face.
     ModelHandSplit,
     /// Two merged parts define a material of one name differently; the package is left out.
     MergeMaterialConflict,
@@ -430,7 +431,7 @@ pub(crate) enum Code {
     /// alone, before the folder's tasks are made, so `pass_through` does not apply.
     ModelGltfUnsupported,
     /// A model the compiler must convert (an FMDL for PES 15-17, a `.model` for PES 18-21, or a
-    /// face model to hand auto-split) cannot be read, converted or written back, or its
+    /// model to hand auto-split) cannot be read, converted or written back, or its
     /// converted form trips an Error of its format's check (the rule's code is the error); its
     /// package is left out.
     ModelConversionFailed,

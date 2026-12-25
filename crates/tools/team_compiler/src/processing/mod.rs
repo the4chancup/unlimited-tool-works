@@ -1207,6 +1207,93 @@ mod tests {
         assert_eq!(package_names(&batch), ["boots.fmdl", "boots.skl"]);
     }
 
+    /// Only a glove's body becomes a hair part: a face model named for another part stays it.
+    #[test]
+    fn a_hand_split_face_part_keeps_the_part_its_name_gives() {
+        let model = format!("{PLAYER}/face_high.fmdl");
+        let folder = ModelFolder {
+            hand_split: [ScopePath::new(&model).unwrap()].into(),
+            ..player_with(vec![named(&model, "fcl_hair.fmdl")], Vec::new())
+        };
+        let kind = TaskKind::Models {
+            folder,
+            package: ModelPackage::Face,
+            ids: vec![PackageKey::Id(71405)],
+            kits: Vec::new(),
+        };
+
+        let batch = run_with(kind, &[(&model, &hand_split_body())]);
+
+        assert_eq!(package_names(&batch), ["face_diff.bin", "face_high.fmdl"]);
+        let package = FpkFile::read(&batch.entries[0].1).unwrap();
+        assert_eq!(face_count(&package, "face_high.fmdl"), 24);
+    }
+
+    #[test]
+    fn a_hand_split_glove_gives_the_face_a_hair_part_and_the_skeleton_of_its_own_bone() {
+        // The fixture's `.model` as `glove_l.model`, its chest a bone no game skeleton has, so
+        // the conversion writes a skeleton for it.
+        let source = |name: &str| {
+            let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hand_split");
+            std::fs::read(folder.join(name)).unwrap()
+        };
+        let file = pes_model::format::PreFoxModel::read(&source("body.model")).unwrap();
+        let mut model = pes_model::model::Model::from_file(&file).unwrap();
+        let chest = model.bones.iter_mut().find(|bone| bone.name == "sk_chest");
+        chest.unwrap().name = "my_scarf".to_owned();
+        let model = model.to_file().unwrap().write().unwrap();
+        let glove = format!("{PLAYER}/glove_l.model");
+        let mtl = format!("{PLAYER}/glove_l.mtl");
+        let run_package = |package| {
+            let files = vec![named(&glove, "glove_l.fmdl"), named(&mtl, "glove_l.fmdl")];
+            let kind = TaskKind::Models {
+                folder: ModelFolder {
+                    hand_split: [ScopePath::new(&glove).unwrap()].into(),
+                    ..player_with(files, Vec::new())
+                },
+                package,
+                ids: vec![PackageKey::Id(625)],
+                kits: Vec::new(),
+            };
+            run_with(kind, &[(&glove, &model), (&mtl, &source("body.mtl"))])
+        };
+
+        let face = run_package(ModelPackage::Face);
+        assert_eq!(
+            package_names(&face),
+            [
+                "face_diff.bin",
+                "fcl_hair.fmdl",
+                "fcl_hair_sim.fclo",
+                "fcl_hair_sim.skl"
+            ]
+        );
+        let package = FpkFile::read(&face.entries[0].1).unwrap();
+        assert_eq!(face_count(&package, "fcl_hair.fmdl"), 24);
+        let skeleton = fmdl::SklFile::read(package.get("fcl_hair_sim.skl").unwrap()).unwrap();
+        assert!(skeleton.bones.iter().any(|bone| bone.name == "my_scarf"));
+
+        let gloves = run_package(ModelPackage::Gloves);
+        assert_eq!(package_names(&gloves), ["glove_l.fmdl", "glove_r.fmdl"]);
+
+        // The face's task tells what the conversion and the split did, the gloves' nothing.
+        let codes = |batch: &TaskBatch| -> Vec<String> {
+            let messages = batch.messages.iter();
+            messages
+                .map(|message| message.code.code.to_string())
+                .collect()
+        };
+        assert_eq!(
+            codes(&face),
+            [
+                "dummy_texture_added",
+                "dummy_texture_added",
+                "model_hand_split"
+            ]
+        );
+        assert_eq!(codes(&gloves), Vec::<String>::new());
+    }
+
     #[test]
     fn a_split_hand_merges_with_an_authored_glove_of_its_name() {
         // The authored left glove is the hand the split cuts from the fixture, 8 faces on the

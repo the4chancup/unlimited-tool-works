@@ -404,15 +404,21 @@ adapted throughout to the new export format.
    the folder a gloves input even when no file is named as a glove. Categorization works from
    file names, before anything is compiled, and a gloves ID and a gloves task exist only for a
    folder planning sees with gloves, so the weights are read before planning. The deep pass,
-   which already parses every model, records the FMDLs it finds weighted, and planning gives
-   each player folder holding such a face part (its own model or a Common model a `.common`
+   which already parses every model, records the models the split may take apart, and planning
+   gives each player folder holding such a face part (its own model or a Common model a `.common`
    link brings in) a gloves task, the weighted model among that task's files.
+
+   A `.model` named as gloves is recorded only when it holds more than hands: besides the finger
+   weights it has weights on a bone of the body that the hand skeletons lack, such as an elbow's
+   ("Pipeline integration" in the same spec). On PES 18-21 planning then makes it a part of the
+   player's face, in the `fcl_hair` merge, and his gloves task still reads it for its hands.
 
    The face task and the gloves task each split the model, the face task keeping the body and
    the gloves task the hands. The split is deterministic, so the two agree, and a model needing
-   it is rare enough (one full-body model on the maintainer's machine) that splitting it twice
-   costs less than a task that hands its output to another. Pre-Fox targets get the split with
-   their face compilation, and a `.model` source compiled for Fox with its conversion.
+   it is rare enough (one full-body model and three designs' hand models on record) that
+   splitting it twice costs less than a task that hands its output to another. Pre-Fox targets
+   get the split with their face compilation, and a `.model` source compiled for Fox with its
+   conversion.
 
    The same reading records the FMDLs holding a material of the `metal` family (the converter's
    own shader rule, so the pass and the conversion agree), whatever the target. Planning flags
@@ -659,7 +665,7 @@ independent parallel task (Red: `export_move.py`):
      there);
    - `face_diff.xml` converted to `face_diff.bin`.
 
-   A hand-weighted face part (step 6 of "Per-export serial steps") is split before its texture
+   A hand-split model (step 6 of "Per-export serial steps") is split before its texture
    paths are rewritten: in the face task it is replaced by the body, in the gloves task its
    `glove_l` and `glove_r` become parts of those names, merged with any authored ones like any
    other part, their textures where the source part's are. The face task reports

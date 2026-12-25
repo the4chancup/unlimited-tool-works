@@ -176,7 +176,8 @@ pub(crate) fn link_name(kind: SharedKind, name: &str) -> String {
 /// face's boots or gloves model, or for his gloves the hands split off a face model. On pre-Fox
 /// it is only a part `ingame_face` gives him: without the marker his and a linked face's boots
 /// and gloves models are parts of his face, and the link keeps its plain meaning.
-/// `hand_weighted` is the models the deep pass found carrying hand weights.
+/// `hand_weighted` is the models the hand auto-split may take apart
+/// (`ContentPass::hand_weighted`).
 pub(crate) fn link_combines(
     export: &ValidatedAestheticsExport,
     player: &PlayerFolder,
@@ -1745,22 +1746,24 @@ pub(crate) fn plans_a_package(
         })
 }
 
-/// Whether the model `file` is named as face content: the package its name gives it
-/// (`model_role`, without the `ingame_face` marker) is the face. A pre-Fox face packs boots and
-/// gloves models beside its face models, all typed by `face.xml`, so this is what keeps a model
-/// named as boots or gloves out of the pre-Fox hand split, as its package keeps it out on Fox
-/// (`spec/model_conversion/hand_split.md` "Pipeline integration").
-pub(crate) fn named_as_face(file: &FileDescriptor) -> bool {
-    model_role(file_stem(file.path.name()), false).0 == ModelPackage::Face
+/// The package the name of the model `file` gives it (`model_role`, without the `ingame_face`
+/// marker), wherever it stands and whatever the target. A pre-Fox role does not say it: a face
+/// packs boots and gloves models beside its face models, all as `PlayerFile::PreFoxModel`.
+pub(crate) fn named_package(file: &FileDescriptor) -> ModelPackage {
+    model_role(file_stem(file.path.name()), false).0
 }
 
-/// Whether the model `file` of a source folder, whose role is `role`, is hand auto-split on a
-/// target of `engine` (`spec/model_conversion/hand_split.md` "Pipeline integration"): it is among
-/// `hand_weighted`, the models the deep pass found carrying hand weights, and is face content.
-/// On Fox that is a part of the face; on pre-Fox a `.model` the face packs
-/// (`PlayerFile::PreFoxModel`) and names as face content (`named_as_face`). A model named as
-/// boots or gloves is never one on either engine, whatever its weights: an authored glove is
-/// all hand, and a boots model is on the body skeleton already.
+/// Whether the model `file` of a source folder that feeds a face, whose role is `role`, is hand
+/// auto-split on a target of `engine` (`spec/model_conversion/hand_split.md` "Pipeline
+/// integration"). It is when it is among `hand_weighted`, the models the deep pass found the
+/// split may take apart (`deep::ContentPass::hand_weighted`), and:
+///
+/// - on Fox, it is a part of the face or of the gloves: a gloves part among `hand_weighted` is
+///   a `.model` that holds more than hands;
+/// - on pre-Fox, it is a model the face packs (`PlayerFile::PreFoxModel`) and is named as face
+///   content (`named_package`).
+///
+/// A model named as boots is never one: it is on the body skeleton already.
 pub(crate) fn is_hand_split(
     engine: Engine,
     file: &FileDescriptor,
@@ -1769,8 +1772,13 @@ pub(crate) fn is_hand_split(
 ) -> bool {
     hand_weighted.contains(&file.path)
         && match engine {
-            Engine::Fox => is_part_of(role, ModelPackage::Face),
-            Engine::PreFox => matches!(role, PlayerFile::PreFoxModel { .. }) && named_as_face(file),
+            Engine::Fox => {
+                is_part_of(role, ModelPackage::Face) || is_part_of(role, ModelPackage::Gloves)
+            }
+            Engine::PreFox => {
+                matches!(role, PlayerFile::PreFoxModel { .. })
+                    && named_package(file) == ModelPackage::Face
+            }
         }
 }
 
@@ -1784,9 +1792,10 @@ pub(crate) fn is_hand_split(
 ///   or glove-named model there a part of his boots or gloves, as his own would be. On pre-Fox
 ///   it gives neither any part, since a face's models are face content there;
 /// - on Fox, for his gloves, the hands split off a face part of his or of a linked face
-///   (`is_hand_split`), which join his gloves as authored ones would. On pre-Fox a split stays
-///   inside the face, which gives no gloves package. A Fox player's own `face.xml` does not
-///   stop a split, since Fox has no `face.xml` role.
+///   (`is_hand_split`), which join his gloves as authored ones would. A model named as gloves
+///   is one of his own parts above, split or not. On pre-Fox a split stays inside the face,
+///   which gives no gloves package. A Fox player's own `face.xml` does not stop a split, since
+///   Fox has no `face.xml` role.
 ///
 /// His and his faces' roles are read over both, as his face is built (`part_source_models`):
 /// a per-kit variant a lower one of its set leaves out is no part.
@@ -3635,8 +3644,8 @@ mod tests {
     }
 
     /// `has_effective_part` for `package` of the one player folder of the export `co Midcup
-    /// Parts` holding `files`, compiled for `engine`, `hand_weighted` naming the models the deep
-    /// pass found carrying hand weights.
+    /// Parts` holding `files`, compiled for `engine`, `hand_weighted` naming the models the hand
+    /// auto-split may take apart.
     fn effective_part(
         files: &[&str],
         hand_weighted: &[&str],

@@ -63,8 +63,7 @@
 //! The model folders and `Common/`'s files are checked in parallel on the caller's rayon
 //! pool, each worker reading and holding one file at a time, and the findings are collected
 //! in file order (`content_findings`). Each model it parses (`.fmdl`, `.model`) is also asked,
-//! on the same parse, whether its vertices carry hand weights, which planning needs for the
-//! hand auto-split.
+//! on the same parse, whether the hand auto-split may take it apart, which planning needs.
 
 pub(crate) mod collar;
 mod documents;
@@ -96,11 +95,11 @@ use crate::mip_levels;
 use crate::plan::EffectiveTeamKitFpc;
 use crate::plan::common_texture_directories;
 use crate::plan::roles::{
-    FolderModels, PlayerFile, TextureClaim, below_common, combined_folders, common_file,
-    directory_stem, emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file,
-    is_read_common_file, is_selected_common_model, is_user_face_xml, linked_common_files,
-    part_source_models, player_file, role_position, texture_claims, texture_conflict,
-    texture_format,
+    FolderModels, ModelPackage, PlayerFile, TextureClaim, below_common, combined_folders,
+    common_file, directory_stem, emits_kit_texture, file_stem, is_common_file,
+    is_direct_root_folder_file, is_read_common_file, is_selected_common_model, is_user_face_xml,
+    linked_common_files, named_package, part_source_models, player_file, role_position,
+    texture_claims, texture_conflict, texture_format,
 };
 use crate::processing::{MAIN_LARGEST, SMALL_SIDE, texture_role};
 use crate::reader::ContentSource;
@@ -129,10 +128,17 @@ pub(crate) use model::{FAR_VERTEX_CODES, Fired, summed};
 pub(crate) struct ContentPass {
     /// The content findings, in file order.
     pub(crate) findings: Vec<ContentFinding>,
-    /// The export paths of the models it parsed (`.fmdl`, `.model`; a player folder's, a shared
-    /// folder's or a `Common/` one) whose vertices carry a positive weight on a hand-skeleton
-    /// bone, whatever their role and the target. Planning decides which of them the hand
-    /// auto-split takes. A file that does not parse is not among them.
+    /// The export paths of the models it parsed (a player folder's, a shared folder's or a
+    /// `Common/` one) that the hand auto-split may take apart, by their weights and whatever
+    /// the target:
+    ///
+    /// - a model not named as gloves (`.fmdl`, `.model`) whose vertices carry a positive weight
+    ///   on a hand-skeleton bone;
+    /// - a `.model` named as gloves whose vertices carry such a weight and one on a body-only
+    ///   bone (`model::ModelRead::body_only_weighted`).
+    ///
+    /// Planning decides which of them are split (`plan::ModelFolder::hand_split`). A file that
+    /// does not parse is not among them.
     pub(crate) hand_weighted: BTreeSet<ScopePath>,
     /// The export paths of the FMDLs it parsed that hold a material of the `metal` family
     /// (`model::ModelRead::metal`), whatever the target, as `hand_weighted` is recorded:
@@ -251,8 +257,8 @@ impl KeptCommon {
 }
 
 /// The content findings of `export`, the sanitized export read from `content` and compiled for
-/// `version`, with the models among its files that carry hand weights and the FMDLs among
-/// them holding a metal material (`ContentPass`). The
+/// `version`, with the models among its files that the hand auto-split may take apart and the
+/// FMDLs among them holding a metal material (`ContentPass`). The
 /// findings come in file order: each player folder's models, material sets and textures, then
 /// its face diff, its portrait, its `settings.toml` and its `ingame_face.toml`; then each
 /// shared folder's (faces with
@@ -1212,8 +1218,8 @@ struct ReadFolder<'a> {
 /// a `Common/` `.mtl` a link pairs with, against `Common/`'s textures, right after the link's
 /// (once per folder); and for a player folder's `.common` link whose target the pass dropped as
 /// hidden, its `model_hidden_dropped` at its place (`hidden_link_finding`); with the models
-/// among them that carry hand weights, the materials of the pre-Fox ones and whether the folder
-/// shows the team's kit (`shows_kit`). The files are
+/// among them that the hand auto-split may take apart, the materials of the pre-Fox ones and
+/// whether the folder shows the team's kit (`shows_kit`). The files are
 /// read and checked in parallel, each worker holding one file, and
 /// the models' materials compared after, from what each read kept.
 ///
@@ -2147,8 +2153,9 @@ fn vram_size(checked: Checked, name: &str, bytes: &[u8]) -> Option<VramSize> {
 /// not always the one naming it (a Common model's linking face, a shared folder's merge).
 ///
 /// The pass returned holds those findings, and `file` among its weighted models when it is a
-/// model that parses and carries hand weights (`ContentPass::hand_weighted`), among its metal
-/// models when it is an FMDL that parses and holds a metal material (`ContentPass::metal_models`),
+/// model that parses and that the hand split may take apart (`ContentPass::hand_weighted`),
+/// among its metal models when it is an FMDL that parses and holds a metal material
+/// (`ContentPass::metal_models`),
 /// among its hidden models when it gets `model_hidden_dropped` (`ContentPass::hidden_models`),
 /// with its material names when it is a pre-Fox model or material set that parses
 /// (`ContentPass::materials`), and, unless it is a logo, with its VRAM size (`ContentPass::vram`)
@@ -2345,10 +2352,9 @@ fn file_outcome(
         });
         hidden_models.insert(file.path.clone());
     }
-    let mut hand_weighted = BTreeSet::new();
-    if read.hand_weighted {
-        hand_weighted.insert(file.path.clone());
-    }
+    let may_split = read.hand_weighted
+        && (named_package(file) != ModelPackage::Gloves || read.body_only_weighted);
+    let hand_weighted = may_split.then(|| file.path.clone()).into_iter().collect();
     let mut metal_models = BTreeSet::new();
     if read.metal {
         metal_models.insert(file.path.clone());
@@ -2845,6 +2851,64 @@ mod tests {
         // usual weights, and the broken file is `model_broken`.
         let codes: Vec<&str> = pass.findings.iter().map(|finding| finding.code).collect();
         assert_eq!(codes, ["fmdl_weights_not_normalized", "model_broken"]);
+    }
+
+    /// The hand-split fixture's `body.model` with each bone of `renames` given its new name.
+    fn body_model_renaming(renames: &[(&str, &str)]) -> Vec<u8> {
+        let file = pes_model::format::PreFoxModel::read(&fixture("hand_split/body.model")).unwrap();
+        let mut model = pes_model::model::Model::from_file(&file).unwrap();
+        for (old, new) in renames {
+            let bone = model.bones.iter_mut().find(|bone| bone.name == *old);
+            bone.unwrap().name = (*new).to_owned();
+        }
+        model.to_file().unwrap().write().unwrap()
+    }
+
+    #[test]
+    fn a_glove_model_is_recorded_only_with_finger_and_body_only_weights_and_an_fmdl_one_never() {
+        let temp = scratch("deep_hand_weighted_gloves");
+        // The fixture weighs on both hands' fingers, the hands, the forearms and `sk_chest`.
+        let body = fixture("hand_split/body.model");
+        let all_hand = body_model_renaming(&[("sk_chest", "dsk_wrist_l")]);
+        let no_finger = body_model_renaming(&[
+            ("skh_index_mcp_l", "dsk_elbow_l"),
+            ("skh_index_mcp_r", "dsk_elbow_r"),
+        ]);
+        let mtl = fixture("hand_split/body.mtl");
+        let pass = pass_for(
+            PesVersion::Pes21,
+            temp.path(),
+            &[
+                ("Players/05 - A/glove_l.model", body.clone()),
+                ("Players/05 - A/new_handR.model", body.clone()),
+                ("Players/05 - A/x.mtl", mtl.clone()),
+                ("Players/06 - B/glove_l.model", all_hand.clone()),
+                ("Players/06 - B/glove_r.model", no_finger),
+                ("Players/06 - B/x.mtl", mtl.clone()),
+                (
+                    "Players/07 - C/glove_l.fmdl",
+                    fixture("hand_split/body.fmdl"),
+                ),
+                // A face model needs the finger weights alone.
+                ("Players/08 - D/torso.model", all_hand),
+                ("Players/08 - D/x.mtl", mtl.clone()),
+                ("Players/09 - E/glove_r.model.common", Vec::new()),
+                ("Common/glove_r.model", body),
+                ("Common/glove_r.mtl", mtl),
+            ],
+            &[],
+            &[],
+        );
+        let recorded: Vec<&str> = pass.hand_weighted.iter().map(ScopePath::as_str).collect();
+        assert_eq!(
+            recorded,
+            [
+                "Common/glove_r.model",
+                "Players/05 - A/glove_l.model",
+                "Players/05 - A/new_handR.model",
+                "Players/08 - D/torso.model",
+            ]
+        );
     }
 
     #[test]

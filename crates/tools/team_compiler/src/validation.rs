@@ -95,8 +95,8 @@ pub(crate) struct CheckedSource {
     /// The text of the root `notes.txt` validation kept, its BOM removed; `None` when the
     /// export has no such note or a finding dropped it before its identity was resolved.
     pub(crate) notes: Option<String>,
-    /// The export paths of the models the deep pass found carrying hand weights
-    /// (`deep::ContentPass::hand_weighted`), which planning reads for the hand auto-split;
+    /// The export paths of the models the deep pass found the hand auto-split may take apart
+    /// (`deep::ContentPass::hand_weighted`), which planning reads;
     /// empty when the deep pass did not run. Read only beside `resolved`.
     pub(crate) hand_weighted: BTreeSet<ScopePath>,
     /// The export paths of the FMDLs the deep pass found holding a metal material
@@ -1340,7 +1340,7 @@ fn no_model_messages(
 /// - `file_not_used` for each file a model folder admits that no package reads, planning
 ///   giving it no role, and for a texture or a texture link of a mapped player folder planning
 ///   no package (`plans_a_package`), which gets no textures task. `hand_weighted` is the models
-///   the deep pass found carrying hand weights.
+///   the hand auto-split may take apart (`ContentPass::hand_weighted`).
 ///
 /// A `.common` model link is reported like the model it brings in, naming the link: the
 /// fallback by the linked name's suffix, `skl_no_slot` when `Common/` holds the `.skl` of a
