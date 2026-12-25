@@ -1331,6 +1331,14 @@ fn a_read_export_s_face_line_holds_its_slots_and_portraits() {
             );
         }
     }
+    assert!(
+        !row.label
+            .messages
+            .iter()
+            .any(|message| message.code.code.as_ref() == "kit_without_config"),
+        "a kit's finding is on its cell alone: {:?}",
+        row.label.messages
+    );
     let nodes = draw_empty(&mut w);
     assert!(
         !button(&nodes, "Upgrade").is_disabled(),
@@ -1564,6 +1572,7 @@ fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
         panic!("the Boots line's portraits position holds the Note cell")
     };
     assert_eq!(note.text, "Note");
+    assert_eq!(note.width, Width::Wide);
     let kits = &lines[1].groups[2];
     // Three wide positions span six columns, then four empty ones: ten.
     assert_eq!(kits.len(), 7);
@@ -1580,6 +1589,13 @@ fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
         };
         assert!(want, "kit position {index} is empty: {position:?}");
     }
+    let kits = &lines[2].groups[2];
+    assert_eq!(kits.len(), 10);
+    assert!(
+        kits.iter()
+            .all(|position| matches!(position, Position::Empty)),
+        "the Gloves line has no kit cell: {kits:?}"
+    );
 }
 
 #[test]
@@ -2269,7 +2285,6 @@ fn while_a_read_runs_the_grid_paints_reading() {
     );
 }
 
-// All of the scenario but its count cell:
 // EU-GUI-02
 #[test]
 fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
@@ -2378,6 +2393,16 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
         Some(&egui::Stroke::new(1.0, edge)),
         "the accent's edge is the selection blue's own at rest"
     );
+    // The count cell still lists what the run left out.
+    click_cell(&mut w, "1 out");
+    rest(&mut w);
+    let nodes = draw_empty(&mut w);
+    assert_eq!(
+        detail::section_lines(&nodes, "From", "To"),
+        ["Other/readme.txt"]
+    );
+    detail::window_link(&w, &nodes, "leftover_dropped");
+    detail::escape(&mut w);
     // A log line's code is a link: the click asks the shell for the help at
     // that message.
     let nodes = draw_empty(&mut w);

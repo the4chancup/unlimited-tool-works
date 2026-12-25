@@ -142,7 +142,7 @@ fn window_line<'a>(nodes: &'a [accesskit::Node], section: &str, text: &str) -> &
 /// text: `From`'s paths between its heading and `next`'s, in the heading's
 /// own column — the grid's cells can read the same words and stand
 /// between the headings on screen.
-fn section_lines(nodes: &[accesskit::Node], heading: &str, next: &str) -> Vec<String> {
+pub(super) fn section_lines(nodes: &[accesskit::Node], heading: &str, next: &str) -> Vec<String> {
     let head = labeled(nodes, heading)
         .bounds()
         .expect("a drawn heading has bounds");
@@ -234,8 +234,26 @@ fn archive_export_files(w: &Window, name: &str, files: &[(&str, &[u8])]) {
     write_zip(&zip_path, wrapped.collect());
 }
 
+/// The link of the finding `code` in the open detail window. The log's line of
+/// the same finding has the same link, drawn in the background layer, under
+/// the window's.
+pub(super) fn window_link<'a>(
+    w: &Window,
+    nodes: &'a [accesskit::Node],
+    code: &str,
+) -> &'a accesskit::Node {
+    nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Link && node.label() == Some(code))
+        .find(|node| {
+            let layer = w.window.ctx.layer_id_at(centre(node));
+            layer.is_some_and(|layer| layer.order != egui::Order::Background)
+        })
+        .unwrap_or_else(|| panic!("no {code} link inside the window"))
+}
+
 /// The Escape key went down: the pinned detail window closes.
-fn escape(w: &mut Window) {
+pub(super) fn escape(w: &mut Window) {
     draw(
         w,
         vec![egui::Event::Key {
@@ -1329,18 +1347,7 @@ fn a_finding_s_code_link_asks_the_help_at_its_message() {
     click_cell(&mut w, "Note");
     rest(&mut w);
     let nodes = draw_empty(&mut w);
-    // The log's line of the same finding has the same link, drawn in the
-    // background layer, under the window's.
-    let link = nodes
-        .iter()
-        .filter(|node| {
-            node.role() == accesskit::Role::Link && node.label() == Some("unmigrated_content")
-        })
-        .find(|node| {
-            let layer = w.window.ctx.layer_id_at(centre(node));
-            layer.is_some_and(|layer| layer.order != egui::Order::Background)
-        })
-        .expect("the finding's code link inside the window");
+    let link = window_link(&w, &nodes, "unmigrated_content");
     click(&mut w, link);
     let row = grid_row(&w, "co BadNote");
     let RowBody::Lines(lines) = &row.body else {

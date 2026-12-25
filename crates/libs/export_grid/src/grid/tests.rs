@@ -757,7 +757,7 @@ fn an_empty_wide_position_takes_two_square_columns() {
             name: Some("Boots"),
             groups: vec![empty(23), vec![Position::Empty], {
                 let mut kits = vec![Position::EmptyWide, word("Common")];
-                kits.extend(empty(8));
+                kits.extend(empty(6));
                 kits
             }],
         }]),
@@ -781,9 +781,9 @@ fn an_empty_wide_position_takes_two_square_columns() {
         drawn.fill_at(empty_wide),
         Some(palette(&visuals).faint_fill)
     );
-    // Past its wide width nothing is painted: no second square's fill.
-    let past = Rect::from_min_size(pos2(839.0 + WIDE + 1.0, top), vec2(WIDE, height));
-    assert_eq!(drawn.fill_at(past), None);
+    // The second of the two square columns it takes has no fill of its own.
+    let second = Rect::from_min_size(pos2(839.0 + SQUARE + SPACING, top), vec2(SQUARE, height));
+    assert_eq!(drawn.fill_at(second), None);
 }
 
 /// A grid whose first group is wide columns, its second square ones.
