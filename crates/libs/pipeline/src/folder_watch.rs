@@ -57,12 +57,10 @@ impl FolderWatch {
         let seen = Arc::clone(&last_change);
         let watched = folder.to_owned();
         let on_event = move |reported: notify::Result<Event>| {
-            // An error counts as a change: it says that some changes may have been missed.
-            if reported.is_ok_and(|event| is_folder_update(&event) || is_beside(&event, &watched)) {
-                return;
+            if is_change(&reported, &watched) {
+                *seen.lock().unwrap() = Some(Instant::now());
+                wake();
             }
-            *seen.lock().unwrap() = Some(Instant::now());
-            wake();
         };
         // `CORE` leaves out the events of files being opened, read and closed.
         let config = Config::default().with_event_kinds(EventKindMask::CORE);
@@ -96,6 +94,14 @@ impl FolderWatch {
         let last_change = *self.last_change.lock().unwrap();
         last_change.map_or(FolderChange::None, |last| settled(last, now))
     }
+}
+
+/// Whether what the system reported is a change of `folder`. An error counts as one: it says
+/// that some changes may have been missed.
+fn is_change(reported: &notify::Result<Event>, folder: &Path) -> bool {
+    reported.as_ref().map_or(true, |event| {
+        !is_folder_update(event) && !is_beside(event, folder)
+    })
 }
 
 /// Whether `event` is an update of a folder itself, its modified time above all, and no rename.
@@ -233,17 +239,43 @@ mod tests {
         for (name, change) in changes {
             let folder = exports_folder(&format!("folder_watch_{name}"));
             let (watch, wakes) = watched(&folder);
-            assert_eq!(watch.change(Instant::now()), FolderChange::None, "{name}");
+            let before = Instant::now();
+            assert_eq!(watch.change(before), FolderChange::None, "{name}");
             change(&folder);
             wakes
                 .recv_timeout(REPORTED)
                 .unwrap_or_else(|_| panic!("{name}: the change was never reported"));
-            let now = Instant::now();
-            assert_ne!(watch.change(now), FolderChange::None, "{name}");
+            let settling = FolderChange::Settling(QUIET);
+            assert_eq!(watch.change(before), settling, "{name}");
             // Any later report of the same change comes long before this.
-            let later = now + Duration::from_secs(3600);
+            let later = before + Duration::from_secs(3600);
             assert_eq!(watch.change(later), FolderChange::Settled, "{name}");
         }
+    }
+
+    /// An export being copied in is one change after another.
+    #[test]
+    fn the_quiet_second_starts_again_at_each_change() {
+        let folder = exports_folder("folder_watch_again");
+        let (watch, wakes) = watched(&folder);
+        fs::write(folder.join(FILE), "after").unwrap();
+        wakes
+            .recv_timeout(REPORTED)
+            .expect("the first change was never reported");
+        let between = Instant::now();
+        fs::write(folder.join("co Full/Players/05 - Hibiki/boots.dds"), "new").unwrap();
+        // The whole second is left as of `between` only once a change after it has counted.
+        while watch.change(between) != FolderChange::Settling(QUIET) {
+            wakes
+                .recv_timeout(REPORTED)
+                .expect("the second change never counted");
+        }
+    }
+
+    #[test]
+    fn an_error_of_the_system_s_watch_is_a_change() {
+        let missed = Err(notify::Error::generic("the watch's queue is full"));
+        assert!(is_change(&missed, Path::new("exports")));
     }
 
     /// The folder was written just before, as when a change has the exports read again.
