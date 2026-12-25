@@ -43,7 +43,6 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The Save editor's Reload and Save, tried with PES 2017 running (`reloadlook`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellsread`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -3245,8 +3244,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         Comparator's pick prompt kept under a refusal. Not reached in the built window, their texts held by
         tests: Fix database's notice (no damaged save to hand), a rules file's import again, and Reload and
         Save's question (it needs the save's own PES running)
-      - [~] **reloadlook** that question and Reload and Save beside PES 2017 itself, running on the save that is open (SE-GUI-21, but for
-        the trade of a player between teams, which tests hold): under way since 2026-12-25 04:56, by a SWE-2.1 run (`.tmp/reloadsave/`)
+      - [x] **reloadlook** 2026-12-25, that question and Reload and Save beside PES 2017 itself, running on the save that is open, by a SWE-2.1
+        run (`.tmp/reloadsave/run/findings.md`, its captures beside it).
+        manual: checked 2026-12-25 by the lead on PES 17 (SE-GUI-21, but for the trade of a player between teams, which tests hold): with
+        three players of one team, the first's age changed in the game, the third's in the editor and the second's in both, Save asked its
+        question; Cancel left the file alone; Reload and Save wrote the game's age for the first and the editor's for the other two, and the
+        game showed all three on opening Edit mode again, with no restart. In the team's Team TOML the file differs from the first save in
+        those ages, and in two edit flags (Physique and Strip) that the game set on the two players it edited
       - [x] **LOOKOLD** ruled by the maintainer 2026-12-11 (`ANSWERS1211`): the ✕ stays and the draft has it
         now; the Comparator gets a list of saves, built in `CMPLIST`. They were two older differences the
         look met, outside this build, each on a questions card with
@@ -12521,12 +12525,7 @@ one of them means that page).
   and gloves whose texture stands outside the glove's own folder on PES 2015 and 2016; `lookahead1/attack`; harness
 - The detail window as `notegaps` leaves it, in both tools beside the drafts: the gaps around an Export upgrader cell's notes and paths, a list of left-out files
   that scrolls with the window's buttons in sight, and a window opened after a shorter one at its whole height; with it, the tooltip of the arrow beside Compile
-  and Upgrade during a run (`tipsofffix`); any PES; harness, once `reloadlook` has ended
-- Reload and Save (P66): a save opened in the built window while PES 2017 runs on it, a field
-  edited in each and the game's Edit mode left, then Save: its question, then Reload and Save,
-  the file written holding both changes, which shows in game without a restart once Edit mode is
-  opened (SE-GUI-21); PES 2017
-  (`E:\PES2017`); `SERULED`'s `look`; harness
+  and Upgrade during a run (`tipsofffix`); any PES; harness
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness. Held: `--legacy-ids` left
   main for the branch `vgl27` (DECISIONS 2026-11-22 "VGL27's legacy mode leaves main"), so this look runs only if
