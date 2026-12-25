@@ -1094,7 +1094,7 @@ fn the_grid_leaves_its_row_gap_under_each_row() {
     assert_eq!(
         drawn.one("/b/").top() - drawn.one("/a/").top(),
         3.0 * (SQUARE + SPACING),
-        "no gap under a row of the Compiler's columns"
+        "no gap under a row of a grid that asks for none"
     );
 
     let mut logos = gapped_drawn.all("Logo");

@@ -2011,6 +2011,26 @@ fn an_export_with_no_note_and_nothing_left_out_leaves_their_places_empty() {
 }
 
 #[test]
+fn two_exports_stand_six_points_further_apart_than_an_export_s_lines() {
+    let mut w = open("view_row_gap", PesVersion::Pes21);
+    minimal_old_export(&w, "co Spring", "/co/");
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let nodes = draw_empty(&mut w);
+    let [above, below] = ["/co/", "/trg/"].map(|label| {
+        let cell = nodes.iter().find(|node| node.value() == Some(label));
+        cell.expect("the export's label").bounds().unwrap()
+    });
+    assert_eq!(
+        below.y0 - above.y1,
+        2.0 + 6.0,
+        "the space after every line, then the space between exports"
+    );
+}
+
+#[test]
 fn an_export_that_cannot_be_read_is_one_message_line() {
     let mut w = open("view_read_unreadable", PesVersion::Pes21);
     // A folder holding no old export, a team the save does not hold, and a
