@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The Compiler's and the Export upgrader's views in a window wider than the default (`wideviews`), and the detail window's spacing (`notegaps`).
+- The spacing of the Compiler's and the Export upgrader's detail window (`notegaps`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -764,11 +764,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            `.tmp/lead/lowswe_rulings/S1viewedge_duck_rulings.md`): five accepted, one of them met by every member, so a second round is owed (`S1wideviews`). The detail
            window opened flush with the window's edge, where the drafts leave 8 points; the bars' frame was written three times; a test and a comment. Fixed with `wideviews`,
            but for the comment, in `notegaps`, and a sentence of the plan
-       - [~] **wideviews** the Compiler's and the Export upgrader's views keep their default width in a larger window, centred, but for what `plans/core/gui.md` "A window larger
-         than the default" lets grow; both drafts do. The code has no such limit (read, not seen in a window yet), so their bars and legend spread. It was to come with these views (8.10) and was left out; `S1viewedge` found it. Before 0.1.0,
-         which presents both windows. Written by the lead on `sk/wideviews`, with the detail window's first place beside the centred grid, as both drafts have it. Its checks and
-         its look in a maximized window are left
-         - [ ] **S1wideviews** [after wideviews] its SWE-2 round (shipped code), over `notegaps` too, which is also `viewedge`'s second and the second of `sizes4`'s window
+       - [x] **wideviews** 2026-12-25 (`f421c5028`, `72c6f6345`, merge `325d977c3`), the Compiler's and the Export upgrader's views keep their default width in a larger window, centred, but for what `plans/core/gui.md` "A window larger
+         than the default" lets grow. It was to come with these views (8.10) and was left out; `S1viewedge` found it. With it, the detail window's first place beside the centred grid, as both drafts have it. By the lead; twelve wrong versions red
+         (`.tmp/lead/wideviews_checks3.log`). Seen in the built window beside the drafts, 1920 points wide, both looks of the upgrader, and the detail window at that size and the default one (`.tmp/lead/look17/shots/`): as drawn. The look found a fault of
+         the upgrader's draft alone, its grid's legend at the window's left edge, mended
+         - [ ] **S1wideviews** [after GRID/rest/sizes/sizes4/S1sizes4/notegaps] its SWE-2 round (shipped code), over `notegaps` too, which is also `viewedge`'s second and the second of `sizes4`'s window
        - [x] **S1rowbuttons** 2026-12-23, the SWE-2 loop's first round, over both slices, in six parts, all ruled
          (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): eight causes accepted, two on a real input, so the loop runs again
          - [x] **rowfixes** 2026-12-23 (merge `0a38b7da5`), their fixes, the lead's. After a compile, an export that a later check drops
@@ -836,7 +836,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [ ] **S2drop** the loop's second round, owed by those five: over the fixes, and over the surface again, in two parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/review_s2drop` (don't
            move it). `export_grid`'s `exports_drop.rs`, which the upgrader shares, is read by `S1updrop`
          - [x] **folderback** 2026-12-25 (`5ed050c9f`), the grid is checked again once a missing exports folder is there: a member who made the folder, as the log told them to, kept a blank window until a setting changed, a compile ended or
-           the app restarted. The Export upgrader hadn't the fault: its list's watch is made with the folder missing too, and sees it made
+           the app restarted. The Export upgrader hadn't the fault: its list's watch is made with the folder missing too, and sees it made. Seen in the built window on 2026-12-25 (`.tmp/lead/look17/shots/`, 07 to 09): the empty folder's box is
+           as drawn, with the draft's room under its button, it goes when the folder does, and the grid fills by itself once the folder is back
          - [x] **A1drop** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `A1b35esurv`'s
          - [x] **droplook** 2026-12-22, the empty grid, the outline over it and over a filled grid, and exports dropped on both,
            in the built window beside the draft (`0.1.0-test.7`, captures in `.tmp/lead/look7`): as the draft draws them, but for 13 points too many under the Compiler's button, which this
@@ -1034,10 +1035,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          with one short rework, since the slice's design let an ID typed during another row's check take that
          row's new ID with no question. The lead's three wrong versions red, the full checks passed, and
          the check's and the ID cell's tests on Linux too
-         - [ ] **S1keptrows** its SWE-2 loop's first round (Tier 2), over what the grid draws while a check
-           runs; the check itself is read in `rowbyrow`'s first round, which rewrites much of it. After the
-           loop, one Neon round with `S1watch`'s surface. In the `LOWSWE` queue, in
-           `4cc-studio-temp/review_s2skin0fix`
+         - [x] **S1keptrows** 2026-12-25, its SWE-2 loop's first round (Tier 2), over what the grid draws while a check
+           runs, ruled (`.tmp/lead/lowswe_rulings/S1keptrows_duck_rulings.md`): one accepted, a text of the plan (`ac8f0bf14`). No
+           second round; the check itself was read in `S1rowbyrow`. Its paid round, with `S1watch`'s surface, is in `.tmp/lead/astra_queue.md`
        - [x] **rowbyrow** 2026-12-22, a check hands each export's row over as its team's exports are checked,
          instead of all at its own end (TC-GUI-04 but for its `.7z` half, TC-GUI-06): an Opus sidekick's (`b8f32afbe`,
          merge `59f2f09b7`), landed first time. The lead's review took out two parts no test could tell from their
@@ -1340,7 +1340,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [ ] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2), over `sizes4` and `detailgaps`, in two parts,
            the first ruled 2026-12-25 (five accepted: `notegaps`; its second round is `S1wideviews`), the second under way, in `4cc-studio-temp/sk_s1sizesfix_b` (don't move it; rulings `.tmp/lead/lowswe_rulings/S1sizes4_duck_rulings.md`)
            - [~] **notegaps** the detail window's gaps where its first review found them unlike the draft: 8 points between a path and a finding in place of 6, and an Export upgrader cell's notes with no space between them,
-             each a paragraph in the draft. The paths and notes scroll with the findings too, since a long enough list of left-out files pushes the buttons off the screen (read in the code; how many files real exports leave out isn't counted). With a test for each, and one for the heading over a portraits cell's files. Written on a branch, merged once both parts are ruled
+             each a paragraph in the draft. The paths and notes scroll with the findings too, since a long enough list of left-out files pushes the buttons off the screen (read in the code; how many files real exports leave out isn't counted). A window opened after a shorter one also has its whole height at once: it had kept part of the shorter one's until the next input. With a test for each, and one for the heading over a portraits cell's files. The second part's fixes join it: a portrait that several players share counts once in the portraits cell, not once for each. Written on a branch, merged once both parts are ruled
          - [x] **A1sizes4** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), over
            this slice and `sizes2b` together
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -5448,7 +5448,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           into `sk/findings`. Then one Astra round, batched with the branches' others
       - [x] **closesttext** 2026-12-23, with this line's commit, by the lead: the texts of four of the five findings, in the Compiler and the
         Export upgrader, say what `closest` is, which the window and the log show as a bare field (`.tmp/process/closesttext_checks2.log`)
-        - [ ] **S1closesttext** its free round (Tier 2, texts), which rides with the next brief over the Compiler's window or its checks
+        - [ ] **S1closesttext** [after S1wideviews] its free round (Tier 2, texts), which rides in the second part of `S1wideviews`'s brief
     - [x] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal). Every slice is built on
       `sk/findings`, on main since 2026-12-22 (`39b0dd632`); its paid round is `REL010/areas/compchecks`. The course was: first an audit of
@@ -12499,10 +12499,6 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
-- The Compiler's empty exports box beside its draft, the room under its button above all; the box going when a check is refused, and the
-  grid filling once a missing exports folder is made; `folderback`; before the next push; the built window
-- The Compiler and the Export upgrader (both looks) in a maximized window beside their drafts, and the detail window's first place, at both
-  sizes; `wideviews`; the built window
 - The face types past the ones real saves hold: which draw; PES 2017; `lookahead1/attack`; harness
 - A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
