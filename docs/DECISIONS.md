@@ -23442,3 +23442,8 @@ Decision: the maintainer states which cup 1.0.0 is for: the Spring Cup, played o
 The face types past the game's own range are very low priority: the look under way (`faces17`) ends, and nothing more goes into them.
 Why: a member who needs a custom face almost always uses a face folder, and hardly ever the game's own face types.
 Plan: `core/development_plan.md` "Development Plan", the paragraphs on 1.0.0 and on which version comes first.
+
+## 2026-12-25 — core — 1.0.0 is tested on the Autumn and Winter Cups' exports
+Decision: the maintainer names 1.0.0's test data: the exports of the Autumn Cup and of the coming Winter Cup. The date of the cut stays early February 2027, when the Winter Cup finishes.
+Why: members start preparing for the Spring Cup once the Winter Cup is over, and those exports are the ones they will convert, from Red's format on PES 2017 to ours on PES 2019.
+Plan: `core/development_plan.md` "Development Plan", the paragraphs on 1.0.0 and on which version comes first; worklog `cupexports`.
