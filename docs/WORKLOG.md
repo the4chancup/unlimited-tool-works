@@ -45,6 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellslines`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
+- What could still go wrong on the way to 1.0.0 (`lookahead1`): a look at PES 2017 (`faces17`). The rest waits for the maintainer to say what 1.0.0 takes.
 
 **Started, paused**
 
@@ -65,7 +66,6 @@ below, and only there: a copy kept here fell behind.
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
   (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
   (`UNTRIAGED`).
-- What could still go wrong on the way to 1.0.0 (`lookahead1`): what is left on each tool, once the maintainer has said what 1.0.0 takes.
 - How the work runs: the hold on the PC's mutation runs (`HOLDGONE`).
 
 The last commit to pass the checkpoint is `refs/checkpoints/gated`: `tend checkpoint status` prints it, with how far HEAD is
@@ -4255,7 +4255,7 @@ and no phase closes with one outstanding.
   Since Cargo refuses dependency cycles between crates, coupling can only show inside a
   crate or through shared data and texts kept in step by hand. Whether the other tools'
   level 3 follows depends on what the pilot finds.
-- [/] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
+- [~] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
   maintainer, 2026-11-28). It starts from the two outcomes that count as failure
   (DECISIONS 2026-11-28 "a look-ahead starts from two
   outcomes"): 1.0.0 late for the coming Winter Cup's end, and a crash or malformed output
@@ -4306,6 +4306,8 @@ and no phase closes with one outstanding.
       - [x] **stadlist17** 2026-12-24, a second look at PES 2017: opening the Edit Menu's own Stadium list, which had closed the game in the first one with a stadium that the install
         lacks, closes it with the maintainer's unchanged save too, twice out of twice (`.tmp/lead/ingame_stad17/run/findings.md`). So the number is not the cause, and
         the Save editor needs nothing. The live save never changed. `scripts/ingame/README.md` says to leave that list alone
+    - [~] **faces17** the face types past the game's own range on PES 2017, since our program may write one: does the game draw them, take them as 0, or close? Run by
+      SWE-2.1 from 2026-12-25 12:20, on a save with a case for each player of /out/ (`.tmp/lead/ingame_faces17/`)
     - [x] **facts21** 2026-12-24, the same questions on PES 2021, in `n1cic2look`'s session: a name shows only with the player's edited flag set, and Defensive, Anchoring and Counter
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
@@ -12535,7 +12537,6 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
-- The face types past the ones real saves hold: which draw; PES 2017; `lookahead1/attack`; harness
 - A `.model` collar converted; the face types
   past the ones real saves hold, but for cheek and forehead; the keeper as Defensive's target; and the list that Upgrade
   DpFileList writes loading a cup's CPK, on an install whose list is the game's own (`DPFL19`); PES 2019;
