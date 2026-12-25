@@ -43,9 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`), and their review (`S1glovearms`).
+- The thighs of two players measured in a compile for PES 21 (`thighlook`).
 - The Compiler's window checking again once a missing exports folder is there (`folderback`).
-- Small findings left in sidekicks' reports (`leftfinds`): the part that a merge's error names (`mergename`), in review (`S1mergename`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -58,7 +57,8 @@ below, and only there: a copy kept here fell behind.
   look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the suite's own collars (`collarids`).
 - A player wearing another's face by a link file (`copylink`): the Compiler and the Export upgrader have it, and it waits on its
   paid review.
-- The thighs of a player made on PES 2015's body (`thighbone`), fixed and waiting on a measurement and a paid review.
+- The thighs of a player made on PES 2015's body (`thighbone`), fixed and waiting on a measurement and a paid review; and the hand models that hold arms or knees too
+  (`glovearms`), waiting on the same review.
 - The Export upgrader's window: its detail window (`detail`), built and waiting on reviews and two of the maintainer's cards.
 - The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`).
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
@@ -3946,11 +3946,11 @@ and no phase closes with one outstanding.
   - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`: its
     slices are all merged, and its brief is ready in `4cc-studio-temp/review_a3mutcore` (`.tmp/a3mutcore.md`
     there), waiting its turn in Astra's queue (`.tmp/lead/astra_queue.md`)
-- [~] **leftfinds** small findings that sidekicks reported from 2026-12-22 to 24 and no record named, gathered by Bonsai's lead on 2026-12-25. Two are fixed, below; the others are dropped, each needing
+- [x] **leftfinds** 2026-12-25, small findings that sidekicks reported from 2026-12-22 to 24 and no record named, gathered by Bonsai's lead on 2026-12-25. Two are fixed, below; the others are dropped, each needing
   something no real use has: an export folder named `unused` or `x.upgrading`, a roster row whose player the save lacks, exports under 0.1 MB in all. Four `apk` tests over pack shapes that no known pack has stay, since nothing else reaches those rules of the reader
-  - [~] **mergename** a bone conflict in a merge of three or more FMDLs names the right part. It named the first part that has the bone, even when a later one had given the merged bone its parent and positions, so the error could blame a file that agrees with both others.
-    Done on `sk/mergename` (`f77623022`, 2026-12-25), which is merged after its round; tier 1
-    - [~] **S1mergename** its free round, going since 2026-12-25 01:06 (`4cc-studio-temp/sk_mergename`)
+  - [x] **mergename** 2026-12-25 (`f77623022`, `1c37f724f`, merge `c80053426`), a bone conflict in a merge of three or more FMDLs names the right part. It named the first part that has the bone, even when a later one had given the merged bone its parent and positions, so the error could blame a file that agrees with both others.
+    Tier 1: its paid round is `A1glovearms`, which reads it too
+    - [x] **S1mergename** 2026-12-25, its free round, ruled (`.tmp/lead/lowswe_rulings/S1mergename_duck_rulings.md`): one accepted, a gap in the new test, fixed in `1c37f724f`. No second round
   - [x] **rangenone** 2026-12-25 (`78ff4c1e2`, merge `b12055574`), the Savefile menu's "Save formation pictures for a range of teams…" and "Multi-team AATF…" did nothing and said nothing on a save with no cup team, and "Output rosters to TSV…"
     wrote an empty sheet there. The three are gray, with the reason in their tooltips (SE-GUI-119). The draft was looked at (`.tmp/lead/rangenone_draft.png`), the built window was not
     - [ ] **S1rangenone** its free round (tier 2), briefed and in the queue, in `4cc-studio-temp/sk_thighbone` (don't move it)
@@ -10393,7 +10393,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       disagreed, sit and move right on both players. All of 4CCCERN's Goal Cascade holds together. The arms of MMRR's
                       rabilol are torn, from another cause: `glovearms`. A test run and clippy ran on this PC while his run was
                       captured; his arms are torn in the shots taken standing too, with neither running
-                - [~] **glovearms** a pre-Fox hand model that holds the player's arms or knees too is torn on PES 21: the arms
+                - [/] **glovearms** 2026-12-25 (`af9c8eb73`, `fbea7b706`, `3e2547aa0`, merge `03270ede5`), a pre-Fox hand model that holds the player's arms or knees too was torn on PES 21: the arms
                   stretch far outside the body, and the knees do not show. Found 2026-12-24 by `n1cic2look`. The game draws a glove
                   with its hand skeleton, which has no elbow, upper arm or leg, and the Compiler packs the model whole. Three of
                   the designs on this PC have such hands: MMRR's rabilol, 4CCTANGIBLES' "Galvanizes the Locker Room" and the
@@ -10401,22 +10401,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   such a model as a full-body one is split (`DECISIONS.md` 2026-12-24 "a hand model with arms or knees is
                   split too"). Written by an Opus sidekick, `af9c8eb73` on `sk/glovearms`, landed the first time; the lead added one test, of a hand-split
                   face part named for another part. The three designs, compiled for PES 21, leave no weight in a glove on a bone that the hand
-                  skeleton lacks (`.tmp/lead/look_glovearms/bones.txt`). Tier 1; it is merged once its round is ruled. Left alone: beside a face
+                  skeleton lacks (`.tmp/lead/look_glovearms/bones.txt`). Tier 1; it waits on `A1glovearms`. Left alone: beside a face
                   FMDL of the player's own whose bones hold other local positions, the split body fails to merge and he loses his face, with
                   `skl_merge_conflict`; of some 1,750 player folders here one mixes the two formats in his face, and none has such a glove too
                   (`.tmp/lead/mixed_faces.txt`, `mixed_faces_cups.txt`, `mixed_faces_lab.txt`)
-                  - [~] **S1glovearms** its free round, in two parts, going since 2026-12-24 (`4cc-studio-temp/review_shallow`)
+                  - [x] **S1glovearms** 2026-12-25, its free round, in two parts, ruled (`.tmp/lead/lowswe_rulings/S1glovearms_duck_rulings.md`): five accepted, four of them texts and one a gap in a test, all fixed. No second round
                   - [x] **glovearmslook** 2026-12-25, the three designs in PES 21, looked at by SWE-2.1 (`.tmp/lead/look_glovearms/run/findings.md`): rabilol's and the witch's arms, wrists and knees are whole, standing and
                     running, and nothing stretches any more. What else the shots showed was explained from the files, and none of it comes from the split (`source_vs_compiled.txt`, `own_game.txt` and `census2.txt` there):
                     rabilol's thighs show through his shorts because of `thighbone`; the witch's leg and hem are, at rest, exactly as her author made them; the man in the barrel is half his size because his author
                     gave every vertex half its weight, a known way to scale a model, and his hands float because the game scales a glove around its wrist (`spec/model_conversion/hand_split.md` "Pipeline integration")
-                  - [ ] **A1glovearms** its paid round, after `S1glovearms`; it reads `thighbone`'s change too
+                  - [ ] **A1glovearms** its paid round, briefed and in Astra's queue; it reads `thighbone`'s and `mergename`'s changes too
                 - [/] **thighbone** 2026-12-25 (`3e6c2a6ef`, `f5652ee8a`, merge `7fffc25a4`), the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found on `glovearmslook`'s shots, and older than the split. The
                   name `dsk_thigh_*` stands for a bone at the top of the thigh on PES 15 and for another, halfway down it, on PES 19 and 21, and the conversion moved the vertices from one place to the other.
                   It now gives that bone's weight to `sk_thigh_*`, as it does where the bone is missing. No other name means two bones (`same_name.py`). Of some 6,500 community models here, those of two players have
                   it: rabilol, and "Gym Rat" of 4CCTANGIBLES (`census2.txt`). Tier 1: it waits on `thighlook`, and on `A1glovearms`, which reads it too
                   - [x] **S1thighbone** 2026-12-25, its free round, ruled (`.tmp/lead/lowswe_rulings/S1thighbone_duck_rulings.md`): four accepted, three of them texts and one a gap in the test, all fixed in `f5652ee8a`. No second round
-                  - [ ] **thighlook** once it and `glovearms` are merged: rabilol and "Gym Rat" compiled for PES 21, and the thighs measured against the shorts from the files (`source_vs_compiled.py`); no game needed
+                  - [~] **thighlook** rabilol and "Gym Rat" compiled for PES 21 by a build of `main` with it and `glovearms`, and the thighs measured against the shorts from the files (`.tmp/lead/look_thighs/`); no game needed
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
