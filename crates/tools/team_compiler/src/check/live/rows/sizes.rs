@@ -30,7 +30,8 @@ pub(super) struct Measured {
 impl Measured {
     /// `files`, those of a cell of `kind`, measured under the deep pass's per-file VRAM map
     /// `vram` (`None` when the pass did not run). The largest of them are listed, each named
-    /// against `folder`, the cell's own, or by its whole path when the cell has none.
+    /// as [`named_on_folder`] names it on `folder`, the cell's own, or by its whole path when
+    /// the cell has none.
     fn of(
         kind: SizeKind,
         files: &[&FileDescriptor],

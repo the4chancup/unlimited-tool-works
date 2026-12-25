@@ -740,6 +740,7 @@ EU-GUI-20  GIVEN neither old_exports nor the exports folder there
                 clipboard holds every line of the log; WHEN an entry is picked with the keyboard
                 THEN the menu closes too; WHEN the pointer rests on the arrow THEN its tooltip
                 says what the menu holds; GIVEN an upgrade in flight THEN the arrow is disabled
+                and keeps its tooltip
 EU-GUI-22  GIVEN more old exports than the window shows with the log open, in either look
            WHEN their first read ends
            THEN the log is collapsed; WHEN the member opens it THEN it stays open; GIVEN exports

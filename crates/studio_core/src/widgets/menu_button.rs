@@ -91,7 +91,7 @@ const SPLIT_MAIN_MIN_WIDTH: f32 = 150.0;
 /// The arrow of a split button, whose menu [`menu_above`] draws. `ui` is a
 /// right-to-left row, and the next widget added to it is the main part
 /// ([`split_main`]), which the arrow meets, their shared corners square.
-/// `tooltip` says what the menu holds, and shows only while `enabled`.
+/// `tooltip` says what the menu holds, and shows while the arrow is disabled too.
 pub fn split_arrow(ui: &mut egui::Ui, enabled: bool, tooltip: &str) -> egui::Response {
     let radius = ui.visuals().widgets.inactive.corner_radius;
     // The gap at the arrow's left is the arrow's own advance.
@@ -105,7 +105,8 @@ pub fn split_arrow(ui: &mut egui::Ui, enabled: bool, tooltip: &str) -> egui::Res
             ..radius
         }),
     )
-    .on_hover_text(tooltip);
+    .on_hover_text(tooltip)
+    .on_disabled_hover_text(tooltip);
     ui.spacing_mut().item_spacing.x = spacing;
     arrow
 }

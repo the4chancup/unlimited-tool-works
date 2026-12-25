@@ -856,7 +856,7 @@ function toolbar() {
     { disabled: !!off, title: off });
   main.id = "upgrade-btn";
   const arrow = button("⏷", e => { e.stopPropagation(); moreMenu(e.currentTarget); },
-    { disabled: !!run, title: run ? null : "Open a folder, or copy the report" });
+    { disabled: !!run, title: "Open a folder, or copy the report" });
   return h("div", { class: "tc-bar", "data-panel": "run" },
     h("span", { class: "strip mono", id: "upgrade-progress" }, strip),
     // The step after an upgrade. Always there; once a run has finished it
