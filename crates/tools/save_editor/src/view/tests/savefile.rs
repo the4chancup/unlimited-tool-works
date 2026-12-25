@@ -316,6 +316,48 @@ fn the_locked_savefile_menu_disables_fix_database_only() {
     );
 }
 
+// A save made from the stock game holds none of the cup's teams, so the
+// three reports have nothing to read. The Comparator and Fix database, which
+// need no cup team to open or to run, stay.
+// SE-GUI-119
+#[test]
+fn a_save_holding_no_cup_team_disables_the_three_reports() {
+    let stock = crate::test_support::scratch("savefile_menu_stock").join("EDIT00000000");
+    let file = crate::test_support::cup_save::stock_file(PesVersion::Pes21);
+    std::fs::write(
+        &stock,
+        file.to_bytes(&crate::test_support::TEST_SALT).unwrap(),
+    )
+    .unwrap();
+    let cup = fixture(PesVersion::Pes21, "savefile_menu_cup");
+    let reports = [
+        "Output rosters to TSV\u{2026}",
+        "Save formation pictures for a range of teams\u{2026}",
+        "Multi-team AATF\u{2026}",
+    ];
+    for (save, disabled) in [(stock, true), (cup, false)] {
+        let mut view = SaveView::new();
+        view.open(&save);
+        let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+        let nodes = open_savefile_menu(&mut window, &mut view);
+        for report in reports {
+            let entry = node_labeled(&nodes, Role::Button, report);
+            assert_eq!(entry.is_disabled(), disabled, "{report}");
+            if disabled {
+                assert_eq!(
+                    tooltip_containing(&mut window, &mut view, centre(entry), "cup team"),
+                    Some("This save holds no cup team (ids 701 to 920).".to_owned()),
+                    "{report}"
+                );
+            }
+        }
+        for other in ["Comparator\u{2026}", "Fix database"] {
+            let entry = node_labeled(&nodes, Role::Button, other);
+            assert!(!entry.is_disabled(), "{other}");
+        }
+    }
+}
+
 // The open save is refused as the roster sheet's destination: the
 // refusal names it, the save's bytes stay, and the refused write records
 // `could not write <path>`, keeping no output.

@@ -1334,6 +1334,12 @@ SE-GUI-107 GIVEN SE-TOML-11's save
            WHEN it is opened
            THEN the status bar's warning reads `This save holds no cup team (ids 701 to
                 920).`; WHEN the PES 21 fixture save is opened instead THEN no notice shows
+SE-GUI-119 GIVEN SE-TOML-11's save open
+           WHEN the Savefile menu is opened
+           THEN Output rosters to TSV…, Save formation pictures for a range of teams… and
+                Multi-team AATF… are gray, `This save holds no cup team (ids 701 to 920).` on
+                hover, and the menu's other entries are not; GIVEN the PES 21 fixture save
+                open instead THEN none is gray
 SE-GUI-27  GIVEN the save open
            WHEN Output rosters to TSV runs
            THEN the file written holds, for every cup team, its name on a line of its own, then one

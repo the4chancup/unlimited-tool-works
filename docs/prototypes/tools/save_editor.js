@@ -3416,6 +3416,7 @@ function selTeam() {
 }
 // Whether the open save lists anything: a stock save holds no cup team.
 const hasRows = () => !!(S.save && curSave().teams.length);
+const NO_CUP_TEAM = "This save holds no cup team (ids 701 to 920).";
 // A team row is the selection: S.sel holds the team and no slot.
 const isTeamSel = () => !!(S.sel && S.sel.slot === undefined);
 const version = () => curSave().version;
@@ -3487,7 +3488,7 @@ function openSave(key, path) {
   S.lastFolder = folderOf(S.path);
   // A stock save lists nothing (only cup teams are shown): the notice says why.
   if (!data.teams.some(t => t.id >= 701 && t.id <= 920))
-    publishNotice("This save holds no cup team (ids 701 to 920).", null, "warning");
+    publishNotice(NO_CUP_TEAM, null, "warning");
 }
 function pushRecent(path) {
   const i = S.recents.indexOf(path);
@@ -4422,17 +4423,18 @@ function teamMenu() {
 // The whole save's work: first what reads another file against it (a second
 // save, a Compiler's patch, both floating panels), then the reports it
 // writes out, then the repair. The panels sit here by what they act on, the
-// whole save, not by being panels.
+// whole save, not by being panels. The three reports read the cup's teams
+// alone, so a stock save greys them, with the open's notice as the reason.
 function databaseMenu() {
   return menu("Savefile", [
     ["Comparator\u2026", () => { S.panel = "comparator"; render(); }],
     ["Apply aesthetics patch\u2026", () => { S.panel = "patch"; render(); }],
     "-",
-    ["Output rosters to TSV\u2026", dlgTsv],
+    ["Output rosters to TSV\u2026", dlgTsv, !hasRows(), NO_CUP_TEAM],
     // The whole save's teams, a range of them (8.34): a Savefile action, as
     // the TSV is.
-    ["Save formation pictures for a range of teams\u2026", dlgPicturesRange],
-    ["Multi-team AATF\u2026", dlgMultiAatf],
+    ["Save formation pictures for a range of teams\u2026", dlgPicturesRange, !hasRows(), NO_CUP_TEAM],
+    ["Multi-team AATF\u2026", dlgMultiAatf, !hasRows(), NO_CUP_TEAM],
     "-",
     ["Fix database", runFixDb, !aesUnlocked(), ownershipTip()],
   ], { frame0: true });

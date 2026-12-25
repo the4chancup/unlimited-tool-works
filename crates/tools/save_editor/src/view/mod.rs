@@ -794,7 +794,7 @@ impl SaveView {
                 // opens to an empty list; the notice says why.
                 if session.cup_team_ids().next().is_none() {
                     self.notice = Some(Notice {
-                        text: "This save holds no cup team (ids 701 to 920).".to_owned(),
+                        text: menus::NO_CUP_TEAM.to_owned(),
                         kind: NoticeKind::Warning,
                         action: None,
                     });
