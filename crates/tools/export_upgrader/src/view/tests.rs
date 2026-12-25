@@ -1642,6 +1642,7 @@ fn the_ids_and_the_team_files_cells_take_the_drafts_text_sizes() {
         ("Collar", 10.0),
         ("1 out", 10.0),
         ("05", 11.0),
+        ("0/1", 11.0),
     ] {
         assert_eq!(painted_size(&w, text), size, "{text}'s font size");
     }

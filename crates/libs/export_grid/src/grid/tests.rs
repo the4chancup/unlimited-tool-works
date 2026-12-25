@@ -943,7 +943,7 @@ fn named_row(label: &str) -> Row {
 }
 
 /// The upgrader's three named lines under `label`, its Boots line holding the wide Logo
-/// and Common word cells.
+/// and Common cells.
 fn named_word_row(label: &str) -> Row {
     let word = |text: &str| {
         Position::Cell(Box::new(Cell {
@@ -1036,7 +1036,8 @@ fn a_row_of_three_lines_is_three_lines_high() {
 
 #[test]
 fn a_rows_label_spans_its_lines() {
-    let drawn = draw(&NAMED_COLUMNS, &[named_word_row("/up/"), team_row()], false);
+    let rows = [named_word_row("/up/"), team_row()];
+    let drawn = draw(&NAMED_COLUMNS, &rows, false);
     let label = drawn.one("/up/");
     let face_top = drawn.one("Face").center().y - SQUARE / 2.0;
     let gloves_bottom = drawn.one("Gloves").center().y + SQUARE / 2.0;
@@ -1045,6 +1046,20 @@ fn a_rows_label_spans_its_lines() {
         label.bottom(),
         gloves_bottom,
         "the label ends on the Gloves line"
+    );
+    let key = CellKey {
+        row: "/up/".to_owned(),
+        place: Place::Label,
+    };
+    assert_eq!(
+        cell_rect(
+            &Layout::new(&NAMED_COLUMNS),
+            &rows,
+            &key,
+            pos2(0.0, 26.65625)
+        ),
+        Some(label),
+        "scrolling to the label brings all of it into view"
     );
     assert_eq!(drawn.one("/a/").height(), SQUARE, "a one-line row's label");
 
