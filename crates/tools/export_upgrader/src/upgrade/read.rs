@@ -948,12 +948,10 @@ fn resolve(
 /// `save.teams()` in record order whose name, colour codes stripped
 /// (`display_name`), trims and folds to `name` — whatever ID the save
 /// gives it, the save the export was made against numbering the team
-/// otherwise than today. Each later one folding to the same name is
-/// returned in `repeated` for the caller to report
-/// (`save_team_name_repeated`, W, on the export; `team` the later team's
-/// ID, `kept` the first's) once the output's place is claimed, and not
-/// read. `None` when the save holds none; else the kept ID and the
-/// repeated ones.
+/// otherwise than today. Each later one folding to the same name is not
+/// read, and is reported (`save_team_name_repeated`, W, on the export;
+/// `team` the later team's ID, `kept` the first's). `None` when the save
+/// holds none; else the kept ID and the repeated ones.
 fn team_in_save(save: &EditFile, name: &TeamName) -> Option<(u32, Vec<u32>)> {
     let mut first = None;
     let mut repeated = Vec::new();
