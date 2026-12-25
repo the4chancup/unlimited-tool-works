@@ -118,7 +118,7 @@ would drift apart.
   updates the team/ref row label. Run/output failures appear in the run strip and log, and
   every cell returns to its check state ("Cell states" below).
 - **The detail window** shows one cell (a player, the portraits, a kit, or a team label for its
-  export's own messages): its folder, its state (`Checking` while a check runs, unless the cell
+  export's own messages): its folder, its state (`Checking` while its row is being checked, unless the cell
   holds a compile's outcome), and each message with the file, folder or roster line it is about when it names one, and the catalog's When and Effect texts (their
   backticked words in the monospace font, as code), then, for a finding with one obvious fix, the
   rename that fixes it ("Row actions", below). At the window's bottom is Open folder, when the cell has a
@@ -813,8 +813,9 @@ A single primary action:
 
   While nothing runs, the strip also sums up the grid after the last run's line: `14 exports ·
   6 skipped · 3 with errors · 1 with warnings`. Each count is of exports, not of messages, and
-  a count of zero is left out. While a check runs, an export it has not read yet counts among the
-  exports alone. This answers an organizer's first question, whether anything is wrong at all. A click
+  a count of zero is left out. An export whose first check hasn't come yet counts among the exports
+  alone. One being checked again keeps its counts until the new results come, as its lines in the
+  log do. This answers an organizer's first question, whether anything is wrong at all. A click
   on the error or warning count sets the log's filter to Errors or Warnings, and expands the
   log if it is collapsed. The two counts are in the link blue, never underlined, only while
   the log is collapsed. While it is open they are in the strip's own grey, still clickable,

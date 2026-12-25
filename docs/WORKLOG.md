@@ -825,7 +825,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          run on Linux. Its card is `export-drop-copying` on the UI decisions page
          - [x] **S1drop** 2026-12-25, its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, ruled (`.tmp/lead/lowswe_rulings/S1drop_duck_rulings.md`): five accepted, one of them met by a real
            input (`folderback`). All fixed (merge `77f2487ce`)
-         - [ ] **S2drop** the loop's second round, owed by those five: over the fixes, and over the surface again. To brief
+         - [ ] **S2drop** the loop's second round, owed by those five: over the fixes, and over the surface again, in two parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/review_s2drop` (don't
+           move it). `export_grid`'s `exports_drop.rs`, which the upgrader shares, is read by `S1updrop`
          - [x] **folderback** 2026-12-25 (`5ed050c9f`), the grid is checked again once a missing exports folder is there: a member who made the folder, as the log told them to, kept a blank window until a setting changed, a compile ended or
            the app restarted. The Export upgrader hadn't the fault: its list's watch is made with the folder missing too, and sees it made
          - [x] **A1drop** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `A1b35esurv`'s
@@ -3953,7 +3954,7 @@ and no phase closes with one outstanding.
     - [x] **S1mergename** 2026-12-25, its free round, ruled (`.tmp/lead/lowswe_rulings/S1mergename_duck_rulings.md`): one accepted, a gap in the new test, fixed in `1c37f724f`. No second round
   - [x] **rangenone** 2026-12-25 (`78ff4c1e2`, merge `b12055574`), the Savefile menu's "Save formation pictures for a range of teams…" and "Multi-team AATF…" did nothing and said nothing on a save with no cup team, and "Output rosters to TSV…"
     wrote an empty sheet there. The three are gray, with the reason in their tooltips (SE-GUI-119). Seen in the built window on 2026-12-25: gray on a save with no cup team, usable on one with cup teams,
-    and as the draft has them (`.tmp/lead/look_rangenone/shots/`). The tooltip there was not (look: Pending looks)
+    and as the draft has them, with the reason on hover (`.tmp/lead/look_rangenone/shots/`)
     - [ ] **S1rangenone** its free round (tier 2), briefed and in the queue, in `4cc-studio-temp/sk_thighbone` (don't move it)
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
@@ -12513,8 +12514,6 @@ one of them means that page).
   0.0.2 (from 0.0.1l); harness
 - The Live AATF pitch's warning cross (`#D29922` from 0.0.2-noticeerr), drawn for a Warning-severity position mark (no
   real save under 4cc Autumn 26 raises one); any PES; 8.9m's m4; harness
-- The tooltip of the Savefile menu's three gray reports, on a save with no cup team: it reads `This save holds no cup team (ids 701 to 920).` in a
-  headless test; no game; `rangenone`; harness (`.tmp/lead/look_rangenone/` holds the app and the save), while nobody uses the PC
 
 ---
 

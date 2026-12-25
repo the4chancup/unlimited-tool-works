@@ -391,7 +391,7 @@ TC-GUI-09  GIVEN a cell with findings and no cell pinned
                 skip its export) and each finding's code, file and catalog text (its
                 backticked words in the monospace font), worst severity first, then by
                 code, each finding's line starting with its severity left of its code;
-                GIVEN a check running THEN the state reads `Checking`, unless the
+                GIVEN its row being checked THEN the state reads `Checking`, unless the
                 cell holds a compile's outcome; findings too many for the screen scroll inside
                 a window kept on screen, its buttons in view; WHEN the
                 pointer leaves the cell for empty grid THEN the window closes; WHEN it moves
