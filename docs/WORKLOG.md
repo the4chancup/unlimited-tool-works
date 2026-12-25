@@ -43,7 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellslines`) and those of the branches merged late
+- The checkpoint with its mutants over the lines changed since the last one that ended (`ckrecord`).
+- The review rounds owed: the free ones (`LOWSWE`, now `S1savelink` and `S1readsplit`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -887,8 +888,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            Save editor on the compile's patch, or on its start panel asking for a save first (TC-GUI-50). Merged 2026-12-23 (`7b8a7784d`),
            the lead's own. 14 wrong versions red (`4cc-studio-temp/held_music/.tmp/perturb_savelink.log`), its full checks
            passed (`verify_savelink.log` beside it)
-           - [ ] **S1savelink** its SWE-2 loop's first round (Tier 2), with `XMSORT`'s test, briefed in two parts, in the `LOWSWE`
-             queue, in `4cc-studio-temp/sk_vtl12ffix2` (don't move it). Astra's is `A1saveask`
+           - [~] **S1savelink** its SWE-2 loop's first round (Tier 2), with `XMSORT`'s test, briefed in two parts, in the `LOWSWE`
+             queue, in `4cc-studio-temp/sk_vtl12ffix2` (don't move it). Part b is ruled. Astra's is `A1saveask`
            - [x] **savelinklook** 2026-12-23, in the same build (pictures `missing_04`, `welcome_00`, `patch_02`, `listed_01` and
              `refused_01`): the link opens the welcome panel, the patch's changes over an open save, or the refusal over a
              save of another version, as TC-GUI-50 says
@@ -3976,7 +3977,7 @@ and no phase closes with one outstanding.
     wrote an empty sheet there. The three are gray, with the reason in their tooltips (SE-GUI-119). Seen in the built window on 2026-12-25: gray on a save with no cup team, usable on one with cup teams,
     and as the draft has them, with the reason on hover (`.tmp/lead/look_rangenone/shots/`)
     - [x] **S1rangenone** 2026-12-25, its free round (tier 2), ruled (`.tmp/lead/lowswe_rulings/S1rangenone_duck_rulings.md`): five accepted over three defects, two gaps in the test and the reason shown on
-      usable entries in the draft. Fixed in `7fe69f8d7` on `sk/linesfix`, which waits for `S1euviewcellslines`. No second round
+      usable entries in the draft. Fixed in `7fe69f8d7` (merge `28e3a510e`). No second round
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -10316,7 +10317,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [ ] **ckrecord** a checkpoint with its mutants, ready since the hold on the PC lane was lifted (`HOLDGONE`): its
+                      - [~] **ckrecord** a checkpoint with its mutants, started once the review `S1euviewcellslines` was merged: its
                         base is `6de89adce` until one ends. The run of 2026-12-25 over the lines changed up to `759ed0199` stopped with this PC that day
                         (`.tmp/process/mutants_20261225.log`), before `studio_core`'s last step, which the driver still runs here. That crate's two survivors are in
                         Windows-only code, and both fail a test when planted by hand (`.tmp/lead/perturb_core1225.log`). The other
@@ -11274,7 +11275,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **readsplit** the review's fixes, with `read_export` split first, since they change it (`FNCAP/touched`): one function per step of the
             read. By an Opus sidekick, merged 2026-12-25 (`1a76c9f76`). Nothing an upgrade does has changed: three teams' real exports and a referee
             one, upgraded before and after it in 16 runs, gave the same files and the same report (`.tmp/lead/splitcmp.py`)
-            - [ ] **S1readsplit** its SWE-2 loop's first round (Tier 1), in two parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_readsplit`
+            - [~] **S1readsplit** its SWE-2 loop's first round (Tier 1), in two parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_readsplit`
               (don't move it). It changes no behaviour, so its paid round rides with the upgrader's next one (`.tmp/lead/astra_queue.md`)
       - [/] **view** the window reading each export on a thread through that read, and its Grid look's
         cells, legend and detail window, an export with an Error not written (EU-GUI-01's Grid half, 02's
@@ -11347,7 +11348,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             icons in two colours (the stretched pattern the maintainer accepted, DECISIONS 2026-11-23), Note, Logo
             and Common with an empty Collar place, `2 out` and `1 out`. One difference, for `cellslookfix`: the
             IDs and the words drawn at the cells' 11 points, where the draft draws 9 and 10
-          - [~] **S1euviewcellslines** its SWE-2 round (shipped code), in the `LOWSWE` queue
+          - [x] **S1euviewcellslines** 2026-12-25, its SWE-2 round (shipped code), in five parts, ruled (`.tmp/lead/lowswe_rulings/S1euviewcellslines_duck_rulings.md`).
+            None of the accepted concerns is a fault that a real export meets, so the loop ends: they are tests that a wrong version passed, and
+            each now fails on it (merge `28e3a510e`)
         - [/] **detail** (built, its reviews and two of the maintainer's cards left) the detail window with the upgrader's state names, From and To, the wearers, the
           left-out list, Open the old folder, Copy messages on a label; a double-click opens the old path;
           log lines act for cells (EU-GUI-11). Its code map: a SWE-2 Flash search, 2026-12-13 07:42 to 07:46 in
@@ -11829,7 +11832,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     and clippy pass, nine wrong versions red (`.tmp/lead/ni_checks.log`)
     - [x] **S1notinstalled** 2026-12-25, its SWE-2 round (Tier 2), in one brief with `S1leaveedit`, ruled
       (`.tmp/lead/lowswe_rulings/S1notinstalled_duck_rulings.md`): one accepted, the draft that still ended such a compile green.
-      Fixed in `7fe69f8d7` on `sk/linesfix`, which waits for `S1euviewcellslines`. No second round
+      Fixed in `7fe69f8d7` (merge `28e3a510e`). No second round
     - [x] **notinstalledlook** 2026-12-23, seen in `0.1.0-test.15` on a first start with no PES folder (`.tmp/lead/look15/shots/`): red, with
       Open output. That build is the one the tasks page has the maintainer try, in place of `0.1.0-test.13`
   - [x] **savestale** 2026-12-23, by the lead: a compile's looks were lost when the save it wrote was open in the Save editor, whose
