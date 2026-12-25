@@ -15,7 +15,10 @@ keeps every display alive, so with the Parsec manager (ParsecVDisplay) running, 
 display stays until it is removed by its index. Nothing here needs administrator rights.
 
 `on` puts the monitor at the primary monitor's top-right corner, touching it at that corner
-only, so the pointer rarely strays onto it: Windows would put it edge to edge."""
+only, so the pointer rarely strays onto it: Windows would put it edge to edge. It also puts the
+other monitors back as they were. Windows keeps a layout for each set of monitors, and adding one
+brings back the layout this set last had, an old resolution of the others included. Windows
+then remembers the layout `on` leaves."""
 import ctypes
 import ctypes.wintypes as wt
 import json
@@ -79,18 +82,26 @@ def current_mode(name: str | None) -> DEVMODEW:
     return mode
 
 
-def place_at_corner(name: str) -> None:
-    """Sets the display to WIDTH x HEIGHT, touching the primary monitor's top-right corner and only there."""
+def layout(mode: DEVMODEW) -> tuple[int, int, int, int]:
+    """The display's width, height and place on the desktop, in physical pixels."""
+    return mode.dmPelsWidth, mode.dmPelsHeight, mode.dmPositionX, mode.dmPositionY
+
+
+def lay_out(added: list[str], kept: dict[str, DEVMODEW]) -> None:
+    """Sets each display of `added` to WIDTH x HEIGHT, touching the primary monitor's top-right corner and only
+    there, and gives each display of `kept` the mode it holds where Windows has changed it: all in one change."""
     user32 = ctypes.windll.user32
-    user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))  # positions in physical pixels
-    mode = current_mode(name)
-    mode.dmFields = 0x20 | 0x80000 | 0x100000  # DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT
-    mode.dmPelsWidth, mode.dmPelsHeight = WIDTH, HEIGHT
-    mode.dmPositionX = current_mode(None).dmPelsWidth  # the primary starts at (0, 0)
-    mode.dmPositionY = -HEIGHT
-    # CDS_UPDATEREGISTRY | CDS_NORESET, then a null call applies it.
-    result = user32.ChangeDisplaySettingsExW(name, ctypes.byref(mode), None, 0x1 | 0x10000000, None)
-    assert result == 0, f"vdisplay: {name} could not be placed (result {result})"
+    changed = {name: mode for name, mode in kept.items() if layout(current_mode(name)) != layout(mode)}
+    primary = next(mode for mode in kept.values() if (mode.dmPositionX, mode.dmPositionY) == (0, 0))
+    for name in added:
+        changed[name] = current_mode(name)
+        changed[name].dmPelsWidth, changed[name].dmPelsHeight = WIDTH, HEIGHT
+        changed[name].dmPositionX, changed[name].dmPositionY = primary.dmPelsWidth, -HEIGHT
+    for name, mode in changed.items():
+        mode.dmFields = 0x20 | 0x80000 | 0x100000  # DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT
+        # CDS_UPDATEREGISTRY | CDS_NORESET, then a null call applies them.
+        result = user32.ChangeDisplaySettingsExW(name, ctypes.byref(mode), None, 0x1 | 0x10000000, None)
+        assert result == 0, f"vdisplay: {name} could not be placed (result {result})"
     assert user32.ChangeDisplaySettingsExW(None, None, None, 0, None) == 0
 
 
@@ -99,8 +110,8 @@ def remove_payload(index: int) -> bytes:
     return index.to_bytes(2, "big")
 
 
-def virtual_displays() -> list[str]:
-    """The device names (`\\\\.\\DISPLAY6`) of the virtual adapter's displays on the desktop."""
+def displays(adapter: str | None = None) -> list[str]:
+    """The device names (`\\\\.\\DISPLAY6`) of the displays on the desktop, or of `adapter`'s alone."""
     user32 = ctypes.windll.user32
     found, i = [], 0
     while True:
@@ -108,9 +119,14 @@ def virtual_displays() -> list[str]:
         dev.cb = ctypes.sizeof(dev)
         if not user32.EnumDisplayDevicesW(None, i, ctypes.byref(dev), 0):
             return found
-        if dev.DeviceString == ADAPTER and dev.StateFlags & 1:  # DISPLAY_DEVICE_ATTACHED_TO_DESKTOP
+        if adapter in (None, dev.DeviceString) and dev.StateFlags & 1:  # DISPLAY_DEVICE_ATTACHED_TO_DESKTOP
             found.append(dev.DeviceName)
         i += 1
+
+
+def virtual_displays() -> list[str]:
+    """The virtual adapter's displays on the desktop."""
+    return displays(ADAPTER)
 
 
 def open_device() -> int:
@@ -216,15 +232,15 @@ def on() -> None:
         off()  # a keeper whose display the driver dropped (a ping came late): start a fresh one
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     STOP_FILE.unlink(missing_ok=True)
-    before = set(virtual_displays())
+    ctypes.windll.user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))  # positions in physical pixels
+    before = {name: current_mode(name) for name in displays()}
     # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW: it outlives the caller's shell.
     with open(KEEPER_LOG, "w", encoding="utf-8") as log:
         subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "hold"],
                          creationflags=0x8 | 0x200 | 0x08000000, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
-    wait_for(lambda: set(virtual_displays()) - before, "no virtual monitor came on the desktop")
-    added = sorted(set(virtual_displays()) - before)
-    for name in added:
-        place_at_corner(name)
+    wait_for(lambda: set(virtual_displays()) - set(before), "no virtual monitor came on the desktop")
+    added = sorted(set(virtual_displays()) - set(before))
+    lay_out(added, before)
     print("on: " + ", ".join(f"{name} at ({current_mode(name).dmPositionX}, {current_mode(name).dmPositionY})"
                              for name in added))
 
