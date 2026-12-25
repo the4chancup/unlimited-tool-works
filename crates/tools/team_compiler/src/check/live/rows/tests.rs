@@ -306,6 +306,45 @@ fn a_portraits_cell_with_no_folder_names_its_files_by_their_paths() {
     says(cell_of(lines, "1/1"), 0, &[], &[portrait]);
 }
 
+// A folder on two slots gives both its portrait, which is still one file.
+#[test]
+fn a_portrait_that_serves_two_slots_is_measured_once() {
+    let export = TestExport::new("a Midcup Portraits", PesVersion::Pes21)
+        .without(Requirement::Portraits)
+        .file("players.txt", "05 A\n07 A\n")
+        .sized("Players/A/face.dds", 100)
+        .sized("Players/A/portrait.png", 40);
+    let (checked, teams) = checked_source(&export, None, true);
+    let row = export_row(checked, &teams, false).0;
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("the row has cells")
+    };
+    let portraits = cell_of(lines, "2/2");
+    assert_eq!(portraits.size.map(|size| size.disk), Some(40));
+    says(portraits, 0, &[], &[("Players/A/portrait.png", 40)]);
+}
+
+// Boots and gloves linked by one player: both folders are named, and both weigh in his cell.
+#[test]
+fn a_player_s_cell_measures_each_folder_he_links() {
+    let export = TestExport::new("a Midcup Links", PesVersion::Pes21)
+        .without(Requirement::Portraits)
+        .sized("Players/05 - A/face.dds", 100)
+        .sized("Players/05 - A/Crocs.boots", 0)
+        .sized("Players/05 - A/Grip.gloves", 0)
+        .sized("Boots/Crocs/boots.png", 70)
+        .sized("Gloves/Grip/gloves.png", 30);
+    let (checked, teams) = checked_source(&export, None, true);
+    let row = export_row(checked, &teams, false).0;
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("the row has cells")
+    };
+    let player = cell_of(lines, "05");
+    assert_eq!(player.size.map(|size| size.disk), Some(200));
+    let shared = named(&player.size_detail.shared);
+    assert_eq!(shared, [("Boots/Crocs", 70), ("Gloves/Grip", 30)]);
+}
+
 // An export the structure pass refused has no resolved links: each cell still has the size
 // of its own folder's files, and its window names those alone and no shared folder.
 #[test]

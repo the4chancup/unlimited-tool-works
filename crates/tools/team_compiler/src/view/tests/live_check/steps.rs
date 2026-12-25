@@ -451,7 +451,8 @@ fn a_zip_export_is_checked_with_the_folders_and_has_no_shallow_check() {
     finish_check(&mut tool, &ctx);
 }
 
-// TC-GUI-04, TC-GUI-05
+// Its size in the game too is known only from its deep check.
+// TC-GUI-04, TC-GUI-05, TC-GUI-29
 #[test]
 fn an_archive_copied_in_shows_its_shallow_check_first() {
     let temp = archives("view_steps_copied_in", &[]);
@@ -463,7 +464,12 @@ fn an_archive_copied_in_shows_its_shallow_check_first() {
     tool.start_check(&ctx, Reach::Changed);
     next_step(&mut tool, &ctx);
     next_step(&mut tool, &ctx);
-    assert_eq!(state(keyed(tool.rows(), ARCHIVE)), CellState::PartialOk);
+    let measured_in_game = |row: &Row| row.label.size.map(|size| size.vram.is_some());
+    let row = keyed(tool.rows(), ARCHIVE);
+    assert_eq!(state(row), CellState::PartialOk);
+    assert_eq!(measured_in_game(row), Some(false));
     finish_check(&mut tool, &ctx);
-    assert!(deep_checked(keyed(tool.rows(), ARCHIVE)));
+    let row = keyed(tool.rows(), ARCHIVE);
+    assert!(deep_checked(row));
+    assert_eq!(measured_in_game(row), Some(true));
 }
