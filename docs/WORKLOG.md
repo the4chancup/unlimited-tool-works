@@ -4159,6 +4159,11 @@ and no phase closes with one outstanding.
     (`4cc-studio-temp/review_s1fncap/.tmp/s1fncap_rulings.md`): 1 accepted, `Cargo.toml`'s comment
     restating CONTRIBUTING's rule without its "or", now a pointer to it; and the three texts say
     "lines of code", as clippy counts
+  - [ ] **touched** the long functions that a change has touched since the limit came, each still to split or to give a reason (found by
+    `S1euviewcellsread`, 2026-12-25): 16 of the 45 left, listed by `.tmp/lead/long_fns_touched.py`. No brief had named the rule; the RUNBOOK's
+    "What a brief names here" now does. The ones that changes keep touching first: the Compiler's `content_findings`, `folder_findings` and
+    `plan_run`, the upgrader's `read_export`, the squad table's `show`. Each split is a pure move with a review of its own, made when a
+    change is due in that function
 - [/] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
@@ -11247,8 +11252,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         that had the read refusing an existing output folder; the order test seen red on the write sending
         the root findings before the heading. Merged 2026-12-13 (`1a8673315`, merge `93a5c060d`):
         export_upgrader 335, 155 and 3; clippy and fmt clean
-        - [~] **S1euviewcellsread** its SWE-2 round (shipped code), in parts, the first ended 2026-12-25 with nothing found, the second under way
-          (`.tmp/lead/lowswe_rulings/S1euviewcellsread_duck_rulings.md`)
+        - [~] **S1euviewcellsread** its SWE-2 round (shipped code), in six parts: three ended and ruled 2026-12-25, five concerns accepted, none on a real
+          input; the last three under way (`.tmp/lead/lowswe_rulings/S1euviewcellsread_duck_rulings.md`). One of the five is `FNCAP/touched`; the
+          others are fixed together once every part has ended
       - [/] **view** the window reading each export on a thread through that read, and its Grid look's
         cells, legend and detail window, an export with an Error not written (EU-GUI-01's Grid half, 02's
         count cell, 03, 11). In four slices, one after the other on the same branch:

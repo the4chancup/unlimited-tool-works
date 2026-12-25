@@ -495,7 +495,9 @@ changed crate's own tests:
 - `just wasm-check`, when the slice changes `studio_core` or a lib crate.
 
 A brief that adds tests to a file past about a thousand lines orders that file's split
-(`CONTRIBUTING.md` "Placement") as its first step, a pure move. A brief for a script copies
+(`CONTRIBUTING.md` "Placement") as its first step, a pure move. One that changes a function
+excused from the 200-line limit orders the function's split first, or gives the reason it cannot
+be split (`CONTRIBUTING.md` "Code style"). A brief for a script copies
 `CONTRIBUTING.md`'s "A test fails, it never hangs" bullet. A brief's `Draft:` lines name a file
 and a function or class under `docs/prototypes/`, each checked against the draft's diff before
 the brief goes out; when a design has to be made first, the lead renders or drives it, and the
