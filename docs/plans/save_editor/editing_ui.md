@@ -112,7 +112,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   `This save holds no cup team (ids 701 to 920).`, and `check-aatf` without `--teams`,
   `export-toml --all-teams` and `export-teams-list` refuse it with the same words. Their
   silence, or a merge that kept every row, would read as a clean check, an empty export or
-  a list already up to date, not as a wrong file.
+  a list already up to date, not as a wrong file. The Savefile menu's three reports (Output
+  rosters to TSV, Save formation pictures for a range of teams, Multi-team AATF) are gray for
+  such a save, with the notice's words on hover.
 - **Player list**, 255 points wide (its rows' frame and the scroll bar's strip; egui's panel
   margins and separator come on top) and not resizable. Under the design width the window
   scales instead of narrowing (`spec/core/gui.md` "Shell layout", the paragraph "Scaling with

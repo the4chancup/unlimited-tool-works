@@ -23419,3 +23419,10 @@ Why: the rule was that a glove is never split, because it is all hand. Three des
 draws a glove with the hand skeleton alone. We don't tie those parts to the forearm instead: the arms would stop bending, and the knees would have no bone at all. We don't refuse the model either, since its author would then have to cut it by hand, which the split exists to spare them.
 A glove in a shared `Gloves/` folder, one of a player on `ingame_face`, and an FMDL glove stay whole. The first two have no face of their own to take the rest, and no export on record has any of the three with such parts.
 Plan: `spec/model_conversion/hand_split.md` "Pipeline integration".
+
+## 2026-12-25 — save_editor — the Savefile menu's reports are gray on a save with no cup team
+
+Decision: on a save that holds no cup team, Output rosters to TSV, Save formation pictures for a range of teams and Multi-team AATF are gray, and their tooltips say `This save holds no cup team (ids 701 to 920).`
+Why: two of them did nothing and said nothing, and the third wrote an empty sheet and reported it as written. The command line already refuses such a save for its own reports, in the same words. A gray entry says it before the press,
+where a message after it would send the member through a menu for nothing.
+Plan: `plans/save_editor/editing_ui.md`, the paragraph on a save holding no cup team; scenario SE-GUI-119.

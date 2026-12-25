@@ -297,6 +297,11 @@ pub(crate) fn default_rosters_dialog() -> comparator::SaveFileDialog {
     Box::new(|_| panic!("a test reached a real file dialog: stub rosters_dialog"))
 }
 
+/// Why a save made from the stock game lists nothing and has no report to
+/// give: the notice on opening it, and the hover of the Savefile menu's
+/// disabled reports.
+pub(super) const NO_CUP_TEAM: &str = "This save holds no cup team (ids 701 to 920).";
+
 /// The Savefile menu button (the draft's `databaseMenu`), the whole save's
 /// work grouped by what it acts on: the Comparator, which reads a second
 /// save against this one, and Apply aesthetics patch, which reads a Team
@@ -308,7 +313,9 @@ pub(crate) fn default_rosters_dialog() -> comparator::SaveFileDialog {
 /// Save formation pictures for a range of teams, a read too
 /// (`pictures`), and Multi-team AATF, another (`multi_aatf`); then Fix
 /// database, under the aesthetics lock with the ownership line as its
-/// disabled hover (SE-GUI-22). The menu is disabled with no save open.
+/// disabled hover (SE-GUI-22). The three reports read the cup teams alone,
+/// so a save with none disables them, `NO_CUP_TEAM` their hover. The menu
+/// is disabled with no save open.
 pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
     if view.session.is_none() {
         add_enabled_ui(ui, false, |ui| {
@@ -330,7 +337,13 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             ui.close();
         }
         menu_separator(ui);
-        if ui.button("Output rosters to TSV\u{2026}").clicked() {
+        let has_cup_teams = session.cup_team_ids().next().is_some();
+        let report = |ui: &mut egui::Ui, label: &str| {
+            add_enabled(ui, has_cup_teams, egui::Button::new(label))
+                .on_disabled_hover_text(NO_CUP_TEAM)
+                .clicked()
+        };
+        if report(ui, "Output rosters to TSV\u{2026}") {
             let written = (view.rosters_dialog)("EDIT.tsv").map(|path| {
                 refuse_save_being_read(&path, session.path(), "roster sheet", session.recorder())
                     .and_then(|()| {
@@ -359,10 +372,7 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             }
             ui.close();
         }
-        if ui
-            .button("Save formation pictures for a range of teams\u{2026}")
-            .clicked()
-        {
+        if report(ui, "Save formation pictures for a range of teams\u{2026}") {
             view.pictures_range = pictures::RangeDialog::open(
                 session.file(),
                 &view.formation_pictures_folder,
@@ -371,7 +381,7 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             );
             ui.close();
         }
-        if ui.button("Multi-team AATF\u{2026}").clicked() {
+        if report(ui, "Multi-team AATF\u{2026}") {
             view.multi_aatf.open(session.file());
             ui.close();
         }
