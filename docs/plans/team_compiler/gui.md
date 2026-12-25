@@ -190,11 +190,13 @@ would drift apart.
     archive export both still open the folder holding the archive, as on every cell. A
     finding about such a
     portrait is on its player's cell, which opens his folder.
-  - **Where it opens**: where the member last left it (at first at the grid's top right, its
-    right edge on the grid's and its top just under the title row, so the column names stay in
-    view), not beside the cell, because a window sized for the 3D preview is too big to follow
-    the pointer.
-    While unpinned it lets the pointer through, so a cell under it can still be hovered.
+  - **Where it opens**: where the member last left it (at first at the grid's top right, 8
+    points inside the main window's right edge, its top just under the title row, so the
+    column names stay in view), not beside the cell, because a window sized for the 3D preview
+    is too big to follow the pointer. In a main window wider than the default, that place is in
+    the room beside the centred grid, and the detail window covers no cell once that room is
+    wide enough. While unpinned it lets the pointer through, so a cell under it can still be
+    hovered.
 - **A message's log line** is `Severity - /team/ - code`, headed by its row's label (the
   export's display name when it has no team), then ` at ` and the file, folder or roster line
   it is about when the finding names one, then its context fields when it has any, then what

@@ -389,7 +389,8 @@ fn a_separator_parts_the_legends_control_groups() {
     let lines: Vec<[egui::Pos2; 2]> = panel_lines(&window)
         .into_iter()
         .filter(|[top, bottom]| {
-            top.x == bottom.x && status.y_range().contains(top.lerp(*bottom, 0.5).y)
+            let middle = top.lerp(*bottom, 0.5).y;
+            top.x == bottom.x && (middle - status.center().y).abs() <= 0.5
         })
         .collect();
     // Each line between two controls: its height, and the room at its left and its right.

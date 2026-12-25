@@ -1,5 +1,8 @@
 //! A tool's view reaching the edges of the shell's central panel, for a view whose own
-//! panels and lines span it and bring their own margins.
+//! panels and lines span it and bring their own margins: its bars' frame, and the column it
+//! keeps to in a window larger than the default.
+
+use crate::shell::DEFAULT_PANE_WIDTH;
 
 /// The `Ui` of a view that takes the shell's central panel edge to edge: `ui`, which the
 /// shell gives a tool inside that panel's margins, widened over the left, the right and the
@@ -10,6 +13,22 @@ pub fn edge_to_edge(ui: &mut egui::Ui) -> egui::Ui {
         ..egui::Frame::central_panel(ui.style()).inner_margin
     };
     ui.new_child(egui::UiBuilder::new().max_rect(ui.max_rect() + margin))
+}
+
+/// The `Ui` of what keeps its default size in a larger window: the room `ui` has left, no wider
+/// than the default window's pane and centred across a wider one. What spans the pane at every
+/// width, a tool's log, is drawn in `ui` first.
+pub fn default_width(ui: &mut egui::Ui) -> egui::Ui {
+    let room = ui.available_rect_before_wrap();
+    let width = DEFAULT_PANE_WIDTH.min(room.width());
+    let column = egui::Rect::from_center_size(room.center(), egui::vec2(width, room.height()));
+    ui.new_child(egui::UiBuilder::new().max_rect(column))
+}
+
+/// The frame of such a view's bar, a toolbar or a row of fields: its widgets stand 8 points
+/// inside the view's edges, where the shell's margin would have put them.
+pub fn bar_frame(ui: &egui::Ui) -> egui::Frame {
+    egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4))
 }
 
 #[cfg(test)]
@@ -40,5 +59,29 @@ mod tests {
         assert_eq!(given, rect(8.0, 8.0, 392.0, 192.0), "premise: the margins");
         assert_eq!(taken, rect(0.0, 0.0, 400.0, 192.0));
         assert!(clip.contains_rect(taken), "{taken} is clipped to {clip}");
+    }
+
+    // The pane is 1424 points wide, 200 more than the default window's, then the default's, then
+    // narrower. A panel already drawn at its bottom keeps its place under the column.
+    #[test]
+    fn the_default_width_is_centred_in_a_wider_pane_over_what_is_drawn_in_it() {
+        let ctx = context(egui::Theme::Dark);
+        for (pane, left, right) in [
+            (1424.0, 100.0, 1324.0),
+            (1224.0, 0.0, 1224.0),
+            (300.0, 0.0, 300.0),
+        ] {
+            let (_, column) = frame(&ctx, Vec::new(), &mut |ui| {
+                let size = egui::vec2(pane, 200.0);
+                let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+                let mut view = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+                egui::Panel::bottom("log")
+                    .exact_size(50.0)
+                    .show(&mut view, |_| {});
+                default_width(&mut view).max_rect()
+            });
+            assert_eq!([column.left(), column.right()], [left, right], "{pane}");
+            assert_eq!([column.top(), column.bottom()], [0.0, 150.0], "{pane}");
+        }
     }
 }
