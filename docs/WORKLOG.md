@@ -1341,7 +1341,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            five accepted in each, one of them on a real input, so a second round is owed over both, which is `S1wideviews`
            - [x] **notegaps** 2026-12-25 (`942f9e6a0`, `cd2e11709`, merge `d4699a146`), by the lead: the detail window's gaps where its first review found them unlike the draft: 8 points between a path and a finding in place of 6, and an Export upgrader cell's notes with no space between them,
              each a paragraph in the draft. The paths and notes scroll with the findings too, since a long enough list of left-out files pushes the buttons off the screen (read in the code; how many files real exports leave out isn't counted). A window opened after a shorter one also has its whole height at once: it had kept part of the shorter one's until the next input. With a test for each, and one for the heading over a portraits cell's files. The second part's fixes join it: a portrait that several players share counts once in the portraits cell, not once for each. 13 wrong versions red
-             - [ ] **notegapslook** [after SERULED/build/reloadlook] the detail window beside both drafts in the built window, with `tipsofffix`'s tooltip ("Pending looks")
+             - [x] **notegapslook** 2026-12-25, a release build of `sk/tipsofffix` on real exports (captures in `.tmp/lead/look18/`): the gaps around an Export upgrader cell's notes and paths match the draft; the five folders
+               a referee export leaves out scroll with their findings, the button in sight; a long cell opened after a short one has its whole height, in the Compiler; the greyed arrow beside Cancel shows "Compile options" during a compile.
+               Not looked at: the same arrow in the Export upgrader, which draws it with the same code and has a test for it
          - [x] **A1sizes4** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), over
            this slice and `sizes2b` together
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -12523,9 +12525,6 @@ one of them means that page).
 - The versions no cup plays now, PES 2015, 2016, 2018 and 2020: the looks above that apply, once a cup is to be played on one
   of them. With them: a team's manager ID (+0x04) on PES 2018, the advanced instructions stored as 0x0A to 0x10 on PES 2020,
   and gloves whose texture stands outside the glove's own folder on PES 2015 and 2016; `lookahead1/attack`; harness
-- The detail window as `notegaps` leaves it, in both tools beside the drafts: the gaps around an Export upgrader cell's notes and paths, a list of left-out files
-  that scrolls with the window's buttons in sight, and a window opened after a shorter one at its whole height; with it, the tooltip of the arrow beside Compile
-  and Upgrade during a run (`tipsofffix`); any PES; harness
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness. Held: `--legacy-ids` left
   main for the branch `vgl27` (DECISIONS 2026-11-22 "VGL27's legacy mode leaves main"), so this look runs only if
