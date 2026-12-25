@@ -731,21 +731,27 @@ mod tests {
         );
     }
 
-    /// The first part has the bone as a root, and gives way to the second, which parents it.
+    // A part that has the bone as a root gives way to the first that parents it. One that only
+    // agrees with the bone as merged, a root or the same parent again, is never the one named.
     #[test]
     fn a_conflict_names_the_part_that_gave_the_bone_its_parent() {
-        let parts = [
-            part(&[("shared", None)]),
-            part(&[("root_a", None), ("shared", Some(0))]),
-            part(&[("root_b", None), ("shared", Some(0))]),
-        ];
-        assert_eq!(
-            merge(&parts),
-            Err(MergeError::SkeletonConflict {
-                name: "shared".to_owned(),
-                parts: [1, 2],
-            })
-        );
+        let root = part(&[("shared", None)]);
+        let under_a = part(&[("root_a", None), ("shared", Some(0))]);
+        let under_b = part(&[("root_b", None), ("shared", Some(0))]);
+        for (first_two, named) in [
+            ([&root, &under_a], [1, 2]),
+            ([&under_a, &root], [0, 2]),
+            ([&under_a, &under_a], [0, 2]),
+        ] {
+            let parts = [first_two[0].clone(), first_two[1].clone(), under_b.clone()];
+            assert_eq!(
+                merge(&parts),
+                Err(MergeError::SkeletonConflict {
+                    name: "shared".to_owned(),
+                    parts: named,
+                })
+            );
+        }
     }
 
     #[test]
