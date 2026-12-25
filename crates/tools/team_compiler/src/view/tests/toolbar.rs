@@ -183,8 +183,8 @@ fn a_strip_too_long_for_its_room_is_cut_short_with_an_ellipsis() {
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
     let mut window = Headless::new();
-    // A view 290 points wide leaves the strip room for `4 exports · ` and part of the
-    // count after it.
+    // A view this narrow leaves the strip room for `4 exports · ` and part of the count
+    // after it.
     let narrow = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(290.0, 780.0));
     let (_, nodes) = window.frame(Vec::new(), |ui| {
         ui.scope_builder(egui::UiBuilder::new().max_rect(narrow), |ui| {

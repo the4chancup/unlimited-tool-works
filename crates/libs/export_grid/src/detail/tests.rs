@@ -2112,7 +2112,7 @@ fn the_lines_stand_right_under_each_other_but_for_their_own_gaps() {
     scene.rows = vec![look_row(vec![Cell {
         from: vec!["Old/A".to_owned(), "Old/B".to_owned()],
         to: Some("New/C".to_owned()),
-        notes: vec!["A note.".to_owned()],
+        notes: vec!["A note.".to_owned(), "Another.".to_owned()],
         ..cell("p1", "Players/01 - A", vec![message])
     }])];
     let drawn = scene.settled();
@@ -2129,8 +2129,9 @@ fn the_lines_stand_right_under_each_other_but_for_their_own_gaps() {
             ("Old/A", "Old/B", 2.0),
             ("Old/B", "To", 2.0),
             ("To", "New/C", 2.0),
-            ("New/C", "A note.", 2.0),
-            ("A note.", code, 6.0),
+            ("New/C", "A note.", 12.5),
+            ("A note.", "Another.", 12.5),
+            ("Another.", code, 12.5),
             (code, "Old/Z", 0.0),
             ("Old/Z", "count=16", 0.0),
             ("count=16", when, 2.0),
@@ -2138,6 +2139,28 @@ fn the_lines_stand_right_under_each_other_but_for_their_own_gaps() {
             ("Nothing to do.", "Open folder", 6.0),
         ],
     );
+}
+
+#[test]
+fn a_path_adds_no_room_to_the_gap_above_the_findings() {
+    let mut scene = Scene::new();
+    let from = vec!["Old/A".to_owned()];
+    scene.rows = vec![look_row(vec![
+        Cell {
+            from: from.clone(),
+            to: Some("New/C".to_owned()),
+            ..cell("p1", "", Vec::new())
+        },
+        Cell {
+            from,
+            ..cell("p2", "", Vec::new())
+        },
+    ])];
+    for (text, path) in [("p1", "New/C"), ("p2", "Old/A")] {
+        let at = scene.settled().one(text).center();
+        let (_, drawn) = scene.click(at);
+        assert_gaps(&drawn, &[(path, "No findings.", 6.0)]);
+    }
 }
 
 #[test]

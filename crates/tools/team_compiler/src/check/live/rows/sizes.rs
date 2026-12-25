@@ -106,7 +106,7 @@ pub(super) struct Sizes {
     pub(super) players: BTreeMap<ScopePath, Measured>,
     /// A kit folder's own files plus the `all/` textures it takes, by folder path.
     pub(super) kits: BTreeMap<ScopePath, Measured>,
-    /// The portraits cell's files: the row's portraits, the ones its layout holds;
+    /// The portraits cell's files: the row's portraits, the ones its layout holds, each once;
     /// `None` on a row with no portraits cell.
     pub(super) portraits: Option<Measured>,
     /// The label's: every file the listing holds, and the largest of `players`.
@@ -190,7 +190,13 @@ pub(super) fn sizes(
             .collect(),
         portraits: layout.and_then(|layout| {
             layout.portraits?;
-            let files: Vec<&FileDescriptor> = layout.portrait_files.values().collect();
+            // By path, since a folder on several slots gives each of them its one portrait.
+            let files: BTreeMap<&ScopePath, &FileDescriptor> = layout
+                .portrait_files
+                .values()
+                .map(|file| (&file.path, file))
+                .collect();
+            let files: Vec<&FileDescriptor> = files.into_values().collect();
             let folder = layout.portraits_folder.as_ref();
             Some(Measured::of(SizeKind::Portraits, &files, folder, vram))
         }),
