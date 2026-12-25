@@ -14,7 +14,8 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
     let (_, drawn) = scene.click(at.three);
     assert_eq!(window_rect(&drawn).height(), 457.0, "a window that fits");
 
-    // Thirty findings on the label: the window and its buttons stay on screen.
+    // Thirty findings on the label: the window, its buttons included, stays on screen, and takes
+    // its full height before any other input.
     scene.rows[0].label.messages = (1..=30)
         .map(|slot| {
             finding(
@@ -25,25 +26,7 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
             )
         })
         .collect();
-    let (_, mut drawn) = scene.click(at.label);
-    // The window grows into its findings' height a frame at a time: draw until its
-    // rect stops changing, bounded so a window that never settles fails. The theme's
-    // fill is read once: `dark()` builds a context per call.
-    let panel = dark().panel_fill;
-    let mut previous = window_rect_filled(&drawn, panel);
-    let mut settled = false;
-    for _ in 0..30 {
-        let next = scene.idle();
-        let rect = window_rect_filled(&next, panel);
-        if rect == previous {
-            drawn = next;
-            settled = true;
-            break;
-        }
-        previous = rect;
-        drawn = next;
-    }
-    assert!(settled, "the window's rect still changing after 30 frames");
+    let (_, drawn) = scene.click(at.label);
     let window = window_rect(&drawn);
     for button in ["Open folder", "Copy messages"] {
         let button = drawn.one(button);
@@ -76,6 +59,24 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
         window.contains(last.center()) && last.bottom() < drawn.one("Open folder").top(),
         "the last finding in the drawn area: {last:?}"
     );
+}
+
+#[test]
+fn many_paths_scroll_and_leave_the_buttons_on_screen() {
+    let mut scene = Scene::new();
+    scene.rows = vec![look_row(vec![Cell {
+        from: (1..=60).map(|file| format!("Old/{file:02}")).collect(),
+        ..cell("p1", "", Vec::new())
+    }])];
+    let at = scene.settled().one("p1").center();
+    let (_, drawn) = scene.click(at);
+    let screen = scene.window.screen.y;
+    assert!(
+        drawn.one("Old/60").top() > screen,
+        "premise: too many to fit"
+    );
+    assert_eq!(window_rect(&drawn).bottom(), screen);
+    assert!(drawn.one("Open folder").bottom() <= screen);
 }
 
 // TC-GUI-09

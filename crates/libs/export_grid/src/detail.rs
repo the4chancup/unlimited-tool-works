@@ -40,9 +40,11 @@ const BAR_HEIGHT: f32 = 22.0;
 const BODY_MARGIN: i8 = 8;
 /// The room under the top box.
 const BOX_GAP: f32 = 8.0;
-/// The room above and below each path of a cell's `From` and `To`, and above each paragraph of a
-/// finding's text.
+/// The room above each path of a cell's `From` and `To`, under the last of `From` when `To`
+/// follows, and above each paragraph of a finding's text.
 const LINE_GAP: f32 = 2.0;
+/// The room above, between and under a cell's notes, each a paragraph.
+const NOTE_GAP: f32 = 12.5;
 /// The room above each finding.
 const FINDING_GAP: f32 = 6.0;
 /// The room above the button that fixes a finding (the draft's `.fix`).
@@ -831,11 +833,11 @@ struct Shown<'a> {
 /// The window's body above its buttons: the top box with the cell's pictures when the look has one,
 /// the place when the cell has one, the state's name, with the codes that skip the export under it
 /// when the state shown is Blocked and the row holds any, so never in a row being checked (the
-/// draft's `cellNotes`). A row that is off has its own word there, and no codes. Then come the
-/// cell's `From` and `To` paths and notes, in the Sizes colouring its sizes (`sizes::block`),
-/// then the findings worst first, or "No findings.". The findings scroll when they would push the
-/// buttons off the screen, each cell's window keeping its own scroll offset. A finding's code
-/// clicked lands in `response`, and so does the button under it.
+/// draft's `cellNotes`). A row that is off has its own word there, and no codes. Then come, in the
+/// Sizes colouring, its sizes (`sizes::block`), the cell's `From` and `To` paths and notes, and
+/// the findings worst first, or "No findings.". What stands under the sizes scrolls when it would
+/// push the buttons off the screen, each cell's window keeping its own scroll offset. A finding's
+/// code clicked lands in `response`, and so does the button under it.
 fn body(
     ui: &mut egui::Ui,
     key: &CellKey,
@@ -879,23 +881,6 @@ fn body(
             );
         }
     }
-    if !cell.from.is_empty() {
-        ui.label(RichText::new("From").color(visuals.weak_text_color()));
-        for path in &cell.from {
-            ui.add_space(LINE_GAP);
-            ui.label(RichText::new(path).monospace());
-        }
-        ui.add_space(LINE_GAP);
-    }
-    if let Some(to) = &cell.to {
-        ui.label(RichText::new("To").color(visuals.weak_text_color()));
-        ui.add_space(LINE_GAP);
-        ui.label(RichText::new(to).monospace());
-        ui.add_space(LINE_GAP);
-    }
-    for note in &cell.notes {
-        ui.label(RichText::new(note));
-    }
     if shown.colouring == Colouring::Sizes {
         sizes::block(ui, cell);
     }
@@ -905,18 +890,24 @@ fn body(
             .cmp(&a.severity)
             .then_with(|| a.code.code.cmp(&b.code.code))
     });
-    // The room the findings may take: what is left below down to the screen's bottom,
-    // less the gap, the buttons and the body's lower margin and the frame's stroke.
+    // The room the paths, the notes and the findings may take: what is left below down to the
+    // screen's bottom, less the gap, the buttons and the body's lower margin and the frame's
+    // stroke.
     let room = ui.ctx().content_rect().bottom() - ui.cursor().min.y;
     let below = FINDING_GAP
         + buttons_height(ui)
         + f32::from(BODY_MARGIN)
         + ui.visuals().window_stroke().width;
+    // Given whole: the scroll area would otherwise take what the last frame's window leaves it,
+    // which stood on another cell and may have been shorter.
+    let size = vec2(ui.available_width(), (room - below).max(0.0));
+    let room = Rect::from_min_size(ui.cursor().min, size);
+    let mut scrolled = ui.new_child(egui::UiBuilder::new().max_rect(room));
     egui::ScrollArea::vertical()
         .auto_shrink([false, true])
-        .max_height((room - below).max(0.0))
         .id_salt(format!("{} {:?}", key.row, key.place))
-        .show(ui, |ui| {
+        .show(&mut scrolled, |ui| {
+            paths_and_notes(ui, cell);
             if messages.is_empty() {
                 ui.add_space(FINDING_GAP);
                 ui.label(RichText::new("No findings.").color(visuals.weak_text_color()));
@@ -983,7 +974,35 @@ fn body(
                 }
             }
         });
+    ui.advance_cursor_after_rect(scrolled.min_rect());
     ui.add_space(FINDING_GAP);
+}
+
+/// `cell`'s `From` and `To` paths, each under its word, then its notes. The findings under them
+/// start with a gap of their own.
+fn paths_and_notes(ui: &mut egui::Ui, cell: &Cell) {
+    if !cell.from.is_empty() {
+        ui.label(RichText::new("From").weak());
+        for path in &cell.from {
+            ui.add_space(LINE_GAP);
+            ui.label(RichText::new(path).monospace());
+        }
+    }
+    if let Some(to) = &cell.to {
+        if !cell.from.is_empty() {
+            ui.add_space(LINE_GAP);
+        }
+        ui.label(RichText::new("To").weak());
+        ui.add_space(LINE_GAP);
+        ui.label(RichText::new(to).monospace());
+    }
+    for note in &cell.notes {
+        ui.add_space(NOTE_GAP);
+        ui.label(RichText::new(note));
+    }
+    if !cell.notes.is_empty() {
+        ui.add_space(NOTE_GAP - FINDING_GAP);
+    }
 }
 
 /// The codes of `row`'s findings that drop the whole export: the label's and every

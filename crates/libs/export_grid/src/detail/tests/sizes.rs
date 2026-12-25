@@ -135,6 +135,13 @@ fn the_sizes_say_what_was_measured_of_each_cell() {
         };
         sized(text, SizeKind::Kit, detail)
     };
+    let with_a_file = |text: &str, kind: SizeKind| {
+        let detail = SizeDetail {
+            largest: named(&[("05.dds", 54)]),
+            ..SizeDetail::default()
+        };
+        sized(text, kind, detail)
+    };
     let mut no_vram = assumed("p3", 0);
     no_vram.size.as_mut().unwrap().vram = None;
     let mut scene = sizes_scene(vec![
@@ -142,6 +149,8 @@ fn the_sizes_say_what_was_measured_of_each_cell() {
         assumed("p2", 1),
         no_vram,
         cell("p4", "", Vec::new()),
+        with_a_file("p5", SizeKind::Portraits),
+        with_a_file("p6", SizeKind::Kit),
     ]);
     scene.rows[0].label = sized(
         "/t/",
@@ -151,6 +160,12 @@ fn the_sizes_say_what_was_measured_of_each_cell() {
             ..SizeDetail::default()
         },
     );
+    let files: &[&str] = &[
+        "On disk: 54 MB",
+        "In VRAM: 60 MB",
+        "Largest files, on disk",
+        "05.dds | 54 MB",
+    ];
     for (text, lines) in [
         ("p1", &["On disk: 54 MB", "In VRAM: 60 MB"] as &[&str]),
         (
@@ -162,6 +177,8 @@ fn the_sizes_say_what_was_measured_of_each_cell() {
         ),
         ("p3", &["On disk: 54 MB", "In VRAM: not measured"]),
         ("p4", &["Not measured yet"]),
+        ("p5", files),
+        ("p6", files),
         (
             "/t/",
             &[
@@ -254,4 +271,6 @@ fn the_findings_scroll_under_the_sizes() {
         "premise: the findings scrolled"
     );
     assert_eq!(drawn.one("On disk: 54 MB"), sizes, "the sizes stay");
+    let button = drawn.one("Open folder");
+    assert!(button.bottom() <= scene.window.screen.y, "{button:?}");
 }
