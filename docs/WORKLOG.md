@@ -45,7 +45,9 @@ below, and only there: a copy kept here fell behind.
 
 - Hand models that hold the player's arms or knees too, which PES 21 tears (`glovearms`), and their review (`S1glovearms`); thighs that show through
   the shorts, from another cause (`thighbone`).
-- The Compiler's window checking again once a missing exports folder is there (`folderback`).
+- The Compiler's window checking again once a missing exports folder is there (`folderback`), and a damaged `.7z` export
+  whose check took minutes (`sevendamaged`).
+- Small findings left in sidekicks' reports (`leftfinds`): the part that a merge's error names (`mergename`), in review (`S1mergename`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -827,8 +829,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_n1n1cicfix` (don't move it)
          - [~] **folderback** the grid is checked again once a missing exports folder is there. A check that finds no exports folder is refused, and its line in the log says to create it; a member who does so keeps a blank
-           window until a setting changes, a compile ends or the app restarts. Found by the first part of `S1drop`; going on `sk/dropfix` since 2026-12-25 with that round's other fixes, a test first. The Export upgrader hasn't the
-           fault: its list's watch is made with the folder missing too, and sees it made
+           window until a setting changes, a compile ends or the app restarts. Found by the first part of `S1drop`. Done on `sk/dropfix` (`5ed050c9f`, 2026-12-25) with that round's other fixes; it is merged once the round is
+           ruled whole. The Export upgrader hasn't the fault: its list's watch is made with the folder missing too, and sees it made
          - [x] **A1drop** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `A1b35esurv`'s
          - [x] **droplook** 2026-12-22, the empty grid, the outline over it and over a filled grid, and exports dropped on both,
            in the built window beside the draft (`0.1.0-test.7`, captures in `.tmp/lead/look7`): as the draft draws them, and
@@ -1065,6 +1067,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          them on tests the lead added; the full checks passed (`.tmp/lead/verify_sevenpics.log`). Not run on Linux
          - [ ] **S1sevenpics** its SWE-2 loop's first round (Tier 2), in three parts, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_pick` (don't move it)
+         - [~] **sevendamaged** a damaged `.7z` is unpacked once. Every read of one unpacked the whole archive again, since only a success was kept, and a check reads every file: on a real export of 160 MB with 64 of its
+           packed bytes changed, a check that takes 10 seconds on the whole archive took 156 (`.tmp/lead/sevenpics_damaged/measure.log` and `full.log`). Found by `S1sevenpics`, and older than it. Done on `sk/sevendamaged`
+           (`4b00c8366`, 2026-12-25), where that check takes a second, with that round's other fix; it is merged once the round is ruled whole. One plain error for such an archive, in place of one for each file, is proposal P93
          - [x] **A1sevenpics** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2)
          - [x] **sevenpicslook** 2026-12-22, a real `.7z`'s pictures in the built window (`0.1.0-test.7`): the logo, the 23 portraits,
            a kit and a player's portrait, each in its window
@@ -3943,6 +3948,12 @@ and no phase closes with one outstanding.
   - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`: its
     slices are all merged, and its brief is ready in `4cc-studio-temp/review_a3mutcore` (`.tmp/a3mutcore.md`
     there), waiting its turn in Astra's queue (`.tmp/lead/astra_queue.md`)
+- [~] **leftfinds** small findings that sidekicks reported from 2026-12-22 to 24 and no record named, gathered by Bonsai's lead on 2026-12-25. Two are fixed, below; the others are dropped, each needing
+  something no real use has: an export folder named `unused` or `x.upgrading`, a roster row whose player the save lacks, exports under 0.1 MB in all. Four `apk` tests over pack shapes that no known pack has stay, since nothing else reaches those rules of the reader
+  - [~] **mergename** a bone conflict in a merge of three or more FMDLs names the right part. It named the first part that has the bone, even when a later one had given the merged bone its parent and positions, so the error could blame a file that agrees with both others.
+    Done on `sk/mergename` (`f77623022`, 2026-12-25), which is merged after its round; tier 1
+    - [~] **S1mergename** its free round, going since 2026-12-25 01:06 (`4cc-studio-temp/sk_mergename`)
+  - [ ] **rangenone** the Savefile menu's "Save formation pictures for a range of teams…" does nothing and says nothing on a save with no cup team. The entry goes gray there, with the reason in its tooltip: draft first, then the build
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -10403,8 +10414,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 - [~] **thighbone** the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found 2026-12-25 on `glovearmslook`'s shots, and older than the split. The
                   name `dsk_thigh_*` stands for a bone at the top of the thigh on PES 15 and for another, halfway down it, on PES 19 and 21, and the conversion moved the vertices from one place to the other.
                   It now gives that bone's weight to `sk_thigh_*`, as it does where the bone is missing. No other name means two bones (`same_name.py`). Of some 6,500 community models here, those of two players have
-                  it: rabilol, and "Gym Rat" of 4CCTANGIBLES (`census2.txt`). On `sk/thighbone`; tier 1
-                  - [ ] **S1thighbone** its free round
+                  it: rabilol, and "Gym Rat" of 4CCTANGIBLES (`census2.txt`). Done on `sk/thighbone` (`3e6c2a6ef`); its round's fixes and the merge are next; tier 1
+                  - [x] **S1thighbone** 2026-12-25, its free round, ruled (`.tmp/lead/lowswe_rulings/S1thighbone_duck_rulings.md`): four accepted, three of them texts and one a gap in the test. Their fixes go on the branch, then the merge
                   - [ ] **thighlook** once it and `glovearms` are merged: rabilol and "Gym Rat" compiled for PES 21, and the thighs measured against the shorts from the files (`source_vs_compiled.py`); no game needed
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
