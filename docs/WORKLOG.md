@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The spacing of the Compiler's and the Export upgrader's detail window (`notegaps`).
-- The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
+- The Save editor's Reload and Save, tried with PES 2017 running (`reloadlook`).
+- The review rounds owed: the free ones (`LOWSWE`, now `S1euviewcellsread`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -768,7 +768,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          than the default" lets grow. It was to come with these views (8.10) and was left out; `S1viewedge` found it. With it, the detail window's first place beside the centred grid, as both drafts have it. By the lead; twelve wrong versions red
          (`.tmp/lead/wideviews_checks3.log`). Seen in the built window beside the drafts, 1920 points wide, both looks of the upgrader, and the detail window at that size and the default one (`.tmp/lead/look17/shots/`): as drawn. The look found a fault of
          the upgrader's draft alone, its grid's legend at the window's left edge, mended
-         - [ ] **S1wideviews** [after GRID/rest/sizes/sizes4/S1sizes4/notegaps] its SWE-2 round (shipped code), over `notegaps` too, which is also `viewedge`'s second and the second of `sizes4`'s window
+         - [ ] **S1wideviews** its SWE-2 round (shipped code), over `notegaps` too, which is also `viewedge`'s second and `sizes4`'s, in two parts (`4cc-studio-temp/review_viewedge/.tmp/`),
+           in the `LOWSWE` queue since 2026-12-25
        - [x] **S1rowbuttons** 2026-12-23, the SWE-2 loop's first round, over both slices, in six parts, all ruled
          (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): eight causes accepted, two on a real input, so the loop runs again
          - [x] **rowfixes** 2026-12-23 (merge `0a38b7da5`), their fixes, the lead's. After a compile, an export that a later check drops
@@ -1337,10 +1338,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **detailgaps** 2026-12-22 (`8ed7cbea5`, merge `904acf3e4`), the detail window's lines no longer 3 points apart where
            the draft stacks them, in the Compiler and the Export upgrader. By the lead; eight wrong versions red, the full
            checks passed (`.tmp/lead/verify_detailgaps.log`), seen in the built window. `S1sizes4` reviews it too
-         - [ ] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2), over `sizes4` and `detailgaps`, in two parts,
-           the first ruled 2026-12-25 (five accepted: `notegaps`; its second round is `S1wideviews`), the second under way, in `4cc-studio-temp/sk_s1sizesfix_b` (don't move it; rulings `.tmp/lead/lowswe_rulings/S1sizes4_duck_rulings.md`)
-           - [~] **notegaps** the detail window's gaps where its first review found them unlike the draft: 8 points between a path and a finding in place of 6, and an Export upgrader cell's notes with no space between them,
-             each a paragraph in the draft. The paths and notes scroll with the findings too, since a long enough list of left-out files pushes the buttons off the screen (read in the code; how many files real exports leave out isn't counted). A window opened after a shorter one also has its whole height at once: it had kept part of the shorter one's until the next input. With a test for each, and one for the heading over a portraits cell's files. The second part's fixes join it: a portrait that several players share counts once in the portraits cell, not once for each. Written on a branch, merged once both parts are ruled
+         - [x] **S1sizes4** 2026-12-25, its SWE-2 round (Tier 2), over `sizes4` and `detailgaps`, in two parts (rulings `.tmp/lead/lowswe_rulings/S1sizes4_duck_rulings.md`):
+           five accepted in each, one of them on a real input, so a second round is owed over both, which is `S1wideviews`
+           - [x] **notegaps** 2026-12-25 (`942f9e6a0`, `cd2e11709`, merge `d4699a146`), by the lead: the detail window's gaps where its first review found them unlike the draft: 8 points between a path and a finding in place of 6, and an Export upgrader cell's notes with no space between them,
+             each a paragraph in the draft. The paths and notes scroll with the findings too, since a long enough list of left-out files pushes the buttons off the screen (read in the code; how many files real exports leave out isn't counted). A window opened after a shorter one also has its whole height at once: it had kept part of the shorter one's until the next input. With a test for each, and one for the heading over a portraits cell's files. The second part's fixes join it: a portrait that several players share counts once in the portraits cell, not once for each. 13 wrong versions red
+             - [ ] **notegapslook** [after SERULED/build/reloadlook] the detail window beside both drafts in the built window, with `tipsofffix`'s tooltip ("Pending looks")
          - [x] **A1sizes4** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), over
            this slice and `sizes2b` together
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -2824,7 +2826,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 `4cc-studio-temp/review_a1sqsparse` at `52246813c` (`.tmp/a2sqsparse.md`), the citation audit clean; it
                 waits in Astra's queue. Its tests are left out: the SWE-2 loop's two rounds read them
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
-              (ui_decisions.html `sq-sort-apart`, which gets both pictures at the next look of the Squad table); the build keeps each
+              (ui_decisions.html `sq-sort-apart`, with both pictures since 2026-12-25); the build keeps each
               cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
           scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
@@ -3243,6 +3245,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         Comparator's pick prompt kept under a refusal. Not reached in the built window, their texts held by
         tests: Fix database's notice (no damaged save to hand), a rules file's import again, and Reload and
         Save's question (it needs the save's own PES running)
+      - [~] **reloadlook** that question and Reload and Save beside PES 2017 itself, running on the save that is open (SE-GUI-21, but for
+        the trade of a player between teams, which tests hold): under way since 2026-12-25 04:56, by a SWE-2.1 run (`.tmp/reloadsave/`)
       - [x] **LOOKOLD** ruled by the maintainer 2026-12-11 (`ANSWERS1211`): the ✕ stays and the draft has it
         now; the Comparator gets a list of saves, built in `CMPLIST`. They were two older differences the
         look met, outside this build, each on a questions card with
@@ -9450,6 +9454,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               dropped (cargo-mutants' listing with and without the config shows the same mutants excluded). Six
               wrong versions red (`.tmp/lead/pinned_perturb.py`); the file's tests on Linux in
               `.tmp/lead/pinned_wsl.log`
+        - [/] **stalemut/names** the same kind of stale entry by its function's name: `archives`' `read` had become `decompress`, and the
+          `.cargo/extra_mutants.toml` entry that still said `in read` let its mutant through as a survivor in the whole run of 2026-12-24.
+          The entry is corrected (`805d02fce`). `tend mutants_check` reports such an entry from Bonsai's next version on, the one with `tend look`;
+          it finds none here (2026-12-25). Closed once `bonsai.version` names that version
     - [x] **mcheck5** the checkpoint after `GATESFIRST`, `VPSHOLDLEFT` and `REFIELD`, and the Linux gates
       `mcheck4` still owed: `just pipeline --remote` at `be0d3bb24` (log `.tmp/pipeline_be0d3bb2.log`),
       2026-12-08: passed the checkpoint and the Linux gates. The first run with the Linux gates beside the
@@ -10290,7 +10298,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
                       - [ ] **ckrecord** [after HOLDGONE] a checkpoint with its mutants, which the hold on the PC lane keeps from ending: its
-                        base is `6de89adce` until one does
+                        base is `6de89adce` until one does. The run of 2026-12-25 over the lines changed up to `759ed0199` can't end either
+                        (`.tmp/process/mutants_20261225.log`), since `studio_core`'s last step runs here. That crate's two survivors are in
+                        Windows-only code, and both fail a test when planted by hand (`.tmp/lead/perturb_core1225.log`). The other
+                        twelve crates ended with nothing missed but `archives`' stale exclusion (`stalemut/names`)
                     - [x] **CKC6AF** the checkpoint pipeline over main past `6de89adce`, at `c6af9b874`, 2026-12-23
                       (`.tmp/lead/pipeline_c6af9b87.log`): what `CK0A38` covered, then the upgrader's `refusedrow`, `lookfixes` and
                       `argspath`, and the Python analyzer. Its gates passed here and on the VPS. Of its four survivors, two got a test and
@@ -10380,7 +10391,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         drawn and is excluded (`.cargo/extra_mutants.toml`). The one a member would have met: Enable
                         deleting every file at an export's root, and not its `NO_USE` marker alone. The code was right;
                         no test held it
-                        - [ ] **S1ba56surv** its SWE-2 round, in `S1tipsoff`'s brief
+                        - [x] **S1ba56surv** 2026-12-25, its SWE-2 round, with `S1tipsoff`: one test of its six gained an assertion
                     - [x] **CK1222B** the checkpoint pipeline over main past `de47da08b`, 2026-12-22 02:31 to 02:58 at
                       `735efff01` (`.tmp/pipeline_735efff0.log`), the first run of the tests over the merges of that
                       night together: its gates passed here and on the VPS, and no mutant was left alive
@@ -11230,7 +11241,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         that had the read refusing an existing output folder; the order test seen red on the write sending
         the root findings before the heading. Merged 2026-12-13 (`1a8673315`, merge `93a5c060d`):
         export_upgrader 335, 155 and 3; clippy and fmt clean
-        - [ ] **S1euviewcellsread** its SWE-2 round (shipped code)
+        - [~] **S1euviewcellsread** its SWE-2 round (shipped code), in parts, the first ended 2026-12-25 with nothing found, the second under way
+          (`.tmp/lead/lowswe_rulings/S1euviewcellsread_duck_rulings.md`)
       - [/] **view** the window reading each export on a thread through that read, and its Grid look's
         cells, legend and detail window, an export with an Error not written (EU-GUI-01's Grid half, 02's
         count cell, 03, 11). In four slices, one after the other on the same branch:
@@ -11757,7 +11769,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `relaunch_elevated` does (`.cargo/mutants.toml`). In the Compiler's `start`, `launch_pes`'s `closing` flag
     matters only when the game's start needs rights the window lacks, and `resume launch-pes` only ever starts
     in a window restarted with them (`.cargo/extra_mutants.toml`). Each list then dropped its own mutant alone
-    - [ ] **S1ck29surv** its SWE-2 round (two exclusions), in `S1tipsoff`'s brief
+    - [x] **S1ck29surv** 2026-12-25, its SWE-2 round (two exclusions), with `S1tipsoff`: nothing accepted
   - [x] **CK243SURV** 2026-12-22 (`038c47d5a`, merge `15826d7b4`), the eight mutants the checkpoint at `243373e64` missed, each
     planted and seen to fail a test. Four, in what Copy messages copies, were already caught by a test added after that
     commit (`910aae498`). The other four had none: a check that stops after its first `.7z`, an unread export's detail window
@@ -12507,6 +12519,9 @@ one of them means that page).
 - The versions no cup plays now, PES 2015, 2016, 2018 and 2020: the looks above that apply, once a cup is to be played on one
   of them. With them: a team's manager ID (+0x04) on PES 2018, the advanced instructions stored as 0x0A to 0x10 on PES 2020,
   and gloves whose texture stands outside the glove's own folder on PES 2015 and 2016; `lookahead1/attack`; harness
+- The detail window as `notegaps` leaves it, in both tools beside the drafts: the gaps around an Export upgrader cell's notes and paths, a list of left-out files
+  that scrolls with the window's buttons in sight, and a window opened after a shorter one at its whole height; with it, the tooltip of the arrow beside Compile
+  and Upgrade during a run (`tipsofffix`); any PES; harness, once `reloadlook` has ended
 - Reload and Save (P66): a save opened in the built window while PES 2017 runs on it, a field
   edited in each and the game's Edit mode left, then Save: its question, then Reload and Save,
   the file written holding both changes, which shows in game without a restart once Edit mode is
@@ -12673,8 +12688,12 @@ points there.
   Save editor's Copy with several players selected now says to select one row, and the pitch popover's "Make GK"
   on the keeper says he is the goalkeeper already. Its two tests failed on the old code. The third control the
   search named, the Ruleset editor's medal checkbox, already showed its tooltip, seen in a test
-  - [ ] **S1tipsoff** its SWE-2 round (Tier 2), a small one, in one brief with `S1ck29surv` and `S1ba56surv`
-    (`4cc-studio-temp/review_s4runcells/.tmp/S1tipsoff.md`), in the `LOWSWE` queue
+  - [x] **S1tipsoff** 2026-12-25, its SWE-2 round (Tier 2), with `S1ck29surv` and `S1ba56surv`
+    (`.tmp/lead/lowswe_rulings/S1tipsoff_duck_rulings.md`): three accepted, none on a real input's outcome, so the loop ends
+    - [x] **tipsofffix** 2026-12-25, their fixes, by the lead (last `f55ec5275`, merge `0b5492478`): the arrow beside Compile
+      and Upgrade keeps its tooltip while a run disables it, as in the Compiler's draft; the upgrader's draft had none then, and has it now.
+      Two comments too, one of them for `S1sizes4`, and two tests: the row of an export the save refuses is not drawn as left out, and the
+      exports' total says `at least` beside an archive that can't be read
   - [x] **A1tipsoff** 2026-12-23, gone to `areas/saveeditor`: Astra's one round (Tier 2), over what that brief covers
 - [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
