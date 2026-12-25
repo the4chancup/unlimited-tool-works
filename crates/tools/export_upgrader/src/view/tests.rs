@@ -2040,6 +2040,7 @@ fn an_export_that_cannot_be_read_is_one_message_line() {
     assert_eq!(message.tone, Tone::Error);
     assert_eq!(message.text, "The save holds no team named /trg/");
     assert_eq!(refused.label.outline, Some(Outline::Error));
+    assert!(!refused.off, "refused, and not drawn as left out");
 
     let clean = grid_row(&w, "co Spring");
     assert!(
