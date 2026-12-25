@@ -43,7 +43,6 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The Compiler's window checking again once a missing exports folder is there (`folderback`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -824,11 +823,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          before it. The sidekick's wrong versions all red, and the lead's three
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_lead.log`); the full checks passed (`.tmp/lead/verify_drop.log`). Not
          run on Linux. Its card is `export-drop-copying` on the UI decisions page
-         - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, briefed, in the `LOWSWE` queue, in
-           `4cc-studio-temp/sk_n1n1cicfix` (don't move it)
-         - [~] **folderback** the grid is checked again once a missing exports folder is there. A check that finds no exports folder is refused, and its line in the log says to create it; a member who does so keeps a blank
-           window until a setting changes, a compile ends or the app restarts. Found by the first part of `S1drop`. Done on `sk/dropfix` (`5ed050c9f`, 2026-12-25) with that round's other fixes; it is merged once the round is
-           ruled whole. The Export upgrader hasn't the fault: its list's watch is made with the folder missing too, and sees it made
+         - [x] **S1drop** 2026-12-25, its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, ruled (`.tmp/lead/lowswe_rulings/S1drop_duck_rulings.md`): five accepted, one of them met by a real
+           input (`folderback`). All fixed (merge `77f2487ce`)
+         - [ ] **S2drop** the loop's second round, owed by those five: over the fixes, and over the surface again. To brief
+         - [x] **folderback** 2026-12-25 (`5ed050c9f`), the grid is checked again once a missing exports folder is there: a member who made the folder, as the log told them to, kept a blank window until a setting changed, a compile ended or
+           the app restarted. The Export upgrader hadn't the fault: its list's watch is made with the folder missing too, and sees it made
          - [x] **A1drop** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with `A1b35esurv`'s
          - [x] **droplook** 2026-12-22, the empty grid, the outline over it and over a filled grid, and exports dropped on both,
            in the built window beside the draft (`0.1.0-test.7`, captures in `.tmp/lead/look7`): as the draft draws them, and
@@ -4218,8 +4217,8 @@ and no phase closes with one outstanding.
   monitors, and brought back an old one. `vdisplay.py on` now puts the other screens back as they were, and Windows remembers that: traced on the screen in use, corrected within half a second at the first run, unchanged
   at the second (`.tmp/lead/vdisplay_trace1.txt` to `vdisplay_trace3.txt`)
   - [ ] **S1vdisplay** its free round (Tier 3), within `S1scripts`
-- [ ] **looksbonsai** the scripts of the built-window looks (`scripts/built_window/`) moved to Bonsai, for any project with a GUI (the maintainer's suggestion, 2026-12-25). It waits for the maintainer's answer to card P09 of Bonsai's
-  proposals page: now, once a second project has a window, or never. If they move, UTW uses Bonsai's copy and deletes its own, but for `setup.py`, which writes UTW's settings. The concerns that `S1vdisplay` accepts go to Bonsai's lead too
+- [ ] **looksbonsai** the scripts of the built-window looks (`scripts/built_window/`) moved to Bonsai, for any project with a GUI (the maintainer's word, 2026-12-25: now). It waits for the version of Bonsai that has them; UTW then uses
+  that copy and deletes its own, but for `setup.py`, which writes UTW's settings. Until then nothing in that folder changes, but for the concerns that `S1vdisplay` accepts, which go to Bonsai's lead too
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
