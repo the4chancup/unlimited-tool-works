@@ -1384,8 +1384,8 @@ function startRun(only) {
     else if (run.stage === "Processing" && S.mode === "normal") run.stage = "Packing the CPKs";
     else if (run.stage === "Packing the CPKs") {
       // A run that gives no team a player entry (the referees' row alone, or kits alone)
-      // writes no save.
-      if (!run.ids.length) return endRun();
+      // writes no save. Neither does one whose CPK could not be installed.
+      if (!run.ids.length || notInstalled()) return endRun();
       run.stage = "Updating the save";
       if (D.noSave) { stopTimer(); appendLog([saveMissing()], L); return endRun(); }
       if (D.writable === "running") { stopTimer(); return askEditMode(run); }
@@ -1401,6 +1401,9 @@ function stopRun() {
   stopTimer();
   toolActivity("compiler", null);
 }
+// A Compile that went on without the administrator rights it needs, to the output folder only
+// (TC-GUI-38).
+const notInstalled = () => S.mode === "normal" && D.writable === "elevation";
 // The savefile step with no save to write (gui.md "Row actions", the save findings): the
 // finding's log line ends in the way to apply the patch by hand.
 const PATCH_PATH = "C:\\Tools\\UTW\\output\\aesthetics_patch.toml";
@@ -1450,7 +1453,12 @@ function endRun() {
   S.finished = true;
   S.compiled = true;
   appendLog([{ severity: "Info", code: null, scope: null, text: `Info - Compiled ${run.rows} exports` }], L);
-  publishNotice(`Compiled ${run.rows} exports`, { label: "Open output", run: openOutputStub }, "success");
+  const missed = notInstalled();
+  if (missed) appendLog([{ severity: "Error", code: "deploy_target_unwritable", scope: null,
+    text: "Error - deploy_target_unwritable (path=E:\\PES2017\\download, error=Access is denied. "
+      + "(os error 5), output=C:\\Tools\\UTW\\output)" }], L);
+  publishNotice(`Compiled ${run.rows} exports${missed ? ", but not into the game: check the log" : ""}`,
+    { label: "Open output", run: openOutputStub }, missed ? "error" : "success");
   // Success is a run with no export done with errors: with one, the window
   // stays open on the grid that shows it.
   const failed = S.rows.filter(eligible).some(r => cellsOf(r).some(c => c.out === "doneErr"));
@@ -1663,7 +1671,7 @@ const WALK = [
   ["TC-GUI-24", "click a cell: a pin on it and in the window's title bar, the window stays and hovering other cells leaves it; drag it by its title bar; click another cell to pin that one, the pinned cell, the window's pin or empty grid to unpin; double-click a cell to open its folder"],
   ["TC-GUI-15", "click a warning or error line of the log: its cell, or the row's label, is outlined"],
   ["TC-GUI-16", "the destination control: the badge beside the button, its tooltip the reason and the remedy"],
-  ["TC-GUI-38", "the destination control on elevation needed, then Compile, Compile for sideloading or Upgrade DpFileList: a window stands for Windows' own prompt; Yes carries on with the click and the badge goes; No compiles to the output folder for Compile, and does nothing for the other two; Test output asks nothing"],
+  ["TC-GUI-38", "the destination control on elevation needed, then Compile, Compile for sideloading or Upgrade DpFileList: a window stands for Windows' own prompt; Yes carries on with the click and the badge goes; No compiles to the output folder for Compile, which ends with a red notice saying so, and does nothing for the other two; Test output asks nothing"],
   ["TC-GUI-33", "set the installed DpFileList to older: the log gets dpfilelist_outdated, the blue Upgrade DpFileList appears beside Compile, and Compile is disabled (Compile for sideloading is not); its dialog lists the renames and the CPKs no longer loaded, each with a delete box; Upgrade logs what it did, the button goes and Compile is enabled again"],
   ["live check", "Check every export again: every cell reads Checking, then flips to its result as its check ends, scattered over the rows"],
   ["drop", "drag a folder or a .zip from the desktop onto the grid (or use the two Drop controls): a new name is copied in and checked live; a name already there is refused, naming it"],

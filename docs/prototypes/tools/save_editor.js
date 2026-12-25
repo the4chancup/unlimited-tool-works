@@ -4430,11 +4430,12 @@ function databaseMenu() {
     ["Comparator\u2026", () => { S.panel = "comparator"; render(); }],
     ["Apply aesthetics patch\u2026", () => { S.panel = "patch"; render(); }],
     "-",
-    ["Output rosters to TSV\u2026", dlgTsv, !hasRows(), NO_CUP_TEAM],
+    ["Output rosters to TSV\u2026", dlgTsv, !hasRows(), hasRows() ? null : NO_CUP_TEAM],
     // The whole save's teams, a range of them (8.34): a Savefile action, as
     // the TSV is.
-    ["Save formation pictures for a range of teams\u2026", dlgPicturesRange, !hasRows(), NO_CUP_TEAM],
-    ["Multi-team AATF\u2026", dlgMultiAatf, !hasRows(), NO_CUP_TEAM],
+    ["Save formation pictures for a range of teams\u2026", dlgPicturesRange, !hasRows(),
+      hasRows() ? null : NO_CUP_TEAM],
+    ["Multi-team AATF\u2026", dlgMultiAatf, !hasRows(), hasRows() ? null : NO_CUP_TEAM],
     "-",
     ["Fix database", runFixDb, !aesUnlocked(), ownershipTip()],
   ], { frame0: true });

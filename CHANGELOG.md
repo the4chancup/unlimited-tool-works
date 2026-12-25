@@ -173,7 +173,7 @@
   game, opened to an empty list with no reason given. It now shows a warning saying so, and the
   command line's `check-aatf`, `export-toml --all-teams` and `export-teams-list` refuse it. In the
   Savefile menu, `Output rosters to TSV…`, `Save formation pictures for a range of teams…` and
-  `Multi-team AATF…` are now gray for it, with the reason in their tooltips.
+  `Multi-team AATF…` are now gray on such a save, with the reason in their tooltips.
 - **Save editor**: in a window larger than the default, the screens spread their columns and
   stretched their panels across it. They now keep their default layout, centred, while the
   player list shows more rows and the Live AATF panel takes the whole width.
