@@ -108,8 +108,8 @@ fn from_over_to(nodes: &[accesskit::Node], from: &str, to: &str) {
 /// The node reading `text` inside the detail window's `section` — `From`
 /// or `To`: below the section's heading, and for `From` above `To`'s,
 /// in the heading's own column, since the grid's cells can read the same
-/// words and stand between the headings on screen. `To`'s one line is
-/// the first Label under its heading.
+/// words and stand between the headings on screen. `To` is the window's
+/// last section, so there it is the first such line under the heading.
 fn window_line<'a>(nodes: &'a [accesskit::Node], section: &str, text: &str) -> &'a accesskit::Node {
     let heading = labeled(nodes, section);
     let head = heading.bounds().expect("a drawn heading has bounds");
@@ -183,14 +183,6 @@ fn readings<'a>(nodes: &'a [accesskit::Node], text: &str) -> Vec<&'a accesskit::
         a.y0.total_cmp(&b.y0).then_with(|| a.x0.total_cmp(&b.x0))
     });
     found
-}
-
-/// A click at `at`: the press, the release and the frame after, whose
-/// nodes it returns.
-fn click_at(w: &mut Window, at: egui::Pos2) -> Vec<accesskit::Node> {
-    draw(w, press(at));
-    draw(w, release(at));
-    draw_empty(w)
 }
 
 /// `co Spring` with `files` added and `wears` set on its save, the save
@@ -623,16 +615,15 @@ fn shared_worn_folder(
     let nodes = draw_empty(&mut w);
     let cells = readings(&nodes, text);
     assert_eq!(cells.len(), 2, "premise: two cells read {text}");
-    let centres: Vec<egui::Pos2> = cells.iter().map(|node| centre(node)).collect();
     let wearers_text = wearers
         .iter()
         .map(|wearer| format!("{wearer:02}"))
         .collect::<Vec<_>>()
         .join(", ");
-    for at in centres {
+    for cell in cells {
         escape(&mut w);
         rest(&mut w);
-        let nodes = click_at(&mut w, at);
+        let nodes = click(&mut w, cell);
         let title_line = nodes
             .iter()
             .filter_map(|node| node.value())
@@ -644,9 +635,7 @@ fn shared_worn_folder(
             .and_then(|slot| slot.parse().ok())
             .expect("the title ends in the wearer's slot");
         let link = link_of(wearer);
-        for text in ["From", from, "To", link.as_str()] {
-            labeled(&nodes, text);
-        }
+        from_over_to(&nodes, from, &link);
         assert!(
             paints(
                 &w,
@@ -1118,6 +1107,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
             ("Kit Configs/XXX_DEF_1st_realUni.bin", p1.as_slice()),
             ("Kit Configs/XXX_DEF_2nd_realUni.bin", p2.as_slice()),
             ("Kit Configs/XXX_DEF_GK1st_realUni.bin", g1.as_slice()),
+            ("Kit Textures/u0XXXp1.dds", b"main".as_slice()),
             ("Kit Textures/u0XXXp1_back.dds", b"back".as_slice()),
             ("Kit Textures/u0XXXp2_back.dds", b"back".as_slice()),
             ("Kit Textures/u0XXXg1_back.dds", b"back".as_slice()),
@@ -1131,28 +1121,37 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
         "premise: Kits/all/kit_back.dds is planned: {:?}",
         planned_outputs(&read)
     );
-    let backs = [
-        "Kit Textures/u0XXXp1_back.dds",
-        "Kit Textures/u0XXXp2_back.dds",
-        "Kit Textures/u0XXXg1_back.dds",
+    // The config, then the texture still copied, then the one hoisted.
+    let inputs: [(&str, &[&str]); 3] = [
+        (
+            "K1",
+            &[
+                "Kit Configs/XXX_DEF_1st_realUni.bin",
+                "Kit Textures/u0XXXp1.dds",
+                "Kit Textures/u0XXXp1_back.dds",
+            ],
+        ),
+        (
+            "K2",
+            &[
+                "Kit Configs/XXX_DEF_2nd_realUni.bin",
+                "Kit Textures/u0XXXp2_back.dds",
+            ],
+        ),
+        (
+            "GK",
+            &[
+                "Kit Configs/XXX_DEF_GK1st_realUni.bin",
+                "Kit Textures/u0XXXg1_back.dds",
+            ],
+        ),
     ];
-    for (cell, input) in [("K1", backs[0]), ("K2", backs[1]), ("GK", backs[2])] {
+    for (cell, inputs) in inputs {
         escape(&mut w);
         rest(&mut w);
         let nodes = click_cell(&mut w, cell);
         labeled(&nodes, &format!("/co/ kit {cell}"));
-        let from = section_lines(&nodes, "From", "To");
-        assert_eq!(
-            from.iter().filter(|line| line.as_str() == input).count(),
-            1,
-            "{cell}'s From lists {input} once: {from:?}"
-        );
-        for other in backs.iter().filter(|back| **back != input) {
-            assert!(
-                !from.iter().any(|line| line.as_str() == *other),
-                "{cell}'s From leaves out {other}: {from:?}"
-            );
-        }
+        assert_eq!(section_lines(&nodes, "From", "To"), inputs, "{cell}");
     }
 }
 

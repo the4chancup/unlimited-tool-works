@@ -81,9 +81,10 @@ pub(crate) struct ExportRead {
     /// config's `config.toml`, a converted `.ftex`'s `.dds` — input path →
     /// output path; a kit cell's From lists them before its copies' inputs.
     pub(crate) kit_converted: Vec<(String, String)>,
-    /// Each input the kit step's hoist moved to `Kits/all/`, paired with
-    /// the output its copy held in its own kit folder first; a kit cell's
-    /// From lists them after its copies' inputs, each kit's own.
+    /// Each input whose copy the kit step's hoist took out of its own kit
+    /// folder, for the one in `Kits/all/`, paired with the output that copy
+    /// had there; a kit cell's From lists them after its copies' inputs,
+    /// each kit's own.
     pub(crate) kit_hoisted: Vec<(String, String)>,
     /// Each slot's kept face folder, its input path — the window's Face
     /// cells land a finding on the slot whose folder holds it.

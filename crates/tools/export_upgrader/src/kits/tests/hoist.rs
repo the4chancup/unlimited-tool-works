@@ -124,6 +124,68 @@ fn the_empty_g1_a_full_export_gains_counts_for_the_hoist() {
     );
 }
 
+// EU-KIT-20
+#[test]
+fn a_kit_of_textures_alone_keeps_them_all_in_its_folder() {
+    // Midcup: `p3` is a texture update, and all that it ships is what the
+    // two kits with a config hold too.
+    let plan = plan_full(
+        &[
+            "Kit Configs/XXX_DEF_1st_realUni.bin",
+            "Kit Configs/XXX_DEF_2nd_realUni.bin",
+            "Kit Textures/u0XXXp1_back.dds",
+            "Kit Textures/u0XXXp2_back.dds",
+            "Kit Textures/u0XXXp3_back.dds",
+        ],
+        &[
+            ("Kit Configs/XXX_DEF_1st_realUni.bin", CONFIG_1ST),
+            ("Kit Configs/XXX_DEF_2nd_realUni.bin", CONFIG_2ND),
+            ("Kit Textures/u0XXXp1_back.dds", b"back"),
+            ("Kit Textures/u0XXXp2_back.dds", b"back"),
+            ("Kit Textures/u0XXXp3_back.dds", b"back"),
+        ],
+        false,
+    );
+    assert_eq!(
+        plan.copies,
+        ["p1", "p2", "p3"].map(|kit| (
+            format!("Kit Textures/u0XXX{kit}_back.dds"),
+            format!("Kits/{kit}/kit_back.dds")
+        ))
+    );
+    assert!(plan.hoisted.is_empty(), "{:?}", plan.hoisted);
+    assert!(
+        plan.findings
+            .iter()
+            .all(|m| m.code.code.as_ref() != "kit_texture_hoisted")
+    );
+}
+
+#[test]
+fn a_copied_texture_the_hoist_takes_out_keeps_the_input_it_came_from() {
+    // MGGG's `2nd` names the 1st's back, which `p1` alone ships.
+    let plan = plan_full(
+        &[
+            "Kit Configs/XXX_DEF_1st_realUni.bin",
+            "Kit Configs/XXX_DEF_2nd_realUni.bin",
+            "Kit Textures/u0XXXp1_back.dds",
+        ],
+        &[
+            ("Kit Configs/XXX_DEF_1st_realUni.bin", MGGG_1ST),
+            ("Kit Configs/XXX_DEF_2nd_realUni.bin", MGGG_2ND),
+            ("Kit Textures/u0XXXp1_back.dds", b"back"),
+        ],
+        false,
+    );
+    for kit in ["p1", "p2"] {
+        let pair = (
+            "Kit Textures/u0XXXp1_back.dds".to_owned(),
+            format!("Kits/{kit}/kit_back.dds"),
+        );
+        assert!(plan.hoisted.contains(&pair), "{kit}: {:?}", plan.hoisted);
+    }
+}
+
 #[test]
 fn one_kit_alone_never_hoists() {
     let plan = plan_full(
