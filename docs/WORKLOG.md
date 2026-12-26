@@ -2563,8 +2563,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      `.tmp/lead/msg_tchelp.txt`)
    - [x] **tchelp2** [after GRID] the export topic's passages written for a terminal: most went with the
      rewrite of `31e2f5fae`; the rest now name the Compiler, not `compile`, and a setting by its label
-     - [ ] **S1tchelp2** its free round (Tier 3, a text), in one brief with the documents that `BONSAI093` changed, in the `LOWSWE` queue, in
-       `4cc-studio-temp/review_r16` (don't move it)
+     - [x] **S1tchelp2** 2026-12-26, its free round (Tier 3, a text), in one brief with the documents that `BONSAI093` changed: five accepted
+       (`.tmp/lead/lowswe_rulings/S1tchelp2_duck_rulings.md`)
+       - [x] **exportshelp** 2026-12-26 (merge `315960e1d`), its fixes, by the lead: in the topic, a `Midcup` kit's colors, the `portrait` image's place
+         and where the data folder is; in the runbook, the command that stops the VPS's gates
 18. [x] **CITFLAGS** The citation audit's 23 flags outside `0.0.2-similar` (at `985fad5b`),
     ruled 2026-12-01 into `scripts/gates/citation_rulings.md`. Widened, with the plan's
     prose where it stated none of it: `SE-GUI-05` (the prompt's table: its width, order,
@@ -11963,7 +11965,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **winhelp** 2026-12-23, a help topic on each of the two windows, by the lead (`00de7b0d3`, merge `f7b0ecac2`): what a
       screen cannot show, such as what a red cell means after a compile, or which save an upgrade needs. Both crates' tests and
       `studio`'s pass (`winhelp_tests.log` in `4cc-studio-temp/held_music/.tmp/`, `.tmp/lead/winhelp_verify.log`), two wrong versions red.
-      - [ ] **S1winhelp** its free round (Tier 3, a text), briefed, in the `LOWSWE` queue, in `4cc-studio-temp/held_music`
+      - [x] **S1winhelp** 2026-12-26, its free round (Tier 3, a text): seven accepted (`.tmp/lead/lowswe_rulings/S1winhelp_duck_rulings.md`)
+        - [x] **winhelpfix** 2026-12-26 (merge `20ceef469`), its fixes, by the lead: the topics say that a compile changes the save, that sideloading empties
+          `livecpk` and what Sider needs, and what to do about an old export whose upgraded folder exists; four sentences true of the usual case
+          alone hold for every one
     - [x] **S1wiring** 2026-12-26, its SWE-2 round (Tier 2), in three parts, ruled (`.tmp/lead/lowswe_rulings/S1wiring_duck_rulings.md`):
       texts that still described the command line, the removed launcher or a tool with no window, two scenarios deleted and not
       withdrawn, and no test of a `last_tool` that the build lacks. None changes what a compile or an upgrade makes, so the loop ends
