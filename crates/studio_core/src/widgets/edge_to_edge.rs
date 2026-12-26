@@ -62,18 +62,19 @@ mod tests {
     }
 
     // The pane is 1424 points wide, 200 more than the default window's, then the default's, then
-    // narrower. A panel already drawn at its bottom keeps its place under the column.
+    // narrower, each beside a sidebar. A panel already drawn at its bottom keeps its place under
+    // the column.
     #[test]
     fn the_default_width_is_centred_in_a_wider_pane_over_what_is_drawn_in_it() {
         let ctx = context(egui::Theme::Dark);
         for (pane, left, right) in [
-            (1424.0, 100.0, 1324.0),
-            (1224.0, 0.0, 1224.0),
-            (300.0, 0.0, 300.0),
+            (1424.0, 156.0, 1380.0),
+            (1224.0, 56.0, 1280.0),
+            (300.0, 56.0, 356.0),
         ] {
             let (_, column) = frame(&ctx, Vec::new(), &mut |ui| {
                 let size = egui::vec2(pane, 200.0);
-                let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+                let rect = egui::Rect::from_min_size(egui::pos2(56.0, 0.0), size);
                 let mut view = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                 egui::Panel::bottom("log")
                     .exact_size(50.0)

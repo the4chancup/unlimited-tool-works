@@ -898,8 +898,8 @@ fn body(
         + buttons_height(ui)
         + f32::from(BODY_MARGIN)
         + ui.visuals().window_stroke().width;
-    // Given whole: the scroll area would otherwise take what the last frame's window leaves it,
-    // which stood on another cell and may have been shorter.
+    // The scroll area is given this whole room. By itself it takes what the last frame's window
+    // leaves it, and that window stood on another cell and may have been shorter.
     let size = vec2(ui.available_width(), (room - below).max(0.0));
     let room = Rect::from_min_size(ui.cursor().min, size);
     let mut scrolled = ui.new_child(egui::UiBuilder::new().max_rect(room));
