@@ -590,7 +590,7 @@ count, card list and A-position allowance below is the same in both. No row need
 
 | Rule (page; VTLEditor) | Schema |
 |---|---|
-| Exactly two goalkeepers, registered at GK and rated A there, every other position C (`numGK`; "GKs may not have any second A positions") | `min_goalkeepers: 2` and VTL11's custom check for more than two; a special `max_a_positions: 1` for a player registered at GK |
+| Exactly two goalkeepers, registered at GK and rated A there, every other position C (`numGK`; "GKs may not have any second A positions") | `min_goalkeepers: 2` and VTL11's custom check for more than two; for their A positions, the fields of the next two rows |
 | An outfielder rated A at his registered position, every other position C by default, no B rating (`regPosToPlayPosMap`; "No B positions allowed") | `registered_position_a`, `no_b_ratings` |
 | No player has GK as an extra position ("Has GK as second A position") | `gk_not_second_a` |
 | One captain, designated in the game (not checked) | `captain_required` |
@@ -600,7 +600,7 @@ count, card list and A-position allowance below is the same in both. No row need
 | Silvers 88: Heading, Jump and Tight Possession 95; Defensive Awareness 66 (`silver`) | the silver tier's |
 | Non-medals 77 with the shared adjustments, then their bracket's: ten at 185 cm, eight at 180 (`buffed`, `nm`) | the `buffed` and `regular` tiers' `stats`, absolute values as in VTL11 |
 | Golds at 197 cm and silvers at 192, both form 8 (a medal told apart by height, then by Curl at its base value) | the tiers' `when`: height 197 and `swerve` 99, height 192 and `swerve` 88 |
-| A goalkeeper's form 8, other non-medals' 4 | the regular tier's `form` and VTL11's goalkeeper special |
+| A goalkeeper's form 8, other non-medals' 4 | the two non-medal tiers' `form` and VTL11's goalkeeper special, for both |
 | A medal playing Goal Poacher, Box-to-Box or Anchor Man has weak foot 2/2 (`weak_foot_usage_debuff`) | a special: tiers gold and silver, those three `playing_styles`, `weak_foot: #{ usage: 2, accuracy: 2 }` |
 | A 185 cm player's registered position: no 180 cm player shares it, and it is not GK (`buffed_reg_positions`; "may not have an A-position at GK") | VTL11's custom check at 185 cm, without its cap of two positions, which both the page and VTLEditor dropped; a `forbid` special for a 185 cm player rated A at GK |
 | Eight non-free skill cards for every player (`skills`) | each tier's `cards: 8` |
@@ -609,7 +609,7 @@ count, card list and A-position allowance below is the same in both. No row need
 | Fourteen trick cards free for everyone, One-Touch Pass and Pinpoint Crossing for non-medals too (`trick_array`, `nm_trick_array`) | VTL11's two `free_cards` specials with the page's lists: Double Touch, Dipping Shots, Rising Shots and Weighted Pass leave them, Scissors Feint, Sombrero, Step On Skill and Heel Trick join |
 | Fifteen skill cards in all, where the rules page allows eleven (the Friendlies page; `cardCount > 15`) | `max_skill_cards: 15` |
 | At most five COM styles, Trickster free for everyone, then 3, 2 and 1 free by tier (`com_trick_array`, `free_coms`) | `max_com_styles: 5`; a `free_cards` special for `trickster`, which takes Long Ranger's place; the tiers' `free.com` |
-| At least three cards, though the page does not say which ones count; VTLEditor counts the skill cards that are not trick cards, plus one for each A position past the tier's free ones (`free_a`: the registered one for a medal, two for the rest), a medal's free A positions within his colour included (`regSkillCardsMin`, `medalSkillCardsMin`, `cardsSwappedForAPositions`) | `min_cards: 3`, which counts the non-free skill cards and each A position past the tier's `a_positions`, trick cards being free |
+| At least three cards, though the page does not say which ones count; VTLEditor counts the skill cards that are neither trick cards nor the captain's Captaincy, plus one for each A position past the tier's free ones (`free_a`: the registered one for a medal, two for the rest), a medal's free A positions within his colour included (`regSkillCardsMin`, `medalSkillCardsMin`, `cardsSwappedForAPositions`) | `min_cards: 3`, which counts the non-free skill cards and each A position past the tier's `a_positions`, those cards being free |
 | A non-medal has one extra A position free (`free_a = 2`) | `a_positions: 2` on both non-medal tiers |
 | A medal has any number of extra A positions free within his registered position's colour, blue (CB, LB, RB), green (DMF, CMF, LMF, RMF, AMF) or red (LWF, RWF, SS, CF); any other costs a card (`trickA`) | `a_positions: 1` on the medal tiers, and twelve specials, one per outfield position: a medal rated A there and registered at another position of the same colour gets `cards: 1`. The A costs a card and the special gives it back, so it still counts toward the minimum of three, as VTLEditor counts it; `a_positions: 1` would leave it out |
 | An extra A position past the allowance costs a non-free card | the card economy, as in VTL11 |
@@ -623,7 +623,8 @@ What VTL11's ruleset checks and this one drops, since neither the page nor VTLEd
 - the golds' stat bonuses by playing style (Fox in the Box, Target Man, Creative Playmaker);
 - the two warnings for a playing style at CF: the cup's exe enables every playing style at every
   position (the Friendlies page);
-- B ratings for 185 cm players at CB, and their ban on an A at CB.
+- its tallest non-medals' B ratings at CB and their ban on an A there. They stood at 188 cm in VTL11, and
+  stand at 185 here.
 
 VTL11's team settings on PES 16 go too: VTLEditor still checks them on that version, but the cup
 is played on PES 21.
@@ -635,8 +636,8 @@ one can still list a finding that the other leaves out:
   (`spec/aatf_rules.md` "Development phase and verification");
 - a 185 cm player registered at goalkeeper: VTLEditor does not check his form;
 - a player with a B rating: VTLEditor also counts it as an A position when it counts his cards;
-- a goalkeeper rated A anywhere else: the ruleset counts each extra A toward his minimum of three
-  cards, and VTLEditor does not.
+- a goalkeeper rated A at three positions or more: the ruleset counts each A past his tier's two toward
+  his minimum of three cards, and VTLEditor does not.
 
 The rest of the section is how a team plays, which no check of a save reads: only registered
 goalkeepers in goal, formations and tactics the game itself can make, and two teams sharing a

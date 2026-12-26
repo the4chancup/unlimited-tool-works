@@ -15,7 +15,7 @@
 //! so the style stays and `apply_tier` writes his weak foot 2/2.
 
 use super::*;
-use crate::ruleset::PlayStyle;
+use crate::ruleset::{Universal, WeightRule};
 use pes_savefile::interchange::team_toml::labels::ABILITY_STATS;
 
 /// The VTL12 Friendlies data block.
@@ -26,12 +26,7 @@ fn rules() -> Rules {
     Rules::from_data_block(VTL12F).expect("VTL12F loads")
 }
 
-/// The playing style `name` names.
-fn play_style(name: &str) -> PlayStyle {
-    PlayStyle::try_from(name.to_string()).expect("a playing style name")
-}
-
-/// `records` (the sample team on PES 21) made legal under VTL12F:
+/// The sample team on PES 21 made legal under VTL12F:
 ///
 /// - slots 15 and 22 re-registered LB to RB — the A moving with the
 ///   registration — so the 185 cm players' registered positions (RB,
@@ -49,7 +44,8 @@ fn play_style(name: &str) -> PlayStyle {
 ///   the additions put everyone at or over `min_cards`; slots 1 and 13,
 ///   whose three held skills are all free, get a third non-free card
 ///   (track_back) as well.
-fn legalize(mut records: Records) -> Records {
+fn legal_records() -> Records {
+    let mut records = Records::sample_on(PesVersion::Pes21);
     records.right_backs_for_vtl();
     let rules = rules();
     for (slot, tier, height) in [
@@ -89,11 +85,6 @@ fn legalize(mut records: Records) -> Records {
     records
 }
 
-/// `legalize` on the sample team built on PES 21.
-fn legal_records() -> Records {
-    legalize(Records::sample_on(PesVersion::Pes21))
-}
-
 /// `legal_records` viewed.
 fn legal_team() -> TeamView {
     legal_records().view()
@@ -106,10 +97,25 @@ fn edited(slot: u8, edit: impl FnOnce(&mut PlayerView)) -> TeamView {
     team
 }
 
-/// `p` holding Malicia and two non-free skill cards: one short of
-/// `min_cards: 3`, unless an extra A position counts as the third.
-fn two_non_free_cards(p: &mut PlayerView) {
-    p.cards = Vec::from(["malicia", "fighting_spirit", "interception"].map(card));
+/// The roster slot and the tier of one player of each tier.
+const TIER_PLAYERS: [(u8, &str); 4] = [(9, "gold"), (5, "silver"), (14, "regular"), (3, "buffed")];
+
+/// `p` holding Malicia, two non-free skill cards and four COM styles,
+/// more than any tier has free: one card short of `min_cards: 3`, which
+/// counts no COM style, unless an A position past his tier's is the third.
+fn two_non_free_skills(p: &mut PlayerView) {
+    p.cards = Vec::from(
+        [
+            "malicia",
+            "fighting_spirit",
+            "interception",
+            "speeding_bullet",
+            "incisive_run",
+            "long_ball_expert",
+            "early_cross",
+        ]
+        .map(card),
+    );
 }
 
 /// The eight non-free skill cards `at_card_limit` holds with Malicia:
@@ -137,14 +143,14 @@ fn at_card_limit(p: &mut PlayerView) {
         .collect();
 }
 
-/// `p` registered at `registered` and rated A at `rated_a` as well
-/// (every other position C): the medal A-position setups. The same
-/// position twice leaves his registered A alone.
-fn rated_a_at(p: &mut PlayerView, registered: &str, rated_a: &str) {
+/// `p` registered at `registered`, rated A there and at each of
+/// `others`, every other position C.
+fn rated_a_at(p: &mut PlayerView, registered: &str, others: &[&str]) {
     p.position = Some(position(registered));
     p.ratings = [0; 13];
-    p.ratings[usize::from(position(registered).0)] = 2;
-    p.ratings[usize::from(position(rated_a).0)] = 2;
+    for name in std::iter::once(&registered).chain(others) {
+        p.ratings[usize::from(position(name).0)] = 2;
+    }
 }
 
 /// The fourteen trick cards the special "The trick cards are free"
@@ -166,49 +172,12 @@ const TRICK_CARDS: [&str; 14] = [
     "malicia",
 ];
 
-/// Every `(registered, rated A)` pair the twelve colour specials cover:
-/// each special frees an A at one position for a medal registered at
-/// any other position of its colour — blue the defence, green the
+/// The outfield positions by colour: blue the defence, green the
 /// midfield, red the attack.
-const COLOUR_PAIRS: &[(&str, &str)] = &[
-    ("LB", "CB"),
-    ("RB", "CB"),
-    ("CB", "LB"),
-    ("RB", "LB"),
-    ("CB", "RB"),
-    ("LB", "RB"),
-    ("CMF", "DMF"),
-    ("LMF", "DMF"),
-    ("RMF", "DMF"),
-    ("AMF", "DMF"),
-    ("DMF", "CMF"),
-    ("LMF", "CMF"),
-    ("RMF", "CMF"),
-    ("AMF", "CMF"),
-    ("DMF", "LMF"),
-    ("CMF", "LMF"),
-    ("RMF", "LMF"),
-    ("AMF", "LMF"),
-    ("DMF", "RMF"),
-    ("CMF", "RMF"),
-    ("LMF", "RMF"),
-    ("AMF", "RMF"),
-    ("DMF", "AMF"),
-    ("CMF", "AMF"),
-    ("LMF", "AMF"),
-    ("RMF", "AMF"),
-    ("RWF", "LWF"),
-    ("SS", "LWF"),
-    ("CF", "LWF"),
-    ("LWF", "RWF"),
-    ("SS", "RWF"),
-    ("CF", "RWF"),
-    ("LWF", "SS"),
-    ("RWF", "SS"),
-    ("CF", "SS"),
-    ("LWF", "CF"),
-    ("RWF", "CF"),
-    ("SS", "CF"),
+const COLOURS: [&[&str]; 3] = [
+    &["CB", "LB", "RB"],
+    &["DMF", "CMF", "LMF", "RMF", "AMF"],
+    &["LWF", "RWF", "SS", "CF"],
 ];
 
 /// The wiki's ability targets for one tier as an `ABILITY_STATS`-ordered
@@ -249,34 +218,25 @@ fn apply_tier_then_check_reports_nothing_for_every_tier() {
     );
 }
 
-/// A goalkeeper is a regular, whose tier allows two A positions, but the
-/// `max_a_positions: 1` special caps him at his registered GK: rated A
-/// at a second position he reports the `GkSecondA` flag and the
-/// special's `APositions` (the allowance itself is not spent: two A
-/// positions are his tier's).
+/// A goalkeeper's A is at GK alone: rated A at a second position he
+/// reports the `GkSecondA` flag, though his tier allows two A positions.
 #[test]
 fn a_goalkeeper_has_no_second_a_position() {
     let rules = rules();
-    let (gk, cmf) = (position("GK"), position("CMF"));
+    let cmf = position("CMF");
     assert_eq!(
         problems(&rules, &edited(0, |p| p.ratings[usize::from(cmf.0)] = 2)),
-        vec![
-            error(Some(0), ViolationKind::GkSecondA { rated_a: vec![cmf] }),
-            error(
-                Some(0),
-                ViolationKind::APositions {
-                    count: 2,
-                    max: 1,
-                    rated_a: vec![gk, cmf]
-                }
-            )
-        ]
+        vec![error(
+            Some(0),
+            ViolationKind::GkSecondA { rated_a: vec![cmf] }
+        )]
     );
 }
 
 /// `no_b_ratings` refuses a B anywhere: a regular (slot 14) rated B at
 /// DMF, and a 185 cm player (slot 3, buffed) rated B at CB — which
-/// VTL11 allowed the tall players — each report the `BRating` naming it.
+/// VTL11 allowed its tallest non-medals — each report the `BRating`
+/// naming it.
 #[test]
 fn a_b_rating_is_refused() {
     let rules = rules();
@@ -346,109 +306,81 @@ fn a_player_may_hold_fifteen_skill_cards_and_no_more() {
     );
 }
 
-/// The fourteen trick cards the free list names cost nothing: a regular
-/// (slot 14) at his eight non-free cards holding Malicia and each one in
-/// turn reports nothing; Double Touch, which VTL11's list had and this
-/// one does not, is one card over.
+/// The rules on every player and on the squad, whole: what each one
+/// checks is the interpreter's tests' part. No target is an upper limit
+/// (`at_most`), so a player under one is refused too.
 #[test]
-fn the_trick_cards_are_free_and_double_touch_is_not() {
+fn the_universal_rules_are_the_pages() {
     let rules = rules();
-    let mut base = legal_team();
-    at_card_limit(player_mut(&mut base, 14));
-    for name in TRICK_CARDS {
-        let mut team = base.clone();
-        let p = player_mut(&mut team, 14);
-        if !p.cards.contains(&card(name)) {
-            p.cards.push(card(name));
-        }
-        assert_eq!(problems(&rules, &team), vec![], "{name}");
-    }
-    let team = edited(14, |p| {
-        at_card_limit(p);
-        p.cards.push(card("double_touch"));
-    });
+    let ruleset = rules.ruleset();
     assert_eq!(
-        problems(&rules, &team),
-        vec![error(
-            Some(14),
-            ViolationKind::Cards {
-                non_free: 9,
-                limit: 8
-            }
-        )]
+        ruleset.universal,
+        Universal {
+            registered_position_a: true,
+            fielded_at_a: vec![],
+            no_b_ratings: true,
+            b_uses_a_allowance: false,
+            gk_not_second_a: true,
+            age: Some((15, 50)),
+            weight: Some(WeightRule {
+                floor: 30,
+                below: 129,
+                above: 81
+            }),
+            captain_required: true,
+            min_goalkeepers: 2,
+            max_skill_cards: 15,
+            max_com_styles: Some(5),
+            illegal_formations: false,
+        }
     );
+    assert!(ruleset.stats.at_most.is_empty());
 }
 
-/// The pass skills are free to non-medals: One-Touch Pass and Pinpoint
-/// Crossing, each alone at the card limit, cost a regular (slot 1) and
-/// a buffed (slot 3) nothing; Weighted Pass is one card over.
+/// The free cards: the fourteen trick cards and Trickster for everyone,
+/// One Touch Pass and Pinpoint Crossing for the non-medals too, and
+/// Captaincy for the captain alone, whatever his tier.
 #[test]
-fn weighted_pass_costs_a_non_medal_a_card() {
+fn the_free_cards_are_the_pages() {
     let rules = rules();
-    for slot in [1, 3] {
-        let mut base = legal_team();
-        at_card_limit(player_mut(&mut base, slot));
-        for name in ["one_touch_pass", "pinpoint_crossing"] {
-            let mut team = base.clone();
-            player_mut(&mut team, slot).cards.push(card(name));
-            assert_eq!(problems(&rules, &team), vec![], "slot {slot} {name}");
+    let mut team = legal_team();
+    for (slot, tier) in TIER_PLAYERS {
+        for captain in [10, slot] {
+            team.captain = Some(captain);
+            let mut expected = BTreeSet::from(TRICK_CARDS.map(card));
+            expected.insert(card("trickster"));
+            if matches!(tier, "regular" | "buffed") {
+                expected.extend(["one_touch_pass", "pinpoint_crossing"].map(card));
+            }
+            if captain == slot {
+                expected.insert(card("captaincy"));
+            }
+            let free: BTreeSet<Card> = rules
+                .card_limits(&reading(&rules, &team), player(&team, slot), tier)
+                .expect("limits")
+                .free_cards
+                .into_iter()
+                .collect();
+            assert_eq!(free, expected, "{tier}, slot {captain} the captain");
         }
-        let team = edited(slot, |p| {
+    }
+}
+
+/// A card of the free list costs nothing and any other one does: a
+/// regular (slot 14) at his eight non-free cards may hold Flip Flap
+/// too, and is one card over with Double Touch, which VTL11's list had.
+#[test]
+fn a_free_card_costs_nothing_at_the_limit() {
+    let rules = rules();
+    let holding = |name: &str| {
+        edited(14, |p| {
             at_card_limit(p);
-            p.cards.push(card("weighted_pass"));
-        });
-        assert_eq!(
-            problems(&rules, &team),
-            vec![error(
-                Some(slot),
-                ViolationKind::Cards {
-                    non_free: 9,
-                    limit: 8
-                }
-            )],
-            "slot {slot} weighted_pass"
-        );
-    }
-}
-
-/// Trickster is the free COM style, taking Long Ranger's place: a
-/// regular (slot 14) at his eight non-free cards and his tier's one
-/// free COM style (Speeding Bullet) holding Trickster too reports
-/// nothing; Long Ranger in Trickster's place is a second COM style past
-/// the allowance — the `Cards` violation, one card over.
-#[test]
-fn trickster_is_the_free_com_style() {
-    let rules = rules();
-    let at_limit = |p: &mut PlayerView| {
-        for name in [
-            "long_throw",
-            "acrobatic_clear",
-            "track_back",
-            "penalty_specialist",
-        ] {
             p.cards.push(card(name));
-        }
+        })
     };
+    assert_eq!(problems(&rules, &holding("flip_flap")), vec![]);
     assert_eq!(
-        problems(
-            &rules,
-            &edited(14, |p| {
-                at_limit(p);
-                p.cards.push(card("speeding_bullet"));
-                p.cards.push(card("trickster"));
-            })
-        ),
-        vec![]
-    );
-    assert_eq!(
-        problems(
-            &rules,
-            &edited(14, |p| {
-                at_limit(p);
-                p.cards.push(card("speeding_bullet"));
-                p.cards.push(card("long_ranger"));
-            })
-        ),
+        problems(&rules, &holding("double_touch")),
         vec![error(
             Some(14),
             ViolationKind::Cards {
@@ -456,6 +388,21 @@ fn trickster_is_the_free_com_style() {
                 limit: 8
             }
         )]
+    );
+}
+
+/// Each tier's non-free cards, A positions, free COM styles and weak foot.
+#[test]
+fn each_tiers_economy_is_the_pages() {
+    assert_economy(
+        &rules(),
+        &legal_team(),
+        &[
+            (9, "gold", 8, 1, &[("com", 3)], (4, 4)),
+            (5, "silver", 8, 1, &[("com", 2)], (4, 4)),
+            (14, "regular", 8, 2, &[("com", 1)], (4, 4)),
+            (3, "buffed", 8, 2, &[("com", 1)], (4, 4)),
+        ],
     );
 }
 
@@ -466,33 +413,30 @@ fn trickster_is_the_free_com_style() {
 #[test]
 fn a_medal_playing_goal_poacher_box_to_box_or_anchor_man_has_weak_foot_2_2() {
     let rules = rules();
-    for style in ["goal_poacher", "box_to_box", "anchor_man"] {
-        let style = play_style(style);
+    let legal = legal_team();
+    for style in ["goal_poacher", "box_to_box", "anchor_man"].map(play_style) {
         for slot in [9, 5] {
-            let over = vec![
-                error(
-                    Some(slot),
-                    ViolationKind::WeakFootUsage { value: 4, max: 2 },
-                ),
-                error(
-                    Some(slot),
-                    ViolationKind::WeakFootAccuracy { value: 4, max: 2 },
-                ),
-            ];
+            let mut team = legal.clone();
+            player_mut(&mut team, slot).playing_style = Some(style);
             assert_eq!(
-                problems(&rules, &edited(slot, |p| p.playing_style = Some(style))),
-                over,
+                problems(&rules, &team),
+                vec![
+                    error(
+                        Some(slot),
+                        ViolationKind::WeakFootUsage { value: 4, max: 2 },
+                    ),
+                    error(
+                        Some(slot),
+                        ViolationKind::WeakFootAccuracy { value: 4, max: 2 },
+                    ),
+                ],
                 "{style:?} slot {slot}"
             );
+            let medal = player_mut(&mut team, slot);
+            medal.weak_foot_usage = 2;
+            medal.weak_foot_accuracy = 2;
             assert_eq!(
-                problems(
-                    &rules,
-                    &edited(slot, |p| {
-                        p.playing_style = Some(style);
-                        p.weak_foot_usage = 2;
-                        p.weak_foot_accuracy = 2;
-                    })
-                ),
+                problems(&rules, &team),
                 vec![],
                 "{style:?} slot {slot} at 2/2"
             );
@@ -507,60 +451,69 @@ fn a_medal_playing_goal_poacher_box_to_box_or_anchor_man_has_weak_foot_2_2() {
     );
 }
 
-/// A medal's extra A position within his registered position's colour
-/// is free: one row per same-colour (registered, rated A) pair — the
-/// table the twelve specials share — for the gold (slot 9) and the
-/// silver (slot 5), each at his card limit (eight non-free), so an A
-/// that cost a card would put him over.
+/// A medal's A position besides his registered one costs a card only
+/// outside his registered position's colour: his card limit for every
+/// pair of outfield positions, and for one of each kind at once. It
+/// is a card given back inside the colour, never a second A position
+/// allowed, so that the A still counts toward the minimum of three.
 #[test]
-fn a_medals_a_within_his_colour_is_free() {
+fn a_medals_a_costs_a_card_only_outside_his_colour() {
     let rules = rules();
-    for slot in [9, 5] {
-        let mut base = legal_team();
-        at_card_limit(player_mut(&mut base, slot));
-        for &(registered, rated_a) in COLOUR_PAIRS {
-            let mut team = base.clone();
-            rated_a_at(player_mut(&mut team, slot), registered, rated_a);
-            assert_eq!(
-                problems(&rules, &team),
-                vec![],
-                "slot {slot} registered {registered}, A at {rated_a}"
-            );
-        }
-    }
-}
-
-/// The same medal rated A at a position of another colour — registered
-/// DMF (green), A at CB (blue) — is one card over: the extra A position
-/// past his allowance costs a card, and at his limit that is the
-/// `Cards` violation. The gold (slot 9) and the silver (slot 5) alike.
-#[test]
-fn a_medals_a_in_another_colour_costs_a_card() {
-    let rules = rules();
-    for slot in [9, 5] {
-        let team = edited(slot, |p| {
-            at_card_limit(p);
-            rated_a_at(p, "DMF", "CB");
-        });
-        assert_eq!(
-            problems(&rules, &team),
-            vec![error(
-                Some(slot),
-                ViolationKind::Cards {
-                    non_free: 8,
-                    limit: 7
+    let team = legal_team();
+    let reading = reading(&rules, &team);
+    for (slot, tier) in [(9, "gold"), (5, "silver")] {
+        let limits = |registered: &str, others: &[&str]| {
+            let mut medal = player(&team, slot).clone();
+            rated_a_at(&mut medal, registered, others);
+            let limits = rules
+                .card_limits(&reading, &medal, tier)
+                .expect("the limits");
+            (limits.limit, limits.a_positions)
+        };
+        for colour in COLOURS {
+            for &registered in colour {
+                for rated_a in COLOURS.concat() {
+                    let expected = if colour.contains(&rated_a) { 8 } else { 7 };
+                    assert_eq!(
+                        limits(registered, &[rated_a]),
+                        (expected, 1),
+                        "{tier} registered {registered}, A at {rated_a}"
+                    );
                 }
-            )],
-            "slot {slot}"
-        );
+            }
+        }
+        assert_eq!(limits("DMF", &["CMF", "LMF", "CF"]), (7, 1), "{tier}");
     }
 }
 
-/// A 185 cm player may hold an A at CB — VTL11 forbade it — but not at
-/// GK: slot 3 (buffed, keeping his RB) at his card limit, rated A at CB
-/// (his second A, inside his tier's `a_positions: 2`), reports nothing;
-/// rated A at GK he reports the special's forbid and the `GkSecondA`
-/// flag an A at GK beside another always gives.
+/// The card a medal's A in another colour costs is checked: registered
+/// DMF (green) and rated A at CB (blue), he is one card over at his
+/// limit.
+#[test]
+fn a_medals_a_in_another_colour_puts_him_over_his_limit() {
+    let rules = rules();
+    let team = edited(9, |p| {
+        at_card_limit(p);
+        rated_a_at(p, "DMF", &["CB"]);
+    });
+    assert_eq!(
+        problems(&rules, &team),
+        vec![error(
+            Some(9),
+            ViolationKind::Cards {
+                non_free: 8,
+                limit: 7
+            }
+        )]
+    );
+}
+
+/// A 185 cm player may hold an A at CB — VTL11 forbade it to its tallest
+/// non-medals — but not at GK: slot 3 (buffed, keeping his RB) at his
+/// card limit, rated A at CB (his second A, inside his tier's
+/// `a_positions: 2`), reports nothing; rated A at GK he reports the
+/// special's forbid and the `GkSecondA` flag an A at GK beside another
+/// always gives.
 #[test]
 fn a_185cm_player_may_hold_an_a_at_cb_but_not_at_gk() {
     let rules = rules();
@@ -579,36 +532,58 @@ fn a_185cm_player_may_hold_an_a_at_cb_but_not_at_gk() {
         problems(&rules, &edited(3, |p| p.ratings[usize::from(gk.0)] = 2)),
         vec![
             error(Some(3), ViolationKind::GkSecondA { rated_a: vec![rb] }),
-            error(
-                Some(3),
-                special(
-                    "185cm players have no A at GK",
-                    "185cm players may not have an A-position at GK"
-                )
-            )
+            error(Some(3), no_a_at_gk_at_185cm())
+        ]
+    );
+}
+
+/// The forbid on a 185 cm player rated A at GK.
+fn no_a_at_gk_at_185cm() -> ViolationKind {
+    special(
+        "185cm players have no A at GK",
+        "only a 180cm goalkeeper has one",
+    )
+}
+
+/// A 185 cm goalkeeper (slot 3 registered at GK, his only A) is refused
+/// for that A, and not for his form, 8 as every goalkeeper's. The squad
+/// has three goalkeepers then, and the two at 180 cm share a 185 cm
+/// player's position.
+#[test]
+fn a_185cm_player_cannot_be_a_goalkeeper() {
+    let rules = rules();
+    let team = edited(3, |p| {
+        rated_a_at(p, "GK", &[]);
+        p.form = 8;
+    });
+    let shared = "A 180cm player shares a 185cm player's registered position";
+    assert_eq!(
+        problems(&rules, &team),
+        vec![
+            custom(Some(0), shared),
+            error(Some(3), no_a_at_gk_at_185cm()),
+            custom(Some(11), shared),
+            custom(None, "More than two goalkeepers"),
         ]
     );
 }
 
 /// The custom check: a 180 cm player registered at a position a 185 cm
-/// player holds is his own violation — slot 19 (regular) moved LB to
-/// RB, which the buffed hold.
+/// player holds is his own violation — slot 19 (regular) moved from LB
+/// to each of the three the buffed hold.
 #[test]
 fn a_180cm_player_sharing_a_185cm_players_registered_position_is_refused() {
     let rules = rules();
-    let (lb, rb) = (position("LB"), position("RB"));
-    let team = edited(19, |p| {
-        p.position = Some(rb);
-        p.ratings[usize::from(lb.0)] = 0;
-        p.ratings[usize::from(rb.0)] = 2;
-    });
-    assert_eq!(
-        problems(&rules, &team),
-        vec![custom(
-            Some(19),
-            "A 180cm player shares a 185cm player's registered position"
-        )]
-    );
+    for shared in ["RB", "CMF", "DMF"] {
+        assert_eq!(
+            problems(&rules, &edited(19, |p| rated_a_at(p, shared, &[]))),
+            vec![custom(
+                Some(19),
+                "A 180cm player shares a 185cm player's registered position"
+            )],
+            "{shared}"
+        );
+    }
 }
 
 /// What VTL11 checked and this ruleset drops: a gold Creative Playmaker
@@ -646,11 +621,11 @@ fn vtl11s_gold_bonuses_and_cf_warnings_are_gone() {
 /// Each tier's ability stats are the wiki's "Base Stats and Adjustments"
 /// (`wiki_stats`'s table): `apply_tier` writes them, and every ability
 /// stat on PES 2021 reads back the literal the wiki gives — a tier's
-/// stat target set back to another cup's fails here.
+/// stat target set back to another cup's fails here. His form and injury
+/// resistance too.
 #[test]
 fn each_tiers_ability_stats_are_the_wikis() {
-    let rules = rules();
-    let mut records = legal_records();
+    let team = legal_team();
     for (slot, tier, expected) in [
         (
             9,
@@ -738,8 +713,6 @@ fn each_tiers_ability_stats_are_the_wikis() {
             ),
         ),
     ] {
-        records.apply_tier(&rules, slot, tier);
-        let team = records.view();
         for (index, ability) in player(&team, slot).abilities.iter().enumerate() {
             assert_eq!(
                 *ability,
@@ -749,110 +722,74 @@ fn each_tiers_ability_stats_are_the_wikis() {
             );
         }
     }
-}
-
-/// A medal's free A within his colour still counts toward `min_cards`:
-/// a gold registered at one position and rated A at another of the
-/// colour, holding Malicia and exactly two non-free skill cards,
-/// reports nothing — the two cards and the free A make three; the same
-/// gold with his registered A alone reports `MinCards`.
-#[test]
-fn a_medals_free_a_within_his_colour_counts_toward_three_cards() {
-    let rules = rules();
-    let mut base = legal_team();
-    two_non_free_cards(player_mut(&mut base, 9));
-    for &(registered, rated_a) in COLOUR_PAIRS {
-        let mut with_a = base.clone();
-        rated_a_at(player_mut(&mut with_a, 9), registered, rated_a);
-        assert_eq!(
-            problems(&rules, &with_a),
-            vec![],
-            "registered {registered}, A at {rated_a}"
-        );
-        let mut without = base.clone();
-        rated_a_at(player_mut(&mut without, 9), registered, registered);
-        assert_eq!(
-            problems(&rules, &without),
-            vec![error(
-                Some(9),
-                ViolationKind::MinCards {
-                    non_free: 2,
-                    min: 3
-                }
-            )],
-            "registered {registered} alone"
-        );
+    for (slot, form) in [(9, 8), (5, 8), (14, 4), (3, 4)] {
+        let p = player(&team, slot);
+        assert_eq!((p.form, p.injury_resistance), (form, 1), "slot {slot}");
     }
 }
 
-/// The captain's Captaincy card is free: the captain (slot 10, a gold)
-/// at his card limit holding it reports nothing — the card costs
-/// nothing once the armband is his.
-#[test]
-fn the_captains_captaincy_card_is_free() {
-    let rules = rules();
-    let team = legal_team();
-    assert_eq!(team.captain, Some(10));
-    assert!(player(&team, 10).cards.contains(&card("captaincy")));
-    let team = edited(10, |p| {
-        at_card_limit(p);
-        p.cards.push(card("captaincy"));
-    });
-    assert_eq!(problems(&rules, &team), vec![]);
-}
-
-/// Malicia is required on everyone: a regular (slot 14) without it gets
+/// Malicia is required on everyone: a player of any tier without it gets
 /// the `RequiredCard` violation (the card is free, so his non-free count
 /// is unchanged).
 #[test]
 fn malicia_is_required() {
     let rules = rules();
-    assert!(player(&legal_team(), 14).cards.contains(&card("malicia")));
-    assert_eq!(
-        problems(
-            &rules,
-            &edited(14, |p| p.cards.retain(|c| *c != card("malicia")))
-        ),
-        vec![error(
-            Some(14),
-            ViolationKind::RequiredCard {
-                card: card("malicia")
-            }
-        )]
-    );
+    let malicia = card("malicia");
+    for (slot, tier) in TIER_PLAYERS {
+        assert_eq!(
+            problems(&rules, &edited(slot, |p| p.cards.retain(|c| *c != malicia))),
+            vec![error(
+                Some(slot),
+                ViolationKind::RequiredCard { card: malicia }
+            )],
+            "{tier}"
+        );
+    }
 }
 
-/// The GK Penalty Specialist card is banned on everyone: a regular
-/// (slot 14) holding it gets the special's violation — it is a non-free
-/// card, so his non-free count rises to five, still inside the limit.
+/// The GK Penalty Specialist card is banned on everyone: a player of any
+/// tier holding it gets the special's violation alone, inside his card
+/// limit.
 #[test]
 fn the_gk_penalty_specialist_is_banned() {
     let rules = rules();
-    assert_eq!(
-        problems(
-            &rules,
-            &edited(14, |p| p.cards.push(card("gk_penalty_specialist")))
-        ),
-        vec![error(
-            Some(14),
-            special(
-                "The GK Penalty Specialist card is banned",
-                "The GK Penalty Specialist card is banned"
-            )
-        )]
-    );
+    for (slot, tier) in TIER_PLAYERS {
+        assert_eq!(
+            problems(
+                &rules,
+                &edited(slot, |p| p.cards.push(card("gk_penalty_specialist")))
+            ),
+            vec![error(
+                Some(slot),
+                special(
+                    "The GK Penalty Specialist card is banned",
+                    "take it off the player"
+                )
+            )],
+            "{tier}"
+        );
+    }
 }
 
-/// `min_cards` asks three non-free skill cards, each extra A position
-/// counting as one: a gold (slot 9) and a regular (slot 1, two A
-/// positions of two allowed) with exactly two non-free skill cards get
-/// the `MinCards` violation; the gold's extra A at CF and the regular's
-/// third A position each make three and report nothing.
+/// `min_cards` asks three non-free skill cards, each A position past the
+/// tier's counting as one: a player of any tier with two gets the
+/// `MinCards` violation, whatever COM styles he pays for, and an A
+/// position more makes three. A medal's is one within his colour, which
+/// costs him nothing and counts all the same.
 #[test]
 fn three_non_free_skill_cards_or_the_extra_a_positions() {
     let rules = rules();
-    for slot in [9, 1] {
-        let team = edited(slot, two_non_free_cards);
+    let cases: [(u8, &str, &[&str], &[&str]); 4] = [
+        (9, "CMF", &[], &["DMF"]),
+        (5, "CMF", &[], &["DMF"]),
+        (14, "CB", &["LB"], &["LB", "DMF"]),
+        (3, "RB", &["LB"], &["LB", "DMF"]),
+    ];
+    for (slot, registered, allowed, one_more) in cases {
+        let mut team = edited(slot, |p| {
+            two_non_free_skills(p);
+            rated_a_at(p, registered, allowed);
+        });
         assert_eq!(
             problems(&rules, &team),
             vec![error(
@@ -864,17 +801,9 @@ fn three_non_free_skill_cards_or_the_extra_a_positions() {
             )],
             "slot {slot}"
         );
+        rated_a_at(player_mut(&mut team, slot), registered, one_more);
+        assert_eq!(problems(&rules, &team), vec![], "slot {slot}, one A more");
     }
-    let team = edited(9, |p| {
-        two_non_free_cards(p);
-        p.ratings[usize::from(position("CF").0)] = 2;
-    });
-    assert_eq!(problems(&rules, &team), vec![]);
-    let team = edited(1, |p| {
-        two_non_free_cards(p);
-        p.ratings[usize::from(position("DMF").0)] = 2;
-    });
-    assert_eq!(problems(&rules, &team), vec![]);
 }
 
 /// The medals' name colours are checked against their codes, `cc9900ff` for
@@ -925,43 +854,54 @@ fn the_name_colours_are_checked() {
     );
 }
 
-/// Only a medal may be captain: a regular (slot 14) and a buffed (slot
-/// 3) named captain get the special's forbid — the former captain's
-/// Captaincy card is non-free once it is no longer his, so it goes too.
+/// Only a medal may be captain, with the Captaincy card, free to him, at
+/// his card limit or without it.
 #[test]
-fn a_regular_cannot_be_captain() {
+fn a_non_medal_cannot_be_captain() {
     let rules = rules();
-    for slot in [14, 3] {
-        let mut team = legal_team();
-        team.captain = Some(slot);
-        player_mut(&mut team, 10)
-            .cards
-            .retain(|c| *c != card("captaincy"));
-        assert_eq!(
-            problems(&rules, &team),
-            vec![error(
-                Some(slot),
-                special("Regulars cannot be captain", "Regulars can't be captain")
-            )],
-            "slot {slot}"
-        );
+    for (slot, tier) in TIER_PLAYERS {
+        for captaincy in [false, true] {
+            let mut team = edited(slot, |p| {
+                at_card_limit(p);
+                if captaincy {
+                    p.cards.push(card("captaincy"));
+                }
+            });
+            team.captain = Some(slot);
+            let expected = if matches!(tier, "gold" | "silver") {
+                vec![]
+            } else {
+                vec![error(
+                    Some(slot),
+                    special("Non-medals cannot be captain", "choose a gold or a silver"),
+                )]
+            };
+            assert_eq!(
+                problems(&rules, &team),
+                expected,
+                "{tier}, Captaincy {captaincy}"
+            );
+        }
     }
 }
 
-/// A medal cannot play as goalkeeper: the gold (slot 9) and the silver
+/// A medal cannot be a goalkeeper: the gold (slot 9) and the silver
 /// (slot 5) registered at GK rated A there get the special's forbid and
 /// the custom check's third-goalkeeper violation.
 #[test]
-fn a_medal_cannot_play_as_goalkeeper() {
+fn a_medal_cannot_be_a_goalkeeper() {
     let rules = rules();
     for slot in [9, 5] {
-        let team = edited(slot, |p| rated_a_at(p, "GK", "GK"));
+        let team = edited(slot, |p| rated_a_at(p, "GK", &[]));
         assert_eq!(
             problems(&rules, &team),
             vec![
                 error(
                     Some(slot),
-                    special("Medals cannot be goalkeepers", "Medals cannot play as GK")
+                    special(
+                        "Medals cannot be goalkeepers",
+                        "register him at an outfield position"
+                    )
                 ),
                 custom(None, "More than two goalkeepers")
             ],
@@ -970,16 +910,32 @@ fn a_medal_cannot_play_as_goalkeeper() {
     }
 }
 
-/// A player no tier's `when` takes has no tier: a regular (slot 14) at
-/// 181 cm — between the 180 cm and 185 cm brackets — is read as no
-/// tier, where the legal 180 cm one is a regular.
+/// Each tier takes one height, and a medal's asks for his Curl too: a
+/// player at any other height, or at a medal's with another's Curl, has
+/// no tier.
 #[test]
-fn a_player_no_tier_takes_has_no_tier() {
+fn a_height_and_a_medals_curl_say_the_tier() {
     let rules = rules();
-    assert_eq!(
-        tier_of(&rules, &reading(&rules, &legal_team()), 14),
-        Some("regular")
-    );
-    let team = edited(14, |p| p.height = 181);
-    assert_eq!(tier_of(&rules, &reading(&rules, &team), 14), None);
+    let team = legal_team();
+    let reading = reading(&rules, &team);
+    let mut p = player(&team, 9).clone();
+    for height in 170..=205 {
+        for curl in [87, 88, 99] {
+            p.height = height;
+            p.abilities[usize::from(stat("swerve").0)] = Some(curl);
+            let expected = match (height, curl) {
+                (197, 99) => Some("gold"),
+                (192, 88) => Some("silver"),
+                (185, _) => Some("buffed"),
+                (180, _) => Some("regular"),
+                _ => None,
+            };
+            let tier = rules.player_tier(&reading, &p).expect("the call runs");
+            assert_eq!(
+                tier.map(|tier| tier.id.as_str()),
+                expected,
+                "{height} cm, Curl {curl}"
+            );
+        }
+    }
 }

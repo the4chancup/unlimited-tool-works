@@ -15,7 +15,7 @@ use pes_savefile::model::player::PlayerEntry;
 use pes_savefile::model::team::TeamEntry;
 use pes_version::PesVersion;
 
-use crate::ruleset::{Card, Position, Severity, Stat, WeakFoot};
+use crate::ruleset::{Card, PlayStyle, Position, Severity, Stat, WeakFoot};
 use crate::team::records_from_team_toml;
 use crate::values::TierValues;
 use crate::violation::ViolationKind;
@@ -104,15 +104,16 @@ impl Records {
 
     /// Gives the player at roster `slot` the skill cards `names`.
     fn give_skills(&mut self, slot: u8, names: &[&str]) {
+        let player = self.player_mut(slot);
         for name in names {
             let Card::Skill(index) = card(name) else {
                 unreachable!("a skill name")
             };
-            self.player_mut(slot).skills.skills[usize::from(index)] = true;
+            player.skills.skills[usize::from(index)] = true;
         }
     }
 
-    /// Re-registers the sample's two left backs (slots 15 and 22) as right
+    /// Re-registers two of the sample's left backs (slots 15 and 22) as right
     /// backs, the A moving with the registration, the first step of each
     /// VTL cup's legal team. Checks the sample's captain and goalkeepers
     /// too, which those teams keep.
@@ -332,6 +333,11 @@ fn card(name: &str) -> Card {
 /// The position `name` names.
 fn position(name: &str) -> Position {
     Position::try_from(name.to_string()).expect("a position name")
+}
+
+/// The playing style `name` names.
+fn play_style(name: &str) -> PlayStyle {
+    PlayStyle::try_from(name.to_string()).expect("a playing style name")
 }
 
 /// The ability stat `name` names.

@@ -13,7 +13,7 @@ Brackets: Manlet up to 175, Mid 180, Tall 185, Giant 190, Colossal 210 cm.
 - **Purple** : 6 manlet, 6 mid, 5 tall, 6 giant, 0 colossal.
 
 ## Every team
-Every player is rated A at his registered position; no B ratings; B ratings count as A positions; GK is never a second A; age 15 to 50; weight between height − 129 (at least 30) and height − 81; at most 41 skill cards.
+Every player is rated A at his registered position; no B ratings; B ratings count as A positions; GK is never a second A; each A position a player has past his tier's number costs one of his non-free cards; age 15 to 50; weight between height − 129 (at least 30) and height − 81; at most 41 skill cards.
 
 ## Card groups
 - **Tricks**: Scissors Feint, Flip Flap, Marseille Turn, Sombrero, Cut Behind & Turn, Scotch Move, Rabona, Malicia, Double Touch, Crossover Turn, Step on Skill, No Look Pass.

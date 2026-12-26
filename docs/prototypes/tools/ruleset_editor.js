@@ -536,24 +536,22 @@ const VTL12F = {
       "scotch_move", "crossover_turn", "step_on_skill", "heading",
       "heel_trick", "acrobatic_finishing", "first_time_shot", "rabona",
       "no_look_pass", "malicia"] }),
-    special("The pass skills are free to non-medals", { tiers: ["regular", "buffed"] },
+    special("One Touch Pass and Pinpoint Crossing are free to non-medals", { tiers: ["regular", "buffed"] },
       { free_cards: ["one_touch_pass", "pinpoint_crossing"] }),
     special("The captain's Captaincy card is free", { captain: true },
       { free_cards: ["captaincy"] }),
     special("Trickster is a free COM style", {}, { free_cards: ["trickster"] }),
     special("Malicia is required", {}, { require_cards: ["malicia"] }),
     special("The GK Penalty Specialist card is banned", { holds: ["gk_penalty_specialist"] },
-      { forbid: "The GK Penalty Specialist card is banned" }),
-    special("Regulars cannot be captain", { tiers: ["regular", "buffed"], captain: true },
-      { forbid: "Regulars can't be captain" }),
+      { forbid: "take it off the player" }),
+    special("Non-medals cannot be captain", { tiers: ["regular", "buffed"], captain: true },
+      { forbid: "choose a gold or a silver" }),
     special("Medals cannot be goalkeepers", { tiers: ["gold", "silver"], positions: ["GK"] },
-      { forbid: "Medals cannot play as GK" }),
+      { forbid: "register him at an outfield position" }),
     special("185cm players have no A at GK", { tiers: ["buffed"], rated_a_at: ["GK"] },
-      { forbid: "185cm players may not have an A-position at GK" }),
-    special("A goalkeeper's form is 8", { tiers: ["regular"], positions: ["GK"] },
+      { forbid: "only a 180cm goalkeeper has one" }),
+    special("A goalkeeper's form is 8", { tiers: ["regular", "buffed"], positions: ["GK"] },
       { form: 4 }),
-    special("A goalkeeper has no second A position", { positions: ["GK"] },
-      { max_a_positions: 1 }),
     special("Medals playing Goal Poacher, Box-to-Box or Anchor Man are 2/2 weak foot",
       { tiers: ["gold", "silver"], playing_styles: ["goal_poacher", "box_to_box", "anchor_man"] },
       { weak_foot: { usage: 2, accuracy: 2 } }),
@@ -573,17 +571,15 @@ const VTL12F = {
 fn custom_checks(team) {
     let found = [];
     let goalkeepers = 0;
-    for player in team.players {
-        if player.position == "GK" { goalkeepers += 1; }
-    }
-    if goalkeepers > 2 {
-        found.push(#{ kind: "Custom", text: "More than two goalkeepers" });
-    }
     let positions = [];
     for player in team.players {
+        if player.position == "GK" { goalkeepers += 1; }
         if player.height == 185 && player.position != () {
             positions.push(player.position);
         }
+    }
+    if goalkeepers > 2 {
+        found.push(#{ kind: "Custom", text: "More than two goalkeepers" });
     }
     for player in team.players {
         if player.height == 180 && player.position in positions {
@@ -1343,6 +1339,7 @@ function summary(r) {
   if (u.no_b_ratings) U.push("no B ratings");
   if (u.b_uses_a_allowance) U.push("B ratings count as A positions");
   if (u.gk_not_second_a) U.push("GK is never a second A");
+  if (r.tiers.some(t => t.a_positions < POSITIONS.length)) U.push("each A position a player has past his tier's number costs one of his non-free cards");
   if (u.age) U.push(`age ${u.age[0]} to ${u.age[1]}`);
   if (u.weight) U.push(`weight between height − ${u.weight.below} (at least ${u.weight.floor}) and height − ${u.weight.above}`);
   if (u.captain_required) U.push("a captain");
@@ -1379,6 +1376,7 @@ function summary(r) {
     L.push("", "## Suggestions", "Allowances not used up, listed as suggestions: "
       + list(r.suggestions, s => WORD[s] || "free " + human(s).toLowerCase(), "and") + ".");
   }
+  if (r.custom_checks) L.push("", "## Custom checks", "The ruleset also has checks written by hand, which this text leaves out.");
   return L.join("\n");
 }
 

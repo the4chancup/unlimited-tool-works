@@ -63,7 +63,7 @@ const RULESET = #{
             "scotch_move", "crossover_turn", "step_on_skill", "heading",
             "heel_trick", "acrobatic_finishing", "first_time_shot", "rabona",
             "no_look_pass", "malicia"] } },
-        #{ label: "The pass skills are free to non-medals",
+        #{ label: "One Touch Pass and Pinpoint Crossing are free to non-medals",
            when: #{ tiers: ["regular", "buffed"] },
            then: #{ free_cards: ["one_touch_pass", "pinpoint_crossing"] } },
         #{ label: "The captain's Captaincy card is free",
@@ -73,22 +73,19 @@ const RULESET = #{
         #{ label: "Malicia is required", then: #{ require_cards: ["malicia"] } },
         #{ label: "The GK Penalty Specialist card is banned",
            when: #{ holds: ["gk_penalty_specialist"] },
-           then: #{ forbid: "The GK Penalty Specialist card is banned" } },
-        #{ label: "Regulars cannot be captain",
+           then: #{ forbid: "take it off the player" } },
+        #{ label: "Non-medals cannot be captain",
            when: #{ tiers: ["regular", "buffed"], captain: true },
-           then: #{ forbid: "Regulars can't be captain" } },
+           then: #{ forbid: "choose a gold or a silver" } },
         #{ label: "Medals cannot be goalkeepers",
            when: #{ tiers: ["gold", "silver"], positions: ["GK"] },
-           then: #{ forbid: "Medals cannot play as GK" } },
+           then: #{ forbid: "register him at an outfield position" } },
         #{ label: "185cm players have no A at GK",
            when: #{ tiers: ["buffed"], rated_a_at: ["GK"] },
-           then: #{ forbid: "185cm players may not have an A-position at GK" } },
+           then: #{ forbid: "only a 180cm goalkeeper has one" } },
         #{ label: "A goalkeeper's form is 8",
-           when: #{ tiers: ["regular"], positions: ["GK"] },
+           when: #{ tiers: ["regular", "buffed"], positions: ["GK"] },
            then: #{ form: 4 } },
-        #{ label: "A goalkeeper has no second A position",
-           when: #{ positions: ["GK"] },
-           then: #{ max_a_positions: 1 } },
         #{ label: "Medals playing Goal Poacher, Box-to-Box or Anchor Man are 2/2 weak foot",
            when: #{ tiers: ["gold", "silver"],
                     playing_styles: ["goal_poacher", "box_to_box", "anchor_man"] },
@@ -145,17 +142,15 @@ const RULESET = #{
 fn custom_checks(team) {
     let found = [];
     let goalkeepers = 0;
-    for player in team.players {
-        if player.position == "GK" { goalkeepers += 1; }
-    }
-    if goalkeepers > 2 {
-        found.push(#{ kind: "Custom", text: "More than two goalkeepers" });
-    }
     let positions = [];
     for player in team.players {
+        if player.position == "GK" { goalkeepers += 1; }
         if player.height == 185 && player.position != () {
             positions.push(player.position);
         }
+    }
+    if goalkeepers > 2 {
+        found.push(#{ kind: "Custom", text: "More than two goalkeepers" });
     }
     for player in team.players {
         if player.height == 180 && player.position in positions {

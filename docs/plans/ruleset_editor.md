@@ -211,6 +211,11 @@ pane is shown, the lines the last edit changed are highlighted.
   - the warning band and the stat total name the ability stats that may sit below their target
     (the ability stats among `stats.at_most`), the only ones they cover;
   - the minimum names non-free skills, an extra A position counting as one, not COM styles;
+  - an A position past the tier's number costs a card, which "Every team" says unless every tier allows
+    an A at all of them, so that a special's "+1 non-free card" for such an A reads as that card given
+    back;
+  - custom checks are code, which no text can be written from, so the summary of a ruleset that has
+    some ends by saying that it leaves them out;
   - an effect's weak foot is a target like the tier's, not an upper limit;
   - an effect's cards are joined with "and" (each one free, each one required), a condition's
     with "or".
@@ -613,7 +618,8 @@ RE-SUM-01  GIVEN Autumn 26 open
                 "illegal formations allowed" in its "Every team" line, as Autumn 26's has;
                 GIVEN VGL26 THEN it also has its card group tricks with its twelve cards, and
                 its team settings: no man marking, the support settings off, no 3-4-3, and its
-                "Every team" line does not say "illegal formations allowed"
+                "Every team" line does not say "illegal formations allowed"; GIVEN VTL12
+                Friendlies, which has custom checks, THEN it ends by saying that it leaves them out
 RE-SUM-02  GIVEN two rulesets differing in one tier's rate (Autumn 26, and Autumn 26 with
            Silver at 90)
            WHEN their summaries are compared line by line

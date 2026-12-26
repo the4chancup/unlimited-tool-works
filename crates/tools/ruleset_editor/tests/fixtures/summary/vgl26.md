@@ -12,7 +12,7 @@ May sit below their target: attacking prowess, defensive prowess, weak foot usag
 - **Regular**: 10 per team, 180 cm; every stat 80 (defensive prowess 70, ball winning 70, explosive power 70, jump 80, goalkeeping 72, catching 72, clearing 72, reflexes 72, coverage 72, stamina 65, aggression 90); form 4, injury resistance 1, weak foot 4/4; 6 non-free cards, 1 free COM style, 12 free tricks; 2 A positions.
 
 ## Every team
-Every player is rated A at his registered position; starters play only where rated A in preset 1; no B ratings; GK is never a second A; age 15 to 50; weight between height − 129 (at least 30) and height − 81; a captain; at least 1 goalkeeper; at most 41 skill cards.
+Every player is rated A at his registered position; starters play only where rated A in preset 1; no B ratings; GK is never a second A; each A position a player has past his tier's number costs one of his non-free cards; age 15 to 50; weight between height − 129 (at least 30) and height − 81; a captain; at least 1 goalkeeper; at most 41 skill cards.
 
 ## Card groups
 - **Tricks**: Scissors Feint, Double Touch, Flip Flap, Marseille Turn, Sombrero, Crossover Turn, Cut Behind & Turn, Scotch Move, Step on Skill, Rabona, No Look Pass, Malicia.

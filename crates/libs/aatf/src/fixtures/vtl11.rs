@@ -9,7 +9,6 @@
 //! codes, which `apply_tier` writes.
 
 use super::*;
-use crate::ruleset::PlayStyle;
 use pes_savefile::model::playstyle::PlayStyle as SavePlayStyle;
 use pes_savefile::schema::playstyle;
 
@@ -19,11 +18,6 @@ const VTL11: &str = include_str!("../../rulesets/vtl11.rhai");
 /// VTL11's rules loaded.
 fn rules() -> Rules {
     Rules::from_data_block(VTL11).expect("VTL11 loads")
-}
-
-/// The playing style `name` names.
-fn play_style(name: &str) -> PlayStyle {
-    PlayStyle::try_from(name.to_string()).expect("a playing style name")
 }
 
 /// `records` (the sample team, on either build's version) made legal

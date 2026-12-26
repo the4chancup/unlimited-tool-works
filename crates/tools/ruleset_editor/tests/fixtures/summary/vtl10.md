@@ -9,7 +9,7 @@ A player's rating is his best of: clearing.
 - **Buffed**: 8 per team, 188 cm; every stat 77 (attacking prowess 92, ball control 87, dribbling 92, low pass 87, lofted pass 87, finishing 92, place kicking 70, swerve 87, defensive prowess 53, ball winning 68, kicking power 92, speed 88, explosive power 88, body control 88, physical contact 88, goalkeeping 75, catching 70, reflexes 73, coverage 73, stamina 60, tight possession 87, aggression 87); form 4, injury resistance 1, weak foot 4/4; 7 non-free cards (at least 3 non-free skills, an extra A position counting as one), 1 free COM style; 1 A position.
 
 ## Every team
-Every player is rated A at his registered position; no B ratings; GK is never a second A; age 15 to 50; weight between height − 129 (at least 30) and height − 81; at least 2 goalkeepers; at most 12 skill cards; at most 5 COM styles.
+Every player is rated A at his registered position; no B ratings; GK is never a second A; each A position a player has past his tier's number costs one of his non-free cards; age 15 to 50; weight between height − 129 (at least 30) and height − 81; at least 2 goalkeepers; at most 12 skill cards; at most 5 COM styles.
 
 ## Team settings
 - **No man marking on PES 16** (PES 16): man marking off.
@@ -28,3 +28,6 @@ Every player is rated A at his registered position; no B ratings; GK is never a 
 - **Regular goalkeepers are 180cm**: Regular, registered GK, 178 cm: not allowed ("Regular goalkeepers must be 180cm").
 - **Outfield regulars are 178cm**: Regular, 180 cm, except registered GK: not allowed ("Outfield regulars must be 178cm").
 - **Buffed wingbacks are 2/2 weak foot**: Buffed, rated A at LB or RB: weak foot 2/2.
+
+## Custom checks
+The ruleset also has checks written by hand, which this text leaves out.

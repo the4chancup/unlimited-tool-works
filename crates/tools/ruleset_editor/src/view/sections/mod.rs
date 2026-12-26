@@ -104,7 +104,7 @@ pub(crate) fn show(
         Section::General => general::show(ui, ruleset, logo),
         Section::Tiers => tiers::show(ui, ruleset, tier_id_edit),
         Section::CustomChecks => custom_checks::show(ui, custom_checks),
-        Section::Summary => summary::show(ui, ruleset),
+        Section::Summary => summary::show(ui, ruleset, custom_checks.is_some()),
         Section::Universal => universal::show(ui, ruleset),
         Section::Heights | Section::Cards | Section::Specials | Section::Suggestions => {
             ui.heading(section.label());

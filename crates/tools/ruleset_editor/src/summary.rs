@@ -10,7 +10,7 @@ use std::fmt::Display;
 use aatf::{
     BracketHeights, Condition, Effects, PerTier, Ruleset, Severity, StatOrAll, Tier, TierId,
 };
-use pes_savefile::interchange::team_toml::labels::card_name;
+use pes_savefile::interchange::team_toml::labels::{PLAYABLE_POSITIONS, card_name};
 
 /// A section's opening lines: a blank line and its `##` head.
 fn section(title: &str) -> Vec<String> {
@@ -18,8 +18,9 @@ fn section(title: &str) -> Vec<String> {
 }
 
 /// `ruleset` as readable rules text, Markdown: the draft's wording, ending
-/// with one newline.
-pub(crate) fn summary(ruleset: &Ruleset) -> String {
+/// with one newline. The file's custom checks are code, which no text can be
+/// written from: `custom_checks`, whether it has any, makes the text say so.
+pub(crate) fn summary(ruleset: &Ruleset, custom_checks: bool) -> String {
     let mut lines = header_lines(ruleset);
     lines.extend(tier_lines(ruleset));
     lines.extend(height_lines(ruleset));
@@ -28,6 +29,12 @@ pub(crate) fn summary(ruleset: &Ruleset) -> String {
     lines.extend(team_setting_lines(ruleset));
     lines.extend(special_lines(ruleset));
     lines.extend(suggestion_lines(ruleset));
+    if custom_checks {
+        lines.extend(section("Custom checks"));
+        lines.push(
+            "The ruleset also has checks written by hand, which this text leaves out.".to_string(),
+        );
+    }
     format!("{}\n", lines.join("\n"))
 }
 
@@ -233,6 +240,17 @@ fn every_team_lines(ruleset: &Ruleset) -> Vec<String> {
     }
     if universal.gk_not_second_a {
         every.push("GK is never a second A".to_string());
+    }
+    // A tier that allows an A at every position leaves none that could cost a card.
+    if ruleset
+        .tiers
+        .iter()
+        .any(|tier| usize::from(tier.a_positions) < PLAYABLE_POSITIONS.len())
+    {
+        every.push(
+            "each A position a player has past his tier's number costs one of his non-free cards"
+                .to_string(),
+        );
     }
     if let Some((low, high)) = universal.age {
         every.push(format!("age {low} to {high}"));
@@ -866,7 +884,7 @@ mod tests {
             Ruleset::from_data_block(include_str!("../../../libs/aatf/rulesets/autumn26.rhai"))
                 .expect("the embedded ruleset loads");
         ruleset.heights.brackets[1].heights = BracketHeights::Exactly(Vec::new());
-        let text = summary(&ruleset);
+        let text = summary(&ruleset, false);
         let line = text
             .lines()
             .find(|line| line.starts_with("Brackets:"))
@@ -1016,8 +1034,8 @@ mod tests {
                 .expect("the embedded ruleset loads");
         let mut without = ruleset.clone();
         without.suggestions.clear();
-        let with_text = summary(&ruleset);
-        let without_text = summary(&without);
+        let with_text = summary(&ruleset, false);
+        let without_text = summary(&without, false);
         assert_ne!(
             with_text, without_text,
             "the suggestions change the summary"
@@ -1108,7 +1126,7 @@ mod tests {
             ),
         ] {
             let ruleset = Ruleset::from_data_block(block).expect("the embedded ruleset loads");
-            let actual = summary(&ruleset);
+            let actual = summary(&ruleset, block.contains("\nfn custom_checks("));
             if actual == golden {
                 continue;
             }

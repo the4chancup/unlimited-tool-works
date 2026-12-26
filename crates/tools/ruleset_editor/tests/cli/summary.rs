@@ -28,6 +28,7 @@ fn a_valid_file_prints_the_rules_text_byte_for_byte() {
         ("autumn26", valid_file()),
         ("dbc7", embedded_file("dbc7")),
         ("vgl26", embedded_file("vgl26")),
+        ("vtl12f", embedded_file("vtl12f")),
     ] {
         let sandbox = Sandbox::new(&format!("summary_stdout_{name}"));
         let file = write(&sandbox, "rules.4ccrules", &text);

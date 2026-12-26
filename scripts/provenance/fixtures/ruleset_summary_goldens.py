@@ -19,6 +19,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 DRAFT = ROOT / "docs" / "prototypes" / "tools" / "ruleset_editor.js"
 OUT = ROOT / "crates" / "tools" / "ruleset_editor" / "tests" / "fixtures" / "summary"
+RULESETS = ROOT / "crates" / "libs" / "aatf" / "rulesets"
 NAMES = ["autumn25", "autumn26", "dbc7", "spring26", "vgl25", "vgl26", "vgl27", "vtl10", "vtl11",
          "vtl12f"]
 
@@ -47,11 +48,12 @@ assert "function summary(r)" in readable, "the draft's summary() moved"
 
 DRIVER = r"""
 const fs = require("fs");
-const [blocks, out] = [process.argv[2], process.argv[3]];
+const [blocks, out, rulesets] = process.argv.slice(2, 5);
 let R;
 // A written block's RULESET map read as JS (Rhai's `#{` is JS's `{`), with the schema's serde
 // defaults filled in: the writer leaves a field out at its default, the draft's own
-// rulesets spell every one.
+// rulesets spell every one. The writer writes the data block alone, so whether the ruleset has
+// custom checks is read from its own file.
 function load(name) {
   const text = fs.readFileSync(blocks + "/written_" + name + ".rhai", "utf8");
   const start = text.indexOf("const RULESET = #{");
@@ -67,6 +69,7 @@ function load(name) {
   r.team_settings = r.team_settings || [];
   r.team_settings.forEach(t => { t.forbidden_shapes = t.forbidden_shapes || []; t.versions = t.versions || []; });
   r.suggestions = r.suggestions || [];
+  r.custom_checks = fs.readFileSync(rulesets + "/" + name + ".rhai", "utf8").includes("\nfn custom_checks(");
   r.universal.fielded_at_a = r.universal.fielded_at_a || [];
   r.tiers.forEach(t => {
     t.count = t.count === undefined ? null : t.count;
@@ -75,7 +78,7 @@ function load(name) {
   });
   return r;
 }
-for (const name of process.argv.slice(4)) {
+for (const name of process.argv.slice(5)) {
   R = load(name);
   fs.writeFileSync(out + "/" + name + ".md", summary(R) + "\n");
 }
@@ -90,7 +93,7 @@ def main() -> int:
     js = "\n".join([constants, builders, clone, human, readable, DRIVER])
     js_path = blocks / "ruleset_summary_goldens.js"
     js_path.write_text(js, encoding="utf-8")
-    result = subprocess.run(["node", str(js_path), str(blocks), str(OUT), *NAMES], check=False)
+    result = subprocess.run(["node", str(js_path), str(blocks), str(OUT), str(RULESETS), *NAMES], check=False)
     return result.returncode
 
 
