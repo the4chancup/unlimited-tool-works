@@ -2,6 +2,7 @@
 //! a run and the live line during one, and the counts filtering the log.
 
 use std::fs;
+use std::time::Instant;
 
 use egui::accesskit;
 use export_grid::{Outline, cell_places};
@@ -10,8 +11,8 @@ use studio_core::{Severity, StudioTool};
 
 use super::{
     Window, bad_note_export, button, clean_old_export, click, draw, draw_empty, game_save,
-    grid_row, labeled, old_export, open, press, read_to_end, release, released_run, replace_save,
-    tick_until_done, upgrade_to_end, widget_bounds,
+    grid_row, labeled, minimal_old_export, old_export, open, press, read_to_end, release,
+    released_run, replace_save, tick_until_done, upgrade_to_end, widget_bounds,
 };
 
 /// The strip's parts as the member reads them: the text runs painted on the
@@ -177,6 +178,31 @@ fn before_a_run_the_strip_counts_the_old_exports_by_what_their_read_found() {
 }
 
 #[test]
+fn a_warning_on_an_export_s_label_alone_counts_in_with_warnings() {
+    let mut w = open("strip_label_warning", PesVersion::Pes21);
+    // A Full export with no kit: a Warning about no file, so no cell carries it.
+    minimal_old_export(&w, "co Summer", "/co/");
+    fs::remove_dir_all(w.root.join("old_exports/co Summer/Other")).unwrap();
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let nodes = draw_empty(&mut w);
+    let warned: Vec<_> = cell_places(grid_row(&w, "co Summer"))
+        .filter(|(_, cell)| !cell.messages.is_empty())
+        .map(|(place, _)| place)
+        .collect();
+    assert_eq!(
+        warned,
+        [export_grid::Place::Label],
+        "premise: the label alone carries a finding"
+    );
+    assert_eq!(
+        strip_parts(&w, &nodes).concat(),
+        "1 old export · 1 ready · 1 with warnings"
+    );
+}
+
+#[test]
 fn after_a_run_the_strip_gives_its_line_then_the_counts_it_leaves_out_until_the_next_read() {
     let mut w = open("strip_after_run", PesVersion::Pes21);
     four_exports(&mut w);
@@ -206,13 +232,18 @@ fn after_a_run_the_strip_gives_its_line_then_the_counts_it_leaves_out_until_the_
 #[test]
 fn during_a_run_the_strip_shows_the_live_line_alone_and_the_status_bar_the_run() {
     let mut w = open("strip_during_run", PesVersion::Pes21);
-    old_export(&w, "co Spring");
+    clean_old_export(&w, "co Summer");
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
     assert_eq!(w.tool.activity(), None, "premise: no run yet");
 
+    let before_the_run = Instant::now();
     let release = released_run(&mut w);
+    assert!(
+        w.tool.run_started >= before_the_run,
+        "the run's time counts from its own start"
+    );
     let nodes = draw_empty(&mut w);
     let parts = strip_parts(&w, &nodes);
     let [live] = parts.as_slice() else {
@@ -227,8 +258,14 @@ fn during_a_run_the_strip_shows_the_live_line_alone_and_the_status_bar_the_run()
 
     release.send(()).unwrap();
     tick_until_done(&mut w);
-    draw_empty(&mut w);
+    let nodes = draw_empty(&mut w);
     assert_eq!(w.tool.activity(), None, "the run ended");
+    // The export is clean, so no count is left to follow the run's line.
+    let parts = strip_parts(&w, &nodes);
+    let [line] = parts.as_slice() else {
+        panic!("the run's line alone: {parts:?}");
+    };
+    assert!(line.starts_with("Upgrade finished in "), "{line}");
 }
 
 // EU-GUI-12
@@ -254,12 +291,15 @@ fn the_strip_s_counts_filter_the_log_and_are_links_only_while_it_is_collapsed() 
         assert_eq!(colour_of(&w, count), strip_colour, "{count}, the log open");
     }
 
-    // A click on `cannot be read` leaves the log open on its Error lines alone.
-    let nodes = click(&mut w, labeled(&nodes, "1 cannot be read"));
+    // A click on `with errors` leaves the log open on its Error lines alone, and
+    // one on `with warnings` on its Warning and Error lines.
+    let nodes = click(&mut w, labeled(&nodes, "1 with errors"));
     assert_eq!(drawn_heads(&nodes), line_heads(&w, Severity::Error));
+    let nodes = click(&mut w, labeled(&nodes, "1 with warnings"));
+    assert_eq!(drawn_heads(&nodes), line_heads(&w, Severity::Warning));
 
-    // Collapsed, the counts are in the link blue, and a click on `with
-    // warnings` opens the log on its Warning and Error lines.
+    // Collapsed, the counts are in the link blue, and a click on `cannot be
+    // read` opens the log on its Error lines.
     let nodes = click(&mut w, log_chevron(&nodes));
     assert!(!w.tool.log_panel.is_expanded(), "premise: collapsed");
     let link = w.window.ctx.global_style().visuals.hyperlink_color;
@@ -267,8 +307,8 @@ fn the_strip_s_counts_filter_the_log_and_are_links_only_while_it_is_collapsed() 
     for count in ["1 cannot be read", "1 with warnings"] {
         assert_eq!(colour_of(&w, count), link, "{count}, the log collapsed");
     }
-    let nodes = click(&mut w, labeled(&nodes, "1 with warnings"));
-    assert_eq!(drawn_heads(&nodes), line_heads(&w, Severity::Warning));
+    let nodes = click(&mut w, labeled(&nodes, "1 cannot be read"));
+    assert_eq!(drawn_heads(&nodes), line_heads(&w, Severity::Error));
 }
 
 // The strip's panel does not resize: a member who brushes its top edge while reaching for

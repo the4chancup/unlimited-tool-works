@@ -12,7 +12,7 @@ use crate::Tool;
 use crate::reads::Reads;
 
 /// `elapsed`'s line while a run goes: `Upgrading · mm:ss`.
-pub(crate) fn live_line(elapsed: Duration) -> String {
+fn live_line(elapsed: Duration) -> String {
     format!("Upgrading · {}", elapsed_text(elapsed))
 }
 
@@ -50,9 +50,10 @@ fn having(row: &Row, wanted: impl Fn(Severity) -> bool) -> bool {
 /// with errors, the rows that cannot be read, the ready rows with warnings.
 /// An unread row (the Save field reads no team export) counts in `old exports`
 /// alone. A row whose body is messages — a refused or stopped read, or an
-/// upgraded folder that already exists — counts in `cannot be read` alone, and a row with
-/// errors is one read and not ready, so it never counts in `with warnings`.
-pub(crate) fn counts(reads: &Reads) -> Vec<StripCount> {
+/// upgraded folder that already exists — counts in `cannot be read` and never in `with
+/// errors` or `with warnings`. A row with errors is one read and not ready, so it never
+/// counts in `with warnings` either.
+fn counts(reads: &Reads) -> Vec<StripCount> {
     let rows = reads.rows();
     let ready = reads.ready();
     let errors_link = Some((LogFilter::Errors, "Show only the errors in the log"));
