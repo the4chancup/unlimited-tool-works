@@ -1153,7 +1153,7 @@ UI crates we plan to use can represent: `egui`/`eframe` and the UI crates of the
 table in `README.md` "External Dependencies" (today `egui_commonmark`, `egui_animation`,
 `egui_extras`, `rfd`), and the shell's icon font. Anything else would promise a screen the
 implementation cannot deliver. An element only an unlisted crate can draw needs that crate
-added to the table first (a new dependency, asked for first):
+added to the table first, by the rule of `CONTRIBUTING.md` "Dependencies":
 
 - **Representable, for example:** egui's widgets (label, button, checkbox, radio button,
   selectable label, combo box, slider, drag value, single- and multi-line text edit, hyperlink,

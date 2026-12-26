@@ -28,7 +28,7 @@ The first word is the team (`co` for /co/) and the second says what the export c
 An export whose name has neither is not compiled. Its row in the window then has a button for
 each, which renames the export.
 
-A referee export's name starts with `refs` and needs no second word.
+The name of a referee export has `refs` as its first word and needs no second one.
 
 **Names inside the export**
 
@@ -55,7 +55,8 @@ common must be the same in all of them, and so must their bones.
 
 A player folder can sort its files into subfolders of any name. `settings.toml`,
 `ingame_face.toml`, `fpc_on`, `fpc_off`, `face.xml`, `face_diff.bin`, `face_diff.xml`,
-`fcl_hair_sim.fclo` and a `.copy` link are the exception: they go directly in the player's folder.
+`fcl_hair_sim.fclo`, a `.copy` link and the `portrait` image are the exception: they go directly in
+the player's folder.
 
 **A player with no face model**
 
@@ -105,7 +106,7 @@ A normal map saved as an uncompressed `.dds` or `.ftex` needs a name ending in `
 **Mip levels of your own**
 
 The farther the camera is from a texture, the smaller the copy of it the game draws, called a mip level: level 0 is the texture
-itself, level 1 half its size, level 2 a quarter, and so on. The compiler makes these levels from the texture, unless it is a
+itself, level 1 half its size, level 2 a quarter, and so on. The Compiler makes these levels from the texture, unless it is a
 `.dds` or `.ftex` that carries its own. You can give your own, to make a part fade or change with the distance, and then every
 level you do not give is made from the texture, even when the `.dds` or `.ftex` carried its own:
 
@@ -158,7 +159,8 @@ A kit folder can carry a label after its number (`p1 - Lakers`). It holds:
 - the textures: `kit`, `kit_back`, `kit_chest`, `kit_leg`, `kit_name`, and `kit_mask` for PES 2015 to
   2017 or `kit_srm` for PES 2018 to 2021;
 - `config.toml`, the kit config;
-- `colors.txt`, the kit's two colors in the game's menus. Without it they come from the `kit` texture;
+- `colors.txt`, the kit's two colors in the game's menus. Without it, a `Full` export takes them from
+  the `kit` texture;
 - an empty file `icon_<N>` (`icon_7`) for the kit's icon in the menus, up to 23.
 
 A texture in `Kits/all` is used by every kit that lacks it.
@@ -215,14 +217,15 @@ The referees go into a CPK of their own, which also holds their kits. The
 
 **For whoever compiles the cup**
 
-A compile gathers the `notes.txt` of every export into `teamnotes.txt` in the output folder.
+A compile gathers the `notes.txt` of the exports it compiles into `teamnotes.txt` in the output folder.
 
-Two folders you can make in the data folder, where the app keeps its settings, change what goes into
-the CPK:
+Two folders you can add to the data folder change what a compile makes. The data folder is where the
+app keeps its settings: `data` beside `UTW.exe`, or `%APPDATA%\unlimited-tool-works` if you chose your
+user folder at the first start (`~/.config/unlimited-tool-works` on Linux).
 
 - `overrides` holds files that go in as they are, each at its path below that folder
   (`overrides/common/etc/TeamColor.bin`). They win over the exports' own.
-- `templates` holds files that replace the compiler's built-in ones:
+- `templates` holds files that replace the Compiler's built-in ones:
 
 | File | Replaces |
 |---|---|
