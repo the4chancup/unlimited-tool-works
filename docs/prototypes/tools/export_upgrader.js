@@ -809,7 +809,8 @@ function argsRow() {
     // Greyed during a run, as the field and Browse are.
     h("label", { class: "cb", title: LOOSE_TIP }, h("input", { type: "checkbox", checked: S.loose, disabled: !!S.run,
       onchange: e => { S.loose = e.target.checked; render(); } }), "Upgrade without the save"),
-    weak("into"), h("span", { class: "mono", title: "Each upgraded export is written beside the others the Compiler reads" },
+    weak("into"), h("span", { class: "mono",
+      title: EXE_FOLDER + "\\exports\nEach upgraded export is written beside the others the Compiler reads" },
       EXE_FOLDER + "\\exports"),
     // The look: the program's choice by the count of exports until the member
     // picks one, which then holds whatever the count (two selectable labels).
