@@ -540,16 +540,16 @@ independent parallel task (Red: `export_move.py`):
    counterpart for it (`fcl_hair_sim.fclo` on PES 15-17): TC-MOD-26 keeps the unselected model
    itself silent, and its companions follow it.
 
-   The `.skl` paired with a selected FMDL is the conversion's bind pose and is not packed:
+   The `.skl` paired with an FMDL is its bind pose in a conversion, and is then not packed:
    moved onto the target's skeleton, the model no longer sits on the pose it describes. A
    converted model's material set is packed as `<stem>.mtl` beside it.
 
    The SKL the conversion generates takes the path a member's `.skl` of that stem would (the
    slot's skeleton, the merge rules), so a generated skeleton is not a new case. The exception
    is a role with no skeleton slot (`face_high`, `hair_high`, `oral`, a glove). There the
-   generated SKL is dropped with no finding, whereas a member's own `.skl` of such a role is
-   `skl_no_slot`. The generated one needs no finding because the member authored no file, and
-   the conversion's own findings tell what it changed.
+   generated SKL is dropped with no finding, whereas a member's own `.skl` is reported
+   (`skl_no_slot`, for a glove `file_not_used`). The generated one needs no finding because the
+   member authored no file, and the conversion's own findings tell what it changed.
 
    Every converted face gets a generated SKL, since its `skf_*` bones keep their own pose
    (`conversion.md` item 4) and the SKL covers every bone off the template tables. The Fox face
@@ -557,9 +557,10 @@ independent parallel task (Red: `export_move.py`):
    the bind pose in `bone_matrices`, which the converter does not yet write: worklog 4.17 "Open
    for converge").
 
-   A model with hand weights is converted first and split in the target's format as a native
-   one is: the split code stays engine-native at the cost of a second IR round trip,
-   milliseconds.
+   On PES 18-21 a model with hand weights is converted first and split in the target's format
+   as a native one is: the split code stays engine-native at the cost of a second IR round
+   trip, milliseconds. On PES 15-17 it is split first ("Pipeline integration" in the [Hand
+   auto-split spec](../model_conversion/hand_split.md)).
 
    Selection and conversion are the same in a shared folder as in a player's:
    - a shared folder's `.model` converts in its Fox Models task with its `.mtl`;
@@ -573,7 +574,8 @@ independent parallel task (Red: `export_move.py`):
    A `.model` directly in `Common/` with its `.mtl`, on PES 18-21, converts in each linking
    player's Models task as his own `.model` does:
    - the link is baked away as a Common FMDL's is (step 7);
-   - its `.mtl` is the one its search finds in `Common/`;
+   - its `.mtl` is one of its name beside the link, else the one its search finds in `Common/`,
+     else any beside the link;
    - the conversion's skeleton falls under the generated skeleton's rule above.
 
    A Common `.model` no player links is ignored there with no finding, since Fox has no Common
@@ -584,7 +586,7 @@ independent parallel task (Red: `export_move.py`):
    converts an FMDL as the face does:
    - its paired `.skl` is the bind pose;
    - the `.model` goes in the FMDL's place, and its material set where a member's `.mtl` goes
-     (merged into `boots.mtl`; packed as `<stem>.mtl` beside the glove and named by its
+     (merged into `boots.mtl`; packed for a glove as step 7 says and named by its
      `glove.xml` entry);
    - its texture paths are pointed at the package's texture home;
    - a metal material is given the environment map, which a shared folder's textures task
@@ -883,18 +885,19 @@ independent parallel task (Red: `export_move.py`):
    spec](../model_format.md)). **Intentional deviation from Red's packed layout for teams**
    (verified extensively in-game for players as well as referees, across versions): see the
    parity test section.
-7. **Packing**: pre-Fox faces are packed into a per-model nested CPK, whose entries repeat
-   the outer path (`common/character0/model/character/face/real/{id}/face.xml` and so on, as
-   in Red's output and the installed PES 2015 DLC). Pre-Fox boots/gloves emit loose files in
-   the shape of the installed DLC's:
+7. **Packing**: a pre-Fox face is packed into one nested CPK for each player ID, whose entries
+   repeat the outer path (`common/character0/model/character/face/real/{id}/face.xml` and so
+   on, as in Red's output and the installed PES 2015 DLC). Pre-Fox boots/gloves emit loose files
+   in the shape of the installed DLC's:
    - a shared boots folder's model as `boots.model` and the `.mtl` it uses as `boots.mtl` (the
      game loads them by those names and every DLC boots folder has exactly them; a folder
      holding several boots models merges them with `pes_model::ops::merge`, as `ingame_face`
      does);
-   - a shared gloves folder's models and the `.mtl` files they use, under their own names
-     lowercased at their paths below the folder, as a face's are but without the `oral_` and
-     `_win32` affixes. A `.mtl` no model uses is not packed, the same rule as an `ingame_face`
-     player's own gloves folder, which a `.mtl` of his boots must not reach. The models are
+   - a shared gloves folder's models, under their own names lowercased at their paths below the
+     folder, as a face's are but without the `oral_` and `_win32` affixes, and the `.mtl` files
+     they use, at the root (below). A `.mtl` no model uses is not packed, the same rule as an
+     `ingame_face` player's own gloves folder, which a `.mtl` of his boots must not reach. The
+     models are
      listed in a generated `glove.xml`: the shape of the generated `face.xml` with no `<dif>`,
      each entry's `path` `./<name>.model` as Red and the DLC write it (`./<sub>/<name>.model`
      for a subfolder's, as `face.xml` lists one), its type from the model-name table;

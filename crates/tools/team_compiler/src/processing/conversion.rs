@@ -67,9 +67,9 @@ pub(super) struct PreFoxConversion {
 pub(super) struct FoxConversion {
     /// The FMDL written, a part in the source's place.
     pub(super) model: Vec<u8>,
-    /// The skeleton the conversion writes when a bone the model keeps is outside the game's
-    /// skeleton tables (`ExportedFox::skl`): the part's skeleton, as a member's `.skl` of the
-    /// model's stem would be. `None` when every bone is the game's own.
+    /// The skeleton the conversion writes when a bone the model keeps is outside PES 21's
+    /// skeleton tables or off their pose (`ExportedFox::skl`): the part's skeleton, as a
+    /// member's `.skl` of the model's stem would be. `None` when every bone stands as they say.
     pub(super) skeleton: Option<Vec<u8>>,
 }
 
@@ -430,8 +430,7 @@ pub(super) fn failed(name: &str, error: anyhow::Error) -> TaskFailure {
 /// `model_conversion_failed` with the rule's code as the error: the source passed that check,
 /// so the conversion made the model the game cannot load. A Warning or an Info is not
 /// reported. Either failure leaves the model's package out, `pass_through` or not, as every
-/// task failure does: a failed task commits nothing, and the folder's other packages and its
-/// textures stand.
+/// task failure does: a failed task commits nothing, and the folder's other packages stand.
 fn target_form_failure(name: &str, fired: Vec<Fired>) -> Result<(), TaskFailure> {
     let errors: Vec<Fired> = summed(fired)
         .into_iter()
