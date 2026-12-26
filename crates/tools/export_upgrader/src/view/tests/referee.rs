@@ -295,18 +295,20 @@ fn a_finding_in_a_shared_folder_is_on_each_of_its_slots() {
             ("Players/arbiter/boots.fmdl", b"boots"),
             ("Players/arbiter/face/face.mtl.bak", b"bak"),
             ("Players/arbiter two/boots.fmdl", b"boots"),
+            ("Players/arbiter two/face/face.mtl.bak", b"bak"),
             // Content no cell of the row stands for.
             ("Kit Configs/config.bin", b"config"),
         ],
     );
     let path = "Players/arbiter/face/face.mtl.bak";
-    assert_eq!(
-        holders(&w, |message| dropped_at(
-            std::slice::from_ref(message),
-            path
-        )),
-        ["07", "12"]
-    );
+    // The second folder's name begins with the first one's.
+    for (path, slots) in [
+        (path, vec!["07", "12"]),
+        ("Players/arbiter two/face/face.mtl.bak", vec!["08"]),
+    ] {
+        let dropped = |message: &Message| dropped_at(std::slice::from_ref(message), path);
+        assert_eq!(holders(&w, dropped), slots, "{path}");
+    }
     assert_eq!(
         holders(&w, |message| at(message, "Kit Configs/config.bin")),
         ["/refs/"]
@@ -416,6 +418,9 @@ fn a_list_that_is_not_utf_8_leaves_every_slot_empty() {
     );
     let found: Vec<&str> = cells(&w).iter().map(|cell| cell.text.as_str()).collect();
     assert_eq!(found, ["List", "Marker", "1 out"]);
+    for line in texts(&w) {
+        assert_eq!(line[0], [""; 23], "the slots' places");
+    }
     assert_eq!(holders(&w, |message| at(message, "refs.txt")), ["List"]);
     let export = w.root.join("old_exports").join(REFS);
     assert_eq!(

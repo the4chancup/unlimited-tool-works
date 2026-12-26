@@ -562,7 +562,7 @@ mod tests {
         // Slot 2's first line stands although it names no folder. A file in
         // `Players/` itself and the root's `Common/` are no referee's folder.
         let list = "00 arbiter\n01 ARBITER\n02 offside\n02 arbiter\n03\nx arbiter\n\
-                    04 readme.txt\n05 common\n35 arbiter\n36 arbiter\n261 arbiter\n";
+                    04 readme.txt\n05 common\n35 arbiter\n36 arbiter\n263 arbiter\n";
         let files = [
             "Common/a.dds",
             "players/Arbiter/b.fmdl",
