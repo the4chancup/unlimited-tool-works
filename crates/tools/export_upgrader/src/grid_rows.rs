@@ -924,7 +924,7 @@ fn worn_players(
             Some(&(id, folder, ref messages)) => {
                 let mut cell = found_cell(format!("{id:04}"), messages.clone());
                 cell.text_size = TextSize::Id;
-                cell.title = Some(format!("{label} {} {slot:02}", kind_word(kind)));
+                cell.title = Some(format!("{label} {} {slot:02}", kind.word()));
                 cell.from = vec![folder.folder.clone()];
                 cell.open = Some(cell_open(&read.export, &folder.folder, Open::Folder));
                 let (to, note) = worn_destination(read, folder, slot, kind);
@@ -935,15 +935,6 @@ fn worn_players(
             None => Position::Empty,
         })
         .collect()
-}
-
-/// The kind's word in a worn cell's title and its link suffix: `boots`,
-/// `gloves`.
-fn kind_word(kind: ItemKind) -> &'static str {
-    match kind {
-        ItemKind::Boots => "boots",
-        ItemKind::Gloves => "gloves",
-    }
 }
 
 /// A worn cell's `to` and note: the wearer's folder itself for a folder that
@@ -965,7 +956,7 @@ fn worn_destination(
         return (Some(player.clone()), Some(note));
     }
     let prefix = format!("{player}/");
-    let suffix = format!(".{}", kind_word(kind));
+    let suffix = format!(".{}", kind.word());
     let link = read.planned.iter().find_map(|write| match write {
         PlannedWrite::Bytes { output, .. } => {
             let rest = output.strip_prefix(&prefix)?;
@@ -1094,14 +1085,9 @@ fn carried_to(read: &ExportRead, folder: &str) -> Option<String> {
 }
 
 /// The Note cell's `to`: the root files the Note writes, `colors.txt` and
-/// `notes.txt` as `root_files` holds them, joined `, `.
+/// `notes.txt`, joined `, `. A team export has no other root file.
 fn note_to(read: &ExportRead) -> Option<String> {
-    let names: Vec<&str> = read
-        .root_files
-        .iter()
-        .map(|(name, _)| *name)
-        .filter(|name| matches!(*name, "colors.txt" | "notes.txt"))
-        .collect();
+    let names: Vec<&str> = read.root_files.iter().map(|(name, _)| *name).collect();
     (!names.is_empty()).then(|| names.join(", "))
 }
 

@@ -279,8 +279,9 @@ impl ItemKind {
         }
     }
 
-    /// Its link file's extension.
-    fn link_ext(self) -> &'static str {
+    /// Its word in lower case: its link file's extension, and what a worn cell's
+    /// title says.
+    pub(crate) fn word(self) -> &'static str {
         match self {
             ItemKind::Boots => "boots",
             ItemKind::Gloves => "gloves",
@@ -1395,7 +1396,7 @@ fn item_folders(
                 .get_mut(&nn)
                 .expect("a wearer's folder was ensured")
                 .links
-                .insert(format!("{name}.{}", kind.link_ext()));
+                .insert(format!("{name}.{}", kind.word()));
         }
     }
 }

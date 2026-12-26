@@ -1234,10 +1234,17 @@ fn a_kit_input_two_fields_name_shows_once_in_from() {
 // EU-GUI-11
 #[test]
 fn the_team_files_and_portraits_cells_show_their_paths() {
-    // Two `Common/` files: the Common cell's To names the segment once.
+    // Two `Common/` files: the Common cell's To names the segment once. A small logo
+    // that is a drawing of its own: the Logo cell's To names both files.
+    let small_logo = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/logos/VRG VGL26/emblem_0XXX_r.png"),
+    )
+    .unwrap();
     let (mut w, save) = read_window(
         "detail_files_paths",
         &[
+            ("Logo/emblem_0XXX_r.png", small_logo.as_slice()),
             ("Common/kit/sock.dds", b"sock".as_slice()),
             ("Common/kit/other.dds", b"other".as_slice()),
             ("Collars/collar.fmdl", b"collar".as_slice()),
@@ -1272,7 +1279,7 @@ fn the_team_files_and_portraits_cells_show_their_paths() {
     // The Logo, Common and Collar cells: From the export's folder as it
     // spells it, To the outputs' first segments.
     for (cell, from, to) in [
-        ("Logo", "Logo", "logo.png"),
+        ("Logo", "Logo", "logo.png, logo_small.png"),
         ("Common", "Common", "Common"),
         ("Collar", "Collars", "Collars"),
     ] {
