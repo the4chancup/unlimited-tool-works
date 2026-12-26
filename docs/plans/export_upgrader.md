@@ -268,6 +268,8 @@ the bundle's folders already say where old and new exports live.
     finding names.
     A boots or gloves folder with no model in it is written nowhere, yet what it says of its wearer
     goes into his settings, so a dashed line joins it to his box.
+    An empty face folder, which leaves its player with no face, has a dashed line too: its box
+    says `empty`, and his does not list a face.
 - **Cell states** are the Compiler's colours with the upgrader's words: `Not read yet`,
   `Reading`, `Ready`, `Warning` and `Error` (outlines), `Upgraded`, `Upgraded with warnings`,
   and `Not written` (the dashed red outline). A cell being written keeps its colour, and the
@@ -647,7 +649,8 @@ EU-GUI-11  GIVEN EU-GUI-03's exports, one with an Error on its Note
                 as the Compiler's does (TC-GUI-09, TC-GUI-15), and a click
                 pins it as there (TC-GUI-24); WHEN Esc is pressed THEN the
                 window closes; GIVEN a read export THEN a face cell's window
-                is titled for its face, shows `Ready`, From the face folder
+                is titled for its face, shows `Ready`, From the face folder,
+                with `: empty` after one that holds no file,
                 and To the player folder, and paints no top box; the label's
                 window's From is the old export and its To the output's
                 folder; GIVEN an export not yet read THEN its label's window

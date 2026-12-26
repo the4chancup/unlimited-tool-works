@@ -389,6 +389,26 @@ fn a_double_click_opens_the_old_path() {
     );
 }
 
+// EU-GUI-11, EU-GUI-14
+#[test]
+fn an_empty_face_folder_s_window_says_so_and_a_double_click_opens_it() {
+    let mut w = open("detail_empty_face", PesVersion::Pes21);
+    let face: [(&str, &[u8]); 1] = [("Faces/XXX03 - Cat/face_high.fmdl", b"face")];
+    fixture_export(&w, "co Spring", &face);
+    let empty = w.root.join("old_exports/co Spring/Faces/XXX05 - Bob");
+    fs::create_dir(&empty).unwrap();
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let opened = record_opens(&mut w);
+
+    let nodes = click_cell(&mut w, "05");
+    from_over_to(&nodes, "Faces/XXX05 - Bob: empty", "Players/05 - Bob");
+    rest(&mut w);
+    double_click_cell(&mut w, "05");
+    assert_eq!(*opened.lock().unwrap(), [Open::Folder(empty)]);
+}
+
 // EU-GUI-14
 #[test]
 fn each_kind_of_cell_opens_its_old_path_on_a_double_click() {

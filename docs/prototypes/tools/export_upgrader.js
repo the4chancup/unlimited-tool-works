@@ -143,12 +143,15 @@ const SLOTS = 23;
 const cell = (src, dst, more = {}) => ({ status: "fullOk", codes: [], src: [].concat(src), dst, ...more });
 const mark = (c, status, code, note) => Object.assign(c, { status, codes: code ? [code] : [], note });
 
+// What follows the path of a face folder with no file in it.
+const EMPTY = ": empty";
 // An old export, as the upgrader reads it. `items` are its boots and gloves
 // folders, each with the players the save has wearing it: one wearer and the
 // folder moves into his own, two or more and it stays shared with a link in
 // each. A fourth entry, `kept`, keeps one wearer's folder shared too, as a
 // pre-Fox export or a file clash does. `left` is what the upgrade leaves out,
-// a Warning each.
+// a Warning each. `emptyFaces` are the players whose face folder is empty,
+// which leaves a player with a full-body model no placeholder face.
 function oldExport(key, name, o = {}) {
   const count = o.players || SLOTS;
   const player = n => `${pad(n)} - Player ${pad(n)}`;
@@ -161,7 +164,8 @@ function oldExport(key, name, o = {}) {
     label: { status: "fullOk", codes: [] }, special: o.special || null,
     faces: {}, boots: {}, gloves: {}, kits: {}, files: {}, left: o.left || [], shared: [] };
   for (let n = 1; n <= count; n++)
-    x.faces[n] = cell(`Faces/XXX${pad(n)} - Player ${pad(n)}`, `Players/${player(n)}`);
+    x.faces[n] = cell(`Faces/XXX${pad(n)} - Player ${pad(n)}${(o.emptyFaces || []).includes(n) ? EMPTY : ""}`,
+      `Players/${player(n)}`);
   for (const [kind, folder, list] of [["boots", "Boots", o.boots || []], ["gloves", "Gloves", o.gloves || []]])
     for (const [id, title, wearers, kept] of list) {
       const src = `${folder}/${kind[0] === "b" ? "k" : "g"}${id} - ${title}`;
@@ -214,7 +218,7 @@ const EGG_BOOTS = [["0915", "Crocs", [5]], ["0916", "Sandals", [7, 9]], ["0917",
   ["0918", "Skates", [14]], ["0920", "Wellies", [2, 3, 4]]];
 const EGG_GLOVES = [["2635", "Mitts", [1]], ["2636", "Oven", [12, 23]]];
 function sampleExports() {
-  const egg = oldExport("EGG", "/egg/", { boots: EGG_BOOTS, gloves: EGG_GLOVES,
+  const egg = oldExport("EGG", "/egg/", { boots: EGG_BOOTS, gloves: EGG_GLOVES, emptyFaces: [14],
     left: [["Boots/k0919 - Spare", "no player of the save wears boots 0919"],
       ["Faces/XXX05 - Snuffy old", "a second face folder for player 05"],
       ["Other/readme.txt", "a file the old compiler did not use"]] });
@@ -375,7 +379,7 @@ function oldPath(x, at) {
   if (x.archive || at.what === "label") return x.old;
   if (at.what === "portraits") return `${x.old}\\Portraits`;
   const c = cellOfAt(x, at);
-  return c ? `${x.old}\\${c.src[0].replaceAll("/", "\\")}` : null;
+  return c ? `${x.old}\\${c.src[0].replace(EMPTY, "").replaceAll("/", "\\")}` : null;
 }
 const openOld = path => window_("Open folder",
   h("p", {}, "The file manager opens here, on ", h("span", { class: "mono" }, `${EXE_FOLDER}\\old_exports\\${path}`), "."),
@@ -597,15 +601,18 @@ function flowOf(x) {
     leftOut();
     return placed();
   }
-  // The players: a face folder each, to his own folder.
+  // The players: a face folder each, to his own folder. An empty one gives him no face, so
+  // its line is information.
   const P = {};
   for (const [n, face] of Object.entries(x.faces)) {
     const own = ["boots", "gloves"].map(k => x[k][n]).filter(Boolean);
     const links = own.filter(c => c.link).map(c => `${c.title}.${c.dst.split(".").pop()}`);
     const moved = own.filter(c => !c.link).map(c => (x.boots[n] === c ? "boots" : "gloves"));
+    const path = face.src[0].replace(EMPTY, ""), empty = path !== face.src[0];
     P[n] = node(R, "p" + n, face.dst, "players", [face, ...own], { what: "face", slot: pad(n) },
-      { sub: ["face", ...moved, ...links].join(", ") });
-    edge(node(L, "f" + n, face.src[0], "players", [face], { what: "face", slot: pad(n) }), P[n], "players");
+      { sub: [...(empty ? [] : ["face"]), ...moved, ...links].join(", ") });
+    edge(node(L, "f" + n, path, "players", [face], { what: "face", slot: pad(n) }, { sub: empty ? "empty" : "" }),
+      P[n], "players", empty);
   }
   gapAfter(L); gapAfter(R);
   // The boots and gloves folders: to each wearer, to the shared folder when

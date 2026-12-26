@@ -711,9 +711,13 @@ fn face_line(
             let messages = slots.get(&slot).cloned().unwrap_or_default();
             let face = read.faces.get(&slot).map(String::as_str);
             let to = read.folders.get(&slot).cloned();
-            Position::Cell(Box::new(slot_cell(
-                read, slot, "face", messages, face, to, label,
-            )))
+            let mut cell = slot_cell(read, slot, "face", messages, face, to, label);
+            if let Some(folder) = cell.from.first_mut()
+                && !read.export.files.iter().any(|file| within(file, folder))
+            {
+                folder.push_str(FACE_EMPTY);
+            }
+            Position::Cell(Box::new(cell))
         })
         .collect();
     let mut portrait = found_cell(
@@ -735,6 +739,10 @@ fn face_line(
         ],
     }
 }
+
+/// What follows a face folder's path in the `from` of its player when no file is in it: he
+/// gets no face from it.
+const FACE_EMPTY: &str = ": empty";
 
 /// The cell of a player's or a referee's `slot`, holding `messages`. `what`
 /// names the slot in its window's title (`face`, `referee`), `from` is its

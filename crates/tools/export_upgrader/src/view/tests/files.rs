@@ -282,6 +282,63 @@ fn the_textures_every_kit_shares_have_a_box_after_the_kits() {
     assert_eq!(cells_of(row, &map.old, "Kit Textures/"), ["GK", "K1", "K2"]);
 }
 
+/// Members empty a player's face folder so that his full-body model shows no face.
+#[test]
+fn an_empty_face_folder_gives_its_player_no_face() {
+    let mut w = open("files_empty_face", PesVersion::Pes21);
+    fixture_export(
+        &w,
+        "co Spring",
+        &[
+            ("Faces/XXX03 - Cat/face_high.fmdl", b"face"),
+            ("Boots/k0430 - FBM/boots.fmdl", b"boots"),
+        ],
+    );
+    let faces = w.root.join("old_exports/co Spring/Faces");
+    fs::create_dir(faces.join("XXX05 - Bob")).unwrap();
+    // A folder that holds folders alone is as empty.
+    fs::create_dir_all(faces.join("XXX06 - Ann/Common")).unwrap();
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    wear(&save, &[(71405, 430, 0)]);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let map = map(&w, "co Spring");
+    let players = |boxes: &[MapBox]| {
+        let players = boxes.iter().filter(|shown| shown.kind == MapKind::Players);
+        column(&players.cloned().collect::<Vec<_>>())
+    };
+    assert_eq!(
+        players(&map.old),
+        [
+            "Faces/XXX03 - Cat",
+            "Faces/XXX05 - Bob | empty",
+            "Faces/XXX06 - Ann | empty",
+            "--",
+        ]
+    );
+    assert_eq!(
+        players(&map.upgraded),
+        [
+            "Players/03 - Cat | face",
+            "Players/05 - Bob | boots",
+            "Players/06 - Ann",
+            "--",
+        ]
+    );
+    let to_players = lines(map)
+        .into_iter()
+        .filter(|line| line.contains(" Players/"));
+    assert_eq!(
+        to_players.collect::<Vec<_>>(),
+        [
+            "Faces/XXX03 - Cat > Players/03 - Cat",
+            "Faces/XXX05 - Bob ? Players/05 - Bob",
+            "Faces/XXX06 - Ann ? Players/06 - Ann",
+            "Boots/k0430 - FBM > Players/05 - Bob",
+        ]
+    );
+}
+
 /// A config that cannot be read, and a texture left out of a kit nothing else gives.
 #[test]
 fn a_kit_with_nothing_to_write_stands_in_the_folder_of_its_file_alone() {

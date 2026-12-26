@@ -4,7 +4,7 @@
 
 use export_grid::{Cell, ExportMap, MapBox, MapKind, MapLine, Place, Row, cell_places};
 
-use super::{KIT_COLORS, KIT_SHARED, kind_word};
+use super::{FACE_EMPTY, KIT_COLORS, KIT_SHARED, kind_word};
 use crate::players::ItemKind;
 use crate::upgrade;
 
@@ -116,7 +116,8 @@ fn add_note(noted: &mut MapBox, text: &str) {
 /// own, and each boots or gloves folder to the player folder of every wearer. One that
 /// stays shared goes to its shared folder too, which the link in a wearer's folder
 /// names. One nothing of which is written still sets something in its wearer's
-/// settings, so its line is information.
+/// settings, so its line is information. So is an empty face folder's, which gives its
+/// player no face.
 fn players(map: &mut ExportMap, row: &Row) {
     let mut folders = [None; 23];
     for (index, place, cell) in cells(row, 0, 0) {
@@ -124,9 +125,13 @@ fn players(map: &mut ExportMap, row: &Row) {
         let folder = box_of(&mut map.upgraded, to, MapKind::Players, place);
         folders[index] = Some(folder);
         if let Some(from) = cell.from.first() {
-            let face = box_of(&mut map.old, from, MapKind::Players, place);
-            line(map, face, folder, false);
-            add_note(&mut map.upgraded[folder], "face");
+            let empty = from.strip_suffix(FACE_EMPTY);
+            let face = box_of(&mut map.old, empty.unwrap_or(from), MapKind::Players, place);
+            line(map, face, folder, empty.is_some());
+            match empty {
+                Some(_) => add_note(&mut map.old[face], "empty"),
+                None => add_note(&mut map.upgraded[folder], "face"),
+            }
         }
     }
     end_section(&mut map.old);
