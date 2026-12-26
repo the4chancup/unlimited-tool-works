@@ -338,8 +338,10 @@ impl Kind {
     }
 
     /// Whether a stored `u8` is one the kind can represent. A hostile save
-    /// can hold a value outside it (a 2-bit label field reading 3); the
-    /// parser never produces one and `from_player` refuses it.
+    /// can hold a value outside the key table's kind (a 2-bit label field
+    /// reading 3); `PlayerSettings::parse` never produces one and
+    /// `from_player` refuses it. Both let through a value that only a
+    /// version's own kind (`version_kind`) lacks.
     pub(crate) fn accepts_stored(self, stored: u8) -> bool {
         match self {
             Kind::Number { min, max } => (min..=max).contains(&stored),
