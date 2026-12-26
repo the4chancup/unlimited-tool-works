@@ -1649,6 +1649,37 @@ fn pane_clip_top(shapes: &[egui::epaint::ClippedShape], text: &str) -> f64 {
     f64::from(pane_clip(shapes, text).min.y)
 }
 
+/// Asserts that a jump scrolled to what has its top at `top`: it stands
+/// `under` points below the pane's visible top edge, read off the scrolled
+/// clip of `text`, which the pane paints.
+fn assert_at_pane_top(out: &FrameOutput, text: &str, top: f64, under: f32) {
+    let gap = top - pane_clip_top(&out.shapes, text);
+    assert!(
+        (gap - f64::from(under)).abs() <= 0.5,
+        "{text:?} stands at the pane's top: {gap} (the scroll's {under} expected)"
+    );
+}
+
+/// The rects painted over the widget at `bounds`, each edge within 2 points
+/// of its own.
+fn rects_over(out: &FrameOutput, bounds: accesskit::Rect) -> Vec<&egui::epaint::RectShape> {
+    let near = |edge: f32, bound: f64| (f64::from(edge) - bound).abs() <= 2.0;
+    out.shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape)
+                if near(shape.rect.min.x, bounds.x0)
+                    && near(shape.rect.min.y, bounds.y0)
+                    && near(shape.rect.max.x, bounds.x1)
+                    && near(shape.rect.max.y, bounds.y1) =>
+            {
+                Some(shape)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 /// The tree panel's separator line, the vertical line in `separator`'s
 /// stroke under the search box that spans the panel's height (an open
 /// chapter's indent line shares the stroke but is shorter; the shell's
@@ -1817,17 +1848,11 @@ fn a_paragraph_jump_scrolls_the_paragraph_to_the_topic_panes_top() {
 
     let target =
         label_bounds(&out.nodes, "zzdistinct target").expect("the highlighted paragraph's node");
-    // The pane's visible top edge, read off the scrolled clip of the
-    // paragraph's own text shape; egui lands the scrolled-to rect's top
-    // `item_spacing` under it, the highlight frame's margin under that.
-    let clip_top = pane_clip_top(&out.shapes, "zzdistinct target.");
-    let expected = f64::from(egui_ctx.global_style().spacing.item_spacing.y + 4.0);
-    let gap = target.bounds().unwrap().y0 - clip_top;
-    assert!(
-        (gap - expected).abs() <= 0.5,
-        "the paragraph's top stands at the pane's top: {gap} (the scroll's \
-             {expected} expected)"
-    );
+    // egui lands the scrolled-to rect's top `item_spacing` under the pane's,
+    // the highlight frame's margin under that.
+    let under = egui_ctx.global_style().spacing.item_spacing.y + 4.0;
+    let top = target.bounds().unwrap().y0;
+    assert_at_pane_top(&out, "zzdistinct target.", top, under);
 }
 
 #[test]
@@ -2139,17 +2164,9 @@ fn a_row_jump_scrolls_the_row_to_the_topic_panes_top() {
         "premise: a tall row's code cell stands under the row's top ({:?} vs {mark:?})",
         code.bounds().unwrap()
     );
-    // The pane's visible top edge, read off the scrolled clip of the row's
-    // own text shape; egui lands the scrolled-to rect's top `item_spacing`
-    // under it.
-    let clip_top = pane_clip_top(&out.shapes, "row_30");
-    let expected = f64::from(egui_ctx.global_style().spacing.item_spacing.y);
-    let gap = f64::from(mark.min.y) - clip_top;
-    assert!(
-        (gap - expected).abs() <= 0.5,
-        "the mark's top stands at the pane's top: {gap} (the scroll's \
-             {expected} expected)"
-    );
+    // egui lands the scrolled-to rect's top `item_spacing` under the pane's.
+    let under = egui_ctx.global_style().spacing.item_spacing.y;
+    assert_at_pane_top(&out, "row_30", f64::from(mark.min.y), under);
 }
 
 // The mark is the four cells' union: a row tall on one of its text cells
@@ -2814,10 +2831,7 @@ fn a_table_paragraphs_hit_jumps_and_highlights() {
         one_line.height()
     );
 
-    // The hit's top stands at the pane's top: the pane's visible top edge
-    // read off the scrolled clip of the table's own text, the hit frame's
-    // top the scroll's `item_spacing` under it.
-    let clip_top = pane_clip_top(&out.shapes, "placeholder_kit.dds");
+    // The hit frame's top stands the scroll's `item_spacing` under the pane's.
     let frame = out
         .shapes
         .iter()
@@ -2828,12 +2842,9 @@ fn a_table_paragraphs_hit_jumps_and_highlights() {
             _ => None,
         })
         .expect("the hit green fills behind the table");
-    let expected = f64::from(egui_ctx.global_style().spacing.item_spacing.y);
-    let gap = f64::from(frame.rect.min.y) - clip_top;
-    assert!(
-        (gap - expected).abs() <= 0.5,
-        "the hit's top stands at the pane's top: {gap} (the scroll's {expected} expected)"
-    );
+    let under = egui_ctx.global_style().spacing.item_spacing.y;
+    let top = f64::from(frame.rect.min.y);
+    assert_at_pane_top(&out, "placeholder_kit.dds", top, under);
 }
 
 #[test]
@@ -3068,20 +3079,9 @@ fn the_shown_topics_row_draws_its_blue_with_its_edge() {
         &egui_ctx.global_style().visuals,
         egui_ctx.global_style().visuals.selection.bg_fill,
     );
-    let strokes: Vec<egui::Stroke> = before
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape)
-                if (f64::from(shape.rect.min.x) - messages.x0).abs() <= 2.0
-                    && (f64::from(shape.rect.min.y) - messages.y0).abs() <= 2.0
-                    && (f64::from(shape.rect.max.x) - messages.x1).abs() <= 2.0
-                    && (f64::from(shape.rect.max.y) - messages.y1).abs() <= 2.0 =>
-            {
-                Some(shape.stroke)
-            }
-            _ => None,
-        })
+    let strokes: Vec<egui::Stroke> = rects_over(&before, messages)
+        .into_iter()
+        .map(|shape| shape.stroke)
         .filter(|stroke| !stroke.is_empty())
         .collect();
     assert!(
@@ -3113,21 +3113,7 @@ fn the_shown_topics_row_draws_its_blue_with_its_edge() {
         .expect("the Messages row");
     let blue = egui_ctx.global_style().visuals.selection.bg_fill;
     let edge = crate::theme::edge_color(&egui_ctx.global_style().visuals, blue);
-    let over: Vec<_> = out
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape)
-                if (f64::from(shape.rect.min.x) - topic.x0).abs() <= 2.0
-                    && (f64::from(shape.rect.min.y) - topic.y0).abs() <= 2.0
-                    && (f64::from(shape.rect.max.x) - topic.x1).abs() <= 2.0
-                    && (f64::from(shape.rect.max.y) - topic.y1).abs() <= 2.0 =>
-            {
-                Some(shape)
-            }
-            _ => None,
-        })
-        .collect();
+    let over = rects_over(&out, topic);
     assert!(
         over.iter().any(|shape| shape.fill == blue),
         "the shown topic's blue frame: {over:?}"
@@ -3191,21 +3177,7 @@ fn every_tree_entry_spans_the_bodys_width() {
     // The shown entry's blue fill covers the same span (the blue's rect
     // over the entry's bounds, as the selected-row test reads it).
     let blue = egui_ctx.global_style().visuals.selection.bg_fill;
-    let over: Vec<_> = out
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape)
-                if (f64::from(shape.rect.min.x) - shown.x0).abs() <= 2.0
-                    && (f64::from(shape.rect.min.y) - shown.y0).abs() <= 2.0
-                    && (f64::from(shape.rect.max.x) - shown.x1).abs() <= 2.0
-                    && (f64::from(shape.rect.max.y) - shown.y1).abs() <= 2.0 =>
-            {
-                Some(shape)
-            }
-            _ => None,
-        })
-        .collect();
+    let over = rects_over(&out, shown);
     assert!(
         over.iter().any(|shape| shape.fill == blue),
         "the shown entry's blue spans the body's width: {over:?}"
@@ -3430,6 +3402,16 @@ fn a_row_jump_marks_the_row_in_the_hit_green_under_its_text() {
             fill_index < text_index,
             "the mark is painted under the row's text: shape {fill_index} before \
                  {text_index} ({theme:?})"
+        );
+        // The drafts' rows have 2 points above and below their line of text, and
+        // the mark fills them too.
+        let mark = out.shapes[fill_index].shape.visual_bounding_rect();
+        let body = egui::TextStyle::Body.resolve(&egui_ctx.global_style());
+        let line = egui_ctx.fonts_mut(|fonts| fonts.row_height(&body));
+        assert!(
+            (mark.height() - (line + 4.0)).abs() <= 0.5,
+            "the mark's height: {} for a line of {line} ({theme:?})",
+            mark.height()
         );
         window_fills.push(egui_ctx.global_style().visuals.window_fill);
     }

@@ -712,14 +712,14 @@ fn messages(
                     clicked_link = dest;
                 }
                 if hit {
-                    // The four cells' span, filled in the hit green under them (`mark`,
-                    // reserved before them).
+                    // The four cells' span, with the row's room above and below its text,
+                    // filled in the hit green under them (`mark`, reserved before them).
                     let rect = code
                         .rect
                         .union(severity.rect)
                         .union(when.response.rect)
                         .union(effect.response.rect)
-                        .expand2(egui::vec2(2.0, 0.0));
+                        .expand2(egui::vec2(2.0, TEXT_ROW_SPACING / 2.0));
                     ui.painter().set(
                         mark,
                         egui::Shape::rect_filled(
