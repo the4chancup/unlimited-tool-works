@@ -44,8 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The next checkpoint (`ckreadychecks`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1argspath` and `S1files`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1files`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -10338,8 +10337,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [~] **ckreadychecks** [after S1readychecks] the next checkpoint, with its mutants from `3eafafa57`: the fixes of
-                        `S1refsrow`, `S1moremenu` and `S1readychecks`
+                      - [ ] **ckfiles** [after S1files] the next checkpoint, with its mutants from `05fe75b5e`: the fixes of `S1argspath` and
+                        `S1files`
+                      - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
+                        `S1refsrow`, `S1moremenu` and `S1readychecks`. Passed here and on the VPS, with no mutant missed
+                        (`.tmp/process/pipeline_20261226e.log`)
                       - [x] **ckdropcopy** 2026-12-26, the checkpoint with its mutants from `47cadb1be` to `3eafafa57`: the fixes of `S1updrop`
                         and `S1a1cicfix`. Passed here and on the VPS (`.tmp/process/pipeline_20261226d.log`). The mutation run found
                         `ExportsDrop::is_copying` tested nowhere in its own crate, `export_grid`, and nothing else: two assertions
@@ -11661,7 +11663,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
       folder failed a test that measures the row. The checks pass (`.tmp/lead/verify_argspath.log`), and each wrong version a member
       could notice is red (`4cc-studio-temp/held_music/.tmp/perturb_argspath.log`). Seen in the built window (`testbuild12`)
-      - [~] **S1argspath** its free round (Tier 2), briefed beside `S1lookfixes`' for the same queue
+      - [x] **S1argspath** 2026-12-26, its free round (Tier 2): two accepted, neither on a real input, so the loop ends
+        (`.tmp/lead/lowswe_rulings/S1argspath_duck_rulings.md`). The design page's tooltip gives the whole path, and a test sees that
+        the grid asks for no more frames once a run has closed an open list. Fixed on `sk/argspathfix` (merge `eb982b971`); the crate's
+        checks pass and the wrong version is red (`.tmp/lead/argspathfix2_checks.log`)
       - [x] **A1argspath** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
     - [x] **readychecks** 2026-12-23 (merge `712701e96`), an export the window calls Ready is one the run writes: the read makes the run's
       checks of the finished output too, so a missing logo is red before the run (EU-GUI-21). By the lead. On 55 real old exports
@@ -11699,6 +11704,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         is red (`perturb_filesmap.log`, `perturb_look.log` in `4cc-studio-temp/held_music/.tmp/`)
       - [~] **S1files** their free round (Tier 2: the window alone), `splitreads` and `fileswords` with them, in the `LOWSWE` queue, in
         six parts (`4cc-studio-temp/review_files/.tmp/S1files_a.md` to `_f.md`)
+      - [ ] **uptests** the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a pure
+        move, once `S1files` is ruled and its fixes are merged; `detail.rs` there is past a thousand lines too
       - [x] **A1files** 2026-12-23, gone to `areas/upgrader`: their paid round, after it
     - [x] **finish** 2026-12-23, the controls the window still lacked (EU-GUI-04 to 07, 09, 10), in the slices below, all
       merged; what is open below is their reviews
