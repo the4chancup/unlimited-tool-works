@@ -397,6 +397,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    `all/`, `spec/aesthetics_export/player_folders.md` "Kits"), so an export without a
    goalkeeper config hoists nothing.
 
+   Nor does a `Midcup` export in which a kit gets textures alone, with no config and no Note
+   entry (its texture update, above). Were all of that kit's textures the other kits' too, the
+   hoist would leave its folder empty, and the update would never reach the game.
+
    Only the all-kits-identical case qualifies, because hoisting a stem that some kit lacks would
    hand that kit a texture it never had and flip its config's texture-name field, a game-facing
    change the upgrader must not make. So the upgraded export compiles byte-for-byte as before,
@@ -1878,6 +1882,12 @@ EU-KIT-19  GIVEN the old export "co Midcup Day 5" with Kit Configs XXX_DEF_1st_r
            THEN Kits/p3/ holds kit.dds and kit_back.dds and neither config.toml nor colors.txt,
                 no finding names p3 or its textures, leftover_dropped is reported for
                 u0XXXg2.dds and back.dds, the output holds no Kits/g2/, and the exit code is 0
+EU-KIT-20  GIVEN an old Midcup export with Kit Configs XXX_DEF_1st_realUni.bin and
+                XXX_DEF_2nd_realUni.bin, and byte-identical Kit Textures u0XXXp1_back.dds,
+                u0XXXp2_back.dds and u0XXXp3_back.dds
+           WHEN it is upgraded
+           THEN p1, p2 and p3 each keep kit_back.dds, the output holds no Kits/all/, and
+                kit_texture_hoisted is not reported
 ```
 
 **Portraits, logo, models and Common**

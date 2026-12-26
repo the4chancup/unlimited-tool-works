@@ -42,9 +42,10 @@ pub(crate) struct KitFolders {
     /// Note's colors and icons are not here; the kit cell names the Note.
     pub(crate) converted: Vec<(String, String)>,
     /// Input path → the output its copy held in its own kit folder before
-    /// the hoist moved it to `Kits/all/`, one pair per kit per hoisted
-    /// stem, the first kit's included: the hoist rewrote the copies a kit
-    /// cell's From reads, so the cell lists these inputs by this record.
+    /// the hoist put one copy in `Kits/all/` and dropped the others, one
+    /// pair per kit per hoisted stem, the first kit's included: the hoist
+    /// rewrote the copies a kit cell's From reads, so the cell lists these
+    /// inputs by this record.
     pub(crate) hoisted: Vec<(String, String)>,
     /// Input files accounted for; the run's fallback reports every other one.
     pub(crate) consumed: BTreeSet<String>,
@@ -686,7 +687,9 @@ pub(crate) fn kit_folders(
     // and the empty `g1` when no `g1` is. With two of them or more, a texture
     // every kit folder holds with byte-identical contents moves to
     // `Kits/all/` under the first kit's spelling, its per-kit copies dropped
-    // from `KitFolders`.
+    // from `KitFolders`. Not when a kit has no generated file, as a `Midcup`
+    // export's texture update has none: its folder could be left with
+    // nothing, and the compiler would never see the kit.
     let mut kits: BTreeSet<KitSlot> = BTreeSet::new();
     for output in folders
         .written
@@ -708,8 +711,15 @@ pub(crate) fn kit_folders(
             kits.insert(KitSlot::G1);
         }
     }
+    let generated = |slot: &KitSlot| {
+        let folder = format!("Kits/{}/", slot.as_str());
+        folders
+            .written
+            .iter()
+            .any(|(output, _)| output.starts_with(&folder))
+    };
     let mut export_findings = Vec::new();
-    if kits.len() >= 2 {
+    if kits.len() >= 2 && kits.iter().all(generated) {
         // Per kit, folded stem → index into `copies` (its own texture files
         // alone: written files are never hoisted).
         let per_kit: Vec<BTreeMap<String, usize>> = kits
