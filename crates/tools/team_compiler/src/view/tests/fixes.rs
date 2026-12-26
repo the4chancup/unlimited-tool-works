@@ -182,14 +182,15 @@ fn a_click_renames_the_entry_and_the_row_comes_back_without_the_finding() {
 #[test]
 fn a_hidden_txt_beside_the_players_folder_has_its_button() {
     let (mut scene, nodes) = ToolScene::new("view_fix_root", |root| {
+        fs::remove_dir_all(root.join("exports/egg Midcup Tracer")).unwrap();
         add_player(root, EXPORT, "03 - B");
-        add_file(root, &format!("{EXPORT}/players.txt.txt"), b"03 - B\n");
+        add_file(root, &format!("{EXPORT}/players.txt.txt"), b"03 03 - B\n");
     });
     let label = "Rename players.txt.txt to players.txt";
     let nodes = scene.pin(&nodes, "/co/");
     assert_eq!(fixes_shown(&nodes), [label]);
     scene.click_labeled(&nodes, label);
-    assert_eq!(content(&scene.at("players.txt")), b"03 - B\n");
+    assert_eq!(content(&scene.at("players.txt")), b"03 03 - B\n");
     assert!(!scene.at("players.txt.txt").exists());
     let nodes = scene.checked();
     assert_eq!(fixes_shown(&nodes), Vec::<&str>::new());

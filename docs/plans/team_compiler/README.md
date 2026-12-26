@@ -456,7 +456,7 @@ TC-GUI-12  GIVEN a run in flight
            THEN each cell being processed keeps its check color and label, a light bar
                 sweeping its bottom edge above any Warning or Error ring; the bar stops when the
                 work on the cell ends, and the cell turns done, done-with-warning or
-                done-with-errors once its files are written; the run strip
+                done-with-errors once the writer has settled its tasks; the run strip
                 shows the stage, the elapsed time, the files written with their total size
                 so far and the memory in use; the Compile button reads Cancel; once the run
                 ends the strip reads `Compile finished in mm:ss · N files written (S MB)`, S

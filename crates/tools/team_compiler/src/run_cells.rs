@@ -83,8 +83,8 @@ struct CellRun {
     awaiting_write: usize,
     /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
     /// a worker on the cell ([`RunCells::stamp`]); `None` until then, and once the cell leaves
-    /// flight. A task that starts before then leaves the time as it is, so that the cell's bar
-    /// does not start again.
+    /// flight. Another task that starts while the cell is in flight leaves the time as it is,
+    /// so that the cell's bar does not start again.
     processing_since: Option<f64>,
     /// The worst outcome of the tasks that ended; `None` before one does.
     outcome: Option<TaskOutcome>,
