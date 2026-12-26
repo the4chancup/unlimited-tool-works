@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The review rounds owed: the free ones (`LOWSWE`, now `S1swatchd`, its fixes in `swatchdfix`) and those of the branches merged late
+- The checkpoint over the last fixes merged (`ckstrips`).
+- The review rounds owed: the free ones (`LOWSWE`, now `S2drop`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -340,12 +341,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [x] **swatchdlook** 2026-12-23, seen in `0.1.0-test.16` on PES 2017, before and after a compile (`.tmp/lead/look16/shots/`): the
          strips match the draft's in size and place, and each kit's come from where the plan says (the table in `.tmp/lead/r16/look16.md`).
          What a dropped kit of a `Full` export shows, though its compile takes the kit out, is the `ui_decisions.html` card `dropped-kit-strip`
-       - [~] **S1swatchd** its SWE-2 loop's first round (Tier 2), in three parts: what the check reads, what a compile keeps, which of the two
-         a cell shows. In the `LOWSWE` queue, in `4cc-studio-temp/review_r16` (don't move it)
-       - [~] **swatchdfix** what `S1swatchd` accepted, on `sk/swatchdfix`: a dropped kit's cell has its strip also when the installed CPKs
+       - [x] **S1swatchd** its SWE-2 loop's first round (Tier 2), 2026-12-26: five concerns accepted, two of them faults a member sees, so a second
+         round is owed (`S2swatchd`)
+       - [x] **swatchdfix** 2026-12-26, merge `8161ee12c`, what `S1swatchd` accepted: a dropped kit's cell has its strip also when the installed CPKs
          cannot be looked in (the bundled entry), and when it was a `Full` export's only player or goalkeeper kit. Seen in the built window
          on 2026-12-26 in both cases, and beside an installed PES 2017 (`.tmp/lead/look_dk/`). The same look showed the log drawn after a
-         refused check (`blanklist`). The card `dropped-kit-strip` holds the two cases. Merged once the round has ended and is ruled
+         refused check (`blanklist`). The card `dropped-kit-strip` holds the two cases
        - [ ] **S2swatchd** [after swatchdfix] the strips' second round (Tier 2), owed by the first one's five accepted concerns
    - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
@@ -838,7 +839,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          run on Linux. Its card is `export-drop-copying` on the UI decisions page
          - [x] **S1drop** 2026-12-25, its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, ruled (`.tmp/lead/lowswe_rulings/S1drop_duck_rulings.md`): five accepted, one of them met by a real
            input (`folderback`). All fixed (merge `77f2487ce`)
-         - [ ] **S2drop** the loop's second round, owed by those five: over the fixes, and over the surface again, in two parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/review_s2drop` (don't
+         - [~] **S2drop** the loop's second round, owed by those five: over the fixes, and over the surface again, in two parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/review_s2drop` (don't
            move it). `export_grid`'s `exports_drop.rs`, which the upgrader shares, is read by `S1updrop`
          - [x] **folderback** 2026-12-25 (`5ed050c9f`), the grid is checked again once a missing exports folder is there: a member who made the folder, as the log told them to, kept a blank window until a setting changed, a compile ended or
            the app restarted. The Export upgrader hadn't the fault: its list's watch is made with the folder missing too, and sees it made. Seen in the built window on 2026-12-25 (`.tmp/lead/look17/shots/`, 07 to 09): the empty folder's box is
@@ -10349,6 +10350,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           the Files look: a `Kit Textures/` folder spelled in another case, and the file that a kit's cell opens when a
                           finding alone names it. An assertion answers each, both mutants red (`dec895372`,
                           `.tmp/lead/blanklist_checks2.log`)
+                      - [~] **ckstrips** the checkpoint with its mutants from `c46c61a19`: the fixes of `S1wiring`, `blanklist` and `S1swatchd`
+                        (log `.tmp/process/pipeline_20261226g.log`)
                       - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
                         `S1refsrow`, `S1moremenu` and `S1readychecks`. Passed here and on the VPS, with no mutant missed
                         (`.tmp/process/pipeline_20261226e.log`)
