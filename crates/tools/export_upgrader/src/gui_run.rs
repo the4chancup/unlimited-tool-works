@@ -494,16 +494,21 @@ impl Tool {
         });
     }
 
-    /// Each export in `old_exports`, in the listing's order, with its command:
-    /// `upgrade <the export> -o <the exports folder>`, for a team export
-    /// `--savefile` with the Save field's text, or `--loose` with the switch
-    /// ticked, and for one with a pick its `--coverage`.
+    /// Each export in `old_exports` whose row is no message, in the listing's
+    /// order, with its command: `upgrade <the export> -o <the exports folder>`,
+    /// for a team export `--savefile` with the Save field's text, or `--loose`
+    /// with the switch ticked, and for one with a pick its `--coverage`. The
+    /// others would be read whole again, only for the run to refuse them.
     fn commands(&self, ctx: &ToolContext) -> anyhow::Result<Vec<(PathBuf, UpgradeArgs)>> {
         let output = exports_folder(ctx);
         let mut commands = Vec::new();
         for path in upgrade::exports_in(&old_exports(ctx))? {
+            let name = source_name(&path);
+            if self.reads.is_message(&grid_rows::key_of(&path, &name)) {
+                continue;
+            }
             let mut words = vec![path.as_os_str(), OsStr::new("-o"), output.as_os_str()];
-            if !upgrade::is_referee_export(&source_name(&path)) {
+            if !upgrade::is_referee_export(&name) {
                 if self.loose {
                     words.push(OsStr::new("--loose"));
                 } else {

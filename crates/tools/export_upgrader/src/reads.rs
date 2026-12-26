@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 
-use export_grid::{CellKey, ExportMap, Row};
+use export_grid::{CellKey, ExportMap, Row, RowBody};
 use studio_core::LogLine;
 use teams_list::TeamName;
 
@@ -152,12 +152,12 @@ impl Reads {
     }
 
     /// Looks whether the upgraded folder of the export at `at` in the rows holds
-    /// it back: the folder exists, or a ready export above writes it too, since
-    /// the run writes that one first and then refuses this one. If so its row
-    /// says that, and is not ready; if not the row and its readiness are as its
-    /// read gave them. The rows above are looked at first. An export that was not
-    /// read through has no such folder, and its row stays. Two folders whose names
-    /// differ in letter case alone are left to the run.
+    /// it back: the folder exists, or a ready export above writes it too, and only
+    /// one of them can be written. If so its row says that, and is not ready; if
+    /// not the row and its readiness are as its read gave them. The rows above
+    /// are looked at first. An export that was not read through has no such
+    /// folder, and its row stays. Two folders whose names differ in letter case
+    /// alone are left to the run.
     pub(crate) fn look_at_output(&mut self, at: usize) {
         let (above, from_here) = self.outputs.split_at_mut(at);
         let Some(output) = &mut from_here[0] else {
@@ -191,6 +191,13 @@ impl Reads {
             output.is_some_and(|output| output.exists)
         };
         (0..self.outputs.len()).filter(says_so).collect()
+    }
+
+    /// Whether the row keyed `key` is a message in place of its cells, which says
+    /// why its export is not upgraded.
+    pub(crate) fn is_message(&self, key: &str) -> bool {
+        let row = self.rows.iter().find(|row| row.key == key);
+        row.is_some_and(|row| matches!(row.body, RowBody::Messages(_)))
     }
 
     /// The upgraded folder of the export whose row is keyed `key`.
