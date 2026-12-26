@@ -302,7 +302,8 @@ the bundle's folders already say where old and new exports live.
   - A pick reads that export again with `--coverage`, because the tag decides kits and settings
     too, not the output's name alone. Only its row shows as being read. Reading every export
     again would grey every combo after each pick, and a member may have a pick to make on
-    each export. As with any read, its end takes the last run's outcomes off the view.
+    each export. As with any read, the last run's outcomes, `Not written` among them, stay on the
+    view until it ends.
   - It is greyed too while its export is read and during a run. Picks last the session.
   - The read and the run pass `--coverage` for an export only when the combo differs from the
     guess, so the report's `source` stays the name's whenever the member left it alone.

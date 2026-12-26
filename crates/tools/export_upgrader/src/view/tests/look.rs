@@ -195,15 +195,19 @@ fn a_pick_in_a_block_s_head_reads_the_export_as_that_type() {
     let mut w = open_unpicked("look_pick");
     clean_old_export(&w, "co Spring");
     read(&mut w);
+    // A file that comes between the two reads: the block's boxes are the second read's.
+    fs::write(w.root.join("old_exports/co Spring/Readme.txt"), b"x").unwrap();
     pick(&mut w, 0, "Midcup export");
     read_to_end(&mut w);
     assert_eq!(w.tool.picks.get("co Spring"), Some(&Coverage::Midcup));
     draw_empty(&mut w);
-    assert!(
-        painted(&w)
-            .iter()
-            .any(|text| text == "exports/co Midcup Spring")
-    );
+    let texts = painted(&w);
+    for text in ["exports/co Midcup Spring", "Readme.txt"] {
+        assert!(
+            texts.iter().any(|painted| painted == text),
+            "{text}: {texts:?}"
+        );
+    }
 }
 
 // EU-GUI-18
@@ -232,9 +236,10 @@ fn the_log_starts_collapsed_when_open_it_would_hide_exports_in_either_look() {
         let mut w = open_unpicked(test);
         w.tool.look = picked;
         for number in 0..count {
-            minimal_old_export(&w, &format!("co Midcup {number}"), "/co/");
+            let export = w.root.join(format!("old_exports/co Midcup {number}"));
+            fs::create_dir_all(export).unwrap();
         }
-        // No save: each export is left unread, and the read still ends.
+        // No save: each export is left unread, whatever it holds, and the read still ends.
         draw_empty(&mut w);
         assert!(
             w.tool.log_panel.is_expanded(),
