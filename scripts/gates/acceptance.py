@@ -152,8 +152,9 @@ def check_archive(scan: Scan) -> None:
 def scan_source(scan: Scan, name: str, text: str) -> None:
     cli_suite = CLI_SUITE.match(name) is not None
     pending: list[tuple[str, str]] = []
-    # The lines of the comment block above a test that start with IDs and go on in prose:
-    # citations the scan cannot read, which would leave their scenarios silently unproven.
+    # The lines of the comment block above a test that start with IDs and go on after a colon, a
+    # comma or a bracket: citations the scan cannot read, which would leave their scenarios
+    # silently unproven.
     prose: list[tuple[str, str]] = []
     for number, line in enumerate(text.splitlines(), start=1):
         citation = CITATION.match(line)

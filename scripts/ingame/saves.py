@@ -10,8 +10,8 @@ usage: python saves.py backup  <version>          copy the live EDIT/SYSTEM/GRAP
                                                    and retire the backup
        python saves.py status  <version>          live hashes against the backup's
 
-Every write goes to a sibling temp file and is renamed over the target (`os.replace`), after
-all assertions. `put` refuses unless the live EDIT's content is kept under this folder (the
+Every write over a live file goes to a sibling temp file and is renamed over it (`os.replace`),
+after all assertions. `put` refuses unless the live EDIT's content is kept under this folder (the
 backup or a saves_<version>/ copy), so nothing the game wrote is lost; `restore` and `put`
 refuse while the game runs. `restore` renames the backup to restored_<version>_<time>/, since a
 backup left in place goes stale once the user plays again, and a later check's `restore` would
@@ -87,13 +87,15 @@ def recorded(version: str) -> dict[str, str]:
 
 
 def main() -> None:
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
     action, version = sys.argv[1], sys.argv[2]
     folder, edit, others, proc = LIVE[version]
     backup = HERE / f"backup_{version}"
     names = [n for n in [edit, *others] if (folder / n).is_file()]
     if action == "backup":
         assert not backup.exists(), f"{backup} exists: a backup is never overwritten"
-        backup.mkdir()
+        backup.mkdir(parents=True)
         lines = []
         for n in names:
             shutil.copy2(folder / n, backup / n)
@@ -108,7 +110,7 @@ def main() -> None:
             print(f"{n}: live {h[:16]} backup {rec.get(n, 'none')[:16]} {'SAME' if h == rec.get(n) else 'DIFFERS'}")
     elif action == "keep":
         dest = HERE / f"saves_{version}" / sys.argv[3]
-        dest.parent.mkdir(exist_ok=True)
+        dest.parent.mkdir(parents=True, exist_ok=True)
         assert not dest.exists(), f"{dest} exists"
         shutil.copy2(folder / edit, dest)
         print(f"kept {dest.name} {sha(dest)}")

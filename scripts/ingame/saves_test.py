@@ -1,4 +1,4 @@
-"""Tests of `saves`: when it refuses to touch the live saves, and what a put keeps."""
+"""Tests of `saves`: how it knows that the game runs, when it refuses to touch the live saves, and what a put keeps."""
 import io
 import subprocess
 import sys
@@ -28,8 +28,8 @@ class Saves(unittest.TestCase):
         self.system = self.folder / SYSTEM
         self.edit.write_bytes(b"live edit")
         self.system.write_bytes(b"live system")
-        self.here = self.scratch / "here"
-        self.here.mkdir()
+        # Not made here: a fresh checkout has no such folder either.
+        self.here = self.scratch / "tmp" / "here"
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -66,6 +66,23 @@ class Saves(unittest.TestCase):
         src.write_bytes(b"new edit")
         return src
 
+    def test_no_arguments_print_the_usage(self):
+        with mock.patch.object(sys, "argv", ["saves.py"]), self.assertRaises(SystemExit) as stopped:
+            saves.main()
+        self.assertIn("python saves.py backup", str(stopped.exception))
+
+    def test_a_running_game_is_seen_whatever_the_case_of_its_name(self):
+        listed = "\nImage Name                     PID Session Name\n========================= ========\n{}  4321 Console\n"
+        for text, runs in (
+            (listed.format("PES2021.exe"), True),
+            (listed.format("pes2021.exe"), True),
+            ("INFO: No tasks are running which match the specified criteria.\n", False),
+        ):
+            with self.subTest(text), mock.patch.object(saves.subprocess, "run") as run:
+                run.return_value.stdout = text
+                self.assertEqual(saves.running("pes2021.exe"), runs)
+                self.assertIn("IMAGENAME eq pes2021.exe", run.call_args.args[0])
+
     def test_a_failed_tasklist_is_no_sign_that_the_game_is_closed(self):
         failing = [sys.executable, "-c", "raise SystemExit(1)"]
         run = subprocess.run
@@ -90,7 +107,7 @@ class Saves(unittest.TestCase):
 
     def test_backup_refuses_to_overwrite_an_existing_backup(self):
         backup = self.here / f"backup_{VERSION}"
-        backup.mkdir()
+        backup.mkdir(parents=True)
         old = backup / "hashes.txt"
         old.write_text("old\n", encoding="utf-8")
         with self.assertRaises(AssertionError) as err:
