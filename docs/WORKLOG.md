@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The review rounds owed: the free ones (`LOWSWE`, now `S1files`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1wiring`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -10337,7 +10337,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [ ] **ckfiles** [after S1files] the next checkpoint, with its mutants from `05fe75b5e`: the fixes of `S1argspath` and
+                      - [ ] **ckfiles** the next checkpoint, with its mutants from `05fe75b5e`: the fixes of `S1argspath` and
                         `S1files`
                       - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
                         `S1refsrow`, `S1moremenu` and `S1readychecks`. Passed here and on the VPS, with no mutant missed
@@ -10813,8 +10813,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **N1saveearly** 2026-12-22, Neon's round: 3 of 6 concerns accepted (`.tmp/lead/rulings_n1saveearly.md`), none on a real
       input, which ends its loop. Fixed (`d00dcce01`): two tests of what the early look leaves alone, three wrong versions
       red, and the spec says a compile stops even when it would have written nothing to the save
-    - [/] **A1saveearly** Astra's loop, over main at `5d70a1600`: briefed 2026-12-22
-      (`4cc-studio-temp/review_s2sizes/.tmp/a1saveearly.md`), in Astra's queue
+    - [/] **A1saveearly** Astra's loop: briefed (`4cc-studio-temp/review_s2sizes/.tmp/a1saveearly.md`), the next in Astra's queue. On
+      2026-12-26 it was moved from `5d70a1600` to `05fe75b5e`, since the code it reads had changed after its brief
   - [/] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
     processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it.
     **On main since 2026-12-22** (`39b0dd632`), its full checks passed with main's later work in it
@@ -11122,8 +11122,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 help's row for a changed value left out that only another version's file gets it
                 - [x] **n1skin0fixfix** 2026-12-22, its fixes, by the lead (`ca26d4eb5`, merge `a0f679062`), owing no
                   round: that row, the spec's, and the draft's import
-              - [ ] **A1skin0fix** Astra's loop over the same surface (Tier 1: it changes what a save and a patch
-                hold), briefed (`4cc-studio-temp/review_s2skin0fix/.tmp/a1skin0fix.md`) and in Astra's queue
+              - [x] **A1skin0fix** 2026-12-26, Astra's round over the same surface (Tier 1: it changes what a save and a patch
+                hold), ruled (`.tmp/lead/rulings_a1skin0fix.md`): 9 of 15 accepted, none on a real input, which ends its loop. No
+                wrong value reaches a save. Three faults that no test would notice, two copied tests, four texts
+                - [/] **a1skin0fixfix** its fixes, tests and texts alone, by the lead on `sk/skinfixes`
+                  (`4cc-studio-temp/review_s2skin0fix`), owing no round
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
@@ -11702,25 +11705,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **filesbuild** 2026-12-23 (`1cf081e48`, `400356158`), the map made from an export's row, then the toggle between the two
         looks and the log collapsed at the start, by the lead. The checks pass (`.tmp/lead/verify_files.log`), and each wrong version
         is red (`perturb_filesmap.log`, `perturb_look.log` in `4cc-studio-temp/held_music/.tmp/`)
-      - [~] **S1files** their free round (Tier 2: the window alone), `splitreads` and `fileswords` with them, in the `LOWSWE` queue, in
-        six parts (`4cc-studio-temp/review_files/.tmp/S1files_a.md` to `_f.md`)
-      - [/] **filesall** the Files look had no box for `Kits/all/`, where the upgrade puts a texture that every kit shares (about a
-        quarter of real exports with several kits), and drew one for a kit of which nothing is written. Built on `sk/filesfix` (`2e4dff8cf`,
-        `5b0f6a9f4`), and seen in the built window on a real export (`.bonsai/img/upgrader-files-shared.png`); it merges with the rest
-        of `S1files`' fixes, whose second round reads it
-      - [/] **emptyface** in the Files look, an empty face folder (a member's way to ask for no face; 18 in one real export) had a solid
-        line and the note `face`, as if a face were carried. Its box now says `empty` and its line is dashed, on `sk/filesfix`
-        (`a65a61d28`), seen in the built window on a real export before and after its upgrade (`.bonsai/img/upgrader-files-empty.png`).
-        It merges with `filesall`. Found by `S1files`
-      - [/] **keepnotwritten** after an upgrade that skipped an export, its cells turned from `Not written` to `Reading` as soon as the
-        next read began, in both looks, where the plan has a run's outcomes stay until that read ends. Built on `sk/filesfix`
-        (`6e9611bb9`, `Cell::from_run`), it merges with `filesall`. Found by `S1files`
-      - [ ] **S2files** [after S1files] the free loop's second round, over the fixes of the first (twenty accepted so far, three on real
-        input), in three parts: their brief, their diff's cut and the wrong versions planted are ready (`.tmp/lead/make_S2files.py`)
+      - [x] **S1files** 2026-12-26, their free round (Tier 2: the window alone), `splitreads` and `fileswords` with them, in six parts,
+        ruled (`.tmp/lead/lowswe_rulings/S1files_duck_rulings.md`): 21 accepted, three on real input. Fixed on `sk/filesfix`, merge
+        `0da2ec03a`, the three items below among the fixes. The upgrader's tests pass from four folder lengths
+      - [x] **filesall** 2026-12-26, the Files look had no box for `Kits/all/`, where the upgrade puts a texture that every kit shares (about a
+        quarter of real exports with several kits), and drew one for a kit of which nothing is written (`2e4dff8cf`, `5b0f6a9f4`). Seen in the
+        built window on a real export (`.bonsai/img/upgrader-files-shared.png`)
+      - [x] **emptyface** 2026-12-26, in the Files look, an empty face folder (a member's way to ask for no face; 18 in one real export) had a solid
+        line and the note `face`, as if a face were carried. Its box now says `empty` and its line is dashed (`a65a61d28`). Seen in the built
+        window on a real export before and after its upgrade (`.bonsai/img/upgrader-files-empty.png`)
+      - [x] **keepnotwritten** 2026-12-26, after an upgrade that skipped an export, its cells turned from `Not written` to `Reading` as soon as
+        the next read began, in both looks. They stay until that read ends (`6e9611bb9`, `Cell::from_run`; DECISIONS that day)
+      - [ ] **S2files** the free loop's second round, over the fixes of the first, in three parts, at the end of tier 2 of the `LOWSWE`
+        queue, in `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it)
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
         draft centres them: both pictures are on the card `upgrader-files-look`, the build's kept. Found by `S1files`
       - [ ] **uptests** the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a pure
-        move, once `S1files` is ruled and its fixes are merged; `detail.rs` there is past a thousand lines too
+        move, ready since `S1files`' fixes are merged; `detail.rs` there is past a thousand lines too
       - [x] **A1files** 2026-12-23, gone to `areas/upgrader`: their paid round, after it
     - [x] **finish** 2026-12-23, the controls the window still lacked (EU-GUI-04 to 07, 09, 10), in the slices below, all
       merged; what is open below is their reviews
@@ -11903,8 +11904,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       screen cannot show, such as what a red cell means after a compile, or which save an upgrade needs. Both crates' tests and
       `studio`'s pass (`winhelp_tests.log` in `4cc-studio-temp/held_music/.tmp/`, `.tmp/lead/winhelp_verify.log`), two wrong versions red.
       - [ ] **S1winhelp** its free round (Tier 3, a text), briefed, in the `LOWSWE` queue, in `4cc-studio-temp/held_music`
-    - [ ] **S1wiring** its SWE-2 loop's first round (Tier 2), in three parts: the shell, the bundle and the messages, the texts. In the
-      `LOWSWE` queue, in `4cc-studio-temp/review_r14` (don't move it)
+    - [/] **S1wiring** its SWE-2 loop's first round (Tier 2), in three parts: the shell, the bundle and the messages, the texts. In the
+      `LOWSWE` queue, in `4cc-studio-temp/review_r14` (don't move it). The first part is ruled as far as it is written
+      (`.tmp/lead/lowswe_rulings/S1wiring_duck_rulings.md`): the removed mark is still named in four texts, and a `last_tool` that the
+      build lacks has no test. One fix slice after the third part
   - [x] **notinstalled** 2026-12-23, by the lead: a compile that could not install ended with a green `Compiled 1 export`, its Error in the log
     alone. Met in `wiring`'s look, on a first start with no PES in its usual folder. The notice now says, in the error colour, that the
     export is not in the game (TC-GUI-51, DECISIONS that day). Four findings end so, the old CPK in use by a running game among them. The crate's tests

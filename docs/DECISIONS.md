@@ -23447,3 +23447,8 @@ Plan: `core/development_plan.md` "Development Plan", the paragraphs on 1.0.0 and
 Decision: the maintainer names 1.0.0's test data: the exports of the Autumn Cup and of the coming Winter Cup. The date of the cut stays early February 2027, when the Winter Cup finishes.
 Why: members start preparing for the Spring Cup once the Winter Cup is over, and those exports are the ones they will convert, from Red's format on PES 2017 to ours on PES 2019.
 Plan: `core/development_plan.md` "Development Plan", the paragraphs on 1.0.0 and on which version comes first; worklog `cupexports`.
+
+## 2026-12-26 — export_upgrader — `Not written` stays until the next read ends
+Decision: the cells of an export that an upgrade left out keep `Not written` while the next read goes on, as those it wrote keep their outcome. The entry of 2026-12-14 "a check draws a compile's outcomes as they are" named only what a run had written, and the draft turns every cell to `Reading`.
+Why: the read that follows the correction of a file hid at once which exports had been left out, though until it ends nothing has changed what the upgrade did.
+Plan: `export_upgrader.md` "GUI", the paragraph on what a pick reads again; worklog `keepnotwritten`.
