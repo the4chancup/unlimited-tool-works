@@ -75,8 +75,9 @@ use crate::view::picks::picked_exports;
 use crate::view::sort::Sort;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
-/// How often `tick` re-reads the running-PES probe into `detail.running_versions`, which may
-/// lag a launch or an exit by this much: a frame asks nothing of the system.
+/// The least time between two reads of the running-PES probe into `detail.running_versions`, so
+/// that few frames ask anything of the system. `tick` reads it at the first frame past this and
+/// asks for no frame itself: the pointer reaching a window left alone brings one before any click.
 const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
 
 /// What starts a game's exe: `Tool::launcher`.
@@ -122,17 +123,15 @@ pub struct Tool {
     /// What waits for the shell's answer to `ask_restart`. Only a refusal reads it
     /// (`restart_refused`): a restart that goes through closes the window.
     asked: Option<Asked>,
-    /// The running-PES probe the savefile step asks: the real process list in
-    /// production, a stub reporting no game under `cargo test` (`running_probe`),
-    /// the in-process command-line tests' probe through `with_running_probe`.
+    /// The running-PES probe, which `tick` and a compile's savefile step ask: the real
+    /// process list in production, a stub reporting no game under `cargo test`
+    /// (`running_probe`), a test's own through `with_running_probe`.
     running: fn() -> Vec<RunningPes>,
     /// Whether the process runs with administrator rights, read once when the tool is built.
     /// While it does, a folder that refuses writes never sets `detail.elevation_needed`: a
     /// restart would give the app nothing more. A test sets it.
     elevated: bool,
-    /// When `detail.running_versions` was last read from `running`: `tick` reads
-    /// the probe at most once every `RUNNING_PROBE_EVERY`, and only while the
-    /// Compile or the sideload mode is picked.
+    /// When `tick` last read `detail.running_versions` from `running`.
     running_read: Option<Instant>,
     /// What `launch_pes` starts a game's exe through: `spawn_pes` in production; a
     /// test replaces it with a recorder, since a test cannot start the game.
@@ -745,12 +744,20 @@ fn exports_watch() -> MakeWatch {
 /// flags) and the caller has none. No other platform's error numbers collide with it.
 const ERROR_ELEVATION_REQUIRED: i32 = 740;
 
-/// `Tool::launcher` in production: `exe`, a game's `PES20xx.exe`, started and not
-/// waited for, its working folder the game folder it sits in.
+/// `Tool::launcher` in production: `exe` started as [`pes_command`] says and not waited for.
 fn spawn_pes(exe: &Path) -> io::Result<()> {
-    let folder = exe.parent().unwrap_or_else(|| Path::new("."));
-    Command::new(exe).current_dir(folder).spawn()?;
+    pes_command(exe).spawn()?;
     Ok(())
+}
+
+/// The start of `exe`, a game's `PES20xx.exe`, its working folder the game folder it sits in.
+fn pes_command(exe: &Path) -> Command {
+    let folder = exe
+        .parent()
+        .expect("`exe_of` joins the exe onto its game folder");
+    let mut command = Command::new(exe);
+    command.current_dir(folder);
+    command
 }
 
 /// `Tool::elevated_launcher`: `exe` started as `spawn_pes` starts it, but as administrator,
@@ -1150,6 +1157,13 @@ mod tests {
         let temp = testing::scratch("launch_missing_exe");
         let exe = temp.path().join("PES2021.exe");
         assert!(spawn_pes(&exe).is_err());
+    }
+
+    #[test]
+    fn a_game_starts_in_its_own_folder() {
+        let folder = Path::new("E:/PES 2021");
+        let command = pes_command(&folder.join("PES2021.exe"));
+        assert_eq!(command.get_current_dir(), Some(folder));
     }
 
     #[test]

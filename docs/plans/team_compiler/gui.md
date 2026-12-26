@@ -718,11 +718,12 @@ A single primary action:
   (`pes_folder_path`). It never launches through Steam, whose launch is incompatible with the
   cup's mods, so every version runs from its install folder. It is disabled while that PES
   runs: the Compiler reads the running-PES probe (`spec/core/architecture.md` "Crate
-  structure") every 5 seconds while the Compile or the sideload mode is picked (the
-  writability badge below reads it too), since the sidebar's own poll
-  stops once it has switched the version. So the button can be up to 5 seconds late to see the
-  game start elsewhere or close; a start from the button itself counts at once. It starts the
-  game and does nothing else.
+  structure") while the Compile or the sideload mode is picked (the writability badge below
+  uses it too), since the sidebar's own poll stops once it has switched the version. It reads
+  the probe when the window draws a frame, at most every 5 seconds. A window left alone may draw
+  none, and its button then keeps the old state when the game starts elsewhere or closes. We ask
+  for no frame, because the pointer reaching the window brings one. A start from the button
+  itself counts at once. The button starts the game and does nothing else.
 
   The game's `DpFileList.bin` is checked against the official list as the preflight checks it,
   with each check of the exports (when the view opens, and after a run) and again after an
