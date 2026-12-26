@@ -63,8 +63,8 @@ impl StatusBar {
         self.notice_shown_at = None;
     }
 
-    /// Drops the notice whose action shows the tool `id`, now shown: whatever showed it, the
-    /// button has nothing left to do.
+    /// Drops the notice whose action shows the tool `id`, the one shown: the button has nothing
+    /// left to do.
     pub(super) fn tool_shown(&mut self, id: &str) {
         let action = self
             .notice

@@ -139,7 +139,8 @@ pub struct Tool {
     /// What `launch_alone` starts a game's exe through: `prompt_pes`. A test that reaches it
     /// replaces it, since a test cannot answer Windows' permission prompt.
     elevated_launcher: ElevatedLauncher,
-    /// Whether the view was drawn since the last tick: another tool's is while it was not.
+    /// Whether the view was drawn since the last tick. It was not while another tool is shown,
+    /// nor in a minimized window.
     shown: bool,
     /// Whether a notice already said that the compile in flight asks about the save.
     save_noticed: bool,
