@@ -32,7 +32,7 @@ the other one after the team's key.
 
 Check the tag (`coverage_tag_chosen` reports it): an export that was only a mid-cup
 update gets `Full` when its name says neither, and a `Full` export without kits
-compiles placeholder ones over the team's installed kits.
+compiles placeholder ones in place of the team's installed kits.
 
 **Exit codes**
 
