@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The review rounds owed: the free ones (`LOWSWE`, now `S1wiring`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1swatchd`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -340,7 +340,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [x] **swatchdlook** 2026-12-23, seen in `0.1.0-test.16` on PES 2017, before and after a compile (`.tmp/lead/look16/shots/`): the
          strips match the draft's in size and place, and each kit's come from where the plan says (the table in `.tmp/lead/r16/look16.md`).
          What a dropped kit of a `Full` export shows, though its compile takes the kit out, is the `ui_decisions.html` card `dropped-kit-strip`
-       - [ ] **S1swatchd** its SWE-2 loop's first round (Tier 2), in three parts: what the check reads, what a compile keeps, which of the two
+       - [~] **S1swatchd** its SWE-2 loop's first round (Tier 2), in three parts: what the check reads, what a compile keeps, which of the two
          a cell shows. In the `LOWSWE` queue, in `4cc-studio-temp/review_r16` (don't move it)
    - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
@@ -10337,8 +10337,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [/] **ckfiles** the next checkpoint, with its mutants from `05fe75b5e`: the fixes of `S1argspath`, `S1files` and
-                        `A1skin0fix`, and `uptests`
+                      - [x] **ckfiles** 2026-12-26, the checkpoint with its mutants from `05fe75b5e` to `c46c61a19`: the fixes of
+                        `S1argspath`, `S1files` and `A1skin0fix`, and `uptests`. Passed here and on the VPS
+                        (`.tmp/process/pipeline_20261226f.log`), nothing missed in `export_grid` and `team_compiler`
+                        - [x] **ckfilessurv** 2026-12-26, the two mutants it missed in `export_upgrader`, on the kits of the grid and of
+                          the Files look: a `Kit Textures/` folder spelled in another case, and the file that a kit's cell opens when a
+                          finding alone names it. An assertion answers each, both mutants red (`dec895372`,
+                          `.tmp/lead/blanklist_checks2.log`)
                       - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
                         `S1refsrow`, `S1moremenu` and `S1readychecks`. Passed here and on the VPS, with no mutant missed
                         (`.tmp/process/pipeline_20261226e.log`)
@@ -11718,11 +11723,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         the next read began, in both looks. They stay until that read ends (`6e9611bb9`, `Cell::from_run`; DECISIONS that day). Seen in the
         built window on 2026-12-26, in both looks, with three real exports upgraded and a made-up one skipped
         (`.tmp/lead/notwritten/07_08.png`, `12_08.png`)
-      - [/] **blanklist** found in that look, 2026-12-26: when a read ends and the list has become shorter than where it was scrolled to, the
-        Files look and the log are drawn blank, and stay so until the mouse moves (`.tmp/lead/notwritten/12_16.png` to `12_21.png`, the same
-        picture for 2.5 seconds). A read's end is noticed on a timer (`view/mod.rs`, the 100 ms repaint), and that frame asks for no
-        other, while egui brings a scroll position back inside the content only at the frame's end. To do: a test that fails on it, the
-        fix, and a search for the other places that take new content on a timer's frame, the Compiler's window among them
+      - [x] **blanklist** 2026-12-26 (`dec895372`, merge `2d40ae0b1`), found in that look: when a read ended and the list had become shorter than where it was scrolled to, the
+        Files look and the log were drawn blank until the mouse moved. A read's end is noticed on a timer, whose frame asked for no
+        other, while egui brings a scroll position back inside the content only at the frame's end. That frame now asks for a second one,
+        and so do the two others that take new content on a timer: the look at the exports folder and the Compiler's refused check
+        (`CONTRIBUTING.md` "Code style"). Its three wrong versions are red (`.tmp/lead/blanklist_checks2.log`), and the upgrader's list
+        and log were seen drawn in the built window after a read that left both shorter (`.tmp/lead/blanklist_look/04_02.png`, `04_12.png`)
+        - [ ] **S1blanklist** its free round (Tier 2), in the `LOWSWE` queue, in `4cc-studio-temp/review_s2skin0fix` (don't move it)
       - [ ] **S2files** the free loop's second round, over the fixes of the first, in three parts, at the end of tier 2 of the `LOWSWE`
         queue, in `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it)
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
@@ -11911,14 +11918,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       screen cannot show, such as what a red cell means after a compile, or which save an upgrade needs. Both crates' tests and
       `studio`'s pass (`winhelp_tests.log` in `4cc-studio-temp/held_music/.tmp/`, `.tmp/lead/winhelp_verify.log`), two wrong versions red.
       - [ ] **S1winhelp** its free round (Tier 3, a text), briefed, in the `LOWSWE` queue, in `4cc-studio-temp/held_music`
-    - [/] **S1wiring** its SWE-2 loop's first round (Tier 2), in three parts: the shell, the bundle and the messages, the texts. In the
-      `LOWSWE` queue, in `4cc-studio-temp/review_r14` (don't move it). The first part is ruled, the other two as far as they are written
-      (`.tmp/lead/lowswe_rulings/S1wiring_duck_rulings.md`): texts that still described the command line, the removed launcher or a
-      tool with no window, two scenarios deleted and not withdrawn, and no test of a `last_tool` that the build lacks. None changes
-      what a compile or an upgrade makes, so no second round so far
-      - [/] **wiringfix** its fixes, by the lead (`0c2e7f2d2`, on `sk/wiringfix` in `4cc-studio-temp/sk_dropfix`). The tests of `studio`,
+    - [x] **S1wiring** 2026-12-26, its SWE-2 round (Tier 2), in three parts, ruled (`.tmp/lead/lowswe_rulings/S1wiring_duck_rulings.md`):
+      texts that still described the command line, the removed launcher or a tool with no window, two scenarios deleted and not
+      withdrawn, and no test of a `last_tool` that the build lacks. None changes what a compile or an upgrade makes, so the loop ends
+      - [x] **wiringfix** 2026-12-26, its fixes, by the lead (`0c2e7f2d2`, `f63ba7b72`, merge `5fea0e872`). The tests of `studio`,
         `studio_core` and `export_upgrader`, clippy and the text gates pass, the test's wrong version red
-        (`.tmp/lead/wiringfix_checks.log`). It merges once the two parts have ended
+        (`.tmp/lead/wiringfix_checks.log`)
   - [x] **notinstalled** 2026-12-23, by the lead: a compile that could not install ended with a green `Compiled 1 export`, its Error in the log
     alone. Met in `wiring`'s look, on a first start with no PES in its usual folder. The notice now says, in the error colour, that the
     export is not in the game (TC-GUI-51, DECISIONS that day). Four findings end so, the old CPK in use by a running game among them. The crate's tests
