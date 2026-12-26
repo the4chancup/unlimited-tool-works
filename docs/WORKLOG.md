@@ -10244,7 +10244,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         (the parts drawn left to right on one line, a part cut short the last one drawn, a
                         count's click opening the log on its lines) kill them, each seen red planted
                         (`.tmp/lead/p84perturb/strip_list.py`)
-                        - [ ] **S14258surv** its SWE-2 round (four tests; shipped code's tests)
+                        - [x] **S14258surv** 2026-12-26, its free round, none accepted: the windows' own tests hold what it asked for
+                          (`.tmp/lead/lowswe_rulings/S14258surv_duck_rulings.md`)
                     - [x] **CK4258b** the checkpoint pipeline again over main, from 2026-12-13 23:35 at `b0362dacb`
                       (`.tmp/pipeline_b0362dac.log`, `just pipeline --remote`): `4258SURV`, P84 and `s1detaillogfix`.
                       Ended 2026-12-14 00:54, exit 0: the checkpoint and the Linux gates passed; 7 mutants missed,
