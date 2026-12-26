@@ -308,7 +308,7 @@ fn an_empty_face_folder_gives_its_player_no_face() {
         "co Spring",
         &[
             ("Faces/XXX03 - Cat/face_high.fmdl", b"face"),
-            // A folder whose only file is in another is not empty.
+            // A folder whose only file is in a folder inside it is not empty.
             ("Faces/XXX04 - Dan/Common/face_high.fmdl", b"face"),
             ("Boots/k0430 - FBM/boots.fmdl", b"boots"),
         ],
