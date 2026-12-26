@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
+- The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md` (`A1parallelrun` now).
 - The checkpoint with the Files look's last fixes and the Squad table's tests in it (`cktidy`).
 - The Save editor's tests for the statements and flags its whole mutation run could take out unseen (`seextras`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -11636,7 +11636,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             accepted, none on a real input, which ends the loop
             (`.tmp/lead/lowswe_rulings/S1parallelrun_duck_rulings.md`): a comment on when a Cancel stops a run, and a
             test of a late Cancel that never cancelled. Both fixed (`4017aeeaa`, merge `f0c80bf58`)
-          - [ ] **A1parallelrun** [after S1parallelrun] the first round of Astra's loop (Tier 1)
+          - [~] **A1parallelrun** [after S1parallelrun] the first round of Astra's loop (Tier 1), on the code of `50155d463`
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
