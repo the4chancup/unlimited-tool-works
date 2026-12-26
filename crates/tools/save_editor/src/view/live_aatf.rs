@@ -391,7 +391,7 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
 }
 
 /// A frameless icon-font button (the draft's `liveIconButton`), named for
-/// screen readers by its tooltip, since its glyph names nothing. It fills
+/// screen readers by its tooltip, since its glyph names nothing. It stands in
 /// the slot `ui` is, whose width the window's own close button sets, so it
 /// has no padding to widen it.
 fn icon_button(ui: &mut egui::Ui, glyph: &str, tooltip: &str) -> egui::Response {

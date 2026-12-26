@@ -790,9 +790,20 @@ impl RunLog {
     /// update PES 2021's save. It ends with the answer: exit code 1 for a yes, 0 for a no.
     #[cfg(test)]
     pub(crate) fn in_flight_asking(ctx: &ToolContext) -> RunLog {
+        let (reach, reached) = crossbeam_channel::unbounded();
+        reach.send(()).unwrap();
+        RunLog::in_flight_asking_once(ctx, reached)
+    }
+
+    /// `in_flight_asking`'s compile, which gets to its savefile step once `reached` delivers.
+    #[cfg(test)]
+    pub(crate) fn in_flight_asking_once(ctx: &ToolContext, reached: Receiver<()>) -> RunLog {
         let question = Arc::new(SaveQuestion::new(ctx.clone()));
         let asked = Arc::clone(&question);
-        let run = CommandRun::start(ctx, move |_| Ok(u8::from(asked.ask(PesVersion::Pes21))));
+        let run = CommandRun::start(ctx, move |_| {
+            reached.recv().expect("the test says when");
+            Ok(u8::from(asked.ask(PesVersion::Pes21)))
+        });
         RunLog {
             cancel: Some(Arc::default()),
             save_question: Some(question),

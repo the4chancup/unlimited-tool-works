@@ -28,8 +28,8 @@ use crate::settings::SavefilePath;
 pub(crate) const APPLY_COMMAND: &str =
     concat!(studio_core::exe_name!(), " save-editor apply-patch");
 
-/// The `compile` flag by which the member says the game's Edit mode is closed, which
-/// `savefile_skipped_pes_running` names for the member to compile again with.
+/// The `compile` flag by which the member says the game's Edit mode is closed. On the command
+/// line `savefile_skipped_pes_running` names it, for the member to compile again with.
 pub(crate) const EDIT_MODE_CLOSED_FLAG: &str = "--edit-mode-closed";
 
 /// What the member says of the game's Edit mode, which decides the step while the save's own
@@ -512,6 +512,27 @@ mod tests {
             assert_eq!(messages(&rx), [expected]);
             assert_eq!(fs::read(&save).unwrap() != before, yes, "{test}");
         }
+    }
+
+    // The answer that waits is a no: a question asked all the same would take it and skip the save.
+    #[test]
+    fn update_asks_nothing_while_the_save_s_game_does_not_run() {
+        let (root, save, before, _) = running_own_save("savefile_not_asked");
+        let question = Arc::new(SaveQuestion::new(tool_context(&root, "")));
+        question.answer(false);
+        let (mut events, _rx) = run_events(false);
+
+        update(
+            &mut events,
+            Located::Configured(save.clone()),
+            &[],
+            &EditMode::Ask(question),
+            &root.join("aesthetics_patch.toml"),
+            &look_patch(),
+        )
+        .unwrap();
+
+        assert_ne!(fs::read(&save).unwrap(), before, "written");
     }
 
     #[test]

@@ -684,6 +684,7 @@ fn the_right_slot_shows_the_other_tools_activities_not_the_active_ones() {
     );
 }
 
+// ST-BAR-03
 #[test]
 fn a_notice_that_shows_a_tool_leaves_once_that_tool_is_shown() {
     let Shell {

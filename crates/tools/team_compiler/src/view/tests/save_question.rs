@@ -108,6 +108,53 @@ fn only_update_save_answers_yes() {
     }
 }
 
+// The window's close is asked before the compile gets to the save.
+// TC-GUI-49
+#[test]
+fn the_question_waits_for_the_close_prompt_s_answer() {
+    let temp = crate::testing::scratch("view_save_question_close_first");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let (reach, reached) = unbounded();
+    tool.run_log = RunLog::in_flight_asking_once(&ctx, reached);
+    let mut window = Headless::new();
+    assert!(tool.hold_close(), "premise: the run holds the close");
+    let draw = |tool: &mut Tool, window: &mut Headless| {
+        for _ in 0..2 {
+            window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        }
+        window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1
+    };
+    draw(&mut tool, &mut window);
+    reach.send(()).unwrap();
+    until_asked(&mut tool, &ctx);
+    let nodes = draw(&mut tool, &mut window);
+    assert!(!shows_text(&nodes, TITLE), "not over the prompt");
+    click_labeled(&mut window, &nodes, "Keep compiling", &mut tool, &ctx);
+    let nodes = draw(&mut tool, &mut window);
+    assert!(shows_text(&nodes, TITLE), "once the prompt is answered");
+    tool.run_log.answer_save(false);
+    last_line(&mut tool, &ctx);
+    finish_check(&mut tool, &ctx);
+}
+
+// Its cancel comes too late to stop it, and before it gets to the save.
+#[test]
+fn a_cancelled_compile_leaves_the_save_and_does_not_ask() {
+    let temp = crate::testing::scratch("view_save_question_cancelled");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let (reach, reached) = unbounded();
+    tool.run_log = RunLog::in_flight_asking_once(&ctx, reached);
+    tool.run_log.cancel();
+    reach.send(()).unwrap();
+    assert_eq!(
+        last_line(&mut tool, &ctx),
+        "Info - Run finished with exit code 0"
+    );
+    finish_check(&mut tool, &ctx);
+}
+
 #[test]
 fn the_question_s_two_sentences_stand_a_sentence_gap_apart() {
     let temp = crate::testing::scratch("view_save_question_gap");
@@ -261,6 +308,9 @@ fn no_notice_asks_while_the_compiler_is_shown() {
         tool.tick(&ctx);
     }
     assert_eq!(notices(&requests), []);
+    // The member goes to another tool with the question unanswered.
+    tool.tick(&ctx);
+    assert_eq!(notices(&requests).len(), 1, "once it is no longer shown");
     tool.run_log.answer_save(false);
     last_line(&mut tool, &ctx);
     finish_check(&mut tool, &ctx);

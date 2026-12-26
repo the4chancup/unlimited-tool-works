@@ -343,6 +343,8 @@ TC-GUI-49  GIVEN PES 2021 running, its own save found, and an export with a play
                 GIVEN another tool shown when the step is reached THEN a notice asks in its place, its Show
                 opens the Compiler with the question, and the notice is gone, as it is when the sidebar is
                 used instead; GIVEN the window closed while the question is open THEN the save is as it was;
+                GIVEN the close prompt open when the step is reached THEN the question opens once Keep
+                compiling has answered it;
                 GIVEN the game not running, or a savefile_path that is not the game's own save, THEN nothing
                 is asked and the save is written
 TC-GUI-50  GIVEN no save configured or found, and an export with a player

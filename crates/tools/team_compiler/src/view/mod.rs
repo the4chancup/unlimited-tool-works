@@ -404,7 +404,10 @@ pub(crate) fn show(
             }
         }
     }
-    if let Some(version) = log.save_asked()
+    // The question waits for an open close prompt: egui draws the newer dialog on top, so it would
+    // hide the prompt.
+    if detail.run_close != RunClose::Asking
+        && let Some(version) = log.save_asked()
         && let Some(update) = save_question::show(ui, version)
     {
         intent = Some(Intent::AnswerSave(update));

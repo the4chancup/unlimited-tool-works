@@ -12,7 +12,8 @@ use crate::status::{ActionEffect, Notice, ShellCondition};
 
 /// How long a notice without an action stays in the middle slot (the draft's
 /// `noticeTimeoutS`), measured on egui's clock from the frame it is first drawn. A notice
-/// with an action stays until the action or the dismiss is clicked.
+/// with an action stays until the action or the dismiss is clicked, or
+/// [`StatusBar::tool_shown`] drops it.
 const NOTICE_SECONDS: f64 = 5.0;
 
 /// The bar's state across frames: the conditions currently held and the latest notice.

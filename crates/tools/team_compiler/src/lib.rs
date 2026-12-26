@@ -240,6 +240,9 @@ impl Tool {
                 quick,
                 exports,
             } => {
+                // A quick compile starts at the first check's end, under a dialog opened meanwhile,
+                // whose Upgrade would start a second run beside it.
+                self.detail.dpfl_dialog = None;
                 let made_sizes = self.live_check.made_sizes();
                 self.run_log
                     .start_compile(ctx, mode, &exports, self.running, made_sizes);
