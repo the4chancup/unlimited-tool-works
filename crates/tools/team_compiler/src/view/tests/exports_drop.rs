@@ -345,7 +345,7 @@ fn the_end_of_a_copy_asks_for_a_frame() {
 }
 
 /// The edge of what is outlined for a drop: the lines `window` last drew in the outline's stroke.
-fn outline(window: &Headless) -> Option<egui::Rect> {
+pub(super) fn outline(window: &Headless) -> Option<egui::Rect> {
     let visuals = window.ctx.global_style().visuals.clone();
     let stroke = egui::Stroke::new(2.0, visuals.selection.stroke.color);
     let ends = window

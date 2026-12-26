@@ -112,7 +112,7 @@ const EXPORT_UPGRADER_CSS = `
   .eu-sq.blocked { background: transparent !important; border: 1px dashed #8c2a2a; }
   .eu-sq.ol::after { content: ""; position: absolute; inset: 0; border-radius: 2px;
     box-shadow: inset 0 0 0 3px var(--ol); }
-  /* At first the Compiler's place: its right edge on the grid's, its top just under the title row. */
+  /* At first the Compiler's place: 8 points inside the window's right edge, just under the title row. */
   .eu-detail { right: 8px; top: 98px; }
   .eu-detail .path { margin: 2px 0; white-space: normal; word-break: break-all; }
 `;
@@ -784,7 +784,7 @@ function detailPanel() {
       h("div", { class: "what" }, messageOf(code))));
   }
   if (!codes.length) extra.push(h("div", { class: "find weak" }, "No findings."));
-  // Where the member last left it; at first at the grid's right (`.eu-detail`).
+  // Where the member last left it; at first in `.eu-detail`'s place.
   const pos = S.detailPos ? `left:${S.detailPos.x}px; top:${S.detailPos.y}px` : "";
   const win = h("div", { class: "tc-detail eu-detail" + (pinned ? "" : " hover"), "data-panel": "detail", style: pos });
   win.append(

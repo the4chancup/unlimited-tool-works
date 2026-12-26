@@ -53,9 +53,10 @@ centred player columns) needs a third to discard the second.
 
 No view therefore keeps a layout for a pane narrower than its design. We keep no fallback no
 member reaches, because a fallback kept "just in case" was the state the tests ran in instead of
-the design's (0.0.1m2). At or above the design width, and at any height, the zoom is 1 and the
-views reflow: wider rows spread, a shorter window scrolls or stacks as each view's height rules
-say. A frame that reports no window rectangle leaves the zoom as it was.
+the design's (0.0.1m2). At or above the design width, and at any height, the zoom is 1. A larger
+window leaves a view the size it has in the default one, but for what scrolls there
+(`plans/core/gui.md` "A window larger than the default"), and a shorter one scrolls or stacks as
+each view's height rules say. A frame that reports no window rectangle leaves the zoom as it was.
 
 We scale on the width alone because the views' fixed-width rows (the Tactics pitch, a row of
 colour swatches, the tab strip) are what clips below about 900 points (measured on the Save

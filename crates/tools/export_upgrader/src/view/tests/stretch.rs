@@ -6,7 +6,7 @@ use pes_version::PesVersion;
 use studio_core::shell::DEFAULT_PANE_WIDTH;
 
 use super::exports_drop::outline;
-use super::{Window, all, clean_old_export, draw_empty, game_save, open, painted, read_to_end};
+use super::{Window, all, clean_old_export, draw_empty, game_save, open, read_to_end};
 use crate::view::Look;
 
 /// How much wider and taller the larger window is.
@@ -55,6 +55,7 @@ fn assert_bars(default: &[Node], larger: &[Node]) {
         ("Grid", egui::vec2(SHIFT, 0.0)),
         ("Upgrade", egui::vec2(SHIFT, EXTRA.y)),
         ("All", egui::vec2(0.0, EXTRA.y)),
+        ("1 line", EXTRA),
     ] {
         let expected = place(default, text).translate(moved);
         assert_eq!(place(larger, text), expected, "{text}");
@@ -86,8 +87,9 @@ fn a_larger_window_keeps_the_grid_look_at_its_size_centred() {
 fn a_larger_window_widens_the_files_look_s_two_columns_alike() {
     let (w, [default, larger]) = drawn("stretch_files", Look::Files);
     assert_bars(&default, &larger);
-    let legend = |w: &Window| painted(w).iter().any(|text| text == "boots and gloves");
-    assert!(legend(&w), "premise: the maps' legend");
+    let legend = "boots and gloves";
+    let expected = place(&default, legend).translate(egui::vec2(SHIFT, 0.0));
+    assert_eq!(place(&larger, legend), expected, "the maps' legend");
 
     // The old side stays at the window's left edge and the upgraded one at its right, each
     // taking 38 hundredths of the extra width.

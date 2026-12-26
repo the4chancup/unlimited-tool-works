@@ -388,7 +388,7 @@ fn look(tool: &Tool) -> Look {
 /// in a frame with a dashed edge; any other listing error gives `Old export`,
 /// its message and the path. While files are dragged over the window,
 /// whichever stands there is outlined, the legend left out. The maps span
-/// `pane`, the window's whole width, which their two columns share. Returns what
+/// `pane`, all the width beside the sidebar, which their two columns share. Returns what
 /// a row was asked this frame: the Full or Midcup picked in it, or its button.
 fn list(
     ui: &mut egui::Ui,

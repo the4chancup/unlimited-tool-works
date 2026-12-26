@@ -590,9 +590,8 @@ impl Detail {
     }
 
     /// The window over the grid, on the pinned cell or the one a hover opened, if any, from
-    /// the grid's `contents`, its top box from `pictures`. `grid` starts at the grid's top and
-    /// ends at the right where the window does, and `title` is the height of the grid's title
-    /// row: the window opens under it.
+    /// the grid's `contents`, its top box from `pictures`. Until the member moves it, the window
+    /// stands at the right end of `grid`, under the grid's title row, `title` points high.
     pub(crate) fn window(
         &mut self,
         ui: &egui::Ui,
@@ -898,8 +897,8 @@ fn body(
         + buttons_height(ui)
         + f32::from(BODY_MARGIN)
         + ui.visuals().window_stroke().width;
-    // Given whole: the scroll area would otherwise take what the last frame's window leaves it,
-    // which stood on another cell and may have been shorter.
+    // The scroll area is given this whole room. By itself it takes what the last frame's window
+    // leaves it, and that window stood on another cell and may have been shorter.
     let size = vec2(ui.available_width(), (room - below).max(0.0));
     let room = Rect::from_min_size(ui.cursor().min, size);
     let mut scrolled = ui.new_child(egui::UiBuilder::new().max_rect(room));
