@@ -1463,8 +1463,10 @@ const CONDITION_DEFS = [
 ];
 const mmss = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.floor(s) % 60).padStart(2, "0");
 const toolLabel = id => TOOLS.find(t => t.id === id).label;
-// A ToolActivity may carry no counts (progress: None): elapsed only then.
-const activityText = (id, a) => a.done == null
+// A ToolActivity may carry no counts (progress: None): elapsed only then. Work that waits at a
+// question its view asks says so alone.
+const activityText = (id, a) => a.waiting ? `${toolLabel(id)} · waiting for you`
+  : a.done == null
   ? `${toolLabel(id)} · ${mmss(a.elapsed)}`
   : `${toolLabel(id)} · ${a.done}/${a.total} · ${mmss(a.elapsed)}`;
 // The registered tools reporting an activity, the active tool first when

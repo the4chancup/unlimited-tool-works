@@ -336,7 +336,8 @@ TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/pla
                 under the pointer, THEN a click pins its cell and renames nothing
 TC-GUI-49  GIVEN PES 2021 running, its own save found, and an export with a player
            WHEN Compile for sideloading reaches the savefile step
-           THEN "Update PES 2021's save?" opens over the grid and the run waits, the save untouched; WHEN
+           THEN "Update PES 2021's save?" opens over the grid and the run waits, the save untouched, the
+                window's title "The Compiler · waiting for you - <app>" until the answer; WHEN
                 Update save is clicked THEN the save holds the compiled look and the log names savefile_written;
                 WHEN Skip is clicked, Esc is pressed or the click falls outside THEN the save is as it was and the
                 log names savefile_skipped_pes_running with no flag; either way the run then ends as any other;

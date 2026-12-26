@@ -429,7 +429,8 @@ second click would act on a name or a marker already gone.
   The question belongs to the Compiler's view, so while another tool is shown a notice says
   `The Compiler asks: update PES 2021's save?`, its **Show** opening the Compiler. The run does
   not bring its own view to the front, which would interrupt what the member is typing elsewhere.
-  The notice leaves once the Compiler is shown, by its Show or by the sidebar.
+  The notice leaves once the Compiler is shown, by its Show or by the sidebar. Until the answer, the window's
+  title reads `The Compiler · waiting for you` (`plans/core/gui.md` "Window title"), for a member who is in the game.
 
   The question is asked during the run and not after it, so that the run's lines, its strip and
   what follows its end (`run_pes`, a quick compile's close) all come after the answer.

@@ -2144,8 +2144,8 @@ not a serial scheduling requirement.
 
   **While the compile target's PES runs and the savefile is that version's own save — the
   `EDIT00000000` (`EDIT.bin` on PES 15) in its folder under `Documents\KONAMI`, the shape
-  discovery finds, under any root — the savefile is written only when the member says so**, in any
-  output mode: with `compile`'s `--edit-mode-closed`, or with **Update save** when the window asks
+  discovery finds, under any root — the savefile is written only when the member says
+  so**: with `compile`'s `--edit-mode-closed`, or with **Update save** when the window asks
   (`plans/team_compiler/gui.md` "Row actions"). PES can write the save it holds over the file when
   the member leaves Edit mode (PES 2021 even with nothing changed there, once a player's screens were
   opened), so a write made while Edit mode is
