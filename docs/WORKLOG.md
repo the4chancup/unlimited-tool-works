@@ -11712,6 +11712,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         line and the note `face`, as if a face were carried. Its box now says `empty` and its line is dashed, on `sk/filesfix`
         (`a65a61d28`), seen in the built window on a real export before and after its upgrade (`.bonsai/img/upgrader-files-empty.png`).
         It merges with `filesall`. Found by `S1files`
+      - [/] **keepnotwritten** after an upgrade that skipped an export, its cells turned from `Not written` to `Reading` as soon as the
+        next read began, in both looks, where the plan has a run's outcomes stay until that read ends. Built on `sk/filesfix`
+        (`Cell::from_run`), it merges with `filesall`. Found by `S1files`
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
         draft centres them: both pictures are on the card `upgrader-files-look`, the build's kept. Found by `S1files`
       - [ ] **uptests** the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a pure
