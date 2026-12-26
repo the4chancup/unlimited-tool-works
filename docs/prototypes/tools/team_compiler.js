@@ -1419,6 +1419,7 @@ const saveMissing = () => ({ severity: "Warning", code: "savefile_missing", scop
 // With another tool shown, a notice says the compile waits, and the
 // question opens once the Compiler is shown (drawView).
 function askEditMode(run) {
+  toolActivity("compiler", { waiting: true });
   if (!shellShows("compiler")) {
     run.asks = publishNotice(`The Compiler asks: update PES ${shellPesVersion()}'s save?`,
       { label: "Show", run: () => switchToTool("compiler") }, "info");

@@ -324,6 +324,27 @@ fn no_notice_asks_while_the_compiler_is_shown() {
     finish_check(&mut tool, &ctx);
 }
 
+// The window's title and the status bar read the activity: with the game's window over this one,
+// the title is all that a member sees of the question.
+// TC-GUI-49
+#[test]
+fn the_compile_s_activity_says_that_it_waits_while_the_question_is_open() {
+    let temp = crate::testing::scratch("view_save_question_activity");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let (reach, reached) = unbounded();
+    tool.run_log = RunLog::in_flight_asking_once(&ctx, reached);
+    let waiting = |tool: &Tool| tool.activity().map(|activity| activity.waiting);
+    assert_eq!(waiting(&tool), Some(false), "before the savefile step");
+    reach.send(()).unwrap();
+    until_asked(&mut tool, &ctx);
+    assert_eq!(waiting(&tool), Some(true), "at the question");
+    tool.run_log.answer_save(false);
+    assert_ne!(waiting(&tool), Some(true), "once it is answered");
+    last_line(&mut tool, &ctx);
+    finish_check(&mut tool, &ctx);
+}
+
 // The question wakes the window: no input arrives while the member waits for the compile.
 #[test]
 fn the_question_wakes_the_window() {

@@ -1,6 +1,7 @@
 //! The window title: the one surface a user sees while the window is behind others, on the
 //! taskbar button and in alt-tab. While a tool reports an activity the title
-//! carries it (`The Compiler · 12/48 · 01:12 - Unlimited Tool Works`, `APP_NAME` last; the
+//! carries it (`The Compiler · 12/48 · 01:12 - Unlimited Tool Works`, or `The Compiler ·
+//! waiting for you - …` at a question, `APP_NAME` last; the
 //! active tool's first, then sidebar order); idle with a notice that arrived unfocused it holds
 //! the notice's text until focus returns; idle it names the active tool, bracketing the
 //! open file's path when the tool has one (`Save editor [C:\…\EDIT00000000] - Unlimited

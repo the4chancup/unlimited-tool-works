@@ -111,8 +111,8 @@ fn a_compile_that_gave_nothing_points_at_the_log() {
             1,
             none,
         ),
-        // An exports folder with nothing in it: no Error.
-        (vec![run_complete(0, 0)], 0, none),
+        // An exports folder with nothing in it, beside an `overrides/` whose files are written: no Error.
+        (vec![run_complete(3, 0)], 0, none),
     ] {
         let mut tool = Tool::new();
         tool.run_log = RunLog::in_flight_running(&ctx, move |ctx, _| {

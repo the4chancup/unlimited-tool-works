@@ -1091,14 +1091,15 @@ impl StudioTool for Tool {
         }
     }
 
-    /// While a compile runs: its latest `Progress` and the time since it started. The
-    /// DpFileList upgrade shows none.
+    /// While a compile runs: its latest `Progress` and the time since it started, and whether it
+    /// waits for the answer about the save. The DpFileList upgrade shows none.
     fn activity(&self) -> Option<ToolActivity> {
         let (progress, elapsed) = self.run_log.compile_activity(Instant::now())?;
         Some(ToolActivity {
             tool_label: self.label(),
             progress,
             elapsed,
+            waiting: self.run_log.save_asked().is_some(),
         })
     }
 

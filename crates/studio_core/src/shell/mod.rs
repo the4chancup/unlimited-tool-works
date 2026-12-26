@@ -501,8 +501,8 @@ impl StudioApp {
                 }
             }
         }
-        // Not where a tool is switched to: a minimized window draws no view, so the tool
-        // already open may send a notice that shows it.
+        // Asked every frame, and not only when a tool is switched to: a minimized window draws no
+        // view, so the tool already open may send a notice that shows it.
         if let Some(active) = self.tools.get(self.active) {
             self.status_bar.tool_shown(active.id());
         }
