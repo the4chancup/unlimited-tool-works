@@ -341,8 +341,8 @@ fn mode_menu(
 /// disabled while a run is in flight. A `⚠` badge beside the button names what keeps the
 /// compile from writing to the game folder as things stand ([`badge`]). While `detail.mode`
 /// is the sideload one, the Launch PES button starts the selected version's game; it is
-/// disabled while the selected version is among `detail.running_versions`, the versions the
-/// running-PES probe last reported. A click on a count shows only its lines in `panel`.
+/// disabled while the selected version is among [`GridDetail::running_versions`]. A click on
+/// a count shows only its lines in `panel`.
 /// The `Intent` a click asked for, when one was made this frame.
 pub(crate) fn show(
     ui: &mut egui::Ui,

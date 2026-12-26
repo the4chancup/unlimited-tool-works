@@ -648,13 +648,15 @@ TC-GUI-17  manual  GIVEN the sideload mode selected and PES 21 installed in pes_
                         is disabled while it runs
 TC-GUI-36  GIVEN PES 2021 installed in the game folder
            WHEN the sideload mode is picked
-           THEN a Launch PES button shows, none in the normal mode; WHEN it is clicked THEN
-                PES2021.exe starts from the game folder; GIVEN PES 2021 running WHEN the
-                toolbar is drawn THEN the button is disabled, its tooltip naming the running
-                version, a click on it starting nothing; GIVEN PES 2019 running THEN the
-                button stays enabled and a click starts PES2021.exe; GIVEN the start fails
-                THEN the log gains an Error line naming the exe; GIVEN a start made THEN the
-                button stays disabled and a second click launches nothing
+           THEN a Launch PES button shows, on every PES version and while a compile runs too,
+                and none in the normal or the test mode; WHEN it is clicked THEN PES2021.exe
+                starts from the game folder; GIVEN PES 2021 running WHEN the toolbar is drawn
+                THEN the button is disabled, its tooltip naming the running version, a click on
+                it starting nothing; WHEN that game closes THEN the button is enabled again;
+                GIVEN PES 2019 running THEN the button stays enabled and a click starts
+                PES2021.exe; GIVEN the start fails THEN the log gains an Error line naming the
+                exe; GIVEN a start made THEN the button stays disabled and a second click
+                launches nothing
 TC-GUI-37  GIVEN `run_pes` on and PES 2021 selected
            WHEN a compile in the normal or sideload mode ends with no error
            THEN PES2021.exe starts from its game folder; GIVEN PES 2019 picked while the compile

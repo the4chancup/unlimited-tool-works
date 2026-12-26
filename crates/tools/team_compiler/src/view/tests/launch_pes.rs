@@ -135,6 +135,49 @@ fn launch_pes_shows_only_while_the_sideload_mode_is_picked() {
         labeled(&nodes, "Launch PES"),
         "the sideload pick shows Launch PES"
     );
+    tooltip_is(
+        &mut window,
+        button(&nodes, "Launch PES"),
+        "Starts the selected version's game from its install folder",
+        view_frame(&ctx, &log, &mut panel, &mut detail),
+    );
+    let nodes = click_on(
+        &mut window,
+        button(&nodes, ARROW),
+        view_frame(&ctx, &log, &mut panel, &mut detail),
+    );
+    let nodes = click_on(
+        &mut window,
+        button(&nodes, "Test output"),
+        view_frame(&ctx, &log, &mut panel, &mut detail),
+    );
+    assert_eq!(detail.mode, Mode::Test, "premise: the test mode is picked");
+    assert!(
+        !labeled(&nodes, "Launch PES"),
+        "the test mode shows no Launch PES"
+    );
+}
+
+// TC-GUI-36
+#[test]
+fn launch_pes_shows_during_a_compile_and_on_a_version_no_runtime_serves() {
+    let (_release, until) = unbounded();
+    for (name, log, version) in [
+        (
+            "a compile runs",
+            RunLog::in_flight_mode(until, Mode::Sideload),
+            PesVersion::Pes21,
+        ),
+        ("PES 2015", RunLog::default(), PesVersion::Pes15),
+    ] {
+        let ctx = tool_context_at(Path::new("exe"), version);
+        let mut panel = LogPanel::new(TOOL_ID);
+        let mut detail = GridDetail::new();
+        detail.mode = Mode::Sideload;
+        let mut window = Headless::new();
+        let nodes = view_frame(&ctx, &log, &mut panel, &mut detail)(&mut window, Vec::new());
+        assert!(!button(&nodes, "Launch PES").is_disabled(), "{name}");
+    }
 }
 
 // TC-GUI-36
@@ -176,6 +219,44 @@ fn launch_pes_is_disabled_while_the_selected_version_runs() {
     click_labeled(&mut window, &nodes, "Launch PES", &mut tool, &ctx);
     let expected = ctx.common().pes_folder().join("PES2021.exe");
     assert_eq!(launched.lock().unwrap().as_slice(), [expected].as_slice());
+}
+
+/// The games `changing_probe` reports.
+static RUNNING_NOW: Mutex<Vec<PesVersion>> = Mutex::new(Vec::new());
+
+/// The probe reporting `RUNNING_NOW`, for a game that starts or closes between two reads.
+fn changing_probe() -> Vec<RunningPes> {
+    let running = RUNNING_NOW.lock().unwrap();
+    running
+        .iter()
+        .map(|&version| RunningPes { version, exe: None })
+        .collect()
+}
+
+// TC-GUI-36
+#[test]
+fn launch_pes_follows_each_read_of_the_probe() {
+    let ctx = settings_only_context();
+    let mut tool = Tool::with_running_probe(changing_probe);
+    tool.detail.mode = Mode::Sideload;
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut window = Headless::new();
+    for (running, disabled) in [
+        (vec![], false),
+        (vec![PesVersion::Pes19, PesVersion::Pes21], true),
+        (vec![PesVersion::Pes19], false),
+    ] {
+        *RUNNING_NOW.lock().unwrap() = running.clone();
+        tool.running_read = None;
+        tool.tick(&ctx);
+        let log = RunLog::default();
+        let nodes = view_frame(&ctx, &log, &mut panel, &mut tool.detail)(&mut window, Vec::new());
+        assert_eq!(
+            button(&nodes, "Launch PES").is_disabled(),
+            disabled,
+            "running: {running:?}"
+        );
+    }
 }
 
 static PROBE_CALLS: AtomicUsize = AtomicUsize::new(0);

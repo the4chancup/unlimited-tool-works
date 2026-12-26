@@ -184,9 +184,8 @@ pub(crate) struct GridDetail {
     /// The window's close asked while a run is in flight, with its prompt
     /// (`Tool::hold_close`).
     pub(crate) run_close: RunClose,
-    /// The PES versions that run: those the running-PES probe last reported and those the
-    /// tool has started since. `Tool::tick` reads the probe at most once every 5 seconds,
-    /// and only while the Compile or the sideload mode is picked.
+    /// The PES versions that run: those the running-PES probe reported when `Tool::tick` last
+    /// read it, and those the tool has started since.
     pub(crate) running_versions: Vec<PesVersion>,
     /// Whether the last check found the game's `download/` refusing the run's CPKs for
     /// want of rights, while the app is not elevated. The Compile button's badge then says
