@@ -291,7 +291,12 @@ the bundle's folders already say where old and new exports live.
     folders of every export at the end of each read, one export's included, because after a run the
     exports it wrote would otherwise read as ready again. While a row shows this message, the
     `exports` folder is watched too, and the row is back, with nothing read again, a second after
-    its folder has gone.
+    its folder has gone;
+  - an export that upgrades to the same folder as a ready one above it, as an archive left beside the folder
+    extracted from it does: `Skipped: co Spring upgrades to the same folder`, naming the other by its file name.
+    The run would write the first and refuse the second, so only the first is ready. The row has no button, since the
+    first is upgraded and nothing is left to do. At the end of each read the window looks again, so the second's row is
+    back once the first is no longer ready or goes to another folder.
 - **Full or Midcup** is a combo at each row's right (in Files, at the block's head, where
   no column title names it, so its entries read Full export and Midcup export),
   prefilled with the name's guess. Its tooltip says what the two are, then what in the name
@@ -308,7 +313,7 @@ the bundle's folders already say where old and new exports live.
     guess, so the report's `source` stays the name's whenever the member left it alone.
 
   A referee export has no combo, and neither has one that cannot be read. An export whose upgraded
-  folder is already in `exports` keeps its combo, because the other choice gives another folder
+  folder is already in `exports`, or is also another export's, keeps its combo, because the other choice gives another folder
   name: a member who picked it by mistake can then pick the first again. The grid's column for it
   is titled **Export type** in the title row like the others, so it does not read as unused
   space on a row without the combo.
@@ -382,12 +387,14 @@ the bundle's folders already say where old and new exports live.
   folder. A run that writes none ends with `No export upgraded: check the log`, in the
   error colour and with no action, as no folder holds anything new to open.
   - **Cancel** stops the run. Exports already written stay in `exports`, and one being
-    written leaves nothing, by the upgrade's own staging (never a half-migrated output).
+    written leaves nothing, by the upgrade's own staging (never a half-migrated output), unless the run was
+    already at its last file: it is then upgraded as if Cancel had not been clicked.
     The strip then reads `Cancelled after 00:12 · 2 written to exports`, followed by the
     counts it gives after a run. The exports written keep their outcome, and Switch to the
     Compiler takes the accent once one was. The export being written and those the run had not
     reached show as read again, since nothing of them reached `exports`. The log ends with
-    `The run was cancelled`, and no notice is published: the member chose the stop.
+    `The run was cancelled`, without the line that gives a finished run's exit code, and no notice is
+    published: the member chose the stop.
   - The window's close during a run asks: `An upgrade is running`, with Cancel and close and
     Keep upgrading. After a Cancel it asks nothing and waits for the run to end.
 - **Upgrading without the save asks first.** With the loose switch ticked, Upgrade opens a
@@ -540,6 +547,14 @@ EU-GUI-04  GIVEN two exports, one of a team the save does not hold, one whose up
                 removed from exports THEN its cells are back without a read; GIVEN two exports
                 upgraded by a run WHEN the other tag is picked for one and it has been read again
                 THEN the other's row says its folder exists
+EU-GUI-23  GIVEN the old export `co Spring` and, beside it, the archive it was extracted from, `co Spring.zip`
+           WHEN both have been read
+           THEN the folder is ready and the archive's row is one line in the error colour, `Skipped: co Spring
+                upgrades to the same folder`, with its Full or Midcup combo and no button; WHEN Midcup is picked
+                for either THEN both are ready once it has been read, and WHEN Full is picked for it again THEN
+                the archive's row is that line again; GIVEN the folder with an Error THEN the archive is ready;
+                GIVEN their upgraded folder already in exports THEN both rows say that it exists, and WHEN
+                it is removed THEN the first is ready and the second skipped again, without a read
 EU-GUI-18  GIVEN an export already in the UTW format in old_exports
            WHEN the view is drawn
            THEN its row is one line in the error colour that says so, with Move to exports; WHEN
@@ -607,8 +622,8 @@ EU-GUI-19  GIVEN EU-GUI-17's export
 EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
            WHEN Cancel is clicked
            THEN the run stops, every export exports holds is whole (as its own `upgrade` writes
-                it) and none is partial, the log ends `The run was cancelled` and no notice is
-                published; GIVEN another tool's view active and the window's close requested
+                it) and none is partial, the log ends `The run was cancelled`, no line of it says that
+                the run finished, and no notice is published; GIVEN another tool's view active and the window's close requested
                 during a run THEN the Export upgrader's view is active with the close
                 prompt, `An upgrade is running`, offering Cancel and close and Keep upgrading
                 and asking the shell nothing yet; WHEN Keep upgrading is clicked THEN the
@@ -724,7 +739,7 @@ EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
                 folders in a Faces inside Faces, WHEN a cell is double-clicked
                 THEN the path that opens has those folders in it
 EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
-           WHEN the run has written the first and moves on to the second
+           WHEN the run has written the first, the second still being read
            THEN the first one's label shows Upgraded while the run still goes, and the
                 second's keeps Ready; GIVEN another tool's view active THEN the upgrade's
                 elapsed time in the status bar and the window title still moves every second

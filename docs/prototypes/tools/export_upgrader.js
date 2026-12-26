@@ -244,7 +244,10 @@ function sampleExports() {
     boots: i % 2 ? [[`${pad(i)}40`, "Boots " + key, [4 + i]]] : [],
     gloves: i === 2 ? [[`${pad(i)}90`, "Gloves " + key, [1]]] : [] }));
   mark(more[3].portraits, "error", "portrait_conflict", "Portraits/player_XXX04.dds and the face folder's own portrait differ");
-  return { many: [more[0], a, more[1], adv, an, at, b, more[2], biz, co, more[3], more[4], egg, refereeExport()], few: [egg, co, at, refereeExport()], none: [] };
+  // The archive that /diy/'s folder was extracted from, left beside it.
+  const zip = oldExport("diyzip", "/diy/", { old: more[4].old + ".zip", archive: true, special: "twin" });
+  zip.twin = more[4];
+  return { many: [more[0], a, more[1], adv, an, at, b, more[2], biz, co, more[3], more[4], zip, egg, refereeExport()], few: [egg, co, at, refereeExport()], none: [] };
 }
 
 // ---- State ----
@@ -273,10 +276,14 @@ const messageOf = code => (catalog(code) ? catalog(code).when.replaceAll("`", ""
 const BLOCKS = {
   noTeam: x => `The save holds no team named ${x.name}`,
   newFormat: () => "The export is already in the UTW format.",
-  exists: x => `exports/${outName(x)} already exists` };
+  exists: x => `exports/${outName(x)} already exists`,
+  twin: x => `Skipped: ${x.twin.old} upgrades to the same folder` };
 // A team missing from the save needs no save under loose, and the other tag's folder has another name.
 // sample: the folder already in exports is the Full one.
-const passes = x => (x.special === "noTeam" && S.loose) || (x.special === "exists" && x.tag !== "Full");
+const passes = x => (x.special === "noTeam" && S.loose) || (x.special === "exists" && x.tag !== "Full")
+  || (x.special === "twin" && x.tag !== x.twin.tag);
+// The rows whose message the other tag resolves, which keep the combo beside it.
+const keepsTag = x => x.special === "exists" || x.special === "twin";
 const blocked = x => x.special && !passes(x) ? BLOCKS[x.special](x) : null;
 const hasError = x => everyCell(x).some(c => c.status === "error");
 const eligible = x => !blocked(x) && !hasError(x) && !x.reading && !everyCell(x).some(c => ["unchecked", "checking"].includes(c.status));
@@ -497,7 +504,7 @@ function gridRows(x) {
     return [h("tr", {}, labelCell(x, 1), h("td", { class: "eu-line" }), vline(),
       h("td", { class: "eu-msg", colspan: String(SLOTS + RIGHT) },
         row(h("span", { style: `color:${ERR}` }, why), rowAct(x))), vline(),
-      x.special === "exists" ? tagCell(x, 1) : h("td", {})),
+      keepsTag(x) ? tagCell(x, 1) : h("td", {})),
       h("tr", { class: "space" })];
   const line = (name, kids) => [h("td", { class: "eu-line" }, name), vline(), ...kids, vline()];
   const item = kind => n => slot(x[kind][n]
@@ -695,7 +702,7 @@ function flowBlock(x) {
       why ? h("span", { style: `color:${ERR}` }, why) : h("span", { class: "mono path" }, "exports/" + outName(x)),
       why ? rowAct(x) : null,
       h("span", { style: "flex:1" }),
-      (why && x.special !== "exists") || x.refs ? null : tagCombo(x, ["Full export", "Midcup export"])));
+      (why && !keepsTag(x)) || x.refs ? null : tagCombo(x, ["Full export", "Midcup export"])));
   if (why) return h("div", { class: "eu-export", "data-panel": "export-" + x.key }, head);
   const flow = flowOf(x);
   const map = h("div", { class: "eu-flow", style: `height:${flow.height}px` });
@@ -1117,7 +1124,7 @@ function reset() {
 function draftControls() {
   return [
     h("label", { class: "cb" }, "old_exports holds",
-      combo([["many", "14 exports (the grid)"], ["few", "4 exports (two columns)"], ["none", "nothing"]],
+      combo([["many", "15 exports (the grid)"], ["few", "4 exports (two columns)"], ["none", "nothing"]],
         D.size, v => { D.size = v; S.pin = S.hover = null; seedLog(); })),
     button("Drop ck additions Autumn26.zip", () => dropNames(["ck additions Autumn26.zip"])),
     button("Drop an export already there", () => dropNames([rows().length ? rows()[0].old : "ck additions Autumn26.zip"])),
@@ -1129,7 +1136,7 @@ const WALK = [
   ["a referee export", "/refs/: a cell for each of the 35 referee slots, 24 to 35 on a second line; the slots of one folder say so in their window. It needs no save and has no Full or Midcup"],
   ["the team's files", "right of the portraits and the kits: the Note, the logo, Common, Collars, and a count of what is left out"],
   ["an Error", "/a/'s Note has a line that does not read: outlined red; Upgrade writes nothing of /a/ and its cells turn to the dashed Not written"],
-  ["cannot be read", "/@/ is not in the save (tick Upgrade without the save and it is read), /b/ is already upgraded, /biz/'s output already exists: one line each, with what to do"],
+  ["cannot be read", "/@/ is not in the save (tick Upgrade without the save and it is read), /b/ is already upgraded, /biz/'s output already exists: one line each, with what to do. The second /diy/ is the archive its folder was extracted from: it is skipped until Midcup is picked for one of the two"],
   ["Full or Midcup", "the combo at each row's right, prefilled from the name (/a/: Midcup, from \"additions\")"],
   ["the files look", "set old_exports to 4 exports: a box per old folder left, a box per new one right, a line where each goes; point at a box to follow its lines (/egg/'s Boots\\k0920 goes to players 02, 03 and 04 and the shared folder); Upgrade lights each destination as it is written"],
   ["the toggle", "Grid and Files at the arguments' right end: either look for any number of exports; until one is picked the count chooses"],
