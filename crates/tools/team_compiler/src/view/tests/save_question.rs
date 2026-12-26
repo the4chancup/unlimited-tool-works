@@ -182,11 +182,19 @@ fn the_question_s_two_sentences_stand_a_sentence_gap_apart() {
 }
 
 // The game leaves its Edit mode, and so writes its save, while the question is up: the compile
-// adds its looks to that save, not to the one it found.
+// adds its looks to that save, not to the one it found, nor to the one that a compile into the
+// game opened before it read any export.
 // TC-GUI-49
 #[test]
 fn update_save_adds_the_compiled_look_to_what_the_game_wrote_meanwhile() {
-    let temp = sandbox("view_save_question_update");
+    for mode in [Mode::Sideload, Mode::Normal] {
+        update_save_after_the_game_wrote_it(mode);
+    }
+}
+
+/// A compile in `mode`, its question answered with **Update save** after the game wrote the save.
+fn update_save_after_the_game_wrote_it(mode: Mode) {
+    let temp = sandbox(&format!("view_save_question_update_{mode:?}"));
     let root = temp.path();
     install_pes(root);
     let save =
@@ -202,7 +210,7 @@ fn update_save_adds_the_compiled_look_to_what_the_game_wrote_meanwhile() {
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
     let compile = Asked::Compile {
-        mode: Mode::Sideload,
+        mode,
         quick: false,
         exports: Vec::new(),
     };

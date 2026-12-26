@@ -859,7 +859,7 @@ fn a_sideload_run_writes_a_savefile_at_a_plain_path_while_its_game_runs() {
 #[test]
 fn a_no_deploy_and_a_test_mode_run_leave_the_savefile_alone() {
     let sandbox = Sandbox::new("savefile_not_installed");
-    sandbox.write("PES/PES2021.exe", b"the game");
+    install_pes(&sandbox);
     // A save the step would refuse: the check before the compile does not run either.
     let save = install_save(&sandbox, PesVersion::Pes19);
     let before = fs::read(&save).unwrap();
