@@ -5,8 +5,8 @@ The team's name has the messages about the whole export, its logo and its shared
 The strip at the foot of a kit's cell is its icon in the game's menus, in the kit's two colors. For a
 kit without a `colors.txt`, it shows after a compile.
 
-Click a cell to keep its window open while you fix something, and press Esc to close it. A
-double-click opens the cell's folder.
+Point at a cell to see its messages. A click keeps their window open while you fix something, and
+Esc closes it. A double-click opens the cell's folder.
 
 When someone else made the export, click its team's name, then **Copy messages**, and send them
 what you copied.

@@ -246,9 +246,10 @@ out again when the save cannot be patched, so the two do not drift apart.</figca
 <code>DpFileList.bin</code> does not list the league's CPKs, <strong>Compile</strong> is greyed
 out. Click <strong>Upgrade DpFileList</strong>, beside it, to install the official list.</li>
 <li><strong>Stage 4 needs PES closed.</strong> While the game runs, its CPKs cannot be
-replaced, and the new ones stay in the output folder.</li>
+replaced: the new ones stay in the output folder, and the save is not patched. Close the game and
+compile again.</li>
 <li><strong>Which save is patched.</strong> The one the <strong>Savefile</strong> setting
-names (the gear at the bottom of the left bar, then <strong>The Compiler</strong>). It starts as
+names (the gear at the bottom of the sidebar, then <strong>The Compiler</strong>). It starts as
 <code>auto</code>, the game's own save under <code>Documents\KONAMI</code>: for an official save
 kept elsewhere, set it before you compile.</li>
 </ul>
@@ -275,7 +276,7 @@ of one team in <code>exports</code>
 exports.</td></tr>
 </table>
 <p>Each message has a code, such as <code>texture_not_pow2</code>. The help
-(the <strong>?</strong> button at the bottom of the left bar in <code>UTW.exe</code>)
+(the <strong>?</strong> button at the bottom of the sidebar in <code>UTW.exe</code>)
 explains every one, and says what the manager has to change. A team with something left
 out is still installed with the rest: send the manager the lines about their export, and
 compile again when the fixed export is in.</p>
@@ -308,8 +309,9 @@ and goes into a CPK of its own, <code>4cc_18_referees.cpk</code>, in either mode
 
 <h2>What the compile window tells you</h2>
 <ul>
-<li><strong>One line per warning or error, then one line that sums up.</strong> The last line counts
-the files written, the exports and folders left out, and the folders with errors.</li>
+<li><strong>One line per message in the log, and the outcome in the toolbar.</strong> The toolbar says
+how long the compile took, how many files it wrote, and how many exports were skipped or have errors
+or warnings.</li>
 <li><strong>Errors are what to send back to a manager.</strong> A line marked Error names
 something the team needed that was left out. A line marked Warning names something the
 compile handled by itself, such as a kit that got a fallback texture or a file it had no

@@ -463,7 +463,7 @@ fn the_repeated_team_is_reported_only_once_the_output_is_claimed() {
 // EU-ROOT-10
 #[test]
 fn a_repeated_team_is_not_reported_when_the_output_already_exists() {
-    // The launchers' `--all` rerun meets an output already there: the
+    // A second `--all` over one folder meets an output already there: the
     // claim refuses the run before the repeated team is reported, so the
     // refusal carries no `Message` event.
     let sandbox = Sandbox::new("root_repeated_team_output_exists");

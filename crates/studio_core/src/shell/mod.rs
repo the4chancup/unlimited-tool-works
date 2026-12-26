@@ -381,9 +381,9 @@ impl StudioApp {
     }
 
     /// Opens the window on the tool with `id` in place of the one `last_tool` names, and
-    /// records it in `last_tool` as a switch to it does. An id no tool has, or a
-    /// command-line-only tool's, is ignored. `run_gui_mode` calls this once with the tool
-    /// of a `--gui <tool-id> <command>` launch, `None` on every other launch.
+    /// records it in `last_tool` as a switch to it does. An id no tool has is ignored.
+    /// `run_gui_mode` calls this once with the tool of a `--gui <tool-id> <command>` launch,
+    /// `None` on every other launch.
     pub fn with_active_tool(mut self, id: Option<&str>) -> StudioApp {
         if let Some(id) = id {
             self.switch_to(id);

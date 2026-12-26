@@ -1675,7 +1675,8 @@ ST-SIDE-01  GIVEN three registered tools and a settings file whose last_tool nam
             WHEN the GUI opens
             THEN the sidebar's rail lists the three in registration order, the second is
                  active and its view is the one drawn, and the opened sidebar shows their full
-                 labels
+                 labels; GIVEN one whose last_tool names a tool the build lacks THEN the first
+                 is active
 ST-SIDE-02  GIVEN the GUI open on a tool
             WHEN the pointer rests on the sidebar's rail, then leaves it
             THEN the full sidebar with its labels is drawn over the tool's left edge while the
@@ -1713,6 +1714,8 @@ ST-SIDE-07  GIVEN a build registering two of the suite's tools
             WHEN the sidebar is drawn
             THEN the suite's other planned tools are listed after them, grayed and not
                  clickable, each tooltip saying "Coming soon™"
+ST-SIDE-08  withdrawn: no tool is marked command-line-only, since every registered one has a window
+ST-SIDE-11  withdrawn: with that mark gone (ST-SIDE-08), the `vgl27` builds' sidebar is every build's
 ```
 
 **Settings menu**
@@ -1924,9 +1927,7 @@ ST-TTL-04   GIVEN the shell past its first frame, and a run's ToolContext sink m
 ST-HELP-01  GIVEN the Compiler active
             WHEN F1 is pressed, or the sidebar's ? clicked
             THEN the help window opens on the Compiler's chapter, the chapter tree lists
-                 one chapter per registered tool in registry order after the core chapters
-                 (a command-line-only tool keeps its place, though the rail draws it after
-                 the tools with a window), and
+                 one chapter per registered tool in registry order after the core chapters, and
                  the chapter's last topic, Messages, lists every code of the tool's catalog with
                  its severity; GIVEN a dialog of the Compiler's open WHEN F1 is pressed THEN
                  nothing opens

@@ -108,8 +108,8 @@ built: `spec/export_upgrader.md` "CLI"):
   letter case. Any other file in DIR is passed over without a line, and so is a folder
   whose name ends in `.upgrading`, the staging folder an interrupted run left: it is no
   export, and the export's own turn removes it. At least one of the two
-  is given. `--all` exists for the launcher: a `cmd` line holds 8,191 characters, which 50
-  full paths can pass, and listing a folder is logic we keep in the exe, not in a bat.
+  is given. `--all` exists because a `cmd` line holds 8,191 characters, which 50 full paths
+  can pass.
 
   **Each as if run alone.** Each export has its own verdict and its output written or not,
   every output goes inside `-o` or beside its input, and nothing an export does stops the
@@ -155,10 +155,9 @@ built: `spec/export_upgrader.md` "CLI"):
   an event of its own, carrying the name and the reason, which the console prints as the
   `error: <reason>` line above.
 
-  **The launcher** starts the exe once, with `--all` over `old_exports`, so the tally and
-  the naming lines are the exe's and the launcher counts nothing. An export named twice, or
-  named and also inside the `--all` folder, gets no special case: once its first turn has
-  written the output, its second is refused because the output folder exists.
+  **An export given twice** (named twice, or named and also inside the `--all` folder) gets no
+  special case: once its first turn has written the output, its second is refused because the
+  output folder exists.
 - **The progress line.** On a terminal, `upgrade` draws the console's
   progress line as `compile` does, counting the input exports and the files written
   (`plans/core/architecture.md` "The console's progress line and run summary"). A run of

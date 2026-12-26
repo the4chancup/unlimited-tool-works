@@ -119,8 +119,7 @@ default. Rules:
   `HelpSection { title, topics: Vec<HelpTopic> }` whose topics are Markdown bodies embedded with
   `include_str!` from the crate's `help/` folder (numbered files fix the order: `01_overview.md`,
   `02_exports.md`, …). The tools' chapters follow the core chapters in registry order, the
-  Compiler's first, even in a build whose rail draws a command-line-only tool after the tools
-  with a window; an unregistered tool has no chapter, so the help can never describe a tool the
+  Compiler's first; an unregistered tool has no chapter, so the help can never describe a tool the
   build lacks.
 - **Authoring rule.** Topics are written for members, not maintainers: what to put where, what a
   message means and what to do about it, never how the code works (that is `docs/`). A behavior

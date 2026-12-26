@@ -189,6 +189,26 @@ fn the_sidebar_marks_the_active_tool_and_a_click_on_an_entry_switches_to_it() {
 
 // ST-SIDE-01
 #[test]
+fn a_last_tool_the_build_lacks_opens_the_first_tool() {
+    let (a, calls_a) = stub("a", "A", None);
+    let (b, calls_b) = stub("b", "B", None);
+    let dir = TestDir::new("sidebar_last_unknown");
+    let mut settings = test_settings(dir.path());
+    settings.common.last_tool = Some("gone".to_owned());
+    let Shell { mut app, calls, .. } = shell_with(
+        settings,
+        vec![a, b],
+        &[],
+        Some(dir.path().to_path_buf()),
+        vec![calls_a, calls_b],
+    );
+
+    frame(&test_context(), &mut app, Vec::new(), true);
+    assert_eq!((calls[0].views(), calls[1].views()), (1, 0));
+}
+
+// ST-SIDE-01
+#[test]
 fn the_gui_opens_on_the_tool_last_tool_names_and_lists_all_tools() {
     let (a, calls_a) = stub("a", "A", None);
     let (b, calls_b) = stub("b", "B", None);

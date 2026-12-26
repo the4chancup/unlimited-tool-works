@@ -78,8 +78,8 @@ For a cup's organizer
 3. For a later matchday:
 
    - leave only that matchday's exports in the exports folder;
-   - upgrade them as Midcup, which adds to the team, and not as Full, which replaces the
-     team's kits;
+   - upgrade them as Midcup, in the Export upgrader's "Export type" column. A Midcup export
+     adds to the team, while a Full one replaces the team's kits;
    - untick "Cup DLC mode" and set "Output CPK name" to that matchday's, from 4cc_61_midcup to
      4cc_75_midcup.
 
