@@ -106,7 +106,7 @@ pub(crate) fn worst(row: &Row) -> Option<Severity> {
 /// The strip's counts for `summary` (the draft's `summary`): the export count,
 /// then the rows skipped, with errors and with warnings. A count of zero is
 /// left out by [`counts`], so a grid with no rows gives no text.
-pub(crate) fn strip(summary: &Summary) -> Vec<StripCount> {
+fn strip(summary: &Summary) -> Vec<StripCount> {
     [
         (summary.exports, "export", "exports", None),
         (summary.skipped, "skipped", "skipped", None),
@@ -194,7 +194,7 @@ fn strip_parts(
     };
     let mut parts = vec![StripPart::plain(line)];
     if !row_counts.is_empty() {
-        parts.push(StripPart::plain(" — ".to_owned()));
+        parts.push(StripPart::plain(" — "));
         parts.extend(row_counts);
     }
     parts

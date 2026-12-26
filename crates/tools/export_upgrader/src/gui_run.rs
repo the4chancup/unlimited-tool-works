@@ -523,9 +523,9 @@ impl Tool {
     }
 
     /// Starts `command` on a thread of its own as the window's run: an
-    /// earlier run's lines go, the read's stay ahead of the run's, a fresh
-    /// formatter (export ids restart with each run), the written-export
-    /// count and the accent reset. `keys` are the rows the run's events
+    /// earlier run's lines and outcomes go, the read's lines stay ahead of the
+    /// run's, a fresh formatter (export ids restart with each run), the
+    /// written-export count and the accent reset. `keys` are the rows the run's events
     /// name, in the run's order. The command gets the run's own Cancel, the
     /// one a click cancels. The click calls it with the upgrade's
     /// command; a test calls it with a command that waits on it.
@@ -615,8 +615,8 @@ impl Tool {
         self.read_cells.get(line)
     }
 
-    /// The run past its first `count` exports: their written marks are final,
-    /// so the grid's rows take their outcomes.
+    /// Once the run has passed its first `count` exports, their written marks
+    /// are final, so the grid's rows take their outcomes.
     fn pass_exports(&mut self, count: usize) {
         if count > self.passed {
             self.passed = count;

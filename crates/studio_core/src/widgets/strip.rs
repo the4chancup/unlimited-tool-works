@@ -33,9 +33,9 @@ impl StripPart {
 pub struct StripCount {
     /// How many; a count of zero is left out of the strip.
     pub count: usize,
-    /// The noun of one (`export`).
+    /// The words after a count of one (`export`).
     pub one: &'static str,
-    /// The noun of many (`exports`).
+    /// The words after a count of many (`exports`).
     pub many: &'static str,
     /// The log filter a click picks, with its tooltip.
     pub link: Option<(LogFilter, &'static str)>,
@@ -53,13 +53,13 @@ pub fn counts(counts: &[StripCount]) -> Vec<StripPart> {
         if !parts.is_empty() {
             parts.push(StripPart::plain(" · "));
         }
-        let noun = if count.count == 1 {
+        let words = if count.count == 1 {
             count.one
         } else {
             count.many
         };
         parts.push(StripPart {
-            text: format!("{} {noun}", count.count),
+            text: format!("{} {words}", count.count),
             link: count.link,
         });
     }
@@ -91,10 +91,7 @@ pub fn show_strip(ui: &mut egui::Ui, parts: &[StripPart], panel: &mut LogPanel) 
     });
 }
 
-/// Draws `part` monospace on one line, cut short with an ellipsis where the
-/// room runs out. A count that is a link is in the link blue while the log is
-/// collapsed and in the strip's own colour while it is open (the log's filter
-/// chips then sit right below it), never underlined. Returns the part's
+/// Draws `part` monospace, looking as [`show_strip`] says. Returns the part's
 /// response and, when it was clicked, the filter it picks.
 fn show_part(
     ui: &mut egui::Ui,
