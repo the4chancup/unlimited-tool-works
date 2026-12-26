@@ -1389,7 +1389,8 @@ game ever writes that file.
   it, the history is cleared: an undo restores whole records, and an entry older than the
   game's changes would write its record back over them.
 - **An open save that a compile changed.** A compile writes the players' looks into the save, which
-  may be open here. So with no game running, Save first checks whether the open file was written
+  may be open here. So a Save that has no question to ask about a running game first checks
+  whether the open file was written
   since this editor read or wrote it, by the file's write time and size. If it was, Save reads it
   again and adds the unsaved changes, as Reload and Save does and with its notice. It does not
   write the save as it was opened, because that would put the old looks back without a word. Nor

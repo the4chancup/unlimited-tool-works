@@ -101,7 +101,7 @@ their own beside the texture, where anyone copying the folder sees them:
 - A level past the texture's smallest is a Warning (`texture_mip_level_missing`), and the
   file's other levels are used: a texture swapped for a smaller one keeps its levels, with
   less effect. Two files giving one level are an Error (`texture_mip_overlap`).
-- `_mips_alpha<a0>-<a1>-...` on the texture's own name, with no override file, multiplies
+- `_mips_alpha<a0>-<a1>-...` on the texture's own name multiplies
   each level's alpha by its value over 255, from level 0, the last value repeating for every
   smaller level: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, halves level 2's
   alpha and makes level 3 and below transparent, the usual fade. Materials still name it

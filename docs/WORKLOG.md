@@ -43,7 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
+- The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `upgrader`, `saveeditor`,
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1save`, `n1compiler`).
 - The checkpoint with the Export upgrader's and the Save editor's last changes in it (`ckahead`).
 - What the review of the Export upgrader's rows and windows asks for (`c79fixes`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -5664,6 +5665,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/lowswe_rulings/S2teamextras_duck_rulings.md`)
         - [x] **itemplace** 2026-12-24 `038c82cb7`, merged `43aa3df1e`: its fixes, by the lead. An error in one entry of a Team TOML's formation, kit slots or instructions names the entry and its key
           (`players.2.x`) and no longer the list alone. Every wrong version red (`.tmp/process/itemplace_checks.log`, `itemplace_checks2.log`, `itemplace_checks3.log`)
+      - [x] **N1teamextras** 2026-12-27, Neon's round, before Astra's: 2 of 2 concerns accepted, its loop ends (`.tmp/lead/rulings_n1teamextras.md`); fixed in `n1save`
       - [ ] **A1teamextras** its paid round (Tier 1): its brief is written, and it waits for its turn (`.tmp/lead/astra_queue.md`)
     - [x] **tedtest** 2026-12-24 `b895b5d57`, merged `4f9536aad`, by the lead: a real Texport of each version from PES 16 to 21 goes through a Team TOML onto teams of a save, and every field
       the crate reads comes back, but for what is left out on purpose. PES 15 has no Texport among the fixtures. Of this item its paid round is left, within `A1teamextras`, and
@@ -5826,6 +5828,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **copyupfix** 2026-12-24 `f18f9d1ee`, merged `580a8ea2a`: the fixes of that round, by the lead: a player who gets a link is seen to keep
             the files of his face folder, a test that could not fail on its own is gone, and one message says whose team it means. The new check is
             red on its wrong version (`.tmp/process/copyupfix_checks2.log`)
+        - [x] **N1copylink** 2026-12-27, Neon's round, before Astra's: 3 of 3 concerns accepted, its loop ends (`.tmp/lead/rulings_n1copylink.md`); fixed in `n1save`
         - [ ] **A1copylink** the paid round over both halves, `copycompile` and `copyupgrade` with `stockpair`, briefed 2026-12-24
           (`4cc-studio-temp/review_a1next/.tmp/a1copylink.md`)
         - [x] **copylook** 2026-12-24, in game on PES 2021 (`.tmp/lead/ingame_edit21/run/findings.md`, in one run with 8.23a): with boots ID 0, a player who copies
@@ -6183,6 +6186,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       after a compile met the level files: a texture with level files keeps its size, a faded one does not, two wrong
       versions red (`sk_mips/.tmp/perturb_madesize.log`). The full checks of the three crates passed
       (`.tmp/lead/verify_s4mips.log`); merged into main as `fa7042dc9`. Not run on Linux
+    - [x] **N1mips** 2026-12-27, Neon's round, before Astra's: 4 of 10 concerns accepted, its loop ends (`.tmp/lead/rulings_n1mips.md`); fixed in `n1compiler`
     - [ ] **A3mips** [after S4mips] Astra's loop (Tier 1) over `mainmeet`'s code and what `s4mipsfix` added, which its
       earlier rounds came before
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
@@ -6199,6 +6203,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **S1star** 2026-12-22, its SWE-2 loop's one round (Tier 1): 1 of 10 concerns accepted, on the spec's listing of the
     run driver's types. Of the six on a wrong rating, one is harmless and five need files none of the 54 real player
     folders with `fpc_on` holds (rulings `.tmp/lead/lowswe_rulings/S1star_duck_rulings.md`)
+  - [x] **N1star** 2026-12-27, Neon's round, before Astra's: 2 of 7 concerns accepted, its loop ends (`.tmp/lead/rulings_n1star.md`); fixed in `n1compiler`
   - [ ] **A1star** [after S1star] Astra's loop over it (Tier 1)
 - [ ] 8.49 the Save editor's Squad screen (the maintainer, 2026-11-14): one player per row,
   one stat or card per column, edited in place; it takes a larger window's extra width and
@@ -10561,6 +10566,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     running, and nothing stretches any more. What else the shots showed was explained from the files, and none of it comes from the split (`source_vs_compiled.txt`, `own_game.txt` and `census2.txt` there):
                     rabilol's thighs show through his shorts because of `thighbone`; the witch's leg and hem are, at rest, exactly as her author made them; the man in the barrel is half his size because his author
                     gave every vertex half its weight, a known way to scale a model, and his hands float because the game scales a glove around its wrist (`spec/model_conversion/hand_split.md` "Pipeline integration")
+                  - [x] **N1glovearms** 2026-12-27, Neon's round, before Astra's: 3 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1glovearms.md`); fixed in `n1compiler`
                   - [ ] **A1glovearms** its paid round, briefed and in Astra's queue; it reads `thighbone`'s and `mergename`'s changes too
                 - [/] **thighbone** 2026-12-25 (`3e6c2a6ef`, `f5652ee8a`, merge `7fffc25a4`), the thighs of a player made on PES 15's body showed through his shorts on PES 19 and 21, dragged by up to 7 cm. Found on `glovearmslook`'s shots, and older than the split. The
                   name `dsk_thigh_*` stands for a bone at the top of the thigh on PES 15 and for another, halfway down it, on PES 19 and 21, and the conversion moved the vertices from one place to the other.
@@ -10895,8 +10901,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       branch adds conflicts. The Tier 1 parts get Astra's loop over main instead, before the release that ships them:
       - [x] **A1ftextures** 2026-12-23, split by tier. The model task, which writes the file, is read in `A1fcompile`. The check
         of a missing texture gives Warnings alone, so it is Tier 2 and gone to `areas/compchecks`
+      - [x] **N2fcompile** 2026-12-27, Neon's round, before Astra's: 5 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n2fcompile.md`); fixed in `n1compiler`
       - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, over all that the merge changed in it: `marker`, `collars` and
         `conflict` had their round before it. Its brief is written (`4cc-studio-temp/review_a1dec/.tmp/a1fcompile.md`)
+      - [x] **N1fshirt** 2026-12-27, Neon's round, before Astra's: 3 of 3 concerns accepted, its loop ends (`.tmp/lead/rulings_n1fshirt.md`); fixed in `n1save`
       - [ ] **A1fshirt** briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1fshirt.md`): the shirt number imported into the save (Tier 1), in one round with the preset switch, since
         both change what a Team TOML's import writes. The other three squad branches are Tier 2, read with their areas: the first run in
         `areas/shell`, the Ruleset editor's undo in `areas/rulesets`, the player that `check-aatf` names in `areas/saveeditor`
@@ -11822,6 +11830,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `perturb_eachflags.log`, `perturb_eachflags3.log`)
         - [x] **S1eachflags** its free round (Tier 1: the upgrader's output), ruled 2026-12-24: three accepted, on two scenarios and a test, none of
           reach (a), so the loop ends (`.tmp/lead/lowswe_rulings/S1eachflags_duck_rulings.md`). Fixed in `nightfix`
+        - [x] **N1eachflags** 2026-12-27, Neon's round, before Astra's: 5 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1eachflags.md`); fixed in `n1upgrader`
         - [ ] **A1eachflags** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1eachflags.md`)
       - [x] **updrop** 2026-12-23 (`b35fbd660`, merge `c35e530cb`), an old export dropped on the window is copied into `old_exports`
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
@@ -11855,6 +11864,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/lead/lowswe_rulings/S2saveargs_duck_rulings.md`)
         - [x] **saveargs2** 2026-12-24 `d266c920e`, merged `c7b80bd29`: its fixes, by the lead, three tests and a doc comment. The two crates' checks
           pass and two wrong versions are red (`.tmp/process/saveargs2_checks.log`)
+        - [x] **N1saveargs** 2026-12-27, Neon's round, before Astra's: 3 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1saveargs.md`); fixed in `n1upgrader`
         - [ ] **A1saveargs** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1saveargs.md`)
       - [x] **refusedrow** 2026-12-23 (merge `1e7e2cda9`), the two exports the window cannot upgrade each say so on one line: one already in
         the UTW format, which the command too refuses by one finding, with Move to exports beside it (EU-CLI-17, EU-GUI-18), and one
@@ -12021,6 +12031,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/lowswe_rulings/S1savestale_duck_rulings.md`)
     - [x] **stalefixes** 2026-12-24, merged `41b3422d8`: the fixes of that round, by the lead. The help says whose look wins, the repro journal and the comments no longer name a dialog that a
       plain Save never shows, and the journal lists a merge only once the file is written. Five wrong versions red (`.tmp/process/stalefixes_checks.log`)
+    - [x] **N1savestale** 2026-12-27, Neon's round, before Astra's: 4 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n1savestale.md`); fixed in `n1save`
     - [ ] **A1savestale** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1savestale.md`)
   - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
@@ -12028,17 +12039,27 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/findings`
     merged 2026-12-22 (`39b0dd632`, `findsync`), and so is the last one, `sk/mips`, through `sk/mips_main`
     (`fa7042dc9`)
-  - [ ] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
+  - [~] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
-    - [ ] **shell** the main window, with the rounds that its three parts of `unread` still owed
-    - [ ] **compwindow** the Compiler's window and the grid
-    - [ ] **compchecks** the Compiler's checks, messages and command line
-    - [ ] **upgrader** the Export upgrader's window, messages and command line
-    - [ ] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them
-    - [ ] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start
-    - [ ] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
+    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed
+    - [~] **compwindow** the Compiler's window and the grid
+    - [~] **compchecks** the Compiler's checks, messages and command line
+    - [~] **upgrader** the Export upgrader's window, messages and command line
+    - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them
+    - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start
+    - [~] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
       helpers have had their paid round, ahead of the rest (`A1vtl12f`)
+  - [~] **neonfixes** what Neon's rounds of 2026-12-27 ask for, by crate. Each round's rulings are in `.tmp/lead/rulings_<round>.md`. The
+    corrections that touch the documents alone are made in main
+    - [~] **n1save** the Save editor and the save library: `Fix database` cleared the face that a `<id>.copy` link had just given a player on
+      PES 15 to 18, though the game shows it (`N1copylink-1`); a save that fails no longer adds a copy of the file to the repro bundle; an Opus
+      sidekick's, brief `.tmp/lead/brief_n1save.md`
+    - [~] **n1compiler** the Compiler: a player without textures of his own whose one part fails counted as skipped though his face was packed
+      (`N2fcompile-1`), a picture's size taken from a copy with hand-made levels (`N1mips-4`), the star rating of a player with a copied face
+      (`N1star-1`), tests and texts; an Opus sidekick's, brief `.tmp/lead/brief_n1compiler.md`
+    - [ ] **n1upgrader** [after c79fixes] the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
+      before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow

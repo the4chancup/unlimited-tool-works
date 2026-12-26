@@ -679,10 +679,10 @@ pub enum ImportNote {
     /// A label the target version cannot encode (a PES 18 instruction into 17, a style the
     /// target's list lacks); written as `off`/the list's rule.
     NotEncodable { path: String, label: String },
-    /// A shirt number or a motion above the target's top (written as the top), a face type
-    /// above the target's cap (reset to 0, the 2.17f rule), or a skin colour the target lacks
-    /// (reset to `"light"`); `from` and `to` are the document's TOML text (`"custom"`, a
-    /// one-based motion's shown number).
+    /// A shirt number above the target's top, written as the top. In a document of another
+    /// version also a motion above its top (the same), a face type above the target's cap (reset
+    /// to 0, the 2.17f rule) and a skin colour the target lacks (reset to `"light"`). `from` and
+    /// `to` are the document's TOML text (`"custom"`, a one-based motion's shown number).
     Capped { path: String, from: String, to: String },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
     EmptySlot { slot: u8 },

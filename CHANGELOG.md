@@ -96,9 +96,9 @@
   shows on the Gameplan pitch once you come back to the editor, no longer only after a restart.
 - **All tools**: the first start now also asks which PES version you play. It suggests the one
   whose save changed last, or else the newest PES found in its default folder.
-- **Save editor**: importing a Team TOML file whose shirt number is too high for the save (999
-  on PES 2018, which stops at 255) now writes the highest number and says so. The whole file
-  was refused before.
+- **Save editor**: importing a team file with a shirt number too high for the save (999 on
+  PES 2018, which stops at 255) now writes the highest number and says so. The whole file was
+  refused before.
 - **Save editor**: `check-aatf` now gives the shirt number and name of the player each problem
   is about, no longer only his ID.
 - **Compiler**: a message about a name that doesn't exist, such as a link to a missing file, now

@@ -511,8 +511,8 @@ EU-GUI-01  GIVEN the selector at PES 21, EU-CLI-01's `co - Spring` export in old
                 until a save is picked or the loose switch ticked; WHEN the pointer rests on the
                 disabled Upgrade THEN its tooltip gives the reason: the old exports are still
                 to be read, the Save field is empty, or no old export is ready; GIVEN the Save field
-                holding a flag (`--loose`) where the path goes, and a referee export beside the
-                team's, WHEN Upgrade is clicked THEN no run starts and
+                holding a flag (`--loose`) where the path goes, a referee export read with it, and a
+                team export added since, WHEN Upgrade is clicked THEN no run starts and
                 the log gives an Error line naming `--savefile`; GIVEN old_exports cannot be
                 listed THEN Old export is named with `cannot be read`; GIVEN old_exports
                 holding only a folder with no old export in it THEN its row is one message
@@ -755,8 +755,9 @@ EU-GUI-16  GIVEN the view open on old_exports holding one export, read
                 deleted THEN the list reads No old exports found, the strip shows no count and
                 Upgrade is disabled; WHEN old_exports itself is deleted and later made again with an
                 export in it THEN that export has its row; WHEN the folder changes again while a
-                read runs THEN another read follows it; GIVEN old_exports gone, or holding a team export that the
-                window has not listed while the Save field is empty, WHEN Upgrade is clicked THEN no
+                read runs THEN another read follows it; GIVEN a referee export read, and
+                old_exports gone since, or given a team export that the window has not listed while
+                the Save field is empty, WHEN Upgrade is clicked THEN no
                 run starts and the log gives an Error line saying why; GIVEN an upgrade in flight
                 WHEN the folder changes
                 THEN the read waits for the upgrade's end; WHEN another PES version is selected
