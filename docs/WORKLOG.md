@@ -4276,13 +4276,15 @@ and no phase closes with one outstanding.
 - [x] **PYLINT** 2026-12-23 (merge `168000fd3`), a Python analyzer, ruff, reads the scripts at each commit that changes one (the
   maintainer, 2026-12-18), with the attached cycle's rule set (`ruff.toml`). Of its 53 first findings one hid a fault: `saves.py` took a
   failed `tasklist` for a closed game before it put back a live save. The changed scripts' tests pass, here and on Linux
-  - [ ] **S1pylint** its free round (Tier 3), within `S1scripts`: one changed behaviour, the rest is `check=False` written out
-- [ ] **S1scripts** one free round (Tier 3) over seven small changes to scripts that waited for a shared one: `S1pylint`, `S1testlist`, `S1pesclose`,
-  `S1pesaffinity`, `S1gatefast`, `S1proseids` and `S1vdisplay`. Briefed 2026-12-24, the last one added 2026-12-25 (`4cc-studio-temp/review_scripts/.tmp/S1scripts.md`), in two parts, in the `LOWSWE` queue
+  - [x] **S1pylint** its free round, within `S1scripts`
+- [x] **S1scripts** 2026-12-26, the one free round (Tier 3) over seven small changes to scripts: `S1pylint`, `S1testlist`, `S1pesclose`,
+  `S1pesaffinity`, `S1gatefast`, `S1proseids` and `S1vdisplay`, in two parts (rulings `.tmp/lead/lowswe_rulings/S1scripts_a_duck_rulings.md` and `S1scripts_b_duck_rulings.md`).
+  Fixed (merge `d4ae38a13`): a commit that leaves out a font rebuilt from its SVGs is refused, `saves.py` works in a fresh checkout and prints its usage, two
+  gaps in the tests of the in-game scripts, and five texts. Ten wrong versions are red. One wrong text in the virtual monitor's code is Bonsai's to correct
 - [x] **vdisplaykeep** 2026-12-25 (a failure, met in a look), turning on the virtual monitor of the built-window looks changed the resolution of the screen in use, until it was turned off. Windows keeps a layout for each set of
   monitors, and brought back an old one. `vdisplay.py on` now puts the other screens back as they were, and Windows remembers that: traced on the screen in use, corrected within half a second at the first run, unchanged
   at the second (`.tmp/lead/vdisplay_trace1.txt` to `vdisplay_trace3.txt`)
-  - [ ] **S1vdisplay** its free round (Tier 3), within `S1scripts`
+  - [x] **S1vdisplay** its free round, within `S1scripts`
 - [x] **looksbonsai** 2026-12-25, the scripts of the built-window looks moved to Bonsai, for any project with a GUI (the maintainer's word): Bonsai 0.9.9
   has them as `tend look`, and UTW's own are deleted but for `setup.py`, which writes UTW's settings. Before that, one look at the Export upgrader's
   window went through each action the looks use, the hover, the held drag and the file dialog included (`.tmp/lead/looktend/`). What `S1vdisplay` accepts goes to Bonsai's lead
@@ -4360,8 +4362,8 @@ and no phase closes with one outstanding.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
   measures and tests nothing, and is now `scripts/provenance/kit_uv/number_atlas/remap_fit.py`. Four wrong versions are red
   (`.tmp/lead/testlist/perturb.log`)
-  - [ ] **S1testlist** its free round (Tier 3), within `S1scripts`
-- [ ] **S1pesclose** the free round (Tier 3) of a fix made by the lead on 2026-12-23 (`ec92741a0`): `game.py close` looks for up to 30 seconds
+  - [x] **S1testlist** its free round, within `S1scripts`
+- [x] **S1pesclose** the free round (Tier 3) of a fix made by the lead on 2026-12-23 (`ec92741a0`): `game.py close` looks for up to 30 seconds
   before it says that PES still runs, where it looked once after two. Within `S1scripts`
 - [ ] **dpflold** `upgrade-dpfl` leaves out CPKs that a real old DLC needs. Found 2026-12-24 by a dry run on the 4cc winter 2023 cup's PES 2021
   DLC (the maintainer's `H:/Games/PES2021/download`, left as it is for the fix; the plan it printed is remade by
@@ -4400,11 +4402,11 @@ and no phase closes with one outstanding.
 - [x] **pesaffinity** 2026-12-24, `game.py launch` holds PES 2018 to 2021 to CPUs 2 and 3, since players report that these versions busy-wait on every
   core. By the lead. PES 2021 ran a whole look held to them (`dpflold-pes21`), and nothing hung. Whether the hold slows its loading is not
   known: builds ran beside both launches so far
-  - [ ] **S1pesaffinity** its free round (Tier 3), within `S1scripts`
+  - [x] **S1pesaffinity** its free round, within `S1scripts`
 - [x] **gatefast** 2026-12-23, with this line's commit: a commit waits about 23 seconds less for the doc-pointer and comment gates. The
   first skips the lines that name no document, and the second reads only the files a commit changes. The patch is the cycle's lead's, the tests this
   project's: eight wrong versions are red, and both test files pass here and on Linux
-  - [ ] **S1gatefast** its free round (Tier 3), within `S1scripts`
+  - [x] **S1gatefast** its free round, within `S1scripts`
 - [ ] **P1waitbound_rs** one paid round over the Rust tests' wait bounds changed on
   2026-11-28 (`78670b85`, and the `source.rs` marker in `32e17c76`): waits in test code that
   now give up after 120 s (`crates/studio/src/`'s `instance.rs`, `console.rs` and
@@ -12854,7 +12856,7 @@ points there.
   the UI decisions page, where four questions moved. Its lead also found eight comments above tests that name a scenario and then go
   on in words, which the acceptance gate took for no citation and passed over. The gate now fails on them; it found three more, and all
   eleven are put right. One scenario had stood as unproven by them, EU-GUI-02: its two tests now cite it
-  - [ ] **S1proseids** the free round of that gate's change (Tier 3), within `S1scripts`
+  - [x] **S1proseids** the free round of that gate's change, within `S1scripts`
 - [x] **BONSAI093** 2026-12-23, the project moved to version 0.9.3 of the cycle, whose new documents say how a project is started and kept
   in order. Read beside this project's own, nearly every point already held. Put right with this line's commit: who approves a dependency
   (`CONTRIBUTING.md` "Dependencies"), the build named in the proof of a check by hand, how the VPS's gates are stopped (`RUNBOOK.md`), and
