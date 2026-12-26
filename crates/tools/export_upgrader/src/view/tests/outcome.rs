@@ -139,6 +139,7 @@ fn a_run_shows_an_export_s_outcome_once_it_moves_past_it() {
     tick_until_done(&mut w);
 }
 
+// EU-GUI-03
 #[test]
 fn after_a_run_each_export_s_cells_show_what_the_run_did() {
     let mut w = open("outcome_run", PesVersion::Pes21);
@@ -187,6 +188,11 @@ fn after_a_run_each_export_s_cells_show_what_the_run_did() {
         fills_over(&w.window.shapes, spring_slot, done),
         "co Spring's slot cell paints Done"
     );
+    let spring_kit = cell_rect(&nodes, spring, "K1");
+    assert!(
+        fills_over(&w.window.shapes, spring_kit, warn),
+        "co Spring's kit cell, with no config, paints DoneWithWarnings"
+    );
     // Its one Warning is on the left-out cell: the label turns
     // DoneWithWarnings, while the cell, whose files nothing writes, keeps the
     // read's fill and ring.
@@ -234,6 +240,11 @@ fn after_a_run_each_export_s_cells_show_what_the_run_did() {
         !fills_over(&w.window.shapes, bad_slot, done)
             && !fills_over(&w.window.shapes, bad_slot, full_ok),
         "co BadNote's slot cell is neither Done nor FullOk"
+    );
+    let bad_left_out = cell_rect(&nodes, bad, "1 out");
+    assert!(
+        dashed_over(&w.window.shapes, bad_left_out, blocked),
+        "co BadNote's left-out cell is dashed Blocked"
     );
     assert!(
         fills_over(&w.window.shapes, trg, full_ok),
