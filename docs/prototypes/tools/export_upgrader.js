@@ -143,8 +143,8 @@ const SLOTS = 23;
 const cell = (src, dst, more = {}) => ({ status: "fullOk", codes: [], src: [].concat(src), dst, ...more });
 const mark = (c, status, code, note) => Object.assign(c, { status, codes: code ? [code] : [], note });
 
-// What follows the path of a face folder with no file in it.
-const EMPTY = ": empty";
+// What follows the path of a face folder with no file in it, and of a texture every kit shares.
+const EMPTY = ": empty", SHARED = ": shared";
 // An old export, as the upgrader reads it. `items` are its boots and gloves
 // folders, each with the players the save has wearing it: one wearer and the
 // folder moves into his own, two or more and it stays shared with a link in
@@ -179,10 +179,12 @@ function oldExport(key, name, o = {}) {
   for (const [slot, a, b] of o.kits || [["GK", "#202020", "#f0f0f0"], ["K1", "#c02020", "#f0f0f0"], ["K2", "#f0f0f0", "#2040a0"]]) {
     const stem = slot === "GK" ? "g1" : "p" + slot[1];
     const n = +slot[1] || 1, nth = n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
-    // A back texture that is the same file for every kit is written once, for all of them.
-    const back = o.sameBack ? [`Kit Textures/u0XXX${stem}_back.dds: shared`] : [];
+    // A back texture that is the same file for every kit is written once, for all of them. `noFront`
+    // are the kits with no other texture.
+    const back = o.sameBack ? [`Kit Textures/u0XXX${stem}_back.dds${SHARED}`] : [];
+    const front = (o.noFront || []).includes(slot) ? [] : [`Kit Textures/u0XXX${stem}.dds`];
     x.kits[slot] = cell([`Kit Configs/XXX_DEF_${slot === "GK" ? "GK" : ""}${nth}_realUni.bin`,
-      `Kit Textures/u0XXX${stem}.dds`, ...back, `${key} Note.txt: the kit's colors`],
+      ...front, ...back, `${key} Note.txt: the kit's colors`],
       `Kits/${stem}` + (o.sameBack ? ", Kits/all" : ""), { swatch: [a, b] });
   }
   x.portraits = cell("Portraits/player_XXXNN.dds", "Portraits/NN.dds", { count: o.portraits ?? count });
@@ -225,7 +227,7 @@ function sampleExports() {
   mark(egg.faces[9], "warning", "roster_slot_empty", "The save's roster has no player on slot 09: the folder gets no settings.toml");
   const co = oldExport("co", "/co/", { old: "co Spring.zip", archive: true,
     boots: [["1265", "Studs", [10]]], gloves: [["2985", "Latex", [1]]], collars: false,
-    kits: [["GK", "#30a050", "#101010"], ["K1", "#f0f0f0", "#c02020"]], sameBack: true });
+    kits: [["GK", "#30a050", "#101010"], ["K1", "#f0f0f0", "#c02020"]], sameBack: true, noFront: ["K1"] });
   const at = oldExport("@", "/@/", { old: "@  Aesthetics Export VGL26", special: "noTeam" });
   const a = oldExport("a", "/a/", { boots: [["0140", "Geta", [8, 9]]], players: 11, old: "a additions VGL26" });
   mark(a.files.Note, "error", "unmigrated_content", "Line 14, \"Kit 2 colours: #GG0000\", does not read as colors");
@@ -639,7 +641,10 @@ function flowOf(x) {
   const note = node(L, "note", x.files.Note.src[0], "plain", [x.files.Note], { what: "file", slot: "Note" });
   for (const [k, c] of Object.entries(x.kits)) {
     const kitBox = node(R, "k" + k, c.dst.split(", ")[0], "kits", [c], { what: "kit", slot: k }, { sub: k });
-    edge(configs, kitBox, "kits"); edge(textures, kitBox, "kits"); edge(note, kitBox, "plain", true);
+    edge(configs, kitBox, "kits");
+    // A kit whose textures are all shared has none of its own to be carried there.
+    if (c.src.some(path => path.startsWith("Kit Textures/") && !path.endsWith(SHARED))) edge(textures, kitBox, "kits");
+    edge(note, kitBox, "plain", true);
   }
   const shared = kitCells[0].dst.split(", ")[1];
   if (shared) edge(textures, node(R, "all", shared, "kits", kitCells, anyKit, { sub: "textures every kit shares" }), "kits");
