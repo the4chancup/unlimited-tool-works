@@ -238,9 +238,10 @@ pub struct Cell {
     pub size: Option<CellSize>,
     /// What its detail window says of `size` in the Sizes colouring.
     pub size_detail: SizeDetail,
-    /// The run gave its ring, whether or not the check had too: a task of its folder failed, or
-    /// the run found something in it. A check after the run draws that ring as it is.
-    pub run_ring: bool,
+    /// What it shows is the run's, whether or not the check had it too: a task of its folder
+    /// failed, the run found something in it, or the run left it unwritten. A check after the
+    /// run draws it as it is. A done state needs no such mark.
+    pub from_run: bool,
 }
 
 impl Cell {
@@ -265,7 +266,7 @@ impl Cell {
             processing_since: None,
             size: None,
             size_detail: SizeDetail::default(),
-            run_ring: false,
+            from_run: false,
         }
     }
 }
@@ -482,10 +483,10 @@ pub(crate) fn off_look(visuals: &egui::Visuals) -> Look {
 
 /// The state and ring `cell` is drawn in, in a row that is not off. While its row is being checked
 /// (`checking`) it is drawn as Checking, unless it holds a run's outcome (done, with warnings or
-/// with errors, or a ring the run gave it): a check never undoes a run's outcome, which stays
+/// with errors, or marked [`Cell::from_run`]): a check never undoes a run's outcome, which stays
 /// until the tool clears it.
 pub(crate) fn shown(cell: &Cell, checking: bool) -> (CellState, Option<Outline>) {
-    let outcome = cell.run_ring
+    let outcome = cell.from_run
         || matches!(
             cell.state,
             CellState::Done | CellState::DoneWithWarnings | CellState::DoneWithErrors
@@ -858,13 +859,13 @@ mod tests {
         }
     }
 
-    // In a row being checked, only a run's outcome keeps its look: a done state, or a ring the
+    // In a row being checked, only a run's outcome keeps its look: a done state, or what the
     // run gave; every other cell, blocked or ringed by the check, reads Checking with no ring.
     #[test]
     fn a_check_keeps_only_a_run_s_outcomes_and_draws_the_rest_as_checking() {
         use CellState::{Blocked, Checking, Done, DoneWithErrors, DoneWithWarnings, FullOk};
         let (warning, error) = (Some(Outline::Warning), Some(Outline::Error));
-        for (state, outline, run_ring, checking, drawn) in [
+        for (state, outline, from_run, checking, drawn) in [
             (FullOk, warning, false, false, (FullOk, warning)),
             (FullOk, warning, false, true, (Checking, None)),
             (Blocked, None, false, true, (Checking, None)),
@@ -878,16 +879,17 @@ mod tests {
             ),
             (DoneWithErrors, None, false, true, (DoneWithErrors, None)),
             (FullOk, error, true, true, (FullOk, error)),
+            (Blocked, None, true, true, (Blocked, None)),
         ] {
             let cell = Cell {
                 outline,
-                run_ring,
+                from_run,
                 ..Cell::new("01", state)
             };
             assert_eq!(
                 shown(&cell, checking),
                 drawn,
-                "{state:?} with {outline:?}, the run's ring {run_ring}, checking {checking}"
+                "{state:?} with {outline:?}, from the run {from_run}, checking {checking}"
             );
         }
     }

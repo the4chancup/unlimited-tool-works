@@ -200,7 +200,8 @@ fn row_choice(name: &str, pick: Option<Coverage>) -> Option<RowChoice> {
 /// written export's cells and label turn Done, DoneWithWarnings where a
 /// Warning stood, but for the left-out cell, which keeps the read's state;
 /// one not written keeps an Error-outlined cell as read and blocks the rest,
-/// its label DoneWithErrors. Rows the run has not reached,
+/// its label DoneWithErrors. Each of these cells keeps its look while the next
+/// read runs. Rows the run has not reached,
 /// message rows and unread rows stay as `rows` has them.
 pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) -> Vec<Row> {
     rows.iter()
@@ -228,6 +229,7 @@ pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) ->
                 });
             let mut warned = row.label.outline == Some(Outline::Warning);
             for cell in cells {
+                cell.from_run = true;
                 let warning = cell.outline == Some(Outline::Warning);
                 if written {
                     warned |= warning;

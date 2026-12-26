@@ -49,7 +49,7 @@ fn a_failed_task_s_cell_has_the_run_ring_while_another_task_runs() {
             "the failed task's finding rings the cell while another task runs"
         );
         assert!(
-            cell.run_ring,
+            cell.from_run,
             "the ring is the run's while a task is in flight"
         );
     }
@@ -64,7 +64,7 @@ fn a_failed_task_s_cell_has_the_run_ring_while_another_task_runs() {
             (check_look.0, Some(Outline::Error)),
             "the failed task's ring shows once no task is in flight"
         );
-        assert!(cell.run_ring, "the ring is the run's once every task ended");
+        assert!(cell.from_run, "the ring is the run's once every task ended");
     }
     end_run(&mut tool, &ctx, release);
 }
@@ -98,7 +98,7 @@ fn a_cell_ringed_by_the_check_alone_has_no_run_ring() {
             "a task in flight keeps the check's look"
         );
         assert!(
-            !cell.run_ring,
+            !cell.from_run,
             "the ring the check gave is not drawn as the run's"
         );
     }
@@ -142,7 +142,7 @@ fn a_finding_of_an_export_copied_in_after_the_last_check_lands_on_its_cell() {
         Some(Outline::Error),
         "the finding's Error rings the cell"
     );
-    assert!(cell.run_ring, "the ring is the run's");
+    assert!(cell.from_run, "the ring is the run's");
     assert_eq!(
         label_look(row(rows, "/a/")),
         (CellState::DoneWithErrors, None),
@@ -327,11 +327,11 @@ fn a_run_s_finding_raises_a_ring_and_never_lowers_one() {
             "a run's Error finding raises its cell's ring as a check finding does"
         );
         assert!(
-            cell.run_ring,
+            cell.from_run,
             "the ring is the run's though none of its tasks failed"
         );
         assert!(
-            !row(rows, "/co/").label.run_ring,
+            !row(rows, "/co/").label.from_run,
             "the folder finding never reached the label"
         );
     }
@@ -352,7 +352,7 @@ fn a_run_s_finding_raises_a_ring_and_never_lowers_one() {
             "a run's Error finding rings the label without touching its state"
         );
         assert!(
-            row(rows, "/co/").label.run_ring,
+            row(rows, "/co/").label.from_run,
             "the label's ring is the run's"
         );
     }
