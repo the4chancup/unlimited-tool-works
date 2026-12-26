@@ -308,6 +308,7 @@ impl StudioTool for StubTool {
             tool_label,
             progress,
             elapsed,
+            waiting: false,
         })
     }
     fn title_detail(&self) -> Option<String> {

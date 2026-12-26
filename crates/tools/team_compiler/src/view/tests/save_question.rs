@@ -182,11 +182,19 @@ fn the_question_s_two_sentences_stand_a_sentence_gap_apart() {
 }
 
 // The game leaves its Edit mode, and so writes its save, while the question is up: the compile
-// adds its looks to that save, not to the one it found.
+// adds its looks to that save, not to the one it found, nor to the one that a compile into the
+// game opened before it read any export.
 // TC-GUI-49
 #[test]
 fn update_save_adds_the_compiled_look_to_what_the_game_wrote_meanwhile() {
-    let temp = sandbox("view_save_question_update");
+    for mode in [Mode::Sideload, Mode::Normal] {
+        update_save_after_the_game_wrote_it(mode);
+    }
+}
+
+/// A compile in `mode`, its question answered with **Update save** after the game wrote the save.
+fn update_save_after_the_game_wrote_it(mode: Mode) {
+    let temp = sandbox(&format!("view_save_question_update_{mode:?}"));
     let root = temp.path();
     install_pes(root);
     let save =
@@ -202,7 +210,7 @@ fn update_save_adds_the_compiled_look_to_what_the_game_wrote_meanwhile() {
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
     let compile = Asked::Compile {
-        mode: Mode::Sideload,
+        mode,
         quick: false,
         exports: Vec::new(),
     };
@@ -312,6 +320,27 @@ fn no_notice_asks_while_the_compiler_is_shown() {
     tool.tick(&ctx);
     assert_eq!(notices(&requests).len(), 1, "once it is no longer shown");
     tool.run_log.answer_save(false);
+    last_line(&mut tool, &ctx);
+    finish_check(&mut tool, &ctx);
+}
+
+// The window's title and the status bar read the activity: with the game's window over this one,
+// the title is all that a member sees of the question.
+// TC-GUI-49
+#[test]
+fn the_compile_s_activity_says_that_it_waits_while_the_question_is_open() {
+    let temp = crate::testing::scratch("view_save_question_activity");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let (reach, reached) = unbounded();
+    tool.run_log = RunLog::in_flight_asking_once(&ctx, reached);
+    let waiting = |tool: &Tool| tool.activity().map(|activity| activity.waiting);
+    assert_eq!(waiting(&tool), Some(false), "before the savefile step");
+    reach.send(()).unwrap();
+    until_asked(&mut tool, &ctx);
+    assert_eq!(waiting(&tool), Some(true), "at the question");
+    tool.run_log.answer_save(false);
+    assert_ne!(waiting(&tool), Some(true), "once it is answered");
     last_line(&mut tool, &ctx);
     finish_check(&mut tool, &ctx);
 }

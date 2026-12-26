@@ -370,6 +370,10 @@ mod tests {
         fs::write(&older, pes_savefile::fixture_save(PesVersion::Pes19)).unwrap();
         let no_save = temp.path().join("no_save");
         fs::write(&no_save, b"no save").unwrap();
+        // Its start says PES 2021, and its end is missing.
+        let cut_short = temp.path().join("cut_short");
+        let whole = pes_savefile::fixture_save(PesVersion::Pes21);
+        fs::write(&cut_short, &whole[..whole.len() / 2]).unwrap();
         let (mut events, rx) = run_events(false);
         let path = older.display().to_string();
         for (located, cause, reported) in [
@@ -388,6 +392,7 @@ mod tests {
                 )],
             ),
             (Located::Configured(no_save), "error", Vec::new()),
+            (Located::Configured(cut_short), "error", Vec::new()),
         ] {
             let failure = check(&mut events, &located, PesVersion::Pes21).unwrap_err();
             assert_eq!(failure.code, Code::SavefileInvalid);

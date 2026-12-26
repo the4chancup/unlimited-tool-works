@@ -9,7 +9,7 @@ A player's rating is his best of: clearing.
 - **Buffed**: 10 per team, 185 cm; every stat 77 (attacking prowess 92, ball control 87, dribbling 92, low pass 87, lofted pass 87, finishing 87, place kicking 70, swerve 87, defensive prowess 47, ball winning 60, kicking power 92, speed 92, explosive power 92, body control 92, catching 70, reflexes 73, coverage 73, stamina 62, tight possession 87, aggression 87); form 4, injury resistance 1, weak foot 4/4; 8 non-free cards (at least 3 non-free skills, an extra A position counting as one), 1 free COM style; 2 A positions.
 
 ## Every team
-Every player is rated A at his registered position; no B ratings; GK is never a second A; each A position a player has past his tier's number costs one of his non-free cards; age 15 to 50; weight between height − 129 (at least 30) and height − 81; a captain; at least 2 goalkeepers; at most 15 skill cards; at most 5 COM styles.
+Every player is rated A at his registered position; no B ratings; GK is never a second A; each A position a player has past those his tier and any special rule give him costs one of his non-free cards; age 15 to 50; weight between height − 129 (at least 30) and height − 81; a captain; at least 2 goalkeepers; at most 15 skill cards; at most 5 COM styles.
 
 ## Special rules
 - **The trick cards are free**: Scissors Feint, Flip Flap, Sombrero, Marseille Turn, Scotch Move, Crossover Turn, Step on Skill, Heading, Heel Trick, Acrobatic Finishing, First Time Shot, Rabona, No Look Pass and Malicia free.
@@ -37,4 +37,4 @@ Every player is rated A at his registered position; no B ratings; GK is never a 
 - **A medal's A at CF is free within his colour**: Gold or Silver, registered LWF, RWF or SS, rated A at CF: +1 non-free card.
 
 ## Custom checks
-The ruleset also has checks written by hand, which this text leaves out.
+The ruleset also checks rules that this text leaves out, because they are written as code.

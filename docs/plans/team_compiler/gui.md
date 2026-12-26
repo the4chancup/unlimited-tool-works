@@ -347,7 +347,7 @@ second click would act on a name or a marker already gone.
   **Move to exports** on the upgrader's side is the same move the other way.
 - **The empty grid.** An exports folder with no export (`no_exports_found`) shows, in the
   grid's place, the folder's path, an **Open exports folder** button and a line saying an
-  export can be dropped here. A folder, `.zip` or `.7z` dropped anywhere on the grid is copied
+  export can be dropped here. A folder, `.zip` or `.7z` dropped anywhere on the Compiler is copied
   into the exports folder (refused, naming it, when that name exists) and checked like any new
   export; the drop works on a filled grid too, whose area is outlined while something is dragged
   over it. A dropped file of another type is refused, and so is a folder the exports folder is in,
@@ -429,7 +429,8 @@ second click would act on a name or a marker already gone.
   The question belongs to the Compiler's view, so while another tool is shown a notice says
   `The Compiler asks: update PES 2021's save?`, its **Show** opening the Compiler. The run does
   not bring its own view to the front, which would interrupt what the member is typing elsewhere.
-  The notice leaves once the Compiler is shown, by its Show or by the sidebar.
+  The notice leaves once the Compiler is shown, by its Show or by the sidebar. Until the answer, the window's
+  title reads `The Compiler · waiting for you` (`plans/core/gui.md` "Window title"), for a member who is in the game.
 
   The question is asked during the run and not after it, so that the run's lines, its strip and
   what follows its end (`run_pes`, a quick compile's close) all come after the answer.
@@ -615,9 +616,9 @@ compile: it writes no artifacts and never replaces installed CPKs.
 A run's task lands in a cell as a finding about its folder or file does: a player folder's
 models, textures and portrait in that player's cell, a `Portraits/` file in the portraits'
 cell, a kit's task in that kit's cell, every other task (the logo, the collar, `Common/`, a
-shared folder) in the label. A task is in flight from when a worker starts it until its files are
-written, and a cell keeps its check state while any of its tasks is. Once none is, it shows the worst outcome of its tasks so far, and a task of it that
-starts later makes it processing again. A Warning ring on the cell, from the check or from a finding of
+shared folder) in the label. A task is in flight from when a worker starts it until the writer reports its
+outcome, and a cell keeps its check state while any of its tasks is. Once none is, it shows the worst outcome of its
+tasks so far, and a task of it that starts later makes it processing again. A Warning ring on the cell, from the check or from a finding of
 the run, raises that outcome to at least done with warning, and an Error ring to done with errors. A task
 that fails and drops its folder leaves the cell in its check colour with an Error ring, as a scope the run skipped.
 
@@ -675,9 +676,9 @@ them. While any cell processes the view requests a repaint each frame; it stops 
 does.
 
 The bar shows only while a worker is on one of the cell's tasks, so about as many cells move as the compile has
-threads. The files are written in a fixed order, so a cell whose work ends early waits behind a slower one: it stands
-still in its check colour until its own files are written. If another of its tasks starts meanwhile, the bar goes on
-from where it would have been.
+threads. The writer settles the tasks in a fixed order, so a cell whose work ends early may wait behind a slower one: it
+stands still in its check colour until its own tasks are settled. If another of its tasks starts meanwhile, the bar goes
+on from where it would have been.
 
 ---
 

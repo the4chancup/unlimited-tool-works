@@ -1400,7 +1400,7 @@ fn a_window_narrower_than_the_design_width_scales_the_ui_with_the_width() {
         assert_eq!(egui_ctx.content_rect().width(), 1280.0);
     }
 
-    // At and over the design width the zoom is 1 and the view reflows.
+    // At and over the design width the zoom is 1, so the content is as wide as the window.
     for width_px in [1280.0, 1600.0] {
         let egui_ctx = test_context();
         let Shell { mut app, _dir, .. } = shell();

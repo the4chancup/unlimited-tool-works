@@ -113,53 +113,30 @@ fn copy_messages_is_on_a_label_with_log_lines_alone() {
     assert!(drawn.all("Copy messages").is_empty(), "/a/");
 }
 
-// A member clicking a cell sees its window open at the grid's top right corner: the
-// window's outer box 300 wide, its right edge on the grid's right and its top at the
-// title row's bottom — the grid standing below the screen's top, as under the
-// Compiler's legend.
+// A member clicking a cell sees its window open 8 points inside the screen's right, also
+// beside a grid that a wider window leaves in its middle, and right under the grid's title
+// row, which a button puts below the screen's top as the Compiler's legend does.
 #[test]
-fn the_window_opens_at_the_grid_s_top_right_under_its_title_row() {
-    let mut scene = Scene::new();
-    // A button stands above the grid, as the Compiler's legend does, and the grid
-    // ends 8 inside the screen's right, where its last column does in the
-    // Compiler: a window placed against the screen would sit wrong.
-    scene.menu = true;
-    scene.right_margin = 8.0;
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.three);
-    let window = window_rect(&drawn);
-    // The grid's right and the title row's bottom are the cover's: the cover is
-    // painted as wide as the rows' view at the grid's top.
-    let cover = cover(&drawn);
-    assert!(
-        cover.top() > 0.0 && cover.right() < scene.window.screen.x,
-        "premise: the grid below the screen's top and inside its right: {cover:?}"
-    );
-    assert_eq!(window.width(), 300.0, "the outer box 300 wide: {window:?}");
-    assert_eq!(
-        window.right(),
-        cover.right(),
-        "the right edge on the grid's: {window:?} vs {cover:?}"
-    );
-    // The window's position rounds to whole pixels (egui's Area does), so its
-    // painted top can sit half a point off the title row's bottom.
-    assert!(
-        (window.top() - cover.bottom()).abs() <= 0.5,
-        "the top under the title row: {window:?} vs {cover:?}"
-    );
-}
-
-#[test]
-fn the_window_opens_8_points_inside_the_pane_also_beside_a_centred_view() {
+fn the_window_opens_8_points_inside_the_pane_under_the_grid_s_title_row() {
     for beside in [0.0, 320.0] {
         let mut scene = Scene::new();
+        scene.menu = true;
         scene.right_margin = beside;
         let at = spots(&scene.idle());
         let (_, drawn) = scene.click(at.three);
+        // The cover is painted as wide as the rows' view at the grid's top, so its right is
+        // the grid's and its bottom the title row's.
         let (window, cover) = (window_rect(&drawn), cover(&drawn));
+        assert!(cover.top() > 0.0, "premise: the grid's top: {cover:?}");
         assert_eq!(cover.right(), 1280.0 - beside, "premise: the grid's right");
+        assert_eq!(window.width(), 300.0, "the outer box: {window:?}");
         assert_eq!(window.right(), 1272.0, "{beside} beside the grid");
-        assert!((window.top() - cover.bottom()).abs() <= 0.5);
+        // The window's position rounds to whole pixels (egui's Area does), so its painted
+        // top can sit half a point off the title row's bottom.
+        assert!(
+            (window.top() - cover.bottom()).abs() <= 0.5,
+            "the top under the title row: {window:?} vs {cover:?}"
+        );
     }
 }
 

@@ -1075,7 +1075,7 @@ function detailPanel() {
   const pinned = !!S.pin;
   const title = at.what === "label" ? r.name
     : at.what === "portraits" ? `${r.name} portraits` : `${r.name} ${at.slot}`;
-  // Where the member last left it; at first at the grid's right.
+  // Where the member last left it; at first 8 points inside the window's right edge.
   const pos = S.detailPos ? `left:${S.detailPos.x}px; top:${S.detailPos.y}px` : "right:8px; top:70px";
   const win = h("div", { class: "tc-detail" + (pinned ? "" : " hover"), "data-panel": "detail", style: pos });
   const where = at.what === "label" ? r.display + (shallow(r) ? " (archive: shallow check)" : "")
@@ -1419,6 +1419,7 @@ const saveMissing = () => ({ severity: "Warning", code: "savefile_missing", scop
 // With another tool shown, a notice says the compile waits, and the
 // question opens once the Compiler is shown (drawView).
 function askEditMode(run) {
+  toolActivity("compiler", { waiting: true });
   if (!shellShows("compiler")) {
     run.asks = publishNotice(`The Compiler asks: update PES ${shellPesVersion()}'s save?`,
       { label: "Show", run: () => switchToTool("compiler") }, "info");

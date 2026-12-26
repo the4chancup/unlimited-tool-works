@@ -1,6 +1,7 @@
 //! The view in a window larger than the default: the log spans it, the grid shows more rows, and
 //! everything else keeps the size it has in the default window, centred across the pane.
 
+use super::exports_drop::outline;
 use super::toolbar::listed_rows;
 use super::*;
 
@@ -26,6 +27,7 @@ fn a_larger_window_widens_the_log_alone_and_shows_more_rows() {
     // The rows would collapse the log at their first frame.
     detail.log_start_decided = true;
     let mut window = Headless::new();
+    window.hovered = vec![egui::HoveredFile::default()];
     let mut draw = |window: &mut Headless| {
         let mut nodes = Vec::new();
         for _ in 0..3 {
@@ -72,6 +74,12 @@ fn a_larger_window_widens_the_log_alone_and_shows_more_rows() {
         .collect();
     let column = [EXTRA.x / 2.0, EXTRA.x / 2.0 + DEFAULT_PANE_WIDTH];
     assert_eq!(bars, [column; 2], "the legend's line and the toolbar's");
+    let edge = outline(&window).expect("files are dragged over the window");
+    // 4 points inside the grid, and `dashed_rect` draws half a point further in.
+    assert_eq!(
+        [edge.left(), edge.right()],
+        [column[0] + 4.5, column[1] - 4.5]
+    );
 
     let shown = |nodes: &[accesskit::Node]| {
         rows.iter()

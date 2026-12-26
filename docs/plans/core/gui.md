@@ -45,8 +45,7 @@ width".
 **A window larger than the default.** A tool view is calibrated for the default window (1280 ×
 780 for the main tools), and a larger window changes none of its layout: no panel grows, and the
 layout keeps the arrangement it has at the default size, centred across the pane at its top,
-the room on either side and below it left empty. This replaces the reflow `spec/core/gui.md`
-"Scaling with the width" describes at or above the design width ("wider rows spread").
+the room on either side and below it left empty.
 
 What can scroll at the default size is the exception. A panel whose content can outgrow it in
 the default window, so that it scrolls there, may take a larger window's extra width and height,
@@ -841,6 +840,7 @@ project's name"), the same here and in ST-TTL:
 | Idle | `Save editor - <app>` (the active tool's name) |
 | Idle, the active tool names its open file | `Save editor [C:\…\EDIT00000000] - <app>` |
 | A tool reports a `ToolActivity` | `The Compiler · 12/48 · 01:12 - <app>` |
+| That tool's work waits at a question | `The Compiler · waiting for you - <app>` |
 | Idle, window unfocused, a `Notice` arrived since focus was lost | `Compiled 48 exports - <app>` |
 
 Rules:
@@ -866,6 +866,10 @@ Rules:
   duplicate, so the shell polls `activity()` for all registered tools. Several at once: the
   active tool's first, then sidebar order, joined with ` · ` (in practice one, since almost
   every activity is a compile).
+- **Work that waits says so, in place of its count and time.** The Compiler asks about the save only while the game
+  runs, so the game's window usually covers this one, and a title that went on counting would leave the member waiting
+  for a compile that waits for them (`ToolActivity::waiting`). A notice can't say it here: an activity comes before a
+  held notice, and a tool whose view is open under another program's window sends none.
 - **The "Done" state is the last `Notice`, held while unfocused.** The shell keeps the latest
   notice's text in the title from the moment it arrives until the window next gains focus, then
   returns to idle. That is Red's `Done -` with the result in it, and it falls out of the notice
@@ -1898,7 +1902,8 @@ ST-TTL-01   GIVEN a tool reporting a ToolActivity (label "The Compiler", 12 of 4
                  elapsed)
             WHEN a frame is drawn
             THEN the viewport title command reads "The Compiler · 12/48 · 01:12 - <app>",
-                 sent once and not again while the string is unchanged; GIVEN no activity and
+                 sent once and not again while the string is unchanged; GIVEN its work waiting at a
+                 question THEN "The Compiler · waiting for you - <app>"; GIVEN no activity and
                  a stub tool "Stub A" active THEN "Stub A - <app>"; GIVEN "Stub A" naming its
                  open file `C:\saves\EDIT00000000` (`title_detail`) THEN
                  "Stub A [C:\saves\EDIT00000000] - <app>", and while the activity runs the

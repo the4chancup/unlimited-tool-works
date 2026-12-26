@@ -2144,8 +2144,8 @@ not a serial scheduling requirement.
 
   **While the compile target's PES runs and the savefile is that version's own save — the
   `EDIT00000000` (`EDIT.bin` on PES 15) in its folder under `Documents\KONAMI`, the shape
-  discovery finds, under any root — the savefile is written only when the member says so**, in any
-  output mode: with `compile`'s `--edit-mode-closed`, or with **Update save** when the window asks
+  discovery finds, under any root — the savefile is written only when the member says
+  so**: with `compile`'s `--edit-mode-closed`, or with **Update save** when the window asks
   (`plans/team_compiler/gui.md` "Row actions"). PES can write the save it holds over the file when
   the member leaves Edit mode (PES 2021 even with nothing changed there, once a player's screens were
   opened), so a write made while Edit mode is
@@ -2168,7 +2168,7 @@ not a serial scheduling requirement.
   This matters mostly for **sideload mode**, whose whole point is compiling while PES stays
   open: model iterations land through sideloading, and the savefile half of the export (each
   compiled player's look and IDs, and a `write_names` export's names) lands with the flag or the
-  click, or catches up on the first compile given either or made with PES closed. In normal mode a
+  click, or with the next compile told to write it or made with PES closed. In normal mode a
   running PES already fails deployment on the locked CPK, so the rule adds nothing there.
 
   The compiler shares its words with the Save editor's writing commands, so the two read as one

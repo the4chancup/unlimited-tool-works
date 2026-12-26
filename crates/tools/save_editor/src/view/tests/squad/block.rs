@@ -211,6 +211,17 @@ fn the_block_moves_by_key_press_and_drag() {
         "the active cell alone is selected"
     );
 
+    // Shift+Enter steps up too, and Shift extends no block there: the one
+    // Shift+Down made from 72205's to 72207's ends on 72206's cell alone.
+    for which in [egui::Key::ArrowDown, egui::Key::ArrowDown, egui::Key::Enter] {
+        press_key(&mut window, &mut view, which, egui::Modifiers::SHIFT);
+    }
+    assert_eq!(
+        (view.squad_cell.anchor.slot, view.squad_cell.slot),
+        (5, 5),
+        "Shift+Enter stepped up to 72206's cell alone"
+    );
+
     // 72208's Finishing clicked and the pointer dragged to 72210's:
     // the three rows' Finishing cells selected.
     let nodes = draw(&mut window, &mut view);
@@ -958,8 +969,9 @@ fn a_drag_from_a_name_arms_no_drag() {
     }
 }
 
-// The keys stay with the widget that holds them: a foreign focus or an
-// open menu keeps Down from moving the active cell.
+// The keys stay with the widget that holds them: a foreign focus, the
+// unsaved changes' open list, the running-game question from the frame it
+// opens on, or an open menu keeps Down from moving the active cell.
 #[test]
 fn the_keys_stay_with_the_widget_that_holds_them() {
     let (mut view, mut window) =
@@ -989,6 +1001,42 @@ fn the_keys_stay_with_the_widget_that_holds_them() {
         window.ctx.memory_mut(|memory| memory.surrender_focus(id));
     }
 
+    // The unsaved changes' list, which egui does not count among its open
+    // popups, holds them until it closes.
+    let mut edited = player_entry(&view, 72203);
+    edited.basic.height = 170;
+    view.session.as_mut().unwrap().edit_player(1, edited);
+    changes_popup::click_label(&mut window, &mut view);
+    assert!(view.changes_list.is_some(), "premise: the list is open");
+    press(&mut window, &mut view, egui::Key::ArrowDown);
+    assert_eq!(
+        (view.squad_cell.slot, view.squad_cell.column),
+        (slot, column),
+        "Down under the changes' list moved nothing"
+    );
+    changes_popup::click_label(&mut window, &mut view);
+    assert!(view.changes_list.is_none(), "premise: the list is closed");
+    press(&mut window, &mut view, egui::Key::ArrowDown);
+    assert_eq!(view.squad_cell.slot, slot + 1, "Down moves again");
+    press(&mut window, &mut view, egui::Key::ArrowUp);
+
+    // The question holds them on the frame it opens too, when egui does
+    // not know its layer yet.
+    view.edit_mode_question = Some(EditModeQuestion {
+        game: PesVersion::Pes21,
+        target: view.session.as_ref().unwrap().path().to_path_buf(),
+    });
+    for frame in ["the first", "the next"] {
+        press(&mut window, &mut view, egui::Key::ArrowDown);
+        assert_eq!(
+            (view.squad_cell.slot, view.squad_cell.column),
+            (slot, column),
+            "Down on {frame} frame of the question moved nothing"
+        );
+    }
+    view.edit_mode_question = None;
+    draw(&mut window, &mut view);
+
     // An open menu holds them the same way.
     view.discover = Box::new(|_| Vec::new());
     let nodes = draw(&mut window, &mut view);
@@ -1005,6 +1053,36 @@ fn the_keys_stay_with_the_widget_that_holds_them() {
         (slot, column),
         "Down under an open menu moved nothing"
     );
+}
+
+// The pitch goes with Gameplan, and a slot popover left open on it goes too:
+// Squad reached by the keyboard, with no press outside it to close it, has
+// the keys at once.
+#[test]
+fn a_popover_left_open_on_gameplan_does_not_hold_the_keys() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_popover", 1600.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Gameplan");
+    let nodes = draw(&mut window, &mut view);
+    let players = team_entry(&view, 722).tactics.presets[0].formations[0].players;
+    let at = (0..11)
+        .filter(|&index| players[index].position != 0)
+        .find_map(|index| marker_point(canvas_of(&nodes), &players, index))
+        .expect("a marker a click can reach");
+    super::super::click_at(&mut window, at, &mut view);
+    assert!(
+        view.tactics.popover_area().is_some(),
+        "premise: the slot popover is open"
+    );
+    press_squad(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    assert!(
+        view.tactics.popover_area().is_none(),
+        "the popover went with the pitch"
+    );
+    let slot = view.squad_cell.slot;
+    press(&mut window, &mut view, egui::Key::ArrowDown);
+    assert_eq!(view.squad_cell.slot, slot + 1, "Down moves the active cell");
 }
 
 // After a key moves the active cell the table scrolls just enough to
@@ -1107,8 +1185,8 @@ fn the_active_cell_is_kept_in_view() {
 }
 
 // The table keeps the keyboard from one frame to the next, so a Tab moves
-// the active cell whichever frame it comes on and never reaches another
-// widget.
+// the active cell whichever frame it comes on, as an arrow does, and neither
+// hands the keyboard to another widget.
 #[test]
 fn the_table_keeps_the_keyboard() {
     let (mut view, mut window) =
@@ -1138,6 +1216,150 @@ fn the_table_keeps_the_keyboard() {
             holder,
             "Tab after {idle} frames leaves the keyboard with the table"
         );
+    }
+    let holder = window.ctx.memory(|memory| memory.focused());
+    let (slot, column) = (view.squad_cell.slot, view.squad_cell.column);
+    for (which, moved_to) in [
+        (egui::Key::ArrowUp, (slot - 1, column)),
+        (egui::Key::ArrowDown, (slot, column)),
+        (egui::Key::ArrowLeft, (slot, column - 1)),
+        (egui::Key::ArrowRight, (slot, column)),
+    ] {
+        press(&mut window, &mut view, which);
+        assert_eq!(
+            (view.squad_cell.slot, view.squad_cell.column),
+            moved_to,
+            "{which:?} moves the active cell"
+        );
+        assert_eq!(
+            window.ctx.memory(|memory| memory.focused()),
+            holder,
+            "{which:?} leaves the keyboard with the table"
+        );
+    }
+}
+
+// A line between two cells can stand on a whole point, where a mouse stops:
+// the pointer on it is in the cell right of it or under it, the first
+// scrolling column's against the frozen ones and the first row's against the
+// headings.
+#[test]
+fn a_drag_onto_a_line_between_cells_reaches_the_cell_after_it() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_lines", 1600.0, DEFAULT_PANE.y);
+    let nodes = draw(&mut window, &mut view);
+    let headings = column_headings(&nodes);
+    let column_of = |heading: &str| {
+        let at = headings.iter().position(|(text, _)| text == heading);
+        at.unwrap_or_else(|| panic!("{heading} heads a column")) - 2
+    };
+    let from = centre(cell_in_row(&nodes, "P72206", "Speed", Role::Label));
+    let row = centre(cell_in_row(&nodes, "P72203", "Speed", Role::Label)).y;
+    let left_of = |heading: &str| heading_bounds(&nodes, heading).x0 as f32;
+    let headings_bottom = heading_bounds(&nodes, "#").y1 as f32;
+    for (line, at, slot, heading) in [
+        (
+            "Pos and the first scrolling column",
+            egui::pos2(left_of("Shirt number"), row),
+            2,
+            "Shirt number",
+        ),
+        (
+            "Age and Nation",
+            egui::pos2(left_of("Nation"), row),
+            2,
+            "Nation",
+        ),
+        (
+            "72203's and 72204's rows",
+            egui::pos2(from.x, row + 10.0),
+            3,
+            "Speed",
+        ),
+        (
+            "the headings and the first row",
+            egui::pos2(from.x, headings_bottom),
+            0,
+            "Speed",
+        ),
+    ] {
+        assert!(
+            at.x == from.x || at.x.fract() == 0.0,
+            "premise: a whole point, {at:?}"
+        );
+        assert!(
+            at.y == row || at.y.fract() == 0.0,
+            "premise: a whole point, {at:?}"
+        );
+        drag(&mut window, from, at, &mut view);
+        assert_eq!(view.squad_cell.anchor.slot, 5, "premise: from 72206's cell");
+        assert_eq!(
+            (view.squad_cell.slot, view.squad_cell.column),
+            (slot, column_of(heading)),
+            "the line between {line}"
+        );
+    }
+}
+
+// A press may slip as far as a click may and still pick its cell alone: six
+// points, over the line to the next row, are no drag, and a seventh is one,
+// however slowly the pointer got there.
+#[test]
+fn a_drag_starts_past_the_distance_a_click_may_slip() {
+    let (mut view, mut window) = squad_selection_window("squad_block_slip", 1600.0, DEFAULT_PANE.y);
+    let slip = window
+        .ctx
+        .options(|options| options.input_options.max_click_dist);
+    let nodes = draw(&mut window, &mut view);
+    let cell = centre(cell_in_row(&nodes, "P72203", "Speed", Role::Label));
+    // Three points over the row's bottom line.
+    let from = cell + egui::vec2(0.0, 7.0);
+    window.frame(pointer_at(from, true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    for (down, slot) in [(slip - 2.0, 2), (slip, 2), (slip + 1.0, 3)] {
+        let at = from + egui::vec2(0.0, down);
+        window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
+            show(ui, &mut view, &|| Vec::new())
+        });
+        assert_eq!(
+            (view.squad_cell.anchor.slot, view.squad_cell.slot),
+            (2, slot),
+            "{down} points down"
+        );
+    }
+    let at = from + egui::vec2(0.0, slip + 1.0);
+    window.frame(pointer_at(at, false), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+}
+
+// Only the left button selects: after a block was dragged, the right button
+// pressed and moved over other cells leaves it as it is.
+#[test]
+fn the_right_button_leaves_a_dragged_block_alone() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_right_button", 1600.0, DEFAULT_PANE.y);
+    let nodes = draw(&mut window, &mut view);
+    let at = |name: &str| centre(cell_in_row(&nodes, name, "Age", Role::Label));
+    drag(&mut window, at("P72204"), at("P72206"), &mut view);
+    let block = |view: &SaveView| (view.squad_cell.anchor.slot, view.squad_cell.slot);
+    assert_eq!(block(&view), (3, 5), "premise: a dragged block");
+    let button = |name: &str, pressed: bool| egui::Event::PointerButton {
+        pos: at(name),
+        button: egui::PointerButton::Secondary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    for event in [
+        egui::Event::PointerMoved(at("P72209")),
+        button("P72209", true),
+        egui::Event::PointerMoved(at("P72210")),
+        button("P72210", false),
+    ] {
+        let step = format!("{event:?}");
+        window.frame(vec![event], |ui| show(ui, &mut view, &|| Vec::new()));
+        assert_eq!(block(&view), (3, 5), "the block after {step}");
     }
 }
 

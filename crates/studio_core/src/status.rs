@@ -98,13 +98,18 @@ pub struct ToolActivity {
     pub progress: Option<(usize, usize)>,
     /// Time since the work started.
     pub elapsed: Duration,
+    /// Whether the work has stopped at a question that the tool's view asks.
+    pub waiting: bool,
 }
 
 impl ToolActivity {
     /// `The Compiler · 12/48 · 01:12`, or `The Compiler · 01:12` with no progress, the time
-    /// as [`elapsed_text`] spells it (the draft's `activityText`). The status bar's right slot
-    /// and the window title share this line.
+    /// as [`elapsed_text`] spells it (the draft's `activityText`); `The Compiler · waiting for you`
+    /// while the work waits. The status bar's right slot and the window title share this line.
     pub(crate) fn text(&self) -> String {
+        if self.waiting {
+            return format!("{} · waiting for you", self.tool_label);
+        }
         let clock = elapsed_text(self.elapsed);
         match self.progress {
             Some((done, total)) => format!("{} · {done}/{total} · {clock}", self.tool_label),
@@ -198,6 +203,20 @@ pub enum ActionEffect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // ST-TTL-01
+    #[test]
+    fn an_activity_that_waits_for_the_member_says_so_and_no_count_or_time() {
+        let mut activity = ToolActivity {
+            tool_label: "The Compiler",
+            progress: Some((48, 48)),
+            elapsed: Duration::from_secs(72),
+            waiting: true,
+        };
+        assert_eq!(activity.text(), "The Compiler · waiting for you");
+        activity.waiting = false;
+        assert_eq!(activity.text(), "The Compiler · 48/48 · 01:12");
+    }
 
     #[test]
     fn the_clock_asks_for_a_frame_at_the_next_whole_second_never_at_once() {

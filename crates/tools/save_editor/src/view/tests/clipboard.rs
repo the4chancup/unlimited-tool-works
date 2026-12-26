@@ -1635,6 +1635,59 @@ fn a_preset_copied_in_one_window_pastes_over_the_preset_shown_in_another() {
     assert_eq!(team_entry(&view_b, 701), before, "one undo restores it");
 }
 
+// A preset copied from a newer game's save leaves out what PES 2015 does not
+// store (Fluid formation) and pastes the rest: read as a PES 2015 copy, that
+// key would refuse the whole paste.
+// SE-GUI-72
+#[test]
+fn a_preset_pastes_into_a_save_of_a_version_that_lacks_one_of_its_keys() {
+    let (mut window21, mut view21) = open_window(&selector_fixture("clip_preset_to_15_from"));
+    open_team_view(&mut window21, &mut view21, 701);
+    click_button(&mut window21, &mut view21, "1");
+    let copied = copy(&mut window21, &mut view21);
+    let name = display_name(&team_entry(&view21, 701).name);
+
+    let (mut window15, mut view15) =
+        open_window(&fixture(PesVersion::Pes15, "clip_preset_to_15_onto"));
+    open_team_view(&mut window15, &mut view15, 701);
+    click_button(&mut window15, &mut view15, "2");
+    assert_eq!(view15.tactics.preset, 1, "premise: preset 2 is on screen");
+    let before = team_entry(&view15, 701);
+    let onto = display_name(&before.name);
+    let copied_preset = team_entry(&view21, 701).tactics.presets[0].clone();
+    assert_eq!(
+        copied_preset.style.fluid,
+        Some(true),
+        "premise: the copy holds the key PES 2015 lacks"
+    );
+    assert_ne!(
+        before.tactics.presets[1].sliders, copied_preset.sliders,
+        "premise: the sliders differ"
+    );
+    ctrl_v(&mut window15, &mut view15, &copied);
+
+    let pasted = team_entry(&view15, 701);
+    assert_eq!(
+        pasted.tactics.presets[1].sliders, copied_preset.sliders,
+        "preset 2 took the copied sliders"
+    );
+    assert_eq!(
+        pasted.tactics.presets[1].formations[0].players, copied_preset.formations[0].players,
+        "and the copied kick-off formation"
+    );
+    assert_eq!(
+        notice(&view15),
+        Some((
+            format!(
+                "{name}'s preset 1 pasted onto {onto}'s preset 2; 1 value PES 2015 does not store was left out."
+            )
+            .as_str(),
+            NoticeKind::Success
+        )),
+        "the notice names the value left out"
+    );
+}
+
 // Preset 2's In-possession copied onto preset 3's Out-of-possession, so
 // a copy or a paste that read or wrote another preset or formation shows.
 // SE-GUI-72

@@ -29,9 +29,9 @@ pub enum CopyInError {
 /// Copies `source`, a folder or a file, into `folder` under its own name. The name is taken when
 /// `folder` holds it in any letter case its file system reads as the same.
 ///
-/// The copy is written under the name with [`COPYING`] after it, where a copy cut short may have
-/// left something, which goes first. It takes its own name once whole. A copy that fails removes
-/// what it wrote.
+/// The copy is written under the name with [`COPYING`] after it, and renamed once whole. What an
+/// earlier copy, cut short, left under that name is removed first. A copy that fails removes what
+/// it wrote.
 pub fn copy_in(source: &Path, folder: &Path) -> Result<(), CopyInError> {
     copy_in_by(copy, source, folder)
 }
@@ -250,18 +250,27 @@ mod tests {
         );
     }
 
-    /// The name was free when the copy began, and is taken when it is whole.
+    /// The name was free when the copy began, and is taken when it is whole. The copy is removed.
     #[test]
     fn a_name_taken_during_the_copy_is_not_replaced() {
         let root = scene("copy_in_taken_since");
+        let exports = root.join("exports");
         fs::write(root.join("there.7z"), "the one there").unwrap();
         fs::create_dir(root.join("there")).unwrap();
-        for (copying, target) in [("co Midcup.7z", "there.7z"), ("co Full", "there")] {
-            let before = tree(&root);
-            let (copying, target) = (root.join(copying), root.join(target));
-            let error = put_in_place(&target, || fs::rename(&copying, &target)).unwrap_err();
+        for (name, there) in [("co Midcup.7z", "there.7z"), ("co Full", "there")] {
+            let (there, target) = (root.join(there), exports.join(name));
+            let mut before = tree(&exports);
+            let taken = |source: &Path, copying: &Path| {
+                copy(source, copying)?;
+                copy(&there, &target)
+            };
+            let error = copy_in_by(taken, &root.join(name), &exports).unwrap_err();
             assert!(matches!(error, CopyInError::NameTaken), "{error:?}");
-            assert_eq!(tree(&root), before, "{}", target.display());
+            before.insert(
+                name.into(),
+                there.is_file().then(|| b"the one there".to_vec()),
+            );
+            assert_eq!(tree(&exports), before, "{name}");
         }
     }
 

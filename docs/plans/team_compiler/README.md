@@ -230,7 +230,8 @@ TC-GUI-05  GIVEN the view open on an exports folder
                 ends with what the last one found; WHEN a row's own button changes the folder THEN
                 the check it starts is the only one; GIVEN a run in flight, or one waiting for the
                 check to end, WHEN the folder changes THEN the check waits for that run's end;
-                GIVEN the check after a change is refused THEN it is not started again by itself
+                GIVEN the check after a change is refused THEN it is not started again by itself; WHEN
+                the folder changes again THEN another check follows
 TC-GUI-06  GIVEN the view open on two checked exports
            WHEN a file of one is edited
            THEN only that one is checked again, the other's row keeping its statuses, and an ID
@@ -335,7 +336,8 @@ TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/pla
                 under the pointer, THEN a click pins its cell and renames nothing
 TC-GUI-49  GIVEN PES 2021 running, its own save found, and an export with a player
            WHEN Compile for sideloading reaches the savefile step
-           THEN "Update PES 2021's save?" opens over the grid and the run waits, the save untouched; WHEN
+           THEN "Update PES 2021's save?" opens over the grid and the run waits, the save untouched, the
+                window's title "The Compiler · waiting for you - <app>" until the answer; WHEN
                 Update save is clicked THEN the save holds the compiled look and the log names savefile_written;
                 WHEN Skip is clicked, Esc is pressed or the click falls outside THEN the save is as it was and the
                 log names savefile_skipped_pes_running with no flag; either way the run then ends as any other;
@@ -455,7 +457,7 @@ TC-GUI-12  GIVEN a run in flight
            THEN each cell being processed keeps its check color and label, a light bar
                 sweeping its bottom edge above any Warning or Error ring; the bar stops when the
                 work on the cell ends, and the cell turns done, done-with-warning or
-                done-with-errors once its files are written; the run strip
+                done-with-errors once the writer has settled its tasks; the run strip
                 shows the stage, the elapsed time, the files written with their total size
                 so far and the memory in use; the Compile button reads Cancel; once the run
                 ends the strip reads `Compile finished in mm:ss · N files written (S MB)`, S

@@ -310,6 +310,7 @@ impl StudioTool for Tool {
             tool_label: self.label(),
             progress: None,
             elapsed: self.run_started.elapsed(),
+            waiting: false,
         })
     }
 

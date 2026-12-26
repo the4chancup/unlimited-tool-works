@@ -217,11 +217,12 @@ fn only_a_and_b_ratings_carry_a_positions_rule() {
     );
 }
 
-// The skill cap and the cards' minimum mark the held skill and the held
-// trick, which they count, and not the COM style; a card budget marks every
-// card he holds.
+// Each card rule marks, of the skill, the trick and the COM style a player
+// holds, those it counts or is about, and never his empty boxes. A rule that
+// asks for a card he lacks has none to mark, so his name carries it.
 #[test]
 fn card_rules_mark_the_cards_they_name() {
+    use aatf::ViolationKind as K;
     let path = gd_named("squad_marks_cards");
     let aside = crate::view::abilities::aside_cards(aatf::Rules::official().ruleset())
         .map(|(_, cards)| cards)
@@ -263,13 +264,46 @@ fn card_rules_mark_the_cards_they_name() {
     let skill_heading = card_name(SKILLS[skill]);
     let trick_heading = card_name(SKILLS[scissors]);
     let com_heading = card_name(COM_STYLES[com]);
-    for kind in [
-        aatf::ViolationKind::SkillCardCap { count: 2, max: 1 },
-        aatf::ViolationKind::MinCards {
-            non_free: 2,
-            min: 3,
-        },
-    ] {
+    let malicia = SKILLS
+        .iter()
+        .position(|skill| *skill == "malicia")
+        .expect("malicia is a skill");
+    let unused = |allowance: &str| K::Unused {
+        allowance: allowance.to_owned(),
+        used: 1,
+        allowed: 2,
+    };
+    // Whether each rule marks the skill, the trick and the COM style.
+    let cases = [
+        (K::SkillCardCap { count: 2, max: 1 }, [true, true, false]),
+        (
+            K::MinCards {
+                non_free: 2,
+                min: 3,
+            },
+            [true, true, false],
+        ),
+        (
+            K::Cards {
+                non_free: 3,
+                limit: 2,
+            },
+            [true, true, true],
+        ),
+        (unused("cards"), [true, true, true]),
+        (K::ComStyleCap { count: 2, max: 1 }, [false, false, true]),
+        (unused("com"), [false, false, true]),
+        (unused("tricks"), [false, true, false]),
+        // A card group of the ruleset's own.
+        (unused("passes"), [true, false, false]),
+        (
+            K::RequiredCard {
+                card: aatf::Card::Skill(malicia as u8),
+            },
+            [false, false, false],
+        ),
+    ];
+    for (kind, expected) in cases {
         let rule = format!("{kind:?}");
         let result = held_result(
             &view,
@@ -277,35 +311,15 @@ fn card_rules_mark_the_cards_they_name() {
             vec![violation(Some(slot), aatf::Severity::Error, kind)],
         );
         let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
-        for heading in [&skill_heading, &trick_heading] {
-            assert!(
-                !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
-                "{rule} marks {heading}"
-            );
-        }
-        assert!(
-            column_marks(&shapes, &nodes, "P72203", &com_heading).is_empty(),
-            "{rule} leaves the COM style unmarked"
-        );
-    }
-
-    let result = held_result(
-        &view,
-        722,
-        vec![violation(
-            Some(slot),
-            aatf::Severity::Error,
-            aatf::ViolationKind::Cards {
-                non_free: 3,
-                limit: 2,
-            },
-        )],
-    );
-    let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
-    for heading in [&skill_heading, &trick_heading, &com_heading] {
-        assert!(
-            !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
-            "the card budget marks {heading}"
+        let marks = |heading: &str| column_marks(&shapes, &nodes, "P72203", heading).len();
+        let marked = [&skill_heading, &trick_heading, &com_heading].map(|card| marks(card) == 1);
+        assert_eq!(marked, expected, "{rule} on the skill, trick and COM style");
+        let on_name = usize::from(expected == [false; 3]);
+        assert_eq!(marks("Name"), on_name, "{rule} on the name");
+        assert_eq!(
+            row_marks(&shapes, &nodes, "P72203").len(),
+            expected.iter().filter(|&&marked| marked).count() + on_name,
+            "{rule} marks nothing else in the row"
         );
     }
 }
