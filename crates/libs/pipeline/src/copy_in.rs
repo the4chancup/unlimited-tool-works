@@ -60,7 +60,7 @@ fn copy_in_by(
     remove(&copying)?;
     let copied = copy(source, &copying)
         .map_err(CopyInError::from)
-        .and_then(|()| put_in_place(&copying, &target));
+        .and_then(|()| put_in_place(&target, || fs::rename(&copying, &target)));
     if copied.is_err() {
         #[expect(
             clippy::let_underscore_must_use,
@@ -72,16 +72,19 @@ fn copy_in_by(
     copied
 }
 
-/// Gives the whole copy at `copying` its own name, `target`. The name is looked for again before
+/// Gives the whole copy its own name, `target`, by `rename`. The name is looked for again before
 /// each attempt: it may have been taken meanwhile, and a rename replaces a file without a word.
-fn put_in_place(copying: &Path, target: &Path) -> Result<(), CopyInError> {
+fn put_in_place(
+    target: &Path,
+    mut rename: impl FnMut() -> io::Result<()>,
+) -> Result<(), CopyInError> {
     let mut taken = false;
     retry_while_locked(|| {
         taken = target.try_exists()?;
         if taken {
             return Ok(());
         }
-        fs::rename(copying, target)
+        rename()
     })?;
     if taken {
         return Err(CopyInError::NameTaken);
@@ -255,10 +258,32 @@ mod tests {
         fs::create_dir(root.join("there")).unwrap();
         for (copying, target) in [("co Midcup.7z", "there.7z"), ("co Full", "there")] {
             let before = tree(&root);
-            let error = put_in_place(&root.join(copying), &root.join(target)).unwrap_err();
+            let (copying, target) = (root.join(copying), root.join(target));
+            let error = put_in_place(&target, || fs::rename(&copying, &target)).unwrap_err();
             assert!(matches!(error, CopyInError::NameTaken), "{error:?}");
-            assert_eq!(tree(&root), before, "{target}");
+            assert_eq!(tree(&root), before, "{}", target.display());
         }
+    }
+
+    /// The first attempt is refused, as while an antivirus reads the copy, and the name is taken
+    /// before the second.
+    #[test]
+    fn a_name_taken_between_two_attempts_is_not_replaced() {
+        let root = scene("copy_in_taken_between");
+        let (copying, target) = (root.join("co Midcup.7z"), root.join("exports/co Midcup.7z"));
+        let mut attempts = 0;
+        let error = put_in_place(&target, || {
+            attempts += 1;
+            if attempts == 1 {
+                fs::write(&target, "the one there")?;
+                return Err(io::ErrorKind::PermissionDenied.into());
+            }
+            fs::rename(&copying, &target)
+        })
+        .unwrap_err();
+        assert!(matches!(error, CopyInError::NameTaken), "{error:?}");
+        assert_eq!(attempts, 1, "no rename once the name is taken");
+        assert_eq!(fs::read(&target).unwrap(), b"the one there");
     }
 
     #[test]
@@ -316,13 +341,11 @@ mod tests {
         let root = scene("copy_in_locked");
         let _held = uncopyable(&root.join(FACE));
         let begun = std::time::Instant::now();
-        let error = put_in_place(&root.join("co Full"), &root.join("exports/co Full")).unwrap_err();
+        let (copying, target) = (root.join("co Full"), root.join("exports/co Full"));
+        let error = put_in_place(&target, || fs::rename(&copying, &target)).unwrap_err();
         assert!(matches!(error, CopyInError::Failed(_)), "{error:?}");
         assert!(begun.elapsed().as_secs() >= 1, "{:?}", begun.elapsed());
-        assert!(
-            !root.join("exports/co Full").exists(),
-            "nothing took the name"
-        );
+        assert!(!target.exists(), "nothing took the name");
     }
 
     #[test]

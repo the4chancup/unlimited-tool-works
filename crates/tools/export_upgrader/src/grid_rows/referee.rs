@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use aesthetics_export::is_referee_marker;
 use export_grid::{Line, Open, Position};
 use studio_core::{Message, Scope};
 
@@ -111,7 +112,7 @@ fn place_of(finding: &Message, read: &ExportRead, list: &str) -> Place {
         Place::Slots(sharing)
     } else if path == list {
         Place::List
-    } else if is_marker(path) {
+    } else if is_referee_marker(path) {
         Place::Marker
     } else if under(path, "common").is_some() {
         Place::Common
@@ -125,11 +126,6 @@ fn place_of(finding: &Message, read: &ExportRead, list: &str) -> Place {
 /// The output's folder for a slot's `folder`.
 fn output_of(folder: &str) -> String {
     format!("Players/{}", folder_name(folder))
-}
-
-/// Whether `path` is the root's `ref_marker.dds`, in any letter case.
-fn is_marker(path: &str) -> bool {
-    path.eq_ignore_ascii_case("ref_marker.dds")
 }
 
 /// A line's 23 player positions, slot `first` at the left: a cell for a slot
@@ -184,7 +180,8 @@ fn list_position(read: &ExportRead, list: &str, messages: Vec<Message>, label: &
 /// The marker's cell, or `EmptyWide` when the export holds none. It is copied
 /// under its own name.
 fn marker_position(read: &ExportRead, messages: Vec<Message>, label: &str) -> Position {
-    let Some(marker) = read.export.files.iter().find(|file| is_marker(file)) else {
+    let mut files = read.export.files.iter();
+    let Some(marker) = files.find(|file| is_referee_marker(file)) else {
         return Position::EmptyWide;
     };
     let to = Some(marker.clone());
