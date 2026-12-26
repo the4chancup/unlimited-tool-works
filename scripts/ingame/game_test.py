@@ -87,9 +87,9 @@ class MissingCpks(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "win32", SKIP)
 class ClosesTheGame(unittest.TestCase):
-    def close(self, looks_alive: int) -> None:
+    def close(self, looks_alive: int) -> list[list[str]]:
         """`cmd_close` on a game still listed at `looks_alive` looks after it is killed, on a clock
-        that only the waits move."""
+        that only the waits move; returns the commands it ran."""
         clock = [0.0]
         looks = iter([[77]] * (1 + looks_alive))
 
@@ -99,11 +99,12 @@ class ClosesTheGame(unittest.TestCase):
         with mock.patch.object(game, "pids_of", side_effect=pids_of), \
                 mock.patch.object(game.time, "monotonic", side_effect=lambda: clock[0]), \
                 mock.patch.object(game.time, "sleep", side_effect=lambda s: clock.__setitem__(0, clock[0] + s)), \
-                mock.patch.object(game.subprocess, "run"), mock.patch("builtins.print"):
+                mock.patch.object(game.subprocess, "run") as run, mock.patch("builtins.print"):
             game.cmd_close({"proc": "pes2017.exe"})
+        return [call.args[0] for call in run.call_args_list]
 
-    def test_one_slow_to_end_is_given_its_time(self):
-        self.close(looks_alive=5)
+    def test_one_slow_to_end_is_killed_once_and_given_its_time(self):
+        self.assertEqual(self.close(looks_alive=5), [["taskkill", "/PID", "77", "/F"]])
 
     def test_one_that_never_ends_is_reported(self):
         with self.assertRaises(SystemExit) as stopped:
