@@ -580,13 +580,22 @@ fn an_unread_export_s_label_says_not_read_yet() {
     // No save is discovered, so the team export stays unread.
     draw_empty(&mut w);
     read_to_end(&mut w);
-    let unread_before = count(&draw_empty(&mut w), "Not read yet");
+    let nodes = draw_empty(&mut w);
+    for word in [
+        "Not read yet",
+        "Reading",
+        "Warning",
+        "Error",
+        "Ready",
+        "Upgraded",
+        "Upgraded with warnings",
+        "Not written",
+    ] {
+        assert_eq!(count(&nodes, word), 1, "the legend's {word}");
+    }
     let nodes = click_cell(&mut w, "/co/");
-    assert_eq!(
-        count(&nodes, "Not read yet"),
-        unread_before + 1,
-        "the legend's and the window's"
-    );
+    let unread = count(&nodes, "Not read yet");
+    assert_eq!(unread, 2, "the legend's and the window's");
     assert_eq!(count(&nodes, "Unchecked"), 0, "not the CHECK words");
     assert_eq!(count(&nodes, "old_exports/co Spring"), 1, "its From");
     let folder = Open::Folder(w.root.join("old_exports/co Spring"));
