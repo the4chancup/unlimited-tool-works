@@ -44,10 +44,9 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The checkpoint over the last fixes merged (`ckstrips`).
-- What the Save editor's mutation run asks for: the tests of the Squad table's drawing (`gridtests`) and those of the rest
-  (`sewholerest`).
-- The review rounds owed: the free ones (`LOWSWE`), with the fix of a ruleset's summary (`sumwords`), and those of the branches merged late
+- The checkpoint over the last fixes merged (`ckgrid`).
+- What the Save editor's mutation run asks for: the tests of the Squad table's drawing (`gridtests`).
+- The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -10357,8 +10356,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           the Files look: a `Kit Textures/` folder spelled in another case, and the file that a kit's cell opens when a
                           finding alone names it. An assertion answers each, both mutants red (`dec895372`,
                           `.tmp/lead/blanklist_checks2.log`)
-                      - [~] **ckstrips** the checkpoint with its mutants from `c46c61a19`: the fixes of `S1wiring`, `blanklist` and `S1swatchd`
-                        (log `.tmp/process/pipeline_20261226g.log`)
+                      - [~] **ckgrid** the checkpoint with its mutants from `0ecc93ed9`: the split of the Squad table's drawing, the fixes of
+                        `S2drop`, `S1wideviews` and `S1sumleft`, and `sewholerest` (log `.tmp/process/pipeline_20261226h.log`)
+                      - [x] **ckstrips** 2026-12-26, the checkpoint with its mutants from `c46c61a19` to `0ecc93ed9`: the fixes of `S1wiring`, `blanklist` and
+                        `S1swatchd`. Passed here and on the VPS, with no mutant missed (`.tmp/process/pipeline_20261226g.log`)
                       - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
                         `S1refsrow`, `S1moremenu` and `S1readychecks`. Passed here and on the VPS, with no mutant missed
                         (`.tmp/process/pipeline_20261226e.log`)
@@ -11052,7 +11053,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **S1sumleft** 2026-12-26, the free round (Tier 2) over the other part of its fixes: the Ruleset editor's summary says what an A position
         past a player's own costs, and that custom checks are left out. Ruled (`.tmp/lead/lowswe_rulings/S1sumleft_duck_rulings.md`): three accepted, two of
         them met by a real input, which ends the loop (`sumwords`)
-      - [~] **sumwords** what `S1sumleft` accepts, on `sk/sumwords` (`4cc-studio-temp/sk_glovearms`), its checks running: the sentence on that cost left out the A
+      - [x] **sumwords** 2026-12-26 (`3cae2b26c`, merge `4dcdff67d`), what `S1sumleft` accepted: the sentence on that cost left out the A
         positions that a special gives (Autumn 26's manlets), and the one on custom checks did not tell a member that there are more rules to follow
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
       as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
@@ -12838,8 +12839,10 @@ points there.
       - [ ] **S1gridsplit** [after gridtests] its free round (Tier 2), in one brief with the tests of `gridtests`
     - [~] **gridtests** the tests that the drawing lacks: 102 survivors, and three wrong versions that `gridsplit` found to pass, one of which hides every heading.
       `grid.rs`, still past a thousand lines, is cut in three files first. The same sidekick, in `4cc-studio-temp/sk_wiring`
-    - [~] **sewholerest** the 49 survivors found by 2026-12-26 outside that drawing, each answered by a test or a reason. A sidekick, in
-      `4cc-studio-temp/sk_stockpair18`
+    - [x] **sewholerest** 2026-12-26 (`9f538ff53`, merge `5695be360`), the 49 survivors found by that day outside that drawing: 45 held by a test, four left out
+      with their reason (`.cargo/mutants.toml`). A sidekick's, landed first time. It found a fault, which the lead fixed: with a player's popover left open on
+      Gameplan, the Squad screen reached by the keyboard or a screen reader did not answer the arrows
+      - [ ] **S1sewholerest** its free round (Tier 2, tests but for that fix), in `LOWSWE` behind the rounds over shipped code: its brief is to be written
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines. Each thing it said was still owed has an open item of its own
     or a place in Astra's queue (`.tmp/lead/now_debts.txt`)
