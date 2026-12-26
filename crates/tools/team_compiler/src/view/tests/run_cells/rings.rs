@@ -320,10 +320,15 @@ fn a_run_s_finding_raises_a_ring_and_never_lowers_one() {
     tool.tick(&ctx);
     {
         let rows = tool.rows();
+        let cell = player(row(rows, "/co/"), 3).unwrap();
         assert_eq!(
-            look(player(row(rows, "/co/"), 3).unwrap()),
+            look(cell),
             (CellState::FullOk, Some(Outline::Error)),
             "a run's Error finding raises its cell's ring as a check finding does"
+        );
+        assert!(
+            cell.run_ring,
+            "the ring is the run's though none of its tasks failed"
         );
         assert!(
             !row(rows, "/co/").label.run_ring,

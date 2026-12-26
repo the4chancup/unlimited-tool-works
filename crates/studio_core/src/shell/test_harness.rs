@@ -851,15 +851,21 @@ pub(super) fn frame_after(ctx: &egui::Context, app: &mut StudioApp, seconds: f64
 /// frame's `stable_dt`, the predicted 1/60 s after a frame that asked for no
 /// repaint.
 pub(super) fn clock_settled(ctx: &egui::Context, app: &mut StudioApp, seconds: f64) -> FrameOutput {
+    settled_by(seconds, |step| frame_after(ctx, app, step))
+}
+
+/// [`clock_settled`]'s steps with each frame drawn by `frame`, which is given
+/// the seconds its clock moves.
+pub(super) fn settled_by(seconds: f64, mut frame: impl FnMut(f64) -> FrameOutput) -> FrameOutput {
     let mut left = seconds;
-    let mut out = frame_after(ctx, app, left.min(0.1));
-    left -= left.min(0.1);
-    while left > 0.0 {
+    loop {
         let step = left.min(0.1);
-        out = frame_after(ctx, app, step);
+        let out = frame(step);
         left -= step;
+        if left <= 0.0 {
+            return out;
+        }
     }
-    out
 }
 
 /// A node carries `needle` as its text: label-role nodes (plain text, tooltips, the

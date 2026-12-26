@@ -501,32 +501,18 @@ fn jump_through_search(
 }
 
 /// F1 on a custom screen, then the fade waited out on that same screen:
-/// frames of at most 0.1 s of egui clock, as `clock_settled` gives them,
-/// each drawn with the screen's own input (`frame_after` draws the
-/// default screen). Returns the landed frame.
+/// `clock_settled`'s steps, each drawn with the screen's own input
+/// (`frame_after` draws the default screen). Returns the landed frame.
 fn open_help_on_screen(
     egui_ctx: &egui::Context,
     app: &mut StudioApp,
     input: impl Fn(Vec<egui::Event>, Option<f64>) -> egui::RawInput,
 ) -> FrameOutput {
     run_frame(egui_ctx, app, input(vec![key(egui::Key::F1, true)], None));
-    let mut left: f64 = 0.5;
-    let mut out = run_frame(
-        egui_ctx,
-        app,
-        input(Vec::new(), Some(egui_ctx.input(|i| i.time) + left.min(0.1))),
-    );
-    left -= left.min(0.1);
-    while left > 0.0 {
-        let step = left.min(0.1);
-        out = run_frame(
-            egui_ctx,
-            app,
-            input(Vec::new(), Some(egui_ctx.input(|i| i.time) + step)),
-        );
-        left -= step;
-    }
-    out
+    settled_by(0.5, |step| {
+        let time = egui_ctx.input(|i| i.time) + step;
+        run_frame(egui_ctx, app, input(Vec::new(), Some(time)))
+    })
 }
 
 // ST-HELP-05
@@ -1663,6 +1649,37 @@ fn pane_clip_top(shapes: &[egui::epaint::ClippedShape], text: &str) -> f64 {
     f64::from(pane_clip(shapes, text).min.y)
 }
 
+/// Asserts that a jump scrolled to what has its top at `top`: it stands
+/// `under` points below the pane's visible top edge, read off the scrolled
+/// clip of `text`, which the pane paints.
+fn assert_at_pane_top(out: &FrameOutput, text: &str, top: f64, under: f32) {
+    let gap = top - pane_clip_top(&out.shapes, text);
+    assert!(
+        (gap - f64::from(under)).abs() <= 0.5,
+        "{text:?} stands at the pane's top: {gap} (the scroll's {under} expected)"
+    );
+}
+
+/// The rects painted over the widget at `bounds`, each edge within 2 points
+/// of its own.
+fn rects_over(out: &FrameOutput, bounds: accesskit::Rect) -> Vec<&egui::epaint::RectShape> {
+    let near = |edge: f32, bound: f64| (f64::from(edge) - bound).abs() <= 2.0;
+    out.shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape)
+                if near(shape.rect.min.x, bounds.x0)
+                    && near(shape.rect.min.y, bounds.y0)
+                    && near(shape.rect.max.x, bounds.x1)
+                    && near(shape.rect.max.y, bounds.y1) =>
+            {
+                Some(shape)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 /// The tree panel's separator line, the vertical line in `separator`'s
 /// stroke under the search box that spans the panel's height (an open
 /// chapter's indent line shares the stroke but is shorter; the shell's
@@ -1831,17 +1848,11 @@ fn a_paragraph_jump_scrolls_the_paragraph_to_the_topic_panes_top() {
 
     let target =
         label_bounds(&out.nodes, "zzdistinct target").expect("the highlighted paragraph's node");
-    // The pane's visible top edge, read off the scrolled clip of the
-    // paragraph's own text shape; egui lands the scrolled-to rect's top
-    // `item_spacing` under it, the highlight frame's margin under that.
-    let clip_top = pane_clip_top(&out.shapes, "zzdistinct target.");
-    let expected = f64::from(egui_ctx.global_style().spacing.item_spacing.y + 4.0);
-    let gap = target.bounds().unwrap().y0 - clip_top;
-    assert!(
-        (gap - expected).abs() <= 0.5,
-        "the paragraph's top stands at the pane's top: {gap} (the scroll's \
-             {expected} expected)"
-    );
+    // egui lands the scrolled-to rect's top `item_spacing` under the pane's,
+    // the highlight frame's margin under that.
+    let under = egui_ctx.global_style().spacing.item_spacing.y + 4.0;
+    let top = target.bounds().unwrap().y0;
+    assert_at_pane_top(&out, "zzdistinct target.", top, under);
 }
 
 #[test]
@@ -2090,9 +2101,9 @@ fn a_row_jump_scrolls_only_once() {
 
 /// `section` as the stub tool `b`'s help, opened at its `row_30` by a
 /// notice's Open help action: the frame once the jump's scroll has landed.
-/// The scroll animates over up to 0.3 s past a modal's settle frames:
-/// counted frames, then two clock steps, since the first can be the frame
-/// the scroll's target is set on.
+/// The scroll animates over up to 0.3 s past a modal's settle time, so two
+/// clock steps follow it: the first can be the frame the scroll's target is
+/// set on.
 fn jump_to_row_30(
     dir: &std::path::Path,
     section: HelpSection,
@@ -2153,66 +2164,66 @@ fn a_row_jump_scrolls_the_row_to_the_topic_panes_top() {
         "premise: a tall row's code cell stands under the row's top ({:?} vs {mark:?})",
         code.bounds().unwrap()
     );
-    // The pane's visible top edge, read off the scrolled clip of the row's
-    // own text shape; egui lands the scrolled-to rect's top `item_spacing`
-    // under it.
-    let clip_top = pane_clip_top(&out.shapes, "row_30");
-    let expected = f64::from(egui_ctx.global_style().spacing.item_spacing.y);
-    let gap = f64::from(mark.min.y) - clip_top;
-    assert!(
-        (gap - expected).abs() <= 0.5,
-        "the mark's top stands at the pane's top: {gap} (the scroll's \
-             {expected} expected)"
-    );
+    // egui lands the scrolled-to rect's top `item_spacing` under the pane's.
+    let under = egui_ctx.global_style().spacing.item_spacing.y;
+    assert_at_pane_top(&out, "row_30", f64::from(mark.min.y), under);
 }
 
-// The mark is the four cells' union: a row tall on its Effect cell alone
-// still gets its green over the cell's text, first line to last.
+// The mark is the four cells' union: a row tall on one of its text cells
+// alone still gets its green over that cell's text, first line to last.
 #[test]
-fn a_row_jump_marks_a_row_tall_on_its_effect_cell() {
-    let dir = TestDir::new("help_roweff");
-    let mut section = rows_section();
-    section.messages[30].effect = Box::leak("effectwrap ".repeat(40).into_boxed_str());
-    let (egui_ctx, _app, out) = jump_to_row_30(dir.path(), section);
-
-    let code = label_bounds(&out.nodes, "row_30").expect("the anchored row's code node");
-    let green = crate::theme::palette(&egui_ctx.global_style().visuals).search_hit;
-    let mark = out
-        .shapes
-        .iter()
-        .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape)
-                if shape.fill == green && shape.rect.contains(centre(code)) =>
-            {
-                Some(shape.rect)
-            }
-            _ => None,
-        })
-        .expect("the hit green marks the row");
-
-    // The Effect cell's painted text: its galleys wrapped over the cell's
-    // lines, their union's top the first line's and its bottom the last's.
-    let mut text = egui::Rect::NOTHING;
-    for clipped in &out.shapes {
-        if let egui::Shape::Text(shape) = &clipped.shape
-            && shape.galley.text().contains("effectwrap")
-        {
-            text = text.union(egui::Rect::from_min_size(shape.pos, shape.galley.size()));
+fn a_row_jump_marks_a_row_tall_on_one_text_cell() {
+    let tall: &'static str = Box::leak("tallwrap ".repeat(40).into_boxed_str());
+    for column in ["When", "Effect"] {
+        let dir = TestDir::new("help_rowtall");
+        let mut section = rows_section();
+        let row = &mut section.messages[30];
+        if column == "When" {
+            row.when = tall;
+        } else {
+            row.effect = tall;
         }
+        let (egui_ctx, _app, out) = jump_to_row_30(dir.path(), section);
+
+        let code = label_bounds(&out.nodes, "row_30").expect("the anchored row's code node");
+        let green = crate::theme::palette(&egui_ctx.global_style().visuals).search_hit;
+        let mark = out
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape)
+                    if shape.fill == green && shape.rect.contains(centre(code)) =>
+                {
+                    Some(shape.rect)
+                }
+                _ => None,
+            })
+            .expect("the hit green marks the row");
+
+        // The cell's painted text: its galleys wrapped over the cell's lines,
+        // their union's top the first line's and its bottom the last's.
+        let mut text = egui::Rect::NOTHING;
+        for clipped in &out.shapes {
+            if let egui::Shape::Text(shape) = &clipped.shape
+                && shape.galley.text().contains("tallwrap")
+            {
+                text = text.union(egui::Rect::from_min_size(shape.pos, shape.galley.size()));
+            }
+        }
+        assert_ne!(
+            text,
+            egui::Rect::NOTHING,
+            "the {column} cell's text is painted"
+        );
+        assert!(
+            mark.min.y <= text.min.y + 0.5,
+            "the mark covers the {column} text's first line ({mark:?} vs {text:?})"
+        );
+        assert!(
+            mark.max.y >= text.max.y - 0.5,
+            "the mark covers the {column} text's last line ({mark:?} vs {text:?})"
+        );
     }
-    assert_ne!(
-        text,
-        egui::Rect::NOTHING,
-        "the Effect cell's text is painted"
-    );
-    assert!(
-        mark.min.y <= text.min.y + 0.5,
-        "the mark covers the Effect text's first line ({mark:?} vs {text:?})"
-    );
-    assert!(
-        mark.max.y >= text.max.y - 0.5,
-        "the mark covers the Effect text's last line ({mark:?} vs {text:?})"
-    );
 }
 
 #[test]
@@ -2820,10 +2831,7 @@ fn a_table_paragraphs_hit_jumps_and_highlights() {
         one_line.height()
     );
 
-    // The hit's top stands at the pane's top: the pane's visible top edge
-    // read off the scrolled clip of the table's own text, the hit frame's
-    // top the scroll's `item_spacing` under it.
-    let clip_top = pane_clip_top(&out.shapes, "placeholder_kit.dds");
+    // The hit frame's top stands the scroll's `item_spacing` under the pane's.
     let frame = out
         .shapes
         .iter()
@@ -2834,12 +2842,9 @@ fn a_table_paragraphs_hit_jumps_and_highlights() {
             _ => None,
         })
         .expect("the hit green fills behind the table");
-    let expected = f64::from(egui_ctx.global_style().spacing.item_spacing.y);
-    let gap = f64::from(frame.rect.min.y) - clip_top;
-    assert!(
-        (gap - expected).abs() <= 0.5,
-        "the hit's top stands at the pane's top: {gap} (the scroll's {expected} expected)"
-    );
+    let under = egui_ctx.global_style().spacing.item_spacing.y;
+    let top = f64::from(frame.rect.min.y);
+    assert_at_pane_top(&out, "placeholder_kit.dds", top, under);
 }
 
 #[test]
@@ -3074,20 +3079,9 @@ fn the_shown_topics_row_draws_its_blue_with_its_edge() {
         &egui_ctx.global_style().visuals,
         egui_ctx.global_style().visuals.selection.bg_fill,
     );
-    let strokes: Vec<egui::Stroke> = before
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape)
-                if (f64::from(shape.rect.min.x) - messages.x0).abs() <= 2.0
-                    && (f64::from(shape.rect.min.y) - messages.y0).abs() <= 2.0
-                    && (f64::from(shape.rect.max.x) - messages.x1).abs() <= 2.0
-                    && (f64::from(shape.rect.max.y) - messages.y1).abs() <= 2.0 =>
-            {
-                Some(shape.stroke)
-            }
-            _ => None,
-        })
+    let strokes: Vec<egui::Stroke> = rects_over(&before, messages)
+        .into_iter()
+        .map(|shape| shape.stroke)
         .filter(|stroke| !stroke.is_empty())
         .collect();
     assert!(
@@ -3119,21 +3113,7 @@ fn the_shown_topics_row_draws_its_blue_with_its_edge() {
         .expect("the Messages row");
     let blue = egui_ctx.global_style().visuals.selection.bg_fill;
     let edge = crate::theme::edge_color(&egui_ctx.global_style().visuals, blue);
-    let over: Vec<_> = out
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape)
-                if (f64::from(shape.rect.min.x) - topic.x0).abs() <= 2.0
-                    && (f64::from(shape.rect.min.y) - topic.y0).abs() <= 2.0
-                    && (f64::from(shape.rect.max.x) - topic.x1).abs() <= 2.0
-                    && (f64::from(shape.rect.max.y) - topic.y1).abs() <= 2.0 =>
-            {
-                Some(shape)
-            }
-            _ => None,
-        })
-        .collect();
+    let over = rects_over(&out, topic);
     assert!(
         over.iter().any(|shape| shape.fill == blue),
         "the shown topic's blue frame: {over:?}"
@@ -3197,21 +3177,7 @@ fn every_tree_entry_spans_the_bodys_width() {
     // The shown entry's blue fill covers the same span (the blue's rect
     // over the entry's bounds, as the selected-row test reads it).
     let blue = egui_ctx.global_style().visuals.selection.bg_fill;
-    let over: Vec<_> = out
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape)
-                if (f64::from(shape.rect.min.x) - shown.x0).abs() <= 2.0
-                    && (f64::from(shape.rect.min.y) - shown.y0).abs() <= 2.0
-                    && (f64::from(shape.rect.max.x) - shown.x1).abs() <= 2.0
-                    && (f64::from(shape.rect.max.y) - shown.y1).abs() <= 2.0 =>
-            {
-                Some(shape)
-            }
-            _ => None,
-        })
-        .collect();
+    let over = rects_over(&out, shown);
     assert!(
         over.iter().any(|shape| shape.fill == blue),
         "the shown entry's blue spans the body's width: {over:?}"
@@ -3437,6 +3403,16 @@ fn a_row_jump_marks_the_row_in_the_hit_green_under_its_text() {
             "the mark is painted under the row's text: shape {fill_index} before \
                  {text_index} ({theme:?})"
         );
+        // The drafts' rows have 2 points above and below their line of text, and
+        // the mark fills them too.
+        let mark = out.shapes[fill_index].shape.visual_bounding_rect();
+        let body = egui::TextStyle::Body.resolve(&egui_ctx.global_style());
+        let line = egui_ctx.fonts_mut(|fonts| fonts.row_height(&body));
+        assert!(
+            (mark.height() - (line + 4.0)).abs() <= 0.5,
+            "the mark's height: {} for a line of {line} ({theme:?})",
+            mark.height()
+        );
         window_fills.push(egui_ctx.global_style().visuals.window_fill);
     }
     assert_ne!(
@@ -3445,23 +3421,25 @@ fn a_row_jump_marks_the_row_in_the_hit_green_under_its_text() {
     );
 }
 
-// The hit's green reaches a Messages row's code spans: the hit row's span
-// paints on the hit colour inside its own cell scope, and the same span in
-// a row that is not the hit keeps `code_bg_color`.
+// The hit's green reaches a Messages row's code spans: the hit row's spans
+// paint on the hit colour in both text cells, and those of a row that is not
+// the hit keep `code_bg_color`.
 #[test]
 fn a_row_hits_code_span_keeps_the_hit_green_only_on_the_hit_row() {
     let dir = TestDir::new("help_rowcodespan");
     let mut section = alpha_section();
-    section.messages[0].when = "when `span` here";
-    section.messages[1].when = "when `span` there";
+    section.messages[0].when = "when `whenhit` here";
+    section.messages[0].effect = "then `effecthit` here";
+    section.messages[1].when = "when `whenother` there";
+    section.messages[1].effect = "then `effectother` there";
     let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
 
     let out = jump_through_search(
         &egui_ctx,
         &mut app,
-        "span",
-        "Alpha › Messages › alpha_info: when span here",
+        "whenhit",
+        "Alpha › Messages › alpha_info: when whenhit here",
     );
     assert_eq!(
         app.help_window.highlight(),
@@ -3470,36 +3448,16 @@ fn a_row_hits_code_span_keeps_the_hit_green_only_on_the_hit_row() {
     );
     let green = crate::theme::palette(&egui_ctx.global_style().visuals).search_hit;
     let code_bg = egui_ctx.global_style().visuals.code_bg_color;
-    let backgrounds: Vec<egui::Color32> = out
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Text(shape) if shape.galley.text().contains("span") => {
-                let at = shape.galley.text().find("span").expect("span in galley");
-                Some(
-                    shape
-                        .galley
-                        .job
-                        .format_at_byte(egui::text::ByteIndex(at))
-                        .background,
-                )
-            }
-            _ => None,
-        })
-        .collect();
-    assert_eq!(
-        backgrounds.len(),
-        2,
-        "the hit and the other row each paint one span: {backgrounds:?}"
-    );
-    assert!(
-        backgrounds.contains(&green),
-        "the hit row's span is the hit green: {backgrounds:?}"
-    );
-    assert!(
-        backgrounds.contains(&code_bg),
-        "the other row's span keeps code_bg_color: {backgrounds:?}"
-    );
+    assert_ne!(green, code_bg, "premise: the two backgrounds differ");
+    for (span, expected) in [
+        ("whenhit", green),
+        ("effecthit", green),
+        ("whenother", code_bg),
+        ("effectother", code_bg),
+    ] {
+        let background = painted_section_format(&out.shapes, span).background;
+        assert_eq!(background, expected, "{span}'s background");
+    }
 }
 
 // The Messages row's mark spans its columns: a row whose Effect cell is a

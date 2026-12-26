@@ -504,11 +504,15 @@ fn version_popup_opened(egui_ctx: &egui::Context, app: &mut StudioApp) -> (Frame
     // and so is the popup, with the full labels.
     let out = frame_at(egui_ctx, app, Vec::new(), true, Some(1.20));
     entry(&out.nodes, "PES 2021");
-    assert!(
-        entry(&out.nodes, "A").bounds().unwrap().width() > f64::from(RAIL_WIDTH),
-        "the overlay is open"
-    );
+    assert_overlay_open(&out.nodes, "the overlay is open");
     (out, cell)
+}
+
+/// Asserts that the sidebar's overlay is open, its entry `A` wider than the rail,
+/// whose entries are icons alone. `why` is what the failure says.
+fn assert_overlay_open(nodes: &[accesskit::Node], why: &str) {
+    let width = entry(nodes, "A").bounds().unwrap().width();
+    assert!(width > f64::from(RAIL_WIDTH), "{why}: {width}");
 }
 
 // ST-SIDE-02's popup rule: the overlay stays open while a popup it opened is
@@ -583,10 +587,7 @@ fn a_press_on_the_rails_selector_opens_the_sidebar_at_once_with_the_full_names()
 
     // Still pressed, 20 ms after the pointer arrived: the overlay is open.
     let held = frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(1.02)).nodes;
-    assert!(
-        entry(&held, "A").bounds().unwrap().width() > f64::from(RAIL_WIDTH),
-        "the press opened the overlay before the hover delay"
-    );
+    assert_overlay_open(&held, "the press opened the overlay before the hover delay");
 
     // The release opens the popup from the overlay's selector, drawn from the
     // next frame on: full names only.
@@ -1014,10 +1015,7 @@ fn the_active_rows_edge_spans_its_open_row() {
 
     let rail = frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(0.9));
     let out = open_sidebar(&egui_ctx, &mut app, entry(&rail.nodes, "B"), 1.0);
-    assert!(
-        entry(&out.nodes, "A").bounds().unwrap().width() > f64::from(RAIL_WIDTH),
-        "the overlay is open"
-    );
+    assert_overlay_open(&out.nodes, "the overlay is open");
     let visuals = egui_ctx.style_of(egui_ctx.theme()).visuals.clone();
     let edge = crate::theme::edge_color(&visuals, visuals.selection.bg_fill);
     let bounds = entry(&out.nodes, "A").bounds().unwrap();
