@@ -319,14 +319,15 @@ TC-GUI-47  GIVEN an exports folder with no export
                 while an export is being copied THEN neither takes it; WHILE files are dragged over the
                 window the grid's place is outlined; GIVEN the exports folder is missing WHEN it is
                 there again, with an export in it THEN the export's row appears
-TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/player_05.dds and a player
-                folder holding settings.toml.txt
+TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/player_05.dds, a player
+                folder holding settings.toml.txt, and a players.txt.txt beside Players
            WHEN the detail windows of its label, its portraits and that player are shown
-           THEN each of the three findings has a button under it that names the file or folder and its
-                new name (15 - Snuffy, 05.dds, settings.toml), a name longer than the window wrapping inside
-                it, and a finding with no such fix has none; a click renames it on disk, even if the
-                exports folder setting has changed since the row was read, and the row comes back checked
-                under the new name; GIVEN two such findings in one window THEN each has its own button;
+           THEN each of the four findings has a button under it that names the file or folder and its
+                new name (15 - Snuffy, 05.dds, settings.toml, players.txt), a name longer than the
+                window wrapping inside it, and a finding with no such fix has none; a click renames it on
+                disk, even if the exports folder setting has changed since the row was read, and the row
+                comes back checked under the new name; GIVEN two such findings in one window THEN each
+                has its own button;
                 GIVEN the new name already taken THEN a click renames nothing and the log names it;
                 GIVEN the file deleted since the check THEN the log gives the system's reason; while the
                 row is being checked, or a compile runs, the buttons are greyed; GIVEN the same export as

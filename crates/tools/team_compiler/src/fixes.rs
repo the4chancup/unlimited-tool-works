@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use aesthetics_export::{FileKind, classify, folder_slot};
+use aesthetics_export::{FileKind, MetadataFile, classify, folder_slot};
 use export_grid::{FixButton, FixClick, Open, Row, cell_places};
 use studio_core::{Message, Scope};
 use vtree::ScopePath;
@@ -94,6 +94,10 @@ fn rename_for(finding: &Message) -> Option<Rename> {
             let new_name = without_txt(entry.name())?;
             (entry, new_name)
         }
+        ("root_file_unexpected", Scope::File { path, .. }) if path.segments().count() == 1 => {
+            let new_name = without_txt(path.name()).filter(|name| is_root_text(name))?;
+            (path.clone(), new_name)
+        }
         ("portrait_name_invalid", Scope::File { path, .. }) if path.segments().count() == 2 => {
             (path.clone(), portrait_name(path.name())?)
         }
@@ -112,6 +116,15 @@ fn without_txt(name: &str) -> Option<String> {
     extension
         .eq_ignore_ascii_case("txt")
         .then(|| stem.to_owned())
+}
+
+/// Whether `name` is one of the text files that go beside the content folders.
+fn is_root_text(name: &str) -> bool {
+    use MetadataFile::{ColorsTxt, NotesTxt, PlayersTxt, Readme, RefLists, RefsTxt};
+    matches!(
+        classify(name),
+        FileKind::Metadata(PlayersTxt | RefsTxt | RefLists | NotesTxt | ColorsTxt | Readme)
+    )
 }
 
 /// `05.dds` for the texture `player_05.dds`.
@@ -188,7 +201,6 @@ mod tests {
     // A player's, a shared and a kit folder's finding is about the folder, with the file in its
     // context; `Collars/`' is about the file and has it in its context too; `Common/`'s is about
     // the file alone.
-    // TC-GUI-48
     #[test]
     fn a_hidden_txt_loses_its_last_txt_wherever_its_finding_names_it() {
         let hidden = ("case", "hidden_txt");
@@ -233,7 +245,31 @@ mod tests {
         assert_eq!(renamed(&finding), to(common, "skin.dds"));
     }
 
-    // TC-GUI-48
+    // `settings.toml` belongs in a player's folder, so losing its `.txt` at the root leaves it
+    // just as unexpected.
+    #[test]
+    fn a_text_file_of_the_export_s_root_loses_the_txt_that_was_added_to_its_own() {
+        for (path, new_name) in [
+            ("players.txt.txt", Some("players.txt")),
+            ("Colors.txt.TXT", Some("Colors.txt")),
+            ("notes.txt.txt", Some("notes.txt")),
+            ("refs.txt.txt", Some("refs.txt")),
+            ("ref_lists.txt.txt", Some("ref_lists.txt")),
+            ("README.txt.txt", Some("README.txt")),
+            ("settings.toml.txt", None),
+            ("settings.toml", None),
+            ("foo.txt.txt", None),
+            ("foo.txt", None),
+            ("Players/players.txt.txt", None),
+        ] {
+            let finding = finding("root_file_unexpected", file(path), &[]);
+            let expected = new_name.and_then(|new_name| to(path, new_name));
+            assert_eq!(renamed(&finding), expected, "{path}");
+        }
+        let folder = finding("root_file_unexpected", folder("players.txt.txt"), &[]);
+        assert_eq!(renamed(&folder), None, "a folder");
+    }
+
     #[test]
     fn a_disallowed_file_of_another_case_has_no_rename() {
         for (name, case) in [
@@ -250,7 +286,6 @@ mod tests {
         }
     }
 
-    // TC-GUI-48
     #[test]
     fn a_portrait_named_player_and_his_number_keeps_the_number_and_the_extension() {
         for (path, new_name) in [
@@ -275,7 +310,6 @@ mod tests {
         }
     }
 
-    // TC-GUI-48
     #[test]
     fn a_player_folder_with_an_underscore_after_its_number_gets_a_hyphen() {
         for (name, new_name) in [
