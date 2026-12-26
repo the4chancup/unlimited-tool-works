@@ -2915,14 +2915,7 @@ mod tests {
             Vec::new(),
         );
         let kind = boots(folder);
-        let mut files: TaskFiles = kind
-            .files()
-            .into_iter()
-            .map(|file| {
-                let bytes = std::fs::read(tracer().join(file.source.as_str())).unwrap();
-                (file.path.clone(), bytes)
-            })
-            .collect();
+        let mut files = files_of(&kind);
         files.insert(b_boots, renamed);
 
         let batch = process(kind, PesVersion::Pes21, None, files);

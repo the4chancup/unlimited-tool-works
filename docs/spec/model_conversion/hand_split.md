@@ -135,10 +135,10 @@ A folder shipping its own `face.xml` is left as written, because the member's xm
 face loads and a split would only add glove entries they did not write. So no model there is
 split either.
 
-The body keeps the model's name and entry. The hands of `<stem>.model` become
-`<stem>_glove_l.model` and `<stem>_glove_r.model`, each its own `face.xml` entry; their suffix
-types them `gloveL` and `gloveR` and keeps them clear of an authored `glove_l.model`. All three
-name the `.mtl` the source model uses: each keeps a subset of its materials under their names, so
+The body keeps the model's name and entry. Each hand cut from `<stem>.model` is
+`<stem>_glove_l.model` or `<stem>_glove_r.model`, with a `face.xml` entry of its own; the suffix
+types it `gloveL` or `gloveR` and keeps it clear of an authored `glove_l.model`. The body and the
+hands name the `.mtl` the source model uses: each keeps a subset of its materials under their names, so
 that `.mtl` defines every one, and no new material file is written. The detection reads the
 `.model`'s own bone weights, as the FMDL check does.
 

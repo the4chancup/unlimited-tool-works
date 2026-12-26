@@ -433,12 +433,12 @@ pub(crate) enum Code {
     /// A model the compiler must convert (an FMDL for PES 15-17, a `.model` for PES 18-21, or a
     /// model to hand auto-split) cannot be read, converted or written back, or its
     /// converted form trips an Error of its format's check (the rule's code is the error); its
-    /// package is left out.
+    /// package is left out (a collar: the file).
     ModelConversionFailed,
     /// A model has a vertex more than 5000 units from the origin, which lags the game for the
     /// whole matchday; its folder is left out (a `Common/` model: the file), whatever
     /// `pass_through` says. Found on a source by the deep pass, and on a converted model's
-    /// target form by its task, which leaves the model's package out.
+    /// target form by its task, which leaves the model's package out (a collar: the file).
     VertexTooFarFromOrigin,
     /// A model file (`.fmdl` or `.model`) that does not parse; its folder is left out (a
     /// `Common/` model: the file), whatever `pass_through` says, since it cannot be processed.

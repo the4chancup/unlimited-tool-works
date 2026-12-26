@@ -574,8 +574,8 @@ independent parallel task (Red: `export_move.py`):
    A `.model` directly in `Common/` with its `.mtl`, on PES 18-21, converts in each linking
    player's Models task as his own `.model` does:
    - the link is baked away as a Common FMDL's is (step 7);
-   - its `.mtl` is one of its name beside the link, else the one its search finds in `Common/`,
-     else any beside the link;
+   - its `.mtl` is the one a `.model.common` link's search finds ("Link files (`.common`)" in the
+     [Unified model format spec](../model_format.md));
    - the conversion's skeleton falls under the generated skeleton's rule above.
 
    A Common `.model` no player links is ignored there with no finding, since Fox has no Common
@@ -885,9 +885,9 @@ independent parallel task (Red: `export_move.py`):
    spec](../model_format.md)). **Intentional deviation from Red's packed layout for teams**
    (verified extensively in-game for players as well as referees, across versions): see the
    parity test section.
-7. **Packing**: a pre-Fox face is packed into one nested CPK for each player ID, whose entries
-   repeat the outer path (`common/character0/model/character/face/real/{id}/face.xml` and so
-   on, as in Red's output and the installed PES 2015 DLC). Pre-Fox boots/gloves emit loose files
+7. **Packing**: a pre-Fox face is packed into one nested CPK for each player ID or referee slot,
+   whose entries repeat the outer path (`common/character0/model/character/face/real/{id}/face.xml`
+   and so on, as in Red's output and the installed PES 2015 DLC). Pre-Fox boots/gloves emit loose files
    in the shape of the installed DLC's:
    - a shared boots folder's model as `boots.model` and the `.mtl` it uses as `boots.mtl` (the
      game loads them by those names and every DLC boots folder has exactly them; a folder

@@ -57,8 +57,8 @@ pub(super) struct PreFoxConversion {
     /// The `.model` written, packed in the FMDL's place.
     pub(super) model: Vec<u8>,
     /// The converter's material set, under the converter's names whatever `ConvertedMaterials`
-    /// renamed in the `.model`: packed as `<stem>.mtl` beside a player's model; the collar task
-    /// does not write it, the shared `uniform.mtl` dressing a collar.
+    /// renamed in the `.model`. The collar task does not write it, the shared `uniform.mtl`
+    /// dressing a collar.
     pub(super) materials: MaterialSet,
 }
 
@@ -429,8 +429,8 @@ pub(super) fn failed(name: &str, error: anyhow::Error) -> TaskFailure {
 /// the model as the deep pass sums a source's (`deep::summed`); any other Error is
 /// `model_conversion_failed` with the rule's code as the error: the source passed that check,
 /// so the conversion made the model the game cannot load. A Warning or an Info is not
-/// reported. Either failure leaves the model's package out, `pass_through` or not, as every
-/// task failure does: a failed task commits nothing, and the folder's other packages stand.
+/// reported. Either failure drops what the task makes (`processing::dropped_unit`),
+/// `pass_through` or not, since a failed task commits nothing.
 fn target_form_failure(name: &str, fired: Vec<Fired>) -> Result<(), TaskFailure> {
     let errors: Vec<Fired> = summed(fired)
         .into_iter()

@@ -555,9 +555,9 @@ The `.skl` pairing is recognized in **Common folders, shared (Faces/Boots/Gloves
 player folders** alike. When a model is pulled in (via a `.common` link, a shared link, or used
 locally), its skeleton travels with it into the destination output:
 
-- on Fox targets as the destination's `.skl`: pass-through bytes for `.fmdl` inputs the
-  retargeting leaves unchanged, generated from the IR for glTF and `.model` inputs with a bone
-  outside PES 21's skeleton tables or off their pose;
+- on Fox targets as the destination's `.skl`: its own bytes for an `.fmdl` the retargeting leaves
+  unchanged; for every other model one generated from the IR, when a bone is outside PES 21's
+  skeleton tables or off their pose;
 - on pre-Fox targets inside the written `.model`'s bone table, for every source format.
 
 This covers the rare case where a model has a custom pose that depends on a custom skeleton; the

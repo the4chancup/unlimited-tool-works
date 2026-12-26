@@ -4,8 +4,8 @@
 //! target through `model_convert`'s `convert_hand_split`, which conforms the body to the
 //! body tables and each glove to its hand table — converting the whole model first would
 //! leave the body's shared wrist/forearm bones on the hand pose. The face packs the
-//! body in the model's place and the hands as two more models of its own; all three name
-//! the material set the parts carry, each keeping a subset of the source's materials
+//! body in the model's place and each hand as a model of its own; the parts name
+//! the material set they carry, each keeping a subset of the source's materials
 //! under their names.
 
 use model_convert::NativeModelBundle;
