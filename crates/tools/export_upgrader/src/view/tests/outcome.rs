@@ -276,9 +276,10 @@ fn after_a_run_each_export_s_cells_show_what_the_run_did() {
     );
 }
 
-#[test]
-fn a_new_run_shows_the_read_s_states_until_it_passes_an_export() {
-    let mut w = open("outcome_new_run", PesVersion::Pes21);
+/// The window of the test `name` after its run has upgraded `co Spring` with
+/// warnings, its row's label showing so.
+fn spring_upgraded(name: &str) -> Window {
+    let mut w = open(name, PesVersion::Pes21);
     old_export(&w, "co Spring");
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
@@ -286,14 +287,20 @@ fn a_new_run_shows_the_read_s_states_until_it_passes_an_export() {
     let nodes = draw_empty(&mut w);
     upgrade_to_end(&mut w, &nodes);
     let nodes = draw_empty(&mut w);
-    let (_, full_ok, warn, ..) = colours(&w);
+    let (_, _, warn, ..) = colours(&w);
     let labels = label_rects(&nodes, "/co/");
     assert_eq!(labels.len(), 1, "the /co/ row");
     assert!(
         fills_over(&w.window.shapes, labels[0], warn),
         "premise: the run left the label DoneWithWarnings"
     );
+    w
+}
 
+#[test]
+fn a_new_run_shows_the_read_s_states_until_it_passes_an_export() {
+    let mut w = spring_upgraded("outcome_new_run");
+    let (_, full_ok, warn, ..) = colours(&w);
     let release_tx = released_run(&mut w);
     let nodes = draw_empty(&mut w);
     let labels = label_rects(&nodes, "/co/");
@@ -320,22 +327,8 @@ fn a_new_run_shows_the_read_s_states_until_it_passes_an_export() {
 
 #[test]
 fn a_read_after_a_run_shows_its_own_states() {
-    let mut w = open("outcome_read_after", PesVersion::Pes21);
-    old_export(&w, "co Spring");
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
-    let nodes = draw_empty(&mut w);
-    upgrade_to_end(&mut w, &nodes);
-    let nodes = draw_empty(&mut w);
+    let mut w = spring_upgraded("outcome_read_after");
     let (_, _, warn, ..) = colours(&w);
-    let labels = label_rects(&nodes, "/co/");
-    assert_eq!(labels.len(), 1, "the /co/ row");
-    assert!(
-        fills_over(&w.window.shapes, labels[0], warn),
-        "premise: the run left the label DoneWithWarnings"
-    );
-
     replace_save(&mut w, "");
     // A frame drawn while that read runs: only a tick polls it, so it is still running.
     let nodes = draw_empty(&mut w);

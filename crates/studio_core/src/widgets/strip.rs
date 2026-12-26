@@ -33,9 +33,9 @@ impl StripPart {
 pub struct StripCount {
     /// How many; a count of zero is left out of the strip.
     pub count: usize,
-    /// The noun of one (`export`).
+    /// The words after a count of one (`export`).
     pub one: &'static str,
-    /// The noun of many (`exports`).
+    /// The words after a count of many (`exports`).
     pub many: &'static str,
     /// The log filter a click picks, with its tooltip.
     pub link: Option<(LogFilter, &'static str)>,
@@ -53,13 +53,13 @@ pub fn counts(counts: &[StripCount]) -> Vec<StripPart> {
         if !parts.is_empty() {
             parts.push(StripPart::plain(" · "));
         }
-        let noun = if count.count == 1 {
+        let words = if count.count == 1 {
             count.one
         } else {
             count.many
         };
         parts.push(StripPart {
-            text: format!("{} {noun}", count.count),
+            text: format!("{} {words}", count.count),
             link: count.link,
         });
     }
