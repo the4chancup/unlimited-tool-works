@@ -22,8 +22,8 @@ pub(super) enum Frozen {
 }
 
 /// Where the table's parts stand on the screen, at the offset the scroll
-/// area drew its cells at. The cells themselves do not go through it: they
-/// are placed inside that area, from its content's own top left.
+/// area drew its cells at. Those cells do not go through it: they are placed
+/// inside that area, from its content's own top left.
 pub(super) struct Bands {
     /// The part of the screen the table shows in: its frame less the scroll
     /// bars.
@@ -100,7 +100,7 @@ impl Bands {
 
     /// The top of the row `index` of the table's order, under the headings
     /// when it is scrolled there.
-    pub(super) fn row_top(&self, index: usize) -> f32 {
+    fn row_top(&self, index: usize) -> f32 {
         self.inner.min.y + self.heading_height + index as f32 * ROW_HEIGHT - self.offset.y
     }
 
@@ -138,10 +138,8 @@ impl Bands {
     }
 }
 
-/// The sorted column's body tint: one rect under its cells, from the
-/// headings' bottom to the last row, a scrollable column's inside the
-/// scroll area so it scrolls with them, Pos's in the frozen band. Halfway
-/// from `extreme` to `faint`, the draft's `#161616`.
+/// The sorted column's fill, halfway from `extreme` to `faint`: the draft's
+/// `#161616`.
 pub(super) fn sort_tint(visuals: &egui::Visuals) -> egui::Color32 {
     visuals
         .extreme_bg_color

@@ -398,6 +398,24 @@ fn a_scrolled_tables_parts_line_up() {
         }
     }
     assert_near(general.clip.min.x, pos.max.x, "where a group's name is cut");
+
+    // The players' names are cut where the headings end and at the scroll bar.
+    for name in painted.iter().filter(|text| text.text.starts_with("P72")) {
+        assert_near(name.clip.min.y, number.y1 as f32, "a name's top cut");
+        assert_near(name.clip.max.y, inner.max.y, "a name's bottom cut");
+    }
+
+    // The table's border is painted over the headings' band.
+    let border = shapes.iter().rposition(|clipped| match &clipped.shape {
+        egui::Shape::Rect(shape) => shape.rect == table && shape.stroke.color == edge,
+        _ => false,
+    });
+    let band = last_fill(
+        &shapes,
+        visuals.panel_fill,
+        table.min + egui::vec2(5.0, 5.0),
+    );
+    assert!(band.is_some() && border > band, "{border:?} over {band:?}");
 }
 
 // In a window taller than the rows, the Pos cells' tint and the lines run
@@ -486,7 +504,7 @@ fn a_groups_name_leaves_with_its_last_column() {
         &mut view,
         egui::vec2(frozen - captain - 5.0, 0.0),
     );
-    let (mut waited, mut left) = (0, 0);
+    let (mut waited, mut left, mut gone) = (0, 0, false);
     for _ in 0..40 {
         let (nodes, shapes) = frame(&mut window, &mut view);
         let (table, inner) = table_and_view(&window, &nodes, &shapes);
@@ -496,6 +514,8 @@ fn a_groups_name_leaves_with_its_last_column() {
         let next = next.expect("the next group's edge").0;
         let painted = texts(&shapes, table);
         let Some(name) = painted.iter().find(|text| text.text == "Main stats") else {
+            // A screen reader must not find it either.
+            gone = nodes.iter().all(|node| node.value() != Some("Main stats"));
             break;
         };
         if next - frozen >= name.rect.width() + 8.0 {
@@ -513,6 +533,7 @@ fn a_groups_name_leaves_with_its_last_column() {
         waited > 1 && left > 1,
         "premise: {waited} waited, {left} left"
     );
+    assert!(gone, "the name goes with its last column");
 }
 
 // The headings are painted over their band, and so over the cells scrolled
@@ -573,6 +594,12 @@ fn the_text_typed_replaces_its_own_cells_text() {
         assert_eq!(typed.len(), 1, "the typed text alone in {heading}");
         assert_eq!(typed[0].text, "7");
         assert_near(typed[0].rect.min.x, edged[0].min.x + 4.0, "its left");
+        let field = nodes
+            .iter()
+            .find(|node| node.role() == Role::TextInput && node.value() == Some("7"))
+            .and_then(accesskit::Node::bounds)
+            .expect("the field typed in");
+        assert_near(field.x1 as f32, edged[0].max.x, "the field's right");
         assert!((typed[0].rect.center().y - row).abs() < 1.0, "its height");
 
         let pos = heading_bounds(&nodes, "Pos");
