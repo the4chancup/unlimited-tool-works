@@ -162,7 +162,7 @@ pub struct Tool {
     /// The log's lines: the read's lines first, then the run's events
     /// through the formatter and the closing lines `Ended` brings. A drop that
     /// copied nothing, an export that was not moved and a folder that could not
-    /// be opened each add a line at the end.
+    /// be created each add a line at the end.
     lines: Vec<LogLine>,
     /// How many of `lines` are the read's: its cell lines, then each stopped
     /// read's `Error - ` line. A run start drops what follows.
