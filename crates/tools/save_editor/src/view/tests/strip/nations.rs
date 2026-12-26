@@ -674,6 +674,19 @@ fn the_unlisted_held_row_scrolls_into_view_on_the_first_frame_only() {
         row_inside_clip(&mut window, &mut view, "100 - ?").is_none(),
         "the `?` row stays outside the clip: the scroll is the open frame's alone"
     );
+
+    // The list closed there and opened again shows the held row again.
+    window.frame(
+        vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(nation_of(&view, player_id), 100, "premise: 100 still held");
+    click(&mut window, nation_combo(&nodes), &mut view);
+    assert!(
+        row_inside_clip(&mut window, &mut view, "100 - ?").is_some(),
+        "the `?` row inside the clip as the list opens again"
+    );
 }
 
 // One opening of the list is one undo entry however the picks were

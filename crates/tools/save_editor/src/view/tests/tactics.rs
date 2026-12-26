@@ -87,7 +87,7 @@ fn preset_copy_swap(nodes: &[accesskit::Node]) -> &accesskit::Node {
 }
 
 /// The formation bar's Copy/swap menu (the draft's `formationMenu`).
-fn formation_copy_swap(nodes: &[accesskit::Node]) -> &accesskit::Node {
+pub(super) fn formation_copy_swap(nodes: &[accesskit::Node]) -> &accesskit::Node {
     copy_swap_on_row(nodes, node_labeled(nodes, Role::CheckBox, "Scroll"), true)
 }
 

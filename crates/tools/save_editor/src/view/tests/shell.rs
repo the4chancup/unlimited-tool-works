@@ -776,16 +776,8 @@ fn an_unreadable_file_is_refused_and_keeps_the_open_save() {
 // SE-GUI-107
 #[test]
 fn a_save_holding_no_cup_team_says_so_on_open() {
-    let dir = crate::test_support::scratch("no_cup_team_notice");
-    let stock = dir.join("EDIT00000000");
-    let file = crate::test_support::cup_save::stock_file(PesVersion::Pes21);
-    std::fs::write(
-        &stock,
-        file.to_bytes(&crate::test_support::TEST_SALT).unwrap(),
-    )
-    .unwrap();
     let mut view = SaveView::new();
-    view.open(&stock);
+    view.open(&stock_fixture(PesVersion::Pes21, "no_cup_team_notice"));
     let notice = view.notice.as_ref().expect("the open raised a notice");
     assert_eq!(notice.kind, NoticeKind::Warning);
     assert_eq!(notice.text, "This save holds no cup team (ids 701 to 920).");

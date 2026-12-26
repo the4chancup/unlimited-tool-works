@@ -1,5 +1,6 @@
 use super::*;
 
+use super::super::abilities::{badge_landed, cards_used_badges};
 use crate::test_support::{journal_bundle, steps_with, zip_entry};
 
 /// The official file with its description `description`.
@@ -395,6 +396,33 @@ fn a_clean_file_is_copied_listed_and_picked_and_a_reimport_replaces_it() {
         popup_labels(&pairs),
         rows_with(&["4cc Autumn 25 corrected"])
     );
+}
+
+// A corrected rules file imported over the first under the same name: the
+// player's Cards used badge, which names his tier, is read again under the
+// new rules. The save and the player are the same, so nothing else asks.
+#[test]
+fn a_corrected_ruleset_of_the_same_name_reads_the_cards_used_again() {
+    let (mut tool, ctx, _requests, dir) = tool_with("ruleset_corrected_badge", "autumn26");
+    let mut window = Headless::new();
+    tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let rules = renamed("The cup's rules");
+    for tier in ["Regular", "Ordinary"] {
+        let text = rules.replacen("label: \"Regular\"", &format!("label: \"{tier}\""), 1);
+        assert!(text.contains(tier), "premise: the tier's name is {tier}");
+        stub_picker(
+            &mut tool,
+            Some(picked(&dir.join(tier), "cup.4ccrules", &text)),
+        );
+        click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
+        tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+        let nodes = badge_landed(&mut window, &mut tool.view);
+        let badges = cards_used_badges(&nodes);
+        assert!(
+            badges.len() == 1 && badges[0].starts_with(&format!("{tier}: ")),
+            "under the rules that call the tier {tier}: {badges:?}"
+        );
+    }
 }
 
 /// An imported row whose description is longer than every built-in's

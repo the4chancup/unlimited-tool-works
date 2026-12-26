@@ -332,13 +332,7 @@ fn the_locked_savefile_menu_disables_fix_database_only() {
 // SE-GUI-119
 #[test]
 fn a_save_holding_no_cup_team_disables_the_three_reports() {
-    let stock = crate::test_support::scratch("savefile_menu_stock").join("EDIT00000000");
-    let file = crate::test_support::cup_save::stock_file(PesVersion::Pes21);
-    std::fs::write(
-        &stock,
-        file.to_bytes(&crate::test_support::TEST_SALT).unwrap(),
-    )
-    .unwrap();
+    let stock = stock_fixture(PesVersion::Pes21, "savefile_menu_stock");
     let cup = fixture(PesVersion::Pes21, "savefile_menu_cup");
     let reports = [
         "Output rosters to TSV\u{2026}",
@@ -368,6 +362,40 @@ fn a_save_holding_no_cup_team_disables_the_three_reports() {
             assert!(!entry.is_disabled(), "{other}");
         }
     }
+}
+
+// A save with no cup team opens with nobody selected, so Ctrl+B, which
+// raises the Bump dialog for the selected players, raises nothing: the
+// players selected on the save open before are not its own.
+#[test]
+fn a_save_with_no_cup_team_keeps_nobody_selected_from_the_last_save() {
+    let mut view = SaveView::new();
+    view.open(&fixture(PesVersion::Pes21, "members_cup"));
+    let mut window = Headless::new();
+    draw(&mut window, &mut view);
+    let dialog_after_ctrl_b = |window: &mut Headless, view: &mut SaveView| {
+        window.frame(vec![key(egui::Key::B, egui::Modifiers::CTRL, true)], |ui| {
+            show(ui, view, &|| Vec::new())
+        });
+        draw(window, view);
+        window.ctx.memory(|memory| memory.top_modal_layer())
+    };
+    assert!(
+        dialog_after_ctrl_b(&mut window, &mut view).is_some(),
+        "premise: Ctrl+B raises the dialog on a player"
+    );
+    window.frame(
+        vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+
+    view.open(&stock_fixture(PesVersion::Pes21, "members_stock"));
+    draw(&mut window, &mut view);
+    assert!(view.selected.is_none(), "premise: nothing to select");
+    assert!(
+        dialog_after_ctrl_b(&mut window, &mut view).is_none(),
+        "Ctrl+B with nobody selected"
+    );
 }
 
 // The open save is refused as the roster sheet's destination: the

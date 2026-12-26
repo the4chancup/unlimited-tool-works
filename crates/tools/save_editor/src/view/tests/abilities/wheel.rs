@@ -246,6 +246,36 @@ fn two_notches_over_a_second_apart_are_two_undo_steps() {
     );
 }
 
+// A wheel notch edits the save from the other number boxes as from an
+// ability stat's: the Shirt number's, which is the team's, one of Main
+// stats' and an ID's on the Appearance screen.
+#[test]
+fn a_wheel_notch_over_each_kind_of_number_box_reaches_the_save() {
+    let mut view = SaveView::new();
+    view.open(&fixture(PesVersion::Pes21, "wheel_boxes"));
+    let mut window = Headless::new();
+    type Stored = fn(&SaveView) -> u32;
+    let boxes: [(&str, &str, Stored); 3] = [
+        ("Stats", "Shirt number", |view| {
+            u32::from(team_entry(view, 701).roster[0].number)
+        }),
+        ("Stats", "Weak Foot: Usage", |view| {
+            u32::from(player_entry(view, 70101).stats.weak_foot_usage)
+        }),
+        ("Appearance", "Boots ID", |view| {
+            player_entry(view, 70101).appearance.boots_id
+        }),
+    ];
+    for (screen, label, stored) in boxes {
+        press_segment(&mut window, &mut view, screen);
+        let nodes = draw(&mut window, &mut view);
+        let number_box = right_of_label(&nodes, label, Role::SpinButton)[0];
+        let before = stored(&view);
+        notch(&mut window, &mut view, centre(number_box), true);
+        assert_eq!(stored(&view), before + 1, "a notch up over {label}");
+    }
+}
+
 // SE-GUI-55
 #[test]
 fn a_notch_after_an_undo_and_redo_joins_neither_entry() {

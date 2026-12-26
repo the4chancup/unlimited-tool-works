@@ -600,6 +600,44 @@ fn a_reload_and_save_writes_an_empty_slots_number_by_slot() {
     );
 }
 
+// The file read again lacks the players whose records were moved here, as
+// when another save was copied over it: the refusal names the player whose
+// record the lowest of the moved ids holds, so a second try names him again.
+// Every team's roster is moved round: among so many ids, no other order
+// starts with the lowest by luck.
+#[test]
+fn a_reload_and_save_names_the_first_moved_player_the_file_lacks() {
+    let mut session = open(PesVersion::Pes21, "reload_lacks_moved");
+    let rosters: Vec<(u32, usize)> = session
+        .file()
+        .teams()
+        .iter()
+        .filter_map(|team| {
+            let last = team.roster.iter().rposition(|slot| slot.player_id != 0)?;
+            Some((team.id, last))
+        })
+        .collect();
+    for (team_id, last) in rosters {
+        session.move_player(team_id, 0, u8::try_from(last).unwrap());
+    }
+    let moved = session.origins.len();
+    assert!(moved > 1000, "premise: {moved} moved ids");
+    let (_, holder) = session.origins.iter().min().unwrap();
+    let missing = format!("the file read again has no player {holder}");
+    let path = own_path(&session);
+    game_writes(&path, |file| {
+        for player in file.players_mut() {
+            player.id += 1_000_000;
+        }
+    });
+
+    let error = session
+        .reload_and_save(&path)
+        .expect_err("the merge refuses");
+
+    assert_eq!(format!("{error:#}"), missing);
+}
+
 // A roster slot this editor filled and numbered in one team edit: the
 // player row lands first, so the number finds him on the slot the team
 // holds him in.

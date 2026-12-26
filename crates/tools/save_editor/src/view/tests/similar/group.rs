@@ -813,6 +813,7 @@ fn the_toggle_shows_stats_with_appearance_disabled_while_the_group_is_on() {
         appearance.is_disabled(),
         "Appearance disabled while the group is on"
     );
+    assert!(!chosen(&nodes, "Appearance"), "Stats alone is held");
     assert_eq!(
         tooltip_containing(
             &mut window,

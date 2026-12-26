@@ -116,6 +116,7 @@ fn multi_team_aatfs_overflowing_list_is_360_points_tall() {
 
 /// Multi-team AATF's range is kept while the save stays open: narrowed to
 /// 734 alone, the dialog closed and opened again reads 734 at both ends.
+/// Another save starts over, on its first team.
 #[test]
 fn a_reopened_multi_team_aatf_keeps_its_range() {
     let path = fixture(PesVersion::Pes17, "multi_aatf_reopen");
@@ -138,16 +139,30 @@ fn a_reopened_multi_team_aatf_keeps_its_range() {
             .any(|(_, node)| node.value() == Some(MULTI_TITLE)),
         "premise: the dialog closed"
     );
-    open_multi_aatf(&mut window, &mut view);
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let ends: Vec<Option<&str>> = range_combos(&pairs)
-        .into_iter()
-        .map(accesskit::Node::value)
-        .collect();
+    let ends = |window: &mut Headless, view: &mut SaveView| -> Vec<String> {
+        open_multi_aatf(window, view);
+        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        range_combos(&pairs)
+            .into_iter()
+            .filter_map(|combo| combo.value().map(str::to_owned))
+            .collect()
+    };
     assert_eq!(
-        ends,
-        [Some("734 /lit/"), Some("734 /lit/")],
+        ends(&mut window, &mut view),
+        ["734 /lit/", "734 /lit/"],
         "the range is kept"
+    );
+
+    window.frame(
+        vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    open_again(&mut view, &path);
+    let first = multi_aatf::team_label(view.session.as_ref().unwrap().file(), ids[0]);
+    assert_eq!(
+        ends(&mut window, &mut view),
+        [first.as_str(), first.as_str()],
+        "another save's range starts on its first team"
     );
 }
 

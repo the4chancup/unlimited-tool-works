@@ -5,6 +5,7 @@
 
 use super::changes_popup::{click_label, three_changes};
 use super::file_menu::save_as_stub;
+use super::tactics::formation_copy_swap;
 use super::*;
 
 /// The x of each toolbar separator's line, left to right: the vertical
@@ -289,6 +290,73 @@ fn a_shortcut_pressed_over_an_open_menu_closes_it() {
             "{name}: the menu closed on the shortcut's frame"
         );
     }
+}
+
+// An entry chosen with the keyboard or a screen reader closes its menu, as
+// a click on it does: egui closes a menu by itself on a pointer's click
+// alone.
+#[test]
+fn an_entry_chosen_without_the_pointer_closes_its_menu() {
+    let mut view = SaveView::new();
+    view.open(&fixture(PesVersion::Pes21, "entry_closes_menu"));
+    let mut window = Headless::new();
+    let choose_open_entry = |window: &mut Headless, view: &mut SaveView, entry: &str| {
+        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        assert!(
+            egui::Popup::is_any_open(&window.ctx),
+            "premise: {entry}'s menu is open"
+        );
+        let (id, _) = only_pair(
+            &pairs,
+            |node| {
+                node.role() == Role::Button && node.label().is_some_and(|l| l.starts_with(entry))
+            },
+            entry,
+        )
+        .unwrap_or_else(|| panic!("no entry {entry}"));
+        action_click(window, view, id);
+        draw(window, view);
+        assert!(
+            !egui::Popup::is_any_open(&window.ctx),
+            "{entry} closed its menu"
+        );
+        // The dialog some of them raise.
+        window.frame(
+            vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
+            |ui| show(ui, view, &|| Vec::new()),
+        );
+        draw(window, view);
+        assert!(
+            window
+                .ctx
+                .memory(|memory| memory.top_modal_layer())
+                .is_none(),
+            "premise: {entry}'s dialog is closed"
+        );
+    };
+    for (menu, entry) in [
+        ("Team", "Set player names to positions"),
+        ("Team", "Clear visual flags"),
+        ("Player", "Set all stats\u{2026}"),
+        ("Player", "Hide default body (Enable FPC)"),
+        ("Player", "Generate settings.toml\u{2026}"),
+        ("Player", "Generate in-game face\u{2026}"),
+        (
+            "Savefile",
+            "Save formation pictures for a range of teams\u{2026}",
+        ),
+        ("Savefile", "Fix database"),
+        // Again, with nothing left to repair.
+        ("Savefile", "Fix database"),
+    ] {
+        open_menu(&mut window, &mut view, menu, entry);
+        choose_open_entry(&mut window, &mut view, entry);
+    }
+
+    open_team_view(&mut window, &mut view, 701);
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
+    choose_open_entry(&mut window, &mut view, "Copy to In-possession");
 }
 
 // The `• unsaved changes` list is the view's own popup, which egui's

@@ -772,7 +772,6 @@ fn strip_grid(
     for row in STRIP_ORDER {
         let inner = ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
-            ui.set_min_height(STRIP_ROW_H);
             for cell in row {
                 strip_cell(ui, session, player_id, version, appearance, cell);
             }

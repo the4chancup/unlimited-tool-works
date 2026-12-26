@@ -338,7 +338,7 @@ fn a_scope_pick_without_a_pointer_press_still_runs() {
 
 // A Show chip is a row, not a control, but the selection blue never
 // fills without its edge: the picked chip's blue is stroked in the
-// fill's `edge_color` at rest.
+// fill's `edge_color` at rest. The word Show stands before the chips.
 #[test]
 fn the_picked_show_chip_draws_its_blue_with_its_edge() {
     let (mut view, mut window, _) = compared_73401("comparator_chip_edge");
@@ -353,6 +353,12 @@ fn the_picked_show_chip_draws_its_blue_with_its_edge() {
         "premise: All is the picked chip"
     );
     let bounds = all.bounds().expect("the chip's bounds");
+    let nodes: Vec<accesskit::Node> = pairs.iter().map(|(_, node)| node.clone()).collect();
+    let show_label = label_bounds(&nodes, "Show ");
+    assert!(
+        show_label.x1 <= bounds.x0 && show_label.y0 < bounds.y1 && show_label.y1 > bounds.y0,
+        "Show stands before the chips it names: {show_label:?}, {bounds:?}"
+    );
     let frame = rect_of_fill_at(&shapes, bounds, blue);
     assert_eq!(
         frame.stroke,
