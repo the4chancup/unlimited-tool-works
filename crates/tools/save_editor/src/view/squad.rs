@@ -162,6 +162,10 @@ const TABLE_MARGIN: f32 = 4.0;
 /// head, and its extra height. The table's right edge stands
 /// where the other screens' frames end, 14 points before the window's.
 pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
+    // The pitch that owns the slot popover is not drawn here, so neither is
+    // the popover, and its own outside-press handling no longer runs: left
+    // open, it would hold the keys.
+    view.tactics.close_popover();
     let top = ui.cursor().min;
     // The selector stands where the list's own combo stands: at the
     // pane's left edge `LIST_TOP_MARGIN` down, inside the list pane's
@@ -279,11 +283,9 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         egui::pos2(span.max.x + inset, ui.max_rect().max.y),
     );
     // The table takes the keyboard only while nothing of the view's own
-    // holds it: no prompt, question, changes list or tactics popover.
-    let keys_free = view.prompt.is_none()
-        && view.edit_mode_question.is_none()
-        && view.changes_list.is_none()
-        && view.tactics.popover_area().is_none();
+    // holds it: no prompt, question or changes list.
+    let keys_free =
+        view.prompt.is_none() && view.edit_mode_question.is_none() && view.changes_list.is_none();
     // A selection made outside the table asks the player list to show its
     // row, and the list is not drawn while Squad shows: the table follows
     // it instead, even when the active cell is already on that row.

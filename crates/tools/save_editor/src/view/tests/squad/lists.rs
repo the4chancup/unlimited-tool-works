@@ -273,6 +273,49 @@ fn the_keyboard_picks_below_the_marked_row_and_escape_writes_nothing() {
     );
 }
 
+/// The entry of the open list the keyboard is on, on a fresh frame.
+fn list_focus(window: &mut Headless, view: &mut SaveView) -> Option<String> {
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+    let focused = window.ctx.memory(|memory| memory.focused())?.accesskit_id();
+    let (_, node) = pairs.iter().find(|(id, _)| *id == focused)?;
+    node.label().map(str::to_owned)
+}
+
+// The keyboard rests on the marked entry until an arrow moves it by one, and
+// stays on the list's first and last entries when an arrow points past them.
+#[test]
+fn the_arrows_stay_inside_the_open_list() {
+    let (mut view, mut window) = squad("squad_lists_ends");
+    let second_last = POSITIONS[POSITIONS.len() - 2];
+    let last = POSITIONS[POSITIONS.len() - 1];
+    for (id, marked, arrow, end) in [
+        (72203, POSITIONS[1], egui::Key::ArrowUp, POSITIONS[0]),
+        (72206, second_last, egui::Key::ArrowDown, last),
+    ] {
+        let mut entry = player(&view, id).clone();
+        entry.positions.registered = pos_code(marked);
+        view.session.as_mut().unwrap().edit_players(vec![entry]);
+        pick(&mut window, &mut view, &format!("P{id}"), "Pos");
+        press(&mut window, &mut view, egui::Key::Enter);
+        for _ in 0..2 {
+            assert_eq!(
+                list_focus(&mut window, &mut view).as_deref(),
+                Some(marked),
+                "at rest on the marked entry"
+            );
+        }
+        for _ in 0..2 {
+            press(&mut window, &mut view, arrow);
+            assert_eq!(
+                list_focus(&mut window, &mut view).as_deref(),
+                Some(end),
+                "{arrow:?} from {marked}, then again"
+            );
+        }
+        press(&mut window, &mut view, egui::Key::Escape);
+    }
+}
+
 // Picking the value the active cell already marks still writes the
 // group's other rows, and a PES 16 style stores the version's value.
 #[test]

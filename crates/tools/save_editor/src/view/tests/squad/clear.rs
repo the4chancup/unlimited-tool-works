@@ -173,6 +173,38 @@ fn a_press_beside_the_rows_clears_the_selection() {
     assert_eq!(picked_fill_count(&shapes, &nodes, &visuals), 0);
 }
 
+// The table's last line, at its right and at its bottom, is not yet empty
+// space: a press on it keeps the selection, and one a point past it clears it.
+// SE-GUI-109
+#[test]
+fn a_press_on_the_tables_last_line_keeps_the_selection() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_clear_last_line", 1600.0, DEFAULT_PANE.y);
+    view.squad_groups.retain(|group| group == "abilities");
+    let nodes = draw(&mut window, &mut view);
+    let last = stat_name(
+        PesVersion::Pes21,
+        ABILITY_STATS.last().expect("ability stats"),
+    );
+    let right = heading_bounds(&nodes, &last).x1 as f32;
+    let bottom = heading_bounds(&nodes, "#").y1 as f32 + 23.0 * 20.0;
+    assert!(
+        right.fract() == 0.0 && bottom.fract() == 0.0,
+        "premise: a mouse can stop on the lines at {right} and {bottom}"
+    );
+    let cell = centre(cell_in_row(&nodes, "P72203", "Speed", Role::Label));
+    for (side, on, past) in [
+        ("right", egui::pos2(right, cell.y), egui::vec2(1.0, 0.0)),
+        ("bottom", egui::pos2(cell.x, bottom), egui::vec2(0.0, 1.0)),
+    ] {
+        click_at(&mut window, &mut view, cell);
+        click_at(&mut window, &mut view, on);
+        assert!(!view.squad_cell.none, "a press on the {side} line");
+        click_at(&mut window, &mut view, on + past);
+        assert!(view.squad_cell.none, "a press past the {side} line");
+    }
+}
+
 // The first cell click after a clear selects that cell alone, Ctrl or
 // Shift held or not: nothing is selected to add to or widen.
 // SE-GUI-109
