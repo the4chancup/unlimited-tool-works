@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The review rounds owed: the free ones (`LOWSWE`, now `S1a1ushell3fix`, `S1toolbar1` and `S1renames`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1renames`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -1368,7 +1368,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            `PES2017.exe` (a copy of Notepad, which exits at once) started, and the button was greyed
            at once and enabled again after the next probe read. The "already running" tooltip itself is
            seen only in the tests
-         - [~] **S1toolbar1** its SWE-2 round (shipped code), once no Devin sidekick runs
+         - [x] **S1toolbar1** its SWE-2 round (shipped code), ended and ruled 2026-12-26
+           (`.tmp/lead/lowswe_rulings/S1toolbar1_duck_rulings.md`): 6 accepted, all tests, none on a real input, so the
+           loop ends
        - [x] **toolbar2** [after toolbar1] the writability badge: the probe run at each check's end, its
          verdict kept for the toolbar, the badge and its tooltip as the draft's, in the Compile mode alone
          (DECISIONS 2026-12-14). Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:20 to 08:42
@@ -1384,7 +1386,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **S1toolbar2** its SWE-2 round (shipped code), two parts run in the `LOWSWE` queue, ruled
            2026-12-21 (`.tmp/lead/lowswe_rulings/S1toolbar2_duck_rulings.md`): 10 of 19 accepted, tests and docs, none on a
            real input, so the loop ends
-       - [ ] **s1toolbarfix** [after toolbar1/S1toolbar1] the fixes of `S1toolbar1` and `S1toolbar2`, one slice
+       - [x] **s1toolbarfix** 2026-12-26, the fixes of `S1toolbar1` and `S1toolbar2`, one slice of the lead's own: tests of where
+         Launch PES shows and of what the badge follows, 13 wrong versions red (`.tmp/lead/toolbarfix_checks.log`); the plan and
+         the comments no longer say that the button is at most 5 seconds late. Both loops had ended, so it owes no round
        - [x] **A1toolbar** 2026-12-23, gone to `areas/compwindow`: Astra's one round over Launch PES and the badge (Tier 2), once
          `S1toolbar1`'s loop has ended too
        - [x] **runpes** [after toolbar1] the `run_pes` setting (`spec/team_compiler/settings.md`,
@@ -12162,8 +12166,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Medium, 05:35 to 05:57, landed first time (its 05:26 launch refused by the launcher: the brief
             named its notes file). The lead's addition: the tests' wait for egui's last frame made one helper;
             the new test seen red again with the fallback's new condition removed
-            - [~] **S1a1ushell3fix** its SWE-2 round (shipped code), briefed (`.tmp/s1a1ushell3fix_brief.md`,
-              in `4cc-studio-temp/review_s1ushell3fix` at `86f19d7d0`), queued after the rounds briefed before it
+            - [x] **S1a1ushell3fix** its SWE-2 round (shipped code), ended and ruled 2026-12-26
+              (`.tmp/lead/lowswe_rulings/S1a1ushell3fix_duck_rulings.md`): 3 accepted, two of them in the tests and one in a
+              comment, so the loop ends; fixed the same day
           - [x] **A2ushell3** 2026-12-23, gone to `areas/shell`: Astra's next round on the surface, owed by six accepted with one of reach (a),
             after `a1ushell3fix`'s SWE-2 loop
         - [/] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB), run on Codex 2026-12-18
