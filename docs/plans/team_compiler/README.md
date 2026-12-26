@@ -432,7 +432,8 @@ TC-GUI-10  GIVEN a kit folder whose colors.txt parses and whose icon_<N> marker 
            THEN the cell shows pattern N's two-color swatch in the kit's two menu colors under
                 its label; GIVEN the check drops the kit from an export that still compiles THEN
                 the swatch shows the icon and colors of the kit's entry in the UniColor.bin a
-                compile would build on, and none without one; GIVEN a Full export's kit without colors.txt, compiled
+                compile would build on, else of the one the last compile wrote for it, and none
+                without either; GIVEN a Full export's kit without colors.txt, compiled
                 THEN the swatch shows the icon and the pair the compile took from its texture,
                 until the next compile starts or its colors.txt lists two colors; GIVEN a kit
                 whose colors.txt lists two colors and whose compile failed THEN the swatch shows

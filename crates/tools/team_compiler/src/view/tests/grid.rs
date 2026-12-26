@@ -348,8 +348,8 @@ fn a_full_export_without_a_keeper_kit_draws_no_gk_cell() {
 }
 
 // A kept kit whose `colors.txt` gives two colors carries its menu icon and those
-// colors; one without two listed colors carries none, nor does a dropped one with no installed
-// game to look in.
+// colors; one without two listed colors carries none. With no installed game to look in, a dropped
+// one carries the entry the bundled `UniColor.bin` holds for it.
 // TC-GUI-10
 #[test]
 fn a_kit_cell_carries_its_menu_icon_and_menu_colours() {
@@ -382,20 +382,18 @@ fn a_kit_cell_carries_its_menu_icon_and_menu_colours() {
     );
     let p3 = kit(team, 3).unwrap();
     assert_eq!(p3.outline, Some(Outline::Error), "p3");
-    assert_eq!(p3.kit_icon, None, "p3");
+    let bundled = kit_icon(3, [[19, 45, 63], [140, 9, 8]]);
+    assert_eq!(p3.kit_icon, Some(bundled), "p3");
 }
 
-// The installed record holds p1 to p3, each with a pair of its own that is neither the one the
-// kits list nor the bundled record's, and no p9.
-// TC-GUI-10
-#[test]
-fn a_dropped_kit_s_cell_alone_carries_its_installed_menu_icon_and_colours() {
-    let temp = sandbox("view_grid_dropped_kit_menu");
-    let root = temp.path();
+/// Installs a game under `root` whose `UniColor.bin` holds, in team 714's record, an entry for each
+/// kit number of `kits` with icon 7 and a pair of its own, `[[kit, 1, 2], [kit, 3, 4]]`, which is
+/// neither the one an `add_kit` kit lists nor the bundled record's.
+fn install_kit_entries(root: &Path, kits: &[u8]) {
     install_pes(root);
     let bundled = crate::templates::Templates::embedded().uni_color().to_vec();
     let mut bin = UniColorBin::read(bundled).unwrap();
-    for kit in 0..3 {
+    for &kit in kits {
         let entry = KitColorEntry {
             kit,
             icon: 7,
@@ -404,12 +402,24 @@ fn a_dropped_kit_s_cell_alone_carries_its_installed_menu_icon_and_colours() {
         bin.set_kit(714, &entry).unwrap();
     }
     install_bin(root, crate::paths::UNI_COLOR, &bin.into_bytes());
+}
+
+// The installed record holds p1 to p3 and no p9.
+// TC-GUI-10
+#[test]
+fn a_dropped_kit_s_cell_alone_carries_its_installed_menu_icon_and_colours() {
+    let temp = sandbox("view_grid_dropped_kit_menu");
+    let root = temp.path();
+    install_kit_entries(root, &[0, 1, 2]);
     list_teams(root);
     add_player(root, "co Midcup Kits", "01 - A");
     for folder in ["p1", "p2", "p3", "p9"] {
         add_kit(root, "co Midcup Kits", folder);
     }
     fs::remove_file(root.join("exports/co Midcup Kits/Kits/p2/colors.txt")).unwrap();
+    // Each kit takes this texture, which is a finding on its folder that drops nothing.
+    let texture = fs::read(tracer().join("Kits/g1/kit.dds")).unwrap();
+    add_file(root, "co Midcup Kits/Kits/all/kit_back.dds", &texture);
     for folder in ["p3", "p9"] {
         let config = format!("co Midcup Kits/Kits/{folder}/config.toml");
         add_file(root, &config, b"not toml [");
@@ -419,9 +429,34 @@ fn a_dropped_kit_s_cell_alone_carries_its_installed_menu_icon_and_colours() {
     let icon = |column| kit(row(&rows, "/co/"), column).unwrap().kit_icon;
     assert_eq!(icon(1), Some(tracer_icon()), "p1, kept, its colors listed");
     assert_eq!(icon(2), None, "p2, kept, none listed");
+    let p2 = kit(row(&rows, "/co/"), 2).unwrap();
+    assert_eq!(codes(p2), ["kit_textures_inherited"], "premise");
     let installed = kit_icon(7, [[2, 1, 2], [2, 3, 4]]);
     assert_eq!(icon(3), Some(installed), "p3, dropped");
     assert_eq!(icon(9), None, "p9, dropped, not in the installed record");
+}
+
+// A `Full` export whose only player kit and only goalkeeper kit are dropped is given an empty `p1`
+// and `g1` to compile, which stand for no folder of the export: the dropped ones' cells still carry
+// their installed entries.
+// TC-GUI-10
+#[test]
+fn a_full_export_s_only_kit_of_a_kind_dropped_carries_its_installed_menu_icon() {
+    let temp = sandbox("view_grid_full_dropped_kits");
+    let root = temp.path();
+    install_kit_entries(root, &[0, 0x10]);
+    list_teams(root);
+    for folder in ["g1", "p1"] {
+        add_kit(root, "co Full Spring", folder);
+        let config = format!("co Full Spring/Kits/{folder}/config.toml");
+        add_file(root, &config, b"not toml [");
+    }
+    complete(&root.join("exports/co Full Spring"), PesVersion::Pes21, &[]);
+
+    let rows = checked_rows(root);
+    let icon = |column| kit(row(&rows, "/co/"), column).unwrap().kit_icon;
+    assert_eq!(icon(0), Some(kit_icon(7, [[16, 1, 2], [16, 3, 4]])), "g1");
+    assert_eq!(icon(1), Some(kit_icon(7, [[0, 1, 2], [0, 3, 4]])), "p1");
 }
 
 // A referee export has no team record, so its kits carry no menu icon however many

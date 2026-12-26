@@ -629,8 +629,8 @@ impl CpkOutput {
         for team in team_kits {
             match bin.menus(team.team_id) {
                 Ok(menus) => self.written_menus.keep(team.export_id, menus),
-                // An installed bin can lack the team, which is no reason to fail the compile: the
-                // window's cells go without.
+                // The bin can lack the team, which is no reason to fail the compile: the window's
+                // cells go without.
                 Err(error) => log::debug!("team {}'s menu colors: {error:#}", team.team_id),
             }
         }
