@@ -10,7 +10,7 @@ use std::fmt::Display;
 use aatf::{
     BracketHeights, Condition, Effects, PerTier, Ruleset, Severity, StatOrAll, Tier, TierId,
 };
-use pes_savefile::interchange::team_toml::labels::{PLAYABLE_POSITIONS, card_name};
+use pes_savefile::interchange::team_toml::labels::{POSITIONS, card_name};
 
 /// A section's opening lines: a blank line and its `##` head.
 fn section(title: &str) -> Vec<String> {
@@ -32,7 +32,9 @@ pub(crate) fn summary(ruleset: &Ruleset, custom_checks: bool) -> String {
     if custom_checks {
         lines.extend(section("Custom checks"));
         lines.push(
-            "The ruleset also has checks written by hand, which this text leaves out.".to_string(),
+            "The ruleset also checks rules that this text leaves out, because they are written as \
+             code."
+                .to_string(),
         );
     }
     format!("{}\n", lines.join("\n"))
@@ -245,10 +247,11 @@ fn every_team_lines(ruleset: &Ruleset) -> Vec<String> {
     if ruleset
         .tiers
         .iter()
-        .any(|tier| usize::from(tier.a_positions) < PLAYABLE_POSITIONS.len())
+        .any(|tier| usize::from(tier.a_positions) < POSITIONS.len())
     {
         every.push(
-            "each A position a player has past his tier's number costs one of his non-free cards"
+            "each A position a player has past those his tier and any special rule give him costs \
+             one of his non-free cards"
                 .to_string(),
         );
     }
@@ -893,6 +896,19 @@ mod tests {
             line,
             "Brackets: Manlet up to 175, Mid, Tall 185, Giant 194, Giga 199 cm."
         );
+    }
+
+    /// One tier that limits its A positions is enough for the text to say what one costs.
+    #[test]
+    fn the_cost_of_an_a_position_is_said_where_one_tier_alone_limits_them() {
+        let mut ruleset =
+            Ruleset::from_data_block(include_str!("../../../libs/aatf/rulesets/dbc7.rhai"))
+                .expect("the embedded ruleset loads");
+        let says =
+            |ruleset: &Ruleset| summary(ruleset, false).contains("costs one of his non-free cards");
+        assert!(!says(&ruleset), "premise: every tier allows them all");
+        ruleset.tiers[0].a_positions = 12;
+        assert!(says(&ruleset));
     }
 
     /// A per-tier stat target is words in the tiers' order, not JSON.
