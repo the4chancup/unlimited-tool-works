@@ -51,13 +51,16 @@ pub(crate) enum ReadPoll {
     Stopped,
 }
 
-/// The folder a read export's upgrade writes, and what its row was before it
-/// said that the folder exists.
+/// The folder a read export's upgrade writes, and what its row was before the
+/// folder held it back.
 struct Output {
     /// The folder.
     folder: PathBuf,
+    /// Whether the folder existed when it was last looked for.
+    exists: bool,
     /// The row and the readiness the read gave, while the grid's row is
-    /// [`grid_rows::existing_row`] in their place; `None` otherwise.
+    /// [`grid_rows::existing_row`] or [`grid_rows::skipped_row`] in their
+    /// place; `None` otherwise.
     as_read: Option<(Row, bool)>,
 }
 
@@ -66,6 +69,7 @@ impl Output {
     fn new(folder: PathBuf) -> Output {
         Output {
             folder,
+            exists: false,
             as_read: None,
         }
     }
@@ -84,12 +88,12 @@ impl Output {
 #[derive(Default)]
 pub(crate) struct Reads {
     /// The rows the grid shows: the last read of every export's, each row read
-    /// alone since then in its place, and [`grid_rows::existing_row`] for one
-    /// whose upgraded folder exists. When there are none at a start, the
-    /// listing's take their place until a read ends.
+    /// alone since then in its place, and a message for one that its upgraded
+    /// folder holds back ([`Self::look_at_output`]). When there are none at a
+    /// start, the listing's take their place until a read ends.
     rows: Vec<Row>,
     /// Each row's map, in the same order, as the read left the row: it is not drawn
-    /// while the row says that its upgraded folder exists.
+    /// while the row is a message.
     maps: Vec<ExportMap>,
     /// Each row's readiness, in the same order: a read writes `rows`, `maps`, `ready`,
     /// `missing` and `outputs` together, never apart.
@@ -147,31 +151,44 @@ impl Reads {
         }
     }
 
-    /// Looks whether the upgraded folder of the export at `at` in the rows
-    /// exists. If so its row says that, and is not ready; if not the row and its
-    /// readiness are as its read gave them. An export that was not read through
-    /// has no such folder, and its row stays.
+    /// Looks whether the upgraded folder of the export at `at` in the rows holds
+    /// it back: the folder exists, or a ready export above writes it too, since
+    /// the run writes that one first and then refuses this one. If so its row
+    /// says that, and is not ready; if not the row and its readiness are as its
+    /// read gave them. The rows above are looked at first. An export that was not
+    /// read through has no such folder, and its row stays. Two folders whose names
+    /// differ in letter case alone are left to the run.
     pub(crate) fn look_at_output(&mut self, at: usize) {
-        let Some(output) = &mut self.outputs[at] else {
+        let (above, from_here) = self.outputs.split_at_mut(at);
+        let Some(output) = &mut from_here[0] else {
             return;
         };
-        let exists = output.folder.exists();
-        if exists && output.as_read.is_none() {
-            let existing = grid_rows::existing_row(&self.rows[at], &output.folder);
-            let row = std::mem::replace(&mut self.rows[at], existing);
-            let ready = std::mem::replace(&mut self.ready[at], false);
-            output.as_read = Some((row, ready));
-        } else if !exists && let Some((row, ready)) = output.as_read.take() {
+        if let Some((row, ready)) = output.as_read.take() {
             self.rows[at] = row;
             self.ready[at] = ready;
         }
+        output.exists = output.folder.exists();
+        let writes_it = |(other, &ready): (&Option<Output>, &bool)| {
+            let same = |other: &Output| other.folder == output.folder;
+            ready && other.as_ref().is_some_and(same)
+        };
+        let message = if output.exists {
+            grid_rows::existing_row(&self.rows[at], &output.folder)
+        } else if let Some(first) = above.iter().zip(&self.ready).position(writes_it) {
+            grid_rows::skipped_row(&self.rows[at], &self.rows[first].key)
+        } else {
+            return;
+        };
+        let row = std::mem::replace(&mut self.rows[at], message);
+        let ready = std::mem::replace(&mut self.ready[at], false);
+        output.as_read = Some((row, ready));
     }
 
     /// The places of the rows that say their upgraded folder exists.
     pub(crate) fn existing_outputs(&self) -> Vec<usize> {
         let says_so = |at: &usize| {
             let output = self.outputs[*at].as_ref();
-            output.is_some_and(|output| output.as_read.is_some())
+            output.is_some_and(|output| output.exists)
         };
         (0..self.outputs.len()).filter(says_so).collect()
     }
@@ -323,8 +340,8 @@ impl Reads {
         &self.maps
     }
 
-    /// The rows the grid shows, then the row each read gave that the grid holds
-    /// back while the export's upgraded folder exists.
+    /// The rows the grid shows, then the row each read gave that a message
+    /// stands in place of ([`Self::look_at_output`]).
     pub(crate) fn every_row(&mut self) -> impl Iterator<Item = &mut Row> {
         let outputs = self.outputs.iter_mut().flatten();
         let as_read = outputs.filter_map(|output| output.as_read.as_mut().map(|(row, _)| row));
@@ -332,7 +349,8 @@ impl Reads {
     }
 
     /// Each row's readiness, in `rows`' order: whether the read left the export
-    /// ready to upgrade; never while its row says its upgraded folder exists.
+    /// ready to upgrade; never while its upgraded folder holds it back
+    /// ([`Self::look_at_output`]).
     pub(crate) fn ready(&self) -> &[bool] {
         &self.ready
     }

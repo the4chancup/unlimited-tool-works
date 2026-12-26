@@ -1,6 +1,7 @@
-//! The two exports the window cannot upgrade although nothing in them is wrong: one already in
-//! the UTW format, and one whose upgraded folder is already in the exports folder. Each is one
-//! message at its row, with the button that resolves it.
+//! The exports the window cannot upgrade although nothing in them is wrong: one already in
+//! the UTW format, one whose upgraded folder is already in the exports folder, and one that
+//! upgrades to the same folder as an export above it. Each is one message at its row, with the
+//! button that resolves it when there is one.
 
 use std::fs;
 use std::path::PathBuf;
@@ -11,9 +12,10 @@ use pes_version::PesVersion;
 use pipeline::FolderChange;
 use studio_core::{LogLine, NoticeKind, ShellRequest};
 
-use super::coverage::pick;
+use super::coverage::{pick, shown};
 use super::detail::record_opens;
 use super::outcome::{colours, label_rects};
+use super::strip::strip_parts;
 use super::{
     Window, asked_frames, button, centre, clean_old_export, click, draw_empty, fills_over,
     grid_row, old_export, open, read_to_end, read_with_a_save, released_run, shown_exports, tick,
@@ -437,4 +439,142 @@ fn a_run_s_own_writes_leave_its_outcomes_on_the_grid() {
     assert_eq!(shown, grid_row(&w, "co Spring"));
     assert_eq!(message(&w, "co Spring"), None);
     assert_eq!(as_read(&w), [true, true]);
+}
+
+/// `old_exports/co Spring` and, beside it, `co Spring.zip`, the archive it was extracted from:
+/// both upgrade to `exports/co Full Spring`.
+fn folder_and_archive(w: &Window) {
+    clean_old_export(w, "co Spring");
+    let folder = w.root.join("old_exports/co Spring");
+    write_zip(&folder.with_extension("zip"), tree(&folder));
+}
+
+/// The [`message`] of each of `names`, in their order.
+fn messages<'a, const N: usize>(
+    w: &'a Window,
+    names: [&str; N],
+) -> [Option<(&'a str, Vec<&'static str>)>; N] {
+    names.map(|name| message(w, name))
+}
+
+/// Asserts that of [`folder_and_archive`]'s two the folder is ready and the archive skipped.
+fn assert_archive_skipped(w: &Window) {
+    assert_eq!(message(w, "co Spring"), None);
+    let text = "Skipped: co Spring upgrades to the same folder";
+    assert_eq!(message(w, "co Spring.zip"), Some((text, vec![])));
+    assert_eq!(w.tool.reads.ready(), [true, false]);
+}
+
+/// Asserts that [`folder_and_archive`]'s two are both ready.
+fn assert_both_ready(w: &Window) {
+    assert_eq!(messages(w, ["co Spring", "co Spring.zip"]), [None, None]);
+    assert_eq!(w.tool.reads.ready(), [true, true]);
+}
+
+// EU-GUI-23
+#[test]
+fn an_archive_beside_its_folder_is_skipped_until_either_is_picked_as_midcup() {
+    let mut w = open("refused_same_folder", PesVersion::Pes21);
+    folder_and_archive(&w);
+    read_with_a_save(&mut w);
+    assert_archive_skipped(&w);
+    let lines = w.tool.read_cells.iter().zip(log(&w));
+    let its_lines = lines.filter(|(cell, _)| cell.row == "co Spring.zip");
+    let its_lines: Vec<String> = its_lines.map(|(_, line)| line).collect();
+    let line = "Error - /co/ - Skipped: co Spring upgrades to the same folder";
+    assert_eq!(its_lines, [line]);
+    let nodes = draw_empty(&mut w);
+    assert_eq!(shown(&nodes), [("Full", false), ("Full", false)]);
+    assert_eq!(
+        strip_parts(&w, &nodes).concat(),
+        "2 old exports · 1 ready · 1 cannot be read"
+    );
+
+    for at in [0, 1] {
+        pick(&mut w, at, "Midcup");
+        read_to_end(&mut w);
+        assert_both_ready(&w);
+        pick(&mut w, at, "Full");
+        read_to_end(&mut w);
+        assert_archive_skipped(&w);
+    }
+}
+
+// EU-GUI-23
+#[test]
+fn an_export_with_an_error_takes_no_other_s_folder() {
+    let mut w = open("refused_same_folder_error", PesVersion::Pes21);
+    folder_and_archive(&w);
+    // Its Note names /co/, so it is the third that upgrades to `exports/co Full Spring`.
+    clean_old_export(&w, "Spring");
+    // A file no step of the upgrade takes: an Error.
+    let players = w.root.join("old_exports/co Spring/Players");
+    fs::create_dir_all(players.join("05")).unwrap();
+    fs::write(players.join("05/face.fmdl"), "face").unwrap();
+    read_with_a_save(&mut w);
+    let names = ["co Spring", "co Spring.zip", "Spring"];
+    let third = Some(("Skipped: co Spring.zip upgrades to the same folder", vec![]));
+    assert_eq!(messages(&w, names), [None, None, third]);
+    assert_eq!(w.tool.reads.ready(), [false, true, false]);
+
+    fs::remove_dir_all(players).unwrap();
+    // The switch has every export read again.
+    w.tool.loose = true;
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let first = Some(("Skipped: co Spring upgrades to the same folder", vec![]));
+    assert_eq!(messages(&w, names), [None, first.clone(), first]);
+    assert_eq!(w.tool.reads.ready(), [true, false, false]);
+}
+
+// EU-GUI-23
+#[test]
+fn the_archive_is_skipped_again_once_the_upgraded_folder_is_gone() {
+    let mut w = open("refused_same_folder_removed", PesVersion::Pes21);
+    w.tool.make_watch = watch_folder;
+    folder_and_archive(&w);
+    let folder = existing(&w, "co Full Spring");
+    read_with_a_save(&mut w);
+    let exists = || Some(("exports/co Full Spring already exists", vec![OPEN]));
+    assert_eq!(message(&w, "co Spring"), exists());
+    assert_eq!(message(&w, "co Spring.zip"), exists());
+    assert_eq!(w.tool.reads.ready(), [false, false]);
+
+    fs::remove_dir(&folder).unwrap();
+    looked_again(&mut w);
+    assert_archive_skipped(&w);
+    assert!(exports_change(&w).is_none(), "nothing left to watch for");
+
+    // The archive's row has then held two messages in turn, and still has its cells to show.
+    existing(&w, "co Full Spring");
+    pick(&mut w, 0, "Midcup");
+    read_to_end(&mut w);
+    assert_eq!(message(&w, "co Spring"), None);
+    assert_eq!(message(&w, "co Spring.zip"), exists());
+    fs::remove_dir(&folder).unwrap();
+    looked_again(&mut w);
+    assert_both_ready(&w);
+}
+
+// EU-GUI-23
+#[test]
+fn an_upgrade_writes_the_folder_and_leaves_the_archive_s_row() {
+    let mut w = open("refused_same_folder_run", PesVersion::Pes21);
+    folder_and_archive(&w);
+    read_with_a_save(&mut w);
+    let save = PathBuf::from(&w.tool.save_text);
+    let alone = written_alone(&w, "co Spring", Some(&save), None);
+    let skipped = grid_row(&w, "co Spring.zip").clone();
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+
+    assert!(tree(&w.root.join("exports")) == alone, "the folder's files");
+    let text = "Upgraded 1 export".to_owned();
+    assert_eq!(notices(&w), [(NoticeKind::Success, text)]);
+    let nodes = draw_empty(&mut w);
+    let (done, ..) = colours(&w);
+    let labels = label_rects(&nodes, "/co/");
+    assert!(fills_over(&w.window.shapes, labels[0], done), "Upgraded");
+    let rows = w.tool.outcome_rows.as_ref().expect("the outcomes");
+    assert_eq!(rows[1], skipped);
 }

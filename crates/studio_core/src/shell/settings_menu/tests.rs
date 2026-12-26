@@ -925,14 +925,19 @@ fn a_notice_with_open_settings_opens_the_menu_on_the_active_tool() {
 fn a_row_labels_tooltip_leads_with_the_settings_key() {
     let (Shell { mut app, .. }, egui_ctx, nodes) = open_menu(test_settings);
     egui_ctx.all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
-    let nodes = hover_for_tooltip(&egui_ctx, &mut app, &nodes, "Threads");
-    assert!(
-        has_text(
-            &nodes,
-            "thread_count: How many processor threads a run uses. 0 means all of them but one."
+    for (row, tooltip) in [
+        (
+            "Threads",
+            "thread_count: How many processor threads a compile uses. 0 means all of them but one.",
         ),
-        "the tooltip is the settings key, then the row's tip"
-    );
+        (
+            "Memory cap",
+            "memory_cap_percent: The share of the PC's memory a compile can use.",
+        ),
+    ] {
+        let nodes = hover_for_tooltip(&egui_ctx, &mut app, &nodes, row);
+        assert!(has_text(&nodes, tooltip), "{row}: its key, then its tip");
+    }
 }
 
 // The pick's rule as the scenario states it, at the selector's PES 2019: a picked

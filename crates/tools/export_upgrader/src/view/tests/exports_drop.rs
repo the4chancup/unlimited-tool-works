@@ -18,9 +18,10 @@ use super::{
 };
 use crate::gui_run::watch_folder;
 
-/// The old export of /co/ dropped in these tests, as a folder and as an archive.
+/// The old exports of /co/ dropped in these tests, a folder and an archive. Their names differ,
+/// or the archive would be skipped for the folder.
 const FOLDER: &str = "co Spring";
-const SEVEN_Z: &str = "co Spring.7z";
+const SEVEN_Z: &str = "co Winter.7z";
 /// The old export the filled folder starts with.
 const LISTED: &str = "co Summer";
 
@@ -48,7 +49,7 @@ fn unopened(test: &str) -> Window {
     old_export(&w, FOLDER);
     fs::rename(w.root.join("old_exports"), desk(&w)).unwrap();
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    fs::copy(fixtures.join(SEVEN_Z), desk(&w).join(SEVEN_Z)).unwrap();
+    fs::copy(fixtures.join("co Spring.7z"), desk(&w).join(SEVEN_Z)).unwrap();
     w
 }
 
@@ -281,7 +282,7 @@ fn only_a_folder_or_an_archive_in_any_letter_case_is_taken() {
     let mut w = opened("drop_refused", false);
     let notes = desk(&w).join("notes.txt");
     fs::write(&notes, "a note").unwrap();
-    let capitals = "co Spring.7Z";
+    let capitals = "co Winter.7Z";
     fs::rename(desk(&w).join(SEVEN_Z), desk(&w).join(capitals)).unwrap();
     let paths = [notes, w.root.clone(), desk(&w).join(capitals)];
     drop_paths(&mut w, &paths);
@@ -338,7 +339,7 @@ fn the_strip_names_the_export_being_copied_unless_an_upgrade_runs() {
     draw_empty(&mut w);
     assert!(shows(&w, "Upgrade finished in "), "premise");
     drop_from_desk(&mut w, &[SEVEN_Z]);
-    assert!(shows(&w, "Copying co Spring.7z…"), "after a run");
+    assert!(shows(&w, "Copying co Winter.7z…"), "after a run");
     assert!(!shows(&w, "Upgrade finished in "), "the last run's line");
     assert_eq!(notice(&mut w).0, NoticeKind::Warning);
     draw_empty(&mut w);

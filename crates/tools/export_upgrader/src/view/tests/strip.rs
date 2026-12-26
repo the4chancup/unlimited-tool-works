@@ -19,7 +19,7 @@ use super::{
 /// run button's row left of it, left to right — read off the frame's
 /// shapes, since the accesskit tree reports a scrolled log's lines in its
 /// content's space, bounds that can reach the strip's row.
-fn strip_parts(w: &Window, nodes: &[accesskit::Node]) -> Vec<String> {
+pub(super) fn strip_parts(w: &Window, nodes: &[accesskit::Node]) -> Vec<String> {
     let run_button = if nodes.iter().any(|node| node.label() == Some("Cancel")) {
         button(nodes, "Cancel")
     } else {

@@ -22,11 +22,13 @@ pub(crate) const CLEAN: u8 = 0;
 /// that drops something (unmigrated content, the unknown team, an export that
 /// does not extract).
 pub(crate) const ERRORS: u8 = 1;
-/// Exit code of an invalid invocation: nothing was written.
+/// Exit code of a refusal: of the whole command, or of one export among
+/// several. Nothing is written for what was refused.
 pub(crate) const INVALID: u8 = 2;
-/// Exit code of a run aborted: before anything is written (the output or
-/// staging folder exists or cannot be created), or when a file of the
-/// output cannot be written, the incomplete staging folder left.
+/// Exit code of an export aborted: before anything of it is written (the
+/// output folder exists, or the staging folder cannot be made), or when a
+/// file of the output cannot be written or the staging folder cannot be
+/// renamed or removed at the end, which leaves that folder.
 pub(crate) const ABORTED: u8 = 3;
 
 #[derive(Debug, Subcommand)]

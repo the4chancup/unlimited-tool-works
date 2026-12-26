@@ -57,20 +57,25 @@ mod tests {
     }
 
     #[test]
-    fn exports_are_taken_in_order_though_a_later_read_ends_first() {
-        let (second_read, first_waits) = crossbeam_channel::bounded(1);
+    fn four_are_read_at_once_and_taken_in_order_though_the_later_ones_end_first() {
+        let (later_ends, first_waits) = crossbeam_channel::bounded(3);
         let mut taken = Vec::new();
         read_ahead(
             &numbered(9),
             |path| {
+                let result = format!("read {}", path.display());
                 match path.to_str() {
-                    Some("0") => first_waits
-                        .recv_timeout(Duration::from_secs(120))
-                        .expect("the second export is read while the first still is"),
-                    Some("1") => second_read.send(()).expect("the first read waits"),
+                    Some("0") => {
+                        for _ in 0..3 {
+                            first_waits
+                                .recv_timeout(Duration::from_secs(120))
+                                .expect("three others are read while the first still is");
+                        }
+                    }
+                    Some("1" | "2" | "3") => later_ends.send(()).expect("the first read waits"),
                     _ => {}
                 }
-                format!("read {}", path.display())
+                result
             },
             |path, result| {
                 taken.push((path.to_path_buf(), result));

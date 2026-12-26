@@ -40,7 +40,7 @@ fn combos(nodes: &[Node]) -> Vec<&Node> {
 }
 
 /// What each combo shows, and whether it is greyed, from the top row's down.
-fn shown(nodes: &[Node]) -> Vec<(&str, bool)> {
+pub(super) fn shown(nodes: &[Node]) -> Vec<(&str, bool)> {
     let found = combos(nodes).into_iter();
     found
         .map(|combo| (combo.value().expect("its option"), combo.is_disabled()))

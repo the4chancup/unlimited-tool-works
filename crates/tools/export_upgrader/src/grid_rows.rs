@@ -2,8 +2,8 @@
 //! the write, turned into the export grid's rows, one per export: its label,
 //! then a team's Face, Boots and Gloves lines and its Full or Midcup choice, or
 //! a referee export's two lines. An export that cannot be read, or whose upgraded
-//! folder already exists, has one message line in place of them, with the button
-//! that resolves it when there is one.
+//! folder already exists or is another export's too, has one message line in place
+//! of them, with the button that resolves it when there is one.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
@@ -57,7 +57,7 @@ pub(crate) struct ReadRow {
     /// read.
     pub(crate) missing: Option<TeamName>,
     /// The folder the export's upgrade writes, when the read ended
-    /// `ReadOutcome::Read`. It may exist already, which the run refuses.
+    /// `ReadOutcome::Read`. The run refuses the export when it exists by then.
     pub(crate) output: Option<PathBuf>,
 }
 
@@ -79,8 +79,8 @@ const WAITS: &str = "Available once the read or the upgrade ends";
 
 /// `row`'s findings as the log shows them — [`export_grid::row_log_lines`],
 /// plus the one `Error - ` line a message row with no finding gets, a refused
-/// read's or an [`existing_row`] (its message line's text, acting for the
-/// label; a stopped read's finding already sits on the label, so it gets that
+/// read's, an [`existing_row`] or a [`skipped_row`] (its message line's text,
+/// acting for the label; a stopped read's finding already sits on the label, so it gets that
 /// finding's line alone) — each line with the cell it acts for, and `row`'s
 /// `log_lines` filled from them ([`export_grid::lines_to_send`]).
 pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
@@ -384,15 +384,34 @@ fn refused_row(key: String, label: String, error: &CliError, path: &Path) -> Rea
     }
 }
 
-/// The row of an export whose upgraded folder, `output`, already exists: `read`,
-/// the row its read gave, with one message line in place of its cells, and its
-/// label outlined Error, with no finding of the read's on it. It keeps the
-/// choice, since the other tag's folder has another name.
+/// The row of an export whose upgraded folder, `output`, already exists, with the
+/// button that opens the folder: a [`held_back_row`] of `read`.
 pub(crate) fn existing_row(read: &Row, output: &Path) -> Row {
     let folder = match &read.label.to {
         Some(to) => to.clone(),
         None => output.display().to_string(),
     };
+    let open = GridButton {
+        label: OPEN_EXISTING,
+        tooltip: None,
+        waits: None,
+    };
+    held_back_row(read, format!("{folder} already exists"), vec![open])
+}
+
+/// The row of an export that upgrades to the same folder as the one keyed
+/// `first`, which the run writes: a [`held_back_row`] of `read`. It has no button,
+/// since an archive left beside the folder extracted from it leaves nothing to do.
+pub(crate) fn skipped_row(read: &Row, first: &str) -> Row {
+    let text = format!("Skipped: {first} upgrades to the same folder");
+    held_back_row(read, text, Vec::new())
+}
+
+/// `read`, the row an export's read gave, with the message `text` and its `buttons`
+/// in place of its cells, and its label outlined Error, with no finding of the
+/// read's on it. It keeps the choice, since the other tag's folder has another
+/// name.
+fn held_back_row(read: &Row, text: String, buttons: Vec<GridButton>) -> Row {
     Row {
         label: Cell {
             outline: Some(Outline::Error),
@@ -400,13 +419,9 @@ pub(crate) fn existing_row(read: &Row, output: &Path) -> Row {
             ..read.label.clone()
         },
         body: RowBody::Messages(vec![RowMessage {
-            text: format!("{folder} already exists"),
+            text,
             tone: Tone::Error,
-            buttons: vec![GridButton {
-                label: OPEN_EXISTING,
-                tooltip: None,
-                waits: None,
-            }],
+            buttons,
         }]),
         ..read.clone()
     }
