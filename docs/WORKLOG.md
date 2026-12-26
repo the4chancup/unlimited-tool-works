@@ -45,8 +45,6 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The checkpoint with the Files look's last fixes and the Squad table's tests in it (`cktidy`).
-- The Save editor's tests for the statements and flags its whole mutation run could take out unseen (`seextras`).
-- What the paid review of the Export upgrader reading ahead asks for (`aheadfix`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10281,9 +10279,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         them, S1runcells-c6) and the title row's `saw_sweep` (nothing reads it; its rows twin shares
                         the description, an accepted loss), in `.cargo/extra_mutants.toml`. Crate's tests (1,179),
                         clippy and fmt pass
-                        - [ ] **S16ae7surv** its SWE-2 round (two tests and seven exclusions; shipped code's
-                          tests), briefed (`.tmp/s16ae7surv_brief.md`, in `4cc-studio-temp/review_6ae7` at
-                          `dfcf40771`), to run once the rounds before it end
+                        - [x] **S16ae7surv** 2026-12-26, its free round, two accepted, both in the reasons of three exclusions
+                          (`.tmp/lead/lowswe_rulings/S16ae7surv_duck_rulings.md`), mended with `seextras`
                     - [x] **CK08aec2** the checkpoint pipeline over main past `CK6AE7` (`just pipeline --remote`,
                       `.tmp/pipeline_0878cca8.log`), started 2026-12-14 08:50 at `0878cca89`: the slices merged
                       since, among them `sizes1`, `postruncheckfix`, `toolbar1` and `toolbar2`. Ended 10:18:
@@ -11642,11 +11639,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             test of a late Cancel that never cancelled. Both fixed (`4017aeeaa`, merge `f0c80bf58`)
           - [x] **A1parallelrun** [after S1parallelrun] 2026-12-26, the first round of Astra's loop (Tier 1), on the code of `50155d463`: 10 of 20
             accepted, three on what a real run shows, none on a file written (`.tmp/lead/rulings_a1parallelrun.md`)
-          - [~] **aheadfix** the fixes that round asks for: two old exports that give one folder are no longer both shown ready; an export's row changes when
-            it is written, not when the next one's read ends; a cancelled run's log no longer says that the run finished with exit code 0; what
-            Cancel does stands in the window's help; four texts and three tests. The draft, the plan and EU-GUI-23 are on `sk/aheadfix`
-            (`24de86573`), where an Opus sidekick writes the rest
-          - [ ] **S2parallelrun** [after aheadfix] the free round over those fixes (Tier 1)
+          - [x] **aheadfix** 2026-12-26 (merge `851311d52`), the fixes that round asks for, an Opus sidekick's, landed first time: two old exports that give
+            one folder are no longer both shown ready; an export's row changes when it is written, not when the next one's read ends; a cancelled run's
+            log no longer says that the run finished with exit code 0; what Cancel does stands in the window's help; four texts and three tests. Thirty wrong
+            versions red. Seen in the built window on copies of real exports (`.tmp/lead/twinlook/`), a finished run and a cancelled one
+          - [ ] **S2parallelrun** [after aheadfix] the free round over those fixes (Tier 1), in the `LOWSWE` queue in two parts, the code and the tests
+            (`4cc-studio-temp/review_r16/.tmp/S2parallelrun_a.md` and `_b.md`; don't move it)
           - [ ] **A2parallelrun** [after S2parallelrun] the second round of Astra's loop, owed by the round rule
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
@@ -12878,10 +12876,11 @@ points there.
   - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself now that the
     PC lane is not held (`HOLDGONE`): its survivors answered. Those found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`). Its last
     shards wait on the driver, and what they miss is a slice of its own
-    - [~] **seextras** a test, or the reason why none can be written, for each of the 42 statements and flags that the run's extra mutants took out or
-      flipped with no test failing: three more stood in code that is gone. A sidekick's (`4cc-studio-temp/sk_dropfix`, branch `sk/seextras`,
-      brief `.tmp/brief_seextras.md` there)
-      - [ ] **S1seextras** its free round (Tier 2: the tests of shipped code), with `S1gridtidy` in it
+    - [x] **seextras** 2026-12-26 (merge `d56fd5aae`), the 42 statements and flags that the run's extra mutants took out or flipped with no test failing, a
+      sidekick's, landed first time: 34 have a test, four are left out with their reason (`.cargo/extra_mutants.toml`), and four did nothing and are
+      gone from the code (480 frames drawn the same without them). 68 wrong versions red. What `S16ae7surv` asked of that file is in it too
+      - [ ] **S1seextras** its free round (Tier 2: the tests of shipped code), at the end of the `LOWSWE` queue in three parts
+        (`4cc-studio-temp/sk_dropfix/.tmp/S1seextras_a.md` to `_c.md`; don't move it), the last with `S1gridtidy` in it
     - [x] **gridsplit** 2026-12-26 that split, a sidekick's, landed first time: the 800 lines that drew the table are one function per step, and `Bands`
       (`squad/bands.rs`) works out where each part stands. Nothing changed on screen: the painted shapes and the nodes of 138 frames are the same to the byte, in the
       lead's own run too (`.tmp/lead/gridsplit_paint.log`)
