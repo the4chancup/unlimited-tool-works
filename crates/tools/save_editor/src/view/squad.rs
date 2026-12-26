@@ -17,6 +17,7 @@ use crate::view::{
     info_strip, live_marks, player_list, selected_team_id, tactics,
 };
 
+mod bands;
 mod block;
 pub(super) mod clipboard;
 mod columns;
