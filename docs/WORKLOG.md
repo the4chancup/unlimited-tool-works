@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The checkpoint with the Files look's last fixes and the Squad table's tests in it (`cktidy`).
+- The checkpoint with the Export upgrader's and the Save editor's last changes in it (`ckahead`).
+- What the review of the Export upgrader's rows and windows asks for (`c79fixes`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10377,9 +10378,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
-                      - [~] **cktidy** the checkpoint with its mutants from `50155d463`: `saveearlytests`, `rootnames`, `waitstitle`, `gridtests`, the
-                        fixes of `S2files`, `S3files`, `S1blanklist` and `S1verifycounts`, and `ckgridsurv`
-                        (`.tmp/process/pipeline_20261226i.log`)
+                      - [~] **ckahead** the checkpoint with its mutants from `dbb9dd42b` to `82a30eb9e`: `aheadfix`, `seextras`, the help fixes and
+                        `sk/scriptsfix` (`.tmp/process/pipeline_20261226j.log`)
+                      - [x] **cktidy** 2026-12-26, the checkpoint with its mutants from `50155d463` to `dbb9dd42b`: `saveearlytests`, `rootnames`,
+                        `waitstitle`, `gridtests`, the fixes of `S2files`, `S3files`, `S1blanklist` and `S1verifycounts`, and `ckgridsurv`. Passed
+                        here and on the VPS, with two mutants missed (`.tmp/process/pipeline_20261226i.log`)
+                        - [x] **anchorheld** 2026-12-26 (merge `c8198b123`), the two answered: an assertion that an upgrade never tells the shell it
+                          waits for an answer, and a condition on the Squad table's block that decided nothing, taken out
+                          - [ ] **S1anchorheld** its SWE-2 round, tier 2, in the one of `S1c79fixes`: it is nine lines
                       - [x] **ckstrips** 2026-12-26, the checkpoint with its mutants from `c46c61a19` to `0ecc93ed9`: the fixes of `S1wiring`, `blanklist` and
                         `S1swatchd`. Passed here and on the VPS, with no mutant missed (`.tmp/process/pipeline_20261226g.log`)
                       - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
@@ -10521,7 +10527,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         test comment `comment-refs` flagged. export_upgrader's tests, clippy, fmt and the text gates
                         pass (`.tmp/lead_bc79_verify.log` there)
                         - [ ] **S1bc79upgrader** its SWE-2 round (tests and the mutation table), joined to
-                          `S1detailwindow`'s
+                          `S1detailwindow`'s, in seven parts in the `LOWSWE` queue. Parts a to c are ruled
+                          (`.tmp/lead/lowswe_rulings/S1bc79upgrader_a_duck_rulings.md` to `_c`): eight accepted, one of them on what a
+                          member sees, so a second round is owed once all seven are ruled
+                          - [~] **c79fixes** what those parts ask for, on `sk/c79fixes`, merged once the seven are ruled: the window of a red
+                            label says why the export can't be read, where it said `No findings.`; assertions on the labels' paths and
+                            words, the portraits' count and the window's first line. Parts a to c are in (`af1cd0839`), each wrong
+                            version seen to fail, and the built window seen to say what its draft says
+                            - [ ] **S1c79fixes** its SWE-2 round, tier 2, once it is merged
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
                         repaint (`7b5efef40`)
                     - [x] **n1cic2look** 2026-12-24, an in-game look, on PES 21, at a face or boots of several `.model` parts
