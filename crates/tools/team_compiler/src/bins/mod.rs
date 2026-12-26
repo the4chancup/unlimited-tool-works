@@ -200,8 +200,8 @@ impl KitColorEntry {
     }
 }
 
-/// A kit's menu colors and menu icon number: what the kit's `UniColor.bin` entry holds, and what
-/// the grid's cell for the kit shows.
+/// A kit's menu colors and menu icon number: what the kit's `UniColor.bin` entry holds, or will once
+/// a compile writes it, and what the grid's cell for the kit shows.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct KitMenu {
     /// The kit's two menu colors, first then second.
@@ -210,24 +210,10 @@ pub(crate) struct KitMenu {
     pub(crate) icon: u8,
 }
 
-/// The game's ten kit slots, which `kit_slot` looks a kit number up in.
-const KIT_SLOTS: [KitSlot; 10] = [
-    KitSlot::P1,
-    KitSlot::P2,
-    KitSlot::P3,
-    KitSlot::P4,
-    KitSlot::P5,
-    KitSlot::P6,
-    KitSlot::P7,
-    KitSlot::P8,
-    KitSlot::P9,
-    KitSlot::G1,
-];
-
 /// The slot of the kit `UniColor.bin` numbers `number` (`uni_color_kit_number`'s inverse);
 /// `None` for a number no slot has, such as 0x11, a second goalkeeper kit.
 pub(crate) fn kit_slot(number: u8) -> Option<KitSlot> {
-    KIT_SLOTS
+    KitSlot::ALL
         .into_iter()
         .find(|slot| uni_color_kit_number(*slot) == number)
 }
@@ -867,7 +853,7 @@ mod tests {
 
     #[test]
     fn each_kit_number_of_a_slot_gives_the_slot_back_and_another_none() {
-        for slot in KIT_SLOTS {
+        for slot in KitSlot::ALL {
             assert_eq!(kit_slot(uni_color_kit_number(slot)), Some(slot));
         }
         assert_eq!(kit_slot(0), Some(KitSlot::P1));

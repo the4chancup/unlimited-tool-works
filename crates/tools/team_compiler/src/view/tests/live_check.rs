@@ -866,6 +866,31 @@ fn an_installed_kit_the_compile_cannot_change_is_a_warning_on_its_team_s_row() {
     assert_eq!(bins_opened(root), 1, "not by a check that reads no export");
 }
 
+// On PES 17 the bundled bins hold each team's kits and no kit config, so a check that reads them
+// warns of every kit the export lacks. The installed CPKs here hold no bin of their own.
+#[test]
+fn the_bundled_bins_give_no_warning_when_the_installed_cpks_cannot_be_looked_in() {
+    let temp = sandbox("view_installed_kits_unknown");
+    let root = temp.path();
+    install_pes(root);
+    list_teams(root);
+    for name in PAIR {
+        add_rostered(root, name);
+        add_file(root, &format!("{name}/Players/Hibiki/fpc_on"), b"");
+    }
+    let ctx = tool_context_at(root, PesVersion::Pes17);
+    let mut tool = Tool::new();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    let unpatched = rows_showing(&mut tool, "kit_config_fpc_unpatched");
+    assert_eq!(unpatched, PAIR, "premise");
+
+    fs::remove_file(root.join("PES/download/DpFileList.bin")).unwrap();
+    tool.start_check(&ctx, Reach::Every);
+    finish_check(&mut tool, &ctx);
+    let unpatched = rows_showing(&mut tool, "kit_config_fpc_unpatched");
+    assert_eq!(unpatched, Vec::<String>::new());
+}
+
 /// How many times a check has opened the installed bins of `root`'s PES folder.
 fn bins_opened(root: &Path) -> usize {
     let pes_folder = root.join("PES");

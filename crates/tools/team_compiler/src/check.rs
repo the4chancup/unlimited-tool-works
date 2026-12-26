@@ -10,6 +10,7 @@ use std::path::Path;
 use aesthetics_export::{ExportCoverage, ExportIdentity};
 use kit_config::KitSlot;
 use studio_core::{Disposition, Message, Scope, Severity, ToolContext};
+use vtree::ScopePath;
 
 use self::live::rows::kit_folder_slot;
 use crate::bins::WorkingBins;
@@ -89,7 +90,7 @@ pub(crate) struct InstalledKits<'a> {
     referees: bool,
     data_dir: Option<&'a Path>,
     /// What was opened: nothing yet, or what `installed_bins` gave.
-    bins: Option<Option<WorkingBins>>,
+    bins: Option<Option<(WorkingBins, InstalledPaths)>>,
 }
 
 impl<'a> InstalledKits<'a> {
@@ -108,7 +109,8 @@ impl<'a> InstalledKits<'a> {
 
     /// Adds to the findings of each `Midcup` team export of `sources` the Warnings a `compile`
     /// in normal mode reports as it writes the team's FPC values and collar into the installed
-    /// kit configs. Nothing when the bins cannot be opened (`installed_bins`).
+    /// kit configs. Nothing when the bins cannot be opened (`installed_bins`), nor when they are the
+    /// bundled ones because the installed CPKs cannot be looked in.
     pub(crate) fn check(&mut self, sources: &mut [CheckedSource]) {
         let teams: Vec<(&mut Vec<Message>, TeamKits)> =
             sources.iter_mut().filter_map(team_kits).collect();
@@ -116,7 +118,7 @@ impl<'a> InstalledKits<'a> {
             return;
         }
         let version = self.inputs.common.pes_version;
-        let Some(bins) = self.opened() else {
+        let Some((bins, InstalledPaths::Known(_))) = self.opened() else {
             return;
         };
         for (messages, team) in teams {
@@ -136,7 +138,7 @@ impl<'a> InstalledKits<'a> {
             let Some((team_id, dropped)) = dropped_kits(checked) else {
                 continue;
             };
-            let Some(bins) = self.opened() else {
+            let Some((bins, _)) = self.opened() else {
                 return;
             };
             match bins.uni_color.menus(team_id) {
@@ -150,27 +152,38 @@ impl<'a> InstalledKits<'a> {
     }
 
     /// The bins, opened at the first call; `None` when they cannot be (`installed_bins`).
-    fn opened(&mut self) -> Option<&mut WorkingBins> {
+    fn opened(&mut self) -> Option<&mut (WorkingBins, InstalledPaths)> {
         self.bins
             .get_or_insert_with(|| installed_bins(self.inputs, self.referees, self.data_dir))
             .as_mut()
     }
 }
 
-/// The team ID of `checked`'s export and the slots of the kit folders a finding dropped from it:
-/// those its listing holds and the validated export lacks. `None` with no such slot, and for an
-/// export that is not a team's or was dropped whole.
+/// The team ID of `checked`'s export and the slots of the kit folders a finding dropped from it.
+/// `None` with no such slot, and for an export that is not a team's or was dropped whole. The
+/// findings are read, not the slots the validated export lacks: a `Full` export whose only player
+/// kit was dropped is given an empty `p1`.
 fn dropped_kits(checked: &CheckedSource) -> Option<(u16, BTreeSet<KitSlot>)> {
     let resolved = checked.resolved.as_ref()?;
     let ExportIdentity::Team { id, .. } = &resolved.identity else {
         return None;
     };
-    let kept = &resolved.export.kits.kits;
+    let dropped_folders: BTreeSet<&ScopePath> = checked
+        .messages
+        .iter()
+        .filter(|message| message.disposition == Disposition::DropFolder)
+        .filter_map(|message| match &message.scope {
+            Scope::Folder { path, .. } => Some(path),
+            Scope::Run | Scope::Export { .. } | Scope::File { .. } | Scope::RosterEntry { .. } => {
+                None
+            }
+        })
+        .collect();
     let listed = &checked.parsed.as_ref()?.draft.kits;
     let dropped: BTreeSet<KitSlot> = listed
         .iter()
+        .filter(|kit| dropped_folders.contains(&kit.path))
         .filter_map(kit_folder_slot)
-        .filter(|slot| !kept.contains_key(slot))
         .collect();
     (!dropped.is_empty()).then(|| (id.get(), dropped))
 }
@@ -180,13 +193,14 @@ fn dropped_kits(checked: &CheckedSource) -> Option<(u16, BTreeSet<KitSlot>)> {
 pub(crate) static INSTALLED_BINS_CALLS: std::sync::Mutex<Vec<std::path::PathBuf>> =
     std::sync::Mutex::new(Vec::new());
 
-/// The bins a `compile` in normal mode builds on. `None` when no installed CPK can be looked in,
-/// or when the settings, a template or an installed bin is refused, which `compile` reports.
+/// The bins a `compile` in normal mode builds on, the installed ones or the bundled ones, and what
+/// the walk of the installed CPKs took. `None` when the settings, a template or an installed bin is
+/// refused, which `compile` reports.
 fn installed_bins(
     inputs: &RunInputs,
     referees: bool,
     data_dir: Option<&Path>,
-) -> Option<WorkingBins> {
+) -> Option<(WorkingBins, InstalledPaths)> {
     #[cfg(test)]
     INSTALLED_BINS_CALLS
         .lock()
@@ -195,7 +209,7 @@ fn installed_bins(
     let installing = OutputMode::Normal { no_deploy: false };
     let (layout, refs) = cli::compile_settings(&inputs.settings, &installing).ok()?;
     let (templates, _) = Templates::read(data_dir).ok()?;
-    let opened = installed::working_bins(
+    let (bins, installed, _) = installed::working_bins(
         &inputs.common.pes_folder(),
         layout.boundary(),
         refs.as_ref().filter(|_| referees),
@@ -203,11 +217,9 @@ fn installed_bins(
         inputs.common.pes_version,
         false,
         &templates,
-    );
-    match opened {
-        Ok((bins, InstalledPaths::Known(_), _)) => Some(bins),
-        Ok((_, InstalledPaths::Unknown, _)) | Err(_) => None,
-    }
+    )
+    .ok()?;
+    Some((bins, installed))
 }
 
 /// The findings and the kits of `checked` when it is a team's `Midcup` export that sets something
