@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The review rounds owed: the free ones (`LOWSWE`, now `S1renames`) and those of the branches merged late
+- The next checkpoint (`ckrenames`).
+- The review rounds owed: the free ones (`LOWSWE`, now `S1frame0`, `S1noname` and `S1saveask`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -857,8 +858,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          (`.tmp/lead/verify_renames.log`). Not run on Linux. No real
          export on this PC holds such a name: all of them came out of the upgrader. Seen in the built window with `droplook`, on a
          real export given the three names: each button renamed its entry on disk, and the row came back checked without the finding
-         - [~] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s, in
-           four parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_mips` (don't move it)
+         - [x] **S1renames** 2026-12-26, its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s: eight
+           accepted (rulings `.tmp/lead/lowswe_rulings/S1renames_duck_rulings.md`), fixed in merge `9a95d8cf1`. One reaches a member:
+           `players.txt.txt`, or another text file of the export's root with a hidden `.txt`, has its rename button too. All the
+           wrong versions tried are red, and the checks of the three crates passed
+         - [ ] **S2renames** [after S1renames] the loop's second round, over those fixes, briefed
+           (`4cc-studio-temp/sk_mips/.tmp/S2renames.md`), in the `LOWSWE` queue
          - [x] **A1renames** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with the same two
        - [x] **waitbar** 2026-12-22 (`383eac50b`, merge `02bbac282`), a cell's moving bar stops when its work ends, and its colour
          still comes with the write (TC-GUI-12). The maintainer had seen about 40 cells moving on 15 threads. The lead's own: six
@@ -875,7 +880,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            stays. A notice whose button shows a tool now leaves once that tool is shown. 13 wrong versions red
            (`4cc-studio-temp/held_music/.tmp/perturb_saveask2.log` and `perturb_saveask_core.log`), its full checks passed
            (`.tmp/lead/verify_saveask.log`)
-           - [ ] **S1saveask** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
+           - [~] **S1saveask** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
              `4cc-studio-temp/fix_postruncheck` (don't move it)
            - [x] **A1saveask** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), `savelink`'s and `endnotice`'s with it
            - [x] **saveasklook** 2026-12-23, the question and its notice in the built window (`0.1.0-test.9`, pictures in
@@ -10321,6 +10326,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
+                      - [~] **ckrenames** [after renames/S1renames] the next checkpoint, with its mutants from `7e29fe0c9`: the fixes of
+                        `S1a2ushell1fix`, `S2postruncheck`, `S1toolbar1`, `S1a1ushell3fix` and `S1renames`
                       - [x] **ckstrip** 2026-12-26, the checkpoint with its mutants from `ckrecord`'s commit to `7e29fe0c9`: passed here and on
                         the VPS, nothing missed in four crates (`.tmp/process/pipeline_20261226a.log`)
                       - [x] **ckrecord** 2026-12-26, a checkpoint with its mutants, passed at `3155c49e3` here and on the VPS with nothing
@@ -12667,7 +12674,7 @@ points there.
   - [x] **frame0look** 2026-12-23, in `0.1.0-test.9` (`.tmp/lead/look9/shots/hovers.png` and `hovers2.png`): the legend's, the log's and
     Live AATF's chevrons, its pop-out icon, Reset window and the X of a change's Undo light up under the pointer. Live
     AATF's own X brightens with no fill, as the X egui draws on a window. Not seen: a notice's X, whose notice had left
-  - [ ] **S1frame0** its SWE-2 round, `S1noname`'s diff with it, briefed (`4cc-studio-temp/review_n2runcells/.tmp/S1frame0.md`), in
+  - [~] **S1frame0** its SWE-2 round, `S1noname`'s diff with it, briefed (`4cc-studio-temp/review_n2runcells/.tmp/S1frame0.md`), in
     the `LOWSWE` queue
 - [x] **NOSEANGLE** 2026-12-23, closed with no change, since nobody can meet it: `pes_savefile`'s `IngameFace::set_nose`
   refuses a nose angle the layout cannot hold with a message about a width ("value 1 does not fit in 6 bits"), found by
@@ -12880,7 +12887,7 @@ points there.
         cleared, the unsaved-changes prompt read "Save changes to ?". It now asks "Save changes?". Its test failed first
         (`4cc-studio-temp/held_music/.tmp/noname_red.log`), two wrong versions red (`perturb_noname.log`), the full checks
         passed (`.tmp/lead/verify_noname.log`)
-        - [ ] **S1noname** its SWE-2 round, some forty lines, in `S1frame0`'s
+        - [~] **S1noname** its SWE-2 round, some forty lines, in `S1frame0`'s
       - [ ] **S1startcard** its SWE-2 round, part h of `S1untriaged`'s, queued
   - [x] **untriaged7a** 2026-12-23 (`0894f0d70`, merge `aed3bfcf5`): save_editor's changes table and formation pictures, by an
     Opus sidekick, 00:12 to 00:50, landed first time. Of 51 survivors, 36 answered by tests and 15 in code now gone; no
