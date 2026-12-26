@@ -233,6 +233,10 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   needs no call: egui draws the next frame after any input. A setting another part of the
   shell may change after a tool's `tick` (a switch to the running game) is compared again
   where the tool draws.
+- **A frame that a delay woke asks for the next one when it takes new content.** egui fits a
+  scroll position to the content only after drawing it, so a list or a log that became shorter
+  is first drawn past its end, blank. A `request_repaint`, or a `request_repaint_after` of zero,
+  gives two frames, which hides this. A longer delay, as in a poll for a thread's end, gives one.
 - **A row of a `show_rows` list that keeps state across frames takes its id from what it
   shows.** `show_rows` skips the automatic ids ahead by the number of rows above the view.
   That keeps a row's automatic id only while every row takes exactly one, so a second widget

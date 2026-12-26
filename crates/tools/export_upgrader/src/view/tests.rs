@@ -206,6 +206,16 @@ fn draw_empty(w: &mut Window) -> Vec<accesskit::Node> {
     draw(w, Vec::new())
 }
 
+/// The delays of the frames that `w`'s tool asks for from now on, in order.
+fn asked_frames(w: &Window) -> Arc<Mutex<Vec<Duration>>> {
+    let asked: Arc<Mutex<Vec<Duration>>> = Arc::default();
+    w.ctx.set_wake({
+        let asked = Arc::clone(&asked);
+        move |delay| asked.lock().unwrap().push(delay)
+    });
+    asked
+}
+
 /// `tool.tick` alone, the run's poll a frame of the real window would give it.
 fn tick(w: &mut Window) {
     w.tool.tick(&w.ctx);

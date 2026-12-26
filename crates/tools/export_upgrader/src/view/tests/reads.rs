@@ -8,11 +8,13 @@ use std::time::Duration;
 use egui::accesskit;
 use export_grid::{CellState, Outline, RowBody, Tone};
 use pes_version::PesVersion;
+use studio_core::{LogFilter, StudioTool};
 
 use super::{
-    Window, button, draw_empty, fills_over, game_save, grid_row, minimal_old_export, old_export,
-    open, read_to_end, replace_save, tick, wait_until,
+    Window, button, draw, draw_empty, fills_over, game_save, grid_row, minimal_old_export,
+    old_export, open, read_to_end, read_with_a_save, replace_save, tick, wait_until,
 };
+use crate::view::Look;
 
 #[test]
 fn an_export_that_cannot_be_read_is_one_message_line() {
@@ -260,4 +262,78 @@ fn while_a_read_runs_the_grid_paints_reading() {
         fills_over(&w.window.shapes, bounds, full_ok),
         "the label paints its read's FullOk fill"
     );
+}
+
+/// How many of the last frame's texts holding `text` are painted in view, not clipped away.
+fn in_view(w: &Window, text: &str) -> usize {
+    let shapes = w.window.shapes.iter();
+    let shown = shapes.filter(|clipped| match &clipped.shape {
+        egui::Shape::Text(shape) => {
+            shape.galley.text().contains(text)
+                && clipped.clip_rect.intersects(shape.visual_bounding_rect())
+        }
+        _ => false,
+    });
+    shown.count()
+}
+
+/// Draws as the program's window does with no input: a frame, which ticks the tool first, then
+/// each one asked for at once.
+fn draw_while_asked(w: &mut Window) {
+    for _ in 0..20 {
+        w.window.frame(Vec::new(), |ui| {
+            w.tool.tick(&w.ctx);
+            w.tool.view(ui, &w.ctx)
+        });
+        if w.window.repaint_delay > Duration::ZERO {
+            return;
+        }
+    }
+    panic!("the window at rest asks for frames without end");
+}
+
+// egui brings a scroll position back inside a content that became shorter only once it has drawn
+// it, so the read's frame alone leaves both the list and the log blank.
+#[test]
+fn a_shorter_read_is_drawn_with_the_list_and_the_log_scrolled_to_their_end() {
+    let mut w = open("view_read_shorter", PesVersion::Pes21);
+    let window = w.window.ctx.clone();
+    w.ctx
+        .set_wake(move |delay| window.request_repaint_after(delay));
+    w.window.screen.y = 500.0;
+    w.tool.look = Some(Look::Files);
+    // Enough for one line of each to overflow the log as well: a scroll bar that goes away
+    // asks for a frame by itself.
+    for number in 10..34 {
+        minimal_old_export(&w, &format!("co Spring {number}"), "/co/");
+    }
+    read_with_a_save(&mut w);
+    draw_while_asked(&mut w);
+    // The first read collapsed it, since the list does not fit the window.
+    w.tool.log_panel.show_only(LogFilter::All);
+    draw_while_asked(&mut w);
+    let list = egui::pos2(300.0, 120.0);
+    let wheel = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -100_000.0),
+        phase: egui::TouchPhase::Move,
+        modifiers: egui::Modifiers::NONE,
+        source: egui::MouseWheelSource::Wheel,
+    };
+    draw(&mut w, vec![egui::Event::PointerMoved(list), wheel]);
+    for _ in 0..20 {
+        w.window.time += 0.1;
+        draw_empty(&mut w);
+    }
+    draw(&mut w, vec![egui::Event::PointerGone]);
+    draw_while_asked(&mut w);
+
+    // Every export is now one line in the list and one in the log.
+    w.tool.save_text = "C:/saves/NOPE00000000".to_owned();
+    draw_empty(&mut w);
+    wait_until("the read did not end", || w.tool.reads.ended_unpolled());
+    draw_while_asked(&mut w);
+    assert!(!w.tool.reads.is_running(), "premise: its rows are taken");
+    assert!(in_view(&w, "Error - ") > 0, "the log's lines");
+    assert!(in_view(&w, "old_exports/co Spring") > 0, "the list's rows");
 }

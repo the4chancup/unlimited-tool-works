@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use export_grid::{CellState, Outline, Position, RowBody, Width};
+use export_grid::{CellState, Open, Outline, Position, RowBody, Width};
 use pes_version::PesVersion;
 
 use super::{
@@ -628,6 +628,8 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
     );
     assert_eq!(k4.from, ["Kit Textures/u0XXXp4.ftex"]);
     assert_eq!(k4.to, None, "nothing of it is written");
+    let texture = "old_exports/co Spring/Kit Textures/u0XXXp4.ftex";
+    assert_eq!(k4.open, Some(Open::Select(w.root.join(texture))));
     let Position::Cell(k2) = &kits[2] else {
         panic!("K2 holds a cell for its texture's finding: {:?}", kits[2])
     };

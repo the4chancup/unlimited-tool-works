@@ -3,15 +3,14 @@
 
 use std::fs;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use pes_version::PesVersion;
 use pipeline::FolderChange;
 
 use super::{
-    Window, button, click, draw_empty, minimal_old_export, old_export, open, painted, read_to_end,
-    read_with_a_save, released_run, shown_exports, tick, tick_until_done, wait_until,
+    Window, asked_frames, button, click, draw_empty, minimal_old_export, old_export, open, painted,
+    read_to_end, read_with_a_save, released_run, shown_exports, tick, tick_until_done, wait_until,
 };
 use crate::gui_run::watch_folder;
 use crate::view::strip;
@@ -234,11 +233,7 @@ fn the_watch_begins_before_old_exports_is_listed() {
 #[test]
 fn a_changed_folder_asks_for_a_frame_once_it_will_have_settled() {
     let mut w = watching_window("view_watch_frame");
-    let asked: Arc<Mutex<Vec<Duration>>> = Arc::default();
-    w.ctx.set_wake({
-        let asked = Arc::clone(&asked);
-        move |delay| asked.lock().unwrap().push(delay)
-    });
+    let asked = asked_frames(&w);
     minimal_old_export(&w, "a Winter", "/a/");
     wait_until("the change asked for no frame", || {
         !asked.lock().unwrap().is_empty()
