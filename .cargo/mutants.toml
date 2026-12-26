@@ -650,6 +650,21 @@ exclude_re = [
     # `2.0 / inset` at the 1-point stroke both themes give it (`theme.rs`,
     # `noninteractive.bg_stroke`). Re-check if that width changes.
     "save_editor/src/view/player_list\\.rs:\\d+:\\d+: replace \\* with / in row_size",
+    # save_editor: `paste`'s document for a formation names its version, but holds only a
+    # formation's player spots, which the Team TOML import writes with no check of the version.
+    # The preset's document, a few lines above it, stays measured, so this one is held to its lines.
+    "save_editor/src/view/clipboard\\.rs:48\\d:\\d+: delete field pes_version from struct TeamToml expression in paste",
+    # save_editor: the Squad table's Show row is measured again when its width moved by more than
+    # half a point, and `>=` differs only on a move of exactly that. The width moves only with the
+    # box that a ruleset adds or lacks, by that box's whole width. The function's only `>`.
+    "save_editor/src/view/squad/filters\\.rs:\\d+:\\d+: replace > with >= in show",
+    # save_editor: `cell_under`'s check for a point below the last row. No press lands there, and
+    # a drag's caller looks the row up with `get`, which finds none. Pinned by column.
+    "save_editor/src/view/squad/block\\.rs:\\d+:40: replace \\+ with \\* in cell_under",
+    # save_editor: `gesture`'s `pressed && response.clicked()`. With a pointer position at hand, a
+    # press is the region's own, and a click with no press this frame goes on to a drag that never
+    # moved, which returns nothing. Pinned to its line: the next line's `&&` stays measured.
+    "save_editor/src/view/squad/block\\.rs:340:26: replace && with \\|\\|",
     # test_runner: the probe's `sum` only keeps its page-touching loop from being optimized
     # away (`black_box`); its value is never printed or returned, so `*=` (which keeps it 0)
     # changes nothing a test reads.

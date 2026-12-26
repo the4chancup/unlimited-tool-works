@@ -1274,6 +1274,43 @@ mod tests {
         );
     }
 
+    // The pitch is cut out where its region stands in the texture, which a modded menu pack may
+    // move: 20 rows further down, the picture starts and ends 20 rows further down.
+    #[test]
+    fn a_pitch_lower_in_its_texture_is_cut_out_there() {
+        let pack = apk::read(GAME_PLAN).unwrap();
+        let region = pack.region(PITCH_REGION).unwrap();
+        assert_eq!(
+            (region.x0, region.y0, region.x1, region.y1),
+            (480, 0, 960, 573),
+            "premise: the game's own pitch stands at the texture's top"
+        );
+        let atlas = pack.texture(region.texture).unwrap().to_rgba().unwrap();
+        let cut_at = |top: u32| {
+            let cut = image::imageops::crop_imm(&atlas, 480, top, 480, 576).to_image();
+            egui::ColorImage::from_rgba_unmultiplied([480, 576], &cut)
+        };
+        assert!(cut_at(0) != cut_at(20), "premise: the two cuts differ");
+        // The region's entry in the pack: its texture, then its left, top, right and bottom edges
+        // doubled, one added to the first two and taken from the last two.
+        let entry = |top: u16, bottom: u16| -> Vec<u8> {
+            [0, 2 * 480 + 1, 2 * top + 1, 2 * 960 - 1, 2 * bottom - 1]
+                .into_iter()
+                .flat_map(u16::to_be_bytes)
+                .collect()
+        };
+        let mut bytes = pack.write(apk::Wrapper::None);
+        let stored = entry(0, 573);
+        let at: Vec<usize> = (0..bytes.len() - stored.len())
+            .filter(|&at| bytes[at..].starts_with(&stored))
+            .collect();
+        assert_eq!(at.len(), 1, "premise: the pitch's entry alone, at {at:?}");
+        bytes[at[0]..][..stored.len()].copy_from_slice(&entry(20, 593));
+
+        let pitch = pitch_image(&bytes).expect("the pitch where its region stands");
+        assert!(pitch == cut_at(20), "cut out 20 rows further down");
+    }
+
     // Every frame of the Tactics screen calls `pitch`: one request, while it is out and once it is
     // answered, by a pitch or by none.
     #[test]

@@ -760,7 +760,7 @@ fn the_look_in_row_stands_10_under_the_boxes_as_drafted() {
         .bounds()
         .expect("Cancel's bounds");
     assert!(
-        (position.y0 - match_line.y1 - 4.0).abs() <= 0.5,
+        (position.y0 - match_line.y1 - 4.0).abs() <= 0.1,
         "the `Match` line stands 4 over the Position box: {}",
         position.y0 - match_line.y1
     );

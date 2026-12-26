@@ -163,6 +163,7 @@ fn squad_lists_the_whole_team_with_the_selector_on_the_title_row() {
         .iter()
         .map(|label| segment(&nodes, label).bounds().expect("bounds"))
         .collect();
+    let list_selector = selector_combo(&nodes).bounds();
     assert!(list_shown(&nodes), "premise: the filter box shows on Stats");
 
     press_squad(&mut window, &mut view);
@@ -174,6 +175,11 @@ fn squad_lists_the_whole_team_with_the_selector_on_the_title_row() {
     // category's `… teams`).
     let combo = selector_combo(nodes.iter());
     assert_eq!(combo.value(), Some("/gd/"), "the selector reads /gd/");
+    assert_eq!(
+        combo.bounds(),
+        list_selector,
+        "the selector stands where the player list's own does"
+    );
     click(&mut window, combo, &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     for absent in ["All teams", "4cc teams"] {
@@ -239,6 +245,17 @@ fn leaving_squad_restores_all_teams_when_it_stood_there() {
         selector_combo(nodes.iter()).value(),
         Some("All teams"),
         "the selector reads All teams"
+    );
+
+    // All teams is given back once: a team picked in the list afterwards
+    // stays, whichever screen is chosen next.
+    pick_team(&mut window, &mut view, "/f/");
+    press_segment(&mut window, &mut view, "Appearance");
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        selector_combo(nodes.iter()).value(),
+        Some("/f/"),
+        "the selector keeps the team picked after Squad"
     );
 }
 

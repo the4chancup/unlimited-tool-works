@@ -122,6 +122,25 @@ fn the_show_row_by_clicks() {
     );
     let stat = stat_name(PesVersion::Pes21, ABILITY_STATS[0]);
     assert!(!has_heading(&nodes, &stat), "its columns are gone");
+    for title in [
+        "General info",
+        "Main stats",
+        "Playable positions",
+        "Ability stats",
+        "Skills",
+        "Tricks",
+        "COM playing styles",
+    ] {
+        assert_eq!(
+            node_labeled(&nodes, Role::CheckBox, title).toggled(),
+            Some(if title == "Ability stats" {
+                accesskit::Toggled::False
+            } else {
+                accesskit::Toggled::True
+            }),
+            "{title}'s box, only Ability stats unticked"
+        );
+    }
 
     // None leaves the slot, name and Pos columns alone.
     click(
@@ -642,8 +661,9 @@ fn none_keeps_the_frozen_headings_whole() {
 }
 
 // A wide window: the Show row's right end is the title's right edge —
-// its room runs left under the Team selector — and the table's top
-// lies under the row.
+// its room runs left under the Team selector — whichever ruleset's boxes
+// it holds, and the row stands clear of the title's line over it and of
+// the table under it.
 // SE-GUI-96
 #[test]
 fn a_wide_windows_show_row_ends_at_the_titles_edge() {
@@ -658,18 +678,58 @@ fn a_wide_windows_show_row_ends_at_the_titles_edge() {
     let table = table_rect(&shapes, visuals.extreme_bg_color);
     // The row's last item, the Cards toggle's Short segment, ends at
     // the title's right edge.
-    let short = node_labeled(&nodes, Role::Button, "Short");
-    let bounds = short.bounds().expect("the Short segment's bounds");
+    let short_right = |nodes: &[accesskit::Node]| {
+        let short = node_labeled(nodes, Role::Button, "Short");
+        short.bounds().expect("the Short segment's bounds").x1
+    };
     let right = title_right(&shapes, table.min.y);
     assert!(
-        (bounds.x1 - right).abs() < 1.0,
+        (short_right(&nodes) - right).abs() < 1.0,
         "the row's right end at the title's right edge: {} vs {right}",
-        bounds.x1
+        short_right(&nodes)
     );
-    // The table's top lies under the row.
+
+    // The row is as high as the vertical line in it, the lowest of those
+    // over the table, as the title's is of the horizontal ones.
+    let lowest = |vertical: bool| {
+        let lines = shapes.iter().filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, .. }
+                if points[0].y < table.min.y && (points[0].x == points[1].x) == vertical =>
+            {
+                Some((points[0].y, points[1].y))
+            }
+            _ => None,
+        });
+        lines
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .expect("a line over the table")
+    };
+    let ((title_line, _), (row_top, row_bottom)) = (lowest(false), lowest(true));
     assert!(
-        f64::from(table.min.y) > bounds.y1,
-        "the table starts under the Show row"
+        (row_top - title_line - 11.5).abs() <= 0.5,
+        "the row starts 11.5 under the title's line: {row_top} vs {title_line}"
+    );
+    assert!(
+        (table.min.y - row_bottom - 7.0).abs() <= 0.5,
+        "the table starts 7 under the row: {} vs {row_bottom}",
+        table.min.y
+    );
+
+    // A ruleset with no Tricks box makes the row shorter: it still ends there.
+    assert!(
+        has_labeled(&nodes, Role::CheckBox, "Tricks"),
+        "premise: the official ruleset has the box"
+    );
+    view.aatf_ruleset = "dbc7".to_owned();
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        !has_labeled(&nodes, Role::CheckBox, "Tricks"),
+        "premise: dbc7 has none"
+    );
+    assert!(
+        (short_right(&nodes) - right).abs() < 1.0,
+        "the shorter row's right end: {} vs {right}",
+        short_right(&nodes)
     );
 }
 

@@ -291,9 +291,9 @@ fn a_reload_and_save_of_an_unreadable_file_changes_nothing() {
 // The file read again is a journal input like the open's, and a step
 // says the file was read again — a bundle taken
 // after the write holds the bytes the game wrote, which replay opens
-// before the merge's rows. The session was opened from a copy of another
-// name, so the kept input and the step line name the file read again,
-// not the one open.
+// before the merge's rows, a changed team's among them. The session was
+// opened from a copy of another name, so the kept input and the step line
+// name the file read again, not the one open.
 #[test]
 fn a_reload_and_save_records_the_read_again_and_keeps_its_bytes() {
     let dir = crate::test_support::scratch("reload_journal");
@@ -304,6 +304,10 @@ fn a_reload_and_save_records_the_read_again_and_keeps_its_bytes() {
     let mut edited = session.file().player(70102).unwrap().clone();
     edited.stats.speed = edited.stats.speed.wrapping_add(1);
     session.edit_player(1, edited);
+    let mut edited = session.file().team(701).unwrap().clone();
+    let short_before = std::mem::replace(&mut edited.short_name, "XYZ".to_owned());
+    assert_ne!(short_before, "XYZ", "premise: the edit changes the team");
+    session.edit_team(2, edited);
     // The file read again: `EDIT00000000` in a folder of its own, the
     // game's write in it so its bytes differ from the opened copy's.
     let target_dir = dir.join("game");
@@ -320,13 +324,24 @@ fn a_reload_and_save_records_the_read_again_and_keeps_its_bytes() {
         .expect("the reload and save");
 
     let lines = recorder.step_lines();
-    assert!(
-        lines.contains(&format!(
-            "read {} again before saving (PES 2021, {} bytes)",
-            target.display(),
-            read_bytes.len()
-        )),
-        "the read-again step names the file read again: {lines:?}"
+    let read_again = format!(
+        "read {} again before saving (PES 2021, {} bytes)",
+        target.display(),
+        read_bytes.len()
+    );
+    let merge = lines
+        .iter()
+        .position(|line| *line == read_again)
+        .map(|at| &lines[at + 1..])
+        .unwrap_or_else(|| panic!("the read-again step names the file read again: {lines:?}"));
+    let team_rows: Vec<&String> = merge
+        .iter()
+        .filter(|line| line.starts_with("team "))
+        .collect();
+    assert_eq!(
+        team_rows,
+        [&format!("team 701: ShortName {short_before} → XYZ")],
+        "the merge's one team change"
     );
     let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(

@@ -473,6 +473,31 @@ fn the_panel_holds_still_with_a_wrapped_applied_line_in_the_shortest_window() {
         bounds.height() > 1.5 * f64::from(line_height),
         "premise: the Applied line wraps: {bounds:?} over {line_height}"
     );
+    // The lists and the line fill the screen: the line ends at the window's
+    // bottom margin, and the two lists are as high as each other, the gap
+    // over the lower one counted with it.
+    let style = window.ctx.style_of(window.ctx.theme());
+    let margin = f64::from(egui::Frame::window(&style).total_margin().bottom);
+    assert!(
+        (f64::from(window.screen.y) - margin - bounds.y1).abs() <= 0.5,
+        "the line {bounds:?} ends {margin} over the screen's bottom"
+    );
+    let mut bars: Vec<accesskit::Rect> = panel_nodes(&mut window, &mut view)
+        .iter()
+        .filter(|node| node.role() == Role::ScrollBar)
+        .filter_map(|node| node.bounds())
+        .collect();
+    bars.sort_by(|a, b| a.y0.total_cmp(&b.y0));
+    let [pairing, notes] = bars[..] else {
+        panic!("premise: two scroll bars, the pairing's and the notes': {bars:?}")
+    };
+    let gap = f64::from(style.spacing.item_spacing.y);
+    assert!(
+        (pairing.height() - notes.height() - gap).abs() <= 0.5,
+        "the pairing list ({}) and the notes ({}) share the room",
+        pairing.height(),
+        notes.height()
+    );
     for frame in 0..3 {
         assert_eq!(
             panel_top(&mut window, &mut view),

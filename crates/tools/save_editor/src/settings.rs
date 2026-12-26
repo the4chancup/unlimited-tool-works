@@ -246,22 +246,27 @@ mod tests {
     }
 
     /// The program's start fills each key the settings lack from the defaults, and the next
-    /// save of the settings writes them. The layout's default then stands in the file by a
-    /// spelling the key reads.
+    /// save of the settings writes them. A toggle's default then stands in the file by a
+    /// spelling its key reads.
     #[test]
-    fn the_settings_file_spells_the_default_positions_layout_as_pitch() {
-        let path = crate::test_support::scratch("settings_positions_layout").join("settings.toml");
+    fn the_settings_file_spells_each_toggle_s_default_as_its_key_reads_it() {
+        let path = crate::test_support::scratch("settings_toggle_defaults").join("settings.toml");
         let mut settings = studio_core::Settings::default();
         settings.merge_defaults(crate::messages::TOOL_ID, &default_table());
         settings.save(&path).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
-        assert_eq!(
-            text.lines()
-                .filter(|line| line.starts_with("positions_layout"))
-                .collect::<Vec<_>>(),
-            ["positions_layout = \"pitch\""],
-            "the key's line in the file"
-        );
+        for (key, written) in [
+            ("positions_layout", "positions_layout = \"pitch\""),
+            ("squad_cards", "squad_cards = \"all\""),
+        ] {
+            assert_eq!(
+                text.lines()
+                    .filter(|line| line.starts_with(key))
+                    .collect::<Vec<_>>(),
+                [written],
+                "the key's line in the file"
+            );
+        }
     }
 
     #[test]

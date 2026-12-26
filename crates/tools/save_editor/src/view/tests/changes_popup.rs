@@ -1743,9 +1743,10 @@ fn the_list_lays_out_only_the_rows_in_view() {
     }
 }
 
-// Every row and every line with any part in the box is drawn, wherever
-// the scroll stops: the list is wheeled a point a frame past its header and
-// first row, so rows and lines leave at the top and enter at the bottom.
+// Every row and every line with any part in the box is drawn, and no row
+// wholly out of it, wherever the scroll stops: the list is wheeled a point a
+// frame past its header and first row, so rows and lines leave at the top and
+// enter at the bottom.
 // SE-GUI-43
 #[test]
 fn every_row_and_line_partly_in_the_box_is_drawn() {
@@ -1768,6 +1769,14 @@ fn every_row_and_line_partly_in_the_box_is_drawn() {
         // The header's text is 15 points high in its 18-point row.
         let table_top = head_top(&nodes) - 1.5;
         scrolled = *first_top.get_or_insert(table_top) - table_top;
+        // A row's 18 points stand 1.5 over and under its text, and the
+        // 4-point gap under them is drawn with it.
+        for cell in &items {
+            assert!(
+                cell.y1 + 1.5 + 4.0 >= track.y0 && cell.y0 - 1.5 <= track.y1,
+                "the row at {cell:?} is out of {track:?}, scrolled {scrolled}"
+            );
+        }
         for row in 0..23 {
             let top = table_top + 22.0 * f64::from(row + 1);
             let bottom = top + 18.0;

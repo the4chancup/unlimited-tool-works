@@ -254,22 +254,32 @@ fn the_fix_database_notice_names_only_the_repairs_it_made() {
             PesVersion::Pes18,
             "Database fixed: base copies repaired, visual flags cleared",
         ),
-        (PesVersion::Pes17, "Database fixed: visual flags cleared"),
     ] {
-        // PES 2017's fixture carries every repair's records already
-        // fixed, so Fix database would change nothing; one visual flag
-        // gives it a change to make.
-        let path = if version == PesVersion::Pes17 {
-            let dir = crate::test_support::scratch(&format!("fix_db_notice_{}", version.number()));
-            let path = dir.join("EDIT00000000");
-            let mut file = EditFile::from_bytes(&fixture_save(version)).unwrap();
-            file.player_mut(70101).unwrap().edit_flags.face = true;
-            file.save(&path).unwrap();
-            path
-        } else {
-            fixture(version, &format!("fix_db_notice_{}", version.number()))
-        };
+        let path = fixture(version, &format!("fix_db_notice_{}", version.number()));
         assert_eq!(fix_database_notice(&path), notice, "{version}'s notice");
+    }
+
+    // PES 2017's fixture carries every repair's records already fixed, so
+    // Fix database would change nothing: any one of a player's four visual
+    // flags is a change to make.
+    type Edit = fn(&mut PlayerEntry);
+    let flags: [(&str, Edit); 4] = [
+        ("face", |player| player.edit_flags.face = true),
+        ("hair", |player| player.edit_flags.hair = true),
+        ("physique", |player| player.edit_flags.physique = true),
+        ("strip", |player| player.edit_flags.strip = true),
+    ];
+    for (flag, set) in flags {
+        let dir = crate::test_support::scratch(&format!("fix_db_notice_17_{flag}"));
+        let path = dir.join("EDIT00000000");
+        let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes17)).unwrap();
+        set(file.player_mut(70101).unwrap());
+        file.save(&path).unwrap();
+        assert_eq!(
+            fix_database_notice(&path),
+            "Database fixed: visual flags cleared",
+            "the {flag} flag alone"
+        );
     }
 
     // Only a team's strip flag changed: the strip clause alone.
