@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The checkpoint over the last fixes merged (`ckgrid`).
+- What the last checkpoint's mutants left in the Squad table's drawing (`ckgridsurv`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -347,8 +347,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          cannot be looked in (the bundled entry), and when it was a `Full` export's only player or goalkeeper kit. Seen in the built window
          on 2026-12-26 in both cases, and beside an installed PES 2017 (`.tmp/lead/look_dk/`). The same look showed the log drawn after a
          refused check (`blanklist`). The card `dropped-kit-strip` holds the two cases
-       - [ ] **S2swatchd** the strips' second round (Tier 2), owed by the first one's five accepted concerns: briefed, in the `LOWSWE` queue, in
-         `4cc-studio-temp/review_r14` (don't move it)
+       - [x] **S2swatchd** 2026-12-26, the strips' second round (Tier 2): none of its ten concerns is accepted, so their free loop ends
+         (`.tmp/lead/lowswe_rulings/S2swatchd_duck_rulings.md`)
    - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
      fixes are SWE-2 slices, then a SWE-2 round over them; a round with a real input whose
@@ -10365,8 +10365,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           the Files look: a `Kit Textures/` folder spelled in another case, and the file that a kit's cell opens when a
                           finding alone names it. An assertion answers each, both mutants red (`dec895372`,
                           `.tmp/lead/blanklist_checks2.log`)
-                      - [~] **ckgrid** the checkpoint with its mutants from `0ecc93ed9`: the split of the Squad table's drawing, the fixes of
-                        `S2drop`, `S1wideviews` and `S1sumleft`, and `sewholerest` (log `.tmp/process/pipeline_20261226h.log`)
+                      - [x] **ckgrid** 2026-12-26, the checkpoint with its mutants from `0ecc93ed9` to `50155d463`: the split of the Squad table's drawing,
+                        the fixes of `S2drop`, `S1wideviews` and `S1sumleft`, and `sewholerest`. Passed here and on the VPS
+                        (`.tmp/process/pipeline_20261226h.log`), with 36 mutants missed, all in that drawing
+                        - [~] **ckgridsurv** those 36, found on the code before `gridtests`: planted one by one on today's, to see which ones its tests
+                          catch (`.tmp/lead/ckgrid_perturb.log`)
                       - [x] **ckstrips** 2026-12-26, the checkpoint with its mutants from `c46c61a19` to `0ecc93ed9`: the fixes of `S1wiring`, `blanklist` and
                         `S1swatchd`. Passed here and on the VPS, with no mutant missed (`.tmp/process/pipeline_20261226g.log`)
                       - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
