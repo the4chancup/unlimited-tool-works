@@ -416,7 +416,8 @@ second click would act on a name or a marker already gone.
   **Update save** runs the step as the command line's `--edit-mode-closed` does
   (`spec/team_compiler/pipeline.md` "6. Post-processing"). **Skip** leaves the save as it was, and
   so do Esc and a click outside the question; the log's `savefile_skipped_pes_running` then names
-  no flag, which the window has no use for.
+  no flag, which the window has no use for. When the member has asked for the window's close first, the question
+  waits until they have answered that prompt, which it would otherwise cover.
 
   The question asks to leave Edit mode as the Save editor's does (`plans/save_editor/editing_ui.md` "Writing a
   save while its game runs"), and gives a reason of its own. A member who compiles for sideloading

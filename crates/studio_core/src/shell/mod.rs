@@ -432,7 +432,6 @@ impl StudioApp {
             return;
         }
         self.active = index;
-        self.status_bar.tool_shown(self.tools[index].id());
         self.ctx.settings().lock().unwrap().common.last_tool =
             Some(self.tools[index].id().to_owned());
         self.ctx.request(ShellRequest::SettingsChanged);
@@ -501,6 +500,11 @@ impl StudioApp {
                     self.restart_elevated(egui_ctx, tool, args);
                 }
             }
+        }
+        // Not where a tool is switched to: a minimized window draws no view, so the tool
+        // already open may send a notice that shows it.
+        if let Some(active) = self.tools.get(self.active) {
+            self.status_bar.tool_shown(active.id());
         }
     }
 

@@ -489,6 +489,31 @@ fn a_settings_change_closes_the_dialog() {
     );
 }
 
+// A quick compile starts by itself when the first check ends, the dialog open or not.
+#[test]
+fn a_compile_s_start_closes_the_dialog() {
+    let temp = sandbox("view_dpfl_close_compile");
+    let root = temp.path();
+    install(root, 2017, &pes17_list(), None);
+    let ctx = tool_context_at(root, PesVersion::Pes17);
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    open_dialog(&mut tool, &ctx, &mut window);
+
+    let compile = crate::Asked::Compile {
+        mode: Mode::Test,
+        quick: true,
+        exports: Vec::new(),
+    };
+    tool.start(&ctx, compile);
+    assert!(tool.detail.dpfl_dialog.is_none());
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+}
+
 // The shell may switch the install between the tool's `tick` and its `view` in the same
 // frame (to a game that started running): `view` compares the settings again where it
 // draws, closing the dialog and starting the check in that frame, not a `tick` later.

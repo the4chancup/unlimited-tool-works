@@ -15,7 +15,7 @@
 //! key its shortcuts match (`toolbar`), the measure that
 //! places text by its ink (`ink`), the dashed edge a frame or a blocked cell
 //! draws (`dashed_rect`), the button frame a clickable picture shows while in
-//! use (`in_use_frame`), the slider with its value box (`slider`), the wheel stepping a combo box or a drag value (`wheel`), the modal window
+//! use (`in_use_frame`), the button with no frame at rest (`frameless`), the slider with its value box (`slider`), the wheel stepping a combo box or a drag value (`wheel`), the modal window
 //! every dialog draws through (`modal`), the window's close while a tool's run
 //! is in flight, with its prompt (`close_prompt`), the spacing of stacked fields
 //! and checkboxes (`FIELD_SPACING`, `CHECKBOX_SPACING`, `checkbox_row`) and of a

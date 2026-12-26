@@ -684,6 +684,7 @@ fn the_right_slot_shows_the_other_tools_activities_not_the_active_ones() {
     );
 }
 
+// ST-BAR-03
 #[test]
 fn a_notice_that_shows_a_tool_leaves_once_that_tool_is_shown() {
     let Shell {
@@ -703,6 +704,15 @@ fn a_notice_that_shows_a_tool_leaves_once_that_tool_is_shown() {
     ctx.switch_to_tool("b");
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     assert!(!has_text(&nodes, "ready"), "its Go has nothing left to do");
+
+    ctx.notify(ready_notice());
+    let out = frame(&egui_ctx, &mut app, Vec::new(), false);
+    assert!(
+        !has_text(&out.nodes, "ready"),
+        "nor has the Go of one that comes once the tool is shown"
+    );
+    let title = titles(&out).join("");
+    assert!(title.contains("ready"), "the title says it: {title}");
 }
 
 // ST-BAR-03

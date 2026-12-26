@@ -2141,20 +2141,21 @@ not a serial scheduling requirement.
 
   **While the compile target's PES runs and the savefile is that version's own save — the
   `EDIT00000000` (`EDIT.bin` on PES 15) in its folder under `Documents\KONAMI`, the shape
-  discovery finds, under any root — the savefile is written only when `compile` is given
-  `--edit-mode-closed`**, in any output mode. PES can write the save it holds over the file when
+  discovery finds, under any root — the savefile is written only when the member says so**, in any
+  output mode: with `compile`'s `--edit-mode-closed`, or with **Update save** when the window asks
+  (`plans/team_compiler/gui.md` "Row actions"). PES can write the save it holds over the file when
   the member leaves Edit mode (PES 2021 even with nothing changed there, once a player's screens were
   opened), so a write made while Edit mode is
   open can be lost then unless Edit mode's **Load** reads it in first. One made with Edit mode
-  closed stands, and opening Edit mode reads it in without restarting the game. The flag is the
-  member's word that Edit mode is closed.
+  closed stands, and opening Edit mode reads it in without restarting the game. The flag, or the
+  click, is the member's word that Edit mode is closed.
 
   Without it the step is skipped with `savefile_skipped_pes_running` (W), and the rest of the
-  run is unaffected. The finding's line names the game and the flag
-  (`version=PES 2021, flag=--edit-mode-closed`, as `savefile_missing` carries the command that
+  run is unaffected. The finding's line names the save and the game, and on the command line the flag
+  too (`version=PES 2021, flag=--edit-mode-closed`, as `savefile_missing` carries the command that
   applies the patch: a console line prints a finding's code and context, not the catalog's
-  text), and its catalog text asks the member to close Edit mode and compile again with the
-  flag.
+  text). Its catalog text asks the member to leave Edit mode and compile again, and names both
+  ways of saying so.
 
   We do not refuse the write outright, as the first rule did on the belief that the game writes
   its save back when it exits: that made a member close the whole game for every edit, which
@@ -2163,10 +2164,9 @@ not a serial scheduling requirement.
 
   This matters mostly for **sideload mode**, whose whole point is compiling while PES stays
   open: model iterations land through sideloading, and the savefile half of the export (each
-  compiled player's look and IDs, and a `write_names` export's names) lands with the flag, or
-  catches up on the first compile given it or made with PES closed. In normal mode a running
-  PES already fails deployment on the locked CPK, so the rule adds nothing there. The window
-  has no flag: when the step is reached, it asks (`plans/team_compiler/gui.md` "Row actions").
+  compiled player's look and IDs, and a `write_names` export's names) lands with the flag or the
+  click, or catches up on the first compile given either or made with PES closed. In normal mode a
+  running PES already fails deployment on the locked CPK, so the rule adds nothing there.
 
   The compiler shares its words with the Save editor's writing commands, so the two read as one
   rule:

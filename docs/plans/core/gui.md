@@ -733,7 +733,7 @@ Each item kind stays in the bar for its lifetime:
 |---|---|
 | `ShellCondition` | While the condition holds; disappears by itself |
 | `ToolActivity` | While the tool reports it |
-| `Notice` | A few seconds; with an action, until clicked or dismissed. Older notices are not kept: an event worth keeping is also a finding in a log |
+| `Notice` | A few seconds; with an action, until clicked or dismissed, or until the tool the action shows is opened another way (one that shows the tool already open is not drawn). Older notices are not kept: an event worth keeping is also a finding in a log |
 
 `update_available` carries a Details action, and its text `Update available: v<version>` is in
 the link blue and opens Details too, as the toolbar's unsaved-changes label opens its list: an
@@ -1806,8 +1806,10 @@ ST-BAR-02   GIVEN the first tool active and the second reporting a ToolActivity
 ST-BAR-03   GIVEN a tool publishing a Notice with an action
             WHEN the status bar is drawn
             THEN its middle slot shows the text, the one action and the dismiss X, centred in
-                 the space the left and right slots leave, as one group, until the action is clicked or the notice dismissed; GIVEN a notice without an
-                 action THEN it leaves the slot by itself after a few seconds, and a later
+                 the space the left and right slots leave, as one group, until the action is clicked or the notice dismissed,
+                 or the tool its action shows is opened another way; GIVEN a notice whose
+                 action shows the tool already open THEN the slot stays empty; GIVEN a notice
+                 without an action THEN it leaves the slot by itself after a few seconds, and a later
                  notice replaces an earlier one; GIVEN a 1280-point window, the version on the
                  left, and a notice of 100 characters with an action THEN its whole text is
                  drawn; GIVEN one longer than the bar holds THEN its text ends in an ellipsis
