@@ -368,7 +368,7 @@ fn sorted_span(placed: &[Placed], sort: Option<&Sort>) -> Option<(f32, f32)> {
 
 /// The groups' column runs, each its first and last index in `placed`, for
 /// the `gstart` edges and the row's headings.
-pub(super) fn group_runs(placed: &[Placed]) -> Vec<(usize, usize)> {
+fn group_runs(placed: &[Placed]) -> Vec<(usize, usize)> {
     let mut runs: Vec<(usize, usize)> = Vec::new();
     for (c, column) in placed.iter().enumerate() {
         match runs.last_mut() {

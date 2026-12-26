@@ -17,12 +17,12 @@ use super::{Edit, Typing};
 /// What `settle_cell` found.
 pub(super) struct Settled {
     /// The active cell's row in the table's order.
-    pub(super) active_row: usize,
+    active_row: usize,
     /// The cell went to the selected player's row, for a selection made
     /// outside the table.
     pub(super) followed: bool,
     /// The table must scroll to show the cell.
-    pub(super) reveal: bool,
+    reveal: bool,
 }
 
 /// Puts the active cell and its block where this draw's `rows` and `cols`

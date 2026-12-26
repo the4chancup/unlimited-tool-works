@@ -15,7 +15,7 @@ use super::sort::{Sort, SortBy};
 pub(super) const HEADING_UP_PAD: f32 = 18.0;
 /// An across heading's text's bottom over the row's bottom: the same
 /// 10 points of room for the triangle.
-pub(super) const HEADING_ACROSS_PAD: f32 = 15.0;
+const HEADING_ACROSS_PAD: f32 = 15.0;
 
 /// A column heading's cell (the draft's `.sqheads th`): one click
 /// response over the whole cell carrying the heading's Label node —
