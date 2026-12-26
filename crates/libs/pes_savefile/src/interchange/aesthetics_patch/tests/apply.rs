@@ -1031,8 +1031,8 @@ fn the_patch_lands_on_the_player_id_not_the_slot() {
 /// base copy — and a player already carrying those ids keeps his record's
 /// bytes whole, on every version's fixture save. A real save can hold a
 /// value past the version's editor range (a celebration, a face type) or a
-/// skin the version lacks: a patch cannot carry it, so its apply is refused and counted, the
-/// byte-level premise standing on the players the patch does carry.
+/// skin the version lacks: the patch that holds it is refused at its apply and counted, the
+/// byte-level premise standing on the players whose patch applies.
 #[test]
 fn a_players_own_settings_applied_by_the_patch_change_only_his_ids() {
     for version in FIXTURES {
@@ -1044,7 +1044,7 @@ fn a_players_own_settings_applied_by_the_patch_change_only_his_ids() {
         )
         .expect("decrypts")
         .payload;
-        // One patch a player, so a look a patch cannot carry — a stored
+        // One patch a player, so a look a patch cannot apply — a stored
         // value past the version's editor range — is a per-player refusal,
         // not the whole save's.
         let mut applied: Vec<bool> = Vec::new();

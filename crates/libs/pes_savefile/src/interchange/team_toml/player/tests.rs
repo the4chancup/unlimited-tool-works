@@ -1159,16 +1159,24 @@ fn a_face_type_over_the_cap_resets_and_at_the_cap_is_untouched() {
 /// A skin the target lacks resets to 1 with a `Capped` note: skin 7, the
 /// custom skin, where the target has none (PES 18+), and skin 0, White,
 /// on PES 21. Both stand where the target has them, and an ordinary
-/// preset skin never notes.
+/// preset skin, PES 21's last (6, Black) included, never notes.
 #[test]
 fn a_skin_the_target_lacks_resets_to_light_and_notes_it() {
-    let apply = |from: PesVersion, to: PesVersion, skin: u8| {
+    for (from, to, skin, lost) in [
+        (PesVersion::Pes21, PesVersion::Pes19, 7, Some("\"custom\"")),
+        (PesVersion::Pes19, PesVersion::Pes17, 7, None),
+        (PesVersion::Pes21, PesVersion::Pes18, 2, None),
+        (PesVersion::Pes19, PesVersion::Pes21, 0, Some("\"white\"")),
+        (PesVersion::Pes19, PesVersion::Pes21, 6, None),
+        (PesVersion::Pes21, PesVersion::Pes20, 0, None),
+    ] {
+        let case = format!("{skin} from {from:?} to {to:?}");
         let (file, _) = open(to);
         let (team, slot) = first_slot(&file);
         let id = team.roster[slot].player_id;
         let mut players = file.players().to_vec();
-        // The fixture carries skin 1 for him: set his stored skin to 3
-        // first, or the reset and the writes would be invisible.
+        // His stored skin starts at 3, which no case expects: the reset
+        // and the writes both show.
         let player = players
             .iter_mut()
             .find(|player| player.id == id)
@@ -1178,11 +1186,6 @@ fn a_skin_the_target_lacks_resets_to_light_and_notes_it() {
             .ingame_face
             .set(IngameFaceField::SkinColor, 3)
             .expect("writes");
-        let before = player
-            .appearance
-            .ingame_face
-            .get(IngameFaceField::SkinColor)
-            .expect("a stored skin");
         let mut section = PlayerSection::default();
         section.appearance.skin_color = Some(skin);
         let mut target = team.clone();
@@ -1197,47 +1200,14 @@ fn a_skin_the_target_lacks_resets_to_light_and_notes_it() {
             .ingame_face
             .get(IngameFaceField::SkinColor)
             .expect("a stored skin");
-        (slot, notes, stored, before)
-    };
-
-    let (slot, notes, stored, before) = apply(PesVersion::Pes21, PesVersion::Pes19, 7);
-    assert_eq!(
-        notes,
-        vec![ImportNote::Capped {
+        let noted = lost.map(|name| ImportNote::Capped {
             path: format!("players.{:02}.appearance.skin_color", slot + 1),
-            from: "\"custom\"".to_string(),
+            from: name.to_string(),
             to: "\"light\"".to_string(),
-        }]
-    );
-    assert_ne!(before, 1, "a reset to 1 would be invisible");
-    assert_eq!(stored, 1);
-
-    let (_, notes, stored, before) = apply(PesVersion::Pes19, PesVersion::Pes17, 7);
-    assert!(notes.is_empty(), "{notes:?}");
-    assert_ne!(before, 7, "a write of 7 would be invisible");
-    assert_eq!(stored, 7);
-
-    let (_, notes, stored, before) = apply(PesVersion::Pes21, PesVersion::Pes18, 2);
-    assert!(notes.is_empty(), "{notes:?}");
-    assert_ne!(before, 2, "a write of 2 would be invisible");
-    assert_eq!(stored, 2);
-
-    let (slot, notes, stored, before) = apply(PesVersion::Pes19, PesVersion::Pes21, 0);
-    assert_eq!(
-        notes,
-        vec![ImportNote::Capped {
-            path: format!("players.{:02}.appearance.skin_color", slot + 1),
-            from: "\"white\"".to_string(),
-            to: "\"light\"".to_string(),
-        }]
-    );
-    assert_ne!(before, 1, "a reset to 1 would be invisible");
-    assert_eq!(stored, 1);
-
-    let (_, notes, stored, before) = apply(PesVersion::Pes21, PesVersion::Pes20, 0);
-    assert!(notes.is_empty(), "{notes:?}");
-    assert_ne!(before, 0, "a write of 0 would be invisible");
-    assert_eq!(stored, 0);
+        });
+        assert_eq!(notes, Vec::from_iter(noted), "{case}");
+        assert_eq!(stored, if lost.is_some() { 1 } else { skin }, "{case}");
+    }
 }
 
 /// A name longer than the target field writes its `crop_player_text`

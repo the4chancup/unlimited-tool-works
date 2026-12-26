@@ -627,8 +627,9 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
     // PES 21's team 701 fills places 01 to 23 of its 32 (the premise of
     // `every_empty_place_a_file_names_is_one_group`).
     let (mut view, mut window) = open_on(PesVersion::Pes21, "interchange_note_heads", 701);
-    let text =
-        "pes_version = 17\n\n[team.edit_flags]\nstrip = true\n\n[players.24]\nname = \"GHOST\"\n";
+    let text = "pes_version = 17\n\n[team.edit_flags]\nstrip = true\n\n\
+                [players.01.appearance]\nskin_color = \"white\"\n\n\
+                [players.24]\nname = \"GHOST\"\n";
     picked(&mut window, &mut view, "heads.toml", text.as_bytes());
 
     let lines = panel_lines(&mut window, &mut view);
@@ -646,6 +647,8 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
         "Empty roster slot \u{b7} 1 player",
         "Left out: PES 2021 has no place for these",
         "Strip edit flag",
+        "Changed to fit PES 2021",
+        "Skin color \u{b7} 1 player",
     ]
     .map(|line| {
         lines
@@ -662,6 +665,7 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
         [
             crate::messages::Code::ImportSlotEmpty,
             crate::messages::Code::ImportKeyNotInVersion,
+            crate::messages::Code::ImportValueCapped,
         ],
     );
 
@@ -673,6 +677,10 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
         (
             "Left out: PES 2021 has no place for these",
             crate::messages::Code::ImportKeyNotInVersion,
+        ),
+        (
+            "Changed to fit PES 2021",
+            crate::messages::Code::ImportValueCapped,
         ),
     ] {
         let node = panel_nodes(&mut window, &mut view)
@@ -692,7 +700,6 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
 // A note kind's heading says what happened to its groups, the save's
 // version as the "Import notes" line spells it; the headings draw in a
 // fixed order whatever order the kinds arrive, a repeated kind once.
-// SE-GUI-68
 #[test]
 fn the_heading_function_words_each_code_and_fixes_their_order() {
     use crate::view::interchange::NoteKind;

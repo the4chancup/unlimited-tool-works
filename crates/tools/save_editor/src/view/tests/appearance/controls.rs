@@ -742,7 +742,7 @@ fn label_on_row<'a>(
 // The Skin palette draws the skin colours the version has: on PES 21 the
 // six (White it lacks stays out, Custom too), on PES 20 the seven (White
 // among them, Custom still out), on PES 17 the whole palette; the held
-// index's swatch reports selected; a stored value outside the drawn
+// index's swatch alone reports selected and is outlined; a stored value outside the drawn
 // entries, below the first or past the top, draws its number after the
 // swatches.
 #[test]
@@ -796,6 +796,26 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_the_number_of_one_it_lacks
             Vec::from_iter(held.map(Some)),
             "the swatch {stored} holds"
         );
+        // The outline stands a point outside the swatch it marks.
+        let outline = egui::Stroke::new(
+            1.0,
+            window.ctx.global_style().visuals.selection.stroke.color,
+        );
+        let outlined: Vec<Option<&str>> = swatches
+            .iter()
+            .filter(|sw| {
+                let swatch = sw.bounds().expect("bounds");
+                let edge = accesskit::Rect {
+                    x0: swatch.x0 - 1.0,
+                    y0: swatch.y0 - 1.0,
+                    x1: swatch.x1 + 1.0,
+                    y1: swatch.y1 + 1.0,
+                };
+                strokes_over(&shapes, edge) == [outline]
+            })
+            .map(|sw| sw.label())
+            .collect();
+        assert_eq!(outlined, selected, "the outlined swatch on {stored}");
         let number = label_on_row(&nodes, swatches[0], &stored.to_string());
         assert_eq!(
             number.is_some(),
@@ -815,37 +835,25 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_the_number_of_one_it_lacks
         }
     }
 
-    // PES 20 keeps White: seven swatches, White among them.
-    let path20 = fixture(PesVersion::Pes20, "palette_skin_20");
-    let mut view20 = SaveView::new();
-    view20.open(&path20);
-    view20.aesthetics_from_exports = true;
-    view20.edit_aesthetics = true;
-    let mut window20 = Headless::sized(DEFAULT_PANE.x, 700.0);
-    open_appearance(&mut window20, &mut view20);
-    let (_, nodes, _) = window20.frame(Vec::new(), |ui| show(ui, &mut view20, &|| Vec::new()));
-    let swatches = skin_swatches(&nodes);
-    assert_eq!(swatches.len(), 7, "PES 20 draws entries 0 to 6");
-    assert!(
-        swatches.iter().any(|sw| sw.label() == Some("Skin White")),
-        "White on PES 20"
-    );
-
-    // Pre-Fox draws the whole palette, Custom included.
-    let path17 = fixture(PesVersion::Pes17, "palette_skin_17");
-    let mut view17 = SaveView::new();
-    view17.open(&path17);
-    view17.aesthetics_from_exports = true;
-    view17.edit_aesthetics = true;
-    let mut window17 = Headless::sized(DEFAULT_PANE.x, 700.0);
-    open_appearance(&mut window17, &mut view17);
-    let (_, nodes, _) = window17.frame(Vec::new(), |ui| show(ui, &mut view17, &|| Vec::new()));
-    let swatches = skin_swatches(&nodes);
-    assert_eq!(swatches.len(), 8, "PES 17 draws the whole palette");
-    assert!(
-        swatches.iter().any(|sw| sw.label() == Some("Skin Custom")),
-        "Custom on PES 17"
-    );
+    // PES 20 keeps White, and pre-Fox draws the whole palette, Custom included.
+    for (version, name, count, kept) in [
+        (PesVersion::Pes20, "palette_skin_20", 7, "Skin White"),
+        (PesVersion::Pes17, "palette_skin_17", 8, "Skin Custom"),
+    ] {
+        let mut view = SaveView::new();
+        view.open(&fixture(version, name));
+        view.aesthetics_from_exports = true;
+        view.edit_aesthetics = true;
+        let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+        open_appearance(&mut window, &mut view);
+        let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let swatches = skin_swatches(&nodes);
+        assert_eq!(swatches.len(), count, "{version:?}'s swatches");
+        assert!(
+            swatches.iter().any(|sw| sw.label() == Some(kept)),
+            "{kept} on {version:?}"
+        );
+    }
 }
 
 // `Palette::shown` names a stored value the palette draws and shows its

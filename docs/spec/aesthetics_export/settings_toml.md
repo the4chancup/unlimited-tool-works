@@ -412,9 +412,9 @@ for a PES 21 save draws Light to Black. Writing 0 as authored would ask for a sk
 not draw, and show the member a black swatch for it. PES 18 and 20 keep `"white"` until a look in
 their Edit mode shows otherwise.
 
-The value is not written as authored, because a motion beyond the target's range may not fit its
-field's bits (PES 18's two for `hunching_dribbling`), and one that fits is shown as the list's top
-and may be rewritten to the list's first entry by the player's next in-game save
+A motion beyond the target's range is not written as authored, because it may not fit its field's
+bits (PES 18's two for `hunching_dribbling`), and one that fits is shown as the list's top and may
+be rewritten to the list's first entry by the player's next in-game save
 (`spec/pes_savefile/operations.md` "Cross-version player conversion").
 
 A key the target has no field for (`dribbling` before PES 20) is not written, with no finding: an

@@ -125,39 +125,35 @@ fn each_version_keeps_its_own_skins() {
     }
 }
 
-/// A custom skin the target lacks is reported with the file's own text: the
-/// name it wrote and the seven names the version keeps.
+/// A skin the target lacks is reported with the file's own text, the name it
+/// wrote, and with the names the version keeps: Custom on PES 18, and White on
+/// PES 21, which draws it as Light.
 #[test]
-fn a_custom_skin_the_target_lacks_is_reported_with_the_names_it_has() {
-    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = \"custom\"\n")
-        .expect("inside the widest range");
-    let narrowed = settings.narrow_to(PesVersion::Pes18);
-    assert_eq!(
-        narrowed,
-        [NarrowedValue {
-            key: "appearance.skin_color".to_string(),
-            value: "\"custom\"".to_string(),
-            range: "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\""
-                .to_string(),
-        }]
-    );
-}
-
-/// White is no skin of PES 21's, which draws it as Light: reported there with
-/// the file's own text, the name it wrote and the six names the version keeps.
-#[test]
-fn a_white_skin_on_pes_21_is_reported_with_the_names_it_has() {
-    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = \"white\"\n")
-        .expect("inside the widest range");
-    let narrowed = settings.narrow_to(PesVersion::Pes21);
-    assert_eq!(
-        narrowed,
-        [NarrowedValue {
-            key: "appearance.skin_color".to_string(),
-            value: "\"white\"".to_string(),
-            range: "\"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\"".to_string(),
-        }]
-    );
+fn a_skin_the_target_lacks_is_reported_with_the_names_it_has() {
+    for (version, value, range) in [
+        (
+            PesVersion::Pes18,
+            "\"custom\"",
+            "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\"",
+        ),
+        (
+            PesVersion::Pes21,
+            "\"white\"",
+            "\"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\"",
+        ),
+    ] {
+        let mut settings = PlayerSettings::parse(&format!("[appearance]\nskin_color = {value}\n"))
+            .expect("inside the widest range");
+        assert_eq!(
+            settings.narrow_to(version),
+            [NarrowedValue {
+                key: "appearance.skin_color".to_string(),
+                value: value.to_string(),
+                range: range.to_string(),
+            }],
+            "{version:?}"
+        );
+    }
 }
 
 /// A value at the target's cap is inside its range: left alone and

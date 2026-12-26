@@ -405,9 +405,10 @@ pub enum ImportNote {
     Capped {
         /// The dotted key path.
         path: String,
-        /// The value as the document wrote it: the Team TOML's own TOML
-        /// text (`"custom"` a label's name with its quotes, a one-based
-        /// motion's shown number).
+        /// The document's value, spelled as a Team TOML export writes it
+        /// (`"custom"` a label's name with its quotes, a one-based
+        /// motion's shown number), even where the document wrote a label
+        /// as its number.
         from: String,
         /// The value written in its place, in the same form.
         to: String,
