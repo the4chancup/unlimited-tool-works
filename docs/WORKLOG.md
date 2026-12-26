@@ -11489,7 +11489,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 export_upgrader's tests, clippy, fmt and the text gates pass (`.tmp/lead/cfix_verify.log`; its tail
                 hid the unit tests' count, which a rerun read: 382 unit, 155 CLI and 3 golden tests passing,
                 `.tmp/lead/cfix_fulltest.log`). `verify_slice.py` now prints every `test result:` line
-                - [ ] **S1verifycounts** that change's SWE-2 round (a script: one round)
+                - [x] **S1verifycounts** 2026-12-26, that change's free round (a script: one round): one accepted, a docstring, fixed
+                  (`.tmp/lead/lowswe_rulings/S1verifycounts_duck_rulings.md`)
               - [x] **s1detailefix** part e's fixes, a Flash sidekick slice from 2026-12-13 17:54 to 18:24 in
                 `4cc-studio-temp/sk_detailefix`, branch `sk/detailefix` at `f89ad161c` (brief `.tmp/brief_detailefix.md` there,
                 report `.tmp/brief_detailefix.notes.md`), landed first time, each test seen red on its wrong version; its

@@ -39,7 +39,7 @@ def steps(packages):
 
 
 def run(worktree, packages, runner=subprocess.run):
-    """Runs every step in `worktree`, printing each one's tail; returns the exit code."""
+    """Runs every step in `worktree`, printing each one's test results and tail; returns the exit code."""
     env = {**os.environ, "CARGO_BUILD_JOBS": "4"}
     env.pop("CARGO_TARGET_DIR", None)
     failed = []

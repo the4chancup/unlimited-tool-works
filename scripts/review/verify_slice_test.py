@@ -85,7 +85,7 @@ class VerifySlice(unittest.TestCase):
         self.assertIn("cargo test line 2\n", out)
         self.assertIn(f"cargo test line {verify_slice.TAIL + 1}\n", out)
 
-    def test_every_test_binarys_result_is_printed_above_the_tail(self):
+    def test_a_result_line_above_the_tail_is_printed_too(self):
         class CargoTestRunner(FakeRunner):
             def __call__(self, command, **kwargs):
                 filler = "".join(f"noise {n}\n" for n in range(verify_slice.TAIL))
