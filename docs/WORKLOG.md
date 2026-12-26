@@ -46,6 +46,8 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The checkpoint over the last fixes merged (`ckgrid`).
 - What the Save editor's mutation run asks for: the tests of the Squad table's drawing (`gridtests`).
+- The title of a window whose compile waits for an answer (`waitstitle`), found by the review of that question (`S2saveask`).
+- The second review of the upgrader's Files look (`S2files`) and its fixes (`filesfix2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -873,8 +875,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            accepted (rulings `.tmp/lead/lowswe_rulings/S1renames_duck_rulings.md`), fixed in merge `9a95d8cf1`. One reaches a member:
            `players.txt.txt`, or another text file of the export's root with a hidden `.txt`, has its rename button too. All the
            wrong versions tried are red, and the checks of the three crates passed
-         - [ ] **S2renames** [after S1renames] the loop's second round, over those fixes, briefed
-           (`4cc-studio-temp/sk_mips/.tmp/S2renames.md`), in the `LOWSWE` queue
+         - [x] **S2renames** 2026-12-26, the loop's second round, over those fixes: two accepted, so the loop ends
+           (rulings `.tmp/lead/lowswe_rulings/S2renames_duck_rulings.md`), fixed in `rootnames`
+         - [x] **rootnames** 2026-12-26 (`0e6ba26a1`, merge `17b2b61e0`), a `write_names.txt.txt` beside the player folders gets its rename
+           button too, and three sentences of the plan no longer say that a task that failed has files to write. The lead's own: the row of
+           the test's table seen red first, a wrong version that would strip a referee export's `write_names.txt` red, and the
+           Compiler's checks passed (`.tmp/lead/rootnames_checks.log`). Not seen in the built window: the button is the one there was
          - [x] **A1renames** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with the same two
        - [x] **waitbar** 2026-12-22 (`383eac50b`, merge `02bbac282`), a cell's moving bar stops when its work ends, and its colour
          still comes with the write (TC-GUI-12). The maintainer had seen about 40 cells moving on 15 threads. The lead's own: six
@@ -896,8 +902,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              a member: the question was drawn over the window's close prompt, a DpFileList dialog stayed open over a quick
              compile, and a window minimized during a compile got the notice meant for another tool. All the wrong versions
              tried are red, and the checks of both crates passed
-           - [ ] **S2saveask** [after S1saveask] the loop's second round, over those fixes and `S1endnotice`'s, briefed
-             (`4cc-studio-temp/fix_postruncheck/.tmp/S2saveask.md`; don't move it), in the `LOWSWE` queue
+           - [~] **S2saveask** the loop's second round, over those fixes and `S1endnotice`'s, briefed
+             (`4cc-studio-temp/fix_postruncheck/.tmp/S2saveask.md`; don't move it): two of its three runs have ended. What they and the third
+             found so far is ruled (`.tmp/lead/lowswe_rulings/S2saveask_duck_rulings.md`), and one point reaches a member (`waitstitle`)
+           - [~] **waitstitle** while the compile waits for the answer about the save, the window's title went on with the count and the
+             time, so a member in the game had no sign that it waits for them. It reads `The Compiler · waiting for you` now. Drafted and written by the
+             lead (`d1874c91f` on `sk/waitstitle`, `4cc-studio-temp/sk_dropfix`), both tests seen red first and two wrong versions red, the
+             checks of three crates passed (`.tmp/lead/waitstitle_checks.log`); it is merged once the round has ended
            - [x] **A1saveask** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), `savelink`'s and `endnotice`'s with it
            - [x] **saveasklook** 2026-12-23, the question and its notice in the built window (`0.1.0-test.9`, pictures in
              `.tmp/lead/look9/shots`), a stand-in for the running game and a copy of a real save: Update save, Skip, Esc, a click
@@ -11750,8 +11761,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`CONTRIBUTING.md` "Code style"). Its three wrong versions are red (`.tmp/lead/blanklist_checks2.log`), and the upgrader's list
         and log were seen drawn in the built window after a read that left both shorter (`.tmp/lead/blanklist_look/04_02.png`, `04_12.png`)
         - [ ] **S1blanklist** its free round (Tier 2), in the `LOWSWE` queue, in `4cc-studio-temp/review_s2skin0fix` (don't move it)
-      - [ ] **S2files** the free loop's second round, over the fixes of the first, in three parts, at the end of tier 2 of the `LOWSWE`
-        queue, in `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it)
+      - [~] **S2files** the free loop's second round, over the fixes of the first, in three parts, in the `LOWSWE` queue, in
+        `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it): the first two parts run, and what they found so far is ruled
+        (`.tmp/lead/lowswe_rulings/S2files_duck_rulings.md`)
+        - [~] **filesfix2** its fixes: a kit that the Note alone gives, with a color that cannot be read, stood in a box named after a folder that does
+          not exist (`co Note.txt/`), and stands in the Note's box now; a line has no colour of its own any more, its old box having it. By the lead
+          (`4cc-studio-temp/sk_glovearms`), its checks running; it is merged once the three parts have ended
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
         draft centres them: both pictures are on the card `upgrader-files-look`, the build's kept. Found by `S1files`
       - [x] **uptests** 2026-12-26, the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a
@@ -12844,7 +12859,8 @@ points there.
     - [x] **sewholerest** 2026-12-26 (`9f538ff53`, merge `5695be360`), the 49 survivors found by that day outside that drawing: 45 held by a test, four left out
       with their reason (`.cargo/mutants.toml`). A sidekick's, landed first time. It found a fault, which the lead fixed: with a player's popover left open on
       Gameplan, the Squad screen reached by the keyboard or a screen reader did not answer the arrows
-      - [ ] **S1sewholerest** its free round (Tier 2, tests but for that fix), in `LOWSWE` behind the rounds over shipped code: its brief is to be written
+      - [ ] **S1sewholerest** its free round (Tier 2, tests but for that fix), in two parts, briefed (`4cc-studio-temp/sk_stockpair18/.tmp/S1sewholerest_a.md`
+        and `_b.md`; don't move it), last in the `LOWSWE` queue
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines. Each thing it said was still owed has an open item of its own
     or a place in Astra's queue (`.tmp/lead/now_debts.txt`)
