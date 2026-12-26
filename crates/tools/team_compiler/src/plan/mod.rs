@@ -263,8 +263,8 @@ pub(crate) struct ModelFolder {
     /// gloves that hold more than hands. On Fox each one is a part of the face, a glove too
     /// (`roles`): the face task packs its body, and the folder's gloves task, planned even with
     /// no glove-named file, reads it and makes its hands `glove_l`/`glove_r` parts. On
-    /// pre-Fox the face task alone splits each one, packing its hands as two more `face.xml`
-    /// entries, and no gloves task is planned for them. Empty for a shared folder's own package,
+    /// pre-Fox the face task alone splits each one, packing its hands as `face.xml` entries of
+    /// their own, and no gloves task is planned for them. Empty for a shared folder's own package,
     /// which splits nothing.
     pub(crate) hand_split: BTreeSet<ScopePath>,
     /// One of the folder's packages converts an FMDL holding a metal material for PES 15-17

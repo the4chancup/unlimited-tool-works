@@ -574,8 +574,8 @@ independent parallel task (Red: `export_move.py`):
    A `.model` directly in `Common/` with its `.mtl`, on PES 18-21, converts in each linking
    player's Models task as his own `.model` does:
    - the link is baked away as a Common FMDL's is (step 7);
-   - its `.mtl` is one of its name beside the link, else the one its search finds in `Common/`,
-     else any beside the link;
+   - its `.mtl` is the one a `.model.common` link's search finds ("Link files (`.common`)" in the
+     [Unified model format spec](../model_format.md));
    - the conversion's skeleton falls under the generated skeleton's rule above.
 
    A Common `.model` no player links is ignored there with no finding, since Fox has no Common

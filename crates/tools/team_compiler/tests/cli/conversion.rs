@@ -7,7 +7,7 @@
 //! the conversion writes, when it writes one, as the part's. A model of the other format beside
 //! one of the target's is ignored with no finding, and a converted model whose conversion fails
 //! or whose converted form the game cannot load leaves its package out, the folder's other
-//! packages and its textures standing (the writer's rule for every task failure).
+//! packages and its textures standing.
 
 use std::collections::BTreeMap;
 use std::fs;

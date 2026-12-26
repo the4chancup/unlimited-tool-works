@@ -404,8 +404,8 @@ pub(super) fn package(
             &common_home,
         )
     };
-    // A texture no place holds keeps its directory, one of the game's own naming the team as
-    // `000`, which becomes the team's id.
+    // A texture no place holds keeps its directory, a `000` or `team_folder` in it made the
+    // team's id.
     let team_segment = format!("/{team_id}/");
     // The skeleton the package's parts bring. Only the `fcl_hair` and the `boots` parts pair
     // one (`player_file`), so at most one name's parts have any.
@@ -894,7 +894,7 @@ fn team_directory(directory: &str, team_segment: &str) -> String {
 /// (`TextureFolders::at`: the folder that path names, its textures then its links, each with
 /// the directory its home names it by). With none it is left as
 /// written: such a path resolves there alone (`spec/model_format.md` "Stem-based texture
-/// references"), and whether one sits there is `check`'s finding (`model_textures`).
+/// references"), and whether one sits there is `check`'s finding.
 fn point_texture_below(path: &mut TexturePath, places: &[(&TexturePlace, &TextureDirectory)]) {
     let stem = file_stem(&path.file_name);
     let found = places.iter().find_map(|(place, directory)| {

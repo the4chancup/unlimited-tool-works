@@ -4,8 +4,8 @@
 //!
 //! Codes, in the order the importers and exporters can emit them:
 //!
-//! - `bone_matrix_unknown` (Bone): no companion SKL and the name is in none of PES21's
-//!   template tables; the identity matrix is used.
+//! - `bone_matrix_unknown` (Bone): neither the companion SKL nor PES21's template tables
+//!   hold the bone; the identity matrix is used.
 //! - `bone_slot_dropped` (Mesh): a weighted slot past the mesh's bone group was zeroed and
 //!   the vertex renormalized; `detail` is how many slots were dropped.
 //! - `material_family_approximated` (Material): `InferredFamily::approximate` — no shader

@@ -57,8 +57,8 @@ pub(super) struct PreFoxConversion {
     /// The `.model` written, packed in the FMDL's place.
     pub(super) model: Vec<u8>,
     /// The converter's material set, under the converter's names whatever `ConvertedMaterials`
-    /// renamed in the `.model`: packed as `<stem>.mtl` beside a player's model; the collar task
-    /// does not write it, the shared `uniform.mtl` dressing a collar.
+    /// renamed in the `.model`. The collar task does not write it, the shared `uniform.mtl`
+    /// dressing a collar.
     pub(super) materials: MaterialSet,
 }
 
