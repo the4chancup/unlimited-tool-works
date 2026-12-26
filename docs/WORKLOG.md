@@ -11714,7 +11714,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         It merges with `filesall`. Found by `S1files`
       - [/] **keepnotwritten** after an upgrade that skipped an export, its cells turned from `Not written` to `Reading` as soon as the
         next read began, in both looks, where the plan has a run's outcomes stay until that read ends. Built on `sk/filesfix`
-        (`Cell::from_run`), it merges with `filesall`. Found by `S1files`
+        (`6e9611bb9`, `Cell::from_run`), it merges with `filesall`. Found by `S1files`
+      - [ ] **S2files** [after S1files] the free loop's second round, over the fixes of the first (twenty accepted so far, three on real
+        input), in three parts: their brief, their diff's cut and the wrong versions planted are ready (`.tmp/lead/make_S2files.py`)
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
         draft centres them: both pictures are on the card `upgrader-files-look`, the build's kept. Found by `S1files`
       - [ ] **uptests** the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a pure
