@@ -43,9 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The checkpoint with its mutants over the lines changed since the last one that ended (`ckrecord`).
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The review rounds owed: the free ones (`LOWSWE`, now `S2postruncheck` and `S1a2ushell1fix`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1a1ushell3fix`, `S1toolbar1` and `S1renames`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -858,7 +857,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          (`.tmp/lead/verify_renames.log`). Not run on Linux. No real
          export on this PC holds such a name: all of them came out of the upgrader. Seen in the built window with `droplook`, on a
          real export given the three names: each button renamed its entry on disk, and the row came back checked without the finding
-         - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s, in
+         - [~] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s, in
            four parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/sk_mips` (don't move it)
          - [x] **A1renames** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), with the same two
        - [x] **waitbar** 2026-12-22 (`383eac50b`, merge `02bbac282`), a cell's moving bar stops when its work ends, and its colour
@@ -1369,7 +1368,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            `PES2017.exe` (a copy of Notepad, which exits at once) started, and the button was greyed
            at once and enabled again after the next probe read. The "already running" tooltip itself is
            seen only in the tests
-         - [ ] **S1toolbar1** its SWE-2 round (shipped code), once no Devin sidekick runs
+         - [~] **S1toolbar1** its SWE-2 round (shipped code), once no Devin sidekick runs
        - [x] **toolbar2** [after toolbar1] the writability badge: the probe run at each check's end, its
          verdict kept for the toolbar, the badge and its tooltip as the draft's, in the Compile mode alone
          (DECISIONS 2026-12-14). Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:20 to 08:42
@@ -10318,8 +10317,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [~] **ckrecord** a checkpoint with its mutants, started once the review `S1euviewcellslines` was merged: its
-                        base is `6de89adce` until one ends. The run of 2026-12-25 over the lines changed up to `759ed0199` stopped with this PC that day
+                      - [x] **ckstrip** 2026-12-26, the checkpoint with its mutants from `ckrecord`'s commit to `7e29fe0c9`: passed here and on
+                        the VPS, nothing missed in four crates (`.tmp/process/pipeline_20261226a.log`)
+                      - [x] **ckrecord** 2026-12-26, a checkpoint with its mutants, passed at `3155c49e3` here and on the VPS with nothing
+                        missed in fourteen crates (`.tmp/process/pipeline_20261225e.log`); one mutant of `studio_core`'s Windows-only
+                        code, missed on the VPS, was caught here. Started once the review `S1euviewcellslines` was merged: its
+                        base was `6de89adce`. The run of 2026-12-25 over the lines changed up to `759ed0199` stopped with this PC that day
                         (`.tmp/process/mutants_20261225.log`), before `studio_core`'s last step, which the driver still runs here. That crate's two survivors are in
                         Windows-only code, and both fail a test when planted by hand (`.tmp/lead/perturb_core1225.log`). The other
                         twelve crates ended with nothing missed but `archives`' stale exclusion (`stalemut/names`). A second run goes over the
@@ -11779,9 +11782,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         drawn during the upgrader's read after a run (G3); TC-GUI-09's scenario and its test's cite (G2);
         `id_cell`'s doc (G6); the PREVENTION rows. Each new test seen red on its wrong version; the three
         crates' tests, clippy and the doc gates pass
-      - [~] **S2postruncheck** the loop's second SWE-2 round, over `postruncheckfix`, briefed
-        (`.tmp/s2postruncheck_brief.md`, in `4cc-studio-temp/review_postruncheck2` at `a4ea5e601`), in the queue
-        of rounds
+      - [x] **S2postruncheck** 2026-12-26, the loop's second SWE-2 round, over `postruncheckfix`: one test gap accepted
+        (`.tmp/lead/lowswe_rulings/S2postruncheck_duck_rulings.md`), so the loop ends. A test now asks whose ring a cell has when a
+        compile found something in a folder and none of its tasks failed (`8dd5e9644`), seen red (`.tmp/lead/helpfix_checks.log`)
     - [/] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
       its check look after the walk's compile while `/kfg/`'s, from its `Portraits` folder, turned Done.
       Read against `gui.md` 2026-12-14: as planned, a portrait's task lands in its player's cell, so in
@@ -12072,9 +12075,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               test's paint-order assertion went with -15's rewrite, unreported. Help window tests 66 in 0.20 s
               on main before, 68 in 0.26 s after. Merged 2026-12-12 (`6504548aa`, merge `b1d4fc4e6`):
               studio_core's 665 tests on main, clippy and fmt clean
-            - [~] **S1a2ushell1fix** the SWE-2 loop's first round over `a2ushell1fix` (shipped code), then
-              `A3ushell1`: briefed 2026-12-12 in `4cc-studio-temp/review_s1a2ushell1fix` at `2697662ee`
-              (`.tmp/s1a2ushell1fix.md`, diff `.tmp/a2ushell1fix.diff`), for the SWE-2.1 hour from 2026-12-13 05:01
+            - [x] **S1a2ushell1fix** 2026-12-26, the SWE-2 loop's first round over `a2ushell1fix` (shipped code), in five parts: four
+              accepted (`.tmp/lead/lowswe_rulings/S1a2ushell1fix_duck_rulings.md`), one on what a member sees, so the loop ends. The
+              green on a Messages row in Help fills the row as drafted (`8b8dc3f63`), and three test gaps are closed (`8dd5e9644`); all
+              four seen red (`.tmp/lead/helpfix_checks.log`, `helpfix2_checks.log`). `A3ushell1` is in the shell area's paid round
             - [x] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
               line, the paragraph still marked whole (DECISIONS 2026-12-12; `plans/core/gui.md` "Search"). The
               draft first (`helpGo`'s needle, `hitLine`); the slice's code map, a SWE-2 Flash search, ran
@@ -12158,7 +12162,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Medium, 05:35 to 05:57, landed first time (its 05:26 launch refused by the launcher: the brief
             named its notes file). The lead's addition: the tests' wait for egui's last frame made one helper;
             the new test seen red again with the fallback's new condition removed
-            - [ ] **S1a1ushell3fix** its SWE-2 round (shipped code), briefed (`.tmp/s1a1ushell3fix_brief.md`,
+            - [~] **S1a1ushell3fix** its SWE-2 round (shipped code), briefed (`.tmp/s1a1ushell3fix_brief.md`,
               in `4cc-studio-temp/review_s1ushell3fix` at `86f19d7d0`), queued after the rounds briefed before it
           - [x] **A2ushell3** 2026-12-23, gone to `areas/shell`: Astra's next round on the surface, owed by six accepted with one of reach (a),
             after `a1ushell3fix`'s SWE-2 loop
