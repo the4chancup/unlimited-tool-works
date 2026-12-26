@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The next checkpoint (`ckrenames`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1frame0`, `S1noname` and `S1saveask`) and those of the branches merged late
+- The next checkpoint (`cksaveask`).
+- The review rounds owed: the free ones (`LOWSWE`, now `S1updrop`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -880,8 +880,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            stays. A notice whose button shows a tool now leaves once that tool is shown. 13 wrong versions red
            (`4cc-studio-temp/held_music/.tmp/perturb_saveask2.log` and `perturb_saveask_core.log`), its full checks passed
            (`.tmp/lead/verify_saveask.log`)
-           - [~] **S1saveask** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
-             `4cc-studio-temp/fix_postruncheck` (don't move it)
+           - [x] **S1saveask** 2026-12-26, its SWE-2 loop's first round (Tier 2), in two parts (rulings
+             `.tmp/lead/lowswe_rulings/S1saveask_duck_rulings.md`), fixed in merges `1c30916fb` and `afdd717d0`. Three points reach
+             a member: the question was drawn over the window's close prompt, a DpFileList dialog stayed open over a quick
+             compile, and a window minimized during a compile got the notice meant for another tool. All the wrong versions
+             tried are red, and the checks of both crates passed
+           - [ ] **S2saveask** [after S1saveask] the loop's second round, over those fixes and `S1endnotice`'s, briefed
+             (`4cc-studio-temp/fix_postruncheck/.tmp/S2saveask.md`; don't move it), in the `LOWSWE` queue
            - [x] **A1saveask** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), `savelink`'s and `endnotice`'s with it
            - [x] **saveasklook** 2026-12-23, the question and its notice in the built window (`0.1.0-test.9`, pictures in
              `.tmp/lead/look9/shots`), a stand-in for the running game and a copy of a real save: Update save, Skip, Esc, a click
@@ -902,8 +907,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          there are none (TC-GUI-51). Found 2026-12-23 while drafting `save`: the plans had it and no code published it. Merged the
          same day (`2f7a39de0`, merge `cbcbcb925`), the lead's own. 9 wrong versions red
          (`4cc-studio-temp/held_music/.tmp/perturb_endnotice.log`), its full checks passed (`verify_endnotice.log` beside it)
-         - [ ] **S1endnotice** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
-           `4cc-studio-temp/sk_vtl12ffix2` (don't move it). Astra's is `A1saveask`
+         - [x] **S1endnotice** 2026-12-26, its SWE-2 loop's only round (Tier 2; rulings
+           `.tmp/lead/lowswe_rulings/S1endnotice_duck_rulings.md`): one accepted, a test for a compile that found no export (merge
+           `afdd717d0`). Astra's is `A1saveask`
          - [x] **endnoticelook** 2026-12-23, the three texts in the same build (pictures `updated_02`, `endnone_01` and `failed_02`);
            their card is `compile-end-notice` on the UI decisions page
          - [ ] **NOTICESTAY** the two failures leave after 5 seconds, as any notice with no button does, even with the window behind
@@ -9887,8 +9893,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 of `skl_merge_conflict` now names a single converted `.model` whose `.skl` is another skeleton, four
                 texts say what the code does, and the test of a kit texture path two parts name reads the package. Its
                 wrong version red (`.tmp/lead/perturb_n2cicfix.log`)
-              - [ ] **A1ciC** [after n2cicfix] Astra's round over the group (Tier 1), in Astra's queue; its brief is written
-                (`4cc-studio-temp/review_cic2/.tmp/a1cic.md`, the worktree at `54fc7ea08`)
+              - [x] **A1ciC** Astra's round over the group (Tier 1), 2026-12-26 05:48 to 06:09, ruled in
+                `.tmp/lead/lowswe_rulings/A1ciC_duck_rulings.md`: 24 of 34 accepted, 18 of them wrong facts in texts and none on
+                a real input, so Astra's loop ends
+              - [x] **a1cicfix** 2026-12-26 (`e21810fcd`, merge `a993cfe3d`), its fixes, texts and tests alone, by the lead. Four wrong
+                versions red, the crate's checks passed (`.tmp/lead/a1cicfix_checks.log`)
+              - [ ] **S1a1cicfix** [after a1cicfix] the free loop's round over them (Tier 1), briefed
+                (`4cc-studio-temp/review_cic2/.tmp/S1a1cicfix.md`; don't move it), next in the `LOWSWE` queue
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
               upgraded the census's 423 clean inputs with the release build at `377a9260d` and compiled each pre-Fox
@@ -10326,8 +10337,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [~] **ckrenames** [after renames/S1renames] the next checkpoint, with its mutants from `7e29fe0c9`: the fixes of
-                        `S1a2ushell1fix`, `S2postruncheck`, `S1toolbar1`, `S1a1ushell3fix` and `S1renames`
+                      - [~] **cksaveask** [after ckrenames] the next checkpoint, with its mutants from `6b944d383`: the fixes of
+                        `S1saveask`, `S1endnotice` and `A1ciC`
+                      - [x] **ckrenames** 2026-12-26, the checkpoint with its mutants from `7e29fe0c9` to `6b944d383`: passed here and on
+                        the VPS, nothing missed in `studio_core` and `team_compiler` (`.tmp/process/pipeline_20261226b.log`)
                       - [x] **ckstrip** 2026-12-26, the checkpoint with its mutants from `ckrecord`'s commit to `7e29fe0c9`: passed here and on
                         the VPS, nothing missed in four crates (`.tmp/process/pipeline_20261226a.log`)
                       - [x] **ckrecord** 2026-12-26, a checkpoint with its mutants, passed at `3155c49e3` here and on the VPS with nothing
@@ -11689,7 +11702,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
         checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
         (`perturb_updrop.log`). Seen in the built window (`testbuild10`)
-        - [ ] **S1updrop** its free round (Tier 2), in the `LOWSWE` queue, in three parts
+        - [~] **S1updrop** its free round (Tier 2), in the `LOWSWE` queue, in three parts
           (`4cc-studio-temp/review_upfinish/.tmp/S1updrop_a.md`, `_b.md`, `_c.md`)
         - [x] **A1updrop** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
       - [x] **coveragepick** 2026-12-23 (merge `4d2ad2516`), the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export
@@ -12674,8 +12687,11 @@ points there.
   - [x] **frame0look** 2026-12-23, in `0.1.0-test.9` (`.tmp/lead/look9/shots/hovers.png` and `hovers2.png`): the legend's, the log's and
     Live AATF's chevrons, its pop-out icon, Reset window and the X of a change's Undo light up under the pointer. Live
     AATF's own X brightens with no fill, as the X egui draws on a window. Not seen: a notice's X, whose notice had left
-  - [~] **S1frame0** its SWE-2 round, `S1noname`'s diff with it, briefed (`4cc-studio-temp/review_n2runcells/.tmp/S1frame0.md`), in
-    the `LOWSWE` queue
+  - [x] **S1frame0** 2026-12-26, its SWE-2 round, `S1noname`'s diff with it: one accepted, so no second round (rulings
+    `.tmp/lead/lowswe_rulings/S1frame0_duck_rulings.md`); it is `closex`. Two comments go with `S1saveask`'s fixes
+  - [ ] **closex** the X of a floating window (Help, Copy/swap stats, Live AATF) and the one of Live AATF's dock: the drafts fill it under
+    the pointer, the built ones brighten the cross alone, as egui draws it. The maintainer chooses, on a card with both pictures,
+    taken at the next test build's walk
 - [x] **NOSEANGLE** 2026-12-23, closed with no change, since nobody can meet it: `pes_savefile`'s `IngameFace::set_nose`
   refuses a nose angle the layout cannot hold with a message about a width ("value 1 does not fit in 6 bits"), found by
   `s1uw1fixfix`'s sidekick. No file reaches that refusal: a settings file's angle outside -1 to 1 is refused as it is read
@@ -12887,7 +12903,7 @@ points there.
         cleared, the unsaved-changes prompt read "Save changes to ?". It now asks "Save changes?". Its test failed first
         (`4cc-studio-temp/held_music/.tmp/noname_red.log`), two wrong versions red (`perturb_noname.log`), the full checks
         passed (`.tmp/lead/verify_noname.log`)
-        - [~] **S1noname** its SWE-2 round, some forty lines, in `S1frame0`'s
+        - [x] **S1noname** 2026-12-26, its SWE-2 round, in `S1frame0`'s: nothing accepted
       - [ ] **S1startcard** its SWE-2 round, part h of `S1untriaged`'s, queued
   - [x] **untriaged7a** 2026-12-23 (`0894f0d70`, merge `aed3bfcf5`): save_editor's changes table and formation pictures, by an
     Opus sidekick, 00:12 to 00:50, landed first time. Of 51 survivors, 36 answered by tests and 15 in code now gone; no
