@@ -252,8 +252,9 @@ fn during_a_run_the_strip_shows_the_live_line_alone_and_the_status_bar_the_run()
     assert!(live.starts_with("Upgrading · "), "{live}");
     let activity = w.tool.activity().expect("a run in flight");
     assert_eq!(
-        (activity.tool_label, activity.progress),
-        ("Export upgrader", None)
+        (activity.tool_label, activity.progress, activity.waiting),
+        ("Export upgrader", None, false),
+        "the run counts nothing and asks nothing"
     );
 
     release.send(()).unwrap();
