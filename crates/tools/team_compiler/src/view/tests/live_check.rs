@@ -369,14 +369,34 @@ fn a_missing_exports_folder_is_checked_once_it_is_there() {
     no_check_starts(&mut tool, &ctx, "the folder was found once");
 }
 
-/// Waiting for a folder that is already there would check again without end.
+// A fresh install has no exports folder: the first check makes it, and watches it from then on.
+// TC-GUI-05
 #[test]
-fn a_check_refused_with_its_exports_folder_there_starts_no_other() {
+fn the_exports_folder_the_first_check_makes_is_watched() {
+    let temp = sandbox("view_check_default_folder");
+    let exports = temp.path().join("exports");
+    fs::remove_dir_all(&exports).unwrap();
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = watching_tool();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    assert!(exports.is_dir(), "premise: made by the check");
+    assert!(tool.live_check.rows().is_empty(), "premise");
+
+    add_player(temp.path(), "co Midcup Map", "05 - B");
+    settled_check(&mut tool, &ctx);
+    assert_eq!(shown_exports(&mut tool), ["co Midcup Map"]);
+}
+
+// Waiting for a folder that is already there would check again without end. The folder is watched
+// all the same, so what a member does in it starts the next check.
+// TC-GUI-05
+#[test]
+fn a_check_refused_with_its_exports_folder_there_waits_for_a_change_in_it() {
     let temp = sandbox("view_check_refused_folder_there");
     // A team added by copying another's line, its ID left as it was.
     write_teams_list(temp.path(), "714\t/egg/\n");
     let ctx = tool_context(temp.path(), "");
-    let mut tool = Tool::new();
+    let mut tool = watching_tool();
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
     let refused = tool.run_log.texts();
@@ -385,6 +405,15 @@ fn a_check_refused_with_its_exports_folder_there_starts_no_other() {
         "premise: {refused:?}"
     );
     no_check_starts(&mut tool, &ctx, "nothing has changed");
+
+    write_teams_list(temp.path(), "");
+    let asked = asked_frames(&ctx);
+    add_player(temp.path(), "co Midcup Map", "05 - B");
+    // A window at rest draws no frame, and ticks nothing, until one is asked for.
+    poll_until_done(|| asked.lock().unwrap().is_empty());
+    settled_check(&mut tool, &ctx);
+    let both = ["co Midcup Map", "egg Midcup Tracer"];
+    assert_eq!(shown_exports(&mut tool), both);
 }
 
 // waitbound: a window in which a check nothing asked for must not start, never a bound on a wait.

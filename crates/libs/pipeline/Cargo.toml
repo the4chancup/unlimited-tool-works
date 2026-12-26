@@ -1,6 +1,6 @@
 [package]
 name = "pipeline"
-description = "The compiling tools' shared run scaffolding: memory budget, thread count, CPK stem, folder watch, copy into it"
+description = "The compiling tools' shared run scaffolding: memory budget, thread count, CPK stem, the watch over a folder of exports and the copy of one into it"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
