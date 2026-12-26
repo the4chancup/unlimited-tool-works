@@ -308,6 +308,8 @@ fn an_empty_face_folder_gives_its_player_no_face() {
         "co Spring",
         &[
             ("Faces/XXX03 - Cat/face_high.fmdl", b"face"),
+            // A folder whose only file is in another is not empty.
+            ("Faces/XXX04 - Dan/Common/face_high.fmdl", b"face"),
             ("Boots/k0430 - FBM/boots.fmdl", b"boots"),
         ],
     );
@@ -328,6 +330,7 @@ fn an_empty_face_folder_gives_its_player_no_face() {
         players(&map.old),
         [
             "Faces/XXX03 - Cat",
+            "Faces/XXX04 - Dan",
             "Faces/XXX05 - Bob | empty",
             "Faces/XXX06 - Ann | empty",
             "--",
@@ -337,6 +340,7 @@ fn an_empty_face_folder_gives_its_player_no_face() {
         players(&map.upgraded),
         [
             "Players/03 - Cat | face",
+            "Players/04 - Dan | face",
             "Players/05 - Bob | boots",
             "Players/06 - Ann",
             "--",
@@ -349,6 +353,7 @@ fn an_empty_face_folder_gives_its_player_no_face() {
         to_players.collect::<Vec<_>>(),
         [
             "Faces/XXX03 - Cat > Players/03 - Cat",
+            "Faces/XXX04 - Dan > Players/04 - Dan",
             "Faces/XXX05 - Bob ? Players/05 - Bob",
             "Faces/XXX06 - Ann ? Players/06 - Ann",
             "Boots/k0430 - FBM > Players/05 - Bob",
