@@ -759,10 +759,10 @@ fn table_column_widths(available: f32, natural: &[f32], gap: f32) -> Vec<f32> {
 }
 
 /// A When/Effect cell: a `Ui` of the text-column width, the cell's Markdown rendered
-/// inside it (`\|` read as `|`, the catalog table's escape), wrapping in that width;
-/// the code and severity cells keep their natural width. Returns the cell's response
-/// and, when the cell's link was clicked, its destination — the hooks are read right
-/// after this cell's `show`, before the next cell's `show` resets them all.
+/// inside it, wrapping in that width; the code and severity cells keep their natural
+/// width. Returns the cell's response and, when the cell's link was clicked, its
+/// destination — the hooks are read right after this cell's `show`, before the next
+/// cell's `show` resets them all.
 fn text_cell(
     ui: &mut egui::Ui,
     cache: &mut CommonMarkCache,
@@ -784,7 +784,7 @@ fn text_cell(
             // The last column's `available_rect` runs to the pane's edge; the cell
             // keeps the shared text-column width whatever the grid offers.
             ui.set_max_width(width);
-            CommonMarkViewer::new().show(ui, cache, &text.replace("\\|", "|"))
+            CommonMarkViewer::new().show(ui, cache, text)
         },
     );
     let dest = cache
@@ -913,7 +913,7 @@ fn table_paragraph(
 /// at least `width`. The grid learns a column's width from what its cells
 /// report, and a wrapped cell's galley alone reports less (a ragged break, a
 /// span broken at punctuation or between glyphs), which would shrink the
-/// column and leave the table short of the pane's edge.
+/// column.
 fn column_cell<R>(
     ui: &mut egui::Ui,
     width: f32,
@@ -929,7 +929,8 @@ fn column_cell<R>(
 }
 
 /// The grid the help's tables share — the Messages table's and a topic's:
-/// the drafts' `table.grid` row spacing and a one-line row height.
+/// the drafts' `table.grid` row spacing, a one-line row height, and no least
+/// column width, since egui's own (a control's) would widen a narrow column.
 fn table_grid(ui: &egui::Ui, id_salt: impl egui::AsIdSalt) -> egui::Grid {
     egui::Grid::new(id_salt)
         .spacing(egui::vec2(ui.spacing().item_spacing.x, TEXT_ROW_SPACING))

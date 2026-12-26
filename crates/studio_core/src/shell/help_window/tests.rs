@@ -501,32 +501,18 @@ fn jump_through_search(
 }
 
 /// F1 on a custom screen, then the fade waited out on that same screen:
-/// frames of at most 0.1 s of egui clock, as `clock_settled` gives them,
-/// each drawn with the screen's own input (`frame_after` draws the
-/// default screen). Returns the landed frame.
+/// `clock_settled`'s steps, each drawn with the screen's own input
+/// (`frame_after` draws the default screen). Returns the landed frame.
 fn open_help_on_screen(
     egui_ctx: &egui::Context,
     app: &mut StudioApp,
     input: impl Fn(Vec<egui::Event>, Option<f64>) -> egui::RawInput,
 ) -> FrameOutput {
     run_frame(egui_ctx, app, input(vec![key(egui::Key::F1, true)], None));
-    let mut left: f64 = 0.5;
-    let mut out = run_frame(
-        egui_ctx,
-        app,
-        input(Vec::new(), Some(egui_ctx.input(|i| i.time) + left.min(0.1))),
-    );
-    left -= left.min(0.1);
-    while left > 0.0 {
-        let step = left.min(0.1);
-        out = run_frame(
-            egui_ctx,
-            app,
-            input(Vec::new(), Some(egui_ctx.input(|i| i.time) + step)),
-        );
-        left -= step;
-    }
-    out
+    settled_by(0.5, |step| {
+        let time = egui_ctx.input(|i| i.time) + step;
+        run_frame(egui_ctx, app, input(Vec::new(), Some(time)))
+    })
 }
 
 // ST-HELP-05
@@ -2090,9 +2076,9 @@ fn a_row_jump_scrolls_only_once() {
 
 /// `section` as the stub tool `b`'s help, opened at its `row_30` by a
 /// notice's Open help action: the frame once the jump's scroll has landed.
-/// The scroll animates over up to 0.3 s past a modal's settle frames:
-/// counted frames, then two clock steps, since the first can be the frame
-/// the scroll's target is set on.
+/// The scroll animates over up to 0.3 s past a modal's settle time, so two
+/// clock steps follow it: the first can be the frame the scroll's target is
+/// set on.
 fn jump_to_row_30(
     dir: &std::path::Path,
     section: HelpSection,
@@ -2166,53 +2152,61 @@ fn a_row_jump_scrolls_the_row_to_the_topic_panes_top() {
     );
 }
 
-// The mark is the four cells' union: a row tall on its Effect cell alone
-// still gets its green over the cell's text, first line to last.
+// The mark is the four cells' union: a row tall on one of its text cells
+// alone still gets its green over that cell's text, first line to last.
 #[test]
-fn a_row_jump_marks_a_row_tall_on_its_effect_cell() {
-    let dir = TestDir::new("help_roweff");
-    let mut section = rows_section();
-    section.messages[30].effect = Box::leak("effectwrap ".repeat(40).into_boxed_str());
-    let (egui_ctx, _app, out) = jump_to_row_30(dir.path(), section);
-
-    let code = label_bounds(&out.nodes, "row_30").expect("the anchored row's code node");
-    let green = crate::theme::palette(&egui_ctx.global_style().visuals).search_hit;
-    let mark = out
-        .shapes
-        .iter()
-        .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape)
-                if shape.fill == green && shape.rect.contains(centre(code)) =>
-            {
-                Some(shape.rect)
-            }
-            _ => None,
-        })
-        .expect("the hit green marks the row");
-
-    // The Effect cell's painted text: its galleys wrapped over the cell's
-    // lines, their union's top the first line's and its bottom the last's.
-    let mut text = egui::Rect::NOTHING;
-    for clipped in &out.shapes {
-        if let egui::Shape::Text(shape) = &clipped.shape
-            && shape.galley.text().contains("effectwrap")
-        {
-            text = text.union(egui::Rect::from_min_size(shape.pos, shape.galley.size()));
+fn a_row_jump_marks_a_row_tall_on_one_text_cell() {
+    let tall: &'static str = Box::leak("tallwrap ".repeat(40).into_boxed_str());
+    for column in ["When", "Effect"] {
+        let dir = TestDir::new("help_rowtall");
+        let mut section = rows_section();
+        let row = &mut section.messages[30];
+        if column == "When" {
+            row.when = tall;
+        } else {
+            row.effect = tall;
         }
+        let (egui_ctx, _app, out) = jump_to_row_30(dir.path(), section);
+
+        let code = label_bounds(&out.nodes, "row_30").expect("the anchored row's code node");
+        let green = crate::theme::palette(&egui_ctx.global_style().visuals).search_hit;
+        let mark = out
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape)
+                    if shape.fill == green && shape.rect.contains(centre(code)) =>
+                {
+                    Some(shape.rect)
+                }
+                _ => None,
+            })
+            .expect("the hit green marks the row");
+
+        // The cell's painted text: its galleys wrapped over the cell's lines,
+        // their union's top the first line's and its bottom the last's.
+        let mut text = egui::Rect::NOTHING;
+        for clipped in &out.shapes {
+            if let egui::Shape::Text(shape) = &clipped.shape
+                && shape.galley.text().contains("tallwrap")
+            {
+                text = text.union(egui::Rect::from_min_size(shape.pos, shape.galley.size()));
+            }
+        }
+        assert_ne!(
+            text,
+            egui::Rect::NOTHING,
+            "the {column} cell's text is painted"
+        );
+        assert!(
+            mark.min.y <= text.min.y + 0.5,
+            "the mark covers the {column} text's first line ({mark:?} vs {text:?})"
+        );
+        assert!(
+            mark.max.y >= text.max.y - 0.5,
+            "the mark covers the {column} text's last line ({mark:?} vs {text:?})"
+        );
     }
-    assert_ne!(
-        text,
-        egui::Rect::NOTHING,
-        "the Effect cell's text is painted"
-    );
-    assert!(
-        mark.min.y <= text.min.y + 0.5,
-        "the mark covers the Effect text's first line ({mark:?} vs {text:?})"
-    );
-    assert!(
-        mark.max.y >= text.max.y - 0.5,
-        "the mark covers the Effect text's last line ({mark:?} vs {text:?})"
-    );
 }
 
 #[test]
@@ -3445,23 +3439,25 @@ fn a_row_jump_marks_the_row_in_the_hit_green_under_its_text() {
     );
 }
 
-// The hit's green reaches a Messages row's code spans: the hit row's span
-// paints on the hit colour inside its own cell scope, and the same span in
-// a row that is not the hit keeps `code_bg_color`.
+// The hit's green reaches a Messages row's code spans: the hit row's spans
+// paint on the hit colour in both text cells, and those of a row that is not
+// the hit keep `code_bg_color`.
 #[test]
 fn a_row_hits_code_span_keeps_the_hit_green_only_on_the_hit_row() {
     let dir = TestDir::new("help_rowcodespan");
     let mut section = alpha_section();
-    section.messages[0].when = "when `span` here";
-    section.messages[1].when = "when `span` there";
+    section.messages[0].when = "when `whenhit` here";
+    section.messages[0].effect = "then `effecthit` here";
+    section.messages[1].when = "when `whenother` there";
+    section.messages[1].effect = "then `effectother` there";
     let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     let egui_ctx = test_context();
 
     let out = jump_through_search(
         &egui_ctx,
         &mut app,
-        "span",
-        "Alpha › Messages › alpha_info: when span here",
+        "whenhit",
+        "Alpha › Messages › alpha_info: when whenhit here",
     );
     assert_eq!(
         app.help_window.highlight(),
@@ -3470,36 +3466,16 @@ fn a_row_hits_code_span_keeps_the_hit_green_only_on_the_hit_row() {
     );
     let green = crate::theme::palette(&egui_ctx.global_style().visuals).search_hit;
     let code_bg = egui_ctx.global_style().visuals.code_bg_color;
-    let backgrounds: Vec<egui::Color32> = out
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Text(shape) if shape.galley.text().contains("span") => {
-                let at = shape.galley.text().find("span").expect("span in galley");
-                Some(
-                    shape
-                        .galley
-                        .job
-                        .format_at_byte(egui::text::ByteIndex(at))
-                        .background,
-                )
-            }
-            _ => None,
-        })
-        .collect();
-    assert_eq!(
-        backgrounds.len(),
-        2,
-        "the hit and the other row each paint one span: {backgrounds:?}"
-    );
-    assert!(
-        backgrounds.contains(&green),
-        "the hit row's span is the hit green: {backgrounds:?}"
-    );
-    assert!(
-        backgrounds.contains(&code_bg),
-        "the other row's span keeps code_bg_color: {backgrounds:?}"
-    );
+    assert_ne!(green, code_bg, "premise: the two backgrounds differ");
+    for (span, expected) in [
+        ("whenhit", green),
+        ("effecthit", green),
+        ("whenother", code_bg),
+        ("effectother", code_bg),
+    ] {
+        let background = painted_section_format(&out.shapes, span).background;
+        assert_eq!(background, expected, "{span}'s background");
+    }
 }
 
 // The Messages row's mark spans its columns: a row whose Effect cell is a

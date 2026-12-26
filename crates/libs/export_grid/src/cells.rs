@@ -32,7 +32,7 @@ pub enum CellState {
     Blocked,
 }
 
-/// The ring a check's worst finding draws inside a cell, over its fill.
+/// The ring that the worst finding of a cell draws inside it, over its fill: a check's or a run's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outline {
     /// A Warning: amber.
@@ -238,8 +238,8 @@ pub struct Cell {
     pub size: Option<CellSize>,
     /// What its detail window says of `size` in the Sizes colouring.
     pub size_detail: SizeDetail,
-    /// Its ring is a run's, not the check's: a task of its folder failed, or the run found
-    /// something in it. A check after the run draws that ring as it is.
+    /// The run gave its ring, whether or not the check had too: a task of its folder failed, or
+    /// the run found something in it. A check after the run draws that ring as it is.
     pub run_ring: bool,
 }
 
@@ -482,8 +482,8 @@ pub(crate) fn off_look(visuals: &egui::Visuals) -> Look {
 
 /// The state and ring `cell` is drawn in, in a row that is not off. While its row is being checked
 /// (`checking`) it is drawn as Checking, unless it holds a run's outcome (done, with warnings or
-/// with errors, or a ring the run gave it): a check never undoes what a run wrote, so the outcome
-/// stays until the tool clears it.
+/// with errors, or a ring the run gave it): a check never undoes a run's outcome, which stays
+/// until the tool clears it.
 pub(crate) fn shown(cell: &Cell, checking: bool) -> (CellState, Option<Outline>) {
     let outcome = cell.run_ring
         || matches!(
