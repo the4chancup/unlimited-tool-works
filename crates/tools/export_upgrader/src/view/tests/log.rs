@@ -461,8 +461,8 @@ fn copy_messages_puts_the_export_s_lines_on_the_clipboard() {
     assert_eq!(copied, own.join("\n"), "the export's log lines");
 
     // A clean export's label window offers no Copy messages: `co Spring`'s
-    // fixture minus its leftovers and its note's kit colours reads with an
-    // Info alone, so its `log_lines` stay empty.
+    // fixture without its leftovers, its one kit's colours in the Note, reads
+    // with an Info alone, so its `log_lines` stay empty.
     let mut w = open("log_copy_clean", PesVersion::Pes21);
     let clean = w.root.join("old_exports/co Clean");
     copy_dir(
