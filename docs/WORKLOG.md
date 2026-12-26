@@ -11704,6 +11704,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         is red (`perturb_filesmap.log`, `perturb_look.log` in `4cc-studio-temp/held_music/.tmp/`)
       - [~] **S1files** their free round (Tier 2: the window alone), `splitreads` and `fileswords` with them, in the `LOWSWE` queue, in
         six parts (`4cc-studio-temp/review_files/.tmp/S1files_a.md` to `_f.md`)
+      - [ ] **filesall** the Files look has no box for `Kits/all/`, where the upgrade puts a texture that every kit shares (about a
+        quarter of real exports with several kits). It gets one among the kits, with a line from `Kit Textures/`, drafted first.
+        Found by `S1files`, whose second round reads it
       - [ ] **uptests** the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a pure
         move, once `S1files` is ruled and its fixes are merged; `detail.rs` there is past a thousand lines too
       - [x] **A1files** 2026-12-23, gone to `areas/upgrader`: their paid round, after it
@@ -12644,6 +12647,8 @@ one of them means that page).
   PES 2021; `S1saveask`; harness
 - In the built window, at the next test build: Help's green mark on a row of Messages, and its heading "Names inside the
   export"; any PES; `S1renames`; harness
+- In the built window, at the next test build: the Export upgrader's line about a Note's other notes, on the Note's cell and no
+  longer on the export's label (an old export whose Note has text under "Other Notes"); any PES; `S1readychecks`; harness
 
 ---
 
