@@ -460,13 +460,12 @@ impl Tool {
         }
     }
 
-    /// Upgrade's click, the dialog's when the switch is ticked: the exports
-    /// `old_exports` holds now, each upgraded by its own command
-    /// ([`Self::commands`]), so the button cannot upgrade anything the command
-    /// line would refuse. When the folder cannot be listed
-    /// or the parser refuses a command, no run starts and the log gets one
-    /// `Error` line after what it holds; an earlier run's lines go only when a
-    /// run starts (`start_run`).
+    /// Upgrade's click, the dialog's when the switch is ticked: runs the
+    /// command of each export that has one ([`Self::commands`]), so the button
+    /// cannot upgrade anything the command line would refuse. When
+    /// `old_exports` cannot be listed or the parser refuses a command, no run
+    /// starts and the log gets one `Error` line after what it holds; an earlier
+    /// run's lines go only when a run starts (`start_run`).
     pub(crate) fn upgrade(&mut self, ctx: &ToolContext) {
         let commands = match self.commands(ctx) {
             Ok(commands) => commands,
