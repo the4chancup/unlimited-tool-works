@@ -10828,14 +10828,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **heldmusic** 2026-12-22, the same for `sk/music`, merged (`050cda46b`). Its round (`N1music`) accepted 4 of 7
     concerns (`.tmp/lead/rulings_n1music.md`), each a wrong comment or a test another repeats, fixed with it
     (`a02c3dafe`). None of the 56 different music exports on this PC holds a warcry
-  - [/] **heldsave** 2026-12-22, the same for `sk/saveearly`, merged (`5d70a1600`), Tier 1: Neon's loop, then Astra's. Main's
+  - [x] **heldsave** 2026-12-22, the same for `sk/saveearly`, merged (`5d70a1600`), Tier 1: Neon's loop, then Astra's. Main's
     narrower rule on a running game had left the branch's test of one checking nothing, and main's test of a failed promotion
     (TC-SAV-24) needed a failure the early look does not stop: both are mended
     - [x] **N1saveearly** 2026-12-22, Neon's round: 3 of 6 concerns accepted (`.tmp/lead/rulings_n1saveearly.md`), none on a real
       input, which ends its loop. Fixed (`d00dcce01`): two tests of what the early look leaves alone, three wrong versions
       red, and the spec says a compile stops even when it would have written nothing to the save
-    - [/] **A1saveearly** Astra's loop: briefed (`4cc-studio-temp/review_s2sizes/.tmp/a1saveearly.md`), the next in Astra's queue. On
-      2026-12-26 it was moved from `5d70a1600` to `05fe75b5e`, since the code it reads had changed after its brief
+    - [x] **A1saveearly** 2026-12-26, Astra's round: 5 of 13 concerns accepted (`.tmp/lead/lowswe_rulings/A1saveearly_duck_rulings.md`), none on a
+      real input, which ends the loop and the reviews of this slice
+    - [x] **saveearlytests** 2026-12-26 (`8b0c3343a`, merge `7be2dab9e`), what it accepted: three tests of when a compile opens the
+      savefile and what it does with it, two texts on what `auto` reports, and `savefile_path` in the plan's list of what starts the live check again
   - [/] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
     processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it.
     **On main since 2026-12-22** (`39b0dd632`), its full checks passed with main's later work in it
