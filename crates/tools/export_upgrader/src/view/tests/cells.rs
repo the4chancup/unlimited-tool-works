@@ -544,6 +544,7 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
         &[
             ("Kit Configs/XXX/XXX_DEF_5th_realUni.bin", b"bad"),
             ("Kit Textures/u0XXXp2.ftex", b"bad"),
+            ("Kit Textures/sub/u0XXXp2.dds", b"left"),
             ("Kit Textures/u0XXXp4.ftex", b"left"),
             ("Logo/old.bak", b"bak"),
             ("Common/old.bak", b"bak"),
@@ -553,9 +554,9 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
     let save = game_save(&w.documents, PesVersion::Pes21, None);
 
     // The premises: an Error on the undecodable config and one on the
-    // undecodable texture, a `leftover_dropped` on each `old.bak` and on the
-    // texture of a kit the Note gives no entry, and no write planned under
-    // `Kits/p5/`, which it gives none either.
+    // undecodable texture, a `leftover_dropped` on each `old.bak`, on the
+    // texture in a side folder and on the texture of a kit the Note gives no
+    // entry, and no write planned under `Kits/p5/`, which it gives none either.
     let read = read_directly(&w, "co Spring", &save);
     let findings = findings_of(&read);
     let scoped_error = |path: &str| {
@@ -576,6 +577,7 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
         "Logo/old.bak",
         "Common/old.bak",
         "Collars/old.bak",
+        "Kit Textures/sub/u0XXXp2.dds",
         "Kit Textures/u0XXXp4.ftex",
     ] {
         assert!(
@@ -645,6 +647,17 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
             .iter()
             .any(|line| line == "Kit Textures/u0XXXp2.ftex"),
         "beside what is written for it: {:?}",
+        k2.from
+    );
+    let left = "Kit Textures/sub/u0XXXp2.dds";
+    assert!(
+        dropped_at(&k2.messages, left),
+        "K2 holds the side folder's leftover: {:?}",
+        k2.messages
+    );
+    assert!(
+        !k2.from.iter().any(|line| line == left),
+        "but is not read from it: {:?}",
         k2.from
     );
     assert_eq!(k2.to.as_deref(), Some("Kits/p2"));

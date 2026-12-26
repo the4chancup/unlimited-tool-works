@@ -84,11 +84,10 @@ fn last(item: MapBox) -> MapBox {
     }
 }
 
-fn a_line(from: usize, to: usize, kind: MapKind) -> MapLine {
+fn a_line(from: usize, to: usize) -> MapLine {
     MapLine {
         from,
         to,
-        kind,
         information: false,
     }
 }
@@ -107,7 +106,7 @@ fn co_map() -> ExportMap {
         old_name: "old_exports/co Midcup Map".to_owned(),
         old: vec![
             a_box("Faces/XXX01 - Player 01", MapKind::Players, &[0]),
-            last(a_box("Faces/XXX02 - Player 02", MapKind::Players, &[1])),
+            last(a_box("Faces/XXX02 - Player 02", MapKind::Items, &[1])),
             a_box("Kit Configs/", MapKind::Kits, &[2, 3]),
             a_box("co Note.txt", MapKind::TeamFiles, &[4]),
             a_box("Readme.txt", MapKind::LeftOut, &[5]),
@@ -121,16 +120,16 @@ fn co_map() -> ExportMap {
             a_box("Not carried", MapKind::LeftOut, &[5]),
         ],
         lines: vec![
-            a_line(0, 0, MapKind::Players),
-            a_line(1, 1, MapKind::Items),
-            a_line(2, 2, MapKind::Kits),
-            a_line(2, 3, MapKind::Kits),
+            a_line(0, 0),
+            a_line(1, 1),
+            a_line(2, 2),
+            a_line(2, 3),
             MapLine {
                 information: true,
-                ..a_line(3, 2, MapKind::TeamFiles)
+                ..a_line(3, 2)
             },
-            a_line(3, 4, MapKind::TeamFiles),
-            a_line(4, 5, MapKind::LeftOut),
+            a_line(3, 4),
+            a_line(4, 5),
         ],
     }
 }
@@ -484,7 +483,7 @@ fn one_player(key: &str, label: &str, slot: &str) -> (Row, ExportMap) {
             MapKind::Players,
             &[0],
         )],
-        lines: vec![a_line(0, 0, MapKind::Players)],
+        lines: vec![a_line(0, 0)],
     };
     (export(key, label, cells), map)
 }

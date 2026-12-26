@@ -80,13 +80,11 @@ fn box_of(boxes: &mut Vec<MapBox>, text: &str, kind: MapKind, place: Place) -> u
     at
 }
 
-/// Adds the line from the old box `from` to the upgraded box `to`, once. It carries what
-/// `from` holds.
+/// Adds the line from the old box `from` to the upgraded box `to`, once.
 fn line(map: &mut ExportMap, from: usize, to: usize, information: bool) {
     let line = MapLine {
         from,
         to,
-        kind: map.old[from].kind,
         information,
     };
     if !map.lines.contains(&line) {
@@ -179,7 +177,7 @@ fn players(map: &mut ExportMap, row: &Row) {
 /// file from it, and `Kit Textures/` to the folder of the textures every kit shares, which
 /// each kit's To names after the kit's own. A kit with no To has no folder, and stands in
 /// the boxes it is read from. A kit whose colors the Note gives has a line from the Note,
-/// which is information.
+/// which is information, and one that the Note alone gives, unreadable, stands in its box.
 fn kits(map: &mut ExportMap, row: &Row) {
     let mut inputs = Vec::new();
     let mut colors = Vec::new();
@@ -199,7 +197,9 @@ fn kits(map: &mut ExportMap, row: &Row) {
         });
         for from in &cell.from {
             match from.strip_suffix(KIT_COLORS) {
-                Some(note) => colors.extend(kit.map(|kit| (note, kit))),
+                Some(note) => colors.push((note, kit, place)),
+                // Every other file of a kit is in a folder.
+                None if !from.contains('/') => colors.push((from, None, place)),
                 None => {
                     let folder = from.split('/').next().unwrap_or(from);
                     let written_to = kit.filter(|_| !from.ends_with(KIT_SHARED));
@@ -230,9 +230,14 @@ fn kits(map: &mut ExportMap, row: &Row) {
     }
     // The Note's own cell: the one on the Boots line.
     if let Some((_, place, _)) = cells(row, 1, 1).next() {
-        for (note, kit) in colors {
-            let note = box_of(&mut map.old, note, MapKind::TeamFiles, place);
-            line(map, note, kit, true);
+        for (text, kit, kit_place) in colors {
+            let note = box_of(&mut map.old, text, MapKind::TeamFiles, place);
+            match kit {
+                Some(kit) => line(map, note, kit, true),
+                None => {
+                    box_of(&mut map.old, text, MapKind::TeamFiles, kit_place);
+                }
+            }
         }
     }
 }

@@ -98,15 +98,13 @@ pub struct MapBox {
     pub ends_section: bool,
 }
 
-/// A line from an old box to an upgraded one.
+/// A line from an old box to an upgraded one, in the colour of what the old one holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MapLine {
     /// Its old box, by its place in [`ExportMap::old`].
     pub from: usize,
     /// Its upgraded box, by its place in [`ExportMap::upgraded`].
     pub to: usize,
-    /// What it carries.
-    pub kind: MapKind,
     /// The old box is only read for what the upgraded one says, and none of its files goes
     /// there: the line is dashed.
     pub information: bool,
@@ -451,15 +449,10 @@ impl<'a> Block<'a> {
                 None if to.is_written() => (LINE, 1.0),
                 None => (LINE, RESTING),
             };
-            let colour = kind_colour(line.kind, grid.ui.visuals()).gamma_multiply(opacity);
+            let kind = from.item.kind;
+            let colour = kind_colour(kind, grid.ui.visuals()).gamma_multiply(opacity);
             let stroke = Stroke::new(width, colour);
-            paint_line(
-                grid.ui.painter(),
-                points,
-                stroke,
-                line.kind,
-                line.information,
-            );
+            paint_line(grid.ui.painter(), points, stroke, kind, line.information);
         }
         for (side, boxes) in placed.iter().enumerate() {
             for (index, item) in boxes.iter().enumerate() {

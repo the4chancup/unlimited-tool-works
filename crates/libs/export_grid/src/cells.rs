@@ -212,11 +212,11 @@ pub struct Cell {
     /// The detail window's title for this cell; `None` takes the grid's own: the team,
     /// then the cell's text or its column group's title.
     pub title: Option<String>,
-    /// The old paths the cell is read from, each a line under the window's `From`;
-    /// empty draws no `From`.
+    /// The old paths the cell is read from, each a line under the window's `From`, some with
+    /// a remark after the path; empty draws no `From`.
     pub from: Vec<String>,
-    /// The path the cell is written to, a line under the window's `To`; `None`
-    /// draws no `To`.
+    /// The path the cell is written to, or two parted by a comma, a line under the
+    /// window's `To`; `None` draws no `To`.
     pub to: Option<String>,
     /// The window's own paragraphs between `To` and the findings, each wrapped on
     /// its own.
