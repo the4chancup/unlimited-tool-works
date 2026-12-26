@@ -62,6 +62,10 @@ fn thread_count_detect(requested: usize) -> usize {
 }
 ```
 
+The settings `thread_count` and `memory_cap_percent` (the budget below) are the Compiler's alone. The Export upgrader
+reads at most four exports at once whatever they say (`plans/export_upgrader.md` "CLI", "Read ahead, written one at a
+time").
+
 ### Memory budget
 
 Blue's `MemoryBudget` with backpressure exists because exports are large: approximately 200MB on

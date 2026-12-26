@@ -1255,12 +1255,18 @@ fn a_run_cancelled_while_it_writes_leaves_nothing_of_that_export() {
             .any(|event| matches!(event, PipelineEvent::ExportRefused { .. })),
         "the cut export was not refused"
     );
-    let ended = events
+    let ends: Vec<&str> = events
         .iter()
-        .filter(|event| matches!(event, PipelineEvent::ExportProcessed { .. }))
-        .count();
+        .filter_map(|event| match event {
+            PipelineEvent::ExportProcessed { .. } => Some("processed"),
+            PipelineEvent::Message(message) => Some(message.code.code.as_ref()),
+            _ => None,
+        })
+        .filter(|end| *end == "processed" || end.starts_with("migration_"))
+        .collect();
     assert_eq!(
-        ended, 1,
+        ends,
+        ["processed", "migration_clean"],
         "the window is told of the written export's end alone"
     );
 }

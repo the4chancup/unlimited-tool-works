@@ -181,10 +181,14 @@ fn cancel_and_close_cancels_the_run_and_asks_the_close_once_it_ends() {
     let last = w.tool.lines.last().expect("the log's last line");
     assert_eq!(last.body, "The run was cancelled");
 
-    // A second run's end asks nothing more: the remembered close was used once.
+    // A second run is not cancelled by the first's Cancel, and its end asks nothing
+    // more: the remembered close was used once.
     let release_second = released_run(&mut w);
+    assert!(!w.tool.cancel.is_cancelled(), "the second run's own Cancel");
     release_second.send(()).unwrap();
     tick_until_done(&mut w);
+    let line = w.tool.run_line.as_deref().expect("the run's line");
+    assert!(line.starts_with("Upgrade finished in "), "{line}");
     assert_eq!(close_requests(&w.requests), 0, "no second close request");
 }
 

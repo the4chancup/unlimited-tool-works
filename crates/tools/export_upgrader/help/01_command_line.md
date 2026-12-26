@@ -38,8 +38,8 @@ compiles placeholder ones in place of the team's installed kits.
 
 - 0 when the migration is clean;
 - 1 when the migration is not clean;
-- 2 when the command was refused before anything was written (a bad argument, a
-  savefile that does not read as a save or does not hold the team);
+- 2 when the command, or one of its exports, was refused: nothing is written for it (a bad argument, an export that does not
+  exist, a savefile that does not read as a save or does not hold the team);
 - 3 when the output could not be written.
 
 With several exports, the exit code is the highest any of them gave.

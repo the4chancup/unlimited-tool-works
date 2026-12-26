@@ -381,7 +381,7 @@ fn look(tool: &Tool) -> Look {
 
 /// The list: while `exports_in`'s listing holds an export, the legend and the
 /// exports in the look [`look`] gives: a map or a row for each as the read left
-/// it, or saying that its upgraded folder exists, drawn as a row being checked
+/// it, or saying what holds it back, drawn as a row being checked
 /// ([`Checking`]) while a read that gives it runs or is queued. Once the first read has ended,
 /// the log is collapsed when it leaves some of them out of view. A missing or empty folder instead
 /// centres `No old exports found`, the folder's path and the drop's invitation

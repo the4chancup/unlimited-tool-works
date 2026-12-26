@@ -8,10 +8,11 @@ use studio_core::PipelineEvent;
 use super::detail::UNWRITTEN;
 use super::{
     Window, at_export, bad_note_export, clean_old_export, draw, draw_empty, fills_over, game_save,
-    minimal_old_export, old_export, open, painted, press, read_to_end, reads, release,
+    minimal_old_export, not_written, old_export, open, painted, press, read_to_end, reads, release,
     released_run, replace_save, scripted_run, strokes_over, tick_until_done, upgrade_to_end,
     written,
 };
+use crate::messages::INPUT;
 
 /// The bounds of every non-TextRun node reading `text`, top to bottom.
 fn text_rects(nodes: &[accesskit::Node], text: &str) -> Vec<accesskit::Rect> {
@@ -106,35 +107,74 @@ pub(super) fn colours(
 
 // EU-GUI-15
 #[test]
-fn a_run_shows_an_export_s_outcome_once_it_moves_past_it() {
-    let mut w = open("outcome_passed", PesVersion::Pes21);
+fn a_run_shows_an_export_s_outcome_at_that_export_s_end() {
+    let mut w = open("outcome_own_end", PesVersion::Pes21);
     clean_old_export(&w, "co Autumn");
     clean_old_export(&w, "co Summer");
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
 
-    let (release, _cancel) = scripted_run(
-        &mut w,
-        &["co Autumn", "co Summer"],
-        vec![
-            at_export(0, written()),
-            at_export(1, PipelineEvent::Output("Upgrading co Summer".to_owned())),
-        ],
-        Vec::new(),
-    );
+    let name = || "co Autumn".to_owned();
+    let refused = PipelineEvent::ExportRefused {
+        name: name(),
+        reason: "the output folder already exists".to_owned(),
+    };
+    let (done, full_ok, _, error, _) = colours(&w);
+    for (end, outcome) in [(written(), done), (not_written(), error), (refused, error)] {
+        // The first export's events alone, in the upgrade's order: the second is still being
+        // read. `ExportProcessed` comes before the folder is renamed, so it ends nothing yet.
+        let events = [
+            PipelineEvent::Output(format!("Upgrading {}", name())),
+            PipelineEvent::ExportStarted {
+                export_id: INPUT,
+                display_name: name(),
+            },
+            PipelineEvent::ExportProcessed { export_id: INPUT },
+            end.clone(),
+        ];
+        for (sent, colour) in [(events.len() - 1, full_ok), (events.len(), outcome)] {
+            let own = events[..sent].iter().cloned();
+            let own = own.map(|event| at_export(0, event)).collect();
+            let keys = ["co Autumn", "co Summer"];
+            let (release, _cancel) = scripted_run(&mut w, &keys, own, Vec::new());
+            let nodes = draw_empty(&mut w);
+            let labels = label_rects(&nodes, "/co/");
+            assert_eq!(labels.len(), 2, "the two /co/ rows");
+            assert!(
+                fills_over(&w.window.shapes, labels[0], colour),
+                "co Autumn's label after {sent} events, the last {end:?}"
+            );
+            assert!(
+                fills_over(&w.window.shapes, labels[1], full_ok),
+                "co Summer's label stays Ready after {sent} events, the last {end:?}"
+            );
+            release.send(()).unwrap();
+            tick_until_done(&mut w);
+        }
+    }
+}
+
+// An export that changed after the window read it: the run's read of it stopped on a finding.
+#[test]
+fn an_export_with_no_verdict_shows_its_outcome_once_the_run_moves_past_it() {
+    let mut w = open("outcome_no_verdict", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    clean_old_export(&w, "co Summer");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let events = vec![
+        at_export(0, PipelineEvent::ExportProcessed { export_id: INPUT }),
+        at_export(1, PipelineEvent::Output("Upgrading co Summer".to_owned())),
+    ];
+    let keys = ["co Autumn", "co Summer"];
+    let (release, _cancel) = scripted_run(&mut w, &keys, events, Vec::new());
     let nodes = draw_empty(&mut w);
-    let (done, full_ok, ..) = colours(&w);
+    let (_, full_ok, _, error, _) = colours(&w);
     let labels = label_rects(&nodes, "/co/");
-    assert_eq!(labels.len(), 2, "the two /co/ rows");
-    assert!(
-        fills_over(&w.window.shapes, labels[0], done),
-        "co Autumn, which the run has moved past, paints Done"
-    );
-    assert!(
-        fills_over(&w.window.shapes, labels[1], full_ok),
-        "co Summer, which the run is upgrading, keeps the read's FullOk"
-    );
+    let fills = |at: usize, colour| fills_over(&w.window.shapes, labels[at], colour);
+    assert_eq!([fills(0, error), fills(1, full_ok)], [true, true]);
     release.send(()).unwrap();
     tick_until_done(&mut w);
 }

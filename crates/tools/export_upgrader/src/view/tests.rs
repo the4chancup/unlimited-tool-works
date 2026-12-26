@@ -732,15 +732,21 @@ fn at_export(index: u64, event: PipelineEvent) -> PipelineEventEnvelope {
     }
 }
 
-/// The `migration_clean` finding the upgrade sends for an export it wrote,
-/// after that export's `ExportProcessed`.
+/// The verdict the upgrade sends for an export it wrote, after that export's
+/// `ExportProcessed`.
 fn written() -> PipelineEvent {
-    PipelineEvent::Message(tool_message(
-        Code::MigrationClean,
-        Scope::Run,
-        Disposition::Keep,
-        vec![],
-    ))
+    verdict(Code::MigrationClean)
+}
+
+/// The verdict the upgrade sends for an export its findings kept from being
+/// written, after that export's `ExportProcessed`.
+fn not_written() -> PipelineEvent {
+    verdict(Code::MigrationNotClean)
+}
+
+/// The finding `code` as the upgrade sends an export's verdict.
+fn verdict(code: Code) -> PipelineEvent {
+    PipelineEvent::Message(tool_message(code, Scope::Run, Disposition::Keep, vec![]))
 }
 
 /// `tool.start_run` over `keys` with a command that sends `before`, waits for

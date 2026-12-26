@@ -23458,3 +23458,11 @@ Plan: `export_upgrader.md` "GUI", the paragraph on what a pick reads again; work
 Decision: while a compile waits for the answer about the save of a running game, the window's title and the status bar's right side read `The Compiler · waiting for you`, in place of the compile's count and time.
 Why: the question comes only while the game runs, so the game usually covers the window, and a title that went on counting left the member waiting for a compile that waited for them. The question itself in the title was passed over: the taskbar cuts it before it says what is asked. So was the notice's text held in the title: a tool whose view is open sends no notice, although another program may cover it.
 Plan: `plans/core/gui.md` "Window title"; `plans/team_compiler/gui.md` "Row actions"; ST-TTL-01, TC-GUI-49.
+
+## 2026-12-26 — export_upgrader — an old export whose folder is another's is skipped, and says so
+Decision: of two old exports that upgrade to the same folder, the window has the first one ready and the second one's row says
+`Skipped: co Spring upgrades to the same folder`, in the error colour, with its Full or Midcup combo and no button.
+Why: both were shown as ready, and the run then refused the second. An archive left beside the folder extracted from it is the usual case, so
+the member has nothing to do: no question, no button, and no choice of which one is taken. The first of the list is the one the
+run would write. We do not compare the two exports' contents, because the run can write only one of them whatever they hold.
+Plan: `export_upgrader.md` "GUI" ("An export that cannot be read"), EU-GUI-23.

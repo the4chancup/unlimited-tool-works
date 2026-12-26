@@ -7,8 +7,8 @@
 //! the member edits it or picks a save, the switch that upgrades without one,
 //! each listed export read on a thread as the upgrade reads it up to the write
 //! and shown as a grid row, the member's Full or Midcup for each, the upgraded
-//! folders that already exist, the move of an export that needs no upgrade, and
-//! the run Upgrade starts), its help chapter and its
+//! folders that already exist or that two exports share, the move of an export
+//! that needs no upgrade, and the run Upgrade starts), its help chapter and its
 //! `export-upgrader` command line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
@@ -127,7 +127,7 @@ pub struct Tool {
     picks: BTreeMap<String, Coverage>,
     /// The read of the listed exports, each as the upgrade reads it up to
     /// the write: its rows the grid's, its readiness Upgrade's enabling, and
-    /// which of their upgraded folders exist.
+    /// which of them their upgraded folders hold back.
     reads: Reads,
     /// The look the member picked with the toggle, kept for the session; `None`
     /// until then, when the count of exports chooses.
@@ -154,7 +154,9 @@ pub struct Tool {
     run_close: RunClose,
     /// The run's Cancel, read by the command on its thread.
     cancel: Arc<RunCancel>,
-    /// The exports whose `ExportProcessed` has arrived this run.
+    /// The exports whose `ExportProcessed` has arrived this run: the ones a
+    /// cancelled run passes, since an export whose read stopped on a finding
+    /// sends no verdict.
     ended: usize,
     /// The run's log formatter: export ids restart with each run, so it is
     /// reset at each start.
@@ -184,8 +186,8 @@ pub struct Tool {
     /// marks are final.
     passed: usize,
     /// `reads.rows()` with the passed exports' outcomes applied, while a
-    /// run's outcomes show. A row that said its upgraded folder exists shows as
-    /// read once that folder has gone.
+    /// run's outcomes show. A row that said its upgraded folder exists shows no
+    /// outcome once that folder has gone.
     outcome_rows: Option<Vec<export_grid::Row>>,
     /// The ended run's strip line, `Upgrade finished in …` or `Cancelled after
     /// …`, until the next run starts or a read ends.

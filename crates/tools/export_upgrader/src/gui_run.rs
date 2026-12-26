@@ -15,10 +15,11 @@
 //! An export dropped on the window is copied into `old_exports`. One already in
 //! the UTW format is moved into the exports folder at its row's button.
 //!
-//! The end of a read also looks which exports' upgraded folders already exist:
-//! their rows say so in place of their cells, and are not ready. While one does,
-//! the exports folder is watched, and a second after the last change in it those
-//! rows alone are looked at again, with nothing read.
+//! The end of a read also looks which exports' upgraded folders already exist, or
+//! will be written for a ready export above them: their rows say so in place of
+//! their cells, and are not ready. While a row says that its folder exists, the
+//! exports folder is watched, and a second after the last change in it the rows
+//! that say that are looked at again, with nothing read.
 //!
 //! The Upgrade button upgrades the exports `old_exports` then holds, on a
 //! thread of its own: each has its own `upgrade` command, parsed by the command
@@ -235,9 +236,9 @@ impl Tool {
             .start(exports, self.save_to_read(), exports_folder(ctx));
     }
 
-    /// Looks whether the upgraded folder of each of `rows`, by their places in
-    /// the grid, exists ([`Reads::look_at_output`]), and makes the log's lines of
-    /// the rows again. After a run, a row looked at shows no outcome; the others
+    /// Looks whether the upgraded folder of each of `rows`, their places in the
+    /// grid from the top, holds it back ([`Reads::look_at_output`]), and makes
+    /// the log's lines of the rows again. After a run, a row looked at shows no outcome; the others
     /// keep theirs. The exports folder is watched while a row says its folder
     /// exists.
     fn look_at_outputs(&mut self, ctx: &ToolContext, rows: Vec<usize>) {
@@ -296,9 +297,9 @@ impl Tool {
 
     /// Takes the Full or Midcup picked in a row's combo. It is kept when it
     /// differs from the name's guess, and the row shows it at once, a run's
-    /// outcomes showing or not. So does the row its read gave, kept while the
-    /// grid's says that its upgraded folder exists. The export is read again,
-    /// because the tag decides its kits and settings and not its name alone.
+    /// outcomes showing or not. So does the row its read gave, kept while a
+    /// message stands in its place. The export is read again, because the tag
+    /// decides its kits and settings and not its name alone.
     pub(crate) fn pick_coverage(&mut self, ctx: &ToolContext, pick: RowPick) {
         let RowPick { row: key, option } = pick;
         let path = old_exports(ctx).join(&key);
@@ -559,6 +560,8 @@ impl Tool {
     /// (`LogLine::from_event` returns `None` for some), a `migration_clean`
     /// finding counting one written export; once the run has ended its
     /// closing lines are appended and its end told ([`Self::finish_run`]).
+    /// A run its Cancel stopped leaves the closing lines out, since they would
+    /// say that it finished; a crash's line stays.
     /// A close waiting for the run's end then goes to the shell, the run's
     /// last line already in the log (`RunClose::run_ended`). While the run
     /// goes a frame is asked for at each whole second of its elapsed time,
@@ -572,8 +575,11 @@ impl Tool {
                 self.run = Some(run);
                 ctx.request_repaint_after(until_next_second(self.run_started.elapsed()));
             }
-            Polled::Ended { lines, .. } => {
-                self.lines.extend(lines);
+            Polled::Ended { lines, exit_code } => {
+                let crashed = exit_code.is_none();
+                if crashed || !self.cancel.stopped_run() {
+                    self.lines.extend(lines);
+                }
                 self.finish_run(ctx);
                 self.run_close.run_ended(ctx);
             }
@@ -583,9 +589,10 @@ impl Tool {
     /// `tick`'s poll of the read, beside `tick_run`'s:
     /// - once a read's rows are in the grid, one export's or every one's, the
     ///   last run's outcomes leave every row, because the reads' states are the
-    ///   truth from then on. The upgraded folder of every row is looked for,
-    ///   since a run may have written those the read did not reach. The rows'
-    ///   lines take the place of the earlier ones, ahead of the run's in the log;
+    ///   truth from then on. The upgraded folder of every row is looked at,
+    ///   since a run may have written those the read did not reach, and the read
+    ///   may have changed which exports share one. The rows' lines take the
+    ///   place of the earlier ones, ahead of the run's in the log;
     /// - a read whose thread panicked leaves the rows, and logs one line after
     ///   theirs.
     ///
@@ -639,13 +646,22 @@ impl Tool {
 
     /// `envelope`'s line pushed to the log when the log shows the event. A
     /// `migration_clean` finding counts one written export and marks its key's
-    /// run written; an event of a later run passes every export before it.
+    /// run written. An export is passed at its verdict or its refusal, the last
+    /// the upgrade says of it, not at `ExportProcessed`, which comes before its
+    /// folder is in place. One whose read stopped on a finding has neither: an
+    /// event of a later export passes every export before that one, and a
+    /// cancelled run's end those that `ended` counts.
     fn append_event(&mut self, envelope: &PipelineEventEnvelope) {
-        let clean = matches!(
-            &envelope.event,
-            PipelineEvent::Message(message)
-                if message.code.code.as_ref() == Code::MigrationClean.as_str()
-        );
+        let is_finding = |code: Code| {
+            matches!(
+                &envelope.event,
+                PipelineEvent::Message(message) if message.code.code.as_ref() == code.as_str()
+            )
+        };
+        let clean = is_finding(Code::MigrationClean);
+        let ends_export = clean
+            || is_finding(Code::MigrationNotClean)
+            || matches!(envelope.event, PipelineEvent::ExportRefused { .. });
         if let Some(index) = envelope
             .run_id
             .0
@@ -656,6 +672,9 @@ impl Tool {
             self.pass_exports(index);
             if clean {
                 self.run_written[index] = true;
+            }
+            if ends_export {
+                self.pass_exports(index + 1);
             }
             if matches!(envelope.event, PipelineEvent::ExportProcessed { .. }) {
                 self.ended = index + 1;

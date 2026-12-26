@@ -21,6 +21,11 @@ kits puts placeholder kits in place of the team's installed ones.
 When the name already has the word after the team, the choice is greyed out. Rename the old export to
 change it.
 
+**Cancel**
+
+While an upgrade runs, the Upgrade button reads **Cancel**. The exports already upgraded stay in `exports`, and the one being
+written is either finished or taken out, never left half done. Click **Upgrade** again to upgrade the rest.
+
 **An export with an error**
 
 It is not upgraded, but the others are. Fix what its message says. When you change the old export, the
@@ -34,3 +39,9 @@ upgraded export since.
 
 - To take it off the list, move the old export out of `old_exports`.
 - To upgrade it again, first delete the upgraded export, or move it out of `exports`.
+
+**An export that is "Skipped"**
+
+Another old export upgrades to the same folder, so only the first of the two is upgraded. This happens when an archive is left
+beside the folder you extracted from it, and then there is nothing more to do. If they are different exports and you want this
+one instead, move the other out of `old_exports`.

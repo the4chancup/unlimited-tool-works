@@ -17,9 +17,9 @@ use super::outcome::{colours, label_rects};
 use super::{
     Window, assert_upgrade_tip, at_export, bad_note_export, button, centre, clean_old_export,
     click, click_cell, copy_dir, draw, draw_empty, fills_over, game_save, minimal_old_export,
-    old_export, open, painted, press, read_to_end, release, released_run, replace_save, rest,
-    save_field, scripted_run, strokes_over, tick, tick_until_done, toggled, tree, upgrade_to_end,
-    wear, widget_bounds, written, written_alone,
+    not_written, old_export, open, painted, press, read_to_end, release, released_run,
+    replace_save, rest, save_field, scripted_run, strokes_over, tick, tick_until_done, toggled,
+    tree, upgrade_to_end, wear, widget_bounds, written, written_alone,
 };
 use crate::messages::INPUT;
 use crate::test_support::complete_old_with_a_face;
@@ -88,6 +88,12 @@ fn assert_row(w: &mut Window, label: &str, colour: egui::Color32) {
         fills_over(&w.window.shapes, labels[0], colour),
         "the {label} row's outcome"
     );
+}
+
+/// The run's lines in the log, those after the read's.
+fn run_lines(w: &Window) -> Vec<String> {
+    let lines = w.tool.lines[w.tool.read_len..].iter();
+    lines.map(|line| line.text()).collect()
 }
 
 /// Asserts that the run's end published the notice `text`.
@@ -273,9 +279,15 @@ fn cancel_stops_the_run_and_the_window_shows_what_it_wrote() {
         line.starts_with("Cancelled after ") && line.ends_with(" · 1 written to exports"),
         "{line}"
     );
-    let last = w.tool.lines.last().expect("the log's last line");
-    assert_eq!(last.severity, Severity::Warning);
-    assert_eq!(last.body, "The run was cancelled");
+    assert_eq!(
+        run_lines(&w),
+        [
+            "Info - migration_clean",
+            "Info - Upgrading co Summer",
+            "Warning - The run was cancelled"
+        ],
+        "what the run sent, then the Cancel"
+    );
     assert!(
         w.requests.try_recv().is_err(),
         "a cancelled run publishes no notice"
@@ -301,7 +313,13 @@ fn cancel_stops_the_run_and_the_window_shows_what_it_wrote() {
 // EU-GUI-08
 #[test]
 fn a_cancel_after_the_first_export_gives_it_its_outcome() {
-    for (test, is_written) in [("run_cancel_passed", true), ("run_cancel_lost", false)] {
+    // The third's read stopped on a finding: the export changed after the window read it.
+    for (test, verdict) in [
+        ("run_cancel_passed", Some(written())),
+        ("run_cancel_lost", Some(not_written())),
+        ("run_cancel_stopped", None),
+    ] {
+        let is_written = verdict == Some(written());
         let mut w = open(test, PesVersion::Pes21);
         clean_old_export(&w, "co Autumn");
         clean_old_export(&w, "co Summer");
@@ -311,15 +329,11 @@ fn a_cancel_after_the_first_export_gives_it_its_outcome() {
 
         // The first export ends after the click and before the run's next check, as a
         // small one often does. Its events are the last, in the upgrade's order (its
-        // ExportProcessed, then its verdict): no event of the second has passed
-        // it, so only the cancel's own pass can give the first export its outcome.
-        let mut events = vec![at_export(
-            0,
-            PipelineEvent::ExportProcessed { export_id: INPUT },
-        )];
-        if is_written {
-            events.push(at_export(0, written()));
-        }
+        // ExportProcessed, then its verdict when it has one): no event of the second
+        // has passed it, so only they can give the first export its outcome.
+        let processed = PipelineEvent::ExportProcessed { export_id: INPUT };
+        let events = std::iter::once(processed).chain(verdict);
+        let events = events.map(|event| at_export(0, event)).collect();
         let (release, cancel) =
             scripted_run(&mut w, &["co Autumn", "co Summer"], Vec::new(), events);
         let nodes = draw_empty(&mut w);
@@ -343,31 +357,40 @@ fn a_cancel_after_the_first_export_gives_it_its_outcome() {
             fills_over(&w.window.shapes, labels[1], full_ok),
             "{test}: co Summer's label keeps the read's FullOk"
         );
+        let line = w.tool.run_line.as_deref().expect("the run's line");
+        let count = format!(" · {} written to exports", u8::from(is_written));
+        assert!(
+            line.starts_with("Cancelled after ") && line.ends_with(&count),
+            "{test}: {line}"
+        );
+        assert_eq!(
+            toggled(button(&nodes, "Switch to the Compiler")),
+            is_written,
+            "{test}: Switch to the Compiler has the accent once an export was written"
+        );
     }
 }
 
-// EU-GUI-08
 #[test]
-fn a_cancelled_run_that_wrote_nothing_gives_switch_no_accent() {
-    let mut w = open("run_cancel_unwritten", PesVersion::Pes21);
-    let (release, cancel) = scripted_run(&mut w, &[], vec![], vec![]);
-
+fn a_crash_after_a_cancel_keeps_its_line() {
+    let mut w = open("run_cancel_crash", PesVersion::Pes21);
+    let (release, released) = std::sync::mpsc::channel::<()>();
+    w.tool.start_run(&w.ctx, Vec::new(), move |_ctx, cancel| {
+        released.recv().expect("the test releases the run");
+        assert!(!cancel.stop_here(), "the run crashes at its check");
+        Ok(0)
+    });
     let nodes = draw_empty(&mut w);
     click(&mut w, button(&nodes, "Cancel"));
-    assert!(cancel.is_cancelled(), "the click reached the run's cancel");
-
     release.send(()).unwrap();
     tick_until_done(&mut w);
-
-    let line = w.tool.run_line.as_deref().expect("the run's line");
-    assert!(
-        line.starts_with("Cancelled after ") && line.ends_with(" · 0 written to exports"),
-        "{line}"
-    );
-    let nodes = draw_empty(&mut w);
-    assert!(
-        !toggled(button(&nodes, "Switch to the Compiler")),
-        "nothing written gives Switch to the Compiler no accent"
+    assert!(w.tool.cancel.stopped_run(), "premise");
+    assert_eq!(
+        run_lines(&w),
+        [
+            "Error - Run stopped because it crashed",
+            "Warning - The run was cancelled"
+        ]
     );
 }
 
@@ -396,13 +419,7 @@ fn a_cancel_the_run_never_checked_ends_as_a_finished_run() {
         line.starts_with("Upgrade finished in "),
         "a cancel past the last check ends as usual: {line}"
     );
-    assert!(
-        !w.tool
-            .lines
-            .iter()
-            .any(|line| line.body == "The run was cancelled"),
-        "the log has no cancelled line"
-    );
+    assert_eq!(run_lines(&w), ["Info - Run finished with exit code 0"]);
     let notice = w
         .requests
         .try_recv()

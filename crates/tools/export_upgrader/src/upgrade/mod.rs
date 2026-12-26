@@ -480,7 +480,7 @@ pub(crate) fn run(
 /// export naming it is refused with its error and the others go on.
 ///
 /// The exports are read a few at a time and written one by one in their order,
-/// so of two that write one output folder the later is always the one refused.
+/// so of two that write one output folder the later is refused when the earlier was written.
 ///
 /// Prints a line naming each export before its findings, a refused or aborted
 /// export's error as the last line of its block, and the tally of exports
