@@ -369,7 +369,6 @@ pub(crate) fn window(ui: &mut egui::Ui, view: &mut SaveView) {
                     &mut dialog.destination,
                     widths,
                 );
-                ui.end_row();
             });
         // The last action's result, and until the first, what they
         // move: wrapped at the grid's edge so a long line does not

@@ -535,12 +535,6 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             ],
             row_bottom,
         );
-        // The row the scroll layout owns: the columns' whole span and the
-        // shared bottom, so the next sibling stands under it.
-        ui.advance_cursor_after_rect(egui::Rect::from_min_max(
-            egui::pos2(first_rect.min.x, top),
-            egui::pos2(third_rect.max.x, row_bottom),
-        ));
     });
     // A card click writes the clicked card's one flag to every member
     // — nothing else of `skills`, the first player's clone: written

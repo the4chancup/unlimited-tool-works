@@ -1348,7 +1348,6 @@ fn combos(
                     );
                 }
             });
-            ui.end_row();
         });
 }
 
