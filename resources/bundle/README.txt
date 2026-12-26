@@ -57,7 +57,8 @@ For a cup's organizer
 1. Before the first compile:
 
    - copy the game's download folder, inside the folder that holds the PES exe, to a safe
-     place. To undo every compile, delete the download folder and put the copy back;
+     place. To take every compile out of the game, delete the download folder and put the copy
+     back. The players' looks stay in the save;
    - click "Upgrade DpFileList" in the Compiler, if the button is there;
    - in the settings, under The Compiler, tick "Cup DLC mode". The teams then go into
      4cc_41_teams.cpk and the CPKs after it, and the files they share into 4cc_08_bins.cpk.
