@@ -177,7 +177,8 @@ fn players(map: &mut ExportMap, row: &Row) {
 /// file from it, and `Kit Textures/` to the folder of the textures every kit shares, which
 /// each kit's To names after the kit's own. A kit with no To has no folder, and stands in
 /// the boxes it is read from. A kit whose colors the Note gives has a line from the Note,
-/// which is information, and one that the Note alone gives, unreadable, stands in its box.
+/// which is information. A kit that the Note alone gives stands in the Note's box when its
+/// colors cannot be read.
 fn kits(map: &mut ExportMap, row: &Row) {
     let mut inputs = Vec::new();
     let mut colors = Vec::new();

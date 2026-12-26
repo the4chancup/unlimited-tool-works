@@ -215,8 +215,8 @@ pub struct Cell {
     /// The old paths the cell is read from, each a line under the window's `From`, some with
     /// a remark after the path; empty draws no `From`.
     pub from: Vec<String>,
-    /// The path the cell is written to, or two parted by a comma, a line under the
-    /// window's `To`; `None` draws no `To`.
+    /// The line under the window's `To`, which says where the cell's files go, or that they
+    /// go nowhere; `None` draws no `To`.
     pub to: Option<String>,
     /// The window's own paragraphs between `To` and the findings, each wrapped on
     /// its own.
