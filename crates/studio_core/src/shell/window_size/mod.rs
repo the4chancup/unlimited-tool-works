@@ -62,8 +62,7 @@ fn fitted_size_of(design: egui::Vec2, monitor: egui::Vec2, decorations: egui::Ve
 
 /// The zoom factor for a window `window_width` points wide at zoom 1: the
 /// design width the views are laid out for is `DEFAULT_SIZE.x`, so narrower
-/// scales the whole UI down with the width and at or over it the zoom is 1
-/// and the views reflow.
+/// scales the whole UI down with the width and at or over it the zoom is 1.
 pub(super) fn width_zoom(window_width: f32) -> f32 {
     (window_width / DEFAULT_SIZE.x).min(1.0)
 }

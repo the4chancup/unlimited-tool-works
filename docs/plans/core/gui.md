@@ -45,8 +45,7 @@ width".
 **A window larger than the default.** A tool view is calibrated for the default window (1280 ×
 780 for the main tools), and a larger window changes none of its layout: no panel grows, and the
 layout keeps the arrangement it has at the default size, centred across the pane at its top,
-the room on either side and below it left empty. This replaces the reflow `spec/core/gui.md`
-"Scaling with the width" describes at or above the design width ("wider rows spread").
+the room on either side and below it left empty.
 
 What can scroll at the default size is the exception. A panel whose content can outgrow it in
 the default window, so that it scrolls there, may take a larger window's extra width and height,
