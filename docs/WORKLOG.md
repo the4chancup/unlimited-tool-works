@@ -47,7 +47,7 @@ below, and only there: a copy kept here fell behind.
 - The checkpoint over the last fixes merged (`ckstrips`).
 - What the Save editor's mutation run asks for: the tests of the Squad table's drawing (`gridtests`) and those of the rest
   (`sewholerest`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S2drop` and `S1wideviews`, with their fixes, `dropsecond` and `widefix`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`), with the fix of a ruleset's summary (`sumwords`), and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -776,9 +776,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          than the default" lets grow. It was to come with these views (8.10) and was left out; `S1viewedge` found it. With it, the detail window's first place beside the centred grid, as both drafts have it. By the lead; twelve wrong versions red
          (`.tmp/lead/wideviews_checks3.log`). Seen in the built window beside the drafts, 1920 points wide, both looks of the upgrader, and the detail window at that size and the default one (`.tmp/lead/look17/shots/`): as drawn. The look found a fault of
          the upgrader's draft alone, its grid's legend at the window's left edge, mended
-         - [~] **S1wideviews** its SWE-2 round (shipped code), over `notegaps` too, which is also `viewedge`'s second and `sizes4`'s, in two parts (`4cc-studio-temp/review_viewedge/.tmp/`),
-           in the `LOWSWE` queue since 2026-12-25. Part b is ruled, none accepted; part a runs, and is ruled as far as read: six accepted so far, none of them met by a real input (`widefix`)
-         - [~] **widefix** what `S1wideviews` accepts, on `sk/widefix` (`4cc-studio-temp/sk_glovearms`), merged once that round has ended: four tests that passed on wrong code, the comments that
+         - [x] **S1wideviews** 2026-12-26, its SWE-2 round (shipped code), over `notegaps` too, which is also `viewedge`'s second and `sizes4`'s, in two parts, ruled
+           (`.tmp/lead/lowswe_rulings/S1wideviews_duck_rulings.md`): seven accepted, none of them met by a real input, which ends the loop (`widefix`)
+         - [x] **widefix** 2026-12-26 (`4778fa1ec` to `890200137`, merge `e880645bc`), what `S1wideviews` accepted: five tests that passed on wrong code, the comments that
            still gave the old rule for where the detail window opens, and the specification's sentence that a larger window spreads the rows. It changes nothing a user sees
        - [x] **S1rowbuttons** 2026-12-23, the SWE-2 loop's first round, over both slices, in six parts, all ruled
          (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): eight causes accepted, two on a real input, so the loop runs again
@@ -844,11 +844,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          run on Linux. Its card is `export-drop-copying` on the UI decisions page
          - [x] **S1drop** 2026-12-25, its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, ruled (`.tmp/lead/lowswe_rulings/S1drop_duck_rulings.md`): five accepted, one of them met by a real
            input (`folderback`). All fixed (merge `77f2487ce`)
-         - [~] **S2drop** the loop's second round, owed by those five: over the fixes, and over the surface again, in two parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/review_s2drop` (don't
-           move it). `export_grid`'s `exports_drop.rs`, which the upgrader shares, is read by `S1updrop`. Part a is ruled, part b as far as read: three accepted so
-           far, one of them met by a real input (`dropsecond`)
-         - [~] **dropsecond** what `S2drop` accepts, on `sk/dropsecond` (`4cc-studio-temp/sk_dropfix`), merged once that round has ended: after a check refused for another reason than a missing
-           exports folder, such as a teams list that does not parse, nothing done in the folder started another check, although the help says that the window checks again after any change there
+         - [x] **S2drop** 2026-12-26, the loop's second round, over the fixes and the surface again, in two parts, ruled (`.tmp/lead/lowswe_rulings/S2drop_duck_rulings.md`): three
+           accepted, one of them met by a real input (`dropsecond`), which ends the loop. `export_grid`'s `exports_drop.rs`, which the upgrader shares, is read by `S1updrop`
+         - [x] **dropsecond** 2026-12-26 (`b1b678221`, merge `a8257eff9`), what `S2drop` accepted: after a check refused for another reason than a missing exports folder, such as a teams
+           list that does not parse, nothing done in the folder started another check, although the help says that the window checks again after any change there. Seen in the built window
          - [x] **folderback** 2026-12-25 (`5ed050c9f`), the grid is checked again once a missing exports folder is there: a member who made the folder, as the log told them to, kept a blank window until a setting changed, a compile ended or
            the app restarted. The Export upgrader hadn't the fault: its list's watch is made with the folder missing too, and sees it made. Seen in the built window on 2026-12-25 (`.tmp/lead/look17/shots/`, 07 to 09): the empty folder's box is
            as drawn, with the draft's room under its button, it goes when the folder does, and the grid fills by itself once the folder is back
@@ -11050,9 +11049,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/lowswe_rulings/A1vtl12f_duck_rulings.md`). None names a team judged wrongly, so there is no second round. Fixed: what
         four messages tell a member to do, a 185 cm goalkeeper's form, two errors for a goalkeeper's one mistake, and the fixtures, which now
         compare whole lists and limits for each tier (`131581f2d`). Seen failing on 32 wrong versions (`.tmp/lead/vtl12fpaid_checks.log`)
-      - [ ] **S1sumleft** the free round over the other part of its fixes: the Ruleset editor's summary now says that an A position past the
-        tier's number costs a card, and that custom checks are left out. Tier 2, queued in `LOWSWE`; its brief is `.tmp/s1sumleft.md` in
-        `4cc-studio-temp/review_statnames`
+      - [x] **S1sumleft** 2026-12-26, the free round (Tier 2) over the other part of its fixes: the Ruleset editor's summary says what an A position
+        past a player's own costs, and that custom checks are left out. Ruled (`.tmp/lead/lowswe_rulings/S1sumleft_duck_rulings.md`): three accepted, two of
+        them met by a real input, which ends the loop (`sumwords`)
+      - [~] **sumwords** what `S1sumleft` accepts, on `sk/sumwords` (`4cc-studio-temp/sk_glovearms`), its checks running: the sentence on that cost left out the A
+        positions that a special gives (Autumn 26's manlets), and the one on custom checks did not tell a member that there are more rules to follow
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
       as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
       is read against that commit. Shared before `parity` and `A1vtl12f`
