@@ -50,8 +50,8 @@ pub(crate) struct ListedExport {
 pub(crate) struct ReadRow {
     /// The export's row.
     pub(crate) row: Row,
-    /// Whether the export's read ended `ReadOutcome::Read` with no finding at
-    /// Error or Fatal.
+    /// Whether the export's read ended `ReadOutcome::Read` with no finding that
+    /// stops the export ([`upgrade::stops_export`]).
     pub(crate) ready: bool,
     /// The export's team when the save does not hold it, which refused the
     /// read.
@@ -578,7 +578,8 @@ enum Place {
     Slot(u8),
     /// A path under `Portraits/`: the Face line's portraits cell.
     Portraits,
-    /// The Note's own path: the Boots line's Note cell.
+    /// The Note's own path, or the output's `notes.txt`, which is made from it:
+    /// the Boots line's Note cell.
     Note,
     /// A path under `Logo/`, `Common/` or `Collars/`, or a `logo_missing`:
     /// that file's cell on the Boots line's kit group.
@@ -605,10 +606,10 @@ enum Place {
 /// `base_copy_of_save_player` on the player its `slot` context names; a `logo_missing`
 /// on the Logo; a kept face folder's slot, or a player folder's; a worn folder's
 /// cell under each wearer; `Portraits/`; a kit config's or texture's slot, or a
-/// kit folder's; the Note's own path; `Logo/`, `Common/` or `Collars/`; any other
-/// `leftover_dropped` on the left-out cell; every other finding on the label, and
-/// one on a team's file whose cell the row does not have. First segments compare
-/// letter case aside.
+/// kit folder's; the Note's own path or the output's `notes.txt`; `Logo/`,
+/// `Common/` or `Collars/`; any other `leftover_dropped` on the left-out cell;
+/// every other finding on the label, and one on a team's file whose cell the
+/// row does not have. First segments compare letter case aside.
 fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Place {
     let slot_context = || {
         let (_, value) = finding.context.iter().find(|(key, _)| key == "slot")?;
@@ -661,7 +662,7 @@ fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Pl
     {
         return Place::Kit(slot);
     }
-    if note_path.is_some_and(|note| path == note) {
+    if note_path.is_some_and(|note| path == note) || path == "notes.txt" {
         return Place::Note;
     }
     for (text, segment) in TEAM_FILES {

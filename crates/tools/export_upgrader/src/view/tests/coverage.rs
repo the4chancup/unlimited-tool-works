@@ -409,7 +409,12 @@ fn a_finding_of_the_output_stands_on_the_cell_it_is_about() {
         let texture = format!("Kit Textures/u0XXX{kit}_back.dds");
         fs::write(export.join(texture), b"back").unwrap();
     }
+    // Other notes in the Note, which make the output's `notes.txt`.
+    let note = export.join("co Note.txt");
+    let text = fs::read_to_string(&note).unwrap() + "\r\nOther Notes:\r\n- the captain is 7\r\n";
+    fs::write(note, text).unwrap();
     read_with_a_save(&mut w);
+    assert_eq!(holders(&w, "co Spring", "notes_found"), ["Note"]);
     assert_eq!(holders(&w, "co Spring", "file_type_disallowed"), ["05"]);
     assert_eq!(
         holders(&w, "co Spring", "kit_textures_inherited"),
