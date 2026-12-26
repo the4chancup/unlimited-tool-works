@@ -10532,8 +10532,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           member sees, so a second round is owed once all seven are ruled
                           - [~] **c79fixes** what those parts ask for, on `sk/c79fixes`, merged once the seven are ruled: the window of a red
                             label says why the export can't be read, where it said `No findings.`; assertions on the labels' paths and
-                            words, the portraits' count and the window's first line. Parts a to c are in (`af1cd0839`), each wrong
-                            version seen to fail, and the built window seen to say what its draft says
+                            words, the portraits' count and the window's first line; and a test that the Logo cell's window
+                            names both files of a team with a small logo of its own. In so far: parts a to c, and what d and e
+                            have found (`53597ecdb`), each wrong version seen to fail, and the built window seen to say what its draft says
                             - [ ] **S1c79fixes** its SWE-2 round, tier 2, once it is merged
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
                         repaint (`7b5efef40`)
@@ -11656,9 +11657,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             one folder are no longer both shown ready; an export's row changes when it is written, not when the next one's read ends; a cancelled run's
             log no longer says that the run finished with exit code 0; what Cancel does stands in the window's help; four texts and three tests. Thirty wrong
             versions red. Seen in the built window on copies of real exports (`.tmp/lead/twinlook/`), a finished run and a cancelled one
-          - [ ] **S2parallelrun** [after aheadfix] the free round over those fixes (Tier 1), in the `LOWSWE` queue in two parts, the code and the tests
-            (`4cc-studio-temp/review_r16/.tmp/S2parallelrun_a.md` and `_b.md`; don't move it)
-          - [ ] **A2parallelrun** [after S2parallelrun] the second round of Astra's loop, owed by the round rule
+          - [x] **S2parallelrun** 2026-12-26, the free round over those fixes (Tier 1), in two parts: five accepted, one of them on what a real run does
+            (`.tmp/lead/lowswe_rulings/S2parallelrun_duck_rulings.md`), so a third round follows
+          - [x] **s2parfix** 2026-12-26 (merge `72404582f`), what it asked for: Upgrade read again, whole, each export that its row had already
+            ruled out, only to refuse it, and now leaves those out of its run. Five tests made stronger; eight wrong versions red. Seen in the
+            built window on copies of real exports (`.tmp/lead/s2parlook/`)
+          - [ ] **S3parallelrun** [after s2parfix] the free round over that change (Tier 1), in the `LOWSWE` queue
+            (`4cc-studio-temp/review_r16/.tmp/S3parallelrun.md`; don't move it)
+          - [ ] **A2parallelrun** [after S3parallelrun] the second round of Astra's loop, owed by the round rule
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
