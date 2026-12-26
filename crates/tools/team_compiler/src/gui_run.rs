@@ -79,7 +79,8 @@ impl Game {
 }
 
 /// What a compile has reported for the run strip, the toolbar's line beside the Compile
-/// button: kept until the next compile starts, whatever runs in between.
+/// button, and for the notice at its end: kept until the next compile starts, whatever runs
+/// in between.
 struct CompileStrip {
     /// When the compile started: the elapsed time counts from it.
     started: Instant,
@@ -249,7 +250,7 @@ pub(crate) struct RunLog {
     /// since: the toolbar's Upgrade DpFileList button shows unless `Official`, and Compile is
     /// disabled while `Outdated`.
     dpfl: Dpfl,
-    /// The latest compile's figures for the run strip; `None` before any compile.
+    /// What the latest compile has reported; `None` before any compile.
     compile: Option<CompileStrip>,
     /// The mode of the compile the run that last ended was and the game it was for,
     /// `None` when that run was not a compile; `poll` sets it at each run's end. The
