@@ -94,17 +94,23 @@ fn a_line_joins_its_boxes_in_its_kind_s_colour_dashed_for_what_is_not_carried_or
 #[test]
 fn a_line_is_strong_once_its_upgraded_box_is_written() {
     let colours = palette(&dark());
-    for state in [CellState::Done, CellState::DoneWithWarnings] {
+    for (state, written) in [
+        (CellState::Done, true),
+        (CellState::DoneWithWarnings, true),
+        // A run that skipped the export.
+        (CellState::Blocked, false),
+    ] {
         let mut view = View::co(|row| {
             cell_mut(row, 0).state = state;
             cell_mut(row, 3).state = state;
         });
         view.maps[0].upgraded[0].cells = vec![place(0), place(1)];
         let drawn = view.idle();
-        let kits = colours.map_kits;
+        let resting = colours.map_kits.gamma_multiply(0.4);
+        let reached = if written { colours.map_kits } else { resting };
         for (from, to, colour) in [
-            ("Kit Configs/", "Kits/p1", kits),
-            ("Kit Configs/", "Kits/g1", kits.gamma_multiply(0.4)),
+            ("Kit Configs/", "Kits/p1", reached),
+            ("Kit Configs/", "Kits/g1", resting),
             (
                 "Faces/XXX01 - Player 01",
                 "Players/01 - Player 01",
@@ -116,7 +122,7 @@ fn a_line_is_strong_once_its_upgraded_box_is_written() {
         }
         // The upgraded text is weak until then, and an old box's never is.
         for (text, weak) in [
-            ("Kits/p1", false),
+            ("Kits/p1", !written),
             ("Kits/g1", true),
             ("Players/01 - Player 01", true),
             ("Kit Configs/", false),
@@ -150,7 +156,10 @@ fn full<'a>(drawn: &Drawn, texts: &[&'a str]) -> Vec<&'a str> {
 #[test]
 fn the_box_under_the_pointer_keeps_its_lines_and_their_other_ends_and_dims_the_rest() {
     let colours = palette(&dark());
-    let mut view = View::new(vec![(co_row(), co_map()), one_player(A, "/a/", "03")]);
+    let mut row = co_row();
+    // A line that a run has made strong is dimmed too.
+    cell_mut(&mut row, 0).state = CellState::Done;
+    let mut view = View::new(vec![(row, co_map()), one_player(A, "/a/", "03")]);
     let own = [
         "Kit Configs/",
         "Kits/g1",
@@ -163,6 +172,12 @@ fn the_box_under_the_pointer_keeps_its_lines_and_their_other_ends_and_dims_the_r
     let others = ["Faces/XXX03 - Player 03", "Players/03 - Player 03"];
     let drawn = view.idle();
     assert_eq!(full(&drawn, &own), own, "premise: nothing dimmed at rest");
+    let player_line = line_between(&drawn, "Faces/XXX01 - Player 01", "Players/01 - Player 01");
+    assert_eq!(
+        player_line,
+        (1.5, colours.map_players, None),
+        "premise: strong"
+    );
     let (kits, players) = (
         drawn.one("Kit Configs/"),
         drawn.one("Players/01 - Player 01"),
@@ -190,6 +205,16 @@ fn the_box_under_the_pointer_keeps_its_lines_and_their_other_ends_and_dims_the_r
     let drawn = view.frame(vec![Event::PointerMoved(players.center())]).1;
     let ends = ["Faces/XXX01 - Player 01", "Players/01 - Player 01"];
     assert_eq!(full(&drawn, &own), ends);
+}
+
+#[test]
+fn a_box_with_no_line_stays_lit_under_the_pointer() {
+    let mut view = View::co(|_| {});
+    view.maps[0].lines.clear();
+    let boxes = ["Kit Configs/", "Kits/p1"];
+    let kits = view.idle().one(boxes[0]).center();
+    let drawn = view.hover(kits);
+    assert_eq!(full(&drawn, &boxes), ["Kit Configs/"]);
 }
 
 #[test]

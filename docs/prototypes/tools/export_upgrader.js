@@ -176,7 +176,7 @@ function oldExport(key, name, o = {}) {
     const stem = slot === "GK" ? "g1" : "p" + slot[1];
     const n = +slot[1] || 1, nth = n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
     // A back texture that is the same file for every kit is written once, for all of them.
-    const back = o.sameBack ? [`Kit Textures/u0XXX${stem}_back.dds`] : [];
+    const back = o.sameBack ? [`Kit Textures/u0XXX${stem}_back.dds: shared`] : [];
     x.kits[slot] = cell([`Kit Configs/XXX_DEF_${slot === "GK" ? "GK" : ""}${nth}_realUni.bin`,
       `Kit Textures/u0XXX${stem}.dds`, ...back, `${key} Note.txt: the kit's colors`],
       `Kits/${stem}` + (o.sameBack ? ", Kits/all" : ""), { swatch: [a, b] });

@@ -86,7 +86,7 @@ pub enum MapKind {
 /// A folder or file of an export.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MapBox {
-    /// Its path in the export.
+    /// Its path in the export, or a name for what has none there.
     pub text: String,
     /// The weak text at the box's right end: what the folder is made of, or who uses it.
     pub note: Option<String>,

@@ -163,7 +163,7 @@ fn an_upgrade_writes_each_export_as_its_own_command_does() {
             pick(&mut w, 0, option);
             read_to_end(&mut w);
         }
-        let takes_it = |(_, cell): (_, &Cell)| cell.text == "K2" && !cell.from.is_empty();
+        let takes_it = |(_, cell): (_, &Cell)| cell.text == "K2" && cell.to.is_some();
         let shown = cell_places(grid_row(&w, "co Spring")).any(takes_it);
         assert_eq!(shown, carried, "{test}: its kit's cell");
         let nodes = draw_empty(&mut w);

@@ -218,10 +218,17 @@ fn a_team_s_boxes_stand_for_the_cells_of_what_they_hold() {
     };
     for (boxes, text, expected) in [
         (&map.old, "Faces/XXX05 - Ann", MapKind::Players),
+        (&map.upgraded, "Players/05 - Ann", MapKind::Players),
         (&map.old, "Gloves/g0432 - Mitts", MapKind::Items),
         (&map.upgraded, "Boots/Clogs", MapKind::Items),
         (&map.old, "Kit Textures/", MapKind::Kits),
+        (&map.upgraded, "Kits/p1", MapKind::Kits),
         (&map.old, "co Note.txt", MapKind::TeamFiles),
+        (&map.old, "Portraits/", MapKind::TeamFiles),
+        (&map.upgraded, "Portraits/", MapKind::TeamFiles),
+        (&map.old, "Logo", MapKind::TeamFiles),
+        (&map.upgraded, "logo.png", MapKind::TeamFiles),
+        (&map.old, "Other/readme.txt", MapKind::LeftOut),
         (&map.upgraded, "Not carried", MapKind::LeftOut),
     ] {
         assert_eq!(kind(boxes, text), expected, "{text}");
@@ -264,15 +271,40 @@ fn the_textures_every_kit_shares_have_a_box_after_the_kits() {
             "Kit Configs/ > Kits/g1",
             "Kit Configs/ > Kits/p1",
             "Kit Configs/ > Kits/p2",
-            "Kit Textures/ > Kits/g1",
+            // The first kit alone has a texture of its own too.
             "Kit Textures/ > Kits/p1",
-            "Kit Textures/ > Kits/p2",
             "Kit Textures/ > Kits/all",
         ]
     );
     let row = grid_row(&w, "co Spring");
     assert_eq!(cells_of(row, &map.upgraded, "Kits/all"), ["GK", "K1", "K2"]);
     assert_eq!(cells_of(row, &map.upgraded, "Kits/p1"), ["K1"]);
+    assert_eq!(cells_of(row, &map.old, "Kit Textures/"), ["GK", "K1", "K2"]);
+}
+
+/// A config that cannot be read, and a texture left out of a kit nothing else gives.
+#[test]
+fn a_kit_with_nothing_to_write_stands_in_the_folder_of_its_file_alone() {
+    let mut w = open("files_kit_unwritten", PesVersion::Pes21);
+    let files: [(&str, &[u8]); 2] = [
+        ("Kit Configs/XXX_DEF_5th_realUni.bin", b"bad"),
+        ("Kit Textures/u0XXXp4.ftex", b"left"),
+    ];
+    fixture_export(&w, "co Spring", &files);
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let (row, map) = (grid_row(&w, "co Spring"), map(&w, "co Spring"));
+    assert_eq!(cells_of(row, &map.old, "Kit Configs/"), ["K5"]);
+    assert_eq!(cells_of(row, &map.old, "Kit Textures/"), ["K4"]);
+    assert_each_finding_has_a_box(row, map);
+    let kit_lines = lines(map)
+        .into_iter()
+        .filter(|line| line.starts_with("Kit "));
+    assert_eq!(kit_lines.collect::<Vec<_>>(), [""; 0]);
+    for unwritten in ["Kits/p4", "Kits/p5"] {
+        assert!(map.upgraded.iter().all(|shown| shown.text != unwritten));
+    }
 }
 
 /// Portraits kept in the players' own folders go nowhere of their own.

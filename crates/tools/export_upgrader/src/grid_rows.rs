@@ -1093,8 +1093,9 @@ fn portraits_planned(read: &ExportRead) -> bool {
 
 /// The Face line's kit positions, left to right: a cell where the read
 /// plans a write under the kit's folder or a finding lands on it, `Empty`
-/// elsewhere. `label` is the row label's text, for the cells' windows, and
-/// `note_path` the Note's path, for a kit cell's colors line.
+/// elsewhere. A kit with no write planned has no To. `label` is the row label's
+/// text, for the cells' windows, and `note_path` the Note's path, for a kit
+/// cell's colors line.
 fn kit_positions(
     read: &ExportRead,
     kits: &BTreeMap<KitSlot, Vec<Message>>,
@@ -1105,7 +1106,8 @@ fn kit_positions(
         .iter()
         .map(|slot| {
             let messages = kits.get(slot).cloned().unwrap_or_default();
-            if messages.is_empty() && !kit_planned(read, *slot) {
+            let planned = kit_planned(read, *slot);
+            if messages.is_empty() && !planned {
                 return Position::Empty;
             }
             let name = kit_name(*slot);
@@ -1121,23 +1123,36 @@ fn kit_positions(
             let generated = read
                 .kit_converted
                 .iter()
-                .map(|(input, output)| (input, output));
+                .map(|(input, output)| (input, output, ""));
             let copies = read.planned.iter().filter_map(|write| match write {
-                PlannedWrite::Copy { input, output } => Some((input, output)),
+                PlannedWrite::Copy { input, output } => Some((input, output, "")),
                 _ => None,
             });
             let hoisted = read
                 .kit_hoisted
                 .iter()
-                .map(|(input, output)| (input, output));
+                .map(|(input, output)| (input, output, KIT_SHARED));
+            let mut inputs: Vec<&str> = Vec::new();
             let mut from = Vec::new();
-            let mut first_input = None;
-            for (input, output) in generated.chain(copies).chain(hoisted) {
-                if output.starts_with(&folder) && !from.contains(input) {
-                    first_input = first_input.or(Some(input.as_str()));
-                    from.push(input.clone());
+            for (input, output, remark) in generated.chain(copies).chain(hoisted) {
+                if output.starts_with(&folder) && !inputs.contains(&input.as_str()) {
+                    inputs.push(input);
+                    from.push(format!("{input}{remark}"));
                 }
             }
+            // Then the files that the findings name. One left out of a kit that is
+            // written is no input of it, unless with an Error.
+            for message in &cell.messages {
+                if let Some(path) = finding_path(message)
+                    && (!planned || message.severity >= Severity::Error)
+                    && !path.starts_with("Kits/")
+                    && !inputs.contains(&path)
+                {
+                    inputs.push(path);
+                    from.push(path.to_owned());
+                }
+            }
+            let mut first_input = inputs.first().copied();
             let colors = format!("Kits/{}/colors.txt", slot.as_str());
             if let Some(note) = note_path
                 && read.planned.iter().any(|write| {
@@ -1153,7 +1168,7 @@ fn kit_positions(
                 .iter()
                 .any(|(_, output)| output.starts_with(&folder));
             let shared = if shares { ", Kits/all" } else { "" };
-            cell.to = Some(format!("Kits/{}{shared}", slot.as_str()));
+            cell.to = planned.then(|| format!("Kits/{}{shared}", slot.as_str()));
             cell.open = first_input.map(|input| cell_open(&read.export, input, Open::Select));
             Position::Cell(Box::new(cell))
         })
@@ -1162,6 +1177,11 @@ fn kit_positions(
 
 /// What follows the Note's path in the `from` of a kit whose colors it gives.
 const KIT_COLORS: &str = ": the kit's colors";
+
+/// What follows a texture's path in the `from` of a kit when its one copy is written in
+/// `Kits/all/` and none in the kit's own folder. A longer remark would wrap in the
+/// detail window.
+const KIT_SHARED: &str = ": shared";
 
 /// The Face line's kit columns, left to right: the goalkeeper kit, then
 /// player kits 1 to 9.

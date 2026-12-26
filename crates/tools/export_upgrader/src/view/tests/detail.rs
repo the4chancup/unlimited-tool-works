@@ -1128,7 +1128,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
             &[
                 "Kit Configs/XXX_DEF_1st_realUni.bin",
                 "Kit Textures/u0XXXp1.dds",
-                "Kit Textures/u0XXXp1_back.dds",
+                "Kit Textures/u0XXXp1_back.dds: shared",
             ],
             "Kits/p1, Kits/all",
         ),
@@ -1136,7 +1136,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
             "K2",
             &[
                 "Kit Configs/XXX_DEF_2nd_realUni.bin",
-                "Kit Textures/u0XXXp2_back.dds",
+                "Kit Textures/u0XXXp2_back.dds: shared",
             ],
             "Kits/p2, Kits/all",
         ),
@@ -1144,7 +1144,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
             "GK",
             &[
                 "Kit Configs/XXX_DEF_GK1st_realUni.bin",
-                "Kit Textures/u0XXXg1_back.dds",
+                "Kit Textures/u0XXXg1_back.dds: shared",
             ],
             "Kits/g1, Kits/all",
         ),

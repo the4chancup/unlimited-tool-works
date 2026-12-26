@@ -242,7 +242,8 @@ the bundle's folders already say where old and new exports live.
     players, boots and gloves, kits, team files, and dashed for what is not carried or for
     information read (the Note's kit colours into each kit). `Kits/all`, where a texture that
     every kit shares is written once, has its box after the kits', with a line from
-    `Kit Textures/`.
+    `Kit Textures/`. A kit whose textures are all there has none from `Kit Textures/` to its
+    own folder.
   - A box under the pointer keeps its own lines and the boxes at their other ends, and dims
     the rest. The dimming ends 120 ms after the pointer leaves, as on that page, so going
     from box to box does not flicker.
@@ -263,6 +264,8 @@ the bundle's folders already say where old and new exports live.
     the first kit's, which would read `Ready`.
   - Every cell that stands for something found has a box. Portraits kept in the players' own
     folders need none, unless a finding stands on their cell: the box is then on the right alone.
+    A kit of which nothing is written has a box on the left alone, the folder of the file its
+    finding names.
     A boots or gloves folder with no model in it is written nowhere, yet what it says of its wearer
     goes into his settings, so a dashed line joins it to his box.
 - **Cell states** are the Compiler's colours with the upgrader's words: `Not read yet`,
@@ -680,8 +683,10 @@ EU-GUI-13  GIVEN a /co/ export in old_exports holding kits, boots and gloves fol
                 those cells, and a folder nobody wears counts in the left-out cell; WHEN
                 a kit cell's window is opened THEN its From lists that kit's own inputs
                 and no other kit's: a texture two of its fields name shows once,
-                and one moved to Kits/all/ because every kit shares it still shows, while To
-                names Kits/all after the kit's own folder; WHEN the
+                and one moved to Kits/all/ because every kit shares it still shows, with
+                `: shared` after it, while To names Kits/all after the kit's own folder; a kit
+                file that cannot be read shows in its kit's From, and a kit of which nothing is
+                written has no To; WHEN the
                 window of a boots or gloves folder one player wears is opened THEN To is his
                 player folder, with a sentence saying the folder moves into it, unless his
                 folder already holds one of its files with other bytes: then the folder stays

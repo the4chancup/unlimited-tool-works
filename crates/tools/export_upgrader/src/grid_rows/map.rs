@@ -4,7 +4,7 @@
 
 use export_grid::{Cell, ExportMap, MapBox, MapKind, MapLine, Place, Row, cell_places};
 
-use super::{KIT_COLORS, kind_word};
+use super::{KIT_COLORS, KIT_SHARED, kind_word};
 use crate::players::ItemKind;
 use crate::upgrade;
 
@@ -170,31 +170,35 @@ fn players(map: &mut ExportMap, row: &Row) {
     end_section(&mut map.upgraded);
 }
 
-/// The kits: `Kit Configs/` and `Kit Textures/`, each to the folder of every kit read
-/// from it, and `Kit Textures/` to the folder of the textures every kit shares, which each
-/// kit's To names after the kit's own. A kit whose colors the Note gives has a line from
-/// the Note, which is information.
+/// The kits: `Kit Configs/` and `Kit Textures/`, each to the folder of every kit with a
+/// file from it, and `Kit Textures/` to the folder of the textures every kit shares, which
+/// each kit's To names after the kit's own. A kit with no To has no folder, and stands in
+/// the boxes it is read from. A kit whose colors the Note gives has a line from the Note,
+/// which is information.
 fn kits(map: &mut ExportMap, row: &Row) {
     let mut inputs = Vec::new();
     let mut colors = Vec::new();
     let mut sharing = Vec::new();
     for (_, place, cell) in cells(row, 0, 2) {
-        let Some(to) = &cell.to else { continue };
-        let own = match to.split_once(", ") {
-            Some((own, shared)) => {
-                sharing.push((shared, place));
-                own
-            }
-            None => to,
-        };
-        let kit = box_of(&mut map.upgraded, own, MapKind::Kits, place);
-        add_note(&mut map.upgraded[kit], &cell.text);
+        let kit = cell.to.as_ref().map(|to| {
+            let own = match to.split_once(", ") {
+                Some((own, shared)) => {
+                    sharing.push((shared, place));
+                    own
+                }
+                None => to,
+            };
+            let kit = box_of(&mut map.upgraded, own, MapKind::Kits, place);
+            add_note(&mut map.upgraded[kit], &cell.text);
+            kit
+        });
         for from in &cell.from {
             match from.strip_suffix(KIT_COLORS) {
-                Some(note) => colors.push((note, kit)),
+                Some(note) => colors.extend(kit.map(|kit| (note, kit))),
                 None => {
                     let folder = from.split('/').next().unwrap_or(from);
-                    inputs.push((format!("{folder}/"), kit, place));
+                    let written_to = kit.filter(|_| !from.ends_with(KIT_SHARED));
+                    inputs.push((format!("{folder}/"), written_to, place));
                 }
             }
         }
@@ -208,9 +212,11 @@ fn kits(map: &mut ExportMap, row: &Row) {
     end_section(&mut map.upgraded);
     // `Kit Configs/` above `Kit Textures/`, whichever the first kit is read from.
     inputs.sort_by(|(one, ..), (other, ..)| one.cmp(other));
-    for (folder, kit, place) in inputs {
+    for (folder, written_to, place) in inputs {
         let input = box_of(&mut map.old, &folder, MapKind::Kits, place);
-        line(map, input, kit, false);
+        if let Some(kit) = written_to {
+            line(map, input, kit, false);
+        }
         if let Some(shared) = shared_textures
             && folder.eq_ignore_ascii_case("Kit Textures/")
         {
