@@ -8,15 +8,18 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use egui::accesskit;
 use pes_version::PesVersion;
-use studio_core::{PipelineEvent, Severity, ShellRequest};
+use studio_core::{ActionEffect, HelpTarget, NoticeKind, PipelineEvent, Severity, ShellRequest};
 
+use super::detail;
 use super::outcome::{colours, label_rects};
 use super::{
-    Window, at_export, bad_note_export, button, centre, clean_old_export, click, draw, draw_empty,
-    fills_over, game_save, open, painted, press, read_to_end, release, released_run, replace_save,
-    save_field, scripted_run, tick, tick_until_done, toggled, tree, upgrade_to_end, wear, written,
-    written_alone,
+    Window, assert_upgrade_tip, at_export, bad_note_export, button, centre, clean_old_export,
+    click, click_cell, copy_dir, draw, draw_empty, fills_over, game_save, minimal_old_export,
+    old_export, open, painted, press, read_to_end, release, released_run, replace_save, rest,
+    save_field, scripted_run, strokes_over, tick, tick_until_done, toggled, tree, upgrade_to_end,
+    wear, widget_bounds, written, written_alone,
 };
 use crate::messages::INPUT;
 use crate::test_support::complete_old_with_a_face;
@@ -492,4 +495,379 @@ fn a_version_selected_during_a_run_waits_for_its_end() {
     let nodes = draw_empty(&mut w);
     assert_eq!(shown(&nodes), pes20.display().to_string());
     assert!(w.tool.reads.is_running(), "read again with the new save");
+}
+
+// EU-GUI-01, EU-GUI-07
+#[test]
+fn upgrade_s_tip_gives_what_holds_it_back() {
+    let mut w = open("view_upgrade_off", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    // A referee export is ready whatever the Save field holds.
+    let refs = w.root.join("old_exports/refs 2026");
+    fs::create_dir_all(&refs).unwrap();
+    crate::test_support::complete_old(&refs);
+    draw_empty(&mut w);
+    assert!(w.tool.reads.is_running(), "premise");
+    assert_upgrade_tip(&mut w, "Waiting for the old exports to be read");
+
+    read_to_end(&mut w);
+    assert!(w.tool.reads.any_ready(), "premise: the referee export");
+    assert_upgrade_tip(&mut w, "Fill in the Save field first");
+
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    replace_save(&mut w, &save.display().to_string());
+    read_to_end(&mut w);
+    assert_eq!(w.tool.upgrade_off(), None);
+    let nodes = draw_empty(&mut w);
+    assert!(!button(&nodes, "Upgrade").is_disabled());
+
+    // A team export alone is not ready without a save, and the field is what to fix.
+    let mut w = open("view_upgrade_no_save", PesVersion::Pes21);
+    minimal_old_export(&w, "co Spring", "/co/");
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert!(!w.tool.reads.any_ready(), "premise");
+    assert_upgrade_tip(&mut w, "Fill in the Save field first");
+
+    let mut w = open("view_upgrade_none_ready", PesVersion::Pes21);
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert_upgrade_tip(&mut w, "No old export is ready to upgrade");
+
+    // A referee export with no `refs.txt` is not ready, and no save would help it.
+    let mut w = open("view_upgrade_refs_not_ready", PesVersion::Pes21);
+    let folder = w.root.join("old_exports/refs 2026/Players/arbiter");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("boots.fmdl"), b"boots").unwrap();
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert_eq!(w.tool.save_text, "", "premise: no save found");
+    assert_upgrade_tip(&mut w, "No old export is ready to upgrade");
+}
+
+// EU-GUI-02
+#[test]
+fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
+    let mut w = open("view_run", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    // The reference the window's output compares against: a second copy of
+    // `co Spring`, completed as `old_export` completes it, upgraded by
+    // `cli::run` in `w`'s context.
+    let input = w.root.join("second/co Spring");
+    copy_dir(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/co Spring"),
+        &input,
+    );
+    crate::test_support::complete_old_with_a_face(&input);
+    let reference = w.root.join("reference");
+    let args = [
+        std::ffi::OsString::from("export-upgrader"),
+        std::ffi::OsString::from("upgrade"),
+        input.into_os_string(),
+        std::ffi::OsString::from("--savefile"),
+        save.as_os_str().to_owned(),
+        std::ffi::OsString::from("-o"),
+        reference.as_os_str().to_owned(),
+    ];
+    let matches = crate::cli::command().try_get_matches_from(args).unwrap();
+    assert_eq!(
+        crate::cli::run(&matches, &w.ctx, &Arc::default()).unwrap(),
+        0,
+        "the reference run"
+    );
+
+    let visuals = w.window.ctx.style_of(egui::Theme::Dark).visuals.clone();
+    let blue = visuals.selection.bg_fill;
+    let edge = studio_core::theme::edge_color(&visuals, blue);
+    draw_empty(&mut w);
+    let before = widget_bounds(&mut w, "Switch to the Compiler");
+    assert!(
+        !fills_over(&w.window.shapes, before, blue),
+        "no accent before the run"
+    );
+    read_to_end(&mut w);
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+
+    let window_out = tree(&w.root.join("exports"));
+    let reference_out = tree(&reference);
+    assert_eq!(
+        window_out, reference_out,
+        "the window's run writes what `cli::run` writes"
+    );
+    let log = w
+        .tool
+        .lines
+        .iter()
+        .map(|line| line.text())
+        .collect::<Vec<_>>()
+        .join("\n");
+    for expected in [
+        "Upgrading co Spring",
+        "migration_clean",
+        "Upgraded: 1. Not upgraded: 0.",
+        "Run finished with exit code 0",
+    ] {
+        assert!(log.contains(expected), "the log lacks {expected:?}:\n{log}");
+    }
+    // The log keeps to its end: the first frame asks for the scroll, the
+    // second draws there.
+    draw_empty(&mut w);
+    draw_empty(&mut w);
+    assert!(
+        painted(&w)
+            .iter()
+            .any(|text| text.contains("Run finished with exit code 0")),
+        "a closing line is painted after the end"
+    );
+    let notice = w
+        .requests
+        .try_recv()
+        .expect("the run's end sends one notice");
+    let ShellRequest::Notify(notice) = notice else {
+        panic!("the run's end sends a notice, not {notice:?}")
+    };
+    assert_eq!(notice.text, "Upgraded 1 export");
+    assert_eq!(notice.kind, NoticeKind::Success);
+    let action = notice.action.expect("the notice carries its action");
+    assert_eq!(action.label, "Open exports folder");
+    assert_eq!(
+        action.effect,
+        ActionEffect::OpenFolder(w.root.join("exports")),
+        "the action opens the configured exports folder"
+    );
+    assert!(
+        w.requests.try_recv().is_err(),
+        "the run's end sends exactly one request"
+    );
+    // The accent is read off the paint, not the flag: the selection blue's
+    // fill and its edge at rest, as the Compiler's upgrade button is read.
+    let after = widget_bounds(&mut w, "Switch to the Compiler");
+    assert!(
+        fills_over(&w.window.shapes, after, blue),
+        "a run that wrote an export fills Switch to the Compiler blue"
+    );
+    assert_eq!(
+        strokes_over(&w.window.shapes, after).last(),
+        Some(&egui::Stroke::new(1.0, edge)),
+        "the accent's edge is the selection blue's own at rest"
+    );
+    // The count cell still lists what the run left out.
+    click_cell(&mut w, "1 out");
+    rest(&mut w);
+    let nodes = draw_empty(&mut w);
+    assert_eq!(
+        detail::section_lines(&nodes, "From", "To"),
+        ["Other/readme.txt"]
+    );
+    detail::window_link(&w, &nodes, "leftover_dropped");
+    detail::escape(&mut w);
+    // A log line's code is a link: the click asks the shell for the help at
+    // that message.
+    let nodes = draw_empty(&mut w);
+    let link = nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Link)
+        .find(|node| node.label() == Some("migration_clean"))
+        .expect("the migration_clean code's link in the log");
+    click(&mut w, link);
+    let code = w
+        .tool
+        .lines
+        .iter()
+        .filter_map(|line| line.code.as_ref())
+        .find(|code| code.code.as_ref() == "migration_clean")
+        .expect("the log holds the migration_clean line")
+        .clone();
+    assert_eq!(
+        w.requests.try_recv(),
+        Ok(ShellRequest::OpenHelp(HelpTarget::message(&code))),
+        "the code link asks the shell for the help"
+    );
+    click(&mut w, button(&nodes, "Switch to the Compiler"));
+    match w.requests.try_recv() {
+        Ok(ShellRequest::SwitchTool(tool)) => assert_eq!(tool, "compiler"),
+        other => panic!("the click asks the shell to switch, not {other:?}"),
+    }
+
+    // A second run on the same window: `co Spring`'s output now exists and
+    // `/trg/` is not in the save, so nothing is written; the log holds the
+    // read's lines and only the second run's.
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
+        panic!("the second run's end sends a notice")
+    };
+    assert_eq!(notice.text, "No export upgraded: check the log");
+    assert_eq!(notice.kind, NoticeKind::Error);
+    assert!(notice.action.is_none());
+    let after = widget_bounds(&mut w, "Switch to the Compiler");
+    assert!(
+        !fills_over(&w.window.shapes, after, blue),
+        "no accent: the second run wrote nothing"
+    );
+    let log = w
+        .tool
+        .lines
+        .iter()
+        .map(|line| line.text())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        log.contains("Upgraded: 0. Not upgraded: 2."),
+        "the second run's tally:\n{log}"
+    );
+    assert!(
+        !log.contains("Upgraded: 1. Not upgraded: 0."),
+        "the first run's tally is gone:\n{log}"
+    );
+}
+
+// What the notice counts: the exports written, not the ones processed.
+#[test]
+fn the_notice_counts_only_the_exports_written() {
+    let mut w = open("view_run_count", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    minimal_old_export(&w, "co - Autumn", "/co/");
+    // /trg/ (822) is absent from the PES 21 fixture save, so its upgrade is
+    // refused: processed, never written.
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
+        panic!("the run's end sends a notice")
+    };
+    assert_eq!(
+        notice.text, "Upgraded 2 exports",
+        "two written exports, not three processed"
+    );
+
+    // In the run's lines, after the read's, the refused export is one Error
+    // line naming it and giving the reason; the run's empty separator lines
+    // show nothing, and the naming lines and tally are Info lines.
+    let reason = format!(
+        "--savefile {} does not hold the export's team /trg/",
+        save.display()
+    );
+    let errors: Vec<&studio_core::LogLine> = w.tool.lines[w.tool.read_len..]
+        .iter()
+        .filter(|line| line.severity == studio_core::Severity::Error)
+        .collect();
+    assert_eq!(errors.len(), 1, "one Error line: {:?}", w.tool.lines);
+    assert_eq!(errors[0].head, "Error - trg Spring - ");
+    assert_eq!(errors[0].body, reason);
+    assert!(errors[0].code.is_none());
+    assert!(
+        w.tool.lines.iter().all(|line| !line.body.is_empty()),
+        "no line with an empty body: {:?}",
+        w.tool.lines
+    );
+    for text in [
+        "Upgrading co Spring",
+        "Upgrading co - Autumn",
+        "Upgrading trg Spring",
+        "Upgraded: 2. Not upgraded: 1.",
+    ] {
+        assert!(
+            w.tool
+                .lines
+                .iter()
+                .any(|line| line.severity == studio_core::Severity::Info && line.body == text),
+            "no Info line of {text:?}: {:?}",
+            w.tool.lines
+        );
+    }
+
+    let mut w = open("view_run_none", PesVersion::Pes21);
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    // `co Spring` reads ready, so Upgrade is enabled; its output appears after
+    // the read and `/trg/` is not in the save, so the run writes nothing.
+    old_export(&w, "co Spring");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    fs::create_dir_all(w.root.join("exports/co Full Spring")).unwrap();
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
+        panic!("the run's end sends a notice")
+    };
+    assert_eq!(notice.text, "No export upgraded: check the log");
+    assert_eq!(notice.kind, NoticeKind::Error);
+    assert!(notice.action.is_none(), "the error notice has no action");
+    let nodes = draw_empty(&mut w);
+    assert!(
+        !toggled(button(&nodes, "Switch to the Compiler")),
+        "no accent when nothing was written"
+    );
+}
+
+#[test]
+fn during_a_run_the_controls_but_cancel_are_disabled() {
+    let mut w = open("view_run_controls", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let release_tx = released_run(&mut w);
+    let nodes = draw_empty(&mut w);
+    assert!(
+        !button(&nodes, "Cancel").is_disabled(),
+        "Cancel is enabled while a run goes"
+    );
+    assert!(
+        !nodes.iter().any(|node| node.label() == Some("Upgrade")),
+        "the run's button reads Cancel, not Upgrade"
+    );
+    assert!(
+        button(&nodes, "Switch to the Compiler").is_disabled(),
+        "Switch to the Compiler is disabled while a run goes"
+    );
+    assert!(
+        save_field(&nodes).is_disabled(),
+        "the Save field is disabled while a run goes"
+    );
+    // The enabled Cancel shows no tip.
+    let at = centre(button(&nodes, "Cancel"));
+    w.window
+        .ctx
+        .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
+    draw(&mut w, vec![egui::Event::PointerMoved(at)]);
+    let mut tip = false;
+    for _ in 0..30 {
+        if draw_empty(&mut w)
+            .iter()
+            .any(|node| node.role() == accesskit::Role::Tooltip)
+        {
+            tip = true;
+            break;
+        }
+    }
+    assert!(!tip, "no tip on Cancel while a run goes");
+    release_tx.send(()).unwrap();
+    tick_until_done(&mut w);
+    read_to_end(&mut w);
+    let nodes = draw_empty(&mut w);
+    assert!(
+        !button(&nodes, "Upgrade").is_disabled(),
+        "Upgrade is enabled again once the run has ended"
+    );
+    // The stub run wrote nothing: idle again, Switch and the Save field are
+    // enabled and Switch is not toggled.
+    let switch = button(&nodes, "Switch to the Compiler");
+    assert!(!switch.is_disabled(), "Switch is enabled once idle");
+    assert!(!toggled(switch), "no accent: the run wrote nothing");
+    assert!(
+        !save_field(&nodes).is_disabled(),
+        "the Save field is enabled once idle"
+    );
 }
