@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use aesthetics_export::{FileKind, MetadataFile, classify, folder_slot};
+use aesthetics_export::{FileKind, Marker, MetadataFile, classify, folder_slot};
 use export_grid::{FixButton, FixClick, Open, Row, cell_places};
 use studio_core::{Message, Scope};
 use vtree::ScopePath;
@@ -118,13 +118,15 @@ fn without_txt(name: &str) -> Option<String> {
         .then(|| stem.to_owned())
 }
 
-/// Whether `name` is one of the text files that go beside the content folders.
+/// Whether `name` is one of the `.txt` files that go beside the content folders.
 fn is_root_text(name: &str) -> bool {
     use MetadataFile::{ColorsTxt, NotesTxt, PlayersTxt, Readme, RefLists, RefsTxt};
-    matches!(
-        classify(name),
-        FileKind::Metadata(PlayersTxt | RefsTxt | RefLists | NotesTxt | ColorsTxt | Readme)
-    )
+    without_txt(name).is_some()
+        && matches!(
+            classify(name),
+            FileKind::Metadata(PlayersTxt | RefsTxt | RefLists | NotesTxt | ColorsTxt | Readme)
+                | FileKind::Marker(Marker::WriteNames)
+        )
 }
 
 /// `05.dds` for the texture `player_05.dds`.
@@ -256,6 +258,9 @@ mod tests {
             ("refs.txt.txt", Some("refs.txt")),
             ("ref_lists.txt.txt", Some("ref_lists.txt")),
             ("README.txt.txt", Some("README.txt")),
+            ("write_names.txt.txt", Some("write_names.txt")),
+            // A referee export's, which takes none: `write_names` alone is the marker too.
+            ("write_names.txt", None),
             ("settings.toml.txt", None),
             ("settings.toml", None),
             ("foo.txt.txt", None),
