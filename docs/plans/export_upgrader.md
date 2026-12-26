@@ -294,8 +294,8 @@ the bundle's folders already say where old and new exports live.
     its folder has gone;
   - an export that upgrades to the same folder as a ready one above it, as an archive left beside the folder
     extracted from it does: `Skipped: co Spring upgrades to the same folder`, naming the other by its file name.
-    The run would write the first and refuse the second, so only the first is ready. The row has no button, since the
-    first is upgraded and nothing is left to do. At the end of each read the window looks again, so the second's row is
+    Only one of the two can be written, so only the first is ready. The row has no button, since the run writes the
+    first and nothing is left to do. At the end of each read the window looks again, so the second's row is
     back once the first is no longer ready or goes to another folder.
 - **Full or Midcup** is a combo at each row's right (in Files, at the block's head, where
   no column title names it, so its entries read Full export and Midcup export),
@@ -381,9 +381,11 @@ the bundle's folders already say where old and new exports live.
     no save, yet beside a team export it waits for the field too, because the run would leave the
     team's out.
 - **The run** upgrades every ready export through the command's own code, so the view
-  upgrades nothing the command line would refuse. It takes the exports in the grid's order
+  upgrades nothing the command line would refuse. An export with an Error goes through it too, for the verdict that
+  turns its cells `Not written`. One whose row is a message stays out: the run would read it whole again only to refuse
+  it, and its row and the log already say why. The run takes the exports in the grid's order
   and writes them one at a time ("CLI", Several exports at once), so the cells change down
-  the grid as each export is written. The run ends with the notice `Upgraded N exports`, carrying Open exports
+  the grid as each export is written. It ends with the notice `Upgraded N exports`, carrying Open exports
   folder. A run that writes none ends with `No export upgraded: check the log`, in the
   error colour and with no action, as no folder holds anything new to open.
   - **Cancel** stops the run. Exports already written stay in `exports`, and one being
@@ -391,7 +393,7 @@ the bundle's folders already say where old and new exports live.
     already at its last file: it is then upgraded as if Cancel had not been clicked.
     The strip then reads `Cancelled after 00:12 · 2 written to exports`, followed by the
     counts it gives after a run. The exports written keep their outcome, and Switch to the
-    Compiler takes the accent once one was. The export being written and those the run had not
+    Compiler takes the accent once one was. An export stopped midway and those the run had not
     reached show as read again, since nothing of them reached `exports`. The log ends with
     `The run was cancelled`, without the line that gives a finished run's exit code, and no notice is
     published: the member chose the stop.
@@ -552,7 +554,8 @@ EU-GUI-23  GIVEN the old export `co Spring` and, beside it, the archive it was e
            THEN the folder is ready and the archive's row is one line in the error colour, `Skipped: co Spring
                 upgrades to the same folder`, with its Full or Midcup combo and no button; WHEN Midcup is picked
                 for either THEN both are ready once it has been read, and WHEN Full is picked for it again THEN
-                the archive's row is that line again; GIVEN the folder with an Error THEN the archive is ready;
+                the archive's row is that line again; WHEN Upgrade is clicked THEN the folder is upgraded and the
+                run's lines name the archive nowhere; GIVEN the folder with an Error THEN the archive is ready;
                 GIVEN their upgraded folder already in exports THEN both rows say that it exists, and WHEN
                 it is removed THEN the first is ready and the second skipped again, without a read
 EU-GUI-18  GIVEN an export already in the UTW format in old_exports
@@ -601,7 +604,7 @@ EU-GUI-07  GIVEN a referee export in old_exports and no save picked
                 EU-REF-01's (its players.txt from refs.txt); GIVEN a team export beside it and a
                 save that holds the team THEN each is written as its own command writes it; GIVEN
                 the Save field holds a path that does not load THEN the referee export is still read
-                and written, and the run refuses the team's alone, the log naming the save
+                and written, and the team's alone is left out, its line in the log naming the save
 EU-GUI-17  GIVEN an old referee export whose refs.txt names 35 slots, one folder backing two of
                  them, with a ref_marker.dds, a Common folder and a Note
            WHEN the Grid is drawn

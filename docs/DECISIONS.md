@@ -23466,3 +23466,11 @@ Why: both were shown as ready, and the run then refused the second. An archive l
 the member has nothing to do: no question, no button, and no choice of which one is taken. The first of the list is the one the
 run would write. We do not compare the two exports' contents, because the run can write only one of them whatever they hold.
 Plan: `export_upgrader.md` "GUI" ("An export that cannot be read"), EU-GUI-23.
+
+## 2026-12-26 — export_upgrader — the window's upgrade leaves out the exports whose row is a message
+Decision: Upgrade gives a command to each old export whose row shows its cells. One whose row is a message (its upgraded folder exists,
+another export upgrades to the same folder, the save has no such team, it is already in the UTW format) is left out of the run.
+Why: the run read each of them whole again, only to refuse it with what its row and the log already said, and reading is most of an
+upgrade's time. An export with an Error still goes through the run, because its verdict is what turns its cells `Not written`. The
+command line is unchanged: it upgrades or refuses every export it is given.
+Plan: `export_upgrader.md` "GUI" ("The run"), EU-GUI-07, EU-GUI-23.

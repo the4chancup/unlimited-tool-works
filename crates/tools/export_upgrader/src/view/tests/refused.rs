@@ -483,6 +483,13 @@ fn an_archive_beside_its_folder_is_skipped_until_either_is_picked_as_midcup() {
     let its_lines: Vec<String> = its_lines.map(|(_, line)| line).collect();
     let line = "Error - /co/ - Skipped: co Spring upgrades to the same folder";
     assert_eq!(its_lines, [line]);
+    // The label's window still says where the archive is and where it would go.
+    let label = &grid_row(&w, "co Spring.zip").label;
+    let archive = "old_exports/co Spring.zip (an archive: extracted to read it)";
+    assert_eq!(label.from, [archive]);
+    assert_eq!(label.to.as_deref(), Some("exports/co Full Spring"));
+    let path = w.root.join("old_exports/co Spring.zip");
+    assert_eq!(label.open, Some(export_grid::Open::Select(path)));
     let nodes = draw_empty(&mut w);
     assert_eq!(shown(&nodes), [("Full", false), ("Full", false)]);
     assert_eq!(
@@ -558,7 +565,7 @@ fn the_archive_is_skipped_again_once_the_upgraded_folder_is_gone() {
 
 // EU-GUI-23
 #[test]
-fn an_upgrade_writes_the_folder_and_leaves_the_archive_s_row() {
+fn an_upgrade_writes_the_folder_and_leaves_the_archive_out() {
     let mut w = open("refused_same_folder_run", PesVersion::Pes21);
     folder_and_archive(&w);
     read_with_a_save(&mut w);
@@ -571,6 +578,14 @@ fn an_upgrade_writes_the_folder_and_leaves_the_archive_s_row() {
     assert!(tree(&w.root.join("exports")) == alone, "the folder's files");
     let text = "Upgraded 1 export".to_owned();
     assert_eq!(notices(&w), [(NoticeKind::Success, text)]);
+    let run = &log(&w)[w.tool.read_len..];
+    let of_the_archive = run.iter().any(|line| line.contains("co Spring.zip"));
+    assert!(!of_the_archive, "no line of the archive: {run:?}");
+    let end = [
+        "Info - Upgraded: 1. Not upgraded: 0.",
+        "Info - Run finished with exit code 0",
+    ];
+    assert_eq!(run[run.len() - 2..], end);
     let nodes = draw_empty(&mut w);
     let (done, ..) = colours(&w);
     let labels = label_rects(&nodes, "/co/");

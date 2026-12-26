@@ -460,13 +460,12 @@ impl Tool {
         }
     }
 
-    /// Upgrade's click, the dialog's when the switch is ticked: the exports
-    /// `old_exports` holds now, each upgraded by its own command
-    /// ([`Self::commands`]), so the button cannot upgrade anything the command
-    /// line would refuse. When the folder cannot be listed
-    /// or the parser refuses a command, no run starts and the log gets one
-    /// `Error` line after what it holds; an earlier run's lines go only when a
-    /// run starts (`start_run`).
+    /// Upgrade's click, the dialog's when the switch is ticked: runs the
+    /// command of each export that has one ([`Self::commands`]), so the button
+    /// cannot upgrade anything the command line would refuse. When
+    /// `old_exports` cannot be listed or the parser refuses a command, no run
+    /// starts and the log gets one `Error` line after what it holds; an earlier
+    /// run's lines go only when a run starts (`start_run`).
     pub(crate) fn upgrade(&mut self, ctx: &ToolContext) {
         let commands = match self.commands(ctx) {
             Ok(commands) => commands,
@@ -494,16 +493,21 @@ impl Tool {
         });
     }
 
-    /// Each export in `old_exports`, in the listing's order, with its command:
-    /// `upgrade <the export> -o <the exports folder>`, for a team export
-    /// `--savefile` with the Save field's text, or `--loose` with the switch
-    /// ticked, and for one with a pick its `--coverage`.
+    /// Each export in `old_exports` whose row is no message, in the listing's
+    /// order, with its command: `upgrade <the export> -o <the exports folder>`,
+    /// for a team export `--savefile` with the Save field's text, or `--loose`
+    /// with the switch ticked, and for one with a pick its `--coverage`. The
+    /// others would be read whole again, only for the run to refuse them.
     fn commands(&self, ctx: &ToolContext) -> anyhow::Result<Vec<(PathBuf, UpgradeArgs)>> {
         let output = exports_folder(ctx);
         let mut commands = Vec::new();
         for path in upgrade::exports_in(&old_exports(ctx))? {
+            let name = source_name(&path);
+            if self.reads.is_message(&grid_rows::key_of(&path, &name)) {
+                continue;
+            }
             let mut words = vec![path.as_os_str(), OsStr::new("-o"), output.as_os_str()];
-            if !upgrade::is_referee_export(&source_name(&path)) {
+            if !upgrade::is_referee_export(&name) {
                 if self.loose {
                     words.push(OsStr::new("--loose"));
                 } else {

@@ -33,13 +33,14 @@ fn an_upgrade_the_parser_refuses_is_an_error_line_in_the_log() {
     let refs = w.root.join("old_exports/refs 2026");
     fs::create_dir_all(&refs).unwrap();
     complete_old_with_a_face(&refs);
-    // The team export is the one whose command takes the field's text.
-    clean_old_export(&w, "co Spring");
     draw_empty(&mut w);
     // `--savefile` followed by another flag: the parse fails before the
     // run starts, and the member reads why in the log.
     replace_save(&mut w, "--loose");
     read_to_end(&mut w);
+    // The team export is the one whose command takes the field's text. Listed
+    // when the read began, it would have a message for a row, and no command.
+    clean_old_export(&w, "co Spring");
     let nodes = draw_empty(&mut w);
     let upgrade = button(&nodes, "Upgrade");
     assert!(
@@ -164,7 +165,7 @@ fn a_team_and_a_referee_export_are_each_written_as_alone() {
 
 // EU-GUI-07
 #[test]
-fn a_save_that_does_not_load_refuses_the_team_exports_alone() {
+fn a_save_that_does_not_load_leaves_out_the_team_exports_alone() {
     let mut w = open("run_refs_bad_save", PesVersion::Pes21);
     clean_old_export(&w, "co Spring");
     referee_export(&w, "refs 2026");
@@ -176,14 +177,14 @@ fn a_save_that_does_not_load_refuses_the_team_exports_alone() {
 
     let out = tree(&w.root.join("exports"));
     assert_eq!(out, alone, "{:?}", w.tool.lines);
-    let refusals: Vec<_> = w.tool.lines[w.tool.read_len..]
-        .iter()
+    let lines = w.tool.lines.iter();
+    let refusals: Vec<_> = lines
         .filter(|line| line.severity == Severity::Error)
         .collect();
     let [refusal] = refusals[..] else {
-        panic!("the team export's refusal alone: {refusals:?}")
+        panic!("the read's line on the team export alone: {refusals:?}")
     };
-    assert_eq!(refusal.head, "Error - co Spring - ");
+    assert_eq!(refusal.head, "Error - /co/ - ");
     let reason = format!("cannot read the savefile {}: ", not_a_save.display());
     assert!(refusal.body.starts_with(&reason), "{}", refusal.body);
     // An export the read could not open keeps the read's look.
@@ -362,6 +363,10 @@ fn a_cancel_after_the_first_export_gives_it_its_outcome() {
         assert!(
             line.starts_with("Cancelled after ") && line.ends_with(&count),
             "{test}: {line}"
+        );
+        assert!(
+            w.requests.try_recv().is_err(),
+            "{test}: a cancelled run publishes no notice"
         );
         assert_eq!(
             toggled(button(&nodes, "Switch to the Compiler")),
@@ -752,12 +757,14 @@ fn the_notice_counts_only_the_exports_written() {
     let mut w = open("view_run_count", PesVersion::Pes21);
     old_export(&w, "co Spring");
     minimal_old_export(&w, "co - Autumn", "/co/");
-    // /trg/ (822) is absent from the PES 21 fixture save, so its upgrade is
-    // refused: processed, never written.
-    minimal_old_export(&w, "trg Spring", "/trg/");
-    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    clean_old_export(&w, "co Summer");
+    game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
+    // The upgraded folder of `co Summer` appears after the read, so its upgrade
+    // is refused: processed, never written.
+    let taken = w.root.join("exports").join("co Full Summer");
+    fs::create_dir_all(&taken).unwrap();
     let nodes = draw_empty(&mut w);
     upgrade_to_end(&mut w, &nodes);
     let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
@@ -771,16 +778,13 @@ fn the_notice_counts_only_the_exports_written() {
     // In the run's lines, after the read's, the refused export is one Error
     // line naming it and giving the reason; the run's empty separator lines
     // show nothing, and the naming lines and tally are Info lines.
-    let reason = format!(
-        "--savefile {} does not hold the export's team /trg/",
-        save.display()
-    );
+    let reason = format!("the output folder {} already exists", taken.display());
     let errors: Vec<&studio_core::LogLine> = w.tool.lines[w.tool.read_len..]
         .iter()
         .filter(|line| line.severity == studio_core::Severity::Error)
         .collect();
     assert_eq!(errors.len(), 1, "one Error line: {:?}", w.tool.lines);
-    assert_eq!(errors[0].head, "Error - trg Spring - ");
+    assert_eq!(errors[0].head, "Error - co Summer - ");
     assert_eq!(errors[0].body, reason);
     assert!(errors[0].code.is_none());
     assert!(
@@ -791,7 +795,7 @@ fn the_notice_counts_only_the_exports_written() {
     for text in [
         "Upgrading co Spring",
         "Upgrading co - Autumn",
-        "Upgrading trg Spring",
+        "Upgrading co Summer",
         "Upgraded: 2. Not upgraded: 1.",
     ] {
         assert!(
@@ -805,9 +809,8 @@ fn the_notice_counts_only_the_exports_written() {
     }
 
     let mut w = open("view_run_none", PesVersion::Pes21);
-    minimal_old_export(&w, "trg Spring", "/trg/");
     // `co Spring` reads ready, so Upgrade is enabled; its output appears after
-    // the read and `/trg/` is not in the save, so the run writes nothing.
+    // the read, so the run writes nothing.
     old_export(&w, "co Spring");
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
