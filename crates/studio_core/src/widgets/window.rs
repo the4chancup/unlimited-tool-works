@@ -18,12 +18,10 @@
 ///
 /// egui keeps a closed window's layer in front, so with Help closed over
 /// another window, no window on screen would be in front until one is
-/// clicked. So the windows each pass draws are recorded, and a pass that ends
-/// with the window in front not drawn, though the pass before drew it, brings
-/// its own windows to the front in their order among themselves. The highest
-/// of them is in front from the next pass, which egui is asked for at once.
-/// This is done as the pass ends, not in this call, because only then is it
-/// known that the window in front was not drawn, and egui asks for no pass
+/// clicked. So the windows each pass draws are recorded, and
+/// `front_the_drawn` brings them to the front once the window in front is no
+/// longer drawn. This is done as the pass ends, not in this call, because
+/// only then is it known that it was not drawn, and egui asks for no pass
 /// after a closing window's last one.
 pub fn show_window<R>(
     ctx: &egui::Context,
@@ -86,10 +84,11 @@ fn record_drawn(ctx: &egui::Context, layer: egui::LayerId) {
     }
 }
 
-/// Brings this pass's windows to the front when the window in front was
-/// drawn the pass before but not in this one — unless this pass drew a
-/// window the pass before did not, which egui raises itself: that window is
-/// the one in front, and this pass's windows are not reordered around it.
+/// Brings this pass's windows to the front, in their order among themselves,
+/// when the window in front was drawn the pass before but not in this one.
+/// The highest of them is in front from the next pass, which egui is asked
+/// for at once. A pass that drew a window the pass before did not raises
+/// nothing, because egui brings a window that appears to the front itself.
 /// This pass's windows then become the next pass's `last`, so a pass that
 /// drew no window leaves `last` empty with nothing to special-case.
 fn front_the_drawn(ctx: &egui::Context) {
@@ -218,8 +217,8 @@ mod tests {
         ui.add_space(100.0);
     }
 
-    /// One frame drawing each `(title, y)` of `windows` in the order given,
-    /// and the frame with each window's rect and layer in the same order.
+    /// One frame drawing each `(title, y)` of `windows` in the order given.
+    /// Returns the frame, and each window's rect and layer in the same order.
     fn windows_frame(
         ctx: &egui::Context,
         windows: &[(&str, f32)],
@@ -242,21 +241,32 @@ mod tests {
         (frame, shown)
     }
 
-    /// `windows_frame` until egui stops asking for frames, as when no input
-    /// comes to bring another: the last frame and its windows.
-    fn settled(
+    /// `draw`'s frames until egui stops asking for one, as when no input
+    /// comes to bring another: the last of them.
+    fn settled(mut draw: impl FnMut() -> Frame) -> Frame {
+        let mut frame = draw();
+        for _ in 0..10 {
+            if !frame.repaint_now {
+                break;
+            }
+            frame = draw();
+        }
+        assert!(!frame.repaint_now, "egui stops asking for frames");
+        frame
+    }
+
+    /// `windows_frame`, `settled`.
+    fn settled_windows(
         ctx: &egui::Context,
         windows: &[(&str, f32)],
     ) -> (Frame, Vec<(egui::Rect, egui::LayerId)>) {
-        let mut shot = windows_frame(ctx, windows);
-        for _ in 0..10 {
-            if !shot.0.repaint_now {
-                break;
-            }
-            shot = windows_frame(ctx, windows);
-        }
-        assert!(!shot.0.repaint_now, "egui stops asking for frames");
-        shot
+        let mut shown = Vec::new();
+        let frame = settled(|| {
+            let (frame, windows) = windows_frame(ctx, windows);
+            shown = windows;
+            frame
+        });
+        (frame, shown)
     }
 
     #[test]
@@ -309,63 +319,61 @@ mod tests {
             [behind],
             "premise: Front is in front, over Back at {window:?}"
         );
-        // Front closes, and only the frames egui asks for follow: no input
-        // comes to bring another.
-        let mut shown = two_windows(false);
-        for _ in 0..10 {
-            if !shown.repaint_now {
-                break;
-            }
-            shown = two_windows(false);
-        }
-        assert!(!shown.repaint_now, "egui stops asking for frames");
+        // Front closes, and only the frames egui asks for follow.
+        let shown = settled(|| two_windows(false));
         let window = shown.window.expect("Back is shown");
         assert_eq!(
             bar_fills(&shown.shapes, window),
             [bar],
             "Back's title bar once Front is closed, at {window:?}"
         );
+    }
 
-        // Two windows left when the one in front closes keep their order:
-        // "A" and "B", A brought in front of B, then "C" opened in front
-        // and closed.
-        let ctx = context(egui::Theme::Dark);
+    #[test]
+    fn two_windows_left_when_the_one_in_front_closes_keep_their_order() {
+        // "A" and "B", one brought in front of the other, then "C" opened in
+        // front and closed.
         let ab = &[("A", 20.0), ("B", 140.0)];
         let abc = &[("A", 20.0), ("B", 140.0), ("C", 260.0)];
-        // Two frames so both windows stand in egui's order.
-        windows_frame(&ctx, ab);
-        windows_frame(&ctx, ab);
-        let mut shot = windows_frame(&ctx, ab);
-        ctx.move_to_top(shot.1[0].1);
-        // Two more so the raise shows in the drawn bars.
-        windows_frame(&ctx, ab);
-        shot = windows_frame(&ctx, ab);
-        assert_eq!(
-            bar_fills(&shot.0.shapes, shot.1[0].0),
-            [bar],
-            "premise: A is in front of B"
-        );
-        windows_frame(&ctx, abc);
-        shot = windows_frame(&ctx, abc);
-        assert_eq!(
-            bar_fills(&shot.0.shapes, shot.1[2].0),
-            [bar],
-            "premise: C is in front"
-        );
-        // C closes, and only the frames egui asks for follow.
-        shot = settled(&ctx, ab);
-        assert_eq!(
-            bar_fills(&shot.0.shapes, shot.1[0].0),
-            [bar],
-            "A's title bar once C is closed, at {:?}",
-            shot.1[0].0
-        );
-        assert_eq!(
-            bar_fills(&shot.0.shapes, shot.1[1].0),
-            [behind],
-            "B's title bar once C is closed, at {:?}",
-            shot.1[1].0
-        );
+        for (front, back) in [(0, 1), (1, 0)] {
+            let ctx = context(egui::Theme::Dark);
+            let (_, bar) = colours(&ctx);
+            let behind = ctx.global_style().visuals.window_fill;
+            // Two frames so both windows stand in egui's order.
+            windows_frame(&ctx, ab);
+            windows_frame(&ctx, ab);
+            let (_, shown) = windows_frame(&ctx, ab);
+            ctx.move_to_top(shown[front].1);
+            // Two more so the raise shows in the drawn bars.
+            windows_frame(&ctx, ab);
+            let (frame, shown) = windows_frame(&ctx, ab);
+            assert_eq!(
+                bar_fills(&frame.shapes, shown[front].0),
+                [bar],
+                "premise: {} is in front of {}",
+                ab[front].0,
+                ab[back].0
+            );
+            windows_frame(&ctx, abc);
+            let (frame, shown) = windows_frame(&ctx, abc);
+            assert_eq!(
+                bar_fills(&frame.shapes, shown[2].0),
+                [bar],
+                "premise: C is in front"
+            );
+            // C closes, and only the frames egui asks for follow.
+            let (frame, shown) = settled_windows(&ctx, ab);
+            for (window, fill) in [(front, bar), (back, behind)] {
+                assert_eq!(
+                    bar_fills(&frame.shapes, shown[window].0),
+                    [fill],
+                    "{}'s title bar once C is closed, {} in front before, at {:?}",
+                    ab[window].0,
+                    ab[front].0,
+                    shown[window].0
+                );
+            }
+        }
     }
 
     #[test]
@@ -382,9 +390,14 @@ mod tests {
         windows_frame(&ctx, ab);
         windows_frame(&ctx, ab);
         windows_frame(&ctx, bc);
-        windows_frame(&ctx, bc);
+        let shot = windows_frame(&ctx, bc);
+        assert_eq!(
+            bar_fills(&shot.0.shapes, shot.1[1].0),
+            [bar],
+            "premise: C is in front"
+        );
         // Only the frames egui asks for follow.
-        let shot = settled(&ctx, ab);
+        let shot = settled_windows(&ctx, ab);
         assert_eq!(
             bar_fills(&shot.0.shapes, shot.1[0].0),
             [bar],
@@ -444,20 +457,15 @@ mod tests {
         }
         let help = ctx.top_layer_id().expect("premise: a layer in front");
         for _ in 0..2 {
-            run(&ctx, Vec::new(), |_| None);
+            let empty = run(&ctx, Vec::new(), |_| None);
+            assert!(!empty.repaint_now, "no window is left to raise");
         }
         assert_eq!(
             ctx.top_layer_id(),
             Some(help),
             "premise: closed Help's layer stays in front"
         );
-        let mut shown = run(&ctx, Vec::new(), |ctx| show(ctx, "Back", 20.0));
-        for _ in 0..10 {
-            if !shown.repaint_now {
-                break;
-            }
-            shown = run(&ctx, Vec::new(), |ctx| show(ctx, "Back", 20.0));
-        }
+        let shown = settled(|| run(&ctx, Vec::new(), |ctx| show(ctx, "Back", 20.0)));
         let window = shown.window.expect("Back is shown");
         assert_eq!(
             bar_fills(&shown.shapes, window),
