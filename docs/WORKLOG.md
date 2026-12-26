@@ -45,7 +45,6 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The checkpoint over the last fixes merged (`ckgrid`).
-- The second review of the upgrader's Files look (`S2files`) and its fixes (`filesfix2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -11760,14 +11759,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`CONTRIBUTING.md` "Code style"). Its three wrong versions are red (`.tmp/lead/blanklist_checks2.log`), and the upgrader's list
         and log were seen drawn in the built window after a read that left both shorter (`.tmp/lead/blanklist_look/04_02.png`, `04_12.png`)
         - [ ] **S1blanklist** its free round (Tier 2), in the `LOWSWE` queue, in `4cc-studio-temp/review_s2skin0fix` (don't move it)
-      - [~] **S2files** the free loop's second round, over the fixes of the first, in three parts, in the `LOWSWE` queue, in
-        `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it): parts a and b have ended and are ruled, and part c is as far as it goes
-        (`.tmp/lead/lowswe_rulings/S2files_duck_rulings.md`). Five are accepted, one of which a member meets, so a third round is owed
-        - [ ] **S3files** [after filesfix2] that third round, over `filesfix2` alone
-        - [~] **filesfix2** its fixes: a kit that the Note alone gives, with a color that cannot be read, stood in a box named after a folder that does
-          not exist (`co Note.txt/`), and stands in the Note's box now; a line has no colour of its own any more, its old box having it. By the lead
-          (`f2527e3d3` to `b9124debb` on `sk/filesfix2`, `4cc-studio-temp/sk_glovearms`), its checks passed (`.tmp/lead/filesfix2_checks.log`) and
-          seen in the built window (`.tmp/lead/waits/u1.png`, `u2.png`), the design page put right with it; it is merged once part c has ended
+      - [x] **S2files** 2026-12-26, the free loop's second round, over the fixes of the first: seven accepted, one of which a member can meet
+        (`.tmp/lead/lowswe_rulings/S2files_duck_rulings.md`), so a third round is owed
+        - [ ] **S3files** that third round, over `filesfix2` alone, in the `LOWSWE` queue, in `4cc-studio-temp/sk_glovearms` (don't move it)
+        - [x] **filesfix2** 2026-12-26 (merge `a4c5672aa`), its fixes, by the lead: a kit that the Note alone gives, with a color that cannot be
+          read, stood in a box named after a folder that does not exist (`co Note.txt/`), and stands in the Note's box now, as seen in the built
+          window (`.tmp/lead/waits/u1.png`, `u2.png`)
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
         draft centres them: both pictures are on the card `upgrader-files-look`, the build's kept. Found by `S1files`
       - [x] **uptests** 2026-12-26, the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a
