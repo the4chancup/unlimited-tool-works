@@ -44,7 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The review rounds owed: the free ones (`LOWSWE`, now `S1readychecks` and `S1argspath`) and those of the branches merged late
+- The next checkpoint (`ckreadychecks`).
+- The review rounds owed: the free ones (`LOWSWE`, now `S1argspath` and `S1files`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -10337,7 +10338,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [ ] **ckreadychecks** [after S1readychecks] the next checkpoint, with its mutants from `3eafafa57`: the fixes of
+                      - [~] **ckreadychecks** [after S1readychecks] the next checkpoint, with its mutants from `3eafafa57`: the fixes of
                         `S1refsrow`, `S1moremenu` and `S1readychecks`
                       - [x] **ckdropcopy** 2026-12-26, the checkpoint with its mutants from `47cadb1be` to `3eafafa57`: the fixes of `S1updrop`
                         and `S1a1cicfix`. Passed here and on the VPS (`.tmp/process/pipeline_20261226d.log`). The mutation run found
@@ -11667,7 +11668,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the read and the run agreed each time (`4cc-studio-temp/held_music/.tmp/ready_real.log`). The checks pass
       (`.tmp/lead/verify_readychecks.log`), and each wrong version is red (`perturb_ready.log`, `perturb_ready2.log` in
       `4cc-studio-temp/held_music/.tmp/`). Seen in the built window (`testbuild12`)
-      - [~] **S1readychecks** its free round (Tier 2: the window's rows), in two parts, briefed beside `S1lookfixes`' for the same queue
+      - [x] **S1readychecks** 2026-12-26, its free round (Tier 2), in two parts: three accepted, one on a real input, so the loop ends
+        (`.tmp/lead/lowswe_rulings/S1readychecks_duck_rulings.md`): the line about a Note's other notes stood on the export's label,
+        and stands on the Note's cell. Fixed on `sk/readyfix`; the crate's checks pass and the wrong version is red
+        (`.tmp/lead/readyfix2_checks.log`)
       - [x] **A1readychecks** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
     - [x] **testbuild12** 2026-12-23, `0.1.0-test.12` and its looks in the upgrader, by the lead, on copies of real exports. The
       captures are `files_*.png` in `.tmp/lead/look10/shots/`. As drafted: the Files look before and after a run, with a box under the
@@ -11693,7 +11697,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **filesbuild** 2026-12-23 (`1cf081e48`, `400356158`), the map made from an export's row, then the toggle between the two
         looks and the log collapsed at the start, by the lead. The checks pass (`.tmp/lead/verify_files.log`), and each wrong version
         is red (`perturb_filesmap.log`, `perturb_look.log` in `4cc-studio-temp/held_music/.tmp/`)
-      - [ ] **S1files** their free round (Tier 2: the window alone), `splitreads` and `fileswords` with them, in the `LOWSWE` queue, in
+      - [~] **S1files** their free round (Tier 2: the window alone), `splitreads` and `fileswords` with them, in the `LOWSWE` queue, in
         six parts (`4cc-studio-temp/review_files/.tmp/S1files_a.md` to `_f.md`)
       - [x] **A1files** 2026-12-23, gone to `areas/upgrader`: their paid round, after it
     - [x] **finish** 2026-12-23, the controls the window still lacked (EU-GUI-04 to 07, 09, 10), in the slices below, all
@@ -11912,8 +11916,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **upgrader** the Export upgrader's window, messages and command line
     - [ ] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them
     - [ ] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start
-    - [ ] **rulesets** the rules and the Ruleset editor, `FIXDUP`'s shared test helpers with them. Its part over the VTL12 Friendlies
-      ruleset (`A1vtl12f`) doesn't wait for the release: it is read before 2027-01-03, when that ruleset must be ready (`VTL12F`)
+    - [ ] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
+      helpers have had their paid round, ahead of the rest (`A1vtl12f`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow
