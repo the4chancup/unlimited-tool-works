@@ -61,7 +61,8 @@ pub(crate) fn embedded_file(name: &str) -> String {
     let aatf_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../libs/aatf");
     let block = fs::read_to_string(aatf_dir.join(format!("rulesets/{name}.rhai"))).unwrap();
     let ruleset = aatf::Ruleset::from_data_block(&block).unwrap();
-    aatf::assemble_file(&ruleset, None, None)
+    let custom_checks = block.find("// ==== CUSTOM CHECKS").map(|at| &block[at..]);
+    aatf::assemble_file(&ruleset, None, custom_checks)
 }
 
 /// `text` written to `sandbox`'s `relative`; its `arg` form.

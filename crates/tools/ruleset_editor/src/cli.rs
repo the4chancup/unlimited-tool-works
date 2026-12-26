@@ -143,7 +143,7 @@ fn keep_bak(path: &Path) -> Result<(), CliError> {
 /// `-o`'s file, a replaced file kept as `<out>.bak` first.
 fn summary_command(args: &SummaryArgs, report: &mut Report) -> Result<(), CliError> {
     let document = open(&args.file)?;
-    let text = crate::summary::summary(&document.ruleset);
+    let text = crate::summary::summary(&document.ruleset, document.custom_checks.is_some());
     match &args.out {
         // An `-o` naming the rules file itself is refused before anything
         // is written: replacing it with the summary would lose the
