@@ -11905,9 +11905,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `studio`'s pass (`winhelp_tests.log` in `4cc-studio-temp/held_music/.tmp/`, `.tmp/lead/winhelp_verify.log`), two wrong versions red.
       - [ ] **S1winhelp** its free round (Tier 3, a text), briefed, in the `LOWSWE` queue, in `4cc-studio-temp/held_music`
     - [/] **S1wiring** its SWE-2 loop's first round (Tier 2), in three parts: the shell, the bundle and the messages, the texts. In the
-      `LOWSWE` queue, in `4cc-studio-temp/review_r14` (don't move it). The first part is ruled as far as it is written
-      (`.tmp/lead/lowswe_rulings/S1wiring_duck_rulings.md`): the removed mark is still named in four texts, and a `last_tool` that the
-      build lacks has no test. One fix slice after the third part
+      `LOWSWE` queue, in `4cc-studio-temp/review_r14` (don't move it). The first part is ruled, the other two as far as they are written
+      (`.tmp/lead/lowswe_rulings/S1wiring_duck_rulings.md`): texts that still described the command line, the removed launcher or a
+      tool with no window, two scenarios deleted and not withdrawn, and no test of a `last_tool` that the build lacks. None changes
+      what a compile or an upgrade makes, so no second round so far
+      - [/] **wiringfix** its fixes, by the lead (`0c2e7f2d2`, on `sk/wiringfix` in `4cc-studio-temp/sk_dropfix`). The tests of `studio`,
+        `studio_core` and `export_upgrader`, clippy and the text gates pass, the test's wrong version red
+        (`.tmp/lead/wiringfix_checks.log`). It merges once the two parts have ended
   - [x] **notinstalled** 2026-12-23, by the lead: a compile that could not install ended with a green `Compiled 1 export`, its Error in the log
     alone. Met in `wiring`'s look, on a first start with no PES in its usual folder. The notice now says, in the error colour, that the
     export is not in the game (TC-GUI-51, DECISIONS that day). Four findings end so, the old CPK in use by a running game among them. The crate's tests
