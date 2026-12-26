@@ -47,7 +47,7 @@ probably three across, with left and right moving one row; that is not yet tried
   the drive gets another letter). Each game has Sider at the path `GAMES` gives, but PES 14, 15,
   16 and 18 (used for save measurements) and PES 20 (used for team exports), which have none.
   `game.py launch` starts Sider first, then the game, not elevated.
-- For `launch`: `pip install psutil`.
+- `pip install psutil`, which every command of `game.py` needs.
 - For the pad: the ViGEmBus driver and `pip install vgamepad`, and the game's settings tool set
   to XInput controllers (with DirectInput and no pad assigned, the game ignores the pad).
 - For `obs-shot`: OBS with a profile for in-game checks with a 1280x720 canvas, the

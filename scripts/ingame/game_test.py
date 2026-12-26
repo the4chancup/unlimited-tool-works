@@ -1,5 +1,6 @@
-"""Tests of `game`: the launch's refusal of an install whose CPK list names a missing CPK, `close`
-waiting for the game to end, and `pad-serve` closing AntiMicroX before it plugs the pad in."""
+"""Tests of `game`: the launch's refusal of an install whose CPK list names a missing CPK, its hold of
+a Fox game to two CPUs, `close` waiting for the game to end, and `pad-serve` closing AntiMicroX before
+it plugs the pad in."""
 import struct
 import sys
 import tempfile

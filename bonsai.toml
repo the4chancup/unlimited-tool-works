@@ -1,7 +1,8 @@
 # Settings for Bonsai, the development cycle this project is run with. They say where this
 # project keeps the documents the cycle's procedure names, what a commit made by its wrapper
-# checks, and what its checkpoint and pipeline run. Nothing here is needed to build, test or
-# contribute: `just gates` runs every check a change must pass.
+# checks, and what its checkpoint and pipeline run. The cycle is not needed to build, test or
+# contribute: `just gates` runs the checks that every change must pass. A commit made by the
+# wrapper also runs a few that need a tool or a package CI does not install.
 
 [docs]
 worklog = "docs/WORKLOG.md"
@@ -50,22 +51,29 @@ run = ["python", "scripts/drafts/bundle_drafts_test.py"]
 [[commit.check]]
 name = "the drafts' pictures script's test"
 changed = ["scripts/drafts/draft_shots*.py"]
+reads = ["scripts/drafts/draft_shots*.py"]
 run = ["python", "scripts/drafts/draft_shots_test.py"]
 
 [[commit.check]]
 name = "the drafts' vetting script's test"
 changed = ["scripts/drafts/vet_drafts*.py"]
+reads = ["scripts/drafts/vet_drafts*.py"]
 run = ["python", "scripts/drafts/vet_drafts_test.py"]
 
 [[commit.check]]
 name = "the icon font's test"
 changed = ["scripts/fonts/make_icons*.py", "resources/icons/*.svg", "**/fonts/icons.ttf"]
+reads = ["scripts/fonts/make_icons*.py", "resources/icons/*.svg", "**/fonts/icons.ttf"]
 run = ["python", "scripts/fonts/make_icons_test.py"]
 
 [[commit.check]]
 name = "the symbols font's test"
 changed = [
-    "scripts/fonts/make_symbols*.py", "resources/symbols/*.svg", "**/fonts/symbols.ttf",
+    "scripts/fonts/make_symbols*.py", "resources/symbols/**", "**/fonts/symbols.ttf",
+    "resources/fonts/RobotoFlex-Regular.ttf",
+]
+reads = [
+    "scripts/fonts/make_symbols*.py", "resources/symbols/**", "**/fonts/symbols.ttf",
     "resources/fonts/RobotoFlex-Regular.ttf",
 ]
 run = ["python", "scripts/fonts/make_symbols_test.py"]

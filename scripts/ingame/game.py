@@ -41,7 +41,7 @@ Each command is one process call, so whoever drives a check reads a screenshot b
   python scripts/ingame/game.py status GAME              is the game running, where is its window
   python scripts/ingame/game.py close GAME               terminate the game process (and Sider's)
 
-GAME is a key of `GAMES` below (17, 19, 20 or 21), the one place the install paths are set.
+GAME is a key of `GAMES` below, the one place the install paths are set.
 Keys are DirectInput scan codes (pydirectinput), which the game reads only from the foreground,
 so the window is brought to the front before keys or a shot. `pad` and `obs-shot` leave the
 focus where it is: the game reads a virtual pad (`vgamepad`, over the ViGEmBus driver) in the
