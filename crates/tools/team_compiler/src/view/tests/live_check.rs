@@ -324,12 +324,15 @@ fn a_refused_check_s_line_is_replaced_by_the_next_check_s() {
 
     // The exports folder gone (an absolute path that is not there, which a check
     // refuses: a relative one is created instead), the check its change starts is
-    // refused: its `Error - ` line in place of the check's.
+    // refused: its `Error - ` line in place of the check's. The frame that takes it asks for
+    // another, or a log that became shorter than its scroll position would stay blank.
+    let asked = asked_frames(&ctx);
     settings.lock().unwrap().common.exports_folder_path = temp.path().join("missing");
     finish_check(&mut tool, &ctx);
     let texts = tool.run_log.texts();
     assert_eq!(texts.len(), 1, "{texts:?}");
     assert!(texts[0].starts_with("Error - "), "{texts:?}");
+    assert_eq!(*asked.lock().unwrap(), [Duration::ZERO]);
 
     // The folder back, the next check's lines are there and the refusal is gone.
     settings.lock().unwrap().common.exports_folder_path = exports;

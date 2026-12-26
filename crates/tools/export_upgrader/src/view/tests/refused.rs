@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use export_grid::{Open, Outline, RowBody, Tone};
 use pes_version::PesVersion;
@@ -15,9 +15,9 @@ use super::coverage::pick;
 use super::detail::record_opens;
 use super::outcome::{colours, label_rects};
 use super::{
-    Window, button, centre, clean_old_export, click, draw_empty, fills_over, grid_row, old_export,
-    open, read_to_end, read_with_a_save, released_run, shown_exports, tick, tick_until_done,
-    tooltip_shows, tree, upgrade_to_end, wait_until, write_zip, written_alone,
+    Window, asked_frames, button, centre, clean_old_export, click, draw_empty, fills_over,
+    grid_row, old_export, open, read_to_end, read_with_a_save, released_run, shown_exports, tick,
+    tick_until_done, tooltip_shows, tree, upgrade_to_end, wait_until, write_zip, written_alone,
 };
 use crate::gui_run::watch_folder;
 use crate::test_support::complete_old_with_a_face;
@@ -354,9 +354,13 @@ fn a_row_is_back_once_its_upgraded_folder_is_gone() {
     assert_eq!(w.tool.reads.ready(), [false, false, true], "premise");
     let untouched = grid_row(&w, "co Winter").clone();
 
+    let asked = asked_frames(&w);
     let [autumn, spring] = &folders;
     fs::remove_dir(autumn).unwrap();
     looked_again(&mut w);
+    // The frame that looked again asks for another, or a log that became shorter than its
+    // scroll position would stay blank.
+    assert_eq!(asked.lock().unwrap().last(), Some(&Duration::ZERO));
     assert_eq!(grid_row(&w, "co Autumn"), &as_read[0]);
     assert!(message(&w, "co Spring").is_some(), "its folder is there");
     assert_eq!(w.tool.reads.ready(), [false, false, true]);

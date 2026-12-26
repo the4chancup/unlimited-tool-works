@@ -188,6 +188,8 @@ impl Tool {
         }
         if settled(self.output_watch.as_ref(), ctx) {
             self.look_at_outputs(ctx, self.reads.existing_outputs());
+            // For the scroll positions, as at a read's end (`tick_reads`).
+            ctx.request_repaint_after(Duration::ZERO);
         }
         let changed = settled(self.watch.as_ref(), ctx);
         if changed || self.exports.is_none() {
@@ -586,6 +588,10 @@ impl Tool {
     ///   lines take the place of the earlier ones, ahead of the run's in the log;
     /// - a read whose thread panicked leaves the rows, and logs one line after
     ///   theirs.
+    ///
+    /// Either asks for a second frame. egui fits a scroll position to what its
+    /// area holds only after drawing it, so the first one draws a list or a log
+    /// that became shorter past its end, blank.
     pub(crate) fn tick_reads(&mut self, ctx: &ToolContext) {
         match self.reads.poll() {
             ReadPoll::Rows => {
@@ -607,8 +613,9 @@ impl Tool {
                 );
                 self.read_len += 1;
             }
-            ReadPoll::Nothing => {}
+            ReadPoll::Nothing => return,
         }
+        ctx.request_repaint_after(Duration::ZERO);
     }
 
     /// The grid cell the line at `line` in `lines` acts for: a read's line

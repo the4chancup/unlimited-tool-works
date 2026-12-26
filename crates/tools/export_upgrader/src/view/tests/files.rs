@@ -280,6 +280,25 @@ fn the_textures_every_kit_shares_have_a_box_after_the_kits() {
     assert_eq!(cells_of(row, &map.upgraded, "Kits/all"), ["GK", "K1", "K2"]);
     assert_eq!(cells_of(row, &map.upgraded, "Kits/p1"), ["K1"]);
     assert_eq!(cells_of(row, &map.old, "Kit Textures/"), ["GK", "K1", "K2"]);
+
+    // A member may spell the folder in another case.
+    let mut row = row.clone();
+    let RowBody::Lines(row_lines) = &mut row.body else {
+        panic!("a read export is lines")
+    };
+    for position in row_lines
+        .iter_mut()
+        .flat_map(|line| &mut line.groups)
+        .flatten()
+    {
+        if let Position::Cell(cell) = position {
+            for from in &mut cell.from {
+                *from = from.replace("Kit Textures/", "kit textures/");
+            }
+        }
+    }
+    let respelled = lines(&map_of(&row));
+    assert!(respelled.contains(&"kit textures/ > Kits/all".to_owned()));
 }
 
 /// Members empty a player's face folder so that his full-body model shows no face.

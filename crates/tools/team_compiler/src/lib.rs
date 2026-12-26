@@ -1031,6 +1031,10 @@ impl StudioTool for Tool {
                 // The folder the last check found empty may be the missing one now.
                 self.detail.empty_folder = None;
                 self.run_log.set_check_refusal(&refusal);
+                // egui fits a scroll position to what its area holds only after drawing it, so
+                // this frame draws a log that became shorter past its end, blank. A check's
+                // steps need no such ask: each wakes the window itself.
+                ctx.request_repaint_after(Duration::ZERO);
                 self.fire_autorun(ctx);
             }
         }
