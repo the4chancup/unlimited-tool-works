@@ -298,11 +298,13 @@ mod tests {
             ),
             ("co Gone.zip", Error, gone.as_str()),
         ] {
+            assert!(drop.is_copying(), "{name}");
             assert_eq!(drop.strip_line(), Some(format!("Copying {name}…")));
             let logged = (kind != Success).then(|| text.to_owned());
             assert_eq!(drop.poll(&ctx), logged, "{name}");
             assert_eq!(notices(&received), [(kind, text.to_owned())], "one a call");
         }
+        assert!(!drop.is_copying());
         assert_eq!(drop.strip_line(), None);
         assert_eq!(drop.poll(&ctx), None);
         assert_eq!(

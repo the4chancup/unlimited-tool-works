@@ -419,8 +419,8 @@ impl Tool {
     }
 
     /// Adds an `Error - ` line at the log's end for each of `refusals`: what a
-    /// drop did not copy, which export was not moved or which folder did not
-    /// open, and why.
+    /// drop did not copy, which export was not moved or which folder could not
+    /// be created, and why.
     pub(crate) fn log_refusals(&mut self, refusals: impl IntoIterator<Item = String>) {
         let lines = refusals.into_iter();
         self.lines
