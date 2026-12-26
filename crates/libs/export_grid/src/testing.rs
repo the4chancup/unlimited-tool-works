@@ -60,6 +60,8 @@ pub(crate) struct Headless {
     pub(crate) ctx: egui::Context,
     /// The screen each frame runs on: 1280 by 600 unless a test narrows it.
     pub(crate) screen: egui::Vec2,
+    /// The files dragged over the window: none unless a test sets them.
+    pub(crate) hovered: Vec<egui::HoveredFile>,
     /// The time the next frame runs at, in seconds. Each frame moves it on by a 60th of a
     /// second, as a running window would (a scroll moves only while time passes); a test
     /// moves it further for a delay to pass.
@@ -91,6 +93,7 @@ impl Headless {
         Headless {
             ctx,
             screen: egui::vec2(1280.0, 600.0),
+            hovered: Vec::new(),
             time: 0.0,
         }
     }
@@ -115,6 +118,7 @@ impl Headless {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)),
             time: Some(self.time),
             events,
+            hovered_files: self.hovered.clone(),
             ..Default::default()
         };
         let mut result = None;

@@ -275,8 +275,8 @@ impl StudioTool for Tool {
         studio_core::icons::EXPORT_UPGRADER
     }
 
-    /// The window. What is dropped on the app's window while the view is shown
-    /// is copied into `old_exports`.
+    /// The window. An old export dropped on the app's window while the view is
+    /// shown is copied into `old_exports`.
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         self.refresh(ctx);
         let dropped = ui.input(|input| input.raw.dropped_files.clone());

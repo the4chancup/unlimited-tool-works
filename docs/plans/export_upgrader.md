@@ -362,7 +362,8 @@ the bundle's folders already say where old and new exports live.
     and during the run it reads Cancel. A change in `old_exports` disables it until the exports
     have been read again, because the run upgrades whatever the folder holds: half of an export
     still being copied in would land in `exports`, and that folder would then block the upgrade
-    of the whole one. While it is disabled its tooltip says why: the exports are still to be read,
+    of the whole one. An export dropped on the window disables it until its copy ends, since the folder shows no
+    change while a large archive is copied. While it is disabled its tooltip says why: the exports are still to be read,
     the Save field is empty and a team export is listed, or none is ready. A ready referee export needs
     no save, yet beside a team export it waits for the field too, because the run would leave the
     team's out.

@@ -111,6 +111,11 @@ impl ExportsDrop {
         notify(ctx, kind, text)
     }
 
+    /// Whether an export dropped is still to be copied, or its copy's end to be shown.
+    pub fn is_copying(&self) -> bool {
+        !self.names.is_empty()
+    }
+
     /// The toolbar strip's line naming the export being copied; `None` when none is.
     pub fn strip_line(&self) -> Option<String> {
         let name = self.names.front()?;
@@ -180,7 +185,7 @@ mod tests {
     use studio_core::{AppPaths, Settings, ShellRequest};
 
     use super::*;
-    use crate::testing::dark;
+    use crate::testing::{Headless, dark, lines};
 
     #[derive(Debug)]
     struct Dropped(PathBuf);
@@ -326,27 +331,16 @@ mod tests {
     fn the_area_is_outlined_only_while_files_are_dragged_over_the_window() {
         let area = egui::Rect::from_min_size(egui::pos2(10.0, 20.0), egui::vec2(200.0, 100.0));
         let stroke = egui::Stroke::new(2.0, dark().selection.stroke.color);
-        let ctx = egui::Context::default();
-        studio_core::theme::install(&ctx);
-        for hovered in [vec![egui::HoveredFile::default()], Vec::new()] {
-            let dragged = !hovered.is_empty();
-            let input = egui::RawInput {
-                hovered_files: hovered,
-                ..Default::default()
-            };
-            let mut output = ctx.run_ui(input, |ui| drop_outline(ui, area));
-            let shapes = std::mem::take(&mut output.shapes);
-            // Nothing renders here, so the frame's texture deltas are dropped on purpose.
-            output.drop_without_applying_deltas();
-            let lines = shapes.iter().filter_map(|clipped| match &clipped.shape {
-                egui::Shape::LineSegment { points, stroke: s } if *s == stroke => {
-                    Some(egui::Rect::from_two_pos(points[0], points[1]))
-                }
-                _ => None,
-            });
+        let mut window = Headless::new();
+        for dragged in [true, false] {
+            window.hovered = vec![egui::HoveredFile::default(); usize::from(dragged)];
+            let drawn = window.frame(Vec::new(), |ui| drop_outline(ui, area));
+            let outline = lines(&drawn, stroke)
+                .into_iter()
+                .map(|[from, to]| egui::Rect::from_two_pos(from, to))
+                .reduce(egui::Rect::union);
             // 4 points inside the area, and `dashed_rect` draws half a point further in.
-            let edge = dragged.then(|| area.shrink(4.5));
-            assert_eq!(lines.reduce(egui::Rect::union), edge);
+            assert_eq!(outline, dragged.then(|| area.shrink(4.5)));
         }
     }
 }

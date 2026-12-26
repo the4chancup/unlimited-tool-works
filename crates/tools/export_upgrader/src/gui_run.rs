@@ -430,7 +430,9 @@ impl Tool {
     /// Why Upgrade cannot start, as its tip says it; `None` when it can. A
     /// changed `old_exports` holds it back until the read that follows has
     /// ended: the run upgrades what the folder holds, and an export still being
-    /// copied in would be upgraded by half. An empty Save field holds it back
+    /// copied in would be upgraded by half. A dropped export's copy holds it back
+    /// by itself: the folder shows no change while a large archive is copied, and
+    /// the run would leave the export out. An empty Save field holds it back
     /// when a team export is listed, even beside a ready referee export: the
     /// run would leave the team's out. It does not with the switch ticked, when
     /// no export needs the save.
@@ -444,7 +446,7 @@ impl Tool {
             let mut rows = self.reads.rows().iter();
             rows.any(|row| !upgrade::is_referee_export(&row.key))
         };
-        if changing || self.reads.is_running() {
+        if self.exports_drop.is_copying() || changing || self.reads.is_running() {
             Some("Waiting for the old exports to be read")
         } else if !self.loose && self.save_text.is_empty() && lists_team() {
             Some("Fill in the Save field first")
