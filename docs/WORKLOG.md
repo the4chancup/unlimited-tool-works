@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The next checkpoint (`cksaveask`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1refsrow`) and those of the branches merged late
+- The next checkpoint (`ckdropcopy`).
+- The review rounds owed: the free ones (`LOWSWE`, now `S1moremenu`, `S1rowfixes` and `S1readychecks`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -778,7 +778,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            place does nothing, and Disable's tooltip no longer promises that the other export compiles. The checks pass
            (`.tmp/lead/verify_rowfixes.log`, `verify_rowfixes2.log`) and each wrong version is red (`perturb_grid.log`, `perturb_compiler.log`,
            `perturb_c2.log` in `4cc-studio-temp/held_music/.tmp/`). Seen in the built window (`testbuild10`)
-         - [ ] **S1rowfixes** the loop's second round, over `rowfixes`, briefed (`4cc-studio-temp/review_ready/.tmp/S1rowfixes.md`) for
+         - [~] **S1rowfixes** the loop's second round, over `rowfixes` (`4cc-studio-temp/review_ready/.tmp/S1rowfixes.md`), in
            the review queue (`LOWSWE`); the paid round is `areas/compwindow`'s
        - [x] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
@@ -10338,9 +10338,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [ ] **ckdropcopy** [after cksaveask] the checkpoint after it, with its mutants: the fixes of `S1updrop` and `S1a1cicfix`
-                      - [~] **cksaveask** [after ckrenames] the next checkpoint, with its mutants from `6b944d383`: the fixes of
-                        `S1saveask`, `S1endnotice` and `A1ciC`
+                      - [~] **ckdropcopy** [after cksaveask] the next checkpoint, with its mutants from `47cadb1be`: the fixes of `S1updrop`
+                        and `S1a1cicfix` (`.tmp/process/pipeline_20261226d.log`). The gates passed here and on the VPS. The mutation run
+                        found `ExportsDrop::is_copying` tested nowhere in its own crate, `export_grid`: two assertions answer it, on
+                        `sk/moremenufix`
+                      - [x] **cksaveask** 2026-12-26, the checkpoint with its mutants from `6b944d383` to `47cadb1be`: the fixes of `S1saveask`,
+                        `S1endnotice` and `A1ciC`. Passed here and on the VPS, nothing missed in `studio_core` and `team_compiler`
+                        (`.tmp/process/pipeline_20261226c.log`)
                       - [x] **ckrenames** 2026-12-26, the checkpoint with its mutants from `7e29fe0c9` to `6b944d383`: passed here and on
                         the VPS, nothing missed in `studio_core` and `team_compiler` (`.tmp/process/pipeline_20261226b.log`)
                       - [x] **ckstrip** 2026-12-26, the checkpoint with its mutants from `ckrecord`'s commit to `7e29fe0c9`: passed here and on
@@ -11662,7 +11666,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the read and the run agreed each time (`4cc-studio-temp/held_music/.tmp/ready_real.log`). The checks pass
       (`.tmp/lead/verify_readychecks.log`), and each wrong version is red (`perturb_ready.log`, `perturb_ready2.log` in
       `4cc-studio-temp/held_music/.tmp/`). Seen in the built window (`testbuild12`)
-      - [ ] **S1readychecks** its free round (Tier 2: the window's rows), in two parts, briefed beside `S1lookfixes`' for the same queue
+      - [~] **S1readychecks** its free round (Tier 2: the window's rows), in two parts, briefed beside `S1lookfixes`' for the same queue
       - [x] **A1readychecks** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
     - [x] **testbuild12** 2026-12-23, `0.1.0-test.12` and its looks in the upgrader, by the lead, on copies of real exports. The
       captures are `files_*.png` in `.tmp/lead/look10/shots/`. As drafted: the Files look before and after a run, with a box under the
@@ -11760,7 +11764,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
         once, in a test. The lead's change; its tests pass and each wrong version is red (`.tmp/lead/droplock_full.log`)
-        - [ ] **S1droplock** its free round (Tier 2), in the `LOWSWE` queue, in the second part of `S1refsrow`
+        - [x] **S1droplock** 2026-12-26, its free round (Tier 2), the second part of `S1refsrow`: one accepted, a test in which the name is
+          taken between two attempts, so the loop ends
       - [x] **wrapperopen** 2026-12-23 (merge `bf2622a5f`), a double-click on a cell of an old export whose content is inside one more folder, or
         whose face folders are in `Faces/Faces`, opens the folder they are really in (EU-GUI-14). It opened a path without those folders,
         which does not exist. The lead's fix: its crate's checks pass (`.tmp/lead/verify_wrapperopen.log`), and its wrong versions are red
@@ -11769,14 +11774,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         missing, and Copy report, which copies the whole log (EU-GUI-20). The Compiler's split button is now a widget of `studio_core`
         that both windows use. The lead's; the three crates' checks pass (`.tmp/lead/verify_moremenu.log`), and each wrong version is
         red (`perturb_moremenu.log`). Seen in the built window (`testbuild10`)
-        - [ ] **S1moremenu** its free round (Tier 2), in the `LOWSWE` queue (`4cc-studio-temp/review_upargs/.tmp/S1moremenu.md`)
+        - [~] **S1moremenu** its free round (Tier 2), in the `LOWSWE` queue (`4cc-studio-temp/review_upargs/.tmp/S1moremenu.md`)
         - [x] **A1moremenu** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
       - [x] **refsrow** 2026-12-23 (merge `6de89adce`), a referee export's row has a cell for each of its 35 slots, then the list, the marker,
         `Common` and what is left out (EU-GUI-17). An Opus sidekick's, landed first time; the lead added a test of a finding that
         belongs on the label. The three crates' checks pass (`.tmp/lead/verify_refsrow.log`), and the lead's wrong versions are red but for two that
         change nothing on real input (`perturb_refsrow.log`). Its card is `upgrader-referee-row` on the UI decisions page
-        - [~] **S1refsrow** its free round (Tier 2), in the `LOWSWE` queue, in three parts
-          (`4cc-studio-temp/review_upcells/.tmp/S1refsrow_a.md`, `_b.md`, `_c.md`)
+        - [x] **S1refsrow** 2026-12-26, its free round (Tier 2), in three parts: four accepted, all gaps in tests, so the loop ends
+          (`.tmp/lead/lowswe_rulings/S1refsrow_duck_rulings.md`). Fixed in `21d545722`; both crates' checks pass and the wrong versions
+          are red (`.tmp/lead/refsrowfix2_checks.log`)
         - [x] **A1refsrow** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
   - [x] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
