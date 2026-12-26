@@ -9,7 +9,7 @@ const MARK_GLYPHS: [&str; 3] = ["\u{2716}", "\u{26a0}", "\u{24d8}"];
 /// `view`'s held check for `team` holding `violations`, keyed as the
 /// frame's own check would be (the revision, the active ruleset and the
 /// Show suggestions checkbox).
-fn held_result(
+pub(super) fn held_result(
     view: &SaveView,
     team: u32,
     violations: Vec<aatf::Violation>,

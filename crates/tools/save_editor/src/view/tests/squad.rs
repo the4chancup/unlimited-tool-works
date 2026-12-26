@@ -3617,10 +3617,12 @@ fn a_cell_past_the_table_comes_back_inside_it() {
     );
 }
 
+mod bands;
 mod block;
 mod boxes;
 mod clear;
 mod clipboard;
+mod keys;
 mod lists;
 mod marks;
 mod medals;
