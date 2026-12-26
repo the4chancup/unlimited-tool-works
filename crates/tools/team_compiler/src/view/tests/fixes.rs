@@ -239,7 +239,7 @@ fn of_two_hidden_txt_in_one_player_s_folder_the_clicked_one_is_renamed() {
     assert!(top(first).y < top(SETTINGS).y, "premise: listed first");
     // The second finding's button is below the findings in view until they are scrolled.
     let on_findings = top(first);
-    let mut nodes = scene.frame(vec![
+    scene.frame(vec![
         egui::Event::PointerMoved(on_findings),
         egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
@@ -249,9 +249,8 @@ fn of_two_hidden_txt_in_one_player_s_folder_the_clicked_one_is_renamed() {
             modifiers: egui::Modifiers::NONE,
         },
     ]);
-    for _ in 0..60 {
-        nodes = scene.frame(Vec::new());
-    }
+    scene.frame(Vec::new());
+    let nodes = scene.frame(Vec::new());
     scene.click_labeled(&nodes, SETTINGS);
     assert!(scene.at("Players/03 - B/settings.toml").exists());
     assert!(!scene.at("Players/03 - B/settings.toml.txt").exists());

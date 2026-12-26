@@ -606,7 +606,7 @@ pub enum FolderStatus {
     // skip, and DropFile/DropPart scopes process remaining content, ending as DoneWithErrors
     // when any of it was written.
     Processing,      // being processed by the pipeline
-    AwaitingWrite,   // processed, its files waiting their turn to be written
+    AwaitingWrite,   // processed, waiting its turn at the writer
     Done,            // processed successfully
     DoneWithWarning, // processed with warnings
     DoneWithErrors,  // written despite Error-level findings (pass_through, or DropFile/DropPart where remaining content was processed)

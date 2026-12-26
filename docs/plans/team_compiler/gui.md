@@ -586,7 +586,7 @@ describing the install the window opened on.
 unchecked (background) → checking (inverse background) → partial-ok (blue)/full-ok (purple), outlined in amber for a warning, in red for an error
 blocked (dashed, no fill): the export will not compile
         (Compile pressed)
-processing (color kept, a light bar sweeping the cell's bottom edge) → waiting for its files to be written (color kept, no bar) → done (green)/done with warning (amber)/done with errors (red), or its check color outlined in red when nothing of it was written
+processing (color kept, a light bar sweeping the cell's bottom edge) → waiting its turn at the writer (color kept, no bar) → done (green)/done with warning (amber)/done with errors (red), or its check color outlined in red when nothing of it was written
 ```
 
 Processing eligibility follows the effective disposition, not severity alone:
