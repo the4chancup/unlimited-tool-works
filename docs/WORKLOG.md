@@ -10337,8 +10337,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
-                      - [ ] **ckfiles** the next checkpoint, with its mutants from `05fe75b5e`: the fixes of `S1argspath` and
-                        `S1files`
+                      - [/] **ckfiles** the next checkpoint, with its mutants from `05fe75b5e`: the fixes of `S1argspath`, `S1files` and
+                        `A1skin0fix`, and `uptests`
                       - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
                         `S1refsrow`, `S1moremenu` and `S1readychecks`. Passed here and on the VPS, with no mutant missed
                         (`.tmp/process/pipeline_20261226e.log`)
@@ -11125,8 +11125,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               - [x] **A1skin0fix** 2026-12-26, Astra's round over the same surface (Tier 1: it changes what a save and a patch
                 hold), ruled (`.tmp/lead/rulings_a1skin0fix.md`): 9 of 15 accepted, none on a real input, which ends its loop. No
                 wrong value reaches a save. Three faults that no test would notice, two copied tests, four texts
-                - [/] **a1skin0fixfix** its fixes, tests and texts alone, by the lead on `sk/skinfixes`
-                  (`4cc-studio-temp/review_s2skin0fix`), owing no round
+                - [x] **a1skin0fixfix** 2026-12-26, its fixes, tests and texts alone, by the lead (`ff7d43f4a` on `sk/skinfixes`), owing
+                  no round. Six wrong versions red, both crates' checks pass (`.tmp/lead/skinfixes_checks2.log`)
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
@@ -11720,8 +11720,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         queue, in `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it)
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
         draft centres them: both pictures are on the card `upgrader-files-look`, the build's kept. Found by `S1files`
-      - [ ] **uptests** the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a pure
-        move, ready since `S1files`' fixes are merged; `detail.rs` there is past a thousand lines too
+      - [x] **uptests** 2026-12-26, the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a
+        pure move (`1e820fa15`, merge `2836410d8`); the shared helpers stay
       - [x] **A1files** 2026-12-23, gone to `areas/upgrader`: their paid round, after it
     - [x] **finish** 2026-12-23, the controls the window still lacked (EU-GUI-04 to 07, 09, 10), in the slices below, all
       merged; what is open below is their reviews
