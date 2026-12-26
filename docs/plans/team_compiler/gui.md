@@ -315,8 +315,8 @@ second click would act on a name or a marker already gone.
   hand.
 - **One-click fixes for the mechanical cases.** A finding with one obvious fix gets a button
   under it in the detail panel that applies it, the member still choosing:
-  - a known file with a hidden `.txt` (`settings.toml.txt` → `settings.toml`; kept disallowed,
-    so the mistake is named);
+  - a known file with a hidden `.txt`, in a content folder or beside them (`settings.toml.txt` →
+    `settings.toml`, `players.txt.txt` → `players.txt`; kept disallowed, so the mistake is named);
   - an old `Portraits/player_05.dds` (→ `Portraits/05.dds`);
   - a player folder `15_Snuffy` (→ `15 - Snuffy`; `15 Snuffy` is a valid name,
     `spec/aesthetics_export/object_model.md` "Validation semantics", its "Folder names" item).
@@ -586,7 +586,7 @@ describing the install the window opened on.
 unchecked (background) → checking (inverse background) → partial-ok (blue)/full-ok (purple), outlined in amber for a warning, in red for an error
 blocked (dashed, no fill): the export will not compile
         (Compile pressed)
-processing (color kept, a light bar sweeping the cell's bottom edge) → waiting for its files to be written (color kept, no bar) → done (green)/done with warning (amber)/done with errors (red), or its check color outlined in red when nothing of it was written
+processing (color kept, a light bar sweeping the cell's bottom edge) → waiting its turn at the writer (color kept, no bar) → done (green)/done with warning (amber)/done with errors (red), or its check color outlined in red when nothing of it was written
 ```
 
 Processing eligibility follows the effective disposition, not severity alone:

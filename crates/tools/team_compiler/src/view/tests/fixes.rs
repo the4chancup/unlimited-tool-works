@@ -166,6 +166,7 @@ fn a_click_renames_the_entry_and_the_row_comes_back_without_the_finding() {
             assert_eq!(content(&new), before, "{case}");
             nodes = scene.checked();
             assert_eq!(fixes_shown(&nodes), Vec::<&str>::new(), "{case}");
+            assert!(labeled(&nodes, "Open folder"), "{case}: the window stays");
             nodes = scene.frame(vec![key(egui::Key::Escape)]);
         }
         let co = row(scene.tool.rows(), "/co/");
@@ -174,6 +175,24 @@ fn a_click_renames_the_entry_and_the_row_comes_back_without_the_finding() {
         let other = scene.temp.path().join("exports/a Midcup Map/Players");
         assert_eq!(names_in(&other), ["15_Snuffy"], "{test}: /a/'s own");
     }
+}
+
+// While Windows hides extensions, a text document renamed to `players.txt` keeps its own `.txt`.
+// TC-GUI-48
+#[test]
+fn a_hidden_txt_beside_the_players_folder_has_its_button() {
+    let (mut scene, nodes) = ToolScene::new("view_fix_root", |root| {
+        add_player(root, EXPORT, "03 - B");
+        add_file(root, &format!("{EXPORT}/players.txt.txt"), b"03 - B\n");
+    });
+    let label = "Rename players.txt.txt to players.txt";
+    let nodes = scene.pin(&nodes, "/co/");
+    assert_eq!(fixes_shown(&nodes), [label]);
+    scene.click_labeled(&nodes, label);
+    assert_eq!(content(&scene.at("players.txt")), b"03 - B\n");
+    assert!(!scene.at("players.txt.txt").exists());
+    let nodes = scene.checked();
+    assert_eq!(fixes_shown(&nodes), Vec::<&str>::new());
 }
 
 // The exports folder setting now names a folder that is not there, so the check it started was
@@ -220,7 +239,7 @@ fn of_two_hidden_txt_in_one_player_s_folder_the_clicked_one_is_renamed() {
     assert!(top(first).y < top(SETTINGS).y, "premise: listed first");
     // The second finding's button is below the findings in view until they are scrolled.
     let on_findings = top(first);
-    let mut nodes = scene.frame(vec![
+    scene.frame(vec![
         egui::Event::PointerMoved(on_findings),
         egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
@@ -230,9 +249,8 @@ fn of_two_hidden_txt_in_one_player_s_folder_the_clicked_one_is_renamed() {
             modifiers: egui::Modifiers::NONE,
         },
     ]);
-    for _ in 0..60 {
-        nodes = scene.frame(Vec::new());
-    }
+    scene.frame(Vec::new());
+    let nodes = scene.frame(Vec::new());
     scene.click_labeled(&nodes, SETTINGS);
     assert!(scene.at("Players/03 - B/settings.toml").exists());
     assert!(!scene.at("Players/03 - B/settings.toml.txt").exists());

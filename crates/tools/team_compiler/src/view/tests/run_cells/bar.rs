@@ -40,8 +40,8 @@ fn a_cell_in_flight_is_stamped_at_the_frames_time_once_and_forgets_it_at_done() 
     end_run(&mut tool, &ctx, release);
 }
 
-// A cell waits for the writer after its work, so its bar is no sign of its outcome. A task that
-// starts meanwhile goes on with the bar where it would be, not from its start.
+// A cell waits for the writer after its work, so its bar stops before its outcome comes. A task
+// that starts meanwhile goes on with the bar where it would be, not from its start.
 // TC-GUI-12
 #[test]
 fn a_cell_s_bar_stops_when_no_worker_is_on_it_and_its_outcome_comes_with_the_write() {

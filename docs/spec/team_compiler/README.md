@@ -361,7 +361,7 @@ Of the events, a compile emits `ExportStarted`, `Message`, `FolderStatus`, `Expo
 run strip and the status bar. Each task sends three `FolderStatus` events, naming its folder or
 file: `Processing` when a worker starts it, `AwaitingWrite` when the worker is done with it, then
 its outcome once the writer has decided the task's batch, after the task's findings and before its
-export's `ExportProcessed`. The writer takes the batches in manifest order, so a task may wait for
+export's `ExportProcessed`. The writer decides the batches in manifest order, so a task may wait for
 it behind a slower one. The window's
 grid reads them ("Cell states" in `gui.md`), so a cell's outcome is a scenario of the window's
 (TC-GUI-12), not of these. `Complete`'s placeholder fields wait for the run's structured

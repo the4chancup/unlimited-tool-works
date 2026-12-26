@@ -109,10 +109,12 @@ fn a_press_on_one_finding_s_button_is_no_click_on_the_finding_that_takes_its_pla
 #[test]
 fn a_fix_waits_as_a_row_s_button_does() {
     let label = "Rename a.toml.txt";
-    let every: Checking<'static> = Checking::EveryRow;
     for (checking, running, waits) in [
         (Checking::NoRow, false, false),
-        (every, false, true),
+        (Checking::EveryRow, false, true),
+        // The check a rename starts, of its own row, and one of another row.
+        (Checking::Rows(&CO_ROW), false, true),
+        (Checking::Rows(&A_ROW), false, false),
         (Checking::NoRow, true, true),
     ] {
         let (mut scene, _) = pinned(vec![unread("a.toml.txt")]);

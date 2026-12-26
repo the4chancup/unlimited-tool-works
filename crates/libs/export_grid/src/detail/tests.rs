@@ -886,6 +886,10 @@ fn the_window_of_a_cell_alone_in_its_group_is_named_by_the_group() {
     drawn.one("Checked");
 }
 
+/// The keys a check of `co_row` alone reads, and one of `a_row` alone.
+static CO_ROW: LazyLock<BTreeSet<String>> = LazyLock::new(|| BTreeSet::from([co_row().key]));
+static A_ROW: LazyLock<BTreeSet<String>> = LazyLock::new(|| BTreeSet::from([a_row().key]));
+
 // TC-GUI-09
 #[test]
 fn the_window_reads_checking_while_a_check_runs() {
@@ -904,12 +908,10 @@ fn the_window_reads_checking_while_a_check_runs() {
     };
     assert_eq!(inside(&drawn, "Checked"), 1, "the state line reads Checked");
 
-    static OPEN_ROW: LazyLock<BTreeSet<String>> = LazyLock::new(|| BTreeSet::from([co_row().key]));
-    static OTHER_ROW: LazyLock<BTreeSet<String>> = LazyLock::new(|| BTreeSet::from([a_row().key]));
     for (checking, reads) in [
         (Checking::EveryRow, "Checking"),
-        (Checking::Rows(&OPEN_ROW), "Checking"),
-        (Checking::Rows(&OTHER_ROW), "Checked"),
+        (Checking::Rows(&CO_ROW), "Checking"),
+        (Checking::Rows(&A_ROW), "Checked"),
     ] {
         scene.checking = checking;
         let drawn = scene.idle();

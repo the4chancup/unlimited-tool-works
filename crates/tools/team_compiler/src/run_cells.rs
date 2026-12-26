@@ -79,12 +79,12 @@ enum CellPlace {
 struct CellRun {
     /// Tasks started whose outcome has not come: the cell is in flight while there is one.
     in_flight: usize,
-    /// The tasks among them their worker is done with.
+    /// Those of them whose worker is done.
     awaiting_write: usize,
     /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
     /// a worker on the cell ([`RunCells::stamp`]); `None` until then, and once the cell leaves
-    /// flight. A cell whose next task starts while it is in flight so goes on from the same
-    /// time, and its bar does not start again.
+    /// flight. A task that starts before then leaves the time as it is, so that the cell's bar
+    /// does not start again.
     processing_since: Option<f64>,
     /// The worst outcome of the tasks that ended; `None` before one does.
     outcome: Option<TaskOutcome>,

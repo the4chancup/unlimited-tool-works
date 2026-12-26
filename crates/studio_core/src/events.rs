@@ -193,8 +193,8 @@ pub enum FolderStatus {
     Error,
     /// Being processed by the pipeline.
     Processing,
-    /// Processed, its files not written yet: they are written in a fixed order, so they may
-    /// wait behind a slower task's.
+    /// Processed, its outcome still to come: the writer settles the tasks in a fixed order, so
+    /// this one may wait behind a slower one.
     AwaitingWrite,
     /// Processed successfully.
     Done,
