@@ -11715,7 +11715,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         line and the note `face`, as if a face were carried. Its box now says `empty` and its line is dashed (`a65a61d28`). Seen in the built
         window on a real export before and after its upgrade (`.bonsai/img/upgrader-files-empty.png`)
       - [x] **keepnotwritten** 2026-12-26, after an upgrade that skipped an export, its cells turned from `Not written` to `Reading` as soon as
-        the next read began, in both looks. They stay until that read ends (`6e9611bb9`, `Cell::from_run`; DECISIONS that day)
+        the next read began, in both looks. They stay until that read ends (`6e9611bb9`, `Cell::from_run`; DECISIONS that day). Seen in the
+        built window on 2026-12-26, in both looks, with three real exports upgraded and a made-up one skipped
+        (`.tmp/lead/notwritten/07_08.png`, `12_08.png`)
+      - [/] **blanklist** found in that look, 2026-12-26: when a read ends and the list has become shorter than where it was scrolled to, the
+        Files look and the log are drawn blank, and stay so until the mouse moves (`.tmp/lead/notwritten/12_16.png` to `12_21.png`, the same
+        picture for 2.5 seconds). A read's end is noticed on a timer (`view/mod.rs`, the 100 ms repaint), and that frame asks for no
+        other, while egui brings a scroll position back inside the content only at the frame's end. To do: a test that fails on it, the
+        fix, and a search for the other places that take new content on a timer's frame, the Compiler's window among them
       - [ ] **S2files** the free loop's second round, over the fixes of the first, in three parts, at the end of tier 2 of the `LOWSWE`
         queue, in `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it)
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
