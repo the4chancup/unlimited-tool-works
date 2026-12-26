@@ -894,6 +894,16 @@ fn the_squad_tables_headings() {
         pos.x1 <= xs[0],
         "the frozen headings stand left of the columns'"
     );
+    // A screen reader reads each as a heading in use, not a greyed one.
+    let greyed: Vec<Option<&str>> = nodes
+        .iter()
+        .filter(|node| {
+            let bounds = node.bounds();
+            node.is_disabled() && bounds.is_some_and(|b| (b.y0 - place.y0).abs() < 1.0)
+        })
+        .map(accesskit::Node::value)
+        .collect();
+    assert!(greyed.is_empty(), "headings read as greyed: {greyed:?}");
     // Each group heading stands over its own first column.
     assert!(
         general.x0 >= xs[0] && general.x0 < xs[1],

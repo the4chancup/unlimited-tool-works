@@ -816,6 +816,16 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_the_number_of_one_it_lacks
             .map(|sw| sw.label())
             .collect();
         assert_eq!(outlined, selected, "the outlined swatch on {stored}");
+        // Every swatch has its own edge, the held one's under its outline.
+        let edge = studio_core::theme::palette(&window.ctx.global_style().visuals).swatch_edge;
+        for swatch in &swatches {
+            assert_eq!(
+                strokes_over(&shapes, swatch.bounds().expect("bounds")),
+                [egui::Stroke::new(1.0, edge)],
+                "{:?}'s edge on {stored}",
+                swatch.label()
+            );
+        }
         let number = label_on_row(&nodes, swatches[0], &stored.to_string());
         assert_eq!(
             number.is_some(),

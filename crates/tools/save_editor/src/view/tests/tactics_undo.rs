@@ -383,6 +383,94 @@ fn open_popover_and_focus_x(
     (index, fields[0], fields[1])
 }
 
+/// The Formation settings slider under `label`, which holds `stored` of 1
+/// to 10, pressed on its rail off its handle, dragged and released: the
+/// press's rail-jump writes on its own frame, and two moves and the
+/// release follow, ending at the rail's far side of `stored`.
+fn drag_slider(window: &mut Headless, view: &mut SaveView, label: &str, stored: u8) {
+    let nodes = draw(window, view);
+    let slider = only(
+        widgets_below(&nodes, label, Role::Slider),
+        &format!("the {label} slider"),
+    );
+    let bounds = slider.bounds().expect("slider bounds");
+    let y = centre(slider).y;
+    let (press, end) = if stored <= 5 {
+        (bounds.x1 as f32 - 4.0, bounds.x1 as f32 - 20.0)
+    } else {
+        (bounds.x0 as f32 + 4.0, bounds.x0 as f32 + 20.0)
+    };
+    let mid = (bounds.x0 + bounds.x1) as f32 / 2.0;
+    for events in [
+        pointer_at(egui::pos2(press, y), true),
+        vec![egui::Event::PointerMoved(egui::pos2(mid, y))],
+        vec![egui::Event::PointerMoved(egui::pos2(end, y))],
+        pointer_at(egui::pos2(end, y), false),
+    ] {
+        window.frame(events, |ui| show(ui, view, &|| Vec::new()));
+    }
+}
+
+// Two settings changed one right after the other are two undo steps, the
+// second one whole: a slider stepped with an arrow key keeps the keyboard
+// until the press on another, whose first change lands on that same press.
+#[test]
+fn a_slider_stepped_by_key_then_another_dragged_undo_as_two_entries() {
+    let path = fixture(PesVersion::Pes21, "tactics_undo_two_sliders");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(1600.0, 1400.0);
+    open_team_view(&mut window, &mut view, 701);
+    let sliders = |view: &SaveView| team_entry(view, 701).tactics.presets[0].sliders.clone();
+    let before = sliders(&view);
+    assert!(before.support_range < 10, "premise: room for one more");
+
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let nodes: Vec<accesskit::Node> = pairs.iter().map(|(_, node)| node.clone()).collect();
+    let support = widgets_below(&nodes, "Support range", Role::Slider);
+    let support = only(support, "the Support range slider").bounds();
+    let (support, _) = only_pair(
+        &pairs,
+        |node| node.role() == Role::Slider && node.bounds() == support,
+        "the Support range slider",
+    )
+    .expect("the Support range slider");
+    action_focus(&mut window, &mut view, support);
+    // Drawn once with the keyboard, the slider keeps the arrows for itself:
+    // without it the key would also move the keyboard to its value box.
+    draw(&mut window, &mut view);
+    window.frame(
+        vec![key(egui::Key::ArrowRight, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    let stepped = sliders(&view);
+    assert_eq!(
+        stepped.support_range,
+        before.support_range + 1,
+        "premise: the arrow key steps the slider"
+    );
+
+    drag_slider(&mut window, &mut view, "Compactness", before.compactness);
+    assert_ne!(
+        sliders(&view).compactness,
+        before.compactness,
+        "premise: the drag changed the other"
+    );
+
+    ctrl_z(&mut window, &mut view);
+    assert_eq!(
+        sliders(&view),
+        stepped,
+        "one undo takes back the drag alone"
+    );
+    ctrl_z(&mut window, &mut view);
+    assert_eq!(sliders(&view), before, "a second takes back the step");
+    assert!(
+        !view.session.as_ref().unwrap().can_undo(),
+        "exactly two entries"
+    );
+}
+
 // A typed field's gesture ends before the next gesture's first push,
 // never mid-gesture: a DragValue holding the keyboard (the popover's X),
 // then a press-drag-release on a Formation settings slider — the press's
@@ -406,43 +494,8 @@ fn a_typed_x_then_a_slider_drag_undo_as_two_entries() {
         "the typed x is written"
     );
 
-    // A press on the Support range rail, off its handle: the rail-jump
-    // writes on the press frame; two moves and the release follow. The
-    // end lands at the rail's far side of the stored value (support
-    // range runs 1 to 10).
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let slider = widgets_below(&nodes, "Support range", Role::Slider)
-        .into_iter()
-        .next()
-        .expect("the Support range slider");
-    let bounds = slider.bounds().expect("slider bounds");
-    let stored = team_entry(&view, 701).tactics.presets[0]
-        .sliders
-        .support_range;
-    let (press, end) = if stored <= 5 {
-        (
-            egui::pos2(bounds.x1 as f32 - 4.0, centre(slider).y),
-            egui::pos2(bounds.x1 as f32 - 20.0, centre(slider).y),
-        )
-    } else {
-        (
-            egui::pos2(bounds.x0 as f32 + 4.0, centre(slider).y),
-            egui::pos2(bounds.x0 as f32 + 20.0, centre(slider).y),
-        )
-    };
-    let mid = egui::pos2((bounds.x0 + bounds.x1) as f32 / 2.0, press.y);
-    window.frame(pointer_at(press, true), |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
-    window.frame(vec![egui::Event::PointerMoved(mid)], |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
-    window.frame(vec![egui::Event::PointerMoved(end)], |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
-    window.frame(pointer_at(end, false), |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
+    let stored = before.presets[0].sliders.support_range;
+    drag_slider(&mut window, &mut view, "Support range", stored);
     let after = team_entry(&view, 701).tactics;
     assert_ne!(
         after.presets[0].sliders.support_range, stored,
@@ -664,40 +717,8 @@ fn a_substitution_pick_then_a_slider_drag_undo_as_two_entries() {
         &mut view,
     );
 
-    // Press-drag-release the Compactness slider off its handle.
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let slider = widgets_below(&nodes, "Compactness", Role::Slider)
-        .into_iter()
-        .next()
-        .expect("the Compactness slider");
-    let bounds = slider.bounds().expect("slider bounds");
-    let stored_compact = team_entry(&view, 701).tactics.presets[0]
-        .sliders
-        .compactness;
-    let (press, end) = if stored_compact <= 5 {
-        (
-            egui::pos2(bounds.x1 as f32 - 4.0, centre(slider).y),
-            egui::pos2(bounds.x1 as f32 - 20.0, centre(slider).y),
-        )
-    } else {
-        (
-            egui::pos2(bounds.x0 as f32 + 4.0, centre(slider).y),
-            egui::pos2(bounds.x0 as f32 + 20.0, centre(slider).y),
-        )
-    };
-    let mid = egui::pos2((bounds.x0 + bounds.x1) as f32 / 2.0, press.y);
-    window.frame(pointer_at(press, true), |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
-    window.frame(vec![egui::Event::PointerMoved(mid)], |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
-    window.frame(vec![egui::Event::PointerMoved(end)], |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
-    window.frame(pointer_at(end, false), |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
+    let stored_compact = before.presets[0].sliders.compactness;
+    drag_slider(&mut window, &mut view, "Compactness", stored_compact);
     let after = team_entry(&view, 701).tactics;
     assert_ne!(
         after.presets[0].sliders.compactness, stored_compact,

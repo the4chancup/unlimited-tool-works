@@ -1303,7 +1303,8 @@ fn a_drag_onto_a_line_between_cells_reaches_the_cell_after_it() {
 
 // A press may slip as far as a click may and still pick its cell alone: six
 // points, over the line to the next row, are no drag, and a seventh is one,
-// however slowly the pointer got there.
+// however slowly the pointer got there. Once it is one, it stays one: back
+// near the press, the pointer's row is the active cell's again.
 #[test]
 fn a_drag_starts_past_the_distance_a_click_may_slip() {
     let (mut view, mut window) = squad_selection_window("squad_block_slip", 1600.0, DEFAULT_PANE.y);
@@ -1317,7 +1318,7 @@ fn a_drag_starts_past_the_distance_a_click_may_slip() {
     window.frame(pointer_at(from, true), |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
-    for (down, slot) in [(slip - 2.0, 2), (slip, 2), (slip + 1.0, 3)] {
+    for (down, slot) in [(slip - 2.0, 2), (slip, 2), (slip + 1.0, 3), (1.0, 2)] {
         let at = from + egui::vec2(0.0, down);
         window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
             show(ui, &mut view, &|| Vec::new())
@@ -1328,7 +1329,7 @@ fn a_drag_starts_past_the_distance_a_click_may_slip() {
             "{down} points down"
         );
     }
-    let at = from + egui::vec2(0.0, slip + 1.0);
+    let at = from + egui::vec2(0.0, 1.0);
     window.frame(pointer_at(at, false), |ui| {
         show(ui, &mut view, &|| Vec::new())
     });

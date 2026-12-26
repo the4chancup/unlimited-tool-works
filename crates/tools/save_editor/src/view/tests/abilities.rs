@@ -89,7 +89,7 @@ fn in_skills_column(nodes: &[accesskit::Node], value: &str) -> bool {
 /// Labels at the heading's height or below it of the badge's shapes
 /// (labels of another shape must not pass). None while another player's
 /// or ruleset's run is up: the row draws nothing then.
-fn cards_used_badges(nodes: &[accesskit::Node]) -> Vec<String> {
+pub(super) fn cards_used_badges(nodes: &[accesskit::Node]) -> Vec<String> {
     let matches: Vec<&accesskit::Node> = nodes
         .iter()
         .filter(|node| {
@@ -163,7 +163,7 @@ fn hold_badge_run(view: &mut SaveView) -> crossbeam_channel::Sender<(BadgeKey, O
 /// Frames until the badge worker's answer for the current key lands
 /// (bounded, so a worker that never replies fails rather than hangs);
 /// returns the landing frame's nodes, whose header row draws it.
-fn badge_landed(window: &mut Headless, view: &mut SaveView) -> Vec<accesskit::Node> {
+pub(super) fn badge_landed(window: &mut Headless, view: &mut SaveView) -> Vec<accesskit::Node> {
     frames_until(
         window,
         view,

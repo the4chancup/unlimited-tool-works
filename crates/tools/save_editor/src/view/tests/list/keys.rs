@@ -1092,6 +1092,23 @@ fn the_arrows_wait_while_a_pointer_button_is_held() {
     );
 }
 
+/// Opens the slot popover with a click on an outfield marker of 701's pitch;
+/// 701's own row is selected.
+fn open_slot_popover(window: &mut Headless, view: &mut SaveView) {
+    let nodes = draw(window, view);
+    let canvas = canvas_of(&nodes);
+    let players = team_entry(view, 701).tactics.presets[0].formations[0].players;
+    let at = (0..11)
+        .filter(|&index| players[index].position != 0)
+        .find_map(|index| marker_point(canvas, &players, index))
+        .expect("a marker a click can reach");
+    click_at(window, at, view);
+    assert!(
+        view.tactics.popover_area().is_some(),
+        "premise: the slot popover is open"
+    );
+}
+
 // SE-GUI-52
 #[test]
 fn the_arrows_wait_while_the_slot_popover_is_open() {
@@ -1116,20 +1133,7 @@ fn the_arrows_wait_while_the_slot_popover_is_open() {
     );
     view.selected = Some(Selection::Team(701));
 
-    // Open the slot popover on an outfield marker a click can reach.
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let canvas = canvas_of(&nodes);
-    let players = team_entry(&view, 701).tactics.presets[0].formations[0].players;
-    let at = (0..11)
-        .filter(|&index| players[index].position != 0)
-        .find_map(|index| marker_point(canvas, &players, index))
-        .expect("a marker a click can reach");
-    click_at(&mut window, at, &mut view);
-    assert!(
-        view.tactics.popover_area().is_some(),
-        "premise: the slot popover is open"
-    );
-
+    open_slot_popover(&mut window, &mut view);
     window.frame(
         vec![key(egui::Key::ArrowDown, egui::Modifiers::NONE, true)],
         |ui| show(ui, &mut view, &|| Vec::new()),
@@ -1147,28 +1151,15 @@ fn the_arrows_walk_again_once_pgdn_left_the_slot_popover() {
     // The popover's own outside-press rule runs only while the pitch
     // draws, and the page keys are not gated by it: PgDn moves the
     // selection to a player row without a press the popover sees, so the
-    // player view's draw closes the popover for it — else its stale gate
-    // would hold the arrows with nothing on screen.
+    // key closes the popover itself, as every shortcut does — else its
+    // stale gate would hold the arrows with nothing on screen.
     let path = fixture(PesVersion::Pes21, "arrow_keys_popover_pgdn");
     let mut view = SaveView::new();
     view.open(&path);
     view.team = TeamChoice::Team(701);
     let mut window = Headless::sized(DEFAULT_PANE.x, 624.0);
     open_team_view(&mut window, &mut view, 701);
-
-    // Open the slot popover on an outfield marker a click can reach.
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let canvas = canvas_of(&nodes);
-    let players = team_entry(&view, 701).tactics.presets[0].formations[0].players;
-    let at = (0..11)
-        .filter(|&index| players[index].position != 0)
-        .find_map(|index| marker_point(canvas, &players, index))
-        .expect("a marker a click can reach");
-    click_at(&mut window, at, &mut view);
-    assert!(
-        view.tactics.popover_area().is_some(),
-        "premise: the slot popover is open"
-    );
+    open_slot_popover(&mut window, &mut view);
 
     // One team listed, so PgDn steps seven rows: 701's own row to a
     // player row, and the popover goes with the team view.
@@ -1192,6 +1183,46 @@ fn the_arrows_walk_again_once_pgdn_left_the_slot_popover() {
         Some(Selection::Player(701, 7)),
         "Down moved one row from the paged player"
     );
+}
+
+// A player's row chosen by a screen reader, with no press for the popover to
+// see, takes the pitch away: whichever player screen comes up, the popover
+// goes too and the arrows walk on from his row.
+// SE-GUI-52
+#[test]
+fn the_arrows_walk_on_from_a_row_chosen_over_the_slot_popover() {
+    let mut view = SaveView::new();
+    view.open(&fixture(PesVersion::Pes21, "arrow_keys_popover_row"));
+    view.team = TeamChoice::Team(701);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 624.0);
+    for screen in ["Stats", "Appearance"] {
+        press_segment(&mut window, &mut view, screen);
+        press_segment(&mut window, &mut view, "Gameplan");
+        open_slot_popover(&mut window, &mut view);
+
+        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let (row, _) = only_pair(
+            &pairs,
+            |node| player_row(node) && node.label().is_some_and(|label| label.starts_with("03 ")),
+            "the third player's row",
+        )
+        .expect("the third player's row");
+        action_click(&mut window, &mut view, row);
+        assert_eq!(
+            view.selected,
+            Some(Selection::Player(701, 2)),
+            "premise: the row is chosen"
+        );
+        window.frame(
+            vec![key(egui::Key::ArrowDown, egui::Modifiers::NONE, true)],
+            |ui| show(ui, &mut view, &|| Vec::new()),
+        );
+        assert_eq!(
+            view.selected,
+            Some(Selection::Player(701, 3)),
+            "Down on {screen} moved one row"
+        );
+    }
 }
 
 // SE-GUI-53

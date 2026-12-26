@@ -1152,29 +1152,38 @@ mod tests {
         (portraits, requests_rx, replies)
     }
 
-    // The window comes back before the first reading has answered anything: the new worker is
-    // asked for all of it, the pitch first.
+    // The window comes back, or the PES folder is picked again, before the first reading has
+    // answered anything: the new worker is asked for all of it, the pitch first.
     #[test]
     fn a_reading_cut_short_is_asked_again_of_the_new_worker() {
         let ctx = egui::Context::default();
+        type Cut = fn(&mut Portraits, &egui::Context);
+        let cuts: [(&str, Cut); 2] = [
+            ("the window back", |portraits, ctx| {
+                portraits.outdated = true;
+                portraits.refresh(ctx);
+            }),
+            ("the folder picked again", Portraits::restart),
+        ];
         let asked = |requests: Receiver<Request>| {
             matches!(
                 requests.try_iter().collect::<Vec<_>>().as_slice(),
                 [Request::GamePitch, Request::Ids(ids)] if ids == &[75823]
             )
         };
-        let (mut portraits, requests, _replies) = channel_portraits();
-        portraits.folder = Some(scratch("portraits_cut_short"));
-        screen_frame(&mut portraits, &ctx, &[Some(75823)]);
-        assert!(asked(requests), "premise: the first reading is out");
+        for (name, cut) in cuts {
+            let (mut portraits, requests, _replies) = channel_portraits();
+            portraits.folder = Some(scratch("portraits_cut_short"));
+            screen_frame(&mut portraits, &ctx, &[Some(75823)]);
+            assert!(asked(requests), "premise: the first reading is out");
 
-        portraits.outdated = true;
-        portraits.refresh(&ctx);
-        // The test's own channels in place of the new worker's thread.
-        let (channels, requests, _replies) = channel_portraits();
-        portraits.worker = channels.worker;
-        screen_frame(&mut portraits, &ctx, &[Some(75823)]);
-        assert!(asked(requests));
+            cut(&mut portraits, &ctx);
+            // The test's own channels in place of the new worker's thread.
+            let (channels, requests, _replies) = channel_portraits();
+            portraits.worker = channels.worker;
+            screen_frame(&mut portraits, &ctx, &[Some(75823)]);
+            assert!(asked(requests), "{name}");
+        }
     }
 
     // An asked id sits in `pending` until its answer lands and is asked once: `pending` and

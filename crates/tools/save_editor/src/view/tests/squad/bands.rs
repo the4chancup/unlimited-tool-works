@@ -905,6 +905,36 @@ fn the_marks_stand_at_the_names_end_and_in_the_middle_of_a_card() {
     }
 }
 
+// A cell being typed in keeps its mark, in its middle as before. On the
+// Playing style column the middle is clear of where a name's mark stands, 4
+// points from the end; on the narrow number columns the two nearly meet.
+#[test]
+fn a_cell_typed_in_keeps_its_mark_in_the_middle() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_bands_typed_mark", 1600.0, DEFAULT_PANE.y);
+    let slot = Some(slot_of(&view, 722, 72203));
+    view.live_aatf = true;
+    let rule = violation(
+        slot,
+        aatf::Severity::Error,
+        aatf::ViolationKind::PlayingStyleRange,
+    );
+    let result = held_result(&view, 722, vec![rule]);
+    live_result_held(&mut window, &mut view, result);
+    pick(&mut window, &mut view, "P72203", "Playing style");
+    type_text(&mut window, &mut view, "G");
+    let (_, shapes) = frame(&mut window, &mut view);
+    assert!(view.squad_typing.is_some(), "premise: the cell is typed in");
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    let [cell] = edged[..] else {
+        panic!("one active cell: {edged:?}")
+    };
+    assert!(cell.width() > 30.0, "premise: a wide column: {cell:?}");
+    let mark = text(&texts(&shapes, cell), "\u{2716}").rect;
+    assert_near(mark.center().x, cell.center().x, "the mark's middle");
+}
+
 // The `Cards held` heading and its chips: the heading starts at the frozen
 // columns' edge once the run is partly scrolled under them, and each chip's
 // text 5 points into its chip.

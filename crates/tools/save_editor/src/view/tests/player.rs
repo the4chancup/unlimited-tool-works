@@ -559,8 +559,8 @@ fn strip_of(view: &SaveView, id: u32) -> (u8, bool, u8, u32, u32) {
 #[test]
 fn hide_and_show_body_apply_the_presets_keeping_own_ids() {
     let path = fixture(PesVersion::Pes21, "fpc_hide_show");
-    // 70101 dressed with inners on (the finding's case), 70102 with his
-    // model's own boots ID.
+    // 70101 dressed with inners and ankle taping on (the findings' cases),
+    // 70102 with his model's own boots ID.
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     {
         let player = file.player_mut(70101).unwrap();
@@ -570,6 +570,7 @@ fn hide_and_show_body_apply_the_presets_keeping_own_ids() {
         player.appearance.untucked = true;
         player.appearance.socks = 0;
         player.appearance.inners = 1;
+        player.appearance.ankle_taping = true;
     }
     {
         let player = file.player_mut(70102).unwrap();
@@ -617,6 +618,17 @@ fn hide_and_show_body_apply_the_presets_keeping_own_ids() {
             "Error: The player wears inners under a hidden body, which breaks the hiding."
         ),
         "the inners finding's text on the section"
+    );
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        painted_label_color(
+            &nodes,
+            &shapes,
+            "Info: The player wears wrist or ankle taping under a hidden body, so the taped \
+             pieces still show."
+        ),
+        window.ctx.global_style().visuals.text_color(),
+        "the taping's, which some want, in the plain text colour"
     );
 
     // Ctrl+I on a hidden player shows him: the show preset, "...shown".

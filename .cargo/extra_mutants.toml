@@ -97,19 +97,19 @@ why = "mesh_used is read only for .model entries; a .mtl's MaterialRead is never
 path = "crates/tools/team_compiler/src/events.rs"
 kind = "literal"
 description = "in task_outcome: the matches! pattern loses an alternative | removed: Disposition::DropSlot |"
-why = "no task's batch carries a DropSlot finding: processing/ and the writer give Keep, DropFile or DropFolder (S1runcells-c6)"
+why = "no task's batch carries a DropSlot finding: processing/ and the writer give Keep, DropFile or DropFolder"
 
 [[exclude]]
 path = "crates/tools/team_compiler/src/events.rs"
 kind = "literal"
 description = "in task_outcome: the matches! pattern loses an alternative | removed: Disposition::DropExport |"
-why = "no task's batch carries a DropExport finding: processing/ and the writer give Keep, DropFile or DropFolder (S1runcells-c6)"
+why = "no task's batch carries a DropExport finding: processing/ and the writer give Keep, DropFile or DropFolder"
 
 [[exclude]]
 path = "crates/tools/team_compiler/src/events.rs"
 kind = "literal"
 description = "in task_outcome: the matches! pattern loses an alternative | removed: | Disposition::AbortRun"
-why = "no task's batch carries an AbortRun finding: the run's own go to it through abort_output, deploy.rs and parts.rs, never in a batch (S1runcells-c6)"
+why = "no task's batch carries an AbortRun finding: the run sends its own itself, never in a batch"
 
 [[exclude]]
 path = "crates/tools/team_compiler/src/messages.rs"
@@ -274,6 +274,36 @@ path = "crates/tools/save_editor/src/view/mod.rs"
 kind = "bool"
 description = "in write_now: session.save_to arg 3: false becomes true | removed: false"
 why = "the check it skips (writes_running_game_save) ran just before in save_to, write_now's one caller, which asks its question and returns when it holds, so both calls see the same games"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/mod.rs"
+kind = "bool"
+description = "in new: formation_pictures_flat: false becomes true | removed: false"
+why = "Tool::view, the one caller of show, sets the field from the formation_pictures_flat setting before each draw, and nothing reads it between new and that"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/player_list.rs"
+kind = "call"
+description = "in step_selection: the clear() statement is deleted | removed: view.group.clear();"
+why = "the toolbar, its one caller, runs just before show empties a group whose first row is not the selected one, and nothing between the two reads a group that is off"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/player_list.rs"
+kind = "call"
+description = "in page_selection: the clear() statement is deleted | removed: view.group.clear();"
+why = "as step_selection's: show empties the group in the same frame, before anything reads it"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/player_list.rs"
+kind = "call"
+description = "in team_row: the clear() statement is deleted | removed: selection.group.clear();"
+why = "with a team's row selected every reader takes the group as off (group_on), and the next frame's show empties it; the arrow and page keys, which run before that, empty it themselves"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/portraits.rs"
+kind = "call"
+description = "in restart: the clear() statement is deleted | removed: self.stale.clear();"
+why = "restart has just emptied resolved, and textures asks for an id that is stale or not resolved: each is asked for once either way, and the ask takes it out of stale"
 
 [[exclude]]
 path = "crates/tools/save_editor/src/view/multi_aatf.rs"

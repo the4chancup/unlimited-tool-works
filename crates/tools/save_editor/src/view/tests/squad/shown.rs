@@ -696,15 +696,27 @@ fn a_wide_windows_show_row_ends_at_the_titles_edge() {
             egui::Shape::LineSegment { points, .. }
                 if points[0].y < table.min.y && (points[0].x == points[1].x) == vertical =>
             {
-                Some((points[0].y, points[1].y))
+                Some(*points)
             }
             _ => None,
         });
         lines
-            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .max_by(|a, b| a[0].y.total_cmp(&b[0].y))
             .expect("a line over the table")
     };
-    let ((title_line, _), (row_top, row_bottom)) = (lowest(false), lowest(true));
+    let ([title_line, _], [row_top, row_bottom]) = (lowest(false), lowest(true));
+    // The line parts the groups' boxes and buttons from the Cards toggle.
+    let none = node_labeled(&nodes, Role::Button, "None").bounds();
+    let (left, right_of_line) = (
+        none.expect("None's bounds").x1,
+        label_bounds(&nodes, "Cards").x0,
+    );
+    assert!(
+        (left..right_of_line).contains(&f64::from(row_top.x)),
+        "the line at {} between None and Cards, {left} to {right_of_line}",
+        row_top.x
+    );
+    let (title_line, row_top, row_bottom) = (title_line.y, row_top.y, row_bottom.y);
     assert!(
         (row_top - title_line - 11.5).abs() <= 0.5,
         "the row starts 11.5 under the title's line: {row_top} vs {title_line}"

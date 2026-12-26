@@ -1014,9 +1014,11 @@ fn a_range_run_with_the_settings_box_writes_the_settings_pictures() {
 
     scene.start_run(&folder, true);
     // One picture a frame, the first drawing the line alone: the run
-    // is over on the fourth.
-    for _ in 0..4 {
+    // is over on the fourth. Each asks for the next, so the run goes on
+    // while the mouse stands still.
+    for frame in 0..4 {
         scene.draw();
+        assert_eq!(scene.window.repaint_delay, Duration::ZERO, "frame {frame}");
     }
     let nodes = scene.range_nodes();
     assert_folder_under(&nodes, "3 pictures written to:", &folder);

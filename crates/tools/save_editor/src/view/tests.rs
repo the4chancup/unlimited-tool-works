@@ -144,6 +144,16 @@ fn fixture(version: PesVersion, test: &str) -> PathBuf {
     path
 }
 
+/// `fixture` for a save made from the stock game (`stock_file`), which
+/// holds none of the cup's teams.
+fn stock_fixture(version: PesVersion, test: &str) -> PathBuf {
+    let path = crate::test_support::scratch(test).join("EDIT00000000");
+    let file = crate::test_support::cup_save::stock_file(version);
+    let bytes = file.to_bytes(&crate::test_support::TEST_SALT).unwrap();
+    std::fs::write(&path, bytes).unwrap();
+    path
+}
+
 /// The 25 ability stats' labels as a PES 2021 save names them, in
 /// `ABILITY_STATS`' order (PES 2017's Edit screen's, which the Save
 /// editor keeps on every version), spelled out: a lookup names the stat
@@ -2672,3 +2682,4 @@ mod tactics_undo;
 mod team;
 mod toggle;
 mod toolbar;
+mod workers;

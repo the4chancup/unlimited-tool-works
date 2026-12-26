@@ -1,3 +1,5 @@
+use pes_savefile::schema::ingame_face::IngameFaceField;
+
 use super::*;
 
 /// The leftmost node drawn inside `frame` under its title `title` (the
@@ -320,26 +322,47 @@ fn the_first_row_fills_the_pane_and_ends_at_one_bottom() {
     // the room Colors leaves — Colors keeps its own width at the pane's
     // right edge, SIDE_GAP between the frames — and the two frames'
     // bottoms stand level, the shorter repainted to the row's height.
+    // Undo gives back an iris colour the palette lacks, whose number after
+    // the swatches widens Colors: the row fits on that same frame.
     let path = fixture(PesVersion::Pes21, "first_row_bottom");
+    let mut file = EditFile::load(&path).unwrap();
+    let face = &mut file.player_mut(70101).unwrap().appearance.ingame_face;
+    face.set(IngameFaceField::IrisColor, 15).unwrap();
+    file.save(&path).unwrap();
     let mut view = SaveView::new();
     view.open(&path);
+    let mut edited = player_entry(&view, 70101);
+    let face = &mut edited.appearance.ingame_face;
+    face.set(IngameFaceField::IrisColor, 0).unwrap();
+    view.session.as_mut().unwrap().edit_player(1, edited);
     let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
     open_appearance(&mut window, &mut view);
-    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let fpc = group_frame(&window, &nodes, &shapes, "Full Player Customization");
-    let colors = group_frame(&window, &nodes, &shapes, "Colors");
+    let mut widths = Vec::new();
+    for events in [
+        Vec::new(),
+        vec![key(egui::Key::Z, egui::Modifiers::CTRL, true)],
+    ] {
+        let (_, nodes, shapes) = window.frame(events, |ui| show(ui, &mut view, &|| Vec::new()));
+        let fpc = group_frame(&window, &nodes, &shapes, "Full Player Customization");
+        let colors = group_frame(&window, &nodes, &shapes, "Colors");
+        widths.push(colors.width());
+        assert!(
+            (colors.min.x - fpc.max.x - 8.0).abs() <= 1.0,
+            "SIDE_GAP between the two frames"
+        );
+        assert!(
+            (colors.max.x - PANE_RIGHT).abs() <= 1.0,
+            "the row ends at the pane's right edge ({:?} vs {PANE_RIGHT}), Colors {widths:?} wide",
+            colors.max.x
+        );
+        assert!(
+            (fpc.max.y - colors.max.y).abs() <= 0.5,
+            "the two frames' bottoms stand level"
+        );
+    }
     assert!(
-        (colors.min.x - fpc.max.x - 8.0).abs() <= 1.0,
-        "SIDE_GAP between the two frames"
-    );
-    assert!(
-        (colors.max.x - PANE_RIGHT).abs() <= 1.0,
-        "the row ends at the pane's right edge ({:?} vs {PANE_RIGHT})",
-        colors.max.x
-    );
-    assert!(
-        (fpc.max.y - colors.max.y).abs() <= 0.5,
-        "the two frames' bottoms stand level"
+        widths[1] > widths[0] + 5.0,
+        "premise: the number widens Colors: {widths:?}"
     );
 }
 
