@@ -161,7 +161,7 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   `ERROR_SHARING_VIOLATION` → in use (cross-checked against the running-PES probe,
   `spec/core/architecture.md` "Crate structure", which names the culprit). The check runs at
   startup, on window focus, whenever a relevant setting changes (`pes_folder_path`,
-  `pes_version`, CPK names, `multicpk_mode`), and whenever the PES process poll changes state.
+  `pes_version`, CPK names, `multicpk_mode`, `savefile_path`), and whenever the PES process poll changes state.
 
   Results show as a warning badge beside the Compile button, its tooltip giving the reason and
   the remedy. The button stays enabled, since the user may close PES during the compile.
