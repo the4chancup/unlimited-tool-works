@@ -22,7 +22,7 @@ pes_version = 19
 # If your PES is installed somewhere else, write its folder here. When you have several
 # PES versions in different places, each can have its own folder: see pes_folders, at
 # the end of this section.
-# Default: 'C:\Program Files (x86)\Pro Evolution Soccer 20**'
+# Default: 'C:\Program Files (x86)\Pro Evolution Soccer 20**' on Windows, empty on Linux
 pes_folder_path = 'C:\Program Files (x86)\Pro Evolution Soccer 20**'
 
 # The exports folder a compile reads when no other folder is given.

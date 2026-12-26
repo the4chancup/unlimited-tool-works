@@ -161,8 +161,8 @@ more frequent, and one listed once is rare.</li>
 <li><strong><code>Common/</code></strong> and, on PES 15-17, <code>Common/refkit/</code>:
 the referees' body. Its files replace the built-in ones of the same name, and the built-in
 files you do not replace stay.</li>
-<li><strong>No savefile.</strong> A referee has no record in the save, so neither the
-upgrade nor the compile of a referee export reads one.</li>
+<li><strong>No savefile.</strong> A referee has no record in the save, so upgrading a referee
+export needs none, and compiling one writes nothing into yours.</li>
 <li><strong>The result in game.</strong> The referees compile into a CPK of their own,
 as before.</li>
 </ul>
@@ -195,7 +195,7 @@ two digits (<code>01</code>, not <code>1</code>).</p>
 <p>Put it in the <code>old_exports</code> folder beside <code>UTW.exe</code>, open the Export
 upgrader and click <strong>Upgrade</strong>. A referee export needs no savefile.</p>
 <p>The old export is never changed: the upgraded copy is written into
-<code>exports</code> under the same name. What the upgrade does:</p>
+<code>exports</code>, with "upgraded" added to its name. What the upgrade does:</p>
 <ul>
 <li>writes <code>players.txt</code> from <code>refs.txt</code> (or from
 <code>Refs list.txt</code> when there is no <code>refs.txt</code>), and leaves the old list
@@ -213,7 +213,7 @@ player's folder has;</li>
 Note file with a warning, since nothing ever read one in a referee export.</li>
 </ul>
 <p>The upgrade never guesses. In the cases below it names the file, writes nothing and
-ends with an error, so you fix the old export and run the command again:</p>
+shows an error, so you fix the old export and click <strong>Upgrade</strong> again:</p>
 <table>
 <tr><th>In the old export</th><th>Why it stops</th></tr>
 <tr><td>Two of a referee's subfolders hold a file of the same name with different

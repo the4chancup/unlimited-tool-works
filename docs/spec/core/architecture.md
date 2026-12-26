@@ -300,7 +300,7 @@ The binary has four launch modes, distinguished by its arguments:
 
 | Invocation | Behavior |
 |---|---|
-| `UTW` | GUI, the tool the `last_tool` setting names active (the first window tool when it names none) |
+| `UTW` | GUI, the tool the `last_tool` setting names active (the first tool when it names none, or one the build lacks) |
 | `UTW <tool-id> <command> [args]` | Headless CLI: the tool's `cli_run`, console output, exit code |
 | `UTW help [<chapter> [<topic>]]`, `UTW help --export <folder>` | The help's Markdown: the chapter list, a chapter or a topic printed, or every chapter written under the folder |
 | `UTW --gui <tool-id> <command> [args]` | GUI autorun: the window opens on the tool, which runs the command as if its button were pressed |
