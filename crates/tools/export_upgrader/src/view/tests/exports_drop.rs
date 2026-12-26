@@ -134,7 +134,8 @@ fn read_by_the_watch(w: &mut Window, names: &[&str]) {
         !w.tool.reads.is_running() && rows.map(|row| row.key.as_str()).eq(names.iter().copied())
     });
     for row in w.tool.reads.rows() {
-        assert!(matches!(row.body, RowBody::Lines(_)), "{}: read", row.key);
+        let read = matches!(&row.body, RowBody::Lines(lines) if !lines.is_empty());
+        assert!(read, "{}: read", row.key);
     }
 }
 
@@ -344,6 +345,19 @@ fn the_strip_names_the_export_being_copied_unless_an_upgrade_runs() {
     assert!(shows(&w, "Upgrade finished in "), "back after the copy");
 }
 
+// With no watch over the folder, as here, only the copy itself holds the button.
+// EU-GUI-16
+#[test]
+fn upgrade_waits_for_a_dropped_exports_copy() {
+    let mut w = opened("drop_holds_upgrade", true);
+    assert_eq!(w.tool.upgrade_off(), None, "premise");
+    drop_from_desk(&mut w, &[SEVEN_Z]);
+    let reason = "Waiting for the old exports to be read";
+    assert_eq!(w.tool.upgrade_off(), Some(reason));
+    assert_eq!(notice(&mut w), copied(SEVEN_Z));
+    assert_eq!(w.tool.upgrade_off(), None, "after the copy");
+}
+
 /// The edge of what is outlined for a drop: the lines the last frame drew in the outline's
 /// stroke.
 pub(super) fn outline(w: &Window) -> Option<egui::Rect> {
@@ -376,7 +390,8 @@ fn hover(w: &mut Window) -> (egui::Rect, Vec<accesskit::Node>) {
     // 4 points inside the area, and `dashed_rect` draws half a point further in.
     assert_eq!([edge.left(), edge.right()], [4.5, 1219.5]);
     let [toolbar, _] = top_and_bottom(button(&nodes, "Upgrade"));
-    assert!(edge.bottom() < toolbar, "over the toolbar");
+    let above = toolbar - edge.bottom();
+    assert!((0.0..40.0).contains(&above), "down to the toolbar: {above}");
     let [_, arguments] = top_and_bottom(labeled(&nodes, "Save"));
     assert!(edge.top() > arguments, "under the arguments");
     w.window.hovered.clear();
