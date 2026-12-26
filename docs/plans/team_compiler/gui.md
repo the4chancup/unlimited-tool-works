@@ -104,7 +104,8 @@ would drift apart.
   - for a kit the compile failed, that entry even when `colors.txt` lists two colors, since the
     listed pair was not written;
   - for a kit the check drops from an export that still compiles, the entry a compile would build
-    on, the installed one or the bundled one (`spec/team_compiler/pipeline.md` "Bins accumulation").
+    on, the installed one or the bundled one (`spec/team_compiler/pipeline.md` "Bins accumulation"),
+    before the one the last compile left.
 
   A kit with none of these has no strip. Neither has one whose entry holds an icon number past 23,
   which an installed file can carry and no pattern stands for.
