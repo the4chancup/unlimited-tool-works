@@ -1410,8 +1410,8 @@ TC-MOD-87  GIVEN slot 05's face parts defining one material over textures in two
            torso.fmdl beside his shirt.dds, and torso2.fmdl.common linking the same model
            in Common/ beside Common/shirt.dds
            WHEN the export is compiled for PES 21
-           THEN merge_material_conflict names the material and nothing of slot 05 is in
-                the CPK
+           THEN merge_material_conflict names the material, and no model or texture of slot
+                05's folder is in the CPK
 TC-MOD-88  GIVEN slot 05 holding boots.model with a boots.mtl naming
            team_common_folder/shirt.dds
            WHEN the export is compiled for PES 21

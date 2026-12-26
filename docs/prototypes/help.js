@@ -345,7 +345,7 @@ const BUILD_HELP = {
           "code": "model_hand_split",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "A face model's vertices are weighted to the hand bones (`skh_`), so its hands were cut off at the wrist into the player's gloves (two more `face.xml` entries on PES 2015 to 2017). In PES 2018 to 2021 this is also done to a `.model` named as gloves that holds the player's arms or knees too: its hands stay his gloves and the rest is added to his face, because a glove in these games moves with the bones of the hand and forearm alone."
+          "when": "A face model's vertices are weighted to the hand bones (`skh_`), so its hands were cut off at the wrist into the player's gloves (into `face.xml` entries of their own on PES 2015 to 2017). In PES 2018 to 2021 this is also done to a `.model` named as gloves that holds the player's arms or knees too: its hands stay his gloves and the rest is added to his face, because a glove in these games moves with the bones of the hand and forearm alone."
         },
         {
           "code": "merge_material_conflict",
@@ -651,7 +651,7 @@ const BUILD_HELP = {
           "code": "bone_matrix_unknown",
           "effect": "The model is built as it is. Check the player in the game.",
           "severity": "Warning",
-          "when": "A converted model has a bone with no companion `.skl` and a name in none of the target version's skeleton tables, so its pose is the identity and the mesh it skins sits where the identity puts it."
+          "when": "A converted model has a bone that neither PES 2021's skeletons nor a `.skl` beside the model holds, so the compiler cannot tell where it stands, and the mesh it moves may sit in the wrong place."
         },
         {
           "code": "bone_slot_dropped",
@@ -745,7 +745,7 @@ const BUILD_HELP = {
         },
         {
           "code": "model_conversion_failed",
-          "effect": "In a player's folder, that part (face, boots or gloves) is left out, but the other parts and the textures still build. A shared folder is left out whole. Both happen even with `pass_through` on. A collar file is left out alone, so the kits wear the game's own collar.",
+          "effect": "In a player's folder, that part (face, boots or gloves) is left out, but the other parts still build. A shared folder is left out whole. Both happen even with `pass_through` on. A collar file is left out alone, so the kits wear the game's own collar.",
           "severity": "Error",
           "when": "A model the compiler must convert cannot be converted or written, or its converted form triggers an Error in its format's checks."
         },

@@ -467,15 +467,17 @@ boots and gloves are separate ID'd folders with one model each: `boots`, `glove_
 every extra part has to be merged into one of those. Pre-Fox needs none of it: the typed
 `face.xml` absorbs any number of entries of any type, and `.common` links stay runtime references.
 
-**Exception (`ingame_face.toml` or a `.copy` link)**: with no face folder emitted, non-face
-parts are relocated to player-specific folders:
+**Exception: a pre-Fox boots folder** holds one model too, so the boots models of a shared
+`Boots/` folder merge there as well. A player has a boots folder of his own on pre-Fox only with
+`ingame_face.toml` or a `.copy` link: with no face folder emitted, his non-face parts are
+relocated to player-specific folders:
 
 - Multiple boots models are merged into one. On Fox this is `fmdl` mesh merging. On pre-Fox it is
   `pes_model::ops::merge`, the native counterpart over the `.model` + `.mtl` pair, with its own
   bone rule (see "`pes_model::ops::merge`" in the Library crates spec), the one pre-Fox merge
   case.
-- Gloves go to `glove_l`/`glove_r` folders on Fox, and to one player-exclusive gloves folder,
-  unmerged, on pre-Fox (see "ingame_face marker").
+- Gloves go to one player-exclusive gloves package on Fox, as `glove_l` and `glove_r`, and to one
+  player-exclusive gloves folder, unmerged, on pre-Fox (see "ingame_face marker").
 
 **Model names: a free part plus a suffix.** A model file name is `<anything>_<suffix>` (or just
 `<suffix>`), and the **suffix is always at the end**: one rule for every source format and both
@@ -545,16 +547,17 @@ being left out silently.
   for `commander.fmdl`, `kit_boots.skl` for `kit_boots.fmdl`);
 - a glTF in its native `skin` (see "Skeleton: native glTF skin" in the [Unified model format
   spec](../model_format.md));
-- a `.model` **inline**, in its per-bone matrix table, because pre-Fox has no sidecar to pair (see
-  "Skeleton in `.model`" in the [Model conversion spec](../model_conversion/README.md)).
+- a `.model` **inline**, in its per-bone matrix table (see "Skeleton in `.model`" in the [Model
+  conversion spec](../model_conversion/README.md)). A `.skl` of its stem is read on Fox alone,
+  where it must be the skeleton the conversion makes of that table (`skl_merge_conflict`).
 
 The `.skl` pairing is recognized in **Common folders, shared (Faces/Boots/Gloves) folders, and
 player folders** alike. When a model is pulled in (via a `.common` link, a shared link, or used
 locally), its skeleton travels with it into the destination output:
 
 - on Fox targets as the destination's `.skl`: pass-through bytes for `.fmdl` inputs the
-  retargeting leaves unchanged, generated from the IR for glTF and `.model` inputs that carry
-  bones outside the target's skeleton tables;
+  retargeting leaves unchanged, generated from the IR for glTF and `.model` inputs with a bone
+  outside PES 21's skeleton tables or off their pose;
 - on pre-Fox targets inside the written `.model`'s bone table, for every source format.
 
 This covers the rare case where a model has a custom pose that depends on a custom skeleton; the
@@ -623,9 +626,7 @@ no usable diff to keep.
 
 The pass checks every file to which planning gives a face diff's role, which is the root's alone
 ("Subfolders": a subfolder's is `file_type_disallowed`). A file with no role (in a folder with no
-face model and no face link) is not read. The roles are the Fox output's, so a folder whose only
-face models are `.model` files has its face diff unchecked until the pre-Fox face steps give it a
-role.
+face model and no face link) is not read.
 
 No loose `face_diff.xml` exists on that machine, so the test fixtures are encoded from real
 `face_diff.bin` files. A diff is passed through for whatever target is compiled, although the two

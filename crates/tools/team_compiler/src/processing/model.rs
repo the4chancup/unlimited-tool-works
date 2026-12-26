@@ -89,15 +89,15 @@ enum PartTextures {
 /// member's own, a shared folder's or a Common one, runs the conversion pre-check with the
 /// `.skl` of its stem as its bind pose, and is moved onto the version's skeleton when it is
 /// posed off it. The skeleton a conversion writes is the part's, as a member's `.skl` of its
-/// stem would be (one beside it of other bytes is `skl_merge_conflict`), and is dropped with
-/// no finding for a role with no skeleton slot. A hand-split face part, converted or moved
+/// stem would be (`convert_part`), and is dropped with no finding for a role with no skeleton
+/// slot. A hand-split face part, converted or moved
 /// first, gives the face its body and the gloves its hands (`parts_of`), the gloves reading
 /// the part's `.skl` for that, before any texture path is rewritten. A model named as gloves
 /// that is hand-split is such a part, of the hair (`ModelFolder::roles`), so a skeleton its
 /// conversion writes goes with its body. A merge of several parts
 /// into one model is noted in `findings` as `fmdl_merged`. A path into the game's kit texture
 /// folder keeps its spelling. Neither it nor a texture nobody supplies is a finding here:
-/// validation reports both before any task runs (`model_textures`), and the package is kept.
+/// validation reports them before any task runs, and the package is kept.
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn package(
     folder: &ModelFolder,
@@ -404,8 +404,8 @@ pub(super) fn package(
             &common_home,
         )
     };
-    // A texture the part's source does not hold is one of the game's own; its directory names
-    // the team as `000`, which becomes the team's id.
+    // A texture no place holds keeps its directory, one of the game's own naming the team as
+    // `000`, which becomes the team's id.
     let team_segment = format!("/{team_id}/");
     // The skeleton the package's parts bring. Only the `fcl_hair` and the `boots` parts pair
     // one (`player_file`), so at most one name's parts have any.
@@ -433,9 +433,8 @@ pub(super) fn package(
             let mut model = FmdlFile::read(&part.bytes)?;
             rewrite_texture_paths(&mut model, |path| {
                 if paths::is_kit_texture_directory(&path.directory) {
-                    // The game's kit texture folder: a path into it is kept as written
-                    // (`fmdl_texture_kit_path` is `check`'s finding), never pointed at a
-                    // same-stem file of the folder.
+                    // The game's kit texture folder: a path into it is kept as written, never
+                    // pointed at a same-stem file of the folder.
                     return;
                 }
                 let below = texture_lookup::path_below(&path.directory).map(|subdirectory| {
@@ -834,11 +833,10 @@ fn split_fmdl(bytes: &[u8]) -> anyhow::Result<SplitFmdl> {
 /// one, its `jessie/` subdirectory for `jessie/skin`), whether or not the export holds it
 /// there. A file directly below `common_folder/`, the game's own, keeps the long
 /// form `model/character/uniform/common/`, a short `common_folder/` respelled to it. Any
-/// other texture is one
-/// of the game's own, whose directory names the team as `000` or `team_folder`, replaced by
+/// other path keeps its directory, a team named in it as `000` or `team_folder` replaced by
 /// `team_segment`.
 /// The file name is never changed: the game itself respells a reference for the kit picked.
-/// Whether the texture is supplied is `check`'s finding (`model_textures`), not decided here.
+/// Whether the texture is supplied is `check`'s finding, not decided here.
 fn point_texture(
     path: &mut TexturePath,
     places: &[(&TexturePlace, &TextureDirectory)],
@@ -1010,9 +1008,8 @@ mod tests {
     }
 
     #[test]
-    fn a_pre_fox_common_path_goes_to_the_common_directory_when_common_holds_its_stem() {
+    fn a_pre_fox_common_path_goes_to_the_common_directory() {
         let pre_fox = "model/character/uniform/common/team_folder/";
-        assert_eq!(pointed_from(pre_fox, "shirt.dds", &[]), "/common/");
         // `team_folder` in any letter case, and its short form, as a member's pre-Fox
         // `.mtl` spells the team's Common, and a kit reference.
         for segment in ["team_folder", "Team_Folder"] {
@@ -1030,9 +1027,6 @@ mod tests {
         assert_eq!(pointed_from(pre_fox, "pants_kitN.dds", &[]), "/common/");
         // The folder's own texture of the stem comes first, as for any path.
         assert_eq!(pointed_from(pre_fox, "shirt.dds", &["shirt"]), "/home/");
-        // Pointed at the team's Common output whether `Common/` holds the stem or not:
-        // the check decides its supply (`model_textures`).
-        assert_eq!(pointed_from(pre_fox, "shirt.dds", &[]), "/common/");
         // Only a pre-Fox Common path reaches `Common/`: a `./` path or a Fox path of the
         // game's own does not. One below a directory of the team's folder is a `Common/`
         // subfolder path, at its subdirectory of the Fox output.
@@ -1066,12 +1060,11 @@ mod tests {
         }
     }
 
-    /// The directory `point_texture` gives the pre-Fox Common path `directory` + `file_name`
-    /// for team 714, the part holding no texture of its own: whether the texture is supplied
-    /// is `check`'s finding (`model_textures`), not the pointing's.
-    fn pointed_common(directory: &str, file_name: &str) -> String {
+    /// The directory `point_texture` gives `skin.dds` in the Common path `directory` for team
+    /// 714, the part holding no texture of its own.
+    fn pointed_common(directory: &str) -> String {
         let mut path = TexturePath {
-            file_name: file_name.to_owned(),
+            file_name: "skin.dds".to_owned(),
             directory: directory.to_owned(),
         };
         point_texture(
@@ -1084,54 +1077,23 @@ mod tests {
     }
 
     #[test]
-    fn a_common_path_is_pointed_at_the_fox_common_output_whether_held_or_not() {
-        let direct = "model/character/uniform/common/team_folder/";
-        let jessie_dir = "model/character/uniform/common/team_folder/jessie/";
+    fn a_common_path_is_pointed_at_the_fox_common_output() {
         let jessie = "/Assets/pes16/model/character/common/714/jessie/sourceimages/";
-        // Held or not, a Common path points at the team's Common output, a subfolder's at
-        // its subdirectory of it.
-        for (directory, file_name, expected) in [
-            (direct, "skin.dds", COMMON_714),
-            (jessie_dir, "skin.dds", jessie),
-            (direct, "other.dds", COMMON_714),
-            (jessie_dir, "other.dds", jessie),
+        // A subfolder's path is pointed at its subdirectory of the team's Common output.
+        for (directory, expected) in [
+            ("model/character/uniform/common/team_folder/", COMMON_714),
+            ("model/character/uniform/common/team_folder/jessie/", jessie),
+            ("team_common_folder/jessie/", jessie),
         ] {
-            assert_eq!(
-                pointed_common(directory, file_name),
-                expected,
-                "{directory}{file_name}"
-            );
+            assert_eq!(pointed_common(directory), expected, "{directory}");
         }
         // An FMDL's own texture table names the team `team_folder` too (in any letter
         // case) beside the game's own `000`: each becomes the team's segment, so the
         // path is the team's Common output's.
         for segment in ["team_folder", "Team_Folder", "000"] {
             let directory = format!("/Assets/pes16/model/character/common/{segment}/sourceimages/");
-            assert_eq!(
-                pointed_common(&directory, "skin.dds"),
-                COMMON_714,
-                "{segment}"
-            );
+            assert_eq!(pointed_common(&directory), COMMON_714, "{segment}");
         }
-    }
-
-    /// `pointed_from` with the pre-Fox Common path `directory` + `file_name`: a Common path
-    /// into a subfolder resolves at that path alone.
-    fn pointed_at_below(directory: &str, file_name: &str) -> String {
-        let mut path = TexturePath {
-            file_name: file_name.to_owned(),
-            directory: directory.to_owned(),
-        };
-        point_texture(&mut path, &[], &plain("/common/"), "/714/");
-        path.directory
-    }
-
-    #[test]
-    fn a_common_path_into_a_subfolder_resolves_at_that_path_alone() {
-        let pre_fox = "team_common_folder/jessie/";
-        // Whether `Common/` holds the texture there or not, the path points at the
-        // subdirectory of the team's Common output.
-        assert_eq!(pointed_at_below(pre_fox, "skin.dds"), "/common/jessie/");
     }
 
     /// `pointed_between` with the part's own stems `stems` and no linked stem.

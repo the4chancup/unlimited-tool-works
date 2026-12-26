@@ -474,7 +474,7 @@ mod tests {
             (ModelPackage::Gloves, "gloves"),
         ] {
             let kind = TaskKind::Models {
-                folder: player(),
+                folder: player_on(Engine::PreFox),
                 package: which,
                 ids: vec![PackageKey::Id(79205)],
                 kits: Vec::new(),
@@ -500,7 +500,7 @@ mod tests {
             let shared = folder(
                 path,
                 TextureHome::SharedOutput { package: which, id },
-                Engine::Fox,
+                Engine::PreFox,
             );
             let kind = TaskKind::Models {
                 folder: shared,
@@ -803,67 +803,46 @@ mod tests {
 
     #[test]
     fn the_common_textures_go_under_common_in_test_mode() {
-        let kind = TaskKind::CommonTextures {
-            folder: ScopePath::new("Common").unwrap(),
-            textures: Vec::new(),
-            kits: Vec::new(),
-            environment_map: false,
-        };
-        assert_placed(
-            kind,
-            &[
-                "Asset/model/character/common/792/sourceimages/#windx11/hair.ftex",
-                "Asset/model/character/common/792/sourceimages/#windx11/skin.ftex",
-                "Asset/model/character/common/792/kit1/sourceimages/#windx11/armor_bsm.ftex",
-            ],
-            &[
-                "egg Midcup Tracer/Common/hair.ftex",
-                "egg Midcup Tracer/Common/skin.ftex",
-                "egg Midcup Tracer/Common/kit1/armor_bsm.ftex",
-            ],
-        );
-
-        // A `Common/` subfolder's textures land below its own folder, its `jessie/` not
-        // repeated (`common_subpath`).
-        let kind = TaskKind::CommonTextures {
-            folder: ScopePath::new("Common/jessie").unwrap(),
-            textures: Vec::new(),
-            kits: Vec::new(),
-            environment_map: false,
-        };
-        assert_placed(
-            kind,
-            &["Asset/model/character/common/792/jessie/sourceimages/#windx11/skin.ftex"],
-            &["egg Midcup Tracer/Common/jessie/skin.ftex"],
-        );
-
-        // A pre-Fox Common texture's game path has no `sourceimages/#windx11` marker; the
-        // `jessie/` below `Common/` still lands under the folder.
-        let kind = TaskKind::CommonTextures {
-            folder: ScopePath::new("Common").unwrap(),
-            textures: Vec::new(),
-            kits: Vec::new(),
-            environment_map: false,
-        };
-        assert_placed(
-            kind,
-            &["common/character1/model/character/uniform/common/792/jessie/skin.dds"],
-            &["egg Midcup Tracer/Common/jessie/skin.dds"],
-        );
-
-        // On pre-Fox the planner gives a `Common/jessie` texture to the `Common/jessie`
-        // task; its `jessie/` is not repeated below that folder either.
-        let kind = TaskKind::CommonTextures {
-            folder: ScopePath::new("Common/jessie").unwrap(),
-            textures: Vec::new(),
-            kits: Vec::new(),
-            environment_map: false,
-        };
-        assert_placed(
-            kind,
-            &["common/character1/model/character/uniform/common/792/jessie/skin.dds"],
-            &["egg Midcup Tracer/Common/jessie/skin.dds"],
-        );
+        // A pre-Fox texture's game path has no `sourceimages/#windx11` marker. A `Common/`
+        // subfolder's textures land below its own folder, its `jessie/` not repeated
+        // (`common_subpath`).
+        let fox = "Asset/model/character/common/792";
+        let pre_fox = "common/character1/model/character/uniform/common/792";
+        for (folder, game_path, placed) in [
+            (
+                "Common",
+                format!("{fox}/sourceimages/#windx11/hair.ftex"),
+                "Common/hair.ftex",
+            ),
+            (
+                "Common",
+                format!("{fox}/kit1/sourceimages/#windx11/armor_bsm.ftex"),
+                "Common/kit1/armor_bsm.ftex",
+            ),
+            (
+                "Common/jessie",
+                format!("{fox}/jessie/sourceimages/#windx11/skin.ftex"),
+                "Common/jessie/skin.ftex",
+            ),
+            (
+                "Common",
+                format!("{pre_fox}/jessie/skin.dds"),
+                "Common/jessie/skin.dds",
+            ),
+            (
+                "Common/jessie",
+                format!("{pre_fox}/jessie/skin.dds"),
+                "Common/jessie/skin.dds",
+            ),
+        ] {
+            let kind = TaskKind::CommonTextures {
+                folder: ScopePath::new(folder).unwrap(),
+                textures: Vec::new(),
+                kits: Vec::new(),
+                environment_map: false,
+            };
+            assert_placed(kind, &[&game_path], &[&format!("{SOURCE}/{placed}")]);
+        }
     }
 
     #[test]

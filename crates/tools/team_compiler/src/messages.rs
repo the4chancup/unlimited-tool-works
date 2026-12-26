@@ -372,9 +372,9 @@ pub(crate) enum Code {
     /// A converted model's bind pose was re-bound from its source version's skeleton to the
     /// target's (bones moved more than tolerance).
     SkeletonRetargeted,
-    /// A converted model's bone has no companion `.skl` and a name in none of the target
-    /// version's skeleton tables, so its bind matrix is the identity: the mesh it skins sits
-    /// where the identity puts it.
+    /// Neither the `.skl` paired with a converted FMDL nor PES 21's skeleton tables know one of
+    /// its bones, so the bone's bind matrix is the identity: the mesh it skins sits where the
+    /// identity puts it.
     BoneMatrixUnknown,
     /// A converted mesh's vertex weighted a bone slot past the mesh's bone group: the slot was
     /// zeroed and the vertex's weights renormalized, so it skins differently.

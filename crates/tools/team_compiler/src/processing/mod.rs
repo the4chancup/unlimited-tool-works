@@ -198,7 +198,7 @@ impl TaskBatch {
 
 /// Runs `task`, the manifest's task number `index`, over `files`, the bytes of every file it
 /// reads. A task that fails commits nothing: its batch has no entries and reports its
-/// `TaskFailure` on its scope (`task_scope`), which is left out of the CPK.
+/// `TaskFailure` on its scope (`task_scope`), with what is left out of the CPK (`dropped_unit`).
 pub(crate) fn process_task(
     index: usize,
     task: BuildTask,
@@ -576,15 +576,19 @@ mod tests {
     /// `kind` processed for `version` as task 3 of export 4, in `group`, over its files read
     /// from the tracer folder.
     fn run_task(kind: TaskKind, version: PesVersion, group: Option<TaskGroup>) -> TaskBatch {
-        let files = kind
-            .files()
+        let files = files_of(&kind);
+        process(kind, version, group, files)
+    }
+
+    /// `kind`'s files read from the tracer folder.
+    fn files_of(kind: &TaskKind) -> TaskFiles {
+        kind.files()
             .into_iter()
             .map(|file| {
                 let bytes = std::fs::read(tracer().join(file.source.as_str())).unwrap();
                 (file.path.clone(), bytes)
             })
-            .collect();
-        process(kind, version, group, files)
+            .collect()
     }
 
     /// `kind` processed for `version` as task 3 of export 4, over `files`, with the
@@ -716,14 +720,7 @@ mod tests {
             ids: vec![PackageKey::Id(79205)],
             kits: Vec::new(),
         };
-        let files: TaskFiles = kind
-            .files()
-            .into_iter()
-            .map(|file| {
-                let bytes = std::fs::read(tracer().join(file.source.as_str())).unwrap();
-                (file.path.clone(), bytes)
-            })
-            .collect();
+        let files = files_of(&kind);
         let part_len = |name: &str| {
             let path = tracer().join(format!("{PLAYER}/{name}"));
             usize::try_from(std::fs::metadata(path).unwrap().len()).unwrap()
@@ -837,14 +834,7 @@ mod tests {
         version: PesVersion,
         replacements: &[(&str, &[u8])],
     ) -> TaskBatch {
-        let mut files: TaskFiles = kind
-            .files()
-            .into_iter()
-            .map(|file| {
-                let bytes = std::fs::read(tracer().join(file.source.as_str())).unwrap();
-                (file.path.clone(), bytes)
-            })
-            .collect();
+        let mut files = files_of(&kind);
         for (path, bytes) in replacements {
             files.insert(ScopePath::new(path).unwrap(), bytes.to_vec());
         }
@@ -1296,8 +1286,7 @@ mod tests {
 
     #[test]
     fn a_split_hand_merges_with_an_authored_glove_of_its_name() {
-        // The authored left glove is the hand the split cuts from the fixture, 8 faces on the
-        // same bones: the tracer's own glove, bound differently, could not merge (below).
+        // The authored left glove is the hand the split cuts from the fixture, 8 faces.
         let alone = run_hand_split(
             hand_split_player(&[]),
             ModelPackage::Gloves,
@@ -1337,10 +1326,8 @@ mod tests {
         assert_eq!(face_count(&package, "glove_l.fmdl"), 8 + 8);
         assert_eq!(face_count(&package, "glove_r.fmdl"), 8);
 
-        // The tracer's left glove parents `sk_hand_l` to its forearm, which the split hand,
-        // pruned of its forearm, does not — a root against a parented bone the merge now
-        // takes the parented one's of, so the glove's `sk_hand_l` is moved in world
-        // position instead: the parts then disagree past the tolerance, as for any merge.
+        // With its `sk_hand_l` moved past the tolerance, the glove disagrees with the split
+        // hand, as in any merge.
         let mut glove = Model::from_file(&FmdlFile::read(&authored).unwrap()).unwrap();
         glove
             .bones
@@ -1924,17 +1911,6 @@ mod tests {
         let names = texture_names(792, KitSlot::G1, presence);
         let template = KitConfig::template().encode_with_names(PesVersion::Pes21, &names);
         assert_eq!(batch.uniparam.unwrap().1, template);
-    }
-
-    /// `kind`'s files read from the tracer folder, as `run_task` loads them.
-    fn files_of(kind: &TaskKind) -> TaskFiles {
-        kind.files()
-            .into_iter()
-            .map(|file| {
-                let bytes = std::fs::read(tracer().join(file.source.as_str())).unwrap();
-                (file.path.clone(), bytes)
-            })
-            .collect()
     }
 
     /// The kit task `coverage` runs and the install holding the slot's `u0792g1_back`
@@ -2739,28 +2715,15 @@ mod tests {
     fn a_column_number_atlas_on_a_fox_target_becomes_a_row_with_its_digits_in_order() {
         let column = bc1_dds(128, 2048, |_, y| DIGIT_COLORS[(y * 10 / 2048) as usize]);
 
-        let batch = run_with_kit_textures(&[("kit_back", &column)]);
+        // One atlas a run, so that none can go out under another's name.
+        for (stem, suffix) in [
+            ("kit_back", "_back"),
+            ("kit_chest", "_chest"),
+            ("kit_leg", "_leg"),
+        ] {
+            let batch = run_with_kit_textures(&[(stem, &column)]);
 
-        assert_eq!(kit_findings(&batch), []);
-        let row = dds_convert::decode(kit_entry(&batch, "_back"), dds_convert::SourceFormat::Ftex)
-            .unwrap();
-        assert_eq!((row.width, row.height), (2048, 256));
-        for (digit, x) in SLOT_MIDDLES_2048.into_iter().enumerate() {
-            let at = ((128 * 2048 + x) * 4) as usize;
-            let texel = &row.mips[0][at..at + 4];
-            let near = (0..4).all(|c| texel[c].abs_diff(DIGIT_COLORS[digit][c]) <= CODEC_TOLERANCE);
-            assert!(near, "digit {digit} at x {x}: {texel:?}");
-        }
-    }
-
-    #[test]
-    fn a_column_chest_or_leg_atlas_on_a_fox_target_becomes_a_row_too() {
-        let column = bc1_dds(128, 2048, |_, y| DIGIT_COLORS[(y * 10 / 2048) as usize]);
-
-        let batch = run_with_kit_textures(&[("kit_chest", &column), ("kit_leg", &column)]);
-
-        assert_eq!(kit_findings(&batch), []);
-        for suffix in ["_chest", "_leg"] {
+            assert_eq!(kit_findings(&batch), [], "{stem}");
             let row =
                 dds_convert::decode(kit_entry(&batch, suffix), dds_convert::SourceFormat::Ftex)
                     .unwrap();
@@ -4696,27 +4659,6 @@ mod tests {
         .unwrap()
     }
 
-    /// `run_with` for `version`: `kind`'s files read from the tracer, each file at a
-    /// path of `replacements` replaced by the bytes given with it.
-    fn process_with(
-        kind: TaskKind,
-        version: PesVersion,
-        replacements: &[(&str, &[u8])],
-    ) -> TaskBatch {
-        let mut files: TaskFiles = kind
-            .files()
-            .into_iter()
-            .map(|file| {
-                let bytes = std::fs::read(tracer().join(file.source.as_str())).unwrap();
-                (file.path.clone(), bytes)
-            })
-            .collect();
-        for (path, bytes) in replacements {
-            files.insert(ScopePath::new(path).unwrap(), bytes.to_vec());
-        }
-        process(kind, version, None, files)
-    }
-
     /// The card-head material set's bytes naming `./skin.dds` alone, as a `.mtl` of
     /// the folder gives them.
     fn skin_materials() -> Vec<u8> {
@@ -4818,7 +4760,7 @@ mod tests {
         let face_model = format!("{PLAYER}/face_high.model");
         let face_mtl = format!("{PLAYER}/face_high.mtl");
 
-        let batch = process_with(
+        let batch = run_with_for(
             kind,
             PesVersion::Pes17,
             &[(&face_model, &model), (&face_mtl, &materials)],
@@ -4865,7 +4807,7 @@ mod tests {
         let boots_model = format!("{PLAYER}/boots.model");
         let boots_mtl = format!("{PLAYER}/boots.mtl");
 
-        let batch = process_with(
+        let batch = run_with_for(
             kind,
             PesVersion::Pes17,
             &[(&boots_model, &model), (&boots_mtl, &materials)],
