@@ -673,7 +673,7 @@ Requirements:
   setting the sidebar writes) and observes what the window shows, so it cites its scenario.
 - A scenario no automated test can prove (GUI interaction, a native dialog, a running PES) is
   marked `manual` after its ID in the Acceptance section. Its proof is a line in the worklog's
-  converge step (`TC-GUI-04 manual: checked 2026-11-02, <the build's version or commit>, <what was
+  converge step (`TC-GUI-17 manual: checked 2026-11-02, <the build's version or commit>, <what was
   done>`), and the converge check
   treats that line as the citation; collapsing the phase's step list keeps these lines. When the
   behavior changes, the check is owed again. Prefer
