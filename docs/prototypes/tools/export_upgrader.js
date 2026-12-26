@@ -237,6 +237,7 @@ function sampleExports() {
   an.label.status = "checking";
   const b = oldExport("b", "/b/", { old: "b Full Aesthetics Export Autumn26", special: "newFormat" });
   const adv = oldExport("adv", "/adv/", { old: "adv Midcup Aesthetics Export VGL26", gloves: [["0740", "Gauntlets", [1]]] });
+  adv.kits.K2.src.shift();
   mark(adv.kits.K2, "warning", "kit_without_config", "The Note gives this kit and Kit Configs holds no config for it: a placeholder the compiler fills");
   const biz = oldExport("biz", "/biz/", { boots: [["0890", "Loafers", [9, 10, 11]]], special: "exists" });
   const more = ["3", "aco", "bant", "d", "diy"].map((key, i) => oldExport(key, `/${key}/`, {
@@ -636,14 +637,15 @@ function flowOf(x) {
   // The kits: configs, textures and the Note's colours, into a folder a kit,
   // and the textures every kit shares into one more.
   const kitCells = Object.values(x.kits), anyKit = { what: "kit", slot: Object.keys(x.kits)[0] };
-  const configs = node(L, "kc", "Kit Configs/", "kits", kitCells, anyKit);
-  const textures = node(L, "kt", "Kit Textures/", "kits", kitCells, anyKit);
+  const filesIn = (c, folder) => c.src.filter(path => path.startsWith(folder));
+  const input = (id, folder) => node(L, id, folder, "kits", kitCells.filter(c => filesIn(c, folder).length), anyKit);
+  const configs = input("kc", "Kit Configs/"), textures = input("kt", "Kit Textures/");
   const note = node(L, "note", x.files.Note.src[0], "plain", [x.files.Note], { what: "file", slot: "Note" });
   for (const [k, c] of Object.entries(x.kits)) {
     const kitBox = node(R, "k" + k, c.dst.split(", ")[0], "kits", [c], { what: "kit", slot: k }, { sub: k });
-    edge(configs, kitBox, "kits");
+    if (filesIn(c, "Kit Configs/").length) edge(configs, kitBox, "kits");
     // A kit whose textures are all shared has none of its own to be carried there.
-    if (c.src.some(path => path.startsWith("Kit Textures/") && !path.endsWith(SHARED))) edge(textures, kitBox, "kits");
+    if (filesIn(c, "Kit Textures/").some(path => !path.endsWith(SHARED))) edge(textures, kitBox, "kits");
     edge(note, kitBox, "plain", true);
   }
   const shared = kitCells[0].dst.split(", ")[1];

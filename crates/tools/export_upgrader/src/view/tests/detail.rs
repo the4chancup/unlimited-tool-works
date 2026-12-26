@@ -288,9 +288,9 @@ pub(super) fn shared_back_window(test: &str) -> (Window, PathBuf) {
     let p2 = kit_config_named("XXX_DEF_2nd_realUni.bin");
     let g1 = kit_config_named("XXX_DEF_GK1st_realUni.bin");
     let files: [(&str, &[u8]); 8] = [
-        // A Note with no kit colours: the fixture's own names kits the
-        // configs do not fill, and the hoist asks every kit for the
-        // stem.
+        // A Note with no kit colours. The fixture's own gives some to a third
+        // player kit, which would be written without this texture, and only
+        // one that every kit has is shared.
         ("co Note.txt", b"Team: /co/\r\n"),
         ("Kit Configs/XXX_DEF_1st_realUni.bin", &p1),
         ("Kit Configs/XXX_DEF_2nd_realUni.bin", &p2),
