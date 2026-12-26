@@ -7,9 +7,8 @@ use std::ops::Range;
 use egui::Rangef;
 use studio_core::theme::palette;
 
-use super::grid::{
-    FROZEN, FROZEN_WIDTHS, GROUP_HEIGHT, Picked, Placed, ROW_HEIGHT, paint_selection,
-};
+use super::grid::{FROZEN, FROZEN_WIDTHS, GROUP_HEIGHT, Placed, ROW_HEIGHT, paint_selection};
+use super::keys::Picked;
 
 /// A frozen column.
 #[derive(Clone, Copy)]
@@ -245,4 +244,74 @@ pub(super) fn paint_lines(
     // down: the group row's corner cell carries none.
     ui.painter()
         .vline(bands.frozen_right(), head_row.min..=rows_bottom, edge);
+}
+
+#[cfg(test)]
+mod tests {
+    use egui::{Rangef, Rect, pos2, vec2};
+
+    use super::*;
+
+    /// A table shown from (100, 50) to (500, 250), under headings 60.5 high,
+    /// its content `size` large and scrolled 37.5 right and 26.25 down.
+    fn scrolled(size: egui::Vec2) -> Bands {
+        let inner = Rect::from_min_max(pos2(100.0, 50.0), pos2(500.0, 250.0));
+        Bands::new(inner, pos2(62.5, 23.75), 60.5, size)
+    }
+
+    fn rect(x0: f32, y0: f32, x1: f32, y1: f32) -> Rect {
+        Rect::from_min_max(pos2(x0, y0), pos2(x1, y1))
+    }
+
+    #[test]
+    fn the_bands_and_the_frozen_columns_stay_where_the_view_is() {
+        let bands = scrolled(vec2(900.0, 1000.0));
+        assert_eq!(bands.offset, vec2(37.5, 26.25));
+        assert_eq!(bands.head_band(), rect(100.0, 50.0, 500.0, 110.5));
+        assert_eq!(bands.head_row(), Rangef::new(68.0, 110.5));
+        assert_eq!(bands.frozen_right(), 332.0);
+        assert_eq!(bands.frozen_band(), rect(100.0, 110.5, 332.0, 250.0));
+        let y = Rangef::new(144.25, 151.0);
+        for (column, x0, x1) in [
+            (Frozen::Number, 100.0, 130.0),
+            (Frozen::Name, 130.0, 288.0),
+            (Frozen::Pos, 288.0, 332.0),
+        ] {
+            assert_eq!(bands.frozen(column, y), rect(x0, 144.25, x1, 151.0));
+        }
+    }
+
+    #[test]
+    fn the_rows_and_the_columns_scroll_under_them() {
+        let bands = scrolled(vec2(900.0, 1000.0));
+        assert_eq!(bands.x(250.0), 312.5);
+        assert_eq!(bands.row_top(0), 84.25);
+        assert_eq!(bands.row(3), Rangef::new(144.25, 164.25));
+        assert_eq!(
+            bands.content_point(pos2(300.0, 200.0)),
+            pos2(237.5, 176.25),
+            "the content point under a point of the screen"
+        );
+        // The first row is under the headings, the second partly, and the
+        // ninth is cut by the view's bottom, past which the tenth stands.
+        assert!(!bands.frozen_row(0).is_positive());
+        assert_eq!(bands.frozen_row(1), rect(100.0, 110.5, 332.0, 124.25));
+        assert_eq!(bands.frozen_row(3), rect(100.0, 144.25, 332.0, 164.25));
+        assert_eq!(bands.frozen_row(8), rect(100.0, 244.25, 332.0, 250.0));
+        assert!(!bands.frozen_row(9).is_positive());
+    }
+
+    #[test]
+    fn the_table_ends_at_its_last_column_and_row_or_at_the_view() {
+        for (size, right, bottom) in [
+            (vec2(900.0, 1000.0), 500.0, 250.0),
+            (vec2(300.0, 200.0), 362.5, 223.75),
+            (vec2(300.0, 1000.0), 362.5, 250.0),
+            (vec2(900.0, 200.0), 500.0, 223.75),
+        ] {
+            let bands = scrolled(size);
+            assert_eq!(bands.columns_right(), right, "{size:?}");
+            assert_eq!(bands.rows_bottom(), bottom, "{size:?}");
+        }
+    }
 }

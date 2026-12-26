@@ -4,8 +4,6 @@
 //! frozen columns and the two heading rows painted over it at its
 //! offset so they stay where they are.
 
-use std::collections::HashSet;
-
 use pes_savefile::EditFile;
 use pes_savefile::model::TeamEntry;
 use pes_version::PesVersion;
@@ -21,13 +19,14 @@ use super::bands::{
     Bands, Frozen, paint_bands, paint_frozen_selection, paint_lines, paint_pos_tint, sort_tint,
 };
 use super::block::{
-    GestureCtx, cells_for, covered_slots, empty_press, gesture, group_rows, move_active, move_step,
-    selected_cells, sync_selection, take_keyboard,
+    GestureCtx, cells_for, covered_slots, empty_press, gesture, selected_cells, sync_selection,
 };
 use super::columns::{self, Cell, CellRead, RowRead};
-use super::headings::{HEADING_ACROSS_PAD, HEADING_UP_PAD, column_headings, corner_headings};
+use super::headings::{column_headings, corner_headings};
+use super::keys::{Keys, Picked, settle_cell, take_keys};
 use super::lists;
 use super::sort::{Sort, SortBy, sort_rows};
+use super::widths::widths;
 use super::{Cell as ActiveCell, Cells, Edit, Typing};
 
 /// The parts of the view's selection the Squad table reads and writes,
@@ -83,36 +82,16 @@ pub(super) const FROZEN_WIDTHS: [f32; 3] = [30.0, 158.0, 44.0];
 pub(super) const FROZEN: f32 = FROZEN_WIDTHS[0] + FROZEN_WIDTHS[1] + FROZEN_WIDTHS[2];
 /// A cell's padding each side (the draft's `padding: 0 4px`).
 pub(super) const CELL_PAD: f32 = 4.0;
-/// The egui memory id the measured column widths are kept under: one
-/// entry, the last team shown, the save's revision, the ruleset and the
-/// Show row's choices it measured — a ruleset change moves cards
-/// between Skills and the aside group, and two Show choices can give
-/// the same number of held columns with other cards in them, so the
-/// same widths would land on other columns.
-const WIDTHS_ID: &str = "save_editor squad column widths";
-
-/// What `widths` keeps under `WIDTHS_ID`: the team, the save's revision,
-/// the ruleset's key (its built-in stem or imported file name), the Show
-/// row's groups and Cards mode the measure is of, then the measure
-/// itself.
-type KeptWidths = (
-    u32,
-    u64,
-    Option<String>,
-    Vec<String>,
-    columns::CardsShown,
-    (Vec<f32>, f32),
-);
 /// The egui id of the field text is typed in.
-const TYPING_FIELD: &str = "save_editor squad typing";
+pub(super) const TYPING_FIELD: &str = "save_editor squad typing";
 
 /// The pick list open at the active cell.
-const PICK_LIST: &str = "save_editor squad list";
+pub(super) const PICK_LIST: &str = "save_editor squad list";
 /// A held cell's padding each side (the draft's `td.sq-held` 2px).
-const HELD_PAD: f32 = 2.0;
+pub(super) const HELD_PAD: f32 = 2.0;
 /// A held card chip's text inset from the chip's edge each side (the
 /// draft's `.chip` 5px padding).
-const CHIP_TEXT_PAD: f32 = 5.0;
+pub(super) const CHIP_TEXT_PAD: f32 = 5.0;
 /// A cell mark's glyph size (the draft's `.sqmark` 19px).
 const CELL_MARK_SIZE: f32 = 19.0;
 /// A cell mark's opacity (the draft's `.sqmark` .4).
@@ -120,147 +99,6 @@ const CELL_MARK_OPACITY: f32 = 0.4;
 /// The name cell mark's inset from the cell's right edge (the draft's
 /// `.sqname .sqmark` 4px padding).
 const NAME_MARK_INSET: f32 = 4.0;
-
-/// The columns' widths and the column headings' row's height: each
-/// column as wide as its widest text — an upward heading counting its
-/// line height, the headings that read across (the positions' codes)
-/// their width, a row's value its width — plus `CELL_PAD` each side,
-/// and the row as tall as the longest upward heading's text plus
-/// `HEADING_UP_PAD` (the draft's `.sqheads th`; the headings read
-/// upwards so a column is only as wide as its values). The row's height
-/// comes from every heading the save's version has, the columns the
-/// Show row hides among them, so no Show choice moves the table; the
-/// widths still come from the shown columns. Measured once per shown
-/// team, ruleset and Show choices at a save's revision and kept under
-/// `WIDTHS_ID`: a frame runs per input event, and the font pass over
-/// every column's every row is too much for one.
-fn widths(
-    ui: &egui::Ui,
-    session: &Session,
-    shown: &columns::Shown,
-    team_id: u32,
-    cols: &[columns::Column],
-    rows: &[RowRead],
-) -> (Vec<f32>, f32) {
-    let id = egui::Id::unique(WIDTHS_ID);
-    let revision = session.revision();
-    let ruleset = shown.rules.map(|active| active.key.as_str());
-    let kept = ui.ctx().data(|data| data.get_temp::<KeptWidths>(id));
-    if let Some((at_team, at_revision, at_ruleset, at_groups, at_cards, measured)) = kept
-        && at_team == team_id
-        && at_revision == revision
-        && at_ruleset.as_deref() == ruleset
-        && at_groups == shown.groups
-        && at_cards == shown.cards
-    {
-        return measured;
-    }
-    let font = egui::TextStyle::Body.resolve(ui.style());
-    let galley = |text: &str| {
-        ui.painter()
-            .layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::PLACEHOLDER)
-    };
-    // The row's height comes from every column the save's version has,
-    // the Show row's hidden ones among them, not only those in view or
-    // shown: it is the same however far the table is scrolled and under
-    // every Show choice. It is at least what a heading that reads
-    // across needs: its line and `HEADING_ACROSS_PAD`.
-    let across = ui.text_style_height(&egui::TextStyle::Body) + HEADING_ACROSS_PAD;
-    let all_groups = crate::settings::default_squad_groups();
-    let every = columns::columns(
-        session.file().version(),
-        &columns::Shown {
-            rules: shown.rules,
-            groups: &all_groups,
-            cards: columns::CardsShown::All,
-        },
-        rows,
-    );
-    let head_height = every
-        .iter()
-        .filter(|column| column.reads_up())
-        .map(|column| galley(&column.heading).mesh_bounds.width())
-        .fold(0.0_f32, f32::max);
-    let mut widths: Vec<f32> = cols
-        .iter()
-        .map(|column| {
-            let heading = galley(&column.heading);
-            let held = matches!(column.cell, CellRead::Held { .. });
-            let mut widest = if held {
-                // The run's one heading spans its columns; a held
-                // column is as wide as its widest chip.
-                0.0
-            } else if column.reads_up() {
-                heading.size().y
-            } else {
-                heading.size().x
-            };
-            widest = match column.cell {
-                CellRead::Captain | CellRead::Skill(_) | CellRead::ComStyle(_) => {
-                    widest.max(BOX_SIDE)
-                }
-                _ => widest,
-            };
-            for row in rows {
-                match column.cell(row) {
-                    Cell::Text(text) => widest = widest.max(galley(&text).size().x),
-                    Cell::Rating(stored) => {
-                        widest = widest.max(galley(&columns::rating_letter(stored)).size().x);
-                    }
-                    Cell::Held {
-                        card: Some(card), ..
-                    } => {
-                        widest = widest.max(galley(&card).size().x);
-                    }
-                    Cell::Held { card: None, .. } | Cell::Radio(_) | Cell::Check(_) => {}
-                }
-            }
-            if held {
-                widest + 2.0 * (CHIP_TEXT_PAD + HELD_PAD)
-            } else {
-                widest + 2.0 * CELL_PAD
-            }
-        })
-        .collect();
-    // The cards-held run's one heading spans its columns: the run is at
-    // least as wide as `Cards held` with the cells' padding, any room
-    // it needs beyond its chips going to its last column.
-    let held_at: Vec<usize> = cols
-        .iter()
-        .enumerate()
-        .filter_map(|(at, column)| matches!(column.cell, CellRead::Held { .. }).then_some(at))
-        .collect();
-    if let Some(&last) = held_at.last() {
-        let need = galley(columns::HELD_HEADING).size().x + 2.0 * CELL_PAD;
-        let have: f32 = held_at.iter().map(|&at| widths[at]).sum();
-        if have < need {
-            widths[last] += need - have;
-        }
-    }
-    let measured = (widths, (head_height + HEADING_UP_PAD).max(across));
-    let kept: KeptWidths = (
-        team_id,
-        revision,
-        ruleset.map(str::to_owned),
-        shown.groups.to_vec(),
-        shown.cards,
-        measured.clone(),
-    );
-    ui.ctx().data_mut(|data| {
-        data.insert_temp(id, kept);
-    });
-    measured
-}
-
-/// Drops the column widths `widths` measured and kept under `WIDTHS_ID`:
-/// an imported rules file replacing a copy under the same file name
-/// keeps the ruleset's key, so a measure taken of the old file's columns
-/// would land on the new file's.
-pub(in crate::view) fn forget_widths(ctx: &egui::Context) {
-    ctx.data_mut(|data| {
-        data.remove::<KeptWidths>(egui::Id::unique(WIDTHS_ID));
-    });
-}
 
 /// The first row index still in view: `top` is the viewport's top in
 /// content coordinates; a row part under the heading band's bottom is
@@ -499,115 +337,6 @@ pub(super) fn show(
     edits
 }
 
-/// What `settle_cell` found.
-struct Settled {
-    /// The active cell's row in the table's order.
-    active_row: usize,
-    /// The cell went to the selected player's row, for a selection made
-    /// outside the table.
-    followed: bool,
-    /// The table must scroll to show the cell.
-    reveal: bool,
-}
-
-/// Puts the active cell and its block where this draw's `rows` and `cols`
-/// have them, before anything reads them: back inside a smaller table, on
-/// the player selected outside it, and the block ended when it would cover
-/// other players.
-fn settle_cell(
-    team_id: u32,
-    rows: &[RowRead],
-    cols: &[columns::Column],
-    selection: &mut SelectionState,
-) -> Settled {
-    // A cell left past a smaller table (another team, a ruleset with
-    // fewer columns) comes back inside it before anything reads it, and
-    // the block with it: the active cell alone stays selected.
-    let mut alone = selection.cell.column > cols.len() || selection.cell.anchor.column > cols.len();
-    selection.cell.column = selection.cell.column.min(cols.len());
-    selection.cell.anchor.column = selection.cell.anchor.column.min(cols.len());
-    // The active cell's row is the selected player's, and one selected
-    // outside the table (a Live AATF row's click, an undo or a redo that
-    // moves him) takes the cell to his row.
-    let held = match *selection.selected {
-        Some(Selection::Player(team, slot)) if team == team_id => {
-            rows.iter().any(|row| row.slot == slot).then_some(slot)
-        }
-        _ => None,
-    };
-    let on_row = held == Some(selection.cell.slot);
-    // An undo's or redo's roster trade already moved the cell's slots
-    // through `following_selection`: the cells stay as the trade left
-    // them, each in its column — `follow`'s rebuild is for a selection
-    // made outside the table.
-    let traded = std::mem::take(&mut selection.cell.traded);
-    // `follow` is set when the next draw must put the cell on the
-    // selected player — Squad entered, a selection made outside the
-    // table, or the selected player moved — so an undo that moves only
-    // a cell selected apart scrolls nothing. It is taken even when the
-    // trade keeps the cells: left set, the next draw would rebuild the
-    // cells apart as a fresh follow.
-    let follow = std::mem::take(&mut selection.cell.follow);
-    let followed = !traded && (follow || !on_row);
-    if followed {
-        alone = true;
-        selection.cell.none = false;
-        selection.cell.slot = held.unwrap_or(selection.cell.slot);
-        // The players selected together come to the table as their cells
-        // in the active cell's column, every other one selected apart;
-        // without a group on, the cells apart end.
-        selection.cell.apart = if crate::view::group_on(*selection.selected, selection.group) {
-            selection
-                .group
-                .iter()
-                .filter(|&&(team, _)| team == team_id)
-                .skip(1)
-                .map(|&(_, slot)| super::Apart {
-                    slot,
-                    key: columns::key_at(cols, selection.cell.column)
-                        .expect("the active cell's column was clamped or drawn")
-                        .to_owned(),
-                })
-                .collect()
-        } else {
-            Vec::new()
-        };
-    }
-    // The active cell's row in the table's order, its slot found again
-    // each draw: a sort moves the rows under it, not it. A slot the
-    // shown team does not hold reads as the table's first row's.
-    let active_row = rows.iter().position(|row| row.slot == selection.cell.slot);
-    let active_row = match active_row {
-        Some(row) => {
-            selection.cell.slot = rows[row].slot;
-            row
-        }
-        None => {
-            alone = true;
-            if let Some(row) = rows.first() {
-                selection.cell.slot = row.slot;
-            }
-            0
-        }
-    };
-    let anchor_held = rows
-        .iter()
-        .any(|row| row.slot == selection.cell.anchor.slot);
-    // An edit or an undo can move the rows of a sorted table. A block that
-    // would now cover other players ends with the active cell alone, or the
-    // next edit would reach players nobody selected.
-    let covers_others = covered_slots(rows, selection.cell, active_row) != selection.cell.covered;
-    if alone || !anchor_held || covers_others {
-        selection.cell.anchor.slot = selection.cell.slot;
-        selection.cell.anchor.column = selection.cell.column;
-    }
-    Settled {
-        active_row,
-        followed,
-        reveal: (followed || follow) && !rows.is_empty(),
-    }
-}
-
 /// The scrollable columns laid out: each one's left edge in content
 /// coordinates, the first where the frozen ones end.
 fn place_columns<'a>(cols: &'a [columns::Column], widths: &[f32]) -> Vec<Placed<'a>> {
@@ -650,154 +379,9 @@ pub(super) fn group_runs(placed: &[Placed]) -> Vec<(usize, usize)> {
     runs
 }
 
-/// The frame's selection, taken once before the cells and the frozen band
-/// draw: a press during the draw shows from the next frame. While the
-/// selection is cleared it holds nothing but `active_row`.
-pub(super) struct Picked {
-    /// The selected `(row, column)` cells, Pos being column 0.
-    pub(super) cells: HashSet<(usize, usize)>,
-    /// The rows of the players selected together, when a group is on.
-    pub(super) rows: Option<Vec<usize>>,
-    /// The active cell.
-    pub(super) active: Option<(usize, usize)>,
-    /// The row the active cell is on, or comes back to.
-    active_row: usize,
-}
-
-/// What `take_keys` read.
-struct Keys {
-    /// The edits the keys make.
-    edits: Vec<Edit>,
-    /// The table must scroll to show the active cell.
-    reveal: bool,
-    /// The selection as the keys left it.
-    picked: Picked,
-}
-
 /// Whether the cells of `column`, counted from Pos as 0, open a pick list.
-fn has_list(version: PesVersion, cols: &[columns::Column], column: usize) -> bool {
+pub(super) fn has_list(version: PesVersion, cols: &[columns::Column], column: usize) -> bool {
     columns::at(cols, column).is_some_and(|column| !column.choices(version).is_empty())
-}
-
-/// This frame's keys: the ones that open the active cell's list, end the
-/// typing, move the cell and flip its box, then the letter or digit that
-/// begins a typing.
-fn take_keys(
-    ui: &egui::Ui,
-    draw: &TableDraw,
-    version: PesVersion,
-    table: &TableModel,
-    settled: &Settled,
-    selection: &mut SelectionState,
-) -> Keys {
-    let (rows, cols) = (table.rows, table.columns);
-    let table_id = take_keyboard(ui, draw.table, draw.keys_free && !rows.is_empty());
-    let field = egui::Id::unique(TYPING_FIELD);
-    // Enter with cells apart writes the typing and keeps them: the
-    // active cell does not move while any is selected.
-    let enter_kept =
-        !selection.cell.apart.is_empty() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-    let listed = !selection.cell.none
-        && ui.input(|input| input.key_pressed(egui::Key::Enter))
-        && ui.memory(|memory| memory.focused()) == Some(table_id)
-        && has_list(version, cols, selection.cell.column)
-        && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-    if listed {
-        egui::Popup::open_id(ui.ctx(), egui::Id::unique(PICK_LIST));
-    }
-    let mut reveal = listed || settled.reveal;
-    // Escape first: egui has already taken the keyboard from the field.
-    if selection.typing.is_some()
-        && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
-    {
-        *selection.typing = None;
-    }
-    let holder = if selection.typing.is_some() {
-        field
-    } else {
-        table_id
-    };
-    // While the selection is cleared, Enter does nothing, with Shift or
-    // without, and `move_step` would read it as a move: take it first.
-    // `NONE` matches both, since egui ignores a Shift not asked for.
-    if selection.cell.none
-        && ui.memory(|memory| memory.focused()) == Some(table_id)
-        && !ui.input(|input| input.modifiers.alt)
-    {
-        ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-    }
-    let step = move_step(ui, holder);
-    // A move key, a press anywhere and the field losing the keyboard end
-    // the typing.
-    let ended = if step.is_some()
-        || enter_kept
-        || ui.input(|input| input.pointer.any_pressed())
-        || ui.memory(|memory| memory.focused()) != Some(field)
-    {
-        selection.typing.take()
-    } else {
-        None
-    };
-    let mut edits: Vec<Edit> = ended.map(Edit::Typed).into_iter().collect();
-    let step = if enter_kept { None } else { step };
-    let mut moved = false;
-    if let Some(step) = step {
-        if selection.cell.none {
-            // A move key brings the active cell back where it was;
-            // the cell itself does not move and nothing scrolls.
-            selection.cell.none = false;
-        } else {
-            moved = move_active(table, settled.active_row, step, selection);
-        }
-    }
-    reveal |= moved;
-    // A key may have moved the active cell: its row is found again.
-    let active_row = if moved {
-        rows.iter()
-            .position(|row| row.slot == selection.cell.slot)
-            .unwrap_or(settled.active_row)
-    } else {
-        settled.active_row
-    };
-    let none = selection.cell.none;
-    let picked_cells = if none {
-        Vec::new()
-    } else {
-        selected_cells(rows, selection.cell, active_row, cols)
-    };
-    let picked = Picked {
-        cells: picked_cells.iter().copied().collect(),
-        rows: if none {
-            None
-        } else {
-            group_rows(&picked_cells, active_row, !selection.cell.apart.is_empty())
-        },
-        active: (!none).then_some((active_row, selection.cell.column)),
-        active_row,
-    };
-    if !none
-        && ui.memory(|memory| memory.focused()) == Some(table_id)
-        && let Some(at) = selection.cell.column.checked_sub(1)
-        && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Space))
-    {
-        let cells = cells_for(table.team.id, rows, cols, &picked_cells);
-        edits.extend(flip(&cols[at], &rows[active_row], cells));
-    }
-    if !none && let Some(text) = first_typed(ui, table_id) {
-        *selection.typing = Some(Typing {
-            text,
-            cells: cells_for(table.team.id, rows, cols, &picked_cells),
-        });
-        // The state the last typing left would put the caret where it was.
-        egui::text_edit::TextEditState::default().store(ui.ctx(), field);
-        ui.memory_mut(|memory| memory.request_focus(field));
-        reveal = true;
-    }
-    Keys {
-        edits,
-        reveal,
-        picked,
-    }
 }
 
 /// What `scroll_cells` drew.
@@ -1147,7 +731,7 @@ fn box_ui(
 /// The edit a press on the box of `row`'s cell in `column`, or Space there,
 /// makes: the cards of `cells` set to the opposite of the cell's, or the
 /// row's player made the captain. `None` on a cell with no box.
-fn flip(column: &columns::Column, row: &RowRead, cells: Cells) -> Option<Edit> {
+pub(super) fn flip(column: &columns::Column, row: &RowRead, cells: Cells) -> Option<Edit> {
     match column.cell(row) {
         Cell::Check(on) => Some(Edit::Cards { cells, on: !on }),
         Cell::Radio(_) => Some(Edit::Captain {
@@ -1156,25 +740,6 @@ fn flip(column: &columns::Column, row: &RowRead, cells: Cells) -> Option<Edit> {
         }),
         _ => None,
     }
-}
-
-/// The letter or digit typed this frame while the table, `table_id`, holds
-/// the keyboard, which starts a typing; taken from the input, since the
-/// field that opens would read it again.
-fn first_typed(ui: &egui::Ui, table_id: egui::Id) -> Option<String> {
-    if ui.memory(|memory| memory.focused()) != Some(table_id) {
-        return None;
-    }
-    ui.input_mut(|input| {
-        let at = input.events.iter().position(|event| {
-            matches!(event, egui::Event::Text(text)
-                if text.chars().all(|typed| typed.is_ascii_alphanumeric()))
-        })?;
-        match input.events.remove(at) {
-            egui::Event::Text(text) => Some(text),
-            _ => None,
-        }
-    })
 }
 
 /// `label` at `rect`'s left edge, centred in its height (the draft's
@@ -1387,3 +952,6 @@ fn cells(
     }
     (first..last, box_pressed)
 }
+
+#[cfg(test)]
+mod tests;

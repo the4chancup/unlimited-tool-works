@@ -9,7 +9,7 @@ fn finishing() -> String {
 }
 
 /// The frame's nodes and shapes.
-fn frame(
+pub(super) fn frame(
     window: &mut Headless,
     view: &mut SaveView,
 ) -> (Vec<accesskit::Node>, Vec<egui::epaint::ClippedShape>) {

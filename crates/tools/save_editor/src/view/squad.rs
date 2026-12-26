@@ -24,14 +24,16 @@ mod columns;
 mod filters;
 mod grid;
 mod headings;
+mod keys;
 mod lists;
 mod sort;
+mod widths;
 
 pub(crate) use columns::CardsShown;
 #[cfg(test)]
 pub(super) use columns::{COM_STYLE_SHORT, SKILL_SHORT};
-pub(super) use grid::forget_widths;
 pub(super) use sort::Sort;
+pub(super) use widths::forget_widths;
 
 /// The active cell's block's other corner (the draft's `SQ.anchor`): a
 /// plain press sets it on the pressed cell and Shift or a drag keeps
