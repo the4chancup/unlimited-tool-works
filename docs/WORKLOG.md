@@ -45,6 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The checkpoint with the Files look's last fixes and the Squad table's tests in it (`cktidy`).
+- The Save editor's tests for the statements and flags its whole mutation run could take out unseen (`seextras`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10374,7 +10375,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           one by one on today's, its tests catch 27 and four are left out already. The other four have an assertion each, by the
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
-                          - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`SEWHOLE`)
+                          - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
                       - [~] **cktidy** the checkpoint with its mutants from `50155d463`: `saveearlytests`, `rootnames`, `waitstitle`, `gridtests`, the
                         fixes of `S2files`, `S3files`, `S1blanklist` and `S1verifycounts`, and `ckgridsurv`
                         (`.tmp/process/pipeline_20261226i.log`)
@@ -12865,7 +12866,11 @@ points there.
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
   - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself now that the
     PC lane is not held (`HOLDGONE`): its survivors answered. Those found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`). Its last
-    shards wait on the driver, and what they and the extra mutants miss is the next slice
+    shards wait on the driver, and what they miss is a slice of its own
+    - [~] **seextras** a test, or the reason why none can be written, for each of the 42 statements and flags that the run's extra mutants took out or
+      flipped with no test failing: three more stood in code that is gone. A sidekick's (`4cc-studio-temp/sk_dropfix`, branch `sk/seextras`,
+      brief `.tmp/brief_seextras.md` there)
+      - [ ] **S1seextras** its free round (Tier 2: the tests of shipped code), with `S1gridtidy` in it
     - [x] **gridsplit** 2026-12-26 that split, a sidekick's, landed first time: the 800 lines that drew the table are one function per step, and `Bands`
       (`squad/bands.rs`) works out where each part stands. Nothing changed on screen: the painted shapes and the nodes of 138 frames are the same to the byte, in the
       lead's own run too (`.tmp/lead/gridsplit_paint.log`)
