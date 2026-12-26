@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- The review rounds owed: the free ones (`LOWSWE`, now `S1swatchd`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1swatchd`, its fixes in `swatchdfix`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -342,6 +342,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          What a dropped kit of a `Full` export shows, though its compile takes the kit out, is the `ui_decisions.html` card `dropped-kit-strip`
        - [~] **S1swatchd** its SWE-2 loop's first round (Tier 2), in three parts: what the check reads, what a compile keeps, which of the two
          a cell shows. In the `LOWSWE` queue, in `4cc-studio-temp/review_r16` (don't move it)
+       - [~] **swatchdfix** what `S1swatchd` accepted, on `sk/swatchdfix`: a dropped kit's cell has its strip also when the installed CPKs
+         cannot be looked in (the bundled entry), and when it was a `Full` export's only player or goalkeeper kit. Seen in the built window
+         on 2026-12-26 in both cases, and beside an installed PES 2017 (`.tmp/lead/look_dk/`). The same look showed the log drawn after a
+         refused check (`blanklist`). The card `dropped-kit-strip` holds the two cases. Merged once the round has ended and is ruled
+       - [ ] **S2swatchd** [after swatchdfix] the strips' second round (Tier 2), owed by the first one's five accepted concerns
    - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
      fixes are SWE-2 slices, then a SWE-2 round over them; a round with a real input whose
