@@ -280,6 +280,29 @@ fn kit_config() -> Vec<u8> {
     kit_config_named("XXX_DEF_1st_realUni.bin")
 }
 
+/// `co Spring` with three kits whose `kit_back` textures are byte-identical, so its
+/// upgrade writes the one texture in `Kits/all/`, and with the save's path. The
+/// upgrade is a Full one, so the goalkeeper kit counts too.
+pub(super) fn shared_back_window(test: &str) -> (Window, PathBuf) {
+    let p1 = kit_config();
+    let p2 = kit_config_named("XXX_DEF_2nd_realUni.bin");
+    let g1 = kit_config_named("XXX_DEF_GK1st_realUni.bin");
+    let files: [(&str, &[u8]); 8] = [
+        // A Note with no kit colours: the fixture's own names kits the
+        // configs do not fill, and the hoist asks every kit for the
+        // stem.
+        ("co Note.txt", b"Team: /co/\r\n"),
+        ("Kit Configs/XXX_DEF_1st_realUni.bin", &p1),
+        ("Kit Configs/XXX_DEF_2nd_realUni.bin", &p2),
+        ("Kit Configs/XXX_DEF_GK1st_realUni.bin", &g1),
+        ("Kit Textures/u0XXXp1.dds", b"main"),
+        ("Kit Textures/u0XXXp1_back.dds", b"back"),
+        ("Kit Textures/u0XXXp2_back.dds", b"back"),
+        ("Kit Textures/u0XXXg1_back.dds", b"back"),
+    ];
+    read_window(test, &files, &[])
+}
+
 /// The files the kit cell's tests add to `co Spring`: the kit Note, the p1
 /// config and a p1 texture.
 fn kit_files(config: &[u8]) -> [(&'static str, &[u8]); 3] {
@@ -1090,30 +1113,7 @@ fn each_kit_cells_from_lists_only_its_own_inputs() {
 // EU-GUI-13
 #[test]
 fn a_hoisted_kit_texture_stays_in_each_kits_from() {
-    // Three kits whose `kit_back` textures are byte-identical: the hoist
-    // moves them to `Kits/all/`, and each kit's From still names its own
-    // input, and no other kit's. The upgrade is a Full one, so the
-    // goalkeeper kit counts too.
-    let p1 = kit_config();
-    let p2 = kit_config_named("XXX_DEF_2nd_realUni.bin");
-    let g1 = kit_config_named("XXX_DEF_GK1st_realUni.bin");
-    let (mut w, save) = read_window(
-        "detail_kit_hoisted",
-        &[
-            // A Note with no kit colours: the fixture's own names kits the
-            // configs do not fill, and the hoist asks every kit for the
-            // stem.
-            ("co Note.txt", b"Team: /co/\r\n".as_slice()),
-            ("Kit Configs/XXX_DEF_1st_realUni.bin", p1.as_slice()),
-            ("Kit Configs/XXX_DEF_2nd_realUni.bin", p2.as_slice()),
-            ("Kit Configs/XXX_DEF_GK1st_realUni.bin", g1.as_slice()),
-            ("Kit Textures/u0XXXp1.dds", b"main".as_slice()),
-            ("Kit Textures/u0XXXp1_back.dds", b"back".as_slice()),
-            ("Kit Textures/u0XXXp2_back.dds", b"back".as_slice()),
-            ("Kit Textures/u0XXXg1_back.dds", b"back".as_slice()),
-        ],
-        &[],
-    );
+    let (mut w, save) = shared_back_window("detail_kit_hoisted");
     // The premise: the shared back texture is planned under `Kits/all/`.
     let read = read_directly(&w, "co Spring", &save);
     assert!(
@@ -1122,7 +1122,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
         planned_outputs(&read)
     );
     // The config, then the texture still copied, then the one hoisted.
-    let inputs: [(&str, &[&str]); 3] = [
+    let kits: [(&str, &[&str], &str); 3] = [
         (
             "K1",
             &[
@@ -1130,6 +1130,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
                 "Kit Textures/u0XXXp1.dds",
                 "Kit Textures/u0XXXp1_back.dds",
             ],
+            "Kits/p1, Kits/all",
         ),
         (
             "K2",
@@ -1137,6 +1138,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
                 "Kit Configs/XXX_DEF_2nd_realUni.bin",
                 "Kit Textures/u0XXXp2_back.dds",
             ],
+            "Kits/p2, Kits/all",
         ),
         (
             "GK",
@@ -1144,14 +1146,16 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
                 "Kit Configs/XXX_DEF_GK1st_realUni.bin",
                 "Kit Textures/u0XXXg1_back.dds",
             ],
+            "Kits/g1, Kits/all",
         ),
     ];
-    for (cell, inputs) in inputs {
+    for (cell, inputs, to) in kits {
         escape(&mut w);
         rest(&mut w);
         let nodes = click_cell(&mut w, cell);
         labeled(&nodes, &format!("/co/ kit {cell}"));
         assert_eq!(section_lines(&nodes, "From", "To"), inputs, "{cell}");
+        labeled(&nodes, to);
     }
 }
 

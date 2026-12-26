@@ -1148,7 +1148,12 @@ fn kit_positions(
                 first_input = first_input.or(Some(note));
             }
             cell.from = from;
-            cell.to = Some(format!("Kits/{}", slot.as_str()));
+            let shares = read
+                .kit_hoisted
+                .iter()
+                .any(|(_, output)| output.starts_with(&folder));
+            let shared = if shares { ", Kits/all" } else { "" };
+            cell.to = Some(format!("Kits/{}{shared}", slot.as_str()));
             cell.open = first_input.map(|input| cell_open(&read.export, input, Open::Select));
             Position::Cell(Box::new(cell))
         })

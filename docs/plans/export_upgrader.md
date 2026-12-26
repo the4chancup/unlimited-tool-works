@@ -240,7 +240,9 @@ the bundle's folders already say where old and new exports live.
     old export on the left and per folder or file of the upgraded one on the right, with a
     line from each old box to every place it goes, in the colour of what it carries:
     players, boots and gloves, kits, team files, and dashed for what is not carried or for
-    information read (the Note's kit colours into each kit).
+    information read (the Note's kit colours into each kit). `Kits/all`, where a texture that
+    every kit shares is written once, has its box after the kits', with a line from
+    `Kit Textures/`.
   - A box under the pointer keeps its own lines and the boxes at their other ends, and dims
     the rest. The dimming ends 120 ms after the pointer leaves, as on that page, so going
     from box to box does not flicker.
@@ -678,7 +680,8 @@ EU-GUI-13  GIVEN a /co/ export in old_exports holding kits, boots and gloves fol
                 those cells, and a folder nobody wears counts in the left-out cell; WHEN
                 a kit cell's window is opened THEN its From lists that kit's own inputs
                 and no other kit's: a texture two of its fields name shows once,
-                and one moved to Kits/all/ because other kits share it still shows; WHEN the
+                and one moved to Kits/all/ because every kit shares it still shows, while To
+                names Kits/all after the kit's own folder; WHEN the
                 window of a boots or gloves folder one player wears is opened THEN To is his
                 player folder, with a sentence saying the folder moves into it, unless his
                 folder already holds one of its files with other bytes: then the folder stays

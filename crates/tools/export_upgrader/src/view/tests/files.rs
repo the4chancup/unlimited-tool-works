@@ -1,5 +1,6 @@
 //! The Files look: each export's map, made from the cells of its row.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
@@ -7,10 +8,11 @@ use export_grid::{ExportMap, MapBox, MapKind, Position, Row, RowBody, cell_place
 use pes_version::PesVersion;
 
 use super::coverage::pick;
+use super::detail::shared_back_window;
 use super::referee::{REFS, full_window, read_window as referee_window};
 use super::{
     KIT_NOTE, Window, draw_empty, fixture_export, game_save, grid_row, minimal_old_export, open,
-    read_to_end, wear,
+    planned_outputs, read_directly, read_to_end, wear,
 };
 use crate::grid_rows::map_of;
 
@@ -22,14 +24,16 @@ fn map<'a>(w: &'a Window, key: &str) -> &'a ExportMap {
 }
 
 /// `map`'s lines in the order of their boxes, each as `<old box> > <upgraded box>`,
-/// with a `?` in place of the `>` for a line of information.
+/// with a `?` in place of the `>` for a line of information. Each has its old box's colour.
 fn lines(map: &ExportMap) -> Vec<String> {
     let mut lines: Vec<_> = map.lines.iter().collect();
     lines.sort_by_key(|line| (line.from, line.to));
     let text = |line: &export_grid::MapLine| {
         let arrow = if line.information { '?' } else { '>' };
         let (from, to) = (&map.old[line.from], &map.upgraded[line.to]);
-        format!("{} {arrow} {}", from.text, to.text)
+        let text = format!("{} {arrow} {}", from.text, to.text);
+        assert_eq!(line.kind, from.kind, "{text}");
+        text
     };
     lines.into_iter().map(text).collect()
 }
@@ -222,6 +226,53 @@ fn a_team_s_boxes_stand_for_the_cells_of_what_they_hold() {
     ] {
         assert_eq!(kind(boxes, text), expected, "{text}");
     }
+}
+
+#[test]
+fn the_textures_every_kit_shares_have_a_box_after_the_kits() {
+    let (w, save) = shared_back_window("files_shared_textures");
+    let map = map(&w, "co Spring");
+    let read = read_directly(&w, "co Spring", &save);
+    // What the upgrade writes under `Kits/` is what the boxes name.
+    let written = planned_outputs(&read).into_iter().filter_map(|output| {
+        let (folder, _) = output.rsplit_once('/')?;
+        folder.starts_with("Kits/").then_some(folder)
+    });
+    let written: BTreeSet<&str> = written.collect();
+    let kits = map.upgraded.iter();
+    let kits: Vec<_> = kits.filter(|shown| shown.kind == MapKind::Kits).collect();
+    let named: BTreeSet<&str> = kits.iter().map(|shown| shown.text.as_str()).collect();
+    assert_eq!(named, written);
+
+    let kits: Vec<MapBox> = kits.into_iter().cloned().collect();
+    assert_eq!(
+        column(&kits),
+        [
+            "Kits/g1 | GK",
+            "Kits/p1 | K1",
+            "Kits/p2 | K2",
+            "Kits/all | textures every kit shares",
+            "--",
+        ]
+    );
+    assert_eq!(
+        lines(map)
+            .into_iter()
+            .filter(|line| line.starts_with("Kit "))
+            .collect::<Vec<_>>(),
+        [
+            "Kit Configs/ > Kits/g1",
+            "Kit Configs/ > Kits/p1",
+            "Kit Configs/ > Kits/p2",
+            "Kit Textures/ > Kits/g1",
+            "Kit Textures/ > Kits/p1",
+            "Kit Textures/ > Kits/p2",
+            "Kit Textures/ > Kits/all",
+        ]
+    );
+    let row = grid_row(&w, "co Spring");
+    assert_eq!(cells_of(row, &map.upgraded, "Kits/all"), ["GK", "K1", "K2"]);
+    assert_eq!(cells_of(row, &map.upgraded, "Kits/p1"), ["K1"]);
 }
 
 /// Portraits kept in the players' own folders go nowhere of their own.

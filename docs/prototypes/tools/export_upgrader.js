@@ -175,8 +175,11 @@ function oldExport(key, name, o = {}) {
   for (const [slot, a, b] of o.kits || [["GK", "#202020", "#f0f0f0"], ["K1", "#c02020", "#f0f0f0"], ["K2", "#f0f0f0", "#2040a0"]]) {
     const stem = slot === "GK" ? "g1" : "p" + slot[1];
     const n = +slot[1] || 1, nth = n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+    // A back texture that is the same file for every kit is written once, for all of them.
+    const back = o.sameBack ? [`Kit Textures/u0XXX${stem}_back.dds`] : [];
     x.kits[slot] = cell([`Kit Configs/XXX_DEF_${slot === "GK" ? "GK" : ""}${nth}_realUni.bin`,
-      `Kit Textures/u0XXX${stem}.dds`, `${key} Note.txt: the kit's colors`], `Kits/${stem}`, { swatch: [a, b] });
+      `Kit Textures/u0XXX${stem}.dds`, ...back, `${key} Note.txt: the kit's colors`],
+      `Kits/${stem}` + (o.sameBack ? ", Kits/all" : ""), { swatch: [a, b] });
   }
   x.portraits = cell("Portraits/player_XXXNN.dds", "Portraits/NN.dds", { count: o.portraits ?? count });
   x.files.Note = cell(`${key} Note.txt`, "colors.txt, notes.txt");
@@ -218,7 +221,7 @@ function sampleExports() {
   mark(egg.faces[9], "warning", "roster_slot_empty", "The save's roster has no player on slot 09: the folder gets no settings.toml");
   const co = oldExport("co", "/co/", { old: "co Spring.zip", archive: true,
     boots: [["1265", "Studs", [10]]], gloves: [["2985", "Latex", [1]]], collars: false,
-    kits: [["GK", "#30a050", "#101010"], ["K1", "#f0f0f0", "#c02020"]] });
+    kits: [["GK", "#30a050", "#101010"], ["K1", "#f0f0f0", "#c02020"]], sameBack: true });
   const at = oldExport("@", "/@/", { old: "@  Aesthetics Export VGL26", special: "noTeam" });
   const a = oldExport("a", "/a/", { boots: [["0140", "Geta", [8, 9]]], players: 11, old: "a additions VGL26" });
   mark(a.files.Note, "error", "unmigrated_content", "Line 14, \"Kit 2 colours: #GG0000\", does not read as colors");
@@ -621,15 +624,18 @@ function flowOf(x) {
       { what: s.kind, slot: pad(s.wearers[0]) }, { sub: "worn by " + s.wearers.map(pad).join(", ") }), "boots");
   }
   gapAfter(L); gapAfter(R);
-  // The kits: configs, textures and the Note's colours, into a folder a kit.
+  // The kits: configs, textures and the Note's colours, into a folder a kit,
+  // and the textures every kit shares into one more.
   const kitCells = Object.values(x.kits), anyKit = { what: "kit", slot: Object.keys(x.kits)[0] };
   const configs = node(L, "kc", "Kit Configs/", "kits", kitCells, anyKit);
   const textures = node(L, "kt", "Kit Textures/", "kits", kitCells, anyKit);
   const note = node(L, "note", x.files.Note.src[0], "plain", [x.files.Note], { what: "file", slot: "Note" });
   for (const [k, c] of Object.entries(x.kits)) {
-    const kitBox = node(R, "k" + k, c.dst, "kits", [c], { what: "kit", slot: k }, { sub: k });
+    const kitBox = node(R, "k" + k, c.dst.split(", ")[0], "kits", [c], { what: "kit", slot: k }, { sub: k });
     edge(configs, kitBox, "kits"); edge(textures, kitBox, "kits"); edge(note, kitBox, "plain", true);
   }
+  const shared = kitCells[0].dst.split(", ")[1];
+  if (shared) edge(textures, node(R, "all", shared, "kits", kitCells, anyKit, { sub: "textures every kit shares" }), "kits");
   gapAfter(R);
   edge(note, node(R, "colors", x.files.Note.dst, "plain", [x.files.Note], { what: "file", slot: "Note" }), "plain");
   edge(node(L, "po", "Portraits/", "plain", [x.portraits], { what: "portraits", slot: "" }),

@@ -101,6 +101,14 @@ fn the_head_names_the_old_export_beside_the_label_and_the_upgraded_one_over_its_
         &format!("exports/{long}"),
         true,
     );
+
+    // A referee export has no choice, and its name the column's whole width.
+    view.rows[0].choice = None;
+    let (name, _) = run(&view.idle(), &format!("exports/{long}")).expect("the name is painted");
+    assert!(
+        (1264.0..=1272.0).contains(&name.right()),
+        "less than a letter short of the end: {name:?}"
+    );
 }
 
 #[test]
