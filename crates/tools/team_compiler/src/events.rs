@@ -234,7 +234,7 @@ impl TaskReports {
     }
 
     /// The worker is done with the task compiling `path` of `export_id` (`AwaitingWrite`),
-    /// whose outcome the writer reports once it commits the task's batch. The writer takes the
+    /// whose outcome the writer reports once it commits the task's batch. It commits the
     /// batches in manifest order, so that may be long after.
     pub(crate) fn worked(&self, export_id: ExportId, path: ScopePath) {
         self.emit(export_id, path, FolderStatus::AwaitingWrite);
