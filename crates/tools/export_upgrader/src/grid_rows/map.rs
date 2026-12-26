@@ -4,7 +4,7 @@
 
 use export_grid::{Cell, ExportMap, MapBox, MapKind, MapLine, Place, Row, cell_places};
 
-use super::{KIT_COLORS, kind_word};
+use super::{FACE_EMPTY, KIT_COLORS, KIT_SHARED, kind_word};
 use crate::players::ItemKind;
 use crate::upgrade;
 
@@ -80,12 +80,13 @@ fn box_of(boxes: &mut Vec<MapBox>, text: &str, kind: MapKind, place: Place) -> u
     at
 }
 
-/// Adds the line from the old box `from` to the upgraded box `to`, once.
-fn line(map: &mut ExportMap, from: usize, to: usize, kind: MapKind, information: bool) {
+/// Adds the line from the old box `from` to the upgraded box `to`, once. It carries what
+/// `from` holds.
+fn line(map: &mut ExportMap, from: usize, to: usize, information: bool) {
     let line = MapLine {
         from,
         to,
-        kind,
+        kind: map.old[from].kind,
         information,
     };
     if !map.lines.contains(&line) {
@@ -115,7 +116,8 @@ fn add_note(noted: &mut MapBox, text: &str) {
 /// own, and each boots or gloves folder to the player folder of every wearer. One that
 /// stays shared goes to its shared folder too, which the link in a wearer's folder
 /// names. One nothing of which is written still sets something in its wearer's
-/// settings, so its line is information.
+/// settings, so its line is information. So is an empty face folder's, which gives its
+/// player no face.
 fn players(map: &mut ExportMap, row: &Row) {
     let mut folders = [None; 23];
     for (index, place, cell) in cells(row, 0, 0) {
@@ -123,9 +125,13 @@ fn players(map: &mut ExportMap, row: &Row) {
         let folder = box_of(&mut map.upgraded, to, MapKind::Players, place);
         folders[index] = Some(folder);
         if let Some(from) = cell.from.first() {
-            let face = box_of(&mut map.old, from, MapKind::Players, place);
-            line(map, face, folder, MapKind::Players, false);
-            add_note(&mut map.upgraded[folder], "face");
+            let empty = from.strip_suffix(FACE_EMPTY);
+            let face = box_of(&mut map.old, empty.unwrap_or(from), MapKind::Players, place);
+            line(map, face, folder, empty.is_some());
+            match empty {
+                Some(_) => add_note(&mut map.old[face], "empty"),
+                None => add_note(&mut map.upgraded[folder], "face"),
+            }
         }
     }
     end_section(&mut map.old);
@@ -140,10 +146,10 @@ fn players(map: &mut ExportMap, row: &Row) {
                 continue;
             };
             let Some(to) = &cell.to else {
-                line(map, item, folder, MapKind::Items, true);
+                line(map, item, folder, true);
                 continue;
             };
-            line(map, item, folder, MapKind::Items, false);
+            line(map, item, folder, false);
             map.upgraded[folder].cells.push(place);
             let Some((_, link)) = to
                 .strip_prefix(&map.upgraded[folder].text)
@@ -157,7 +163,7 @@ fn players(map: &mut ExportMap, row: &Row) {
             let name = name.unwrap_or(link);
             let shared = format!("{}/{name}", kind.shared_top());
             let shared = box_of(&mut map.upgraded, &shared, MapKind::Items, place);
-            line(map, item, shared, MapKind::Items, false);
+            line(map, item, shared, false);
             let wearer = match map.upgraded[shared].note {
                 Some(_) => format!("{:02}", index + 1),
                 None => format!("worn by {:02}", index + 1),
@@ -169,38 +175,64 @@ fn players(map: &mut ExportMap, row: &Row) {
     end_section(&mut map.upgraded);
 }
 
-/// The kits: `Kit Configs/` and `Kit Textures/`, each to the folder of every kit read
-/// from it. A kit whose colors the Note gives has a line from the Note, which is
-/// information.
+/// The kits: `Kit Configs/` and `Kit Textures/`, each to the folder of every kit with a
+/// file from it, and `Kit Textures/` to the folder of the textures every kit shares, which
+/// each kit's To names after the kit's own. A kit with no To has no folder, and stands in
+/// the boxes it is read from. A kit whose colors the Note gives has a line from the Note,
+/// which is information.
 fn kits(map: &mut ExportMap, row: &Row) {
     let mut inputs = Vec::new();
     let mut colors = Vec::new();
+    let mut sharing = Vec::new();
     for (_, place, cell) in cells(row, 0, 2) {
-        let Some(to) = &cell.to else { continue };
-        let kit = box_of(&mut map.upgraded, to, MapKind::Kits, place);
-        add_note(&mut map.upgraded[kit], &cell.text);
+        let kit = cell.to.as_ref().map(|to| {
+            let own = match to.split_once(", ") {
+                Some((own, shared)) => {
+                    sharing.push((shared, place));
+                    own
+                }
+                None => to,
+            };
+            let kit = box_of(&mut map.upgraded, own, MapKind::Kits, place);
+            add_note(&mut map.upgraded[kit], &cell.text);
+            kit
+        });
         for from in &cell.from {
             match from.strip_suffix(KIT_COLORS) {
-                Some(note) => colors.push((note, kit)),
+                Some(note) => colors.extend(kit.map(|kit| (note, kit))),
                 None => {
                     let folder = from.split('/').next().unwrap_or(from);
-                    inputs.push((format!("{folder}/"), kit, place));
+                    let written_to = kit.filter(|_| !from.ends_with(KIT_SHARED));
+                    inputs.push((format!("{folder}/"), written_to, place));
                 }
             }
         }
     }
+    let mut shared_textures = None;
+    for (folder, place) in sharing {
+        let shared = box_of(&mut map.upgraded, folder, MapKind::Kits, place);
+        map.upgraded[shared].note = Some("textures every kit shares".to_owned());
+        shared_textures = Some(shared);
+    }
     end_section(&mut map.upgraded);
     // `Kit Configs/` above `Kit Textures/`, whichever the first kit is read from.
     inputs.sort_by(|(one, ..), (other, ..)| one.cmp(other));
-    for (folder, kit, place) in inputs {
+    for (folder, written_to, place) in inputs {
         let input = box_of(&mut map.old, &folder, MapKind::Kits, place);
-        line(map, input, kit, MapKind::Kits, false);
+        if let Some(kit) = written_to {
+            line(map, input, kit, false);
+        }
+        if let Some(shared) = shared_textures
+            && folder.eq_ignore_ascii_case("Kit Textures/")
+        {
+            line(map, input, shared, false);
+        }
     }
     // The Note's own cell: the one on the Boots line.
     if let Some((_, place, _)) = cells(row, 1, 1).next() {
         for (note, kit) in colors {
             let note = box_of(&mut map.old, note, MapKind::TeamFiles, place);
-            line(map, note, kit, MapKind::TeamFiles, true);
+            line(map, note, kit, true);
         }
     }
 }
@@ -212,7 +244,7 @@ fn team_file(map: &mut ExportMap, place: Place, cell: &Cell) -> Option<usize> {
     let file = box_of(&mut map.old, from, MapKind::TeamFiles, place);
     if let Some(to) = &cell.to {
         let to = box_of(&mut map.upgraded, to, MapKind::TeamFiles, place);
-        line(map, file, to, MapKind::TeamFiles, false);
+        line(map, file, to, false);
     }
     Some(file)
 }
@@ -227,7 +259,7 @@ fn portraits(map: &mut ExportMap, place: Place, cell: &Cell) {
     if cell.to.is_some() || (folder.is_none() && !cell.messages.is_empty()) {
         let to = box_of(&mut map.upgraded, "Portraits/", MapKind::TeamFiles, place);
         if let Some(folder) = folder {
-            line(map, folder, to, MapKind::TeamFiles, false);
+            line(map, folder, to, false);
         }
     }
 }
@@ -243,7 +275,7 @@ fn left_out(map: &mut ExportMap, count: Option<(usize, Place, &Cell)>) {
     map.upgraded[out].note = Some("left out, listed in the log".to_owned());
     for from in &cell.from {
         let left = box_of(&mut map.old, from, MapKind::LeftOut, place);
-        line(map, left, out, MapKind::LeftOut, false);
+        line(map, left, out, false);
     }
 }
 
@@ -260,7 +292,7 @@ fn referees(map: &mut ExportMap, row: &Row) -> Vec<Place> {
         };
         let old = box_of(&mut map.old, from, MapKind::Players, place);
         let upgraded = box_of(&mut map.upgraded, to, MapKind::Players, place);
-        line(map, old, upgraded, MapKind::Players, false);
+        line(map, old, upgraded, false);
         slots.resize_with(map.upgraded.len(), Vec::new);
         slots[upgraded].push(cell.text.clone());
     }

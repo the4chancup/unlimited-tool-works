@@ -200,7 +200,8 @@ fn row_choice(name: &str, pick: Option<Coverage>) -> Option<RowChoice> {
 /// written export's cells and label turn Done, DoneWithWarnings where a
 /// Warning stood, but for the left-out cell, which keeps the read's state;
 /// one not written keeps an Error-outlined cell as read and blocks the rest,
-/// its label DoneWithErrors. Rows the run has not reached,
+/// its label DoneWithErrors. Each of these cells keeps its look while the next
+/// read runs. Rows the run has not reached,
 /// message rows and unread rows stay as `rows` has them.
 pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) -> Vec<Row> {
     rows.iter()
@@ -228,6 +229,7 @@ pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) ->
                 });
             let mut warned = row.label.outline == Some(Outline::Warning);
             for cell in cells {
+                cell.from_run = true;
                 let warning = cell.outline == Some(Outline::Warning);
                 if written {
                     warned |= warning;
@@ -711,9 +713,13 @@ fn face_line(
             let messages = slots.get(&slot).cloned().unwrap_or_default();
             let face = read.faces.get(&slot).map(String::as_str);
             let to = read.folders.get(&slot).cloned();
-            Position::Cell(Box::new(slot_cell(
-                read, slot, "face", messages, face, to, label,
-            )))
+            let mut cell = slot_cell(read, slot, "face", messages, face, to, label);
+            if let Some(folder) = cell.from.first_mut()
+                && !read.export.files.iter().any(|file| within(file, folder))
+            {
+                folder.push_str(FACE_EMPTY);
+            }
+            Position::Cell(Box::new(cell))
         })
         .collect();
     let mut portrait = found_cell(
@@ -735,6 +741,10 @@ fn face_line(
         ],
     }
 }
+
+/// What follows a face folder's path in the `from` of its player when no file is in it: he
+/// gets no face from it.
+const FACE_EMPTY: &str = ": empty";
 
 /// The cell of a player's or a referee's `slot`, holding `messages`. `what`
 /// names the slot in its window's title (`face`, `referee`), `from` is its
@@ -1093,8 +1103,9 @@ fn portraits_planned(read: &ExportRead) -> bool {
 
 /// The Face line's kit positions, left to right: a cell where the read
 /// plans a write under the kit's folder or a finding lands on it, `Empty`
-/// elsewhere. `label` is the row label's text, for the cells' windows, and
-/// `note_path` the Note's path, for a kit cell's colors line.
+/// elsewhere. A kit with no write planned has no To. `label` is the row label's
+/// text, for the cells' windows, and `note_path` the Note's path, for a kit
+/// cell's colors line.
 fn kit_positions(
     read: &ExportRead,
     kits: &BTreeMap<KitSlot, Vec<Message>>,
@@ -1105,7 +1116,8 @@ fn kit_positions(
         .iter()
         .map(|slot| {
             let messages = kits.get(slot).cloned().unwrap_or_default();
-            if messages.is_empty() && !kit_planned(read, *slot) {
+            let planned = kit_planned(read, *slot);
+            if messages.is_empty() && !planned {
                 return Position::Empty;
             }
             let name = kit_name(*slot);
@@ -1121,23 +1133,36 @@ fn kit_positions(
             let generated = read
                 .kit_converted
                 .iter()
-                .map(|(input, output)| (input, output));
+                .map(|(input, output)| (input, output, ""));
             let copies = read.planned.iter().filter_map(|write| match write {
-                PlannedWrite::Copy { input, output } => Some((input, output)),
+                PlannedWrite::Copy { input, output } => Some((input, output, "")),
                 _ => None,
             });
             let hoisted = read
                 .kit_hoisted
                 .iter()
-                .map(|(input, output)| (input, output));
+                .map(|(input, output)| (input, output, KIT_SHARED));
+            let mut inputs: Vec<&str> = Vec::new();
             let mut from = Vec::new();
-            let mut first_input = None;
-            for (input, output) in generated.chain(copies).chain(hoisted) {
-                if output.starts_with(&folder) && !from.contains(input) {
-                    first_input = first_input.or(Some(input.as_str()));
-                    from.push(input.clone());
+            for (input, output, remark) in generated.chain(copies).chain(hoisted) {
+                if output.starts_with(&folder) && !inputs.contains(&input.as_str()) {
+                    inputs.push(input);
+                    from.push(format!("{input}{remark}"));
                 }
             }
+            // Then the files that the findings name. One left out of a kit that is
+            // written is no input of it, unless with an Error.
+            for message in &cell.messages {
+                if let Some(path) = finding_path(message)
+                    && (!planned || message.severity >= Severity::Error)
+                    && !path.starts_with("Kits/")
+                    && !inputs.contains(&path)
+                {
+                    inputs.push(path);
+                    from.push(path.to_owned());
+                }
+            }
+            let mut first_input = inputs.first().copied();
             let colors = format!("Kits/{}/colors.txt", slot.as_str());
             if let Some(note) = note_path
                 && read.planned.iter().any(|write| {
@@ -1148,7 +1173,12 @@ fn kit_positions(
                 first_input = first_input.or(Some(note));
             }
             cell.from = from;
-            cell.to = Some(format!("Kits/{}", slot.as_str()));
+            let shares = read
+                .kit_hoisted
+                .iter()
+                .any(|(_, output)| output.starts_with(&folder));
+            let shared = if shares { ", Kits/all" } else { "" };
+            cell.to = planned.then(|| format!("Kits/{}{shared}", slot.as_str()));
             cell.open = first_input.map(|input| cell_open(&read.export, input, Open::Select));
             Position::Cell(Box::new(cell))
         })
@@ -1157,6 +1187,11 @@ fn kit_positions(
 
 /// What follows the Note's path in the `from` of a kit whose colors it gives.
 const KIT_COLORS: &str = ": the kit's colors";
+
+/// What follows a texture's path in the `from` of a kit when its one copy is written in
+/// `Kits/all/` and none in the kit's own folder. A longer remark would wrap in the
+/// detail window.
+const KIT_SHARED: &str = ": shared";
 
 /// The Face line's kit columns, left to right: the goalkeeper kit, then
 /// player kits 1 to 9.

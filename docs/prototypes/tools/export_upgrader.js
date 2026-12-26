@@ -143,12 +143,15 @@ const SLOTS = 23;
 const cell = (src, dst, more = {}) => ({ status: "fullOk", codes: [], src: [].concat(src), dst, ...more });
 const mark = (c, status, code, note) => Object.assign(c, { status, codes: code ? [code] : [], note });
 
+// What follows the path of a face folder with no file in it.
+const EMPTY = ": empty";
 // An old export, as the upgrader reads it. `items` are its boots and gloves
 // folders, each with the players the save has wearing it: one wearer and the
 // folder moves into his own, two or more and it stays shared with a link in
 // each. A fourth entry, `kept`, keeps one wearer's folder shared too, as a
 // pre-Fox export or a file clash does. `left` is what the upgrade leaves out,
-// a Warning each.
+// a Warning each. `emptyFaces` are the players whose face folder is empty,
+// which leaves a player with a full-body model no placeholder face.
 function oldExport(key, name, o = {}) {
   const count = o.players || SLOTS;
   const player = n => `${pad(n)} - Player ${pad(n)}`;
@@ -161,7 +164,8 @@ function oldExport(key, name, o = {}) {
     label: { status: "fullOk", codes: [] }, special: o.special || null,
     faces: {}, boots: {}, gloves: {}, kits: {}, files: {}, left: o.left || [], shared: [] };
   for (let n = 1; n <= count; n++)
-    x.faces[n] = cell(`Faces/XXX${pad(n)} - Player ${pad(n)}`, `Players/${player(n)}`);
+    x.faces[n] = cell(`Faces/XXX${pad(n)} - Player ${pad(n)}${(o.emptyFaces || []).includes(n) ? EMPTY : ""}`,
+      `Players/${player(n)}`);
   for (const [kind, folder, list] of [["boots", "Boots", o.boots || []], ["gloves", "Gloves", o.gloves || []]])
     for (const [id, title, wearers, kept] of list) {
       const src = `${folder}/${kind[0] === "b" ? "k" : "g"}${id} - ${title}`;
@@ -175,8 +179,11 @@ function oldExport(key, name, o = {}) {
   for (const [slot, a, b] of o.kits || [["GK", "#202020", "#f0f0f0"], ["K1", "#c02020", "#f0f0f0"], ["K2", "#f0f0f0", "#2040a0"]]) {
     const stem = slot === "GK" ? "g1" : "p" + slot[1];
     const n = +slot[1] || 1, nth = n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+    // A back texture that is the same file for every kit is written once, for all of them.
+    const back = o.sameBack ? [`Kit Textures/u0XXX${stem}_back.dds: shared`] : [];
     x.kits[slot] = cell([`Kit Configs/XXX_DEF_${slot === "GK" ? "GK" : ""}${nth}_realUni.bin`,
-      `Kit Textures/u0XXX${stem}.dds`, `${key} Note.txt: the kit's colors`], `Kits/${stem}`, { swatch: [a, b] });
+      `Kit Textures/u0XXX${stem}.dds`, ...back, `${key} Note.txt: the kit's colors`],
+      `Kits/${stem}` + (o.sameBack ? ", Kits/all" : ""), { swatch: [a, b] });
   }
   x.portraits = cell("Portraits/player_XXXNN.dds", "Portraits/NN.dds", { count: o.portraits ?? count });
   x.files.Note = cell(`${key} Note.txt`, "colors.txt, notes.txt");
@@ -211,14 +218,14 @@ const EGG_BOOTS = [["0915", "Crocs", [5]], ["0916", "Sandals", [7, 9]], ["0917",
   ["0918", "Skates", [14]], ["0920", "Wellies", [2, 3, 4]]];
 const EGG_GLOVES = [["2635", "Mitts", [1]], ["2636", "Oven", [12, 23]]];
 function sampleExports() {
-  const egg = oldExport("EGG", "/egg/", { boots: EGG_BOOTS, gloves: EGG_GLOVES,
+  const egg = oldExport("EGG", "/egg/", { boots: EGG_BOOTS, gloves: EGG_GLOVES, emptyFaces: [14],
     left: [["Boots/k0919 - Spare", "no player of the save wears boots 0919"],
       ["Faces/XXX05 - Snuffy old", "a second face folder for player 05"],
       ["Other/readme.txt", "a file the old compiler did not use"]] });
   mark(egg.faces[9], "warning", "roster_slot_empty", "The save's roster has no player on slot 09: the folder gets no settings.toml");
   const co = oldExport("co", "/co/", { old: "co Spring.zip", archive: true,
     boots: [["1265", "Studs", [10]]], gloves: [["2985", "Latex", [1]]], collars: false,
-    kits: [["GK", "#30a050", "#101010"], ["K1", "#f0f0f0", "#c02020"]] });
+    kits: [["GK", "#30a050", "#101010"], ["K1", "#f0f0f0", "#c02020"]], sameBack: true });
   const at = oldExport("@", "/@/", { old: "@  Aesthetics Export VGL26", special: "noTeam" });
   const a = oldExport("a", "/a/", { boots: [["0140", "Geta", [8, 9]]], players: 11, old: "a additions VGL26" });
   mark(a.files.Note, "error", "unmigrated_content", "Line 14, \"Kit 2 colours: #GG0000\", does not read as colors");
@@ -372,7 +379,7 @@ function oldPath(x, at) {
   if (x.archive || at.what === "label") return x.old;
   if (at.what === "portraits") return `${x.old}\\Portraits`;
   const c = cellOfAt(x, at);
-  return c ? `${x.old}\\${c.src[0].replaceAll("/", "\\")}` : null;
+  return c ? `${x.old}\\${c.src[0].replace(EMPTY, "").replaceAll("/", "\\")}` : null;
 }
 const openOld = path => window_("Open folder",
   h("p", {}, "The file manager opens here, on ", h("span", { class: "mono" }, `${EXE_FOLDER}\\old_exports\\${path}`), "."),
@@ -594,15 +601,18 @@ function flowOf(x) {
     leftOut();
     return placed();
   }
-  // The players: a face folder each, to his own folder.
+  // The players: a face folder each, to his own folder. An empty one gives him no face, so
+  // its line is information.
   const P = {};
   for (const [n, face] of Object.entries(x.faces)) {
     const own = ["boots", "gloves"].map(k => x[k][n]).filter(Boolean);
     const links = own.filter(c => c.link).map(c => `${c.title}.${c.dst.split(".").pop()}`);
     const moved = own.filter(c => !c.link).map(c => (x.boots[n] === c ? "boots" : "gloves"));
+    const path = face.src[0].replace(EMPTY, ""), empty = path !== face.src[0];
     P[n] = node(R, "p" + n, face.dst, "players", [face, ...own], { what: "face", slot: pad(n) },
-      { sub: ["face", ...moved, ...links].join(", ") });
-    edge(node(L, "f" + n, face.src[0], "players", [face], { what: "face", slot: pad(n) }), P[n], "players");
+      { sub: [...(empty ? [] : ["face"]), ...moved, ...links].join(", ") });
+    edge(node(L, "f" + n, path, "players", [face], { what: "face", slot: pad(n) }, { sub: empty ? "empty" : "" }),
+      P[n], "players", empty);
   }
   gapAfter(L); gapAfter(R);
   // The boots and gloves folders: to each wearer, to the shared folder when
@@ -621,15 +631,18 @@ function flowOf(x) {
       { what: s.kind, slot: pad(s.wearers[0]) }, { sub: "worn by " + s.wearers.map(pad).join(", ") }), "boots");
   }
   gapAfter(L); gapAfter(R);
-  // The kits: configs, textures and the Note's colours, into a folder a kit.
+  // The kits: configs, textures and the Note's colours, into a folder a kit,
+  // and the textures every kit shares into one more.
   const kitCells = Object.values(x.kits), anyKit = { what: "kit", slot: Object.keys(x.kits)[0] };
   const configs = node(L, "kc", "Kit Configs/", "kits", kitCells, anyKit);
   const textures = node(L, "kt", "Kit Textures/", "kits", kitCells, anyKit);
   const note = node(L, "note", x.files.Note.src[0], "plain", [x.files.Note], { what: "file", slot: "Note" });
   for (const [k, c] of Object.entries(x.kits)) {
-    const kitBox = node(R, "k" + k, c.dst, "kits", [c], { what: "kit", slot: k }, { sub: k });
+    const kitBox = node(R, "k" + k, c.dst.split(", ")[0], "kits", [c], { what: "kit", slot: k }, { sub: k });
     edge(configs, kitBox, "kits"); edge(textures, kitBox, "kits"); edge(note, kitBox, "plain", true);
   }
+  const shared = kitCells[0].dst.split(", ")[1];
+  if (shared) edge(textures, node(R, "all", shared, "kits", kitCells, anyKit, { sub: "textures every kit shares" }), "kits");
   gapAfter(R);
   edge(note, node(R, "colors", x.files.Note.dst, "plain", [x.files.Note], { what: "file", slot: "Note" }), "plain");
   edge(node(L, "po", "Portraits/", "plain", [x.portraits], { what: "portraits", slot: "" }),

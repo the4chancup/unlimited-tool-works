@@ -102,7 +102,7 @@ fn a_label_s_finding_and_the_portraits_outcome_stay_through_the_steps() {
         let team = row(tool.rows(), "/co/");
         let portraits = portraits(team).unwrap();
         assert_eq!(look(portraits), (CellState::Done, None), "{when}");
-        assert!(team.label.run_ring, "{when}: the label's ring");
+        assert!(team.label.from_run, "{when}: the label's ring");
         let failed = |message: &&Message| message.code.code == "pack_failed";
         let messages = team.label.messages.iter().filter(failed).count();
         assert_eq!(messages, 1, "{when}: the label's message");

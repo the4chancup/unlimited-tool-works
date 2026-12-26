@@ -3,9 +3,9 @@
 //! clicks and picks that ask for work (`Intent`). What asks for none it sets
 //! itself: the Save field's text, Upgrade without the save, and the dialog that
 //! asks before such an upgrade (`loose_question`), whose Upgrade is an `Intent`.
-//! `gui_run` holds the listing and save discovery the window reads, the read of
-//! each listed export, the member's pick for each, what a row's button does, and
-//! the run a click starts.
+//! `gui_run` holds the listing and save discovery the window reads, the member's
+//! pick for each listed export, what a row's button does, and the run a click
+//! starts; `reads` holds the read of each export.
 
 use std::io;
 use std::time::Duration;

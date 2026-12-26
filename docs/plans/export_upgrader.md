@@ -240,7 +240,10 @@ the bundle's folders already say where old and new exports live.
     old export on the left and per folder or file of the upgraded one on the right, with a
     line from each old box to every place it goes, in the colour of what it carries:
     players, boots and gloves, kits, team files, and dashed for what is not carried or for
-    information read (the Note's kit colours into each kit).
+    information read (the Note's kit colours into each kit). `Kits/all`, where a texture that
+    every kit shares is written once, has its box after the kits', with a line from
+    `Kit Textures/`. A kit whose textures are all there has none from `Kit Textures/` to its
+    own folder.
   - A box under the pointer keeps its own lines and the boxes at their other ends, and dims
     the rest. The dimming ends 120 ms after the pointer leaves, as on that page, so going
     from box to box does not flicker.
@@ -261,8 +264,12 @@ the bundle's folders already say where old and new exports live.
     the first kit's, which would read `Ready`.
   - Every cell that stands for something found has a box. Portraits kept in the players' own
     folders need none, unless a finding stands on their cell: the box is then on the right alone.
+    A kit of which nothing is written has a box on the left alone, the folder of the file its
+    finding names.
     A boots or gloves folder with no model in it is written nowhere, yet what it says of its wearer
     goes into his settings, so a dashed line joins it to his box.
+    An empty face folder, which leaves its player with no face, has a dashed line too: its box
+    says `empty`, and his does not list a face.
 - **Cell states** are the Compiler's colours with the upgrader's words: `Not read yet`,
   `Reading`, `Ready`, `Warning` and `Error` (outlines), `Upgraded`, `Upgraded with warnings`,
   and `Not written` (the dashed red outline). A cell being written keeps its colour, and the
@@ -295,7 +302,8 @@ the bundle's folders already say where old and new exports live.
   - A pick reads that export again with `--coverage`, because the tag decides kits and settings
     too, not the output's name alone. Only its row shows as being read. Reading every export
     again would grey every combo after each pick, and a member may have a pick to make on
-    each export. As with any read, its end takes the last run's outcomes off the view.
+    each export. As with any read, the last run's outcomes, `Not written` among them, stay on the
+    view until it ends.
   - It is greyed too while its export is read and during a run. Picks last the session.
   - The read and the run pass `--coverage` for an export only when the combo differs from the
     guess, so the report's `source` stays the name's whenever the member left it alone.
@@ -322,8 +330,9 @@ the bundle's folders already say where old and new exports live.
     folder with the file selected. A label opens the old export's folder, and an archive
     export opens the archive's folder with the archive selected. The left-out count's cell
     stands for no one path, so a double-click on it does nothing.
-  - A box of the Files look stands for its cells as a cell does. Where a left box and a
-    right box stand for the same cell, both show its pin.
+  - A box of the Files look stands for its cells as a cell does. A pinned cell's pin shows on
+    every box that acts for it, on the left and on the right, since a click on one of them
+    unpins it. Where no box acts for it, the pin shows on every box that holds it.
 - **A log line** is the Compiler's, `Severity - /team/ - code`, then ` at <the old path>`
   when the finding names one, and acts
   for its cell as there; the finding's own text is the window's.
@@ -641,7 +650,8 @@ EU-GUI-11  GIVEN EU-GUI-03's exports, one with an Error on its Note
                 as the Compiler's does (TC-GUI-09, TC-GUI-15), and a click
                 pins it as there (TC-GUI-24); WHEN Esc is pressed THEN the
                 window closes; GIVEN a read export THEN a face cell's window
-                is titled for its face, shows `Ready`, From the face folder
+                is titled for its face, shows `Ready`, From the face folder,
+                with `: empty` after one that holds no file,
                 and To the player folder, and paints no top box; the label's
                 window's From is the old export and its To the output's
                 folder; GIVEN an export not yet read THEN its label's window
@@ -677,7 +687,10 @@ EU-GUI-13  GIVEN a /co/ export in old_exports holding kits, boots and gloves fol
                 those cells, and a folder nobody wears counts in the left-out cell; WHEN
                 a kit cell's window is opened THEN its From lists that kit's own inputs
                 and no other kit's: a texture two of its fields name shows once,
-                and one moved to Kits/all/ because other kits share it still shows; WHEN the
+                and one moved to Kits/all/ because every kit shares it still shows, with
+                `: shared` after it, while To names Kits/all after the kit's own folder; a kit
+                file that cannot be read shows in its kit's From, and a kit of which nothing is
+                written has no To; WHEN the
                 window of a boots or gloves folder one player wears is opened THEN To is his
                 player folder, with a sentence saying the folder moves into it, unless his
                 folder already holds one of its files with other bytes: then the folder stays

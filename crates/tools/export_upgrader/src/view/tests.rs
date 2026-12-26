@@ -1862,6 +1862,8 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
         k5.messages
     );
     assert_eq!(k5.messages.len(), 1, "and no other: {:?}", k5.messages);
+    assert_eq!(k5.from, ["Kit Configs/XXX/XXX_DEF_5th_realUni.bin"]);
+    assert_eq!(k5.to, None, "nothing of it is written");
     let Position::Cell(k4) = &kits[4] else {
         panic!("K4 holds a cell for its texture's leftover: {:?}", kits[4])
     };
@@ -1870,6 +1872,8 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
         "K4 holds its texture's leftover: {:?}",
         k4.messages
     );
+    assert_eq!(k4.from, ["Kit Textures/u0XXXp4.ftex"]);
+    assert_eq!(k4.to, None, "nothing of it is written");
     let Position::Cell(k2) = &kits[2] else {
         panic!("K2 holds a cell for its texture's finding: {:?}", kits[2])
     };
@@ -1880,6 +1884,14 @@ fn a_finding_on_a_kit_or_a_team_file_lands_on_its_cell() {
         "K2 holds the texture's finding: {:?}",
         k2.messages
     );
+    assert!(
+        k2.from
+            .iter()
+            .any(|line| line == "Kit Textures/u0XXXp2.ftex"),
+        "beside what is written for it: {:?}",
+        k2.from
+    );
+    assert_eq!(k2.to.as_deref(), Some("Kits/p2"));
 
     let team = &lines[1].groups[2];
     for (index, label, path) in [

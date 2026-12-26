@@ -1,5 +1,6 @@
 //! The Files look: each export's map, made from the cells of its row.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
@@ -7,10 +8,11 @@ use export_grid::{ExportMap, MapBox, MapKind, Position, Row, RowBody, cell_place
 use pes_version::PesVersion;
 
 use super::coverage::pick;
+use super::detail::shared_back_window;
 use super::referee::{REFS, full_window, read_window as referee_window};
 use super::{
     KIT_NOTE, Window, draw_empty, fixture_export, game_save, grid_row, minimal_old_export, open,
-    read_to_end, wear,
+    planned_outputs, read_directly, read_to_end, wear,
 };
 use crate::grid_rows::map_of;
 
@@ -22,14 +24,16 @@ fn map<'a>(w: &'a Window, key: &str) -> &'a ExportMap {
 }
 
 /// `map`'s lines in the order of their boxes, each as `<old box> > <upgraded box>`,
-/// with a `?` in place of the `>` for a line of information.
+/// with a `?` in place of the `>` for a line of information. Each has its old box's colour.
 fn lines(map: &ExportMap) -> Vec<String> {
     let mut lines: Vec<_> = map.lines.iter().collect();
     lines.sort_by_key(|line| (line.from, line.to));
     let text = |line: &export_grid::MapLine| {
         let arrow = if line.information { '?' } else { '>' };
         let (from, to) = (&map.old[line.from], &map.upgraded[line.to]);
-        format!("{} {arrow} {}", from.text, to.text)
+        let text = format!("{} {arrow} {}", from.text, to.text);
+        assert_eq!(line.kind, from.kind, "{text}");
+        text
     };
     lines.into_iter().map(text).collect()
 }
@@ -214,13 +218,149 @@ fn a_team_s_boxes_stand_for_the_cells_of_what_they_hold() {
     };
     for (boxes, text, expected) in [
         (&map.old, "Faces/XXX05 - Ann", MapKind::Players),
+        (&map.upgraded, "Players/05 - Ann", MapKind::Players),
         (&map.old, "Gloves/g0432 - Mitts", MapKind::Items),
         (&map.upgraded, "Boots/Clogs", MapKind::Items),
         (&map.old, "Kit Textures/", MapKind::Kits),
+        (&map.upgraded, "Kits/p1", MapKind::Kits),
         (&map.old, "co Note.txt", MapKind::TeamFiles),
+        (&map.old, "Portraits/", MapKind::TeamFiles),
+        (&map.upgraded, "Portraits/", MapKind::TeamFiles),
+        (&map.old, "Logo", MapKind::TeamFiles),
+        (&map.upgraded, "logo.png", MapKind::TeamFiles),
+        (&map.old, "Other/readme.txt", MapKind::LeftOut),
         (&map.upgraded, "Not carried", MapKind::LeftOut),
     ] {
         assert_eq!(kind(boxes, text), expected, "{text}");
+    }
+}
+
+#[test]
+fn the_textures_every_kit_shares_have_a_box_after_the_kits() {
+    let (w, save) = shared_back_window("files_shared_textures");
+    let map = map(&w, "co Spring");
+    let read = read_directly(&w, "co Spring", &save);
+    // What the upgrade writes under `Kits/` is what the boxes name.
+    let written = planned_outputs(&read).into_iter().filter_map(|output| {
+        let (folder, _) = output.rsplit_once('/')?;
+        folder.starts_with("Kits/").then_some(folder)
+    });
+    let written: BTreeSet<&str> = written.collect();
+    let kits = map.upgraded.iter();
+    let kits: Vec<_> = kits.filter(|shown| shown.kind == MapKind::Kits).collect();
+    let named: BTreeSet<&str> = kits.iter().map(|shown| shown.text.as_str()).collect();
+    assert_eq!(named, written);
+
+    let kits: Vec<MapBox> = kits.into_iter().cloned().collect();
+    assert_eq!(
+        column(&kits),
+        [
+            "Kits/g1 | GK",
+            "Kits/p1 | K1",
+            "Kits/p2 | K2",
+            "Kits/all | textures every kit shares",
+            "--",
+        ]
+    );
+    assert_eq!(
+        lines(map)
+            .into_iter()
+            .filter(|line| line.starts_with("Kit "))
+            .collect::<Vec<_>>(),
+        [
+            "Kit Configs/ > Kits/g1",
+            "Kit Configs/ > Kits/p1",
+            "Kit Configs/ > Kits/p2",
+            // The first kit alone has a texture of its own too.
+            "Kit Textures/ > Kits/p1",
+            "Kit Textures/ > Kits/all",
+        ]
+    );
+    let row = grid_row(&w, "co Spring");
+    assert_eq!(cells_of(row, &map.upgraded, "Kits/all"), ["GK", "K1", "K2"]);
+    assert_eq!(cells_of(row, &map.upgraded, "Kits/p1"), ["K1"]);
+    assert_eq!(cells_of(row, &map.old, "Kit Textures/"), ["GK", "K1", "K2"]);
+}
+
+/// Members empty a player's face folder so that his full-body model shows no face.
+#[test]
+fn an_empty_face_folder_gives_its_player_no_face() {
+    let mut w = open("files_empty_face", PesVersion::Pes21);
+    fixture_export(
+        &w,
+        "co Spring",
+        &[
+            ("Faces/XXX03 - Cat/face_high.fmdl", b"face"),
+            ("Boots/k0430 - FBM/boots.fmdl", b"boots"),
+        ],
+    );
+    let faces = w.root.join("old_exports/co Spring/Faces");
+    fs::create_dir(faces.join("XXX05 - Bob")).unwrap();
+    // A folder that holds folders alone is as empty.
+    fs::create_dir_all(faces.join("XXX06 - Ann/Common")).unwrap();
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    wear(&save, &[(71405, 430, 0)]);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let map = map(&w, "co Spring");
+    let players = |boxes: &[MapBox]| {
+        let players = boxes.iter().filter(|shown| shown.kind == MapKind::Players);
+        column(&players.cloned().collect::<Vec<_>>())
+    };
+    assert_eq!(
+        players(&map.old),
+        [
+            "Faces/XXX03 - Cat",
+            "Faces/XXX05 - Bob | empty",
+            "Faces/XXX06 - Ann | empty",
+            "--",
+        ]
+    );
+    assert_eq!(
+        players(&map.upgraded),
+        [
+            "Players/03 - Cat | face",
+            "Players/05 - Bob | boots",
+            "Players/06 - Ann",
+            "--",
+        ]
+    );
+    let to_players = lines(map)
+        .into_iter()
+        .filter(|line| line.contains(" Players/"));
+    assert_eq!(
+        to_players.collect::<Vec<_>>(),
+        [
+            "Faces/XXX03 - Cat > Players/03 - Cat",
+            "Faces/XXX05 - Bob ? Players/05 - Bob",
+            "Faces/XXX06 - Ann ? Players/06 - Ann",
+            "Boots/k0430 - FBM > Players/05 - Bob",
+        ]
+    );
+}
+
+/// A config that cannot be read, and a texture left out of a kit nothing else gives.
+#[test]
+fn a_kit_with_nothing_to_write_stands_in_the_folder_of_its_file_alone() {
+    let mut w = open("files_kit_unwritten", PesVersion::Pes21);
+    let files: [(&str, &[u8]); 2] = [
+        ("Kit Configs/XXX_DEF_5th_realUni.bin", b"bad"),
+        ("Kit Textures/u0XXXp4.ftex", b"left"),
+    ];
+    fixture_export(&w, "co Spring", &files);
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let (row, map) = (grid_row(&w, "co Spring"), map(&w, "co Spring"));
+    assert_eq!(cells_of(row, &map.old, "Kit Configs/"), ["K5"]);
+    assert_eq!(cells_of(row, &map.old, "Kit Textures/"), ["K4"]);
+    assert_each_finding_has_a_box(row, map);
+    let kit_lines = lines(map)
+        .into_iter()
+        .filter(|line| line.starts_with("Kit "));
+    assert_eq!(kit_lines.collect::<Vec<_>>(), [""; 0]);
+    for unwritten in ["Kits/p4", "Kits/p5"] {
+        assert!(map.upgraded.iter().all(|shown| shown.text != unwritten));
     }
 }
 

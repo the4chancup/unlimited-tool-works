@@ -1,6 +1,8 @@
 //! The exports drawn as maps: a box's state and the cell it acts for, its pointer and its pin,
 //! the lines, the dimming, the head, the scroll and the legend.
 
+use std::sync::LazyLock;
+
 use egui::accesskit::{Node, Role};
 use egui::epaint::{CubicBezierShape, RectShape};
 use egui::{Event, Shape, Stroke, Vec2};
@@ -99,7 +101,7 @@ fn co_row() -> Row {
     export(CO, "/co/", cells.map(ready).into())
 }
 
-/// `co_row`'s map: a line of every kind, and two that are only information.
+/// `co_row`'s map: a line of every kind, and one that is only information.
 fn co_map() -> ExportMap {
     ExportMap {
         old_name: "old_exports/co Midcup Map".to_owned(),
@@ -151,7 +153,7 @@ struct View {
     detail: Detail,
     rows: Vec<Row>,
     maps: Vec<ExportMap>,
-    checking: bool,
+    checking: Checking<'static>,
     running: bool,
     /// Whether every label's menu is open.
     menu_open: bool,
@@ -171,7 +173,7 @@ impl View {
             detail: Detail::default(),
             rows,
             maps,
-            checking: false,
+            checking: Checking::NoRow,
             running: false,
             menu_open: false,
             colouring: Colouring::Status,
@@ -187,7 +189,7 @@ impl View {
 
     fn frame(&mut self, events: Vec<Event>) -> (GridResponse, Drawn) {
         let painting = Painting {
-            checking: all_or_none(self.checking),
+            checking: self.checking,
             running: self.running,
             colouring: self.colouring,
             ..Painting::default()
@@ -240,6 +242,19 @@ impl View {
         (response, self.idle())
     }
 
+    /// A log line's click for the cell at `place` in the row keyed `row`, and what is drawn once
+    /// the view has scrolled to it.
+    fn go_to(&mut self, row: &str, place: Place) -> Drawn {
+        let row = row.to_owned();
+        self.detail.go_to(CellKey { row, place });
+        // egui sets out on the scroll in the frame after the one that asks for it.
+        for _ in 0..3 {
+            self.idle();
+            self.window.time += APART;
+        }
+        self.idle()
+    }
+
     /// The wheel turned down by `steps`, each small enough for egui to scroll it at once.
     fn scroll(&mut self, steps: usize) -> Drawn {
         let step = wheel(MIDDLE, vec2(0.0, -7.0));
@@ -270,11 +285,9 @@ fn badge_on(rect: Rect) -> Pos2 {
 /// The rectangles painted with no fill in a stroke of `width` and `colour`.
 fn strokes(drawn: &Drawn, width: f32, colour: Color32) -> Vec<Rect> {
     let stroke = |shape: &Shape| match shape {
-        Shape::Rect(RectShape { rect, stroke, .. })
-            if stroke.width == width && stroke.color == colour =>
-        {
-            Some(*rect)
-        }
+        Shape::Rect(RectShape {
+            rect, fill, stroke, ..
+        }) if fill.a() == 0 && stroke.width == width && stroke.color == colour => Some(*rect),
         _ => None,
     };
     drawn.shapes.iter().filter_map(stroke).collect()
@@ -339,7 +352,7 @@ fn a_box_shows_the_first_state_that_counts_and_acts_for_the_first_cell_in_it() {
             ..co_map()
         };
         let mut view = View::new(vec![(export(CO, "/co/", positions.collect()), map)]);
-        view.checking = checking;
+        view.checking = all_or_none(checking);
         let drawn = view.idle();
         let rect = drawn.one("Kit Configs/");
         let expected = look(state.0, state.1, &visuals);
@@ -524,30 +537,68 @@ fn a_go_to_brings_the_cell_s_old_box_into_view_under_the_title_row() {
     let premise = view.idle();
     assert!(premise.all("Faces/23").is_empty(), "premise: out of view");
 
-    let mut go_to = |place| {
-        let row = CO.to_owned();
-        view.detail.go_to(CellKey { row, place });
-        // egui sets out on the scroll in the frame after the one that asks for it.
-        for _ in 0..3 {
-            view.idle();
-            view.window.time += APART;
-        }
-        view.idle()
-    };
-    let down = go_to(place(22));
+    let down = view.go_to(CO, place(22));
     let last_box = down.one("Faces/23");
     assert!(room.contains_rect(last_box), "{last_box:?} in {room:?}");
     assert!(down.all("Players/23").is_empty(), "its upgraded box is not");
-    let up = go_to(place(0)).one("Faces/01");
+    let up = view.go_to(CO, place(0)).one("Faces/01");
     assert!(
         room.contains_rect(up),
         "{up:?} under the title row, {room:?}"
     );
-    go_to(place(22));
+    view.go_to(CO, place(22));
     // The pinned label's window, on the right, is titled as the label reads.
-    let head = go_to(Place::Label).all("/co/")[0];
+    let head = view.go_to(CO, Place::Label).all("/co/")[0];
     assert_eq!(head.left(), 8.0, "premise: the label");
     assert!(room.contains_rect(head), "{head:?} under the title row");
+}
+
+// Each export's one cell stands at the same place in its row.
+#[test]
+fn a_go_to_and_a_pin_reach_the_boxes_of_their_own_export_alone() {
+    let named = |slot| one_player(&format!("a {slot}"), "/a/", slot);
+    let mut view = View::new(["01", "02", "03"].map(named).into());
+    // Room for one export's boxes: with the next one's in view, these are over its top.
+    view.window.screen.y = 110.0;
+    let first = view.idle();
+    let title_bottom = first.all("/a/")[0].top();
+    let room = Rect::from_min_max(pos2(0.0, title_bottom), view.window.screen.to_pos2());
+    let second = "Faces/XXX02 - Player 02";
+    assert!(first.all(second).is_empty(), "premise: out of view");
+    let at = view.go_to("a 02", place(0)).one(second);
+    assert!(room.contains_rect(at), "{at:?} in {room:?}");
+
+    view.window.screen.y = 600.0;
+    let boxes = |drawn: &Drawn, slot: &str| {
+        ["Faces/XXX", "Players/"]
+            .map(|folder| drawn.one(&format!("{folder}{slot} - Player {slot}")))
+    };
+    // The first frame on the taller screen still has the scroll of the last one.
+    view.idle();
+    let drawn = view.idle();
+    assert_eq!(badges(&drawn), boxes(&drawn, "02").map(badge_on));
+    assert_eq!(outlined(&drawn), boxes(&drawn, "02"));
+
+    // Left of the window that stands over the upgraded boxes' right end.
+    let upgraded = boxes(&drawn, "03")[1];
+    let (_, drawn) = view.click(upgraded.left_center() + vec2(20.0, 0.0));
+    assert_eq!(badges(&drawn), boxes(&drawn, "03").map(badge_on));
+    assert_eq!(outlined(&drawn), boxes(&drawn, "02"), "as it was");
+}
+
+#[test]
+fn a_check_of_one_export_leaves_the_others_boxes_as_they_were() {
+    static A_ROW: LazyLock<BTreeSet<String>> = LazyLock::new(|| BTreeSet::from([A.to_owned()]));
+    let mut view = View::new(vec![(co_row(), co_map()), one_player(A, "/a/", "05")]);
+    view.checking = Checking::Rows(&A_ROW);
+    let drawn = view.idle();
+    for (text, state) in [
+        ("Kit Configs/", CellState::FullOk),
+        ("Faces/XXX05 - Player 05", CellState::Checking),
+    ] {
+        let fill = look(state, None, &dark()).fill;
+        assert_eq!(drawn.fill_at(square(drawn.one(text))), Some(fill), "{text}");
+    }
 }
 
 #[test]
@@ -569,8 +620,10 @@ fn the_title_row_takes_the_click_over_a_box_scrolled_under_it_and_empty_space_un
         boxes.map(|rect| rect.left())
     );
     let player = boxes[0];
-    view.click(player.center());
+    let (_, drawn) = view.click(player.center());
+    assert_eq!(badges(&drawn).len(), 2, "premise: pinned");
     let drawn = view.scroll(7);
+    assert!(badges(&drawn).is_empty(), "covered with their boxes");
     let under = drawn.one("Faces/XXX01 - Player 01");
     let at = under.center();
     assert!(
@@ -581,8 +634,7 @@ fn the_title_row_takes_the_click_over_a_box_scrolled_under_it_and_empty_space_un
         ["Old export", "Upgraded export"].map(|text| drawn.one(text)),
         titles
     );
-    let (response, drawn) = view.click(at);
-    assert_eq!(response.open, None);
+    let (_, drawn) = view.click(at);
     assert!(
         shows(&drawn, "01"),
         "neither the box nor the empty space took it"

@@ -326,6 +326,37 @@ fn a_new_run_shows_the_read_s_states_until_it_passes_an_export() {
 }
 
 #[test]
+fn an_export_s_cells_keep_what_the_run_left_until_the_read_after_it_ends() {
+    let mut w = open("outcome_kept", PesVersion::Pes21);
+    minimal_old_export(&w, "co - Autumn", "/co/");
+    bad_note_export(&w);
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    replace_save(&mut w, "");
+    // Only a tick polls the read, so it still runs in this frame.
+    let nodes = draw_empty(&mut w);
+    assert!(w.tool.reads.is_running(), "premise: the next read runs");
+
+    let (_, full_ok, _, error, blocked) = colours(&w);
+    let labels = label_rects(&nodes, "/co/");
+    let [autumn, bad] = labels[..] else {
+        panic!("two /co/ rows, not {labels:?}")
+    };
+    let shapes = &w.window.shapes;
+    let slot = cell_rect(&nodes, bad, "05");
+    assert!(dashed_over(shapes, slot, blocked), "Not written");
+    let note = cell_rect(&nodes, bad, "Note");
+    assert!(fills_over(shapes, note, full_ok), "the Error's cell");
+    let rings = strokes_over(shapes, note);
+    assert!(rings.iter().any(|ring| ring.color == error), "its ring");
+    let left_out = cell_rect(&nodes, autumn, "1 out");
+    assert!(fills_over(shapes, left_out, full_ok), "the left-out count");
+}
+
+#[test]
 fn a_read_after_a_run_shows_its_own_states() {
     let mut w = spring_upgraded("outcome_read_after");
     let (_, _, warn, ..) = colours(&w);

@@ -101,6 +101,14 @@ fn the_head_names_the_old_export_beside_the_label_and_the_upgraded_one_over_its_
         &format!("exports/{long}"),
         true,
     );
+
+    // A referee export has no choice, and its name the column's whole width.
+    view.rows[0].choice = None;
+    let (name, _) = run(&view.idle(), &format!("exports/{long}")).expect("the name is painted");
+    assert!(
+        (1264.0..=1272.0).contains(&name.right()),
+        "less than a letter short of the end: {name:?}"
+    );
 }
 
 #[test]
@@ -182,7 +190,7 @@ fn a_waiting_button_and_a_choice_are_greyed_during_a_check_or_a_run() {
         let case = format!("checking {checking}, running {running}");
         let greyed = checking || running;
         let mut view = View::new(vec![stopped("exports/co Midcup Map already exists")]);
-        (view.checking, view.running) = (checking, running);
+        (view.checking, view.running) = (all_or_none(checking), running);
         let drawn = view.idle();
         let combo = combos(&drawn)[0];
         assert_eq!(combo.is_disabled(), greyed, "{case}: the choice");
