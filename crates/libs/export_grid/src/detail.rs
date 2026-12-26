@@ -310,7 +310,7 @@ pub(crate) struct Found {
     clicked: Option<CellKey>,
     double_clicked: bool,
     /// The cell pinned when the frame began, and where it stands: one rectangle in the grid,
-    /// one for each of its boxes in the maps. A cell a click pins gets its pin badge from the
+    /// one for each box the maps mark for it. A cell a click pins gets its pin badge from the
     /// next frame on.
     pinned: Option<(CellKey, Vec<Rect>)>,
     /// Where the outlined cell stands, as for `pinned`.

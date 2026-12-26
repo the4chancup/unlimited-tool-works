@@ -322,8 +322,9 @@ the bundle's folders already say where old and new exports live.
     folder with the file selected. A label opens the old export's folder, and an archive
     export opens the archive's folder with the archive selected. The left-out count's cell
     stands for no one path, so a double-click on it does nothing.
-  - A box of the Files look stands for its cells as a cell does. Where a left box and a
-    right box stand for the same cell, both show its pin.
+  - A box of the Files look stands for its cells as a cell does. A pinned cell's pin shows on
+    every box that acts for it, on the left and on the right, since a click on one of them
+    unpins it. Where no box acts for it, the pin shows on every box that holds it.
 - **A log line** is the Compiler's, `Severity - /team/ - code`, then ` at <the old path>`
   when the finding names one, and acts
   for its cell as there; the finding's own text is the window's.

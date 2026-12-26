@@ -182,7 +182,7 @@ fn a_waiting_button_and_a_choice_are_greyed_during_a_check_or_a_run() {
         let case = format!("checking {checking}, running {running}");
         let greyed = checking || running;
         let mut view = View::new(vec![stopped("exports/co Midcup Map already exists")]);
-        (view.checking, view.running) = (checking, running);
+        (view.checking, view.running) = (all_or_none(checking), running);
         let drawn = view.idle();
         let combo = combos(&drawn)[0];
         assert_eq!(combo.is_disabled(), greyed, "{case}: the choice");
