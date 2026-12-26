@@ -11758,7 +11758,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         and so do the two others that take new content on a timer: the look at the exports folder and the Compiler's refused check
         (`CONTRIBUTING.md` "Code style"). Its three wrong versions are red (`.tmp/lead/blanklist_checks2.log`), and the upgrader's list
         and log were seen drawn in the built window after a read that left both shorter (`.tmp/lead/blanklist_look/04_02.png`, `04_12.png`)
-        - [ ] **S1blanklist** its free round (Tier 2), in the `LOWSWE` queue, in `4cc-studio-temp/review_s2skin0fix` (don't move it)
+        - [x] **S1blanklist** 2026-12-26, its free round (Tier 2): two accepted, neither of which a member meets, so no second round is owed
+          (`.tmp/lead/lowswe_rulings/S1blanklist_duck_rulings.md`). Both fixed (`noteopens`): a double-click on a kit that the Note alone gives
+          has a test now, and `CONTRIBUTING.md` says when a shorter list is drawn blank
       - [x] **S2files** 2026-12-26, the free loop's second round, over the fixes of the first: seven accepted, one of which a member can meet
         (`.tmp/lead/lowswe_rulings/S2files_duck_rulings.md`), so a third round is owed
         - [ ] **S3files** that third round, over `filesfix2` alone, in the `LOWSWE` queue, in `4cc-studio-temp/sk_glovearms` (don't move it)
