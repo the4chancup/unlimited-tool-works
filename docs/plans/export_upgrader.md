@@ -264,7 +264,7 @@ the bundle's folders already say where old and new exports live.
   - Every cell that stands for something found has a box. Portraits kept in the players' own
     folders need none, unless a finding stands on their cell: the box is then on the right alone.
     A kit of which nothing is written has a box on the left alone, the folder of the file its
-    finding names.
+    finding names, or the Note's own when that file is the Note.
     A boots or gloves folder with no model in it is written nowhere, yet what it says of its wearer
     goes into his settings, so a dashed line joins it to his box.
     An empty face folder, which leaves its player with no face, has a dashed line too: its box

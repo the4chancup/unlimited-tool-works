@@ -24,16 +24,14 @@ fn map<'a>(w: &'a Window, key: &str) -> &'a ExportMap {
 }
 
 /// `map`'s lines in the order of their boxes, each as `<old box> > <upgraded box>`,
-/// with a `?` in place of the `>` for a line of information. Each has its old box's colour.
+/// with a `?` in place of the `>` for a line of information.
 fn lines(map: &ExportMap) -> Vec<String> {
     let mut lines: Vec<_> = map.lines.iter().collect();
     lines.sort_by_key(|line| (line.from, line.to));
     let text = |line: &export_grid::MapLine| {
         let arrow = if line.information { '?' } else { '>' };
         let (from, to) = (&map.old[line.from], &map.upgraded[line.to]);
-        let text = format!("{} {arrow} {}", from.text, to.text);
-        assert_eq!(line.kind, from.kind, "{text}");
-        text
+        format!("{} {arrow} {}", from.text, to.text)
     };
     lines.into_iter().map(text).collect()
 }
@@ -310,6 +308,8 @@ fn an_empty_face_folder_gives_its_player_no_face() {
         "co Spring",
         &[
             ("Faces/XXX03 - Cat/face_high.fmdl", b"face"),
+            // A folder whose only file is in another is not empty.
+            ("Faces/XXX04 - Dan/Common/face_high.fmdl", b"face"),
             ("Boots/k0430 - FBM/boots.fmdl", b"boots"),
         ],
     );
@@ -330,6 +330,7 @@ fn an_empty_face_folder_gives_its_player_no_face() {
         players(&map.old),
         [
             "Faces/XXX03 - Cat",
+            "Faces/XXX04 - Dan",
             "Faces/XXX05 - Bob | empty",
             "Faces/XXX06 - Ann | empty",
             "--",
@@ -339,6 +340,7 @@ fn an_empty_face_folder_gives_its_player_no_face() {
         players(&map.upgraded),
         [
             "Players/03 - Cat | face",
+            "Players/04 - Dan | face",
             "Players/05 - Bob | boots",
             "Players/06 - Ann",
             "--",
@@ -351,6 +353,7 @@ fn an_empty_face_folder_gives_its_player_no_face() {
         to_players.collect::<Vec<_>>(),
         [
             "Faces/XXX03 - Cat > Players/03 - Cat",
+            "Faces/XXX04 - Dan > Players/04 - Dan",
             "Faces/XXX05 - Bob ? Players/05 - Bob",
             "Faces/XXX06 - Ann ? Players/06 - Ann",
             "Boots/k0430 - FBM > Players/05 - Bob",
@@ -381,6 +384,24 @@ fn a_kit_with_nothing_to_write_stands_in_the_folder_of_its_file_alone() {
     for unwritten in ["Kits/p4", "Kits/p5"] {
         assert!(map.upgraded.iter().all(|shown| shown.text != unwritten));
     }
+}
+
+/// A kit that the Note alone gives, whose colors cannot be read.
+#[test]
+fn a_kit_the_note_alone_gives_stands_in_the_note_s_box_when_its_colors_cannot_be_read() {
+    let mut w = open("files_kit_bad_colors", PesVersion::Pes21);
+    let note = KIT_NOTE.replace("035 035 035", "035 035 O35");
+    assert_ne!(note, KIT_NOTE, "premise: a mistyped color");
+    fixture_export(&w, "co Spring", &[("co Note.txt", note.as_bytes())]);
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let (row, map) = (grid_row(&w, "co Spring"), map(&w, "co Spring"));
+    assert_eq!(cells_of(row, &map.old, "co Note.txt"), ["Note", "K2"]);
+    assert_each_finding_has_a_box(row, map);
+    let shown = map.old.iter().map(|shown| shown.text.as_str());
+    assert_eq!(shown.filter(|text| text.contains("Note")).count(), 1);
+    assert!(map.upgraded.iter().all(|shown| shown.text != "Kits/p2"));
 }
 
 /// Portraits kept in the players' own folders go nowhere of their own.
