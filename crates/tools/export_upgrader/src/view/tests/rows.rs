@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use export_grid::{Cell, CellState, Position, RowBody};
+use export_grid::{Cell, CellState, Open, Position, RowBody};
 use pes_version::PesVersion;
 
 use super::{
@@ -38,6 +38,9 @@ fn a_row_that_stopped_is_not_ready() {
         [expected.as_str()],
         "premise: the read stopped on no_old_export, not a refusal"
     );
+    assert_eq!(row.label.from, ["old_exports/readme only"]);
+    let folder = Open::Folder(w.root.join("old_exports/readme only"));
+    assert_eq!(row.label.open, Some(folder), "what a double-click opens");
     let nodes = draw_empty(&mut w);
     assert!(
         button(&nodes, "Upgrade").is_disabled(),
@@ -89,7 +92,8 @@ fn the_portraits_cell_counts_the_slots_a_portrait_lands_in() {
     // Slot 5's `Portrait.PNG` lands in the player folder as named: its stem
     // counts whatever its case. Slot 6 has the same portrait in its face folder
     // and in `Portraits/`, and counts once. Slot 7 has none, and neither has
-    // slot 8, whose player folder comes from the boots it wears.
+    // slot 8, whose player folder comes from the boots it wears. Slot 9 has a
+    // portrait and no player folder, so it is not counted.
     let mut w = open("rows_portraits", PesVersion::Pes21);
     let export = w.root.join("old_exports/co Spring");
     fs::create_dir_all(&export).unwrap();
@@ -108,6 +112,7 @@ fn the_portraits_cell_counts_the_slots_a_portrait_lands_in() {
     }
     for (path, bytes) in [
         ("Portraits/player_XXX06.dds", b"portrait".as_slice()),
+        ("Portraits/player_XXX09.dds", b"portrait"),
         ("Boots/k0430 - Crocs/boots.fmdl", b"boots"),
     ] {
         let path = export.join(path);

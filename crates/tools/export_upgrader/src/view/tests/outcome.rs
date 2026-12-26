@@ -5,12 +5,12 @@ use egui::accesskit;
 use pes_version::PesVersion;
 use studio_core::PipelineEvent;
 
-use super::detail::UNWRITTEN;
+use super::detail::{UNWRITTEN, count};
 use super::{
-    Window, at_export, bad_note_export, clean_old_export, draw, draw_empty, fills_over, game_save,
-    minimal_old_export, not_written, old_export, open, painted, press, read_to_end, reads, release,
-    released_run, replace_save, scripted_run, strokes_over, tick_until_done, upgrade_to_end,
-    written,
+    Window, at_export, bad_note_export, clean_old_export, click_cell, draw, draw_empty, fills_over,
+    game_save, minimal_old_export, not_written, old_export, open, painted, press, read_to_end,
+    reads, release, released_run, replace_save, scripted_run, strokes_over, tick_until_done,
+    upgrade_to_end, written,
 };
 use crate::messages::INPUT;
 
@@ -335,6 +335,15 @@ fn spring_upgraded(name: &str) -> Window {
         "premise: the run left the label DoneWithWarnings"
     );
     w
+}
+
+// EU-GUI-11
+#[test]
+fn the_label_of_an_export_upgraded_with_warnings_says_so() {
+    let mut w = spring_upgraded("outcome_warnings_word");
+    let nodes = click_cell(&mut w, "/co/");
+    let said = count(&nodes, "Upgraded with warnings");
+    assert_eq!(said, 2, "the legend's and the window's");
 }
 
 #[test]

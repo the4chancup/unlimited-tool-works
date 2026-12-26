@@ -13,13 +13,14 @@ use pipeline::FolderChange;
 use studio_core::{LogLine, NoticeKind, ShellRequest};
 
 use super::coverage::{pick, shown};
-use super::detail::record_opens;
+use super::detail::{count, record_opens};
 use super::outcome::{colours, label_rects};
 use super::strip::strip_parts;
 use super::{
-    Window, asked_frames, button, centre, clean_old_export, click, draw_empty, fills_over,
-    grid_row, old_export, open, read_to_end, read_with_a_save, released_run, shown_exports, tick,
-    tick_until_done, tooltip_shows, tree, upgrade_to_end, wait_until, write_zip, written_alone,
+    Window, all, asked_frames, button, centre, clean_old_export, click, draw, draw_empty,
+    fills_over, grid_row, old_export, open, press, read_to_end, read_with_a_save, release,
+    released_run, shown_exports, tick, tick_until_done, tooltip_shows, tree, upgrade_to_end,
+    wait_until, write_zip, written_alone,
 };
 use crate::gui_run::watch_folder;
 use crate::test_support::complete_old_with_a_face;
@@ -498,6 +499,24 @@ fn an_archive_beside_its_folder_is_skipped_until_either_is_picked_as_midcup() {
         read_to_end(&mut w);
         assert_archive_skipped(&w);
     }
+}
+
+// EU-GUI-11
+#[test]
+fn a_red_label_s_window_gives_its_row_s_message() {
+    let mut w = open("refused_label_window", PesVersion::Pes21);
+    folder_and_archive(&w);
+    read_with_a_save(&mut w);
+    let nodes = draw_empty(&mut w);
+    let labels = all(&nodes, "/co/").into_iter().map(centre);
+    let archive = labels.max_by(|a, b| a.y.total_cmp(&b.y));
+    let archive = archive.expect("the archive's label, the lower one");
+    let text = "Skipped: co Spring upgrades to the same folder";
+    let before = count(&nodes, text);
+    draw(&mut w, press(archive));
+    draw(&mut w, release(archive));
+    let nodes = draw_empty(&mut w);
+    assert_eq!(count(&nodes, text), before + 1, "the window's");
 }
 
 // EU-GUI-23

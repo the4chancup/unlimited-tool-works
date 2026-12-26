@@ -22,7 +22,7 @@ pub(super) const UNWRITTEN: &str = "An export with an Error is not written: fix 
 
 /// How many widgets read `text`: a `ui.label` also leaves a TextRun node, so
 /// only Labels count.
-fn count(nodes: &[accesskit::Node], text: &str) -> usize {
+pub(super) fn count(nodes: &[accesskit::Node], text: &str) -> usize {
     nodes
         .iter()
         .filter(|node| node.role() == accesskit::Role::Label && reads(node, text))
@@ -588,6 +588,10 @@ fn an_unread_export_s_label_says_not_read_yet() {
         "the legend's and the window's"
     );
     assert_eq!(count(&nodes, "Unchecked"), 0, "not the CHECK words");
+    assert_eq!(count(&nodes, "old_exports/co Spring"), 1, "its From");
+    let folder = Open::Folder(w.root.join("old_exports/co Spring"));
+    let label = &grid_row(&w, "co Spring").label;
+    assert_eq!(label.open, Some(folder), "what a double-click opens");
 }
 
 // EU-GUI-11
