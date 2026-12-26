@@ -55,6 +55,7 @@ fn assert_bars(default: &[Node], larger: &[Node]) {
         ("Grid", egui::vec2(SHIFT, 0.0)),
         ("Upgrade", egui::vec2(SHIFT, EXTRA.y)),
         ("All", egui::vec2(0.0, EXTRA.y)),
+        ("1 line", EXTRA),
     ] {
         let expected = place(default, text).translate(moved);
         assert_eq!(place(larger, text), expected, "{text}");
