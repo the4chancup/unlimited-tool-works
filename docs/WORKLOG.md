@@ -46,6 +46,7 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The checkpoint with the Files look's last fixes and the Squad table's tests in it (`cktidy`).
 - The Save editor's tests for the statements and flags its whole mutation run could take out unseen (`seextras`).
+- What the paid review of the Export upgrader reading ahead asks for (`aheadfix`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -11641,9 +11642,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             test of a late Cancel that never cancelled. Both fixed (`4017aeeaa`, merge `f0c80bf58`)
           - [x] **A1parallelrun** [after S1parallelrun] 2026-12-26, the first round of Astra's loop (Tier 1), on the code of `50155d463`: 10 of 20
             accepted, three on what a real run shows, none on a file written (`.tmp/lead/rulings_a1parallelrun.md`)
-          - [ ] **aheadfix** the fixes that round asks for: two old exports that give one folder are no longer both shown ready; an export's row changes when
+          - [~] **aheadfix** the fixes that round asks for: two old exports that give one folder are no longer both shown ready; an export's row changes when
             it is written, not when the next one's read ends; a cancelled run's log no longer says that the run finished with exit code 0; what
-            Cancel does stands in the window's help; four texts and three tests
+            Cancel does stands in the window's help; four texts and three tests. The draft, the plan and EU-GUI-23 are on `sk/aheadfix`
+            (`24de86573`), where an Opus sidekick writes the rest
           - [ ] **S2parallelrun** [after aheadfix] the free round over those fixes (Tier 1)
           - [ ] **A2parallelrun** [after S2parallelrun] the second round of Astra's loop, owed by the round rule
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
