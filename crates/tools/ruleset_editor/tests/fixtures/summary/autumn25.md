@@ -15,7 +15,7 @@ Brackets: Manlet up to 175, Mid 176-180, Tall 185, Giant 194, Giga 199 cm.
 - **Red** (otherwise): 6 manlet, 7 mid, 10 tall, 0 giant, 0 giga.
 
 ## Every team
-Every player is rated A at his registered position; no B ratings; GK is never a second A; each A position a player has past his tier's number costs one of his non-free cards; age 15 to 50; weight between height − 129 (at least 30) and height − 81; a captain; at least 1 goalkeeper; at most 10 skill cards.
+Every player is rated A at his registered position; no B ratings; GK is never a second A; each A position a player has past those his tier and any special rule give him costs one of his non-free cards; age 15 to 50; weight between height − 129 (at least 30) and height − 81; a captain; at least 1 goalkeeper; at most 10 skill cards.
 
 ## Card groups
 - **Tricks**: Scissors Feint, Flip Flap, Marseille Turn, Sombrero, Cut Behind & Turn, Scotch Move, Rabona, Double Touch, Crossover Turn, Step on Skill, No Look Pass.

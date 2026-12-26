@@ -1339,7 +1339,7 @@ function summary(r) {
   if (u.no_b_ratings) U.push("no B ratings");
   if (u.b_uses_a_allowance) U.push("B ratings count as A positions");
   if (u.gk_not_second_a) U.push("GK is never a second A");
-  if (r.tiers.some(t => t.a_positions < POSITIONS.length)) U.push("each A position a player has past his tier's number costs one of his non-free cards");
+  if (r.tiers.some(t => t.a_positions < POSITIONS.length)) U.push("each A position a player has past those his tier and any special rule give him costs one of his non-free cards");
   if (u.age) U.push(`age ${u.age[0]} to ${u.age[1]}`);
   if (u.weight) U.push(`weight between height − ${u.weight.below} (at least ${u.weight.floor}) and height − ${u.weight.above}`);
   if (u.captain_required) U.push("a captain");
@@ -1376,7 +1376,7 @@ function summary(r) {
     L.push("", "## Suggestions", "Allowances not used up, listed as suggestions: "
       + list(r.suggestions, s => WORD[s] || "free " + human(s).toLowerCase(), "and") + ".");
   }
-  if (r.custom_checks) L.push("", "## Custom checks", "The ruleset also has checks written by hand, which this text leaves out.");
+  if (r.custom_checks) L.push("", "## Custom checks", "The ruleset also checks rules that this text leaves out, because they are written as code.");
   return L.join("\n");
 }
 

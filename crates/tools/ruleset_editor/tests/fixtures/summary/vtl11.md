@@ -9,7 +9,7 @@ A player's rating is his best of: clearing.
 - **Buffed**: 8 per team, 188 cm; every stat 77 (attacking prowess 92, ball control 87, dribbling 92, low pass 87, lofted pass 87, finishing 92, place kicking 70, swerve 87, defensive prowess 47, ball winning 70, kicking power 92, speed 87, explosive power 87, body control 87, physical contact 82, catching 70, reflexes 73, coverage 73, stamina 62, tight possession 87, aggression 87); form 4, injury resistance 1, weak foot 4/4; 7 non-free cards (at least 3 non-free skills, an extra A position counting as one), 1 free COM style; 1 A position.
 
 ## Every team
-Every player is rated A at his registered position; B ratings count as A positions; GK is never a second A; each A position a player has past his tier's number costs one of his non-free cards; age 15 to 50; weight between height − 129 (at least 30) and height − 81; at least 2 goalkeepers; at most 11 skill cards; at most 5 COM styles.
+Every player is rated A at his registered position; B ratings count as A positions; GK is never a second A; each A position a player has past those his tier and any special rule give him costs one of his non-free cards; age 15 to 50; weight between height − 129 (at least 30) and height − 81; at least 2 goalkeepers; at most 11 skill cards; at most 5 COM styles.
 
 ## Team settings
 - **No man marking on PES 16** (PES 16): man marking off.
@@ -34,4 +34,4 @@ Every player is rated A at his registered position; B ratings count as A positio
 - **Creative Playmaker at CF** (warning): Playing as Creative Playmaker, rated A at CF: not allowed ("Creative Playmaker activates at CF with the league's exe").
 
 ## Custom checks
-The ruleset also has checks written by hand, which this text leaves out.
+The ruleset also checks rules that this text leaves out, because they are written as code.

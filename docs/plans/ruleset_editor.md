@@ -211,11 +211,11 @@ pane is shown, the lines the last edit changed are highlighted.
   - the warning band and the stat total name the ability stats that may sit below their target
     (the ability stats among `stats.at_most`), the only ones they cover;
   - the minimum names non-free skills, an extra A position counting as one, not COM styles;
-  - an A position past the tier's number costs a card, which "Every team" says unless every tier allows
-    an A at all of them, so that a special's "+1 non-free card" for such an A reads as that card given
-    back;
+  - an A position past those the player's tier and the specials give him costs a card, which "Every team"
+    says unless every tier allows an A at all of them, so that a special's "+1 non-free card" for such an A
+    reads as that card given back;
   - custom checks are code, which no text can be written from, so the summary of a ruleset that has
-    some ends by saying that it leaves them out;
+    some ends by saying that there are more rules than it gives;
   - an effect's weak foot is a target like the tier's, not an upper limit;
   - an effect's cards are joined with "and" (each one free, each one required), a condition's
     with "or".
