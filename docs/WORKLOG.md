@@ -45,7 +45,9 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The checkpoint over the last fixes merged (`ckstrips`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S2drop`) and those of the branches merged late
+- What the Save editor's mutation run asks for: the drawing of the Squad table cut into steps before its tests (`gridsplit`), and
+  the tests for the rest (`sewholerest`).
+- The review rounds owed: the free ones (`LOWSWE`, now `S2drop`, with its fixes, `dropsecond`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -347,7 +349,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          cannot be looked in (the bundled entry), and when it was a `Full` export's only player or goalkeeper kit. Seen in the built window
          on 2026-12-26 in both cases, and beside an installed PES 2017 (`.tmp/lead/look_dk/`). The same look showed the log drawn after a
          refused check (`blanklist`). The card `dropped-kit-strip` holds the two cases
-       - [ ] **S2swatchd** [after swatchdfix] the strips' second round (Tier 2), owed by the first one's five accepted concerns
+       - [ ] **S2swatchd** the strips' second round (Tier 2), owed by the first one's five accepted concerns: briefed, in the `LOWSWE` queue, in
+         `4cc-studio-temp/review_r14` (don't move it)
    - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
      fixes are SWE-2 slices, then a SWE-2 round over them; a round with a real input whose
@@ -840,7 +843,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **S1drop** 2026-12-25, its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests and `dropnotice`'s, in four parts, ruled (`.tmp/lead/lowswe_rulings/S1drop_duck_rulings.md`): five accepted, one of them met by a real
            input (`folderback`). All fixed (merge `77f2487ce`)
          - [~] **S2drop** the loop's second round, owed by those five: over the fixes, and over the surface again, in two parts, briefed, in the `LOWSWE` queue, in `4cc-studio-temp/review_s2drop` (don't
-           move it). `export_grid`'s `exports_drop.rs`, which the upgrader shares, is read by `S1updrop`
+           move it). `export_grid`'s `exports_drop.rs`, which the upgrader shares, is read by `S1updrop`. Part a is ruled, part b as far as read: three accepted so
+           far, one of them met by a real input (`dropsecond`)
+         - [~] **dropsecond** what `S2drop` accepts, on `sk/dropsecond` (`4cc-studio-temp/sk_dropfix`), merged once that round has ended: after a check refused for another reason than a missing
+           exports folder, such as a teams list that does not parse, nothing done in the folder started another check, although the help says that the window checks again after any change there
          - [x] **folderback** 2026-12-25 (`5ed050c9f`), the grid is checked again once a missing exports folder is there: a member who made the folder, as the log told them to, kept a blank window until a setting changed, a compile ended or
            the app restarted. The Export upgrader hadn't the fault: its list's watch is made with the folder missing too, and sees it made. Seen in the built window on 2026-12-25 (`.tmp/lead/look17/shots/`, 07 to 09): the empty folder's box is
            as drawn, with the draft's room under its button, it goes when the folder does, and the grid fills by itself once the folder is back
@@ -12823,6 +12829,10 @@ points there.
   - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself now that the
     PC lane is not held (`HOLDGONE`): its survivors answered, in one slice once the run is over, since most of
     those found by 2026-12-26 are in the squad table's drawing (`view/squad/grid.rs`), whose `show` is also due a split (`touched`)
+    - [~] **gridsplit** that split, before the tests: the 800 lines that draw the Squad table become one function per step, its sums on
+      where each part stands worked out in one place, with nothing changed on screen. A sidekick, in `4cc-studio-temp/sk_wiring`
+    - [~] **sewholerest** the 49 survivors found by 2026-12-26 outside that drawing, each answered by a test or a reason. A sidekick, in
+      `4cc-studio-temp/sk_stockpair18`
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines. Each thing it said was still owed has an open item of its own
     or a place in Astra's queue (`.tmp/lead/now_debts.txt`)
