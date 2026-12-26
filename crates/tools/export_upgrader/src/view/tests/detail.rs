@@ -504,6 +504,8 @@ fn a_cell_opens_its_path_where_the_export_s_folders_hold_it() {
         ("/co/ face 05", folder("Faces/faces/XXX05 - A")),
         ("/co/ portraits", folder("Portraits")),
         ("/co/ kit K1", file("Kit Configs/XXX_DEF_1st_realUni.bin")),
+        // The Note alone gives this one.
+        ("/co/ kit K2", file("co Note.txt")),
         ("/co/ boots 05", folder("Boots/k0430")),
         ("/co/ file Note", file("co Note.txt")),
         ("/co/ file Logo", folder("Logo")),
