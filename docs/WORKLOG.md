@@ -45,7 +45,6 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The checkpoint over the last fixes merged (`ckgrid`).
-- What the Save editor's mutation run asks for: the tests of the Squad table's drawing (`gridtests`).
 - The second review of the upgrader's Files look (`S2files`) and its fixes (`filesfix2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -11766,8 +11765,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/lowswe_rulings/S2files_duck_rulings.md`)
         - [~] **filesfix2** its fixes: a kit that the Note alone gives, with a color that cannot be read, stood in a box named after a folder that does
           not exist (`co Note.txt/`), and stands in the Note's box now; a line has no colour of its own any more, its old box having it. By the lead
-          (`f2527e3d3` on `sk/filesfix2`, `4cc-studio-temp/sk_glovearms`), its checks passed (`.tmp/lead/filesfix2_checks.log`), with a look at it
-          in the built window to come; it is merged once the three parts have ended
+          (`f2527e3d3` and `8bfeeff48` on `sk/filesfix2`, `4cc-studio-temp/sk_glovearms`), its checks passed (`.tmp/lead/filesfix2_checks.log`) and
+          seen in the built window (`.tmp/lead/waits/u1.png`, `u2.png`); it is merged once the three parts have ended
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
         draft centres them: both pictures are on the card `upgrader-files-look`, the build's kept. Found by `S1files`
       - [x] **uptests** 2026-12-26, the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a
@@ -12849,14 +12848,17 @@ points there.
   searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
   - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself now that the
-    PC lane is not held (`HOLDGONE`): its survivors answered. Most of those found by 2026-12-26 are in the drawing of the Squad table
-    (`view/squad/`), which was split before its tests are written
+    PC lane is not held (`HOLDGONE`): its survivors answered. Those found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`). Its last
+    shards wait on the driver, and what they and the extra mutants miss is the next slice
     - [x] **gridsplit** 2026-12-26 that split, a sidekick's, landed first time: the 800 lines that drew the table are one function per step, and `Bands`
       (`squad/bands.rs`) works out where each part stands. Nothing changed on screen: the painted shapes and the nodes of 138 frames are the same to the byte, in the
       lead's own run too (`.tmp/lead/gridsplit_paint.log`)
-      - [ ] **S1gridsplit** [after gridtests] its free round (Tier 2), in one brief with the tests of `gridtests`
-    - [~] **gridtests** the tests that the drawing lacks: 102 survivors, and three wrong versions that `gridsplit` found to pass, one of which hides every heading.
-      `grid.rs`, still past a thousand lines, is cut in three files first. The same sidekick, in `4cc-studio-temp/sk_wiring`
+      - [ ] **S1gridsplit** its free round (Tier 2) with the tests of `gridtests`, briefed in four parts (`4cc-studio-temp/sk_wiring/.tmp/S1gridsplit_a.md` to
+        `_d.md`; don't move it), in the `LOWSWE` queue: the drawing's code at the end of tier 2, the tests last
+    - [x] **gridtests** 2026-12-26 (merge `05f93956a`), the tests that the drawing lacked, the same sidekick's, landed first time: of 102 survivors, 81 have a
+      test, 11 are left out with their reason (`.cargo/mutants.toml`), and 10 stood in code that is gone. Three wrong versions that passed now fail, one of
+      which hid every heading. The measuring and the keys left `grid.rs` for files of their own. The lead's own: two steps of the measuring that changed
+      no width taken out, and the crate's window tests run from four longer folders (`.tmp/lead/gridtests_checks.log`)
     - [x] **sewholerest** 2026-12-26 (`9f538ff53`, merge `5695be360`), the 49 survivors found by that day outside that drawing: 45 held by a test, four left out
       with their reason (`.cargo/mutants.toml`). A sidekick's, landed first time. It found a fault, which the lead fixed: with a player's popover left open on
       Gameplan, the Squad screen reached by the keyboard or a screen reader did not answer the arrows
