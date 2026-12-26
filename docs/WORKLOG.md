@@ -45,9 +45,9 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The checkpoint over the last fixes merged (`ckstrips`).
-- What the Save editor's mutation run asks for: the drawing of the Squad table cut into steps before its tests (`gridsplit`), and
-  the tests for the rest (`sewholerest`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S2drop`, with its fixes, `dropsecond`) and those of the branches merged late
+- What the Save editor's mutation run asks for: the tests of the Squad table's drawing (`gridtests`) and those of the rest
+  (`sewholerest`).
+- The review rounds owed: the free ones (`LOWSWE`, now `S2drop` and `S1wideviews`, with their fixes, `dropsecond` and `widefix`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -776,8 +776,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          than the default" lets grow. It was to come with these views (8.10) and was left out; `S1viewedge` found it. With it, the detail window's first place beside the centred grid, as both drafts have it. By the lead; twelve wrong versions red
          (`.tmp/lead/wideviews_checks3.log`). Seen in the built window beside the drafts, 1920 points wide, both looks of the upgrader, and the detail window at that size and the default one (`.tmp/lead/look17/shots/`): as drawn. The look found a fault of
          the upgrader's draft alone, its grid's legend at the window's left edge, mended
-         - [ ] **S1wideviews** its SWE-2 round (shipped code), over `notegaps` too, which is also `viewedge`'s second and `sizes4`'s, in two parts (`4cc-studio-temp/review_viewedge/.tmp/`),
-           in the `LOWSWE` queue since 2026-12-25
+         - [~] **S1wideviews** its SWE-2 round (shipped code), over `notegaps` too, which is also `viewedge`'s second and `sizes4`'s, in two parts (`4cc-studio-temp/review_viewedge/.tmp/`),
+           in the `LOWSWE` queue since 2026-12-25. Part b is ruled, none accepted; part a runs, and is ruled as far as read: six accepted so far, none of them met by a real input (`widefix`)
+         - [~] **widefix** what `S1wideviews` accepts, on `sk/widefix` (`4cc-studio-temp/sk_glovearms`), merged once that round has ended: four tests that passed on wrong code, the comments that
+           still gave the old rule for where the detail window opens, and the specification's sentence that a larger window spreads the rows. It changes nothing a user sees
        - [x] **S1rowbuttons** 2026-12-23, the SWE-2 loop's first round, over both slices, in six parts, all ruled
          (`.tmp/lead/lowswe_rulings/S1rowbuttons_duck_rulings.md`): eight causes accepted, two on a real input, so the loop runs again
          - [x] **rowfixes** 2026-12-23 (merge `0a38b7da5`), their fixes, the lead's. After a compile, an export that a later check drops
@@ -4188,9 +4190,9 @@ and no phase closes with one outstanding.
     restating CONTRIBUTING's rule without its "or", now a pointer to it; and the three texts say
     "lines of code", as clippy counts
   - [ ] **touched** the long functions that a change has touched since the limit came, each still to split or to give a reason (found by
-    `S1euviewcellsread`, 2026-12-25): 15 of the 44 left, listed by `.tmp/lead/long_fns_touched.py`. No brief had named the rule; the RUNBOOK's
+    `S1euviewcellsread`, 2026-12-25), listed by `.tmp/lead/long_fns_touched.py`. No brief had named the rule; the RUNBOOK's
     "What a brief names here" now does. The ones that changes keep touching first: the Compiler's `content_findings`, `folder_findings` and
-    `plan_run`, the squad table's `show`. Each split is a pure move with a review of its own, made when a change is due in that function,
+    `plan_run`. The Squad table's `show` is split (`gridsplit`). Each split is a pure move with a review of its own, made when a change is due in that function,
     as the upgrader's `read_export` was (`readsplit`)
 - [/] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
@@ -5499,7 +5501,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           into `sk/findings`. Then one Astra round, batched with the branches' others
       - [x] **closesttext** 2026-12-23, with this line's commit, by the lead: the texts of four of the five findings, in the Compiler and the
         Export upgrader, say what `closest` is, which the window and the log show as a bare field (`.tmp/process/closesttext_checks2.log`)
-        - [ ] **S1closesttext** [after S1wideviews] its free round (Tier 2, texts), which rides in the second part of `S1wideviews`'s brief
+        - [x] **S1closesttext** 2026-12-26, its free round (Tier 2, texts), in the second part of `S1wideviews`'s brief: nothing accepted
     - [x] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal). Every slice is built on
       `sk/findings`, on main since 2026-12-22 (`39b0dd632`); its paid round is `REL010/areas/compchecks`. The course was: first an audit of
@@ -12827,10 +12829,14 @@ points there.
   searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
   - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself now that the
-    PC lane is not held (`HOLDGONE`): its survivors answered, in one slice once the run is over, since most of
-    those found by 2026-12-26 are in the squad table's drawing (`view/squad/grid.rs`), whose `show` is also due a split (`touched`)
-    - [~] **gridsplit** that split, before the tests: the 800 lines that draw the Squad table become one function per step, its sums on
-      where each part stands worked out in one place, with nothing changed on screen. A sidekick, in `4cc-studio-temp/sk_wiring`
+    PC lane is not held (`HOLDGONE`): its survivors answered. Most of those found by 2026-12-26 are in the drawing of the Squad table
+    (`view/squad/`), which was split before its tests are written
+    - [x] **gridsplit** 2026-12-26 that split, a sidekick's, landed first time: the 800 lines that drew the table are one function per step, and `Bands`
+      (`squad/bands.rs`) works out where each part stands. Nothing changed on screen: the painted shapes and the nodes of 138 frames are the same to the byte, in the
+      lead's own run too (`.tmp/lead/gridsplit_paint.log`)
+      - [ ] **S1gridsplit** [after gridtests] its free round (Tier 2), in one brief with the tests of `gridtests`
+    - [~] **gridtests** the tests that the drawing lacks: 102 survivors, and three wrong versions that `gridsplit` found to pass, one of which hides every heading.
+      `grid.rs`, still past a thousand lines, is cut in three files first. The same sidekick, in `4cc-studio-temp/sk_wiring`
     - [~] **sewholerest** the 49 survivors found by 2026-12-26 outside that drawing, each answered by a test or a reason. A sidekick, in
       `4cc-studio-temp/sk_stockpair18`
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
