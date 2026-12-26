@@ -393,8 +393,18 @@ mod tests {
     #[test]
     fn the_help_has_the_terminal_the_window_and_the_unmigrated_content_topics() {
         let topics = Tool::new().help().topics;
-        let slugs: Vec<&str> = topics.iter().map(|topic| topic.slug).collect();
-        assert_eq!(slugs, ["command-line", "window", "unmigrated-content"]);
+        let names: Vec<(&str, &str)> = topics
+            .iter()
+            .map(|topic| (topic.slug, topic.title))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("command-line", "Running from a terminal"),
+                ("window", "The window"),
+                ("unmigrated-content", "Fixing unmigrated content"),
+            ]
+        );
         assert!(topics[0].body.contains("**Exit codes**"));
         assert!(topics[1].body.contains("**The save**"));
         assert!(topics[2].body.contains("**Face folders and portraits**"));
