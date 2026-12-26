@@ -11704,9 +11704,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         is red (`perturb_filesmap.log`, `perturb_look.log` in `4cc-studio-temp/held_music/.tmp/`)
       - [~] **S1files** their free round (Tier 2: the window alone), `splitreads` and `fileswords` with them, in the `LOWSWE` queue, in
         six parts (`4cc-studio-temp/review_files/.tmp/S1files_a.md` to `_f.md`)
-      - [ ] **filesall** the Files look has no box for `Kits/all/`, where the upgrade puts a texture that every kit shares (about a
-        quarter of real exports with several kits). It gets one among the kits, with a line from `Kit Textures/`, drafted first.
-        Found by `S1files`, whose second round reads it
+      - [/] **filesall** the Files look had no box for `Kits/all/`, where the upgrade puts a texture that every kit shares (about a
+        quarter of real exports with several kits), and drew one for a kit of which nothing is written. Built on `sk/filesfix` (`2e4dff8cf`,
+        `5b0f6a9f4`), and seen in the built window on a real export (`.bonsai/img/upgrader-files-shared.png`); it merges with the rest
+        of `S1files`' fixes, whose second round reads it
+      - [ ] **emptyface** in the Files look, an empty face folder (a member's way to ask for no face; 18 in one real export) has a solid
+        line and the note `face`, as if a face were carried. It gets a dashed line and no such note, drafted first, on `sk/filesfix`.
+        Found by `S1files`
+      - [ ] **headwrap** beside a message that wraps, the build keeps the label and the button on its first line, where the draft centres
+        them: both pictures on the card `upgrader-files-look`, from a look with an export whose message is long. Found by `S1files`
       - [ ] **uptests** the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a pure
         move, once `S1files` is ruled and its fixes are merged; `detail.rs` there is past a thousand lines too
       - [x] **A1files** 2026-12-23, gone to `areas/upgrader`: their paid round, after it
