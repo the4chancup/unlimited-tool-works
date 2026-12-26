@@ -6,7 +6,7 @@ use studio_core::{
     PipelineEventEnvelope, RunId, Scope,
 };
 
-use super::run_cells::started;
+use super::run_cells::{run_complete, started};
 use super::save_question::notices;
 use super::*;
 use crate::Asked;
@@ -40,19 +40,6 @@ fn emit(ctx: &ToolContext, event: PipelineEvent) {
         made_at: None,
         event,
     });
-}
-
-/// `files` files written and `skipped` exports refused whole: the run's `Complete`.
-fn run_complete(files: usize, skipped: usize) -> PipelineEvent {
-    PipelineEvent::Complete {
-        success: skipped == 0,
-        files_written: files,
-        bytes_written: 0,
-        skipped_exports: skipped,
-        skipped_folders: 0,
-        duplicates: 0,
-        folders_with_errors: 0,
-    }
 }
 
 // `/eg/` is no team of the list, so its export is refused whole and not counted.
@@ -124,6 +111,8 @@ fn a_compile_that_gave_nothing_points_at_the_log() {
             1,
             none,
         ),
+        // An exports folder with nothing in it: no Error.
+        (vec![run_complete(0, 0)], 0, none),
     ] {
         let mut tool = Tool::new();
         tool.run_log = RunLog::in_flight_running(&ctx, move |ctx, _| {

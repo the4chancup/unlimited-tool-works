@@ -88,11 +88,16 @@ fn processed(export_id: u64) -> PipelineEvent {
 
 /// `files` files written: the run's `Complete`.
 fn written(files: usize) -> PipelineEvent {
+    run_complete(files, 0)
+}
+
+/// `files` files written and `skipped` exports refused whole: the run's `Complete`.
+pub(super) fn run_complete(files: usize, skipped: usize) -> PipelineEvent {
     PipelineEvent::Complete {
-        success: true,
+        success: skipped == 0,
         files_written: files,
         bytes_written: 0,
-        skipped_exports: 0,
+        skipped_exports: skipped,
         skipped_folders: 0,
         duplicates: 0,
         folders_with_errors: 0,

@@ -582,7 +582,9 @@ TC-GUI-13  GIVEN a run in flight over two exports
            WHEN Cancel is clicked
            THEN the run ends after the task or texture in progress, no CPK is written or
                 replaced and the previous outputs are as they were, every cell returns to its
-                check colors, and the log's last line says the run was cancelled; GIVEN the
+                check colors, and the log's last line says the run was cancelled; GIVEN the CPKs
+                already put in place, as while the question about the save waits, THEN the
+                run ends as it would have, a save not yet written left as it was; GIVEN the
                 DpFileList upgrade in flight WHEN the toolbar is drawn THEN there is no
                 Cancel and Compile is disabled; GIVEN a run ends having written nothing THEN
                 every cell and the label return to their check states, as a cancelled run's
@@ -716,9 +718,8 @@ TC-GUI-23  GIVEN a run in flight over two exports, another tool's view active
            WHEN the window's close is requested
            THEN the Compiler's view is active with its prompt; WHEN Keep compiling is clicked
                 THEN the run ends as it would have; WHEN Cancel and close is clicked instead
-                THEN the run is cancelled as by TC-GUI-13 (no CPK written or replaced, the
-                previous outputs as they were) and the window closes after its last line, not
-                before; GIVEN the
+                THEN the run is cancelled as by TC-GUI-13 and the window closes after its last
+                line, not before; GIVEN the
                 prompt left unanswered WHEN the run ends THEN the prompt closes and the
                 window stays; GIVEN the DpFileList upgrade in flight, or a compile whose
                 Cancel was already clicked, WHEN the close is
