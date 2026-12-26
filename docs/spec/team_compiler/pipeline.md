@@ -2168,7 +2168,7 @@ not a serial scheduling requirement.
   This matters mostly for **sideload mode**, whose whole point is compiling while PES stays
   open: model iterations land through sideloading, and the savefile half of the export (each
   compiled player's look and IDs, and a `write_names` export's names) lands with the flag or the
-  click, or catches up on the first compile given either or made with PES closed. In normal mode a
+  click, or with the next compile told to write it or made with PES closed. In normal mode a
   running PES already fails deployment on the locked CPK, so the rule adds nothing there.
 
   The compiler shares its words with the Save editor's writing commands, so the two read as one
