@@ -4,8 +4,8 @@
 use crate::session::Session;
 
 use super::columns::{self, Cell, CellRead, RowRead};
-use super::grid::{BOX_SIDE, CELL_PAD, CHIP_TEXT_PAD, HELD_PAD};
-use super::headings::{HEADING_ACROSS_PAD, HEADING_UP_PAD};
+use super::grid::{CELL_PAD, CHIP_TEXT_PAD, HELD_PAD};
+use super::headings::HEADING_UP_PAD;
 
 /// The egui memory id the measured column widths are kept under: one
 /// entry, the last team shown, the save's revision, the ruleset and the
@@ -70,9 +70,8 @@ pub(super) fn widths(
     // The row's height comes from every column the save's version has,
     // the Show row's hidden ones among them, not only those in view or
     // shown: it is the same however far the table is scrolled and under
-    // every Show choice. It is at least what a heading that reads
-    // across needs: its line and `HEADING_ACROSS_PAD`.
-    let across = ui.text_style_height(&egui::TextStyle::Body) + HEADING_ACROSS_PAD;
+    // every Show choice. The upward ones alone count: they are far longer
+    // than a line of text is high.
     let all_groups = crate::settings::default_squad_groups();
     let every = columns::columns(
         session.file().version(),
@@ -98,15 +97,10 @@ pub(super) fn widths(
                 // column is as wide as its widest chip.
                 0.0
             } else if column.reads_up() {
+                // A box, narrower than this, asks for no more.
                 heading.size().y
             } else {
                 heading.size().x
-            };
-            widest = match column.cell {
-                CellRead::Captain | CellRead::Skill(_) | CellRead::ComStyle(_) => {
-                    widest.max(BOX_SIDE)
-                }
-                _ => widest,
             };
             for row in rows {
                 match column.cell(row) {
@@ -144,7 +138,7 @@ pub(super) fn widths(
             widths[last] += need - have;
         }
     }
-    let measured = (widths, (head_height + HEADING_UP_PAD).max(across));
+    let measured = (widths, head_height + HEADING_UP_PAD);
     let kept: KeptWidths = (
         team_id,
         revision,
