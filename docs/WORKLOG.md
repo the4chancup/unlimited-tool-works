@@ -45,7 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The next checkpoint (`cksaveask`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1updrop`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1refsrow`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -9898,8 +9898,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 a real input, so Astra's loop ends
               - [x] **a1cicfix** 2026-12-26 (`e21810fcd`, merge `a993cfe3d`), its fixes, texts and tests alone, by the lead. Four wrong
                 versions red, the crate's checks passed (`.tmp/lead/a1cicfix_checks.log`)
-              - [ ] **S1a1cicfix** [after a1cicfix] the free loop's round over them (Tier 1), briefed
-                (`4cc-studio-temp/review_cic2/.tmp/S1a1cicfix.md`; don't move it), next in the `LOWSWE` queue
+              - [x] **S1a1cicfix** the free loop's round over them (Tier 1), ruled 2026-12-26: thirteen accepted, all but one of them wrong facts
+                in texts and none on a real input, so the loop ends (`.tmp/lead/lowswe_rulings/S1a1cicfix_duck_rulings.md`). Corrected
+                (`cd701c952`, `bd8b6b095`, merge `c84a19da3`), the two crates' checks passed (`.tmp/lead/cicfix2_checks.log`)
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
               upgraded the census's 423 clean inputs with the release build at `377a9260d` and compiled each pre-Fox
@@ -10337,6 +10338,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the List cell, one in a folder at the export's root on its slots' cells, and a map has `Kit Configs/` above
                         `Kit Textures/`. 19 wrong versions are red (`perturb_ck50.log`, `perturb_ck50ref.log`, `perturb_ck50kits.log` in
                         `4cc-studio-temp/sk_stripclose/.tmp/`), and both crates' checks pass (`ck50_verify.log`, `ck50_verify3.log` there)
+                      - [ ] **ckdropcopy** [after cksaveask] the checkpoint after it, with its mutants: the fixes of `S1updrop` and `S1a1cicfix`
                       - [~] **cksaveask** [after ckrenames] the next checkpoint, with its mutants from `6b944d383`: the fixes of
                         `S1saveask`, `S1endnotice` and `A1ciC`
                       - [x] **ckrenames** 2026-12-26, the checkpoint with its mutants from `7e29fe0c9` to `6b944d383`: passed here and on
@@ -11702,8 +11704,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (EU-GUI-09), through the Compiler's own code, now `export_grid`'s. An Opus sidekick's, landed first time. The three crates'
         checks pass over the merge with `eachflags` (`.tmp/lead/verify_updrop.log`), and the lead's wrong versions are red
         (`perturb_updrop.log`). Seen in the built window (`testbuild10`)
-        - [~] **S1updrop** its free round (Tier 2), in the `LOWSWE` queue, in three parts
-          (`4cc-studio-temp/review_upfinish/.tmp/S1updrop_a.md`, `_b.md`, `_c.md`)
+        - [x] **S1updrop** its free round (Tier 2), in three parts, ruled 2026-12-26: four accepted, one on a real input, so the loop ends
+          (`.tmp/lead/lowswe_rulings/S1updrop_duck_rulings.md`): Upgrade could start while a large archive was still being copied in, and that
+          run left it out. Fixed (`d86c600d5`, merge `dab9f66d1`). The wrong versions are red and the crates' checks pass (`.tmp/lead/updropfix_checks.log`)
         - [x] **A1updrop** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
       - [x] **coveragepick** 2026-12-23 (merge `4d2ad2516`), the Full or Midcup choice at a row's right (EU-GUI-06). A pick reads its export
         again, alone. An Opus sidekick's, landed first time; the lead added a test of a pick on an archive and corrected a tooltip. The
@@ -11772,7 +11775,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `Common` and what is left out (EU-GUI-17). An Opus sidekick's, landed first time; the lead added a test of a finding that
         belongs on the label. The three crates' checks pass (`.tmp/lead/verify_refsrow.log`), and the lead's wrong versions are red but for two that
         change nothing on real input (`perturb_refsrow.log`). Its card is `upgrader-referee-row` on the UI decisions page
-        - [ ] **S1refsrow** its free round (Tier 2), in the `LOWSWE` queue, in three parts
+        - [~] **S1refsrow** its free round (Tier 2), in the `LOWSWE` queue, in three parts
           (`4cc-studio-temp/review_upcells/.tmp/S1refsrow_a.md`, `_b.md`, `_c.md`)
         - [x] **A1refsrow** 2026-12-23, gone to `areas/upgrader`: its paid round, after it
   - [x] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
@@ -12617,6 +12620,11 @@ one of them means that page).
   0.0.2 (from 0.0.1l); harness
 - The Live AATF pitch's warning cross (`#D29922` from 0.0.2-noticeerr), drawn for a Warning-severity position mark (no
   real save under 4cc Autumn 26 raises one); any PES; 8.9m's m4; harness
+- In the built window, at the next test build: the window minimized while a compile runs and the game is open, then brought
+  back once the Compiler asks about the save (its title says so meanwhile, and no notice stands beside the question);
+  PES 2021; `S1saveask`; harness
+- In the built window, at the next test build: Help's green mark on a row of Messages, and its heading "Names inside the
+  export"; any PES; `S1renames`; harness
 
 ---
 
@@ -12750,7 +12758,8 @@ points there.
   searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
   - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself now that the
-    PC lane is not held (`HOLDGONE`): its survivors answered
+    PC lane is not held (`HOLDGONE`): its survivors answered, in one slice once the run is over, since most of
+    those found by 2026-12-26 are in the squad table's drawing (`view/squad/grid.rs`), whose `show` is also due a split (`touched`)
   - [x] **STATUSLIST** 2026-12-23, "Now" above cut to what 0.9.0 asks of it: the items in flight named by their codes, their
     states and results left to the items' own lines. Each thing it said was still owed has an open item of its own
     or a place in Astra's queue (`.tmp/lead/now_debts.txt`)
