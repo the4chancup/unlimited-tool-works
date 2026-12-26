@@ -590,8 +590,8 @@ impl Tool {
     ///   theirs.
     ///
     /// Either asks for a second frame. egui fits a scroll position to what its
-    /// area holds only after drawing it, so the first one draws a list or a log
-    /// that became shorter past its end, blank.
+    /// area holds only after drawing it, so the first one can draw a list or a
+    /// log that became shorter past its end, blank.
     pub(crate) fn tick_reads(&mut self, ctx: &ToolContext) {
         match self.reads.poll() {
             ReadPoll::Rows => {
