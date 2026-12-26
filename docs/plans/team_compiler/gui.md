@@ -347,7 +347,7 @@ second click would act on a name or a marker already gone.
   **Move to exports** on the upgrader's side is the same move the other way.
 - **The empty grid.** An exports folder with no export (`no_exports_found`) shows, in the
   grid's place, the folder's path, an **Open exports folder** button and a line saying an
-  export can be dropped here. A folder, `.zip` or `.7z` dropped anywhere on the grid is copied
+  export can be dropped here. A folder, `.zip` or `.7z` dropped anywhere on the Compiler is copied
   into the exports folder (refused, naming it, when that name exists) and checked like any new
   export; the drop works on a filled grid too, whose area is outlined while something is dragged
   over it. A dropped file of another type is refused, and so is a folder the exports folder is in,

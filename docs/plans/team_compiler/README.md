@@ -230,7 +230,8 @@ TC-GUI-05  GIVEN the view open on an exports folder
                 ends with what the last one found; WHEN a row's own button changes the folder THEN
                 the check it starts is the only one; GIVEN a run in flight, or one waiting for the
                 check to end, WHEN the folder changes THEN the check waits for that run's end;
-                GIVEN the check after a change is refused THEN it is not started again by itself
+                GIVEN the check after a change is refused THEN it is not started again by itself; WHEN
+                the folder changes again THEN another check follows
 TC-GUI-06  GIVEN the view open on two checked exports
            WHEN a file of one is edited
            THEN only that one is checked again, the other's row keeping its statuses, and an ID

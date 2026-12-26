@@ -35,25 +35,15 @@ use crate::validation::{
     AfterCheck, CheckedSource, check_routed, run_budget, run_findings, run_pool, shallow_check,
 };
 
-/// What a check's thread gives at its end: the watch over the exports folder, made just before
-/// the check listed it, or why the check was refused.
-type Outcome = Result<Option<FolderWatch>, Refusal>;
-
-/// Why a check was refused.
-struct Refusal {
-    /// The text of its `Error - ` line.
-    error: String,
-    /// The exports folder, when it is missing: the window checks again once it is there.
+/// What a check's thread gives at its end. The window checks again on a change in the exports
+/// folder or, when that is missing, once it is there, whether the check was refused or not.
+struct End {
+    /// The watch over the exports folder, made just before the check listed it.
+    watch: Option<FolderWatch>,
+    /// The exports folder, when it is missing.
     missing: Option<PathBuf>,
-}
-
-impl From<String> for Refusal {
-    fn from(error: String) -> Refusal {
-        Refusal {
-            error,
-            missing: None,
-        }
-    }
+    /// The text of the `Error - ` line that says why the check was refused.
+    refused: Option<String>,
 }
 
 /// How often a missing exports folder is looked for.
@@ -179,10 +169,10 @@ pub(crate) struct LiveCheck {
     /// (`exports_watch` in `lib.rs`).
     make_watch: MakeWatch,
     /// The watch the last check that ended made just before it listed the exports folder;
-    /// `None` before a check has ended, after a refused one, and when it could not be made.
+    /// `None` before a check has ended, after one that crashed, and when it could not be made.
     watch: Option<FolderWatch>,
-    /// The wait for the exports folder, after a check refused because it is missing and until
-    /// the next check starts.
+    /// The wait for the exports folder, after a check that found it missing and until the next
+    /// check starts.
     wait: Option<FolderWait>,
     running: Option<Running>,
     /// The widest reach asked for since a check's first step was last taken. From that step on
@@ -201,7 +191,7 @@ pub(crate) struct LiveCheck {
 
 /// A check on its thread.
 struct Running {
-    thread: JoinHandle<Outcome>,
+    thread: JoinHandle<End>,
     /// The check's steps, closed at its end. `None` once another check was asked for: the
     /// thread, no longer heard, ends early (`read_teams`), and the asked-for check then starts.
     steps: Option<Receiver<Step>>,
@@ -251,7 +241,7 @@ impl LiveCheck {
         let made_sizes = Arc::clone(&self.made_sizes);
         let (sender, steps) = unbounded();
         let thread = std::thread::spawn(move || {
-            check_rows(&ctx, make_watch, last.as_deref(), made_sizes, &sender)
+            check_and_watch(&ctx, make_watch, last.as_deref(), made_sizes, &sender)
         });
         self.running = Some(Running {
             thread,
@@ -278,9 +268,9 @@ impl LiveCheck {
 
     /// Takes the next step of the check in flight, or its end once it has no more. At most one
     /// step a call, so that each is drawn; a frame is asked for at once when more are waiting.
-    /// At the end the check's watch takes the last one's place. A check that is refused or
-    /// crashes leaves the rows and no watch; refused because the exports folder is missing, it
-    /// leaves a wait for that folder. A replaced check gives nothing: the call that finds
+    /// At the end the check's watch takes the last one's place, or a wait for the exports folder
+    /// when that is missing. A check that is refused or crashes leaves the rows, and a crash
+    /// neither watch nor wait. A replaced check gives nothing: the call that finds
     /// its thread ended starts the check that was asked for. Never waits for the check.
     pub(crate) fn poll(&mut self, ctx: &ToolContext) -> Polled {
         let Some(running) = &self.running else {
@@ -328,13 +318,10 @@ impl LiveCheck {
         // settled in it, and start another check at every tick.
         self.watch = None;
         match running.thread.join() {
-            Ok(Ok(watch)) => {
-                self.watch = watch;
-                Polled::Ended
-            }
-            Ok(Err(refusal)) => {
-                self.wait = refusal.missing.map(|folder| FolderWait::new(folder, ctx));
-                Polled::Refused(refusal.error)
+            Ok(end) => {
+                self.watch = end.watch;
+                self.wait = end.missing.map(|folder| FolderWait::new(folder, ctx));
+                end.refused.map_or(Polled::Ended, Polled::Refused)
             }
             Err(_) => Polled::Refused("the grid's check stopped because it crashed".to_owned()),
         }
@@ -381,8 +368,8 @@ impl LiveCheck {
         }
     }
 
-    /// What has happened in the exports folder, as of `now`, since the last check listed it, or
-    /// since it was refused because the folder was missing: `Settled` once that folder is there.
+    /// What has happened in the exports folder, as of `now`, since the last check listed it or
+    /// was refused, or since it found the folder missing: `Settled` once that folder is there.
     /// `None` while a check is in flight, whose own watch comes at its end, and while
     /// the folder is neither watched nor waited for.
     pub(crate) fn folder_change(&self, now: Instant) -> FolderChange {
@@ -469,7 +456,39 @@ pub(crate) fn watch_exports(exports_root: &Path, ctx: &ToolContext) -> Option<Fo
     }
 }
 
-/// The check a thread runs: `check` with no arguments, its preflight included, but over the
+/// The check a thread runs, with the watch over the exports folder that `make_watch` makes, or
+/// the folder itself when it is missing. The preflight comes first because it creates the
+/// default folder. The watch begins before the folder is listed, so a change made while the
+/// check reads is seen.
+fn check_and_watch(
+    ctx: &ToolContext,
+    make_watch: MakeWatch,
+    last: Option<&Seen>,
+    made_sizes: Arc<MadeSizes>,
+    steps: &Sender<Step>,
+) -> End {
+    let inputs = cli::check_inputs(ctx);
+    let folder = cli::exports_root(None, &ctx.common(), &ctx.paths().exe_dir);
+    let (watch, missing) = if folder.is_dir() {
+        (make_watch(&folder, ctx), None)
+    } else {
+        (None, Some(folder))
+    };
+    let checked = inputs.map_err(anyhow::Error::from).and_then(|inputs| {
+        let inputs = RunInputs {
+            made_sizes,
+            ..inputs
+        };
+        check_rows(ctx, &inputs, last, steps)
+    });
+    End {
+        watch,
+        missing,
+        refused: checked.err().map(|error| format!("{error:#}")),
+    }
+}
+
+/// `check` with no arguments, over `inputs` from its own preflight, but over the
 /// exports [`exports_to_read`] picks alone, their results sent to `steps`. The first step goes
 /// out before any of them is read, and so does the one holding the `.7z` exports' shallow checks
 /// (`shallow_check`), which is not sent when there is none; `read_teams` sends the others.
@@ -478,28 +497,14 @@ pub(crate) fn watch_exports(exports_root: &Path, ctx: &ToolContext) -> Option<Fo
 /// The findings about the run rather than one export are made at each check: the
 /// `.upgrading` staging folders' and `run_findings`', as `check` reports them, then the
 /// `DpFileList.bin` ones a normal compile's preflight would report, with the download
-/// folder's writability verdict beside them. `make_watch`'s watch begins before the exports
-/// folder is listed, so a change made while the check reads is seen.
+/// folder's writability verdict beside them.
 fn check_rows(
     ctx: &ToolContext,
-    make_watch: MakeWatch,
+    inputs: &RunInputs,
     last: Option<&Seen>,
-    made_sizes: Arc<MadeSizes>,
     steps: &Sender<Step>,
-) -> Outcome {
-    let inputs = RunInputs {
-        made_sizes,
-        ..cli::check_inputs(ctx).map_err(|error| {
-            let folder = cli::exports_root(None, &ctx.common(), &ctx.paths().exe_dir);
-            Refusal {
-                error: error.to_string(),
-                missing: (!folder.is_dir()).then_some(folder),
-            }
-        })?
-    };
-    let watch = make_watch(&inputs.exports_root, ctx);
-    let discovery = reader::discover(&inputs.exports_root, &inputs.exports)
-        .map_err(|error| format!("{error:#}"))?;
+) -> anyhow::Result<()> {
+    let discovery = reader::discover(&inputs.exports_root, &inputs.exports)?;
     let referees = reader::holds_referees(&discovery.sources);
     let mut list: Vec<Message> = discovery
         .skipped
@@ -514,10 +519,10 @@ fn check_rows(
         })
         .collect();
     let data_dir = ctx.paths().data_dir.as_deref();
-    list.extend(run_findings(&inputs, &discovery.sources));
-    let (compile_list, download_refused) = compile::list_findings(&inputs, referees, data_dir);
+    list.extend(run_findings(inputs, &discovery.sources));
+    let (compile_list, download_refused) = compile::list_findings(inputs, referees, data_dir);
     list.extend(compile_list);
-    let pool = run_pool(&inputs).map_err(|error| format!("{error:#}"))?;
+    let pool = run_pool(inputs)?;
     let mut routed = pool.install(|| reader::route(discovery.sources));
     let seen = Seen::new(&routed, &inputs.teams_list, referees);
     let to_read = exports_to_read(last, &seen);
@@ -525,7 +530,7 @@ fn check_rows(
     let mut found = Found {
         ctx,
         steps,
-        installed_kits: InstalledKits::new(&inputs, referees, data_dir),
+        installed_kits: InstalledKits::new(inputs, referees, data_dir),
         unread: routed
             .iter()
             .map(|routed| unread_row(&routed.source, &inputs.teams_list))
@@ -539,19 +544,19 @@ fn check_rows(
         teams_list_file: cli::teams_list_path(&inputs.settings.teams_list_path, data_dir),
     };
     if found.send(Vec::new()) {
-        let installed = installed_paths(&inputs, referees);
+        let installed = installed_paths(inputs, referees);
         let shallow: Vec<CheckedSource> = pool.install(|| {
             routed
                 .par_iter()
                 .filter(|routed| routed.source.kind == SourceKind::SevenZ)
-                .filter_map(|routed| shallow_check(&inputs, &installed, routed))
+                .filter_map(|routed| shallow_check(inputs, &installed, routed))
                 .collect()
         });
         if shallow.is_empty() || found.send_shallow(shallow) {
-            read_teams(&inputs, &installed, routed, &pool, &mut found);
+            read_teams(inputs, &installed, routed, &pool, &mut found);
         }
     }
-    Ok(watch)
+    Ok(())
 }
 
 /// Checks `routed` group by group ([`tied_groups`]: a team, or several joined by their collars),
@@ -691,9 +696,14 @@ impl LiveCheck {
     pub(crate) fn in_flight(until: Receiver<()>, rows: Vec<Row>) -> LiveCheck {
         let (sender, steps) = unbounded();
         let thread = std::thread::spawn(move || {
-            until
-                .recv()
-                .map_err(|_| "the test dropped its check".to_owned())?;
+            let end = |refused| End {
+                watch: None,
+                missing: None,
+                refused,
+            };
+            if until.recv().is_err() {
+                return end(Some("the test dropped its check".to_owned()));
+            }
             let teams_list =
                 TeamsList::parse("ID\tName\n").expect("a header alone is a teams list");
             let step = Step {
@@ -710,7 +720,7 @@ impl LiveCheck {
             if sender.send(step).is_err() {
                 log::debug!("the test's check was replaced");
             }
-            Ok(None)
+            end(None)
         });
         LiveCheck {
             running: Some(Running {
