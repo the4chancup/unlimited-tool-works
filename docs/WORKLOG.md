@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
-- What the last checkpoint's mutants left in the Squad table's drawing (`ckgridsurv`).
+- The checkpoint with the Files look's last fixes and the Squad table's tests in it (`cktidy`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10368,8 +10368,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [x] **ckgrid** 2026-12-26, the checkpoint with its mutants from `0ecc93ed9` to `50155d463`: the split of the Squad table's drawing,
                         the fixes of `S2drop`, `S1wideviews` and `S1sumleft`, and `sewholerest`. Passed here and on the VPS
                         (`.tmp/process/pipeline_20261226h.log`), with 36 mutants missed, all in that drawing
-                        - [~] **ckgridsurv** those 36, found on the code before `gridtests`: planted one by one on today's, to see which ones its tests
-                          catch (`.tmp/lead/ckgrid_perturb.log`)
+                        - [x] **ckgridsurv** 2026-12-26 (merge `39597d9af`), those 36, found on the code before `gridtests`: of the 35 that differ, planted
+                          one by one on today's, its tests catch 27 and four are left out already. The other four have an assertion each, by the
+                          lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
+                          scrolled away, the names cut under the headings, and the table's border
+                          - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`SEWHOLE`)
+                      - [~] **cktidy** the checkpoint with its mutants from `50155d463`: `saveearlytests`, `rootnames`, `waitstitle`, `gridtests`, the
+                        fixes of `S2files`, `S3files`, `S1blanklist` and `S1verifycounts`, and `ckgridsurv`
+                        (`.tmp/process/pipeline_20261226i.log`)
                       - [x] **ckstrips** 2026-12-26, the checkpoint with its mutants from `c46c61a19` to `0ecc93ed9`: the fixes of `S1wiring`, `blanklist` and
                         `S1swatchd`. Passed here and on the VPS, with no mutant missed (`.tmp/process/pipeline_20261226g.log`)
                       - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
@@ -11767,7 +11773,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           has a test now, and `CONTRIBUTING.md` says when a shorter list is drawn blank
       - [x] **S2files** 2026-12-26, the free loop's second round, over the fixes of the first: seven accepted, one of which a member can meet
         (`.tmp/lead/lowswe_rulings/S2files_duck_rulings.md`), so a third round is owed
-        - [ ] **S3files** that third round, over `filesfix2` alone, in the `LOWSWE` queue, in `4cc-studio-temp/sk_glovearms` (don't move it)
+        - [x] **S3files** 2026-12-26, that third round, over `filesfix2` alone: one accepted, on the doc of a field, so the loop ends
+          (`.tmp/lead/lowswe_rulings/S3files_duck_rulings.md`). Fixed with three comments (merge `0778b48c7`)
         - [x] **filesfix2** 2026-12-26 (merge `a4c5672aa`), its fixes, by the lead: a kit that the Note alone gives, with a color that cannot be
           read, stood in a box named after a folder that does not exist (`co Note.txt/`), and stands in the Note's box now, as seen in the built
           window (`.tmp/lead/waits/u1.png`, `u2.png`)
@@ -12858,7 +12865,8 @@ points there.
       (`squad/bands.rs`) works out where each part stands. Nothing changed on screen: the painted shapes and the nodes of 138 frames are the same to the byte, in the
       lead's own run too (`.tmp/lead/gridsplit_paint.log`)
       - [ ] **S1gridsplit** its free round (Tier 2) with the tests of `gridtests`, briefed in four parts (`4cc-studio-temp/sk_wiring/.tmp/S1gridsplit_a.md` to
-        `_d.md`; don't move it), in the `LOWSWE` queue: the drawing's code at the end of tier 2, the tests last
+        `_d.md`; don't move it), in the `LOWSWE` queue. Part a, the drawing's code, is ruled (`.tmp/lead/lowswe_rulings/S1gridsplit_duck_rulings.md`): none
+        accepted, five things tidied up with `ckgridsurv`. The tests, b to d, are last in the queue
     - [x] **gridtests** 2026-12-26 (merge `05f93956a`), the tests that the drawing lacked, the same sidekick's, landed first time: of 102 survivors, 81 have a
       test, 11 are left out with their reason (`.cargo/mutants.toml`), and 10 stood in code that is gone. Three wrong versions that passed now fail, one of
       which hid every heading. The measuring and the keys left `grid.rs` for files of their own. The lead's own: two steps of the measuring that changed
@@ -13056,13 +13064,9 @@ points there.
     The citation audits before them (`.tmp/lead/citation_audit_1223a.log` to `_c.log`) found one test whose case its scenario did not
     state (SE-GUI-26, widened). Then the paid rounds of
     their tiers (cpk and pes_savefile are Tier 1)
-- [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
-  against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
-  copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first
-  capture and went on by hand with the G: path (the overseer's firing 253; the same class as
-  `watchjunction`). The folder is now resolved with `os.path.realpath`; the copy named through the
-  junction was launched, placed and read with it, where at 12:13 the same spelling failed
-  - [ ] **S1guijunction** its one SWE-2 round (a script's change after a wrong result in real use), owed
+- [x] **GUIJUNCTION** 2026-12-14, the script that captured the built window did not find a copy named through a junction, since Windows gives
+  the exe's path with junctions followed (`ae97b30fa`). The script is gone since `f09f7d687`: `tend look` took its place
+  - [x] **S1guijunction** 2026-12-26, its one free round (Tier 3): none accepted (`.tmp/lead/lowswe_rulings/S1guijunction_duck_rulings.md`)
 - [ ] **FLAKEAUTORUN** open: `view::tests::autorun::a_compile_clicked_during_the_first_check_takes_the_autorun_s_place`
   failed once in four full `team_compiler` runs (2026-12-14, the lead's rerun of `sizes2a`'s Verify, while
   another sidekick's cargo build ran): its clean case's compile ended with exit code 1, where its premise
