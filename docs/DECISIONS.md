@@ -23452,3 +23452,9 @@ Plan: `core/development_plan.md` "Development Plan", the paragraphs on 1.0.0 and
 Decision: the cells of an export that an upgrade left out keep `Not written` while the next read goes on, as those it wrote keep their outcome. The entry of 2026-12-14 "a check draws a compile's outcomes as they are" named only what a run had written, and the draft turns every cell to `Reading`.
 Why: the read that follows the correction of a file hid at once which exports had been left out, though until it ends nothing has changed what the upgrade did.
 Plan: `export_upgrader.md` "GUI", the paragraph on what a pick reads again; worklog `keepnotwritten`.
+
+## 2026-12-26 — core — the title of a compile that waits for an answer
+
+Decision: while a compile waits for the answer about the save of a running game, the window's title and the status bar's right side read `The Compiler · waiting for you`, in place of the compile's count and time.
+Why: the question comes only while the game runs, so the game usually covers the window, and a title that went on counting left the member waiting for a compile that waited for them. The question itself in the title was passed over: the taskbar cuts it before it says what is asked. So was the notice's text held in the title: a tool whose view is open sends no notice, although another program may cover it.
+Plan: `plans/core/gui.md` "Window title"; `plans/team_compiler/gui.md` "Row actions"; ST-TTL-01, TC-GUI-49.

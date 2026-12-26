@@ -46,7 +46,6 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
 - The checkpoint over the last fixes merged (`ckgrid`).
 - What the Save editor's mutation run asks for: the tests of the Squad table's drawing (`gridtests`).
-- The title of a window whose compile waits for an answer (`waitstitle`), found by the review of that question (`S2saveask`).
 - The second review of the upgrader's Files look (`S2files`) and its fixes (`filesfix2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -902,13 +901,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              a member: the question was drawn over the window's close prompt, a DpFileList dialog stayed open over a quick
              compile, and a window minimized during a compile got the notice meant for another tool. All the wrong versions
              tried are red, and the checks of both crates passed
-           - [~] **S2saveask** the loop's second round, over those fixes and `S1endnotice`'s, briefed
-             (`4cc-studio-temp/fix_postruncheck/.tmp/S2saveask.md`; don't move it): two of its three runs have ended. What they and the third
-             found so far is ruled (`.tmp/lead/lowswe_rulings/S2saveask_duck_rulings.md`), and one point reaches a member (`waitstitle`)
-           - [~] **waitstitle** while the compile waits for the answer about the save, the window's title went on with the count and the
-             time, so a member in the game had no sign that it waits for them. It reads `The Compiler · waiting for you` now. Drafted and written by the
-             lead (`d1874c91f` on `sk/waitstitle`, `4cc-studio-temp/sk_dropfix`), both tests seen red first and two wrong versions red, the
-             checks of three crates passed (`.tmp/lead/waitstitle_checks.log`); it is merged once the round has ended
+           - [x] **S2saveask** 2026-12-26, the loop's second round, over those fixes and `S1endnotice`'s: two causes accepted, which ends the
+             loop (rulings `.tmp/lead/lowswe_rulings/S2saveask_duck_rulings.md`). One reaches a member (`waitstitle`); the other is "any output
+             mode" in two texts, false for a test compile
+           - [x] **waitstitle** 2026-12-26 (`d1874c91f`, merge `2435ee2dc`), while the compile waits for the answer about the save, the
+             window's title and the status bar read `The Compiler · waiting for you`, where they went on with the count and the time. Drafted
+             and written by the lead: both tests seen red first, two wrong versions red, the checks of three crates passed
+             (`.tmp/lead/waitstitle_checks.log`). Seen in the built window, on the Compiler and with the Save editor open
+             (`.tmp/lead/waits/e.png`, `i.png`)
            - [x] **A1saveask** 2026-12-23, gone to `areas/compwindow`: Astra's one round (Tier 2), `savelink`'s and `endnotice`'s with it
            - [x] **saveasklook** 2026-12-23, the question and its notice in the built window (`0.1.0-test.9`, pictures in
              `.tmp/lead/look9/shots`), a stand-in for the running game and a copy of a real save: Update save, Skip, Esc, a click
@@ -11762,11 +11762,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         and log were seen drawn in the built window after a read that left both shorter (`.tmp/lead/blanklist_look/04_02.png`, `04_12.png`)
         - [ ] **S1blanklist** its free round (Tier 2), in the `LOWSWE` queue, in `4cc-studio-temp/review_s2skin0fix` (don't move it)
       - [~] **S2files** the free loop's second round, over the fixes of the first, in three parts, in the `LOWSWE` queue, in
-        `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it): the first two parts run, and what they found so far is ruled
+        `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it): the three parts run, and what they found so far is ruled
         (`.tmp/lead/lowswe_rulings/S2files_duck_rulings.md`)
         - [~] **filesfix2** its fixes: a kit that the Note alone gives, with a color that cannot be read, stood in a box named after a folder that does
           not exist (`co Note.txt/`), and stands in the Note's box now; a line has no colour of its own any more, its old box having it. By the lead
-          (`4cc-studio-temp/sk_glovearms`), its checks running; it is merged once the three parts have ended
+          (`f2527e3d3` on `sk/filesfix2`, `4cc-studio-temp/sk_glovearms`), its checks passed (`.tmp/lead/filesfix2_checks.log`), with a look at it
+          in the built window to come; it is merged once the three parts have ended
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
         draft centres them: both pictures are on the card `upgrader-files-look`, the build's kept. Found by `S1files`
       - [x] **uptests** 2026-12-26, the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a
