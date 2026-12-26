@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The checkpoint with its mutants over the lines changed since the last one that ended (`ckrecord`).
-- The paid rounds on Astra, one at a time, from the VTL12 Friendlies ruleset's (`A1vtl12f`) on.
-- The review rounds owed: the free ones (`LOWSWE`, now `S2detaile` and `S1outcome`) and those of the branches merged late
+- The paid rounds on Astra, one at a time, in the order of `.tmp/lead/astra_queue.md`.
+- The review rounds owed: the free ones (`LOWSWE`, now `S2postruncheck` and `S1a2ushell1fix`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
 **Started, paused**
@@ -10987,13 +10987,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           dropped, each tier taken off each special. All 148 wrong versions red, planted again over main's changed
           sample team (`4cc-studio-temp/sk_vtl12ffix2/.tmp/perturb_all_1222.log`), `aatf`'s full checks passed
           (`.tmp/lead/verify_vtl12ffix2.log`). Its `mincards` group is also `mincards`' red run, which its commit lacked
-      - [~] **A1vtl12f** the tier 2 paid round on Astra, over the ruleset, its fixtures and the fix, with the helpers every ruleset's
-        fixtures now share (`FIXDUP`): `areas/rulesets`' part that doesn't wait for the release. Started 2026-12-26 in
-        `4cc-studio-temp/review_a1dec`, its two wiki pages read again that day: the rules page now states injury resistance 1, which the
-        ruleset checks already
+      - [x] **A1vtl12f** 2026-12-26, the tier 2 paid round on Astra, over the ruleset, its fixtures and the fix, with the helpers every
+        ruleset's fixtures now share (`FIXDUP`): `areas/rulesets`' part that doesn't wait for the release. 26 of 39 concerns accepted
+        (`.tmp/lead/lowswe_rulings/A1vtl12f_duck_rulings.md`). None names a team judged wrongly, so there is no second round. Fixed: what
+        four messages tell a member to do, a 185 cm goalkeeper's form, two errors for a goalkeeper's one mistake, and the fixtures, which now
+        compare whole lists and limits for each tier (`131581f2d`). Seen failing on 32 wrong versions (`.tmp/lead/vtl12fpaid_checks.log`)
+      - [ ] **S1sumleft** the free round over the other part of its fixes: the Ruleset editor's summary now says that an A position past the
+        tier's number costs a card, and that custom checks are left out. Tier 2, queued in `LOWSWE`; its brief is `.tmp/s1sumleft.md` in
+        `4cc-studio-temp/review_statnames`
     - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
       as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
       is read against that commit. Shared before `parity` and `A1vtl12f`
+    - [ ] **orgbuild** whether the organizer gets a newer private build, and when: waits on the maintainer
+      (`questions.html`, `vtl12f-organizer-build`)
     - [x] **parity** 2026-12-23, by the lead, with nothing to fix: the data block against VTLEditor's own save reader and checker at
       `387bd8b`, built without their window, on six PES 2021 saves (30,360 players). Both refuse the same players and the same teams, and find
       the same stats wrong. The plan's "Coverage of the VTL12 Friendlies rules" lists what one reports and the other leaves out on a player
@@ -11420,10 +11426,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 double-click on a worn, the Note and a carried cell (-4), two left-out paths (-5), a kit with no Note
                 entry and the kit From read as one ordered list (-6, -11), a gloves case (-7), two Common files
                 (-8), the nit -9. Before `outcome`'s slice, which also touches `grid_rows.rs`
-              - [~] **S2detaile** part e's second round, over `s1detailefix`: briefed 2026-12-13 in
-                `4cc-studio-temp/review_detaile2` at `13feaacf2`, two parts (`.tmp/s2detaile_a.md` the code and the
-                kit tests, 122 diff lines and the file's lines 864-1128; `_b` the other paths tests, about 445),
-                the first round's rulings copied in as `.tmp/s1detaile_rulings.md`; queued after `S1detaillog`
+              - [x] **S2detaile** 2026-12-26, part e's second round, over `s1detailefix`, in two parts, ruled in
+                `.tmp/lead/lowswe_rulings/S2detaile_duck_rulings.md`. Five accepted, none on a real input, so the loop ends. A
+                Midcup export's kit made of textures alone, which every other kit held too, lost its folder: such an export
+                now keeps every texture in its own kit's folder (`670ef72be`, `EU-KIT-20`). None of 150 old exports with two kits or
+                more met it (`.tmp/lead/hoistlost_census.txt`). Two tests were made to compare the order. Five wrong versions red, the
+                crate's whole checks passed (`.tmp/lead/hoistfix_checks.log`)
               - [x] **s1detaildfix** part d's fixes, the lead's, no round of their own: the parse-error test
                 clicks Upgrade on a referee export and reads the painted log line (-1), the referee test checks the
                 label was read (-2), the stopped test reads the `no_old_export` text (the nit -4), the portrait
@@ -11511,9 +11519,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `48473017a`): export_upgrader's 389 unit, 155 CLI and 3 golden tests, clippy, fmt and the text
           gates pass (`.tmp/lead_verify.log` there), and on main after the merge
           (`.tmp/lead/outcome_main_test.log`)
-          - [~] **S1outcome** its SWE-2 round (shipped code): briefed 2026-12-13 in
-            `4cc-studio-temp/review_outcome` at `6f96fd828`, the look's fix included (`.tmp/s1outcome.md`, one part
-            over `.tmp/outcome.diff`, 638 lines); queued behind `S1detaillog` part a, `S1detaillog` part b and `S2detaile`
+          - [x] **S1outcome** 2026-12-26, its free round (shipped code), in two parts, the look's fix included: two test gaps
+            accepted (`.tmp/lead/lowswe_rulings/S1outcome_duck_rulings.md`), none on what the window shows, so no second
+            round. The test of a whole run now reads a cell with a warning, and the left-out cell of a refused export
+            (`706037969`); both wrong versions red (`.tmp/lead/outcomefix_checks.log`)
           - [x] **outcomelook** the built window after a run beside the draft's `startRun`, on the portable
             copy's exports: a release build of `48473017a` (`look_grid`) on a copy of their three old exports
             (`.tmp/outcome_look/app`, the PES 2021 save), the draft's `few` after its run
@@ -11557,7 +11566,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         brief's `trg Spring` premise failed (a refused read's label carries no finding): its own premise check
         caught it and the sidekick took `co Junk`, a stopped read. Its strip helper reads painted text, since
         accesskit gives a scrolled log's lines unscrolled bounds
-        - [ ] **S1stripline** its SWE-2 loop's first round (shipped code), then Astra's
+        - [x] **S1stripline** 2026-12-26, its SWE-2 loop's first round (shipped code), in two parts: four test gaps accepted
+          (`.tmp/lead/lowswe_rulings/S1stripline_duck_rulings.md`), none on what the window shows, so the loop ends. Fixed
+          in `8797b5789`, each wrong version red (`.tmp/lead/striplinefix_checks.log`, `striplinefix_checks2.log`). Its
+          paid round is the upgrader's area's (`REL010/areas`)
       - [x] **stripcancel** 2026-12-13 `a1a6e4ee2`, merged `ce8f2e7b3`: Cancel during a run: the run checked before each export
         and between the files it writes, a write cut short removing its staging folder, and the window's line,
         outcomes and accent after it (DECISIONS 2026-12-13, what a cancelled run leaves; the draft's
@@ -11767,7 +11779,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         drawn during the upgrader's read after a run (G3); TC-GUI-09's scenario and its test's cite (G2);
         `id_cell`'s doc (G6); the PREVENTION rows. Each new test seen red on its wrong version; the three
         crates' tests, clippy and the doc gates pass
-      - [ ] **S2postruncheck** the loop's second SWE-2 round, over `postruncheckfix`, briefed
+      - [~] **S2postruncheck** the loop's second SWE-2 round, over `postruncheckfix`, briefed
         (`.tmp/s2postruncheck_brief.md`, in `4cc-studio-temp/review_postruncheck2` at `a4ea5e601`), in the queue
         of rounds
     - [/] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
@@ -12060,7 +12072,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               test's paint-order assertion went with -15's rewrite, unreported. Help window tests 66 in 0.20 s
               on main before, 68 in 0.26 s after. Merged 2026-12-12 (`6504548aa`, merge `b1d4fc4e6`):
               studio_core's 665 tests on main, clippy and fmt clean
-            - [ ] **S1a2ushell1fix** the SWE-2 loop's first round over `a2ushell1fix` (shipped code), then
+            - [~] **S1a2ushell1fix** the SWE-2 loop's first round over `a2ushell1fix` (shipped code), then
               `A3ushell1`: briefed 2026-12-12 in `4cc-studio-temp/review_s1a2ushell1fix` at `2697662ee`
               (`.tmp/s1a2ushell1fix.md`, diff `.tmp/a2ushell1fix.diff`), for the SWE-2.1 hour from 2026-12-13 05:01
             - [x] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
