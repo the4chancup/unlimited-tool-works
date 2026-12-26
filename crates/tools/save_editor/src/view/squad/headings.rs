@@ -1,7 +1,11 @@
 //! The Squad table's column headings: their cells, their instant tooltips
 //! and the click that sorts the table.
 
-use super::grid::CELL_PAD;
+use crate::view::info_strip;
+
+use super::bands::{Bands, Frozen};
+use super::columns::{self, Group};
+use super::grid::{CELL_PAD, GROUP_HEIGHT, Placed};
 use super::sort::{Sort, SortBy};
 
 /// An upward heading's text's bottom over the row's bottom (the draft's
@@ -24,7 +28,7 @@ pub(super) const HEADING_ACROSS_PAD: f32 = 15.0;
 /// centred across the cell. Across, `centred` centres the text on the
 /// cell or leaves it `CELL_PAD` from the cell's left edge (`Name`),
 /// its bottom `HEADING_ACROSS_PAD` over the cell's bottom.
-pub(super) fn heading(
+fn heading(
     ui: &egui::Ui,
     id: egui::Id,
     cell: egui::Rect,
@@ -91,7 +95,7 @@ pub(super) fn heading(
 /// Which way a heading's text reads: upwards for a narrow column, or
 /// across its cell centred on it or at its left padding.
 #[derive(Clone, Copy)]
-pub(super) enum HeadingDir {
+enum HeadingDir {
     Up,
     Centred,
     Left,
@@ -114,7 +118,7 @@ impl HeadingDir {
 /// cell's bottom, down for greatest first and up for smallest — and a
 /// click that cycles greatest first, smallest first, the roster's
 /// order. `name` is the column's full name, its tooltip.
-pub(super) fn sortable_heading(
+fn sortable_heading(
     ui: &egui::Ui,
     id: egui::Id,
     cell: egui::Rect,
@@ -167,5 +171,128 @@ pub(super) fn sortable_heading(
                 greatest_first: first.is_none(),
             }),
         };
+    }
+}
+
+/// The corner headings (the draft's `.sqheads` `fz` ths): `#` and `Pos`
+/// centred in their cells, `Name` at its padding.
+pub(super) fn corner_headings(ui: &egui::Ui, bands: &Bands, sort: &mut Option<Sort>) {
+    let row = bands.head_row();
+    heading(
+        ui,
+        ui.scope_id().with(("squad frozen heading", 0)),
+        bands.frozen(Frozen::Number, row),
+        "#",
+        false,
+        true,
+        None,
+    );
+    heading(
+        ui,
+        ui.scope_id().with(("squad frozen heading", 1)),
+        bands.frozen(Frozen::Name, row),
+        info_strip::NAME_LABEL,
+        false,
+        false,
+        None,
+    );
+    sortable_heading(
+        ui,
+        ui.scope_id().with(("squad frozen heading", 2)),
+        bands.frozen(Frozen::Pos, row),
+        ("Pos", "Registered position"),
+        HeadingDir::Centred,
+        SortBy::Position,
+        sort,
+    );
+}
+
+/// The scrollable columns' headings and the group row's labels, in a
+/// child clipped to right of the frozen columns. `runs` is
+/// [`group_runs`](super::grid::group_runs)' answer for `placed`.
+pub(super) fn column_headings(
+    ui: &mut egui::Ui,
+    bands: &Bands,
+    placed: &[Placed],
+    runs: &[(usize, usize)],
+    sort: &mut Option<Sort>,
+) {
+    let inner = bands.inner;
+    let head_band = bands.head_band();
+    let head_row = bands.head_row();
+    let frozen_right = bands.frozen_right();
+    let mut head_ui = ui.new_child(egui::UiBuilder::new().max_rect(head_band));
+    head_ui.shrink_clip_rect(head_band.with_min_x(frozen_right));
+    let body = egui::TextStyle::Body.resolve(ui.style());
+    for &(first, last) in runs {
+        let left = bands.x(placed[first].x);
+        let right = bands.x(placed[last].x + placed[last].w);
+        let title = placed[first].column.group.title();
+        let title_w = ui
+            .painter()
+            .layout_no_wrap(title.to_owned(), body.clone(), egui::Color32::PLACEHOLDER)
+            .size()
+            .x;
+        // The name sticks beside the frozen columns while its group is
+        // partly in view (the draft's `.gname`), and cannot leave its
+        // columns' span.
+        let x = (left + CELL_PAD)
+            .max(frozen_right + CELL_PAD)
+            .min(right - CELL_PAD - title_w);
+        if x + title_w > frozen_right && x < inner.max.x {
+            head_ui.put(
+                egui::Rect::from_min_size(
+                    egui::pos2(x, inner.min.y),
+                    egui::vec2(title_w, GROUP_HEIGHT),
+                ),
+                egui::Label::new(
+                    egui::RichText::new(title).color(ui.visuals().strong_text_color()),
+                )
+                .wrap_mode(egui::TextWrapMode::Extend),
+            );
+        }
+        if matches!(placed[first].column.group, Group::Held) {
+            // The cards-held run's one heading, `Cards held`, across the
+            // run's part in view — its text at the left, beside the
+            // frozen columns while the run is partly scrolled, its
+            // triangle centred over that part.
+            let vis_left = left.max(frozen_right);
+            let vis_right = right.min(inner.max.x);
+            if vis_right > vis_left {
+                sortable_heading(
+                    &head_ui,
+                    head_ui.scope_id().with(("squad held heading", first)),
+                    egui::Rect::from_x_y_ranges(vis_left..=vis_right, head_row),
+                    (columns::HELD_HEADING, columns::HELD_HEADING),
+                    HeadingDir::Left,
+                    SortBy::Held,
+                    sort,
+                );
+            }
+            continue;
+        }
+        for (at, placed) in placed[first..=last].iter().enumerate() {
+            if !placed.in_view(bands.offset.x, inner.width()) {
+                continue;
+            }
+            let x = bands.x(placed.x);
+            // A position's heading is its code, read across; every other
+            // column's reads upwards (the draft's `.rot`).
+            sortable_heading(
+                &head_ui,
+                head_ui
+                    .scope_id()
+                    .with(("squad column heading", first + at)),
+                egui::Rect::from_x_y_ranges(x..=x + placed.w, head_row),
+                (&placed.column.heading, &placed.column.name),
+                if placed.column.reads_up() {
+                    HeadingDir::Up
+                } else {
+                    HeadingDir::Centred
+                },
+                placed.column.sort_by(),
+                sort,
+            );
+        }
     }
 }
