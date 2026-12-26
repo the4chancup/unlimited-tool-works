@@ -11761,12 +11761,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         and log were seen drawn in the built window after a read that left both shorter (`.tmp/lead/blanklist_look/04_02.png`, `04_12.png`)
         - [ ] **S1blanklist** its free round (Tier 2), in the `LOWSWE` queue, in `4cc-studio-temp/review_s2skin0fix` (don't move it)
       - [~] **S2files** the free loop's second round, over the fixes of the first, in three parts, in the `LOWSWE` queue, in
-        `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it): the three parts run, and what they found so far is ruled
-        (`.tmp/lead/lowswe_rulings/S2files_duck_rulings.md`)
+        `4cc-studio-temp/review_files` at `0da2ec03a` (don't move it): parts a and b have ended and are ruled, and part c is as far as it goes
+        (`.tmp/lead/lowswe_rulings/S2files_duck_rulings.md`). Five are accepted, one of which a member meets, so a third round is owed
+        - [ ] **S3files** [after filesfix2] that third round, over `filesfix2` alone
         - [~] **filesfix2** its fixes: a kit that the Note alone gives, with a color that cannot be read, stood in a box named after a folder that does
           not exist (`co Note.txt/`), and stands in the Note's box now; a line has no colour of its own any more, its old box having it. By the lead
-          (`f2527e3d3` and `8bfeeff48` on `sk/filesfix2`, `4cc-studio-temp/sk_glovearms`), its checks passed (`.tmp/lead/filesfix2_checks.log`) and
-          seen in the built window (`.tmp/lead/waits/u1.png`, `u2.png`); it is merged once the three parts have ended
+          (`f2527e3d3` to `b9124debb` on `sk/filesfix2`, `4cc-studio-temp/sk_glovearms`), its checks passed (`.tmp/lead/filesfix2_checks.log`) and
+          seen in the built window (`.tmp/lead/waits/u1.png`, `u2.png`), the design page put right with it; it is merged once part c has ended
       - [x] **headwrap** 2026-12-26, beside a message that wraps, the build keeps the label and the button on its first line, where the
         draft centres them: both pictures are on the card `upgrader-files-look`, the build's kept. Found by `S1files`
       - [x] **uptests** 2026-12-26, the tests still in `view/tests.rs` (over 2,700 lines) moved by concern into the files of `view/tests/`, a
