@@ -273,6 +273,9 @@ fn a_run_that_starts_closes_an_open_list_with_no_input_after_it() {
     assert_eq!(closing.repaint_delay, Duration::ZERO);
     let closed = window.frame(Vec::new(), |ui| plain_with(ui, &COLUMNS, &rows, running));
     assert_eq!(item(&closed, "Midcup"), None);
+    // egui draws two frames for one request: `closed`, then this one.
+    let after = window.frame(Vec::new(), |ui| plain_with(ui, &COLUMNS, &rows, running));
+    assert_eq!(after.repaint_delay, Duration::MAX, "at rest again");
 }
 
 #[test]
