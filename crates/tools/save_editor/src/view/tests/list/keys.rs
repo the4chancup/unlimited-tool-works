@@ -1280,6 +1280,10 @@ fn a_run_of_arrow_keys_on_the_pitch_is_one_undo_step() {
         .map(|(was, is)| (is.x - was.x, is.y - was.y))
         .collect();
     assert_eq!(moved, [(3, 0)], "one player, three steps to the right");
+    assert!(
+        view.tactics.popover_area().is_some(),
+        "his popover stays open"
+    );
 
     window.frame(vec![key(egui::Key::Z, egui::Modifiers::CTRL, true)], |ui| {
         show(ui, &mut view, &|| Vec::new())

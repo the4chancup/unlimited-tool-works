@@ -511,7 +511,15 @@ In a build that hides them:
 - the Updates topic does not say to take the old `quick_compile.bat` along with an old program. It says so again once the
   launcher opens the window, which 0.0.2 refuses.
 
-The changelog's lines about the two windows wait for 0.1.0's section, since no member can see what they describe.
+The changelog's lines about the two windows wait here for 0.1.0's section, under `### Important`. No member can see what
+they describe before it, and `CHANGELOG.md` cannot hold them, because the help's What's new chapter shows that file whole:
+
+- **Compiler**: now has a window, in the sidebar. It shows each export as a row of cells, for the team, each player and
+  each kit, marks the ones with errors or warnings while you edit the files, and compiles them with a click.
+  `quick_compile.bat` now opens it and compiles there, and no longer writes `compile_log.txt`.
+- **Export upgrader**: now has a window too, where you pick the save, choose Full or Midcup for each export and see what
+  its folders become. `quick_upgrade.bat` is gone: an update leaves the old one in your folder, where it no longer works,
+  so delete it.
 
 **Verification:** `just release 0.0.3` produces the bundle and its checksum. By hand, on the bundle: the sidebar opens
 neither window, both launchers run, and a team made for each cup is checked under its ruleset.

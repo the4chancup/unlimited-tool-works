@@ -4,18 +4,14 @@
 
 ### Important
 
+- **Save editor**: PES 2019 and PES 2021 are now officially supported, as PES 2017 was: what the
+  editor writes into their saves has been checked in each game. While a save of another version is
+  open, the status bar now says that it is not officially supported.
 - **Export upgrader and Compiler**: the legacy mode that kept an old export's boots and gloves
-  IDs is gone, with the upgrader's `--legacy-ids` option, which 0.0.2's `quick_upgrade.bat`
-  passed. The Compiler no longer reads the `legacy_ids.toml` that mode wrote into upgraded
+  IDs is gone, with the upgrader's `--legacy-ids` option, which `quick_upgrade.bat` no longer
+  passes. The Compiler no longer reads the `legacy_ids.toml` that mode wrote into upgraded
   exports: it warns about the file as about any unknown one, and gives their boots and gloves
   its own IDs. Delete the file from your exports.
-- **Compiler**: now has a window, in the sidebar. It shows each export as a row of cells, for the team,
-  each player and each kit, marks the ones with errors or warnings while you edit the files, and compiles
-  them with a click. `quick_compile.bat` now opens it and compiles there, and no longer writes
-  `compile_log.txt`.
-- **Export upgrader**: now has a window too, where you pick the save, choose Full or Midcup for each
-  export and see what its folders become. `quick_upgrade.bat` is gone: an update leaves the old one in your
-  folder, where it no longer works, so delete it.
 - **Compiler, Save editor and Export upgrader**: these keys now take a value's name
   (`spectacles = "oval_half_frame"`), no longer its number, so the files read without a
   lookup: in `settings.toml`, `skin_color`, the two wrist tape colors, `spectacles`,
@@ -100,7 +96,7 @@
 - **All tools**: the first start now also asks which PES version you play. It suggests the one
   whose save changed last, or else the newest PES found in its default folder.
 - **Save editor**: importing a team file with a shirt number too high for the save (999 on
-  PES 2018, which stops at 255) now writes the highest number and says so. The whole file was
+  PES 2017, which stops at 255) now writes the highest number and says so. The whole file was
   refused before.
 - **Save editor**: `check-aatf` now gives the shirt number and name of the player each problem
   is about, no longer only his ID.
@@ -137,9 +133,8 @@
 
 ### Fixes
 
-- **Save editor**: PES 2019 refused to import the Texports the editor wrote, and PES 2018, 2020
-  and 2021 likely did too, because the checksum the game checks in each file wasn't being
-  written. Texports now carry it.
+- **Save editor**: PES 2019 refused to import the Texports the editor wrote, because the checksum
+  the game checks in each file wasn't being written. Texports now carry it.
 - **Save editor**: importing a team from a Team TOML file now sets the team's name flag when
   the import renames the team, as renaming it in the game does. The game shows a team's own
   name only with that flag set, so an imported team could show its league slot's label
@@ -233,13 +228,8 @@
   change from **No target** to **No target**. They no longer do.
 - **Save editor**: the **Name** box of a team now shows the name's color codes as text (`\x11c` and eight
   hex digits), as a player's does, so you can see and edit them.
-- **Save editor**: on a PES 2015 save, the **Motion** edit flag is now greyed out, since the save doesn't
-  hold it.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
   PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
-- **Compiler and Save editor**: PES 2021 has no White skin, since the game draws it as Light. The
-  Save editor no longer offers it on a PES 2021 save, and a `"white"` skin in `settings.toml` or
-  in a Team TOML file from another version is now written there as `"light"`, with a warning.
 - **Compiler**: a damaged `.7z` export no longer takes minutes to be reported.
 - **Save editor**: with the 4cc Autumn 26 or 4cc Spring 26 rules, a goalkeeper rated below his target
   was checked as an outfield player, with an outfield player's cards. He is now checked as a
@@ -300,9 +290,6 @@
 
 ### Other stuff
 
-- **Save editor**: the stats are now named as the save's PES version names them, such as Saving on PES 2015,
-  Strength On the Ball on PES 2018, Offensive Awareness and GK Reach on PES 2020 and 2021, and Conditioning, PES
-  2021's name for Form.
 - **All tools**: the sidebar no longer opens over a window: Help and a tool's windows now stay
   on top of it.
 - **All tools**: the title bar of the window in front, such as Help or the Save editor's

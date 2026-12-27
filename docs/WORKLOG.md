@@ -45,7 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- Release 0.0.3 (`REL003`), the next one: the two windows hidden (`hidewin`).
+- Release 0.0.3 (`REL003`), the next one: the look owed to the arrow keys and the shorter notice (`pitchkeys`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1a3mipsfix`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -10979,9 +10979,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [ ] **S1a1fcompile** the free round over those fixes (Tier 1), queued in three parts (`4cc-studio-temp/sk_patchfreeze/.tmp/S1a1fcompile_a.md`
           to `_c.md`; don't move that worktree)
       - [x] **N1fshirt** 2026-12-27, Neon's round, before Astra's: 3 of 3 concerns accepted, its loop ends (`.tmp/lead/rulings_n1fshirt.md`); fixed in `n1save`
-      - [ ] **A1fshirt** briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1fshirt.md`): the shirt number imported into the save (Tier 1), in one round with the preset switch, since
+      - [x] **A1fshirt** 2026-12-27, nine of eleven accepted, one of them (a), so the loop goes on (`.tmp/lead/rulings_a1fshirt.md`): the shirt number imported into the save (Tier 1), in one round with the preset switch, since
         both change what a Team TOML's import writes. The other three squad branches are Tier 2, read with their areas: the first run in
         `areas/shell`, the Ruleset editor's undo in `areas/rulesets`, the player that `check-aatf` names in `areas/saveeditor`
+        - [ ] **fshirtfix** what the round accepted: the Import window no longer says that the team holds every value when notes name some it
+          could not take; four gaps in the tests; five sentences in docs and comments
+        - [ ] **S1fshirtfix** [after fshirtfix] the free round over those fixes (Tier 1)
+        - [ ] **A2fshirt** [after S1fshirtfix] Astra's second round over the same surface, owed by the round rule
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs
     - [x] **N1ftextures** 2026-12-22 (Tier 1), the textures a Fox model names, found missing by `check` before a compile. Ten of
@@ -11091,7 +11095,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 - [/] **REL010** Release 0.1.0, the one after 0.0.3 (`REL003`; plan "Releases", "Release 0.1.0"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
   their windows (the maintainer). 0.0.3's open steps (`REL003` below: the converge's Astra rounds, the
-  changelog, the manual checks) carry on toward it. Main's version is `0.1.0-dev` since 2026-12-12.
+  changelog, the manual checks) carry on toward it.
   - [x] **scope** 2026-12-12, what the Compiler's and the Export upgrader's views still lack to work in
     full, read from their plans' Acceptance sections, their drafts and Phase 8's list. A SWE-2 Flash
     search mapped it from `3a300e073` (`4cc-studio-temp/search_rel010scope/.tmp/rel010scope.findings.md`:
@@ -12450,10 +12454,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **askorg** what the cup's organizer should confirm: six players at 185 cm and five at 180, as the page's table says and its list does not;
       that the cup plays the patched PES 2017 that keeps any formation, since the ruleset allows illegal ones; and that the +6 of a player at
       175 cm is for every stat or none (the card `ttc7-organizer`)
-  - [~] **hidewin** the two windows shown only in a `-dev` build: what `296b97406` opened is put back behind the version (ST-SIDE-12 and ST-SIDE-13),
-    with their settings, `--gui compiler compile`, the two launchers of 0.0.2 (without `--legacy-ids`, which is gone), the readme and the help.
-    An Opus sidekick's of 2026-12-27, reviewed whole by the lead (`96c27c4d6` on `sk/hidewin`, in `sk_seextras2c`), its checks running with main merged in
-    - [ ] **S1hidewin** [after hidewin] the free round over it (Tier 2)
+  - [x] **hidewin** 2026-12-27 (`96c27c4d6`, merge `b96522876`), the two windows shown only in a `-dev` build (ST-SIDE-12 and ST-SIDE-13), with
+    their settings and `--gui compiler compile`; the two launchers of 0.0.2 back, without `--legacy-ids`, which is gone; the readme and the help. An
+    Opus sidekick's, reviewed whole by the lead
+    - [ ] **S1hidewin** the free round over it and `version` (Tier 2), queued among the first (`4cc-studio-temp/sk_seextras2c/.tmp/S1hidewin.md`; don't
+      move that worktree)
   - [x] **cpkheld** 2026-12-27 (`5275b9261`, merge `95dc31cc1`), a bug that a member reported on 0.0.2, which the maintainer passed on: with a save open, a CPK
     couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
     only while something is read from it
@@ -12476,11 +12481,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **S1pitchkeys** the free round over it and the notice's short form (Tier 2), queued among the first
       (`4cc-studio-temp/review_scripts/.tmp/S1pitchkeys.md`; don't move that worktree)
     - [ ] **look** the keys and the shorter notice in the built window, and the picture of the card `unofficial-save-notice` made again
-  - [ ] **version** main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3 to the
-    VTL12 organizer, who has to be told of it
-  - [ ] **log003** [after hidewin] the changelog's `[Unreleased]` section cut in two: what 0.0.3 ships, approved by the maintainer, and the lines on the
-    two windows, kept for 0.1.0. The fixes for a PES version that no release had made official go out (the maintainer, 2026-12-27): PES 2021's
-    White skin and PES 2015's Motion flag are two of them
+  - [x] **version** 2026-12-27, main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3
+    to the VTL12 organizer, who has to be told of it (`cut003`)
+  - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
+    windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
+    maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
   - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1ttc7, S1cpkheld, S1unofficial, S1ovr21, S1pitchkeys, S1hidewin, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes
 

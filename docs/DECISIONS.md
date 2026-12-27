@@ -23597,3 +23597,11 @@ Decision: after a click on a starter, the four arrow keys step his X and Y by on
 asked for it, for 0.0.3). Each key moves him the way it points on the pitch. Only the open popover gives him the keys: a dragged
 player has none, since the drag opens no popover and Up and Down would then stop walking the player list with nothing showing why.
 Plan: `plans/save_editor/tactics.md` "Tactics editor" and SE-GUI-126 added.
+
+## 2026-12-27 — changelog — the lines on the two hidden windows wait in the plan, and 0.0.3 says that PES 2019 and 2021 are official
+Decision: `CHANGELOG.md`'s `[Unreleased]` section holds only what 0.0.3 ships. The lines on the Compiler's and the Export
+upgrader's windows are kept in the plan's "Release 0.0.3" until 0.1.0. A first line says that PES 2019 and 2021 are now officially
+supported, as PES 2017 was.
+Why: the help's What's new chapter shows the whole file, so a section kept aside in it would tell 0.0.3's members of windows that they
+cannot open. 0.0.2 went out before the Save editor's check on PES 2019, and no release has promised PES 2021 yet, so both are news.
+Plan: `plans/core/development_plan.md` "Release 0.0.3" edited.

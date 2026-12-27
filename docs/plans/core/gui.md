@@ -1739,8 +1739,9 @@ ST-SIDE-12  GIVEN a build registering two tools and a third whose window it hide
             WHEN the GUI opens
             THEN the hidden tool is listed among the planned entries, grayed and not clickable, its
                  tooltip saying "Coming soon™"; the first of the other two is active, and no request
-                 to show the hidden one changes that; the settings menu has no section for it; its
-                 chapter is in the help without its topic on the window; and its commands still run
+                 to show the hidden one changes that; a file meant for the hidden one is opened in
+                 no tool; the settings menu has no section for it; its chapter is in the help without
+                 its topic on the window; and its commands still run
 ST-SIDE-13  GIVEN the program at version 0.0.3
             WHEN the GUI opens
             THEN the Compiler and the Export upgrader are hidden as ST-SIDE-12 says, and
