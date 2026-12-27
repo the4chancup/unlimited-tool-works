@@ -44,8 +44,8 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1save`, `n1compiler`).
-- The checkpoint with the Export upgrader's and the Save editor's last changes in it (`ckahead`).
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1pack`, `n1models`).
+- The checkpoint with the first fixes that Neon's rounds asked for (`ckneon`).
 - What the review of the Export upgrader's rows and windows asks for (`c79fixes`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -10388,8 +10388,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
-                      - [~] **ckahead** the checkpoint with its mutants from `dbb9dd42b` to `82a30eb9e`: `aheadfix`, `seextras`, the help fixes and
-                        `sk/scriptsfix` (`.tmp/process/pipeline_20261226j.log`)
+                      - [~] **ckneon** the checkpoint with its mutants from `82a30eb9e`: `n1panicfix`, `n1compiler`, `n1save` and the documents that Neon's
+                        rounds found wrong (`.tmp/process/pipeline_20261227a.log`)
+                      - [x] **ckahead** 2026-12-27, the checkpoint with its mutants from `dbb9dd42b` to `82a30eb9e`: `aheadfix`, `seextras`, the help
+                        fixes and `sk/scriptsfix`. Passed here and on the VPS (`.tmp/process/pipeline_20261226j.log`). One mutant missed, which
+                        changes nothing the program does: excluded, with its reason, in `.cargo/extra_mutants.toml`
                       - [x] **cktidy** 2026-12-26, the checkpoint with its mutants from `50155d463` to `dbb9dd42b`: `saveearlytests`, `rootnames`,
                         `waitstitle`, `gridtests`, the fixes of `S2files`, `S3files`, `S1blanklist` and `S1verifycounts`, and `ckgridsurv`. Passed
                         here and on the VPS, with two mutants missed (`.tmp/process/pipeline_20261226i.log`)
@@ -12065,22 +12068,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       helpers have had their paid round, ahead of the rest (`A1vtl12f`)
   - [~] **neonfixes** what Neon's rounds of 2026-12-27 ask for, by crate. Each round's rulings are in `.tmp/lead/rulings_<round>.md`. The
     corrections that touch the documents alone are made in main
-    - [~] **n1save** the Save editor and the save library: `Fix database` cleared the face that a `<id>.copy` link had just given a player on
-      PES 15 to 18, though the game shows it (`N1copylink-1`); a save that fails no longer adds a copy of the file to the repro bundle; an Opus
-      sidekick's, brief `.tmp/lead/brief_n1save.md`
-    - [~] **n1compiler** the Compiler: a player without textures of his own whose one part fails counted as skipped though his face was packed
-      (`N2fcompile-1`), a picture's size taken from a copy with hand-made levels (`N1mips-4`), the star rating of a player with a copied face
-      (`N1star-1`), tests and texts; an Opus sidekick's, brief `.tmp/lead/brief_n1compiler.md`
+    - [x] **n1save** 2026-12-27 (`c3f0b8e48`, merge `20b0377e0`), the Save editor and the save library: `Fix database` cleared the face that a
+      `<id>.copy` link had just given a player on PES 15 to 18, though the game shows it (`N1copylink-1`); a save that fails no longer adds a
+      copy of the file to the repro bundle. An Opus sidekick's, brief `.tmp/lead/brief_n1save.md`; the three crates' tests and clippy pass
+      (`.tmp/lead_verify.log` in `4cc-studio-temp/held_music`)
+      - [ ] **S1n1save** its SWE-2 round (Tier 1: it writes a member's save)
+    - [x] **n1compiler** 2026-12-27 (`6711f403b`, merge `e9f66a0e6`), the Compiler: a player without textures of his own whose one part fails
+      counted as skipped though his face was packed (`N2fcompile-1`), a picture's size taken from a copy with hand-made levels (`N1mips-4`), the
+      star rating of a player with a copied face (`N1star-1`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1compiler.md`; both
+      crates' tests and clippy pass (`.tmp/lead_verify.log` in `4cc-studio-temp/sk_n1compiler`)
+      - [ ] **S1n1compiler** its SWE-2 round (Tier 1: what a compile writes)
     - [x] **n1panicfix** 2026-12-27 a texture with one damaged byte in a chunk's size or count is refused, where it was filled up with zeros and
       written (`N1panicfix-1`); none of 6,594 real textures is refused. The lead's own; its review is `N2panicfix`
-    - [ ] **n1pack** [after n1compiler] what a compile writes: a player whose files all failed still got his look in the save, his body hidden and
+    - [~] **n1pack** what a compile writes: a player whose files all failed still got his look in the save, his body hidden and
       no model in its place (`N1cp3-1`), a kit that a team no longer has kept its settings in the CPK of the game's tables (`N1cp6-1`), a
       cancelled compile logged as finished (`N1cc6-5`), an archive given as the exports folder said to be missing (`N1cc6-4`), tests and texts.
-      Briefed: `.tmp/lead/brief_n1pack.md`
-    - [ ] **n1models** [after n1compiler] the models, textures and messages of a compile: a texture of `Common/` named by its PNG name never found
+      An Opus sidekick's, brief `.tmp/lead/brief_n1pack.md`
+    - [~] **n1models** the models, textures and messages of a compile: a texture of `Common/` named by its PNG name never found
       by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game drive answered with "run as
-      administrator" (`N1cp6-4`), tests and texts. Beside `n1pack`, on other files. Briefed: `.tmp/lead/brief_n1models.md`
-    - [ ] **n1editor** [after n1save] the Save editor: players moved and then put back by an import still counted as moved (`N1se1-1`), a tier's
+      administrator" (`N1cp6-4`), tests and texts. Beside `n1pack`, on other files. An Opus sidekick's, brief `.tmp/lead/brief_n1models.md`
+    - [ ] **n1editor** the Save editor: players moved and then put back by an import still counted as moved (`N1se1-1`), a tier's
       colour hidden on a player never named before, on PES 19 (`N1se2-1`), a test (`N1se2-10`)
     - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), tests
     - [ ] **n1upgrader** [after c79fixes] the Export upgrader: one function in place of two for the read with a save, and tests of the save lost

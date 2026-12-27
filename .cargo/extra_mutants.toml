@@ -12,6 +12,12 @@
 # the ruling — and the run reports it for triage.
 
 [[exclude]]
+path = "crates/tools/export_upgrader/src/reads.rs"
+kind = "bool"
+description = "in new: exists: false becomes true | removed: false"
+why = "the end of every read goes over all the rows (Tool::tick_reads), which sets the flag before existing_outputs reads it"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/check.rs"
 kind = "bool"
 description = "in installed_bins: no_deploy: false becomes true | removed: false"
