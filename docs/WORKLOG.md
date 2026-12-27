@@ -47,6 +47,7 @@ below, and only there: a copy kept here fell behind.
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - Release 0.0.3 (`REL003`), the next one: built, its free reviews queued or running.
 - What the first trial on the Autumn Cup's exports found (`cupexports`): the members' `face.xml` files on PES 18 to 21 (`cupxml1`).
+- The tests that the reviews of hand-made texture levels and of the Team TOML ask for (`a3mipsfix2`), on a branch.
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -6266,8 +6267,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         like a list, and tests. An Opus sidekick's, landed first time. The lead ran its checks again with main merged in (`.tmp/lead/a3mipsfix_checks.log`)
         - [x] **S1a3mipsfix** 2026-12-27, its SWE-2 round (Tier 1), in four parts: none accepted was on a real input whose outcome changes, so its loop
           ends (`.tmp/lead/lowswe_rulings/S1a3mipsfix_a_duck_rulings.md` to `_d_duck_rulings.md`)
-        - [ ] **a3mipsfix2** [after libfixes] what it asks for: a third kit in a test of TC-CMN-21, the scene that its two tests share in one helper, six
-          gaps in the tests that compile hand-made levels, and five texts
+        - [~] **a3mipsfix2** what it asks for: a third kit in a test of TC-CMN-21, the scene that its two tests share in one helper, six
+          gaps in the tests that compile hand-made levels, and five texts; with what `S1li5fix` asks for. An Opus sidekick on it since
+          2026-12-27 23:39 (`4cc-studio-temp/sk_a3mipsfix2`, branch `sk/a3mipsfix2`, from `sk/libfixes`, so it merges after it)
         - [ ] **A4mips** [after a3mipsfix2] Astra's next round, over those fixes
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
@@ -12534,8 +12536,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **S1cpkheld** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`; don't move that worktree)
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
-    - [ ] **foot21** a look in PES 2021 at two players whose weak foot usage and accuracy differ: that the formula counts the usage and not the
-      accuracy is inferred, since every player read so far had the two equal. While no build runs on the PC
+    - [ ] **foot21** [after S2ttc7, S1cpkheld, S1ovr21, S1pitchkeys, S1hidewin] a look in PES 2021 that settles which weak foot value the overall
+      counts: the usage is inferred, since every player read so far had his usage and accuracy equal. Ready
+      (`.tmp/lead/ingame_foot21/brief_foot21.md`): twelve left backs in Edit mode's list, which shows each one's overall. While no build runs on the PC
     - [ ] **S1ovr21** the free round over it and `onedrive`, running in two parts: the overall, and where the saves are looked for
       (`4cc-studio-temp/ovr21/.tmp/S1ovr21_a.md` and `_b.md`; don't move that worktree)
   - [x] **onedrive** 2026-12-27 (in the same commit), a member's report that the maintainer passed on: UTW went to OneDrive's Documents folder and not to the
@@ -12563,11 +12566,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
     maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
-  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S2ttc7, S1cpkheld, S1ovr21, S1pitchkeys, S1hidewin, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S2ttc7, S1cpkheld, S1ovr21, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. `sk/libfixes` merges after it.
-    - `foot21` goes before it if it can: it needs the free reviews stopped, as `cupmatslook` does, so both run once 0.0.3's rounds have ended. The
-      cut doesn't wait for it, since a wrong guess would only change the overall of a player whose two weak foot values differ, and the VTL12 Friendlies'
-      rules want them equal. If 0.0.3 ships first, the maintainer is told that this is unchecked
+    - The cut waits for `foot21`, so that 0.0.3 doesn't ship an overall worked out on a guess. The look needs the free reviews stopped, as
+      `cupmatslook` does, so both run once 0.0.3's rounds have ended
     - The VTL12 organizer has to be told of the release: their 0.1.0-test.3 ranks above it, so it won't offer it
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
