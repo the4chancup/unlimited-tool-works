@@ -235,10 +235,59 @@ const SETTINGS_STAR_COMMENT: &str = "0 to 7 (PES 19 and later): how likely the p
 /// The number a `settings.toml` writes for `star_rating`, its minus included;
 /// `None` when it writes no number there.
 fn written_star(document: &DocumentMut) -> Option<i64> {
-    dotted(SettingKey::Star)
+    let spec = SettingKey::Star.spec();
+    written(document, spec.table, spec.name)?.as_integer()
+}
+
+/// The item a `settings.toml` holds for the key `name` of `table`, `None`
+/// when it holds none.
+fn written<'a>(document: &'a DocumentMut, table: KeyTable, name: &str) -> Option<&'a Item> {
+    table
+        .path()
         .split('.')
-        .try_fold(document.as_item(), |item, segment| item.get(segment))?
-        .as_integer()
+        .filter(|segment| !segment.is_empty())
+        .chain([name])
+        .try_fold(document.as_item(), |item, segment| item.get(segment))
+}
+
+/// Takes the `#` off the line that shows each key of `keys` commented out, as
+/// the template lists an unset key (`# sleeves = "short"  # …`), so that a
+/// value set there takes that line's place and keeps its range comment: the
+/// key's first such line under its own table's header. The keys are ones the
+/// document does not hold.
+fn uncomment(document: &mut DocumentMut, keys: &[(KeyTable, &str)]) -> Result<(), SettingsError> {
+    let mut left = keys.to_vec();
+    let mut table = String::new();
+    let mut text = String::new();
+    for line in document.to_string().split_inclusive('\n') {
+        if let Some((header, _)) = line.strip_prefix('[').and_then(|rest| rest.split_once(']')) {
+            table = header.to_string();
+        }
+        let shown = line.strip_prefix('#').map(str::trim_start);
+        let place = shown.and_then(line_key).and_then(|name| {
+            left.iter()
+                .position(|(of, key)| of.path() == table && *key == name)
+        });
+        match (shown, place) {
+            (Some(shown), Some(place)) => {
+                left.swap_remove(place);
+                text.push_str(shown);
+            }
+            _ => text.push_str(line),
+        }
+    }
+    *document = text
+        .parse()
+        .map_err(|e: toml_edit::TomlError| SettingsError::Toml(e.to_string()))?;
+    Ok(())
+}
+
+/// The key that `line` sets, `None` when it is no line of TOML: a comment may
+/// be a sentence that only starts as one.
+fn line_key(line: &str) -> Option<String> {
+    let document: DocumentMut = line.parse().ok()?;
+    let (name, _) = document.iter().next()?;
+    Some(name.to_string())
 }
 
 /// The stored `u8` behind one present item, range-checked per `kind`, its
@@ -781,13 +830,14 @@ impl PlayerSettings {
 
     /// Rewrites the `Some` values of an existing document, preserving its
     /// comments and formatting; `None` keys are left as the user wrote them
-    /// (a commented key stays commented). Missing tables are created as
-    /// standard tables; no comments are added. A `star_rating` whose number is
-    /// the one to write keeps its minus, which settings read from a save do
-    /// not know of; another number is written without one. A table position
-    /// (`appearance` or one of its subtables) holding a non-table item
-    /// is `WrongType`. An in-game face key is never written:
-    /// `ingame_face.toml` holds them.
+    /// (a commented key stays commented). A key that the document shows
+    /// commented out is set on that line, which keeps its range comment.
+    /// Missing tables are created as standard tables; no comments are added.
+    /// A `star_rating` whose number is the one to write keeps its minus, which
+    /// settings read from a save do not know of; another number is written
+    /// without one. A table position (`appearance` or one of its subtables)
+    /// holding a non-table item is `WrongType`. An in-game face key is never
+    /// written: `ingame_face.toml` holds them.
     pub fn update_toml(&self, document: &mut DocumentMut) -> Result<(), SettingsError> {
         fn set(item: &mut Item, value: Value) {
             let decor = item.as_value().map(|old| old.decor().clone());
@@ -797,28 +847,29 @@ impl PlayerSettings {
             }
         }
 
+        let mut values: Vec<(KeyTable, &str, Value)> = Vec::new();
         match &self.name {
-            Some(NameSetting::FromFolder) => set(&mut document["name"], true.into()),
+            Some(NameSetting::FromFolder) => values.push((KeyTable::Top, "name", true.into())),
             Some(NameSetting::Explicit(name)) => {
-                set(&mut document["name"], name.as_str().into());
+                values.push((KeyTable::Top, "name", name.as_str().into()));
             }
             None => {}
         }
         if let Some(shirt_name) = &self.shirt_name {
-            set(&mut document["shirt_name"], shirt_name.as_str().into());
+            values.push((KeyTable::Top, "shirt_name", shirt_name.as_str().into()));
         }
         for (key, id) in [
             (SettingKey::BootsId, self.boots_id),
             (SettingKey::GlovesId, self.gloves_id),
         ] {
             if let Some(id) = id {
-                set(&mut document[key.spec().name], toml_form(key, id, false)?);
+                values.push((KeyTable::Top, key.spec().name, toml_form(key, id, false)?));
             }
         }
         for key in SettingKey::ALL {
             let spec = key.spec();
             if spec.table == KeyTable::Top || key.is_ingame_face() {
-                continue; // top-level keys were written above; the in-game face's are `ingame_face.toml`'s
+                continue; // top-level keys were taken above; the in-game face's are `ingame_face.toml`'s
             }
             let Some(stored) = self.get(key) else {
                 continue;
@@ -830,8 +881,22 @@ impl PlayerSettings {
             {
                 continue;
             }
-            let item = table_at(document, spec.table.path())?;
-            set(&mut item[spec.name], value);
+            values.push((spec.table, spec.name, value));
+        }
+
+        let unset: Vec<(KeyTable, &str)> = values
+            .iter()
+            .filter(|(table, name, _)| written(document, *table, name).is_none())
+            .map(|(table, name, _)| (*table, *name))
+            .collect();
+        uncomment(document, &unset)?;
+        for (table, name, value) in values {
+            let item = if table == KeyTable::Top {
+                document.as_item_mut()
+            } else {
+                table_at(document, table.path())?
+            };
+            set(&mut item[name], value);
         }
         Ok(())
     }

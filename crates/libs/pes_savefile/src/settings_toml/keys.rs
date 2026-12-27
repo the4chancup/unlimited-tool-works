@@ -955,55 +955,17 @@ impl SettingKey {
             SettingKey::EarLength => face_slider("ear_length"),
             SettingKey::EarWidth => face_slider("ear_width"),
             SettingKey::EarAngle => face_slider("ear_angle"),
-            SettingKey::Pes15JawDepth => KeySpec {
-                table: KeyTable::Face,
-                name: "pes15_jaw_depth",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7, drawn by PES 15 only",
-                default: Some(7),
-            },
-            SettingKey::Pes15CheekboneDepth => KeySpec {
-                table: KeyTable::Face,
-                name: "pes15_cheekbone_depth",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7, drawn by PES 15 only",
-                default: Some(7),
-            },
-            SettingKey::Pes15MouthEdgePosition => KeySpec {
-                table: KeyTable::Face,
-                name: "pes15_mouth_edge_position",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7, drawn by PES 15 only",
-                default: Some(7),
-            },
-            SettingKey::Pes15EyebrowDepth => KeySpec {
-                table: KeyTable::Face,
-                name: "pes15_eyebrow_depth",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7, drawn by PES 15 only",
-                default: Some(7),
-            },
-            SettingKey::Pes15BottomEyelidPosition => KeySpec {
-                table: KeyTable::Face,
-                name: "pes15_bottom_eyelid_position",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7, drawn by PES 15 only",
-                default: Some(7),
-            },
-            SettingKey::Pes15NasalBridgePosition => KeySpec {
-                table: KeyTable::Face,
-                name: "pes15_nasal_bridge_position",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7, drawn by PES 15 only",
-                default: Some(7),
-            },
-            SettingKey::Pes15NasalRootHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "pes15_nasal_root_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7, drawn by PES 15 only",
-                default: Some(7),
-            },
+            SettingKey::Pes15JawDepth => pes15_face_slider("pes15_jaw_depth"),
+            SettingKey::Pes15CheekboneDepth => pes15_face_slider("pes15_cheekbone_depth"),
+            SettingKey::Pes15MouthEdgePosition => pes15_face_slider("pes15_mouth_edge_position"),
+            SettingKey::Pes15EyebrowDepth => pes15_face_slider("pes15_eyebrow_depth"),
+            SettingKey::Pes15BottomEyelidPosition => {
+                pes15_face_slider("pes15_bottom_eyelid_position")
+            }
+            SettingKey::Pes15NasalBridgePosition => {
+                pes15_face_slider("pes15_nasal_bridge_position")
+            }
+            SettingKey::Pes15NasalRootHeight => pes15_face_slider("pes15_nasal_root_height"),
             SettingKey::Pes15NoseAngle => KeySpec {
                 table: KeyTable::Face,
                 name: "pes15_nose_angle",
@@ -1011,27 +973,11 @@ impl SettingKey {
                 comment: "-1 to 1; PES 15 only",
                 default: Some(1),
             },
-            SettingKey::EyebrowColorRed => KeySpec {
-                table: KeyTable::Face,
-                name: "eyebrow_color_red",
-                kind: Kind::Number { min: 0, max: 63 },
-                comment: "0 to 63",
-                default: Some(14),
-            },
-            SettingKey::EyebrowColorGreen => KeySpec {
-                table: KeyTable::Face,
-                name: "eyebrow_color_green",
-                kind: Kind::Number { min: 0, max: 63 },
-                comment: "0 to 63",
-                default: Some(10),
-            },
-            SettingKey::EyebrowColorBlue => KeySpec {
-                table: KeyTable::Face,
-                name: "eyebrow_color_blue",
-                kind: Kind::Number { min: 0, max: 63 },
-                comment: "0 to 63",
-                default: Some(7),
-            },
+            SettingKey::EyebrowColorRed => color_channel(KeyTable::Face, "eyebrow_color_red", 14),
+            SettingKey::EyebrowColorGreen => {
+                color_channel(KeyTable::Face, "eyebrow_color_green", 10)
+            }
+            SettingKey::EyebrowColorBlue => color_channel(KeyTable::Face, "eyebrow_color_blue", 7),
             SettingKey::EyebrowStyle => KeySpec {
                 table: KeyTable::Face,
                 name: "eyebrow_style",
@@ -1054,27 +1000,15 @@ impl SettingKey {
                 comment: "0 to 2",
                 default: Some(1),
             },
-            SettingKey::FacialHairColorRed => KeySpec {
-                table: KeyTable::Face,
-                name: "facial_hair_color_red",
-                kind: Kind::Number { min: 0, max: 63 },
-                comment: "0 to 63",
-                default: Some(14),
-            },
-            SettingKey::FacialHairColorGreen => KeySpec {
-                table: KeyTable::Face,
-                name: "facial_hair_color_green",
-                kind: Kind::Number { min: 0, max: 63 },
-                comment: "0 to 63",
-                default: Some(10),
-            },
-            SettingKey::FacialHairColorBlue => KeySpec {
-                table: KeyTable::Face,
-                name: "facial_hair_color_blue",
-                kind: Kind::Number { min: 0, max: 63 },
-                comment: "0 to 63",
-                default: Some(7),
-            },
+            SettingKey::FacialHairColorRed => {
+                color_channel(KeyTable::Face, "facial_hair_color_red", 14)
+            }
+            SettingKey::FacialHairColorGreen => {
+                color_channel(KeyTable::Face, "facial_hair_color_green", 10)
+            }
+            SettingKey::FacialHairColorBlue => {
+                color_channel(KeyTable::Face, "facial_hair_color_blue", 7)
+            }
             SettingKey::FacialHairThickness => KeySpec {
                 table: KeyTable::Face,
                 name: "facial_hair_thickness",
@@ -1089,27 +1023,9 @@ impl SettingKey {
                 comment: "0 to 3, brighter eye whites, drawn by PES 15 only",
                 default: Some(0),
             },
-            SettingKey::HairColorRed => KeySpec {
-                table: KeyTable::Hair,
-                name: "color_red",
-                kind: Kind::Number { min: 0, max: 63 },
-                comment: "0 to 63",
-                default: Some(14),
-            },
-            SettingKey::HairColorGreen => KeySpec {
-                table: KeyTable::Hair,
-                name: "color_green",
-                kind: Kind::Number { min: 0, max: 63 },
-                comment: "0 to 63",
-                default: Some(10),
-            },
-            SettingKey::HairColorBlue => KeySpec {
-                table: KeyTable::Hair,
-                name: "color_blue",
-                kind: Kind::Number { min: 0, max: 63 },
-                comment: "0 to 63",
-                default: Some(7),
-            },
+            SettingKey::HairColorRed => color_channel(KeyTable::Hair, "color_red", 14),
+            SettingKey::HairColorGreen => color_channel(KeyTable::Hair, "color_green", 10),
+            SettingKey::HairColorBlue => color_channel(KeyTable::Hair, "color_blue", 7),
             SettingKey::HairColorPreset => KeySpec {
                 table: KeyTable::Hair,
                 name: "color_preset",
@@ -1499,6 +1415,25 @@ fn face_slider(name: &'static str) -> KeySpec {
         kind: Kind::Signed { limit: 7 },
         comment: SEVEN,
         default: Some(7),
+    }
+}
+
+/// A `[appearance.face]` slider that PES 15 alone draws, in `face_slider`'s range.
+fn pes15_face_slider(name: &'static str) -> KeySpec {
+    KeySpec {
+        comment: "-7 to 7, drawn by PES 15 only",
+        ..face_slider(name)
+    }
+}
+
+/// One channel of a colour of the in-game face, 6 bits.
+fn color_channel(table: KeyTable, name: &'static str, default: u8) -> KeySpec {
+    KeySpec {
+        table,
+        name,
+        kind: Kind::Number { min: 0, max: 63 },
+        comment: "0 to 63",
+        default: Some(default),
     }
 }
 
