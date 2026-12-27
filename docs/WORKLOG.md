@@ -45,7 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- The gates over the latest merges (`ckneon5`), and the mutants over what those rounds changed (`ckneon2`).
+- The mutants over the latest merges (`ckneon2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -4362,10 +4362,9 @@ and no phase closes with one outstanding.
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
     - [ ] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
-      PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. It waits for the files. The Autumn Cup's are the git
-      repository that its DLC was made in: its history holds each export as it was first sent, often broken, then as it was corrected, then with its
-      Midcup additions. The maintainer's clone broke off on 2026-12-27, and the card `autumn-exports-clone` asks how to get it. The Winter Cup's come once
-      members have sent them
+      PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. It waits for the files. The Autumn Cup's were
+      expected in the git repository of its DLC, cloned whole on 2026-12-27, but no commit of it holds an export: only the finished CPKs, the game's
+      program and the updater. The card `autumn-exports-source` asks where they are. The Winter Cup's come once members have sent them
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -10404,7 +10403,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
-                      - [~] **ckneon5** the gates over what is merged after `8829d6dd1`: `patchread`, `seextras2`, `starfix` and `upfixes8`
+                      - [ ] **ckneon6** the gates over what is merged after `c79e4e2b6` (`packfixes2`, and the fixes of the free rounds that end before it), run
+                        before `A1fcompile`, which reads files that `packfixes2` changed
+                      - [x] **ckneon5** 2026-12-27, the gates over what was merged from `8829d6dd1` to `c79e4e2b6`: `patchread`, `seextras2`, `starfix` and
+                        `upfixes8`. Passed here and on the VPS (`.tmp/process/pipeline_20261227f.log`). Their mutants run after those of `ckneon2`
                       - [x] **ckneon4** 2026-12-27, the gates over what was merged from `f1c3355c0` to `8829d6dd1`: `a3mipsfix`, `keptonce` and `n1lists`, with the
                         fixes of `S1n1rulesets` and `S1n1uptexts`. Passed here and on the VPS (`.tmp/process/pipeline_20261227e.log`). Their mutants run
                         after those of `ckneon2`
@@ -12181,8 +12183,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           the table of every key twice and built a dotted path at each step. It compares the tables by name now. `apply-patch` on 50 teams takes 0.6
           seconds, where `0.1.0-test.18` took 5.5 just after on the same PC, and both write the same save. No test held that a key is
           refused in another table than its own: one does now, and four wrong versions fail it (`.tmp/lead/patchread_checks2.log`)
-          - [ ] **S1patchread** its SWE-2 round (Tier 1: it reads what goes into a member's save), queued (`4cc-studio-temp/held_music/.tmp/S1patchread.md`;
-            don't move that worktree)
+          - [x] **S1patchread** 2026-12-27, its SWE-2 round (Tier 1: it reads what goes into a member's save): two accepted, none on what a real file gives
+            (`.tmp/lead/lowswe_rulings/S1patchread_duck_rulings.md`), so its loop ends
+            - [x] **patchtidy** 2026-12-27 (`286334d49` and `bc98f6291`, merge `1b8a427cc`), what it asked for, by the lead: a `settings.toml`
+              is searched for unknown keys once, no longer twice, a test holds that `appearance = 5` is refused, and a comment names PES 20 too. The
+              crate's tests and clippy pass, and two wrong versions are red
           - [ ] **patchread2look** the opening of that patch timed again in the built window, with the next look
       - [x] **genwrap** 2026-12-27 (with `patchfreeze`): `Generate settings.toml` and `Generate in-game face` broke the file's long lines in their preview,
         where the draft keeps each line whole and scrolls sideways
@@ -13259,9 +13264,10 @@ points there.
 - [x] **PICKRESUME** 2026-12-22, the SWE-2.1 run of `S1pickcolumn`'s first part, which had ended without its pass over the tests and
   texts: resumed by hand, it raised five concerns, four accepted and fixed (`b412256d8`)
 - [x] **FREELIMIT** 2026-12-23, an hourly limit on the free models stopped the review rounds in flight three times, at 23:14 on
-  2026-12-22, then at 00:14 and 01:25. The runs it cut were resumed and ended well. The overseer drew on the same limit, so it runs on Opus
-  alone while the queue goes (it ran on both models again from 2026-12-24 13:06 to 2026-12-25 10:08, when the queue was meeting the limit almost
-  every hour). The queue then ran one round at a time, since two at once met the limit within twelve minutes (since
+  2026-12-22, then at 00:14 and 01:25. The runs it cut were resumed and ended well. The overseer drew on the same limit, so it ran on Opus
+  alone while the queue went (on both models again from 2026-12-24 13:06 to 2026-12-25 10:08, when the queue was meeting the limit almost
+  every hour; and on both since 2026-12-27 13:09, as no run of a round that ended since the afternoon of the 25th was stopped, in the 87 of 114 rounds
+  whose logs are kept). The queue then ran one round at a time, since two at once met the limit within twelve minutes (since
   2026-12-24 three at once, `LOWSWE`). The
   first whole round since, `S1rowbuttons_b3`, ran from 03:47 to 05:10 without meeting it. A part over 650 lines is named by the queue's
   check (`.tmp/lead/queue_settled.py`). Two cards on the questions page are the maintainer's: how this project and the other one share
