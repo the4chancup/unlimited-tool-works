@@ -20,7 +20,7 @@ pub mod test_exports;
 mod testing;
 mod validate;
 
-pub use colors_txt::{ColorLineRefusal, ColorsTxt, RefusedColorLine, read_colors_txt};
+pub use colors_txt::{ColorLineRefusal, ColorsTxt, RefusedColorLine, TEAM_COLORS, read_colors_txt};
 pub use conventions::{
     FileKind, KitToken, LegacyKitToken, Marker, MetadataFile, ModelFormat, ModelSuffix, SharedKind,
     classify, common_link_name, common_link_target, ends_with_name, folder_player_name,

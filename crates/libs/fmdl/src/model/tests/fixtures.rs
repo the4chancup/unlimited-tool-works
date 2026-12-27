@@ -7,6 +7,35 @@ fn every_fixture_loads() {
     }
 }
 
+#[test]
+fn the_headers_alone_say_whether_a_file_holds_antiblur_copies() {
+    for (index, bytes) in FIXTURES.iter().enumerate() {
+        // The file as it is, then with every mesh asking for a copy, then with the copies.
+        let mut asking = model(bytes);
+        for mesh in &mut asking.meshes {
+            mesh.has_antiblur_meshes = true;
+        }
+        let mut copied = asking.clone();
+        // One fixture declares anti-blur without holding a copy, and `encode` leaves such a
+        // file alone.
+        copied.extensions.antiblur = false;
+        crate::ops::antiblur::encode(&mut copied).unwrap();
+        for (file, copies) in [
+            (FmdlFile::read(bytes).unwrap(), false),
+            (asking.to_file().unwrap(), false),
+            (copied.to_file().unwrap(), true),
+        ] {
+            let lifted = Model::from_file(&file).unwrap();
+            assert_eq!(
+                lifted.meshes.iter().any(|mesh| mesh.is_antiblur_mesh),
+                copies,
+                "premise: fixture {index}"
+            );
+            assert_eq!(has_antiblur_copies(&file), copies, "fixture {index}");
+        }
+    }
+}
+
 /// (name, parent, local position) per bone.
 type ExpectedBones<'a> = &'a [(&'a str, Option<usize>, [f32; 4])];
 /// (sampler, directory, file name) per texture.

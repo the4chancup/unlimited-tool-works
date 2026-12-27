@@ -291,13 +291,14 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    **Entries and configs.** The Note's kit-entry order maps entries to slots (player entries →
    `p1`…, `gk:` entries → `g1`…), matching how Red numbered them in `UniColor.bin`.
 
-   An entry whose slot has no config still becomes its kit folder, holding its `colors.txt`
-   alone, because a Note's kit lines are what told Red how many kits the team has (the AET page:
-   "The amount of lines will let PES understand how many kits you have"). The compiler builds
-   that folder as a placeholder kit in a `Full` export and, in a `Midcup` one, as an update of
-   the kit's colors alone, its installed textures and config staying (Red wrote the colors to
-   `UniColor.bin` and packed nothing else). It is reported (`kit_without_config`, W, naming the
-   slot), since the page also tells authors to delete lines of kits they lack.
+   An entry whose slot has no config still becomes its kit folder, because a Note's kit lines are
+   what told Red how many kits the team has (the AET page: "The amount of lines will let PES
+   understand how many kits you have"). The folder holds its `colors.txt` and the slot's
+   `Kit Textures` files, if there are any. In a `Full` export the compiler adds the template
+   config, and a placeholder texture where the kit has no main one. In a `Midcup` one the
+   installed config stays, and only those colors and textures change. It is reported
+   (`kit_without_config`, W, naming the slot), since the page also tells authors to delete lines
+   of kits they lack.
 
    The other way round, a config whose slot no Note entry gives (a `XXX_DEF_4th_realUni.bin`
    beside three player entries) still becomes its kit folder, reported
@@ -430,6 +431,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
      line, Red having kept the first.
    - Any other entry that does not read as one color (no color, three parts, a second part that
      is no color) is unmigrated content (EU-ROOT-06).
+
+   The first four entries that read are written, as many as a team's record in `TeamColor.bin`
+   holds (`aesthetics_export::TEAM_COLORS`). Each one past them is a leftover reported on the
+   Note with its line: written, it would only bring the compiler's `color_entry_invalid`.
 
    The rest of the Note is dropped.
 
@@ -638,11 +643,14 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    - no link can spell it:
      - the model's folder already holds a texture or link of that stem on the reference's
        nearest-first way up (the link would conflict with it, `texture_stem_conflict`, or lose
-       to it; the kept game path loses to it too, the compiler looking a game path's file name
-       up in the folder first, so the warning's text says the folder's texture of that stem is
-       the one the model will wear);
-     - or it is a Common subfolder named from a `.mtl` in a subfolder (the path below that
-       `.mtl` and the link mirroring `Common/` cannot agree).
+       to it). The compiler looks a kept game path's file name up in the folder of the `.mtl` or
+       `.fmdl`, then in each one above it in the model's folder, and in `Common/` last. So the
+       model wears the texture found on that way up, and the warning's text says so. One in
+       another subfolder is not on it: with `hair.dds` in the model folder's `jessie/`, a
+       reference to `common/XXX/jessie/hair.dds` from the folder itself wears the one in
+       `Common/jessie/`;
+     - or it is a Common subfolder named from a `.mtl` or `.fmdl` in a subfolder (the path below
+       that file and the link mirroring `Common/` cannot agree).
 
    The compiler then finds the file in an installed CPK's Common when a midcup export ships
    without it (`fmdl_texture_not_found`'s lookup), reading `team_folder` as the team's ID there.
@@ -1099,7 +1107,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
     - a portrait Red's check refused (step 7);
     - a file the old compile's ID rename replaced (step 7: `u0731p2.dds` beside `u0XXXp2.dds` in
       one folder);
-    - the second color of a team-color entry holding two (Red kept the first);
+    - the second color of a team-color entry holding two (Red kept the first), and a team color
+      past the fourth (step 6);
     - an item folder no save record names (VG Summer 20's misspelled second set
       `k2501`-`k2523`);
     - a referee folder no line of the list names, which Red never read. Most real referee exports
@@ -1392,7 +1401,7 @@ validation's findings on what was written.
 | `unmigrated_content` | E | an entry inside the old format's folders that reached the game and that no step migrates, or that step 10's boundary keeps an Error (two candidates for one place, a misnamed whole folder), entry by entry; a Note entry whose colors do not read is one, its line in the context, and so is a kit config that does not decode (step 5), its error in the context | `reason` (the cause), `other` (the other candidate's input path, where two claim one place), then `line` (a Note entry) or `error` (a kit config, a texture, an `.mtl`) |
 | `migration_clean` | I | last line: no Error finding, and nothing dropped but what a clean upgrade may ("Verification"); exit 0 | - |
 | `migration_not_clean` | I | last line otherwise: nothing is written ("Verification"); exit 1 after any finding that drops anything else | - |
-| `leftover_dropped` | W | step 10: content that never reached a player in game, outside the old format's layout or inside it (a refused portrait, a stray file, a second goalkeeper kit, a referee folder the list does not name, ...), not written; a Note entry's dropped part names its line; the run stays clean | `line` (a Note entry) |
+| `leftover_dropped` | W | step 10: content that never reached a player in game, outside the old format's layout or inside it (a refused portrait, a stray file, a second goalkeeper kit, a referee folder the list does not name, a team color past the fourth, ...), not written; a color dropped from the Note names its line; the run stays clean | `line` (a Note entry) |
 | `mtl_stray_text_dropped` | I | step 7: an old `.mtl` held text between its elements, dropped as the file is written back | - |
 | `coverage_tag_chosen` | I | `upgrade` of a team export: the coverage tag the output's name took ("CLI") | `tag`, `source` |
 | `staging_folder_removed` | I | an earlier run's staging folder for this output removed before the write ("CLI") | `path` |
@@ -1570,8 +1579,9 @@ EU-ROOT-03 withdrawn: restated as EU-ROOT-08 and EU-ROOT-09 (`spec/export_upgrad
            the team's name read against no teams list since step 0.0.2-poc11
 EU-ROOT-04 GIVEN a Note with team colors and an "Other Notes" section
            WHEN the export is upgraded
-           THEN the output's root colors.txt holds the Note's team colors, one per line in the
-                Note's order, its notes.txt the section's text, and the output holds no Note txt
+           THEN the output's root colors.txt holds the Note's first four team colors, one per line
+                in the Note's order, its notes.txt the section's text, and the output holds no
+                Note txt
 EU-ROOT-05 GIVEN a Note whose team and kit color lines are ASCII and whose "Player IDs:" lines are
                 Shift-JIS, as JP's Summer 18 Note
            WHEN the export is upgraded
@@ -1607,6 +1617,10 @@ EU-ROOT-10 GIVEN EU-ROOT-08's "co Spring 26" and a save holding /co/ as team 750
                 Bob/, and the exit code is 0; WHEN instead the run is refused (the output
                 folder already there, exit code 3, or `--coverage midcup` on a Full export,
                 exit code 2) THEN save_team_name_repeated is not reported
+EU-ROOT-11 GIVEN a Note with six team-color entries, each of one color
+           WHEN the export is upgraded
+           THEN the root colors.txt holds the first four, leftover_dropped is reported at the Note
+                for the fifth and for the sixth, each naming its line, and the exit code is 0
 ```
 
 **Player folders**
