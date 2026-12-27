@@ -19,6 +19,10 @@ pub(super) fn show(
                 .show(ui, |ui| {
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
                     let start = marked.unwrap_or(0);
+                    // egui's own move of the keyboard is called off, since it could leave the
+                    // list for a control behind it. This comes before the rows, because Tab
+                    // moves the keyboard while the row that holds it is drawn.
+                    ui.memory_mut(|memory| memory.move_focus(egui::FocusDirection::None));
                     let mut row = |(at, text): (usize, &String)| {
                         studio_core::widgets::combo_item(ui, &mut marked, Some(at), text)
                     };
@@ -34,8 +38,8 @@ pub(super) fn show(
     Some(texts[picked].clone())
 }
 
-/// Keeps the keyboard on one of the list's `rows`, `start` at first, the arrows moving it by
-/// one: egui's own move is called off, since it could leave the list for the table beside it.
+/// Keeps the keyboard on one of the list's `rows`, `start` at first, Up and Down moving it by
+/// one.
 fn hold_keyboard(ui: &egui::Ui, rows: &[egui::Response], start: usize) {
     let at = match rows.iter().position(egui::Response::has_focus) {
         None => start,
@@ -43,7 +47,6 @@ fn hold_keyboard(ui: &egui::Ui, rows: &[egui::Response], start: usize) {
         Some(at) if ui.input(|input| input.key_pressed(egui::Key::ArrowUp)) => at.saturating_sub(1),
         Some(_) => return,
     };
-    ui.memory_mut(|memory| memory.move_focus(egui::FocusDirection::None));
     if let Some(row) = rows.get(at) {
         row.request_focus();
         row.scroll_to_me(None);

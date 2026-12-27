@@ -57,10 +57,7 @@ fn window_bounds(nodes: &[accesskit::Node]) -> accesskit::Rect {
 }
 
 /// Picks `label` in `combo`'s open list. A list row can carry the same
-/// label, so the pick is scoped to the popup's `ListBox` subtree, and it
-/// goes by a pointer click: an AccessKit action sets the pick but leaves
-/// the popup open, and an open popup (the window stands low, so it opens
-/// upward) then swallows the next pick's click.
+/// label, so the pick is scoped to the popup's `ListBox` subtree.
 pub(super) fn pick_option(
     window: &mut Headless,
     view: &mut SaveView,
@@ -323,11 +320,8 @@ fn the_list_selection_picks_each_destination() {
         slot_label(&player_entry(&view, 70101), 0),
         "premise: the Destination was A"
     );
-    click(
-        &mut window,
-        row(&nodes, &slot_label(&c_before, 2)),
-        &mut view,
-    );
+    let c_row = centre(row(&nodes, &slot_label(&c_before, 2)));
+    click_at(&mut window, c_row, &mut view);
     let nodes = draw(&mut window, &mut view);
     assert_eq!(
         view.selected,
@@ -352,8 +346,10 @@ fn the_list_selection_picks_each_destination() {
         "C holds B's field set"
     );
 
-    // Down and Up move the selection the same way: the Destination
-    // follows to the next player (slot 3) and back to C.
+    // The click on Copy gave the window the keys, and one on C's row gives
+    // them back. Down and Up then move the selection the same way: the
+    // Destination follows to the next player (slot 3) and back to C.
+    click_at(&mut window, c_row, &mut view);
     window.frame(
         vec![key(egui::Key::ArrowDown, egui::Modifiers::NONE, true)],
         |ui| show(ui, &mut view, &|| Vec::new()),

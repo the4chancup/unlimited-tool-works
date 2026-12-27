@@ -17,14 +17,17 @@ pub(super) const HEADING_UP_PAD: f32 = 18.0;
 /// 10 points of room for the triangle.
 const HEADING_ACROSS_PAD: f32 = 15.0;
 
-/// A column heading's cell (the draft's `.sqheads th`): one click
-/// response over the whole cell carrying the heading's Label node —
-/// its value `text`, its bounds the cell — its text in the strong
-/// colour while hovered, with `tooltip` shown. `up` paints the text
-/// reading upwards, the draft's `.rot`, so the column is only as wide
-/// as its values: the turn is -90° about the galley's top-left `pos`,
-/// mapping the galley's x onto -y, so the text starts
-/// `HEADING_UP_PAD` over the cell's bottom and its line height is
+/// A column heading's cell (the draft's `.sqheads th`): one response over
+/// the whole cell carrying the heading's Label node — its value `text`,
+/// its bounds the cell. `sorts` is the full name of the column a click
+/// sorts by, `None` for a heading that sorts nothing. Under the pointer
+/// the first kind takes the strong colour and shows the name as its
+/// tooltip, and the second stays as it is. Both take clicks and drags,
+/// which would otherwise select the text of a cell scrolled under them.
+/// `up` paints the text reading upwards, the draft's `.rot`, so the
+/// column is only as wide as its values: the turn is -90° about the
+/// galley's top-left `pos`, mapping the galley's x onto -y, so the text
+/// starts `HEADING_UP_PAD` over the cell's bottom and its line height is
 /// centred across the cell. Across, `centred` centres the text on the
 /// cell or leaves it `CELL_PAD` from the cell's left edge (`Name`),
 /// its bottom `HEADING_ACROSS_PAD` over the cell's bottom.
@@ -35,9 +38,9 @@ fn heading(
     text: &str,
     up: bool,
     centred: bool,
-    tooltip: Option<&str>,
+    sorts: Option<&str>,
 ) -> egui::Response {
-    let response = ui.interact(cell, id, egui::Sense::click());
+    let response = ui.interact(cell, id, egui::Sense::click_and_drag());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
     // Shown while hovered, not through `on_hover_text`: a member scanning
     // for a column cannot wait for egui's tooltip delay (the draft's
@@ -45,16 +48,15 @@ fn heading(
     // which no ui can change for its own widgets alone. `for_widget` is
     // `on_hover_text`'s own tooltip without that check;
     // `show_tooltip_text` would open a bare popup, not a tooltip.
-    if let Some(tooltip) = tooltip
-        && response.hovered()
-    {
+    let hovered = sorts.filter(|_| response.hovered());
+    if let Some(tooltip) = hovered {
         egui::containers::Tooltip::for_widget(&response).show(|ui| {
             ui.set_max_width(ui.spacing().tooltip_width);
             ui.label(tooltip);
         });
     }
     let font = egui::TextStyle::Body.resolve(ui.style());
-    let color = if response.hovered() {
+    let color = if hovered.is_some() {
         ui.visuals().strong_text_color()
     } else {
         ui.visuals().text_color()
@@ -240,11 +242,18 @@ pub(super) fn column_headings(
             .max(frozen_right + CELL_PAD)
             .min(right - CELL_PAD - title_w);
         if x + title_w > frozen_right && x < inner.max.x {
-            head_ui.put(
-                egui::Rect::from_min_size(
-                    egui::pos2(x, inner.min.y),
-                    egui::vec2(title_w, GROUP_HEIGHT),
-                ),
+            let rect = egui::Rect::from_min_size(
+                egui::pos2(x, inner.min.y),
+                egui::vec2(title_w, GROUP_HEIGHT),
+            );
+            // An id of the group's own, for the reason the scrolled cells
+            // have theirs.
+            let name_id = head_ui
+                .scope_id()
+                .with(("squad group name", placed[first].column.group.key()));
+            let name_scope = egui::UiBuilder::new().scope_id(name_id).max_rect(rect);
+            head_ui.new_child(name_scope).put(
+                rect,
                 egui::Label::new(
                     egui::RichText::new(title).color(ui.visuals().strong_text_color()),
                 )

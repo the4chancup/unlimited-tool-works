@@ -222,10 +222,8 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     )));
     info_strip::view_title(&mut title_ui, view, team_id, &name);
     // A segment pressed in the title left Squad: the table drawn on would
-    // select its active cell's player over the team Gameplan selected. The
-    // text being typed is written, as a press elsewhere writes it.
+    // select its active cell's player over the team Gameplan selected.
     if !view.squad {
-        view.write_typing();
         return;
     }
     // The head is as tall as its taller column: the table starts under it.
@@ -290,9 +288,12 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         view.prompt.is_none() && view.edit_mode_question.is_none() && view.changes_list.is_none();
     // A selection made outside the table asks the player list to show its
     // row, and the list is not drawn while Squad shows: the table follows
-    // it instead, even when the active cell is already on that row.
+    // it instead, even when the active cell is already on that row. A row
+    // clicked in a floating window takes the member to the table to edit,
+    // so the window gives the keys back.
     if view.reveal_selected.take().is_some() {
         view.squad_cell.follow = true;
+        studio_core::widgets::release_window_keys(ui.ctx());
     }
     // The Pos cells' medal outlines read the same answer the pitch's
     // badges do, once per save revision, team and ruleset.

@@ -1353,7 +1353,7 @@ fn the_category_setting_survives_a_restart_and_another_save() {
 }
 
 /// The Playable positions layout toggle's segment labeled `label` (the
-/// buttons under the panel's title; General info's own `Left` sits above
+/// buttons under the panel's title; Main stats' own `Left` sits above
 /// it).
 fn layout_segment<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
     let title_bottom = label_bounds(nodes, "Playable positions").y1;

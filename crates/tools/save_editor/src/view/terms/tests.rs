@@ -299,8 +299,8 @@ fn the_skills_and_com_styles_rows() {
     );
 }
 
-/// The 1-based motions show one above the stored, the celebrations and
-/// the dribbling motion as stored.
+/// The 1-based motions, the dribbling motion among them, show one above the
+/// stored; the celebrations show as stored.
 #[test]
 fn the_motion_fields_rows() {
     let version = PesVersion::Pes17;

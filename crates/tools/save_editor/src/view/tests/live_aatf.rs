@@ -1491,6 +1491,114 @@ fn a_rows_click_scrolls_the_list_to_the_player() {
     );
 }
 
+/// The starter whose spot `misfield_a_starter` moves: his place in the
+/// starting eleven.
+const MISFIELDED: usize = 4;
+
+/// Team 734's starter `MISFIELDED` moved, in preset 1's kick-off formation,
+/// onto a position he is not rated A at: the position, the one he stood at
+/// and his group's header in the list.
+fn misfield_a_starter(view: &mut SaveView) -> (u8, u8, String) {
+    let mut team = team_entry(view, 734);
+    let slot = team.tactics.starting_eleven[MISFIELDED];
+    let position = unrated_position_byte(view, team.roster[usize::from(slot)].player_id);
+    let spot = &mut team.tactics.presets[0].formations[0].players[MISFIELDED].position;
+    let was = std::mem::replace(spot, position);
+    assert_ne!(was, position, "premise: the move changes his spot");
+    let header = player_header(view, 734, slot);
+    view.session
+        .as_mut()
+        .expect("the save opened")
+        .edit_team(1, team);
+    (position, was, header)
+}
+
+/// The AccessKit id of `row`, one of `pairs`' nodes.
+fn id_of(
+    pairs: &[(accesskit::NodeId, accesskit::Node)],
+    row: &accesskit::Node,
+) -> accesskit::NodeId {
+    pairs
+        .iter()
+        .find(|(_, node)| node.label() == row.label() && node.bounds() == row.bounds())
+        .expect("the row's node id")
+        .0
+}
+
+/// On the Squad screen a player's row leaves the screen as it is, and a
+/// `Fielded position` row leaves it as the toggle's Gameplan does: the text
+/// being typed is written, his team's pitch shows on the violation's
+/// formation, and the Team selector goes back to All teams where Squad was
+/// entered from there, else it stays on the team.
+// SE-GUI-30
+#[test]
+fn a_fielded_rows_click_on_squad_shows_the_teams_pitch() {
+    for (test, entered_from) in [
+        ("live_aatf_squad_all", TeamChoice::All),
+        ("live_aatf_squad_team", TeamChoice::Team(734)),
+    ] {
+        let (mut view, mut window) = open_734_with(test, &[73401], 183);
+        view.live_aatf = true;
+        view.team = entered_from;
+        let (_, _, header) = misfield_a_starter(&mut view);
+        press_segment(&mut window, &mut view, "Squad");
+        assert_eq!(view.team, TeamChoice::Team(734), "premise: Squad's team");
+        live_checked(&mut window, &mut view, &[734]);
+
+        // A click through AccessKit, as a screen reader's: no press reaches the
+        // table, which would write the text by itself.
+        let click_row = |window: &mut Headless, view: &mut SaveView, fielded: bool| {
+            let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+            let nodes: Vec<accesskit::Node> = pairs.iter().map(|(_, node)| node.clone()).collect();
+            let row = if fielded {
+                fielded_row_below(&nodes, &header)
+            } else {
+                height_row_below(&nodes, &player_header(view, 734, 0))
+            };
+            action_click(window, view, id_of(&pairs, row));
+        };
+        click_row(&mut window, &mut view, false);
+        assert!(view.squad, "a player's row stays on Squad");
+        assert_eq!(view.selected, Some(Selection::Player(734, 0)));
+
+        // 8 typed over the Age cell of the row the table is on.
+        assert_ne!(player_entry(&view, 73401).basic.age, 8, "premise");
+        let nodes = draw(&mut window, &mut view);
+        let (heading, row) = (
+            label_bounds(&nodes, "Age"),
+            label_bounds(&nodes, "Muh Spooks"),
+        );
+        let age_cell = egui::pos2(
+            ((heading.x0 + heading.x1) / 2.0) as f32,
+            ((row.y0 + row.y1) / 2.0) as f32,
+        );
+        click_at(&mut window, age_cell, &mut view);
+        window.frame(vec![egui::Event::Text("8".to_owned())], |ui| {
+            show(ui, &mut view, &|| Vec::new())
+        });
+        assert!(view.is_typing(), "premise: a cell is typed in");
+
+        view.tactics.preset = 1;
+        view.tactics.formation = 2;
+        click_row(&mut window, &mut view, true);
+        let nodes = draw(&mut window, &mut view);
+        assert_eq!(
+            player_entry(&view, 73401).basic.age,
+            8,
+            "the typed value is written"
+        );
+        assert!(chosen(&nodes, "Gameplan"), "Gameplan is held");
+        assert_eq!(view.selected, Some(Selection::Team(734)));
+        assert_eq!((view.tactics.preset, view.tactics.formation), (0, 0));
+        assert_eq!(view.team, entered_from, "the Team selector");
+        assert_eq!(
+            selector_combo(nodes.iter()).value() == Some("All teams"),
+            entered_from == TeamChoice::All,
+            "the Team selector's text"
+        );
+    }
+}
+
 /// A `FieldedNotA` row's click scrolls the list to his team's row, `Top`:
 /// under All teams with the row below the clip, it stands at its top
 /// edge on the next frame.
@@ -1500,20 +1608,7 @@ fn a_fielded_rows_click_scrolls_the_list_to_the_teams_row() {
     let (mut view, mut window) = open_734_with("live_aatf_fielded_reveal", &[], 183);
     view.live_aatf = true;
     view.team = TeamChoice::All;
-    // A starter of preset 1's kick-off formation moved onto a position
-    // he is not rated A at (the `live_marks` test's move).
-    let index = 4;
-    let mut team = team_entry(&view, 734);
-    let slot = team.tactics.starting_eleven[index];
-    let position = unrated_position_byte(&view, team.roster[usize::from(slot)].player_id);
-    let kick_off = team.tactics.presets[0].formations[0].players[index].position;
-    assert_ne!(kick_off, position, "premise: the move changes his spot");
-    team.tactics.presets[0].formations[0].players[index].position = position;
-    let header = player_header(&view, 734, slot);
-    view.session
-        .as_mut()
-        .expect("the save opened")
-        .edit_team(1, team);
+    let (_, _, header) = misfield_a_starter(&mut view);
     let nodes = live_checked(&mut window, &mut view, &[734]);
 
     view.selected = Some(Selection::Player(734, 0));
@@ -1541,20 +1636,7 @@ fn a_fielded_rows_click_scrolls_the_list_to_the_teams_row() {
 fn a_fielded_rows_click_selects_the_team_row_on_the_crosss_formation() {
     let (mut view, mut window) = open_734_with("live_aatf_fielded_jump", &[], 183);
     view.live_aatf = true;
-    // A starter of preset 1's kick-off formation moved onto a position
-    // he is not rated A at (the `live_marks` test's move).
-    let index = 4;
-    let mut team = team_entry(&view, 734);
-    let slot = team.tactics.starting_eleven[index];
-    let position = unrated_position_byte(&view, team.roster[usize::from(slot)].player_id);
-    let kick_off = team.tactics.presets[0].formations[0].players[index].position;
-    assert_ne!(kick_off, position, "premise: the move changes his spot");
-    team.tactics.presets[0].formations[0].players[index].position = position;
-    let header = player_header(&view, 734, slot);
-    view.session
-        .as_mut()
-        .expect("the save opened")
-        .edit_team(1, team);
+    let (position, kick_off, header) = misfield_a_starter(&mut view);
     let nodes = live_checked(&mut window, &mut view, &[734]);
 
     // Another of 734's players selected first and another preset and
@@ -1580,9 +1662,9 @@ fn a_fielded_rows_click_selects_the_team_row_on_the_crosss_formation() {
     let mut team = team_entry(&view, 734);
     team.tactics.presets[0].style.fluid = Some(true);
     for formation in 0..2 {
-        team.tactics.presets[0].formations[formation].players[index].position = kick_off;
+        team.tactics.presets[0].formations[formation].players[MISFIELDED].position = kick_off;
     }
-    team.tactics.presets[0].formations[2].players[index].position = position;
+    team.tactics.presets[0].formations[2].players[MISFIELDED].position = position;
     view.session
         .as_mut()
         .expect("the save opened")
@@ -1596,12 +1678,8 @@ fn a_fielded_rows_click_selects_the_team_row_on_the_crosss_formation() {
     // action, which reaches the row's response wherever it is drawn.
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let nodes: Vec<accesskit::Node> = pairs.iter().map(|(_, node)| node.clone()).collect();
-    let row = fielded_row_below(&nodes, &header);
-    let (target, _) = pairs
-        .iter()
-        .find(|(_, node)| node.label() == row.label() && node.bounds() == row.bounds())
-        .expect("the row's node id");
-    action_click(&mut window, &mut view, *target);
+    let target = id_of(&pairs, fielded_row_below(&nodes, &header));
+    action_click(&mut window, &mut view, target);
     assert_eq!(
         view.selected,
         Some(Selection::Team(734)),

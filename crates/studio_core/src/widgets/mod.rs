@@ -23,6 +23,7 @@
 //! painting its own state draws (`at_rest`, `resting_edge`) or a row
 //! takes out, painting the picked one's edge (`row`), and the floating
 //! window whose title bar takes the player list's colour (`show_window`),
+//! whether one has the keys (`window_has_keys`, `release_window_keys`),
 //! and the view that reaches the edges of the shell's panel (`edge_to_edge`), with
 //! its bars' frame (`bar_frame`) and the column it keeps to in a larger window
 //! (`default_width`).
@@ -84,7 +85,7 @@ pub use wheel::{
     RUN_PAUSE, cycle_choice, number_arrows, number_wheel_steps, set_inverted, step_choice,
     step_number, wheel_stepped, wheel_steps,
 };
-pub use window::show_window;
+pub use window::{release_window_keys, show_window, window_has_keys};
 
 /// The row spacing of a grid of text rows (the help's Messages table, the Save
 /// editor's changes table): the drafts' 2 points above and below each row's text.

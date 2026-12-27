@@ -44,7 +44,7 @@ pub(super) fn captain(view: &SaveView) -> u32 {
 }
 
 /// The middle of `name`'s Heading box.
-fn heading_box(window: &mut Headless, view: &mut SaveView, name: &str) -> egui::Pos2 {
+pub(super) fn heading_box(window: &mut Headless, view: &mut SaveView, name: &str) -> egui::Pos2 {
     let nodes = draw(window, view);
     centre(cell_in_row(&nodes, name, "Heading", Role::CheckBox))
 }

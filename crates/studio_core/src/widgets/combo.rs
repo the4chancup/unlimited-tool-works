@@ -49,8 +49,9 @@ pub fn combo_separator(ui: &mut egui::Ui) -> egui::Response {
     ui.add(egui::Separator::default().spacing(COMBO_SEPARATOR_SPACING))
 }
 
-/// `selectable_value` as `combo_label`: `*current` takes `item` on a
-/// click in the row.
+/// `selectable_value` as `combo_label`: `*current` takes `item` when the
+/// row is clicked or pressed from the keyboard, and the list closes, on the
+/// current row too. egui by itself closes it on the pointer's click alone.
 pub fn combo_item<Selection>(
     ui: &mut egui::Ui,
     current: &mut Selection,
@@ -61,9 +62,12 @@ where
     Selection: PartialEq + Clone,
 {
     let mut response = combo_label(ui, *current == item, label);
-    if response.clicked() && *current != item {
-        *current = item;
-        response.mark_changed();
+    if response.clicked() {
+        ui.close();
+        if *current != item {
+            *current = item;
+            response.mark_changed();
+        }
     }
     response
 }
@@ -364,6 +368,46 @@ mod tests {
             [egui::Stroke::new(1.0, edge)],
             "the blue's edge painted over the row"
         );
+    }
+
+    // Down moves the keyboard to a row, and Enter on it picks it and closes
+    // the list, as a click of the pointer does; so does Enter on the current
+    // row, which changes nothing.
+    // ST-COMBO-01
+    #[test]
+    fn enter_on_a_row_picks_it_and_closes_the_list() {
+        let pressed = |key| {
+            vec![egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }]
+        };
+        for row in [3, 1] {
+            let mut window = Window::new(false);
+            open(&mut window);
+            assert_eq!(window.selected, 1, "premise: the second row is current");
+            let focused = |window: &Window| window.ctx.memory(|memory| memory.focused());
+            // One press a row, from the button or from the list's top.
+            for _ in 0..=ITEMS.len() {
+                if focused(&window) == Some(window.ids[row]) {
+                    break;
+                }
+                window.frame(pressed(egui::Key::ArrowDown));
+                window.frame(Vec::new());
+            }
+            assert_eq!(
+                focused(&window),
+                Some(window.ids[row]),
+                "premise: Down reached row {row}"
+            );
+            window.frame(pressed(egui::Key::Enter));
+            assert_eq!(window.selected, row, "Enter picked it");
+            window.frame(Vec::new());
+            assert_eq!(window.rows.len(), 0, "row {row}: the list closed");
+        }
     }
 
     // A click on a row that is not the current one picks it and that row's

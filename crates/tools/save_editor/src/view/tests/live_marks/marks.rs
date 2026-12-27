@@ -334,6 +334,264 @@ fn a_panel_titles_mark_stands_after_its_header() {
     }
 }
 
+/// The card panels' titles on the Stats screen, top to bottom: a ruleset has
+/// Tricks, Free cards or neither.
+const CARD_PANELS: [&str; 4] = ["Skills", "Tricks", "Free cards", "COM playing styles"];
+
+/// The title of the card panel the view's one field mark stands beside, the
+/// mark asserted where that header's stand: 2 points after a panel's title,
+/// the row's item spacing after the Skills header's last item.
+fn marked_card_panel(
+    window: &Headless,
+    nodes: &[accesskit::Node],
+    shapes: &[egui::epaint::ClippedShape],
+    what: &str,
+) -> &'static str {
+    let marks = field_marks(shapes);
+    let [mark] = *marks.as_slice() else {
+        panic!("{what}: expected one mark in the view, got {}", marks.len())
+    };
+    let y = f64::from(mark_centre(mark).y);
+    let title = CARD_PANELS
+        .into_iter()
+        .find(|title| {
+            label_value(nodes, title) && {
+                let bounds = label_bounds(nodes, title);
+                (bounds.y0..=bounds.y1).contains(&y)
+            }
+        })
+        .unwrap_or_else(|| panic!("{what}: the mark stands beside no card panel's header"));
+    let style = window.ctx.style_of(window.ctx.theme());
+    assert_after_header(
+        mark,
+        (
+            label_bounds(nodes, title),
+            group_frame(window, nodes, shapes, title),
+        ),
+        nodes,
+        shapes,
+        style.as_ref(),
+        if title == "Skills" {
+            f64::from(style.spacing.item_spacing.x)
+        } else {
+            2.0
+        },
+        what,
+    );
+    title
+}
+
+/// The title of the panel that draws `card`'s checkbox: the lowest card
+/// panel title above it.
+fn panel_drawing(nodes: &[accesskit::Node], card: aatf::Card) -> &'static str {
+    use pes_savefile::interchange::team_toml::labels::card_name;
+    let label = card_name(card.label());
+    let bounds = node_labeled(nodes, Role::CheckBox, &label)
+        .bounds()
+        .expect("the checkbox's bounds");
+    CARD_PANELS
+        .into_iter()
+        .rfind(|title| label_value(nodes, title) && label_bounds(nodes, title).y0 < bounds.y0)
+        .expect("a card panel above the checkbox")
+}
+
+/// The one violation `kind` on the selected 73401, injected as the held
+/// check under the ruleset keyed `ruleset`: the frame's nodes and shapes.
+fn held_alone(
+    window: &mut Headless,
+    view: &mut SaveView,
+    ruleset: &str,
+    severity: aatf::Severity,
+    kind: aatf::ViolationKind,
+) -> (Vec<accesskit::Node>, Vec<egui::epaint::ClippedShape>) {
+    let key = aatf_check::CheckKey {
+        revision: view.session.as_ref().expect("the save opened").revision(),
+        ids: vec![734],
+        ruleset: ruleset.to_owned(),
+        suggestions: true,
+    };
+    let result = vec![checked(vec![violation(Some(0), severity, kind)])];
+    live_result_held(window, view, (key, result))
+}
+
+/// Under every built-in ruleset, the mark of a required card and of the free
+/// cards not all held stands beside the header of the panel that draws the
+/// card. The free cards have one mark for them all: it goes where the skills
+/// among them are drawn, and to the COM playing styles when all are COM
+/// styles. No built-in ruleset has that, nor free cards that are all tricks,
+/// so files are made for them.
+#[test]
+fn a_cards_mark_stands_on_the_panel_that_draws_it() {
+    use aatf::Severity::{Error, Suggestion};
+    use aatf::ViolationKind as K;
+    let (mut view, _) = open_734("live_marks_card_panels");
+    // Tall enough for every card panel over the dock.
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1400.0);
+    view.live_aatf = true;
+    view.live_suggestions = true;
+    let mut rulesets: Vec<(String, aatf::Rules)> = crate::session::rules::builtins()
+        .iter()
+        .map(|(stem, _)| {
+            let rules = aatf::builtin(stem).expect("a built-in ruleset");
+            ((*stem).to_owned(), rules)
+        })
+        .collect();
+    // The official ruleset's free cards (Malicia, and the captain's
+    // Captaincy) replaced by two others.
+    let with_free = |first: &str, second: &str| {
+        let file = aatf::official_file();
+        let changed = file
+            .replacen("[\"malicia\"]", &format!("[\"{first}\"]"), 1)
+            .replacen("[\"captaincy\"]", &format!("[\"{second}\"]"), 1);
+        assert_ne!(changed, file, "premise: the free cards changed");
+        changed
+    };
+    let com_alone = with_free("long_ranger", "incisive_run");
+    for (name, text) in [
+        // Its `tricks` group renamed, the file has no panel of its own.
+        ("noaside.4ccrules", com_alone.replace("tricks", "moves")),
+        ("com.4ccrules", com_alone),
+        ("tricks.4ccrules", with_free("rabona", "double_touch")),
+    ] {
+        let rules = aatf::Rules::load(&text).expect("the edited file loads");
+        pick_imported(&mut view, name, &text);
+        rulesets.push((name.to_owned(), rules));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for (ruleset, rules) in rulesets {
+        view.aatf_ruleset.clone_from(&ruleset);
+        let effects: Vec<&aatf::Effects> = rules
+            .ruleset()
+            .specials
+            .iter()
+            .flat_map(|special| std::iter::once(&special.then).chain(&special.then.choice))
+            .collect();
+        for card in effects.iter().flat_map(|effects| &effects.require_cards) {
+            let what = format!("{ruleset}, {} required", card.label());
+            let kind = K::RequiredCard { card: *card };
+            let (nodes, shapes) = held_alone(&mut window, &mut view, &ruleset, Error, kind);
+            let marked = marked_card_panel(&window, &nodes, &shapes, &what);
+            assert_eq!(marked, panel_drawing(&nodes, *card), "{what}");
+            seen.insert(("required", marked));
+        }
+        let free: Vec<aatf::Card> = effects
+            .iter()
+            .flat_map(|effects| effects.free_cards.iter().copied())
+            .collect();
+        let is_skill = |card: &aatf::Card| matches!(card, aatf::Card::Skill(_));
+        let marked_for: Vec<aatf::Card> = if free.iter().any(is_skill) {
+            free.iter().copied().filter(is_skill).collect()
+        } else {
+            free
+        };
+        if marked_for.is_empty() {
+            continue;
+        }
+        let kind = K::Unused {
+            allowance: "free_cards".to_owned(),
+            used: 0,
+            allowed: 1,
+        };
+        let what = format!("{ruleset}, the free cards");
+        let (nodes, shapes) = held_alone(&mut window, &mut view, &ruleset, Suggestion, kind);
+        let marked = marked_card_panel(&window, &nodes, &shapes, &what);
+        for card in marked_for {
+            assert_eq!(
+                marked,
+                panel_drawing(&nodes, card),
+                "{what}: {}",
+                card.label()
+            );
+        }
+        seen.insert(("free", marked));
+    }
+    let expected = [
+        ("free", "COM playing styles"),
+        ("free", "Free cards"),
+        ("free", "Skills"),
+        ("free", "Tricks"),
+        ("required", "Free cards"),
+    ];
+    assert_eq!(
+        seen.into_iter().collect::<Vec<_>>(),
+        expected,
+        "premise: the rulesets put a mark on each of these panels"
+    );
+}
+
+/// A required card and a free card not held, found by the real check: under
+/// VTL 12 Friendlies a player without Malicia has the cross beside the Free
+/// cards header, and under VGL 26 one without Heading has the suggestion's
+/// mark beside the Skills header, where Heading is drawn, not beside Tricks.
+// SE-GUI-36
+#[test]
+fn a_missing_cards_mark_stands_beside_its_panels_header() {
+    use aatf::ViolationKind as K;
+    let (mut view, _) = open_734("live_marks_card_header");
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1400.0);
+    view.live_aatf = true;
+    view.live_suggestions = true;
+    for (ruleset, card, glyph, panel, line) in [
+        (
+            "vtl12f",
+            "malicia",
+            "\u{2716}",
+            "Free cards",
+            "Required card: the required card Malicia is missing",
+        ),
+        (
+            "vgl26",
+            "heading",
+            "\u{24d8}",
+            "Skills",
+            "Unused: 0 of 1 free card held",
+        ),
+    ] {
+        view.aatf_ruleset = ruleset.to_owned();
+        live_checked(&mut window, &mut view, &[734]);
+        // His other rows mark other fields, and Skills among them: the check's
+        // own row about the card is kept alone.
+        let (_, checks) = view.live.check.result.as_mut().expect("the held result");
+        let violations = &mut checks[0].as_mut().expect("the check ran").violations;
+        violations.retain(|violation| match &violation.kind {
+            K::RequiredCard { .. } => true,
+            K::Unused { allowance, .. } => allowance == "free_cards",
+            _ => false,
+        });
+        let slot = violations
+            .iter()
+            .find_map(|violation| violation.slot)
+            .expect("premise: a player with the row");
+        view.selected = Some(Selection::Player(734, slot));
+        let player = view
+            .session
+            .as_ref()
+            .and_then(|session| session.slot_player(734, slot))
+            .expect("rostered");
+        let index = pes_savefile::interchange::team_toml::labels::SKILLS
+            .iter()
+            .position(|skill| *skill == card)
+            .expect("a skill");
+        assert!(
+            !player_entry(&view, player).skills.skills[index],
+            "premise: he does not hold {card}"
+        );
+        let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        assert_eq!(
+            marked_card_panel(&window, &nodes, &shapes, ruleset),
+            panel,
+            "{ruleset}"
+        );
+        let mark = field_marks(&shapes)[0];
+        assert_eq!(mark.galley.job.text, glyph, "{ruleset}");
+        assert_eq!(
+            tooltip_containing(&mut window, &mut view, mark_centre(mark), "card").as_deref(),
+            Some(line),
+            "{ruleset}"
+        );
+    }
+}
+
 /// A warning-only violation's mark is an amber warning sign: the
 /// official file gains a warning band on the regular tier, and 73401's
 /// attacking prowess goes one over its 77 target (a `Stat` warning, not
@@ -808,7 +1066,8 @@ fn a_failed_check_marks_nothing() {
 /// A field's mark: one for every row about it, for the highest severity
 /// among them — a `✖` in the error colour for an Error, a `⚠` in the
 /// warning amber for a Warning, a `ⓘ` in the link blue for suggestions
-/// alone — its tooltip every row's line in the check's order. It is drawn
+/// alone — its tooltip every row's line as the dock lists them: errors, then
+/// warnings, then suggestions, each in the check's order. It is drawn
 /// in an 11-point box whose right edge stands 2 points left of the
 /// label's text, the glyph centred in the box and on the label's height.
 #[test]
@@ -835,6 +1094,7 @@ fn a_fields_mark_draws_its_highest_severitys_glyph_left_of_the_label() {
                 ruleset: rules.ruleset(),
                 version: PesVersion::Pes17,
             },
+            panels: None,
         };
         let mut painted = None;
         let (_, _, shapes) = window.frame(events, |ui| {
@@ -869,6 +1129,7 @@ fn a_fields_mark_draws_its_highest_severitys_glyph_left_of_the_label() {
                         ruleset: rules.ruleset(),
                         version: PesVersion::Pes17,
                     },
+                    panels: None,
                 }
                 .paint(ui, label, live_marks::MarkedField::RegisteredPosition);
             });
@@ -894,12 +1155,21 @@ fn a_fields_mark_draws_its_highest_severitys_glyph_left_of_the_label() {
             },
         )
     };
+    // Two rows of one field and one severity, told apart by their positions.
+    let not_a = |at: &str| K::RegisteredNotA {
+        rated_a: vec![aatf::Position::try_from(at.to_owned()).expect("a position name")],
+    };
+    // Each case's rows as the check returned them, and the tooltip's order of them.
     let cases = [
         (
             vec![
+                violation(Some(0), Suggestion, not_a("GK")),
                 violation(Some(0), Warning, K::PositionRange),
-                violation(Some(0), Error, K::RegisteredNotA { rated_a: vec![] }),
+                violation(Some(0), Error, not_a("CF")),
+                violation(Some(0), Warning, not_a("CB")),
+                violation(Some(0), Error, not_a("LB")),
             ],
+            vec![2, 4, 1, 3, 0],
             "\u{2716}",
             visuals.error_fg_color,
         ),
@@ -908,18 +1178,20 @@ fn a_fields_mark_draws_its_highest_severitys_glyph_left_of_the_label() {
                 violation(Some(0), Warning, K::RegisteredNotA { rated_a: vec![] }),
                 violation(Some(0), Warning, K::PositionRange),
             ],
+            vec![0, 1],
             "\u{26a0}",
             visuals.warn_fg_color,
         ),
         (
             vec![violation(Some(0), Suggestion, K::PositionRange)],
+            vec![0],
             "\u{24d8}",
             visuals.hyperlink_color,
         ),
     ];
     // The box's centre: 2 points left of the label, then half of 11.
     let box_centre = egui::pos2(label.min.x - 2.0 - 5.5, label.center().y);
-    for (violations, glyph, color) in &cases {
+    for (violations, order, glyph, color) in &cases {
         let (painted, shapes) = paint_in(&mut window, violations, label, vec![]);
         assert!(painted.is_some(), "{glyph}: a mark is painted");
         let marks: Vec<_> = ["\u{2716}", "\u{26a0}", "\u{24d8}"]
@@ -944,11 +1216,11 @@ fn a_fields_mark_draws_its_highest_severitys_glyph_left_of_the_label() {
             centre.y,
             box_centre.y
         );
-        let expected = violations.iter().map(line).collect::<Vec<_>>().join("\n");
+        let expected: Vec<String> = order.iter().map(|&at| line(&violations[at])).collect();
         assert_eq!(
             tooltip_of(&mut window, violations, label, box_centre, 30).as_deref(),
-            Some(expected.as_str()),
-            "{glyph}: every row's line in the check's order"
+            Some(expected.join("\n").as_str()),
+            "{glyph}: every row's line in the dock's order"
         );
     }
 

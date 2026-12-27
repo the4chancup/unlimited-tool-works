@@ -153,6 +153,163 @@ fn a_number_sorts_as_a_number() {
     );
 }
 
+// The columns of texts and the team's own: Playing style in the alphabet's
+// order, the shirt numbers as numbers (as text, 9 would sort above 10), and
+// the captain over the rest, each the other way round at the second click.
+// SE-GUI-97
+#[test]
+fn texts_shirt_numbers_and_the_captain_sort_their_rows() {
+    let path = gd_named("squad_sort_team");
+    let style = |label: &str| {
+        let mut styles = team_widgets::cards::playing_styles(PesVersion::Pes21).into_iter();
+        let found = styles.find(|(_, text)| text == label);
+        found.expect("a playing style").0
+    };
+    let mut file = EditFile::load(&path).unwrap();
+    for id in gd_ids(&file) {
+        file.player_mut(id).unwrap().positions.playing_style = match id {
+            72210 => style("Target Man"),
+            72204 => style("Build Up"),
+            _ => style("None"),
+        };
+    }
+    let team = file.team_mut(722).unwrap();
+    for place in &mut team.roster {
+        place.number = match place.player_id {
+            72206 => 10,
+            72212 => 8,
+            _ => 9,
+        };
+    }
+    let captain = team.roster.iter().position(|slot| slot.player_id == 72215);
+    team.tactics.set_pieces.captain = captain.expect("72215 is on /gd/") as u8;
+    file.save(&path).unwrap();
+    let roster = gd_ids(&file);
+
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    for (heading, first, last) in [
+        (
+            crate::view::abilities::PLAYING_STYLE_LABEL,
+            72210,
+            Some(72204),
+        ),
+        (info_strip::NUMBER_LABEL, 72206, Some(72212)),
+        (info_strip::CAPTAIN_LABEL, 72215, None),
+    ] {
+        let ties = roster
+            .iter()
+            .copied()
+            .filter(|&id| id != first && Some(id) != last);
+        let greatest: Vec<u32> = std::iter::once(first)
+            .chain(ties.clone())
+            .chain(last)
+            .collect();
+        let smallest: Vec<u32> = last.into_iter().chain(ties).chain([first]).collect();
+        for expected in [greatest, smallest] {
+            let nodes = draw(&mut window, &mut view);
+            click(&mut window, heading_node(&nodes, heading), &mut view);
+            let nodes = draw(&mut window, &mut view);
+            let shown: Vec<String> = squad_rows(&nodes).into_iter().map(|row| row.1).collect();
+            let expected: Vec<String> = expected.iter().map(|id| format!("P{id}")).collect();
+            assert_eq!(shown, expected, "sorted by {heading}");
+        }
+    }
+}
+
+// `#` and `Name` sort nothing, and look it: under the pointer they keep their
+// colour, where a heading that sorts brightens.
+// SE-GUI-97
+#[test]
+fn the_number_and_name_headings_neither_brighten_nor_sort() {
+    let (mut view, mut window) = squad_selection_window("squad_sort_none", 1600.0, DEFAULT_PANE.y);
+    let speed = stat_name(PesVersion::Pes21, "speed");
+    for (heading, sorts) in [("#", false), ("Name", false), (speed.as_str(), true)] {
+        let nodes = draw(&mut window, &mut view);
+        let at = centre(heading_node(&nodes, heading));
+        let mut color_at = |pointer: egui::Pos2| {
+            let mut painted = None;
+            for _ in 0..2 {
+                let events = vec![egui::Event::PointerMoved(pointer)];
+                let (_, nodes, shapes) =
+                    window.frame(events, |ui| show(ui, &mut view, &|| Vec::new()));
+                let shape = painted_heading(&shapes, heading_bounds(&nodes, "#"), heading);
+                painted = Some(shape.galley.job.sections[0].format.color);
+            }
+            painted
+        };
+        let rest = color_at(egui::pos2(2.0, 2.0));
+        assert_eq!(
+            color_at(at) != rest,
+            sorts,
+            "{heading} brightens under the pointer"
+        );
+        let before = squad_rows(&nodes);
+        click_at(&mut window, at, &mut view);
+        assert_eq!(view.squad_sort.is_some(), sorts, "{heading} clicked");
+        if !sorts {
+            assert_eq!(squad_rows(&draw(&mut window, &mut view)), before);
+        }
+    }
+}
+
+// A long text scrolled under the `Name` heading takes no press through it: a
+// drag there would select a text nobody sees, and Ctrl+C would copy it.
+#[test]
+fn a_text_under_the_name_heading_takes_no_press() {
+    let path = gd_named("squad_sort_under");
+    let mut file = EditFile::load(&path).unwrap();
+    let styles = team_widgets::cards::playing_styles(PesVersion::Pes21);
+    let (stored, style) = styles
+        .iter()
+        .max_by_key(|(_, text)| text.len())
+        .expect("a playing style");
+    for id in gd_ids(&file) {
+        file.player_mut(id).unwrap().positions.playing_style = *stored;
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(1224.0, 500.0);
+    press_squad(&mut window, &mut view);
+    // A row more than half under the headings, and the texts' middle under
+    // Name's right end.
+    let nodes = draw(&mut window, &mut view);
+    let name = heading_bounds(&nodes, "Name");
+    let text = cell_in_row(&nodes, "P72203", "Playing style", Role::Label);
+    let across = centre(text).x - (name.x1 as f32 - 10.0);
+    let nodes = wheel_by(&mut window, &mut view, egui::vec2(across, 75.0));
+    let name = heading_bounds(&nodes, "Name");
+    let hidden = nodes.iter().find(|node| {
+        node.value() == Some(style.as_str())
+            && node
+                .bounds()
+                .is_some_and(|text| text.x0 < name.x1 - 20.0 && text.y0 < name.y1 - 8.0)
+    });
+    assert!(hidden.is_some(), "premise: a text under the heading");
+    let y = name.y1 as f32 - 6.0;
+    let from = egui::pos2(name.x1 as f32 - 4.0, y);
+    let to = egui::pos2(name.x1 as f32 - 18.0, y);
+    window.frame(pointer_at(from, true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    for x in [to.x + 5.0, to.x] {
+        let moved = vec![egui::Event::PointerMoved(egui::pos2(x, y))];
+        window.frame(moved, |ui| show(ui, &mut view, &|| Vec::new()));
+    }
+    let selection = window
+        .ctx
+        .plugin_or_default::<egui::text_selection::LabelSelectionState>();
+    assert!(
+        !selection.lock().has_selection(),
+        "the drag selected the text under the heading"
+    );
+}
+
 // Pos sorts in the game's registered-position order, not by code:
 // GK (0), CB (1) and AMF (8) on three players read GK, CB, AMF smallest
 // first — ranked by code, AMF would lead.

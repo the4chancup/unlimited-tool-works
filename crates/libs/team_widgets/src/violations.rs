@@ -301,29 +301,35 @@ pub fn suggestion_groups(
         .collect()
 }
 
+/// Where a row of `severity` stands among the rows it is listed with, lowest first: errors,
+/// then warnings, then suggestions. The list's groups and a field mark's tooltip both sort by
+/// it, stably, so the check's order holds inside a severity.
+pub fn severity_order(severity: aatf::Severity) -> u8 {
+    match severity {
+        aatf::Severity::Error => 0,
+        aatf::Severity::Warning => 1,
+        aatf::Severity::Suggestion => 2,
+    }
+}
+
 /// A team's Error and Warning violations in the list's order: one group
 /// per slot, the team's own rows (`None`) first, then the players' by slot,
-/// errors before warnings inside a group. A host writing the list out as
+/// each group in `severity_order`. A host writing the list out as
 /// text walks this, so the text reads as the list does.
 pub fn issue_groups(violations: &[aatf::Violation]) -> Vec<(Option<u8>, Vec<&aatf::Violation>)> {
-    slot_order(
+    let issues = || {
         violations
             .iter()
-            .filter(|v| v.severity != aatf::Severity::Suggestion),
-    )
-    .into_iter()
-    .map(|slot| {
-        let rows = [aatf::Severity::Error, aatf::Severity::Warning]
-            .into_iter()
-            .flat_map(|severity| {
-                violations
-                    .iter()
-                    .filter(move |v| v.slot == slot && v.severity == severity)
-            })
-            .collect();
-        (slot, rows)
-    })
-    .collect()
+            .filter(|v| v.severity != aatf::Severity::Suggestion)
+    };
+    slot_order(issues())
+        .into_iter()
+        .map(|slot| {
+            let mut rows: Vec<&aatf::Violation> = issues().filter(|v| v.slot == slot).collect();
+            rows.sort_by_key(|v| severity_order(v.severity));
+            (slot, rows)
+        })
+        .collect()
 }
 
 /// The slots the given violations fall on: the team's own (`None`) first,
@@ -385,7 +391,8 @@ pub fn violation_line(violation: &aatf::Violation, team_id: u32, wording: Wordin
 /// the check read, tallest first (`At 185: Stack Bros. (189), HELLOHELL`), a
 /// player whose own height differs from it with his own after his name. An
 /// `ExtraHeight`'s draws are grouped by bracket and centimetres, most first
-/// (`6 in Tall slots, 10 cm each (60): …`), the bracket by its label in
+/// (`6 in Tall slots, 10 cm each (60): …`, a player alone in his line `1 in the
+/// Tall slots, 10 cm: …`), the bracket by its label in
 /// `wording.ruleset`. Inside a line the players stand in roster order, named
 /// code-free from `players` (the team's); a slot none of them holds reads
 /// `Slot NN`, the roster slot counted from 1, as the group headers name it. Every other
@@ -434,13 +441,15 @@ pub fn violation_detail(
             .into_iter()
             .map(|((bracket, cm), slots)| {
                 let names: Vec<String> = slots.iter().map(|&slot| name(slot)).collect();
-                format!(
-                    "{} in {} slots, {cm} cm each ({}): {}",
-                    slots.len(),
-                    bracket_label(wording.ruleset, bracket),
-                    slots.len() * usize::from(cm),
-                    names.join(", ")
-                )
+                let bracket = bracket_label(wording.ruleset, bracket);
+                let names = names.join(", ");
+                match slots.len() {
+                    1 => format!("1 in the {bracket} slots, {cm} cm: {names}"),
+                    count => format!(
+                        "{count} in {bracket} slots, {cm} cm each ({}): {names}",
+                        count * usize::from(cm)
+                    ),
+                }
             })
             .collect()
         }
@@ -498,9 +507,8 @@ fn grouped<K: PartialEq>(items: impl Iterator<Item = (K, u8)>) -> Vec<(K, Vec<u8
 
 /// The rule a violation breaks, named in words (`Fielded position`, `Tier
 /// count`): the row's left column and the start of its line. A rules file
-/// names the kind otherwise (`FieldedNotA`, `ViolationKind::rule`), a
-/// spelling for the program alone. Form is named as the checked save's
-/// `version` names it.
+/// names the kind otherwise (`FieldedNotA`), a spelling for the program
+/// alone. Form is named as the checked save's `version` names it.
 pub fn rule_name(kind: &aatf::ViolationKind, version: PesVersion) -> String {
     use aatf::ViolationKind as K;
     let name = match kind {
@@ -846,6 +854,22 @@ pub fn drow_columns(width: f32, name_col: f32) -> (f32, f32, f32) {
     )
 }
 
+/// `count` with its noun: `one` at 1, `many` at any other count.
+fn counted(count: impl Into<usize>, one: &str, many: &str) -> String {
+    let count = count.into();
+    format!("{count} {}", if count == 1 { one } else { many })
+}
+
+/// The formation numbered `formation` (1 to 3) by the name on its button on the pitch. A
+/// number that is none of the three prints as itself: a rules file's own logic may return any.
+fn formation_name(formation: u8) -> String {
+    let index = usize::from(formation).checked_sub(1);
+    match index.and_then(|index| FORMATIONS.get(index)) {
+        Some(name) => (*name).to_string(),
+        None => formation.to_string(),
+    }
+}
+
 /// A bound check's sentence: "{label} {value}, over the {bound} the rules
 /// allow" above it, "under the {bound} the rules require" below it, true
 /// whether the bound is a maximum (the official ruleset's `at_most`) or an
@@ -1021,10 +1045,7 @@ pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>)
         K::StatTotal { total, limit } => {
             format!("the stats add up to {total}, over the limit of {limit}")
         }
-        K::Form { value, target } => format!(
-            "{} {value}, where the rules want {target}",
-            stat_name(wording.version, "form")
-        ),
+        K::Form { value, target } => bound(&stat_name(wording.version, "form"), *value, *target),
         K::InjuryResistance { value, max } => bound(
             &stat_name(wording.version, "injury_resistance"),
             *value,
@@ -1051,17 +1072,37 @@ pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>)
             ),
         },
         K::Cards { non_free, limit } => {
-            format!("{non_free} non-free cards, over the limit of {limit}")
+            let held = counted(*non_free, "non-free card", "non-free cards");
+            if *limit >= 0 {
+                format!("{held}, over the limit of {limit}")
+            } else {
+                // The extra A positions took more cards than he may hold.
+                let held = match non_free {
+                    0 => String::new(),
+                    _ => format!("{held}, where "),
+                };
+                format!(
+                    "{held}the extra A positions use up every card the rules allow, and {} more",
+                    limit.unsigned_abs()
+                )
+            }
         }
-        K::MinCards { non_free, min } => {
-            format!(
-                "{non_free} non-free skill cards and extra positions, under the minimum of {min}"
+        K::MinCards { non_free, min } => format!(
+            "{}, under the minimum of {min}",
+            counted(
+                *non_free,
+                "non-free skill card or extra position",
+                "non-free skill cards and extra positions"
             )
-        }
-        K::SkillCardCap { count, max } => {
-            format!("{count} skill cards, over the cap of {max}")
-        }
-        K::ComStyleCap { count, max } => format!("{count} COM styles, over the cap of {max}"),
+        ),
+        K::SkillCardCap { count, max } => format!(
+            "{}, over the cap of {max}",
+            counted(*count, "skill card", "skill cards")
+        ),
+        K::ComStyleCap { count, max } => format!(
+            "{}, over the cap of {max}",
+            counted(*count, "COM style", "COM styles")
+        ),
         K::RequiredCard { card } => {
             format!("the required card {} is missing", card_name(card.label()))
         }
@@ -1070,7 +1111,8 @@ pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>)
             max,
             rated_a,
         } => format!(
-            "{count} A positions, over the allowance of {max}{}",
+            "{}, over the allowance of {max}{}",
+            counted(*count, "A position", "A positions"),
             rated_a_text("", rated_a)
         ),
         K::Height { height, fits, .. } if fits.is_empty() => {
@@ -1091,16 +1133,23 @@ pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>)
             tier,
             count,
             expected,
-        } => format!(
-            "{count} {} players, where the rules want {expected}",
-            label_of(
+        } => {
+            let label = label_of(
                 ruleset
                     .tiers
                     .iter()
                     .map(|tier| (tier.id.as_str(), tier.label.as_str())),
-                tier
+                tier,
+            );
+            format!(
+                "{}, where the rules want {expected}",
+                counted(
+                    *count,
+                    &format!("{label} player"),
+                    &format!("{label} players")
+                )
             )
-        ),
+        }
         K::BracketQuota {
             system,
             bracket,
@@ -1108,7 +1157,8 @@ pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>)
             quota,
             ..
         } => format!(
-            "{count} players in the {} bracket of the {} system, where its quota is {quota}",
+            "{} in the {} bracket of the {} system, where its quota is {quota}",
+            counted(*count, "player", "players"),
             bracket_label(ruleset, bracket),
             system_label(ruleset, system)
         ),
@@ -1133,9 +1183,10 @@ pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>)
             )
         }
         K::Captain => "no captain".to_string(),
-        K::Goalkeepers { count, min } => {
-            format!("{count} goalkeepers, under the minimum of {min}")
-        }
+        K::Goalkeepers { count, min } => format!(
+            "{}, under the minimum of {min}",
+            counted(*count, "goalkeeper", "goalkeepers")
+        ),
         K::TeamSetting {
             label,
             setting,
@@ -1152,7 +1203,8 @@ pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>)
         } => {
             let shape: Vec<String> = shape.iter().map(u8::to_string).collect();
             format!(
-                "formation {formation} of preset {preset} is a {}, which the rules forbid",
+                "the {} formation of preset {preset} is a {}, which the rules forbid",
+                formation_name(*formation),
                 shape.join("-")
             )
         }
@@ -1178,7 +1230,7 @@ pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>)
             eleven,
         } => format!(
             "Preset {preset}, {}: illegal formation. {}",
-            FORMATIONS[usize::from(*formation) - 1],
+            formation_name(*formation),
             breaks
                 .iter()
                 .map(|found| break_words(found, eleven))
@@ -1224,15 +1276,15 @@ fn break_words(found: &FormationBreak, eleven: &[aatf::FormationStarter; 11]) ->
             )
         }
         FormationBreak::LineCount { line, count } => {
-            let noun = match line {
-                FormationLine::Defenders => "defender",
-                FormationLine::Midfielders => "midfielder",
-                FormationLine::Forwards => "forward",
+            let (one, many) = match line {
+                FormationLine::Defenders => ("defender", "defenders"),
+                FormationLine::Midfielders => ("midfielder", "midfielders"),
+                FormationLine::Forwards => ("forward", "forwards"),
             };
-            let plural = if *count == 1 { "" } else { "s" };
             let limits = line.limits();
             format!(
-                "{count} {noun}{plural}, where the game keeps {} to {}",
+                "{}, where the game keeps {} to {}",
+                counted(*count, one, many),
                 limits.start(),
                 limits.end()
             )
@@ -1250,16 +1302,38 @@ fn break_words(found: &FormationBreak, eleven: &[aatf::FormationStarter; 11]) ->
 /// gives it.
 fn unused_sentence(allowance: &str, used: u8, allowed: u8, version: PesVersion) -> String {
     match allowance {
-        "cards" => format!("{used} of {allowed} non-free cards used"),
-        "a_positions" => format!("{used} of {allowed} A positions used"),
-        "free_cards" => format!("{used} of {allowed} free cards held"),
+        "cards" => format!(
+            "{used} of {} used",
+            counted(allowed, "non-free card", "non-free cards")
+        ),
+        "a_positions" => format!(
+            "{used} of {} used",
+            counted(allowed, "A position", "A positions")
+        ),
+        "free_cards" => format!(
+            "{used} of {} held",
+            counted(allowed, "free card", "free cards")
+        ),
         "weak_foot_usage" | "weak_foot_accuracy" | "injury_resistance" => format!(
             "{} {used}, where the rules allow {allowed}",
             stat_name(version, allowance)
         ),
         "height" => format!("height {used}, where the bracket allows {allowed}"),
-        "com" => format!("{used} of {allowed} free COM styles held"),
-        group => format!("{used} of {allowed} free {} cards held", title_case(group)),
+        "com" => format!(
+            "{used} of {} held",
+            counted(allowed, "free COM style", "free COM styles")
+        ),
+        group => {
+            let group = title_case(group);
+            format!(
+                "{used} of {} held",
+                counted(
+                    allowed,
+                    &format!("free {group} card"),
+                    &format!("free {group} cards")
+                )
+            )
+        }
     }
 }
 
@@ -1769,7 +1843,7 @@ mod tests {
             );
             assert_eq!(
                 drawn_lines(&nodes).last().map(String::as_str),
-                Some("Conditioning: Conditioning 8, where the rules want 4")
+                Some("Conditioning: Conditioning 8, over the 4 the rules allow")
             );
         }
     }
@@ -2038,6 +2112,280 @@ mod tests {
             ),
             "the slot holds player 70106, not 70105"
         );
+    }
+
+    /// Every sentence and line that puts a noun after a count, at 0, 1 and
+    /// 2: the noun is singular at 1 alone. An `Unused` row's noun follows
+    /// the allowed number. Every wrong text is listed, so one noun gone back
+    /// to its plural shows by itself.
+    #[test]
+    fn a_counts_noun_is_singular_at_one_alone() {
+        use aatf::ViolationKind as K;
+        /// A kind counting a number, and what it reads at 1, then at any other count.
+        type Counting = (fn(u8) -> K, &'static str, &'static str);
+        let cases: [Counting; 14] = [
+            (
+                |n| K::Cards {
+                    non_free: n,
+                    limit: 0,
+                },
+                "1 non-free card, over the limit of 0",
+                "{n} non-free cards, over the limit of 0",
+            ),
+            (
+                |n| K::MinCards {
+                    non_free: n,
+                    min: 5,
+                },
+                "1 non-free skill card or extra position, under the minimum of 5",
+                "{n} non-free skill cards and extra positions, under the minimum of 5",
+            ),
+            (
+                |n| K::SkillCardCap { count: n, max: 0 },
+                "1 skill card, over the cap of 0",
+                "{n} skill cards, over the cap of 0",
+            ),
+            (
+                |n| K::ComStyleCap { count: n, max: 0 },
+                "1 COM style, over the cap of 0",
+                "{n} COM styles, over the cap of 0",
+            ),
+            (
+                |n| K::APositions {
+                    count: n,
+                    max: 0,
+                    rated_a: vec![position("CB")],
+                },
+                "1 A position, over the allowance of 0 (CB)",
+                "{n} A positions, over the allowance of 0 (CB)",
+            ),
+            (
+                |n| K::TierCount {
+                    tier: "gold".to_string(),
+                    count: n,
+                    expected: 3,
+                },
+                "1 Gold player, where the rules want 3",
+                "{n} Gold players, where the rules want 3",
+            ),
+            (
+                |n| K::BracketQuota {
+                    system: "red".to_string(),
+                    bracket: "tall".to_string(),
+                    count: n,
+                    quota: 10,
+                    players: vec![],
+                },
+                "1 player in the Tall bracket of the Red system, where its quota is 10",
+                "{n} players in the Tall bracket of the Red system, where its quota is 10",
+            ),
+            (
+                |n| K::Goalkeepers { count: n, min: 3 },
+                "1 goalkeeper, under the minimum of 3",
+                "{n} goalkeepers, under the minimum of 3",
+            ),
+            (
+                |n| K::IllegalFormation {
+                    preset: 1,
+                    formation: 1,
+                    breaks: vec![FormationBreak::LineCount {
+                        line: FormationLine::Defenders,
+                        count: n.into(),
+                    }],
+                    eleven: sample_eleven(),
+                },
+                "Preset 1, Kick-off: illegal formation. 1 defender, where the game keeps 2 to 5",
+                "Preset 1, Kick-off: illegal formation. {n} defenders, where the game keeps 2 to 5",
+            ),
+            (
+                |n| unused("cards", n),
+                "0 of 1 non-free card used",
+                "0 of {n} non-free cards used",
+            ),
+            (
+                |n| unused("a_positions", n),
+                "0 of 1 A position used",
+                "0 of {n} A positions used",
+            ),
+            (
+                |n| unused("free_cards", n),
+                "0 of 1 free card held",
+                "0 of {n} free cards held",
+            ),
+            (
+                |n| unused("com", n),
+                "0 of 1 free COM style held",
+                "0 of {n} free COM styles held",
+            ),
+            (
+                |n| unused("tricks", n),
+                "0 of 1 free Tricks card held",
+                "0 of {n} free Tricks cards held",
+            ),
+        ];
+        let mut wrong = Vec::new();
+        for (kind, one, other) in cases {
+            for n in 0..=2 {
+                let text = sentence(
+                    &violation(Some(1), aatf::Severity::Error, kind(n)),
+                    701,
+                    official_17(),
+                );
+                let expected = if n == 1 {
+                    one.to_string()
+                } else {
+                    other.replace("{n}", &n.to_string())
+                };
+                if text != expected {
+                    wrong.push(format!("{text:?}, not {expected:?}"));
+                }
+            }
+        }
+        // The pool's lines count the players of a bracket.
+        for (slots, expected) in [
+            (&[][..], &[][..]),
+            (&[5], &["1 in the Tall slots, 10 cm: Slot 06"]),
+            (
+                &[5, 8],
+                &["2 in Tall slots, 10 cm each (20): Slot 06, Slot 09"],
+            ),
+        ] {
+            let kind = K::ExtraHeight {
+                used: 60,
+                total: 50,
+                draws: slots
+                    .iter()
+                    .map(|&slot| (slot, "tall".to_string(), 10))
+                    .collect(),
+            };
+            let lines = violation_detail(
+                &violation(None, aatf::Severity::Error, kind),
+                &[],
+                official_17(),
+            );
+            if lines != expected {
+                wrong.push(format!("{lines:?}, not {expected:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// An `Unused` suggestion of `allowance`, none of the `allowed` used.
+    fn unused(allowance: &str, allowed: u8) -> aatf::ViolationKind {
+        aatf::ViolationKind::Unused {
+            allowance: allowance.to_string(),
+            used: 0,
+            allowed,
+        }
+    }
+
+    /// `Form` says which side of its bound the value sits on, under the
+    /// name the save's game gives it, as the other bounds do.
+    #[test]
+    fn form_says_the_side_of_its_bound_under_both_its_names() {
+        for (version, value, expected) in [
+            (PesVersion::Pes17, 8, "Form 8, over the 4 the rules allow"),
+            (
+                PesVersion::Pes17,
+                2,
+                "Form 2, under the 4 the rules require",
+            ),
+            (
+                PesVersion::Pes21,
+                8,
+                "Conditioning 8, over the 4 the rules allow",
+            ),
+            (
+                PesVersion::Pes21,
+                2,
+                "Conditioning 2, under the 4 the rules require",
+            ),
+        ] {
+            let kind = aatf::ViolationKind::Form { value, target: 4 };
+            assert_eq!(
+                sentence(
+                    &violation(Some(1), aatf::Severity::Error, kind),
+                    701,
+                    Wording {
+                        version,
+                        ..official_17()
+                    },
+                ),
+                expected
+            );
+        }
+    }
+
+    /// A card limit below zero is worded by its cause, the extra A positions,
+    /// after the cards he holds when he holds any; at zero it is a limit
+    /// like any other.
+    #[test]
+    fn a_card_limit_below_zero_names_the_extra_a_positions() {
+        for (non_free, limit, expected) in [
+            (1, 0, "1 non-free card, over the limit of 0"),
+            (2, 0, "2 non-free cards, over the limit of 0"),
+            (
+                0,
+                -1,
+                "the extra A positions use up every card the rules allow, and 1 more",
+            ),
+            (
+                0,
+                -2,
+                "the extra A positions use up every card the rules allow, and 2 more",
+            ),
+            (
+                1,
+                -1,
+                "1 non-free card, where the extra A positions use up every card the rules \
+                 allow, and 1 more",
+            ),
+            (
+                2,
+                -2,
+                "2 non-free cards, where the extra A positions use up every card the rules \
+                 allow, and 2 more",
+            ),
+        ] {
+            let kind = aatf::ViolationKind::Cards { non_free, limit };
+            assert_eq!(
+                sentence(
+                    &violation(Some(1), aatf::Severity::Error, kind),
+                    701,
+                    official_17()
+                ),
+                expected,
+                "{non_free} non-free cards against {limit}"
+            );
+        }
+    }
+
+    /// A forbidden shape names its formation as the pitch's buttons do. A
+    /// number that is none of the three, which only a rules file's own logic
+    /// can return, prints as itself.
+    #[test]
+    fn a_forbidden_shape_names_its_formation() {
+        for (formation, name) in [
+            (1, "Kick-off"),
+            (2, "In-possession"),
+            (3, "Out-of-possession"),
+            (0, "0"),
+            (4, "4"),
+        ] {
+            let kind = aatf::ViolationKind::FormationShape {
+                preset: 2,
+                formation,
+                shape: [3, 4, 3],
+            };
+            assert_eq!(
+                sentence(
+                    &violation(None, aatf::Severity::Error, kind),
+                    701,
+                    official_17()
+                ),
+                format!("the {name} formation of preset 2 is a 3-4-3, which the rules forbid")
+            );
+        }
     }
 
     /// A 4-2-3-1's eleven formation slots, each starter named, as an
@@ -2484,7 +2832,7 @@ mod tests {
                     target: 4,
                 },
                 "Form",
-                "Form 8, where the rules want 4",
+                "Form 8, over the 4 the rules allow",
             ),
             (
                 Wording {
@@ -2497,7 +2845,7 @@ mod tests {
                     target: 4,
                 },
                 "Conditioning",
-                "Conditioning 8, where the rules want 4",
+                "Conditioning 8, over the 4 the rules allow",
             ),
             (
                 a26,
@@ -2703,7 +3051,7 @@ mod tests {
                     shape: [3, 4, 3],
                 },
                 "Formation",
-                "formation 2 of preset 1 is a 3-4-3, which the rules forbid",
+                "the In-possession formation of preset 1 is a 3-4-3, which the rules forbid",
             ),
             (
                 a26,
@@ -2743,7 +3091,7 @@ mod tests {
                 Suggestion,
                 unused("free_cards", 0, 1),
                 "Unused",
-                "0 of 1 free cards held",
+                "0 of 1 free card held",
             ),
             (
                 a26,
@@ -2778,7 +3126,7 @@ mod tests {
                 Suggestion,
                 unused("com", 0, 1),
                 "Unused",
-                "0 of 1 free COM styles held",
+                "0 of 1 free COM style held",
             ),
             (
                 a26,
@@ -2817,8 +3165,10 @@ mod tests {
                  starter can be moved in",
             ),
         ];
-        let kinds: std::collections::BTreeSet<&str> =
-            rows.iter().map(|(_, _, kind, ..)| kind.rule().0).collect();
+        let kinds: std::collections::HashSet<std::mem::Discriminant<K>> = rows
+            .iter()
+            .map(|(_, _, kind, ..)| std::mem::discriminant(kind))
+            .collect();
         assert_eq!(kinds.len(), 38, "one row or more for each of the 38 kinds");
         for (wording, severity, kind, name, expected) in rows {
             // Slot 4 of team 734: the roster order's player 73405.
@@ -2980,9 +3330,9 @@ mod tests {
                 dbc7_17()
             ),
             [
-                "1 in Tall slots, 10 cm each (10): BANG BANG BANKI BANKI SEKIIIIBANKI",
+                "1 in the Tall slots, 10 cm: BANG BANG BANKI BANKI SEKIIIIBANKI",
                 "3 in Mid slots, 5 cm each (15): Stack Bros., HELLOHELL, Kenkon Itteki!",
-                "1 in Tall slots, 5 cm each (5): dokidoki wakuwaku",
+                "1 in the Tall slots, 5 cm: dokidoki wakuwaku",
             ]
         );
     }
