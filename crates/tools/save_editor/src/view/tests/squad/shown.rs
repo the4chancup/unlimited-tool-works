@@ -660,10 +660,26 @@ fn none_keeps_the_frozen_headings_whole() {
     }
 }
 
+/// The Show row's words, boxes and buttons, from left to right.
+fn show_row(nodes: &[accesskit::Node]) -> Vec<&str> {
+    let row = label_bounds(nodes, "Show");
+    let middle = (row.y0 + row.y1) / 2.0;
+    let mut items: Vec<(f64, &str)> = nodes
+        .iter()
+        .filter(|node| matches!(node.role(), Role::Label | Role::CheckBox | Role::Button))
+        .filter_map(|node| Some((node.bounds()?, node.label().or(node.value())?)))
+        .filter(|(bounds, _)| (bounds.y0..bounds.y1).contains(&middle))
+        .map(|(bounds, text)| (bounds.x0, text))
+        .collect();
+    items.sort_by(|a, b| a.0.total_cmp(&b.0));
+    items.into_iter().map(|(_, text)| text).collect()
+}
+
 // A wide window: the Show row's right end is the title's right edge —
 // its room runs left under the Team selector — whichever ruleset's boxes
 // it holds, and the row stands clear of the title's line over it and of
-// the table under it.
+// the table under it. Its words, boxes and buttons keep one order, the box
+// of the cards a ruleset sets apart between Skills and COM playing styles.
 // SE-GUI-96
 #[test]
 fn a_wide_windows_show_row_ends_at_the_titles_edge() {
@@ -732,12 +748,31 @@ fn a_wide_windows_show_row_ends_at_the_titles_edge() {
         has_labeled(&nodes, Role::CheckBox, "Tricks"),
         "premise: the official ruleset has the box"
     );
+    let mut items = vec![
+        "Show",
+        "General info",
+        "Main stats",
+        "Playable positions",
+        "Ability stats",
+        "Skills",
+        "Tricks",
+        "COM playing styles",
+        "All",
+        "None",
+        "Cards",
+        "All",
+        "Owned",
+        "Short",
+    ];
+    assert_eq!(show_row(&nodes), items, "the official ruleset's row");
     view.aatf_ruleset = "dbc7".to_owned();
     let nodes = draw(&mut window, &mut view);
     assert!(
         !has_labeled(&nodes, Role::CheckBox, "Tricks"),
         "premise: dbc7 has none"
     );
+    items.retain(|item| *item != "Tricks");
+    assert_eq!(show_row(&nodes), items, "dbc7's row");
     assert!(
         (short_right(&nodes) - right).abs() < 1.0,
         "the shorter row's right end: {} vs {right}",

@@ -895,7 +895,7 @@ fn the_upward_headings_start_on_one_line() {
 }
 
 // The sorted column's heading is a third of the way from the panel's fill to a
-// button's.
+// button's, under its text, and the heading beside it keeps the panel's.
 #[test]
 fn the_sorted_heading_is_a_third_of_the_way_to_a_buttons_fill() {
     let (mut view, mut window) =
@@ -915,6 +915,22 @@ fn the_sorted_heading_is_a_third_of_the_way_to_a_buttons_fill() {
             "{fill:?} between {panel:?} and {button:?}"
         );
     }
+    let cell = heading_bounds(&nodes, "GK");
+    let middle = egui::pos2(
+        ((cell.x0 + cell.x1) / 2.0) as f32,
+        ((cell.y0 + cell.y1) / 2.0) as f32,
+    );
+    let (table, _) = table_and_view(&window, &nodes, &shapes);
+    let headings = texts(&shapes, table.with_max_y(cell.y1 as f32));
+    assert!(
+        last_fill(&shapes, fill, middle) < Some(text(&headings, "GK").at),
+        "the heading's text is over its fill"
+    );
+    assert_eq!(
+        fill_at(&shapes, heading_bounds(&nodes, "CB")),
+        Some(panel),
+        "CB's heading, which the table is not sorted by"
+    );
 }
 
 /// Squad open on /gd/ in a window `size` large, Live AATF holding one rule
@@ -1012,11 +1028,11 @@ fn a_cell_under_the_headings_gives_no_tip_through_them() {
     assert_eq!(hidden, [info_strip::AGE_LABEL], "the heading's own alone");
 }
 
-// A name's mark ends 4 points before Pos, and a card's stands in the middle of
-// its cell, behind the box, whichever of the three glyphs it is: they are not
-// equally wide.
+// A name's mark ends 4 points before Pos. Pos's stands in the middle of its
+// cell, and so does a card's, behind the box, whichever of the three glyphs it
+// is: they are not equally wide.
 #[test]
-fn the_marks_stand_at_the_names_end_and_in_the_middle_of_a_card() {
+fn the_marks_stand_at_the_names_end_and_in_the_middle_of_pos_and_of_a_card() {
     use aatf::Severity::{Error, Suggestion, Warning};
     let (mut view, mut window) = gd_cards("squad_bands_marks", &[72203]);
     let slot = Some(slot_of(&view, 722, 72203));
@@ -1029,6 +1045,7 @@ fn the_marks_stand_at_the_names_end_and_in_the_middle_of_a_card() {
     ] {
         let kinds = [
             aatf::ViolationKind::NoTier { heights: vec![] },
+            aatf::ViolationKind::RegisteredNotA { rated_a: vec![] },
             aatf::ViolationKind::SkillCardCap { count: 1, max: 0 },
         ];
         let rules = kinds.map(|kind| violation(slot, severity, kind));
@@ -1044,6 +1061,11 @@ fn the_marks_stand_at_the_names_end_and_in_the_middle_of_a_card() {
         let mark = mark_in(name.x0, name.x1);
         assert!(mark.width() > 5.0, "premise: a mark of some width");
         assert_near(mark.max.x, name.x1 as f32 - 4.0, "the name's mark's right");
+
+        let pos = heading_bounds(&nodes, "Pos");
+        let middle = ((pos.x0 + pos.x1) / 2.0) as f32;
+        let mark = mark_in(pos.x0, pos.x1);
+        assert_near(mark.center().x, middle, "Pos's mark's middle");
 
         let card = cell_in_row(&nodes, "P72203", "Heading", Role::CheckBox);
         let card = card.bounds().expect("the box's bounds");
@@ -1084,8 +1106,8 @@ fn a_cell_typed_in_keeps_its_mark_in_the_middle() {
 }
 
 // The `Cards held` heading and its chips: the heading starts at the frozen
-// columns' edge once the run is partly scrolled under them, and each chip's
-// text 5 points into its chip.
+// columns' edge once the run is partly scrolled under them, each chip has the
+// frame's edge around it, and its text starts 5 points into it.
 #[test]
 fn the_held_cards_heading_and_chips() {
     let path = gd_named("squad_bands_held");
@@ -1113,6 +1135,14 @@ fn the_held_cards_heading_and_chips() {
     let chips = fills(&shapes, table, palette(&visuals).faint_fill);
     let chip = chips.iter().min_by(|a, b| a.min.x.total_cmp(&b.min.x));
     let chip = chip.expect("the first card's chip");
+    let edge = visuals.widgets.noninteractive.bg_stroke.color;
+    for chip in &chips {
+        let edges: Vec<egui::Stroke> = medal_outlines(&shapes, *chip)
+            .iter()
+            .map(|outline| outline.stroke)
+            .collect();
+        assert_eq!(edges, [egui::Stroke::new(1.0, edge)], "{chip:?}'s edge");
+    }
     let in_chip = texts(&shapes, *chip);
     assert_eq!(in_chip.len(), 1, "one card a chip");
     let (first, chip_text) = (in_chip[0].text.clone(), in_chip[0].rect);
