@@ -19,6 +19,18 @@ impl ExtensionHeaders {
             .get(key)
             .is_some_and(|values| values.iter().any(|value| value == &index.to_string()))
     }
+
+    /// Whether mesh `index` is an anti-blur copy ([`Mesh::is_antiblur_mesh`]).
+    fn is_antiblur_mesh(&self, index: usize) -> bool {
+        self.applies_to("is-antiblur-meshes", index)
+    }
+}
+
+/// Whether `file` holds an anti-blur copy, a mesh a [`Model`] of it would flag
+/// [`Mesh::is_antiblur_mesh`]. Only the extension headers are read, no vertex or face.
+pub fn has_antiblur_copies(file: &FmdlFile) -> bool {
+    extension_headers(file)
+        .is_some_and(|headers| (0..file.meshes.len()).any(|index| headers.is_antiblur_mesh(index)))
 }
 
 /// Parses the string table's tail: after the last block-3 string, a
@@ -317,7 +329,7 @@ fn read_meshes(
             shadow_flags: record.shadow_flags,
             has_antiblur_meshes: headers
                 .is_some_and(|h| h.applies_to("has-antiblur-meshes", index)),
-            is_antiblur_mesh: headers.is_some_and(|h| h.applies_to("is-antiblur-meshes", index)),
+            is_antiblur_mesh: headers.is_some_and(|h| h.is_antiblur_mesh(index)),
             // The header marks the mesh; the box itself is the one its
             // group got from the assignment.
             custom_bounding_box: if headers

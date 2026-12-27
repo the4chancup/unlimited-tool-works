@@ -32,9 +32,11 @@ pub enum ColorLineRefusal {
     PastCapacity,
 }
 
+/// The colors the root `colors.txt` gives, the team's: a `TeamColor.bin` record holds four.
+pub const TEAM_COLORS: usize = 4;
+
 /// The colors of the `colors.txt` `bytes`, keeping the first `capacity` valid ones: two for a
-/// kit's file, whose two colors are the kit's menu colors, four for the root file, the
-/// team's colors (a `TeamColor.bin` record holds four).
+/// kit's file, whose two colors are the kit's menu colors, [`TEAM_COLORS`] for the root file.
 ///
 /// The file is UTF-8 with an optional BOM, its lines ending in LF or CRLF. A blank line is
 /// skipped. Any other line holds one color, optionally after a label ending in `:` (the color

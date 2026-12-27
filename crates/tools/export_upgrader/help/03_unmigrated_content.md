@@ -28,10 +28,11 @@ Team Note entry or `error=` for why a file does not read.
   those forms, the letter lowercase.
 - `id_taken`: a second boots or gloves folder carries one ID; `other=` names
   the folder that has it. Keep one of the two, or renumber it.
-- `loose_unplaceable`: under `--loose` the folder's ID sits on a spare position
-  of its kind's block of 25 IDs, or past the block, so it is no player's.
-  Rename it to an ID of the block, or upgrade with `--savefile` so the save
-  says who wears it.
+- `loose_unplaceable`: in an upgrade without the save, the folder's ID sits on a
+  spare position of its kind's block of 25 IDs, or past the block, so it is no
+  player's. Rename it to an ID of the block, or upgrade with the save, which says
+  who wears it: untick **Upgrade without the save** and pick the save in **Save**
+  (on the command line, `--savefile` in place of `--loose`).
 
 **Kit configs, kit textures and the Team Note**
 
@@ -43,8 +44,9 @@ Team Note entry or `error=` for why a file does not read.
 - `config_taken`: a second config of one kit, different in content; `other=`
   names the one kept. Keep one of the two.
 - `config_undecodable`: the file does not read as a kit config (`error=` says
-  why). Replace it or remove it; a kit left with no config still gets its
-  folder, a placeholder the compiler fills.
+  why). Replace it or remove it. A kit left with no config still gets its folder
+  if the Team Note lists it or, in a `Midcup` export, if `Kit Textures/` has a
+  texture for it. Otherwise the upgraded export leaves that kit out.
 - `kit_entry_past_ninth`: a player kit entry of the Team Note past the ninth
   (`line=` the entry): there is no kit number for it. Remove it, or mark it
   `gk:` when it was meant as the goalkeeper's.
@@ -92,12 +94,14 @@ Team Note entry or `error=` for why a file does not read.
 
 - `model_unreferenced`: a model in the referee's `common/` that no `face.xml`
   in his folder names. Remove it, or name it in a `face.xml`.
-- `name_taken`: two files from the referee's `face/`, `boots/`, `gloves/` or
-  `common/` subfolders would land on the same path in his folder, with
-  different content (`other=` the other file). Keep one of the two.
-- `stem_taken`: two textures from different subfolders would land on the same
-  stem in the referee's folder, a `hair.dds` and a `hair.ftex` (`other=` the
-  other file). Keep one of the two.
+- `name_taken`: the files in the referee's `face/`, `boots/`, `gloves/` and
+  `common/` subfolders move up into his folder, and two files with different
+  content would land on the same path there (`other=` the other file). Both come
+  from those subfolders, or one was already in his folder. Keep one of the two.
+- `stem_taken`: two textures whose names differ only in the extension, a
+  `hair.dds` and a `hair.ftex`, would land side by side in the referee's folder
+  (`other=` the other file). Both come from his `face/`, `boots/`, `gloves/` and
+  `common/` subfolders, or one was already in his folder. Keep one of the two.
 - `nested_layout`: one of the referee's `face/`, `boots/`, `gloves/` or
   `common/` subfolders holds another folder of the same four names inside it
   (`face/face/`). Move the inner folder's files up into the outer one.

@@ -295,7 +295,9 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
 #squad-table .sqheads th { top: 19px; vertical-align: bottom; padding-bottom: 14px; }
 #squad-table .sortmark { position: absolute; left: 0; right: 0; bottom: 4px;
   line-height: 10px; font-size: 9px; text-align: center; }
-#squad-table .sqheads th:hover { color: var(--strong); }
+/* # and Name do not sort, so they stay as they are under the pointer. */
+#squad-table .sqheads .fz0, #squad-table .sqheads .fz1 { cursor: default; }
+#squad-table .sqheads th:not(.fz0, .fz1):hover { color: var(--strong); }
 /* A heading reads upwards, so a column is as narrow as its values. */
 #squad-table .rot { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; }
 #squad-table .fz { position: sticky; z-index: 1; }
@@ -8955,6 +8957,8 @@ const ruleName = rule => rule === "Form" ? formLabel() : RULE_NAME[rule] || rule
 // a bracket's and a system's name is its ruleset label: the id title-cased,
 // which every bundled label is but DBC7's GigaHeight (the ruleset's `labels`).
 const rulesLabel = id => (RULESETS[D.ruleset].labels || {})[id] || titleCase(id);
+// A count with its noun: "1 goalkeeper", "2 goalkeepers".
+const countOf = (count, one, many = one + "s") => count + " " + (Number(count) === 1 ? one : many);
 function violationSentence(rule, kv, sev) {
   const v = (k, d) => kv[k] ?? d;
   const bound = (label, value, max) => label + " " + value
@@ -8991,16 +8995,17 @@ function violationSentence(rule, kv, sev) {
     case "NameColor": return v("expected") === undefined
       ? "name color " + v("color", "none") + ", which belongs to another tier"
       : "name color " + v("color", "none") + ", where his tier wants " + v("expected");
-    case "Cards": return v("non_free") + " non-free cards, over the limit of " + v("limit");
-    case "MinCards": return v("non_free") + " non-free skill cards and extra positions, under the minimum of " + v("min");
-    case "SkillCardCap": return v("count") + " skill cards, over the cap of " + v("max");
-    case "ComStyleCap": return v("count") + " COM styles, over the cap of " + v("max");
+    case "Cards": return countOf(v("non_free"), "non-free card") + ", over the limit of " + v("limit");
+    case "MinCards": return countOf(v("non_free"), "non-free skill card or extra position",
+      "non-free skill cards and extra positions") + ", under the minimum of " + v("min");
+    case "SkillCardCap": return countOf(v("count"), "skill card") + ", over the cap of " + v("max");
+    case "ComStyleCap": return countOf(v("count"), "COM style") + ", over the cap of " + v("max");
     case "RequiredCard": return "the required card " + cardName(v("card")) + " is missing";
-    case "APositions": return v("count") + " A positions, over the allowance of " + v("max") + ratedA("");
+    case "APositions": return countOf(v("count"), "A position") + ", over the allowance of " + v("max") + ratedA("");
     case "Height": return "height " + v("height") + " takes no bracket" + (!list("fits").length ? ""
       : " (" + and(spans("fits"), "or") + (v("room") === "true" ? (list("fits").length > 1 ? " have" : " has") + " room" : "") + ")");
-    case "TierCount": return v("count") + " " + titleCase(v("tier")) + " players, where the rules want " + v("expected");
-    case "BracketQuota": return v("count") + " players in the " + rulesLabel(v("bracket")) + " bracket of the "
+    case "TierCount": return countOf(v("count"), titleCase(v("tier")) + " player") + ", where the rules want " + v("expected");
+    case "BracketQuota": return countOf(v("count"), "player") + " in the " + rulesLabel(v("bracket")) + " bracket of the "
       + rulesLabel(v("system")) + " system, where its quota is " + v("quota");
     case "MedalSystem": return "the tier counts match none of the medal systems "
       + and(v("systems").replace(/[\[\]]/g, "").split(", "), "or");
@@ -9008,7 +9013,7 @@ function violationSentence(rule, kv, sev) {
     case "NearestSystem": return "fits no quota system; the nearest is " + rulesLabel(v("system")) + ", with "
       + and(list("off").map(o => { const [b, c, q] = o.split(":"); return rulesLabel(b) + " " + c + " of " + q; }), "and");
     case "Captain": return "no captain";
-    case "Goalkeepers": return v("count") + " goalkeepers, under the minimum of " + v("min");
+    case "Goalkeepers": return countOf(v("count"), "goalkeeper") + ", under the minimum of " + v("min");
     case "TeamSetting": return "team setting " + v("label") + ": " + (kv.wanted === undefined
       ? v("setting") + " does not hold"
       : (SETTING_WORDS[v("setting")] || v("setting")) + " should be " + (v("wanted") === "true" ? "on" : "off"));
@@ -9040,8 +9045,10 @@ function violationDetail(rule, kv, team) {
   }
   if (rule === "ExtraHeight") {
     const draws = entries("draws").map(([id, b, cm]) => ({ id, b, cm: Number(cm) })).sort((x, y) => y.cm - x.cm);
-    return groups(draws, d => d.b + ":" + d.cm).map(([, ds]) => ds.length + " in " + rulesLabel(ds[0].b)
-      + " slots, " + ds[0].cm + " cm each (" + ds.length * ds[0].cm + "): " + ds.map(d => name(d.id)).join(", "));
+    return groups(draws, d => d.b + ":" + d.cm).map(([, ds]) => (ds.length === 1
+      ? "1 in the " + rulesLabel(ds[0].b) + " slots, " + ds[0].cm + " cm: "
+      : ds.length + " in " + rulesLabel(ds[0].b) + " slots, " + ds[0].cm + " cm each (" + ds.length * ds[0].cm + "): ")
+      + ds.map(d => name(d.id)).join(", "));
   }
   return [];
 }
@@ -9053,15 +9060,15 @@ const detailRows = (rule, fields, team) => violationDetail(rule, kvOf(fields), t
 // uses for it; a card group's free cards under the group's name.
 function unusedSentence(allowance, used, allowed) {
   switch (allowance) {
-    case "cards": return used + " of " + allowed + " non-free cards used";
-    case "a_positions": return used + " of " + allowed + " A positions used";
-    case "free_cards": return used + " of " + allowed + " free cards held";
+    case "cards": return used + " of " + countOf(allowed, "non-free card") + " used";
+    case "a_positions": return used + " of " + countOf(allowed, "A position") + " used";
+    case "free_cards": return used + " of " + countOf(allowed, "free card") + " held";
     case "weak_foot_usage": return "Weak Foot Usage " + used + ", where the rules allow " + allowed;
     case "weak_foot_accuracy": return "Weak Foot Accuracy " + used + ", where the rules allow " + allowed;
     case "injury_resistance": return "Injury Resistance " + used + ", where the rules allow " + allowed;
     case "height": return "height " + used + ", where the bracket allows " + allowed;
-    case "com": return used + " of " + allowed + " free COM styles held";
-    default: return used + " of " + allowed + " free " + titleCase(allowance) + " cards held";
+    case "com": return used + " of " + countOf(allowed, "free COM style") + " held";
+    default: return used + " of " + countOf(allowed, "free " + titleCase(allowance) + " card") + " held";
   }
 }
 const kvOf = s => Object.fromEntries(s.split(";").map(p => p.split("=", 2)));

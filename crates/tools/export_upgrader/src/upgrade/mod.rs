@@ -708,8 +708,8 @@ pub(crate) fn output_issues(
 
 /// What the run will report on the output of `read`, found with nothing written: the shared
 /// validation's issues on the files `read` plans, as [`output_issues`] finds them on the
-/// files written. The validation reads no size, and of the files' contents only the list's,
-/// a root file.
+/// files written. The validation reads no size, and of the files' contents only those of the
+/// root files that [`is_small_metadata`] names.
 pub(crate) fn planned_findings(read: &ExportRead) -> Vec<Message> {
     let mut files = Vec::new();
     let mut metadata = BTreeMap::new();

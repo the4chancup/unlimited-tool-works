@@ -343,6 +343,15 @@ mod tests {
         assert_eq!(stem("face_neck_sid"), "sid_face_neck");
         assert_eq!(stem("pants_nocloth_x"), "x_pants_nocloth");
         assert_eq!(stem("uniform_shirt"), "shirt_uniform");
+        assert_eq!(stem("handL_x"), "x_handL");
+        assert_eq!(stem("handR_x"), "x_handR");
+        assert_eq!(stem("shirt_x"), "x_shirt");
+        assert_eq!(stem("eye_x"), "x_eye");
+        assert_eq!(stem("mouth_x"), "x_mouth");
+        // The type's own `_` may be missing, and the one after it doubled.
+        assert_eq!(stem("faceneck_sid"), "sid_faceneck");
+        assert_eq!(stem("pantsnocloth_x"), "x_pantsnocloth");
+        assert_eq!(stem("gloveL__foo"), "foo_gloveL");
     }
 
     #[test]
@@ -358,6 +367,7 @@ mod tests {
             "eyebrow_x",
             "gloveL",
             "gloveL_",
+            "gloveL__",
             "_gloveL_foo",
             "foo_gloveL",
             "model_type_cape_foo",

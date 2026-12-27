@@ -315,7 +315,7 @@ the bundle's folders already say where old and new exports live.
     view until it ends.
   - It is greyed too while its export is read and during a run. Picks last the session.
   - The read and the run pass `--coverage` for an export only when the combo differs from the
-    guess, so the report's `source` stays the name's whenever the member left it alone.
+    guess, so the report's `source` stays the guess's whenever the member left it alone.
 
   A referee export has no combo, and neither has one whose read was refused or stopped. An export whose upgraded
   folder is already in `exports`, or is also another export's, keeps its combo, because the other choice gives another folder
@@ -605,7 +605,7 @@ EU-GUI-06  GIVEN EU-GUI-01's folder, its name carrying no tag, and a second expo
                 its cells show what `upgrade --coverage midcup` reports, and whether Upgrade is
                 enabled follows from that; WHEN Upgrade is clicked THEN the output is that
                 command's and the report's source is `flag`; GIVEN the combo left alone, or Full
-                picked again after Midcup, THEN no --coverage is passed and the source is the name's;
+                picked again after Midcup, THEN no --coverage is passed and the source is `default`;
                 GIVEN an export whose name carries Midcup THEN its combo is greyed on Midcup; GIVEN
                 one whose name says Additions THEN its combo starts on Midcup, and its tooltip says
                 that word decided it; GIVEN Midcup picked for a second export while the first is

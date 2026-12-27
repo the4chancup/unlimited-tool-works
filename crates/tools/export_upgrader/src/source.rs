@@ -277,8 +277,8 @@ fn root_prefix(files: &[String], folders: &[String]) -> String {
 /// Configs/kit configs/`), is read as that subfolder, one level — `Other` and
 /// `Common` (any case) aside, and a folder holding the subfolder beside
 /// anything else is not flattened. Returns the listing with the doubled
-/// levels removed and the (top, child) pairs flattened, which `read` needs
-/// to map the paths back.
+/// levels removed and the (top, child) pairs flattened, which
+/// [`OldExport::stored`] maps the paths back with.
 fn flatten_same_named(
     mut files: Vec<String>,
     mut folders: Vec<String>,

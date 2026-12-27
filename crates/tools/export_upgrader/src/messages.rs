@@ -56,8 +56,9 @@ pub(crate) enum Code {
     /// root file other than the format's own, a file under `Other/` — or
     /// inside it — a stray file, an item folder no save record names, a
     /// file directly in `Faces/`, `Boots/` or `Gloves/`, a referee folder
-    /// the list does not name. Dropped, and the run stays clean since the
-    /// Studio export needs none of it.
+    /// the list does not name — or a Note's team color past the fourth.
+    /// Dropped, and the run stays clean since the Studio export needs none
+    /// of it.
     LeftoverDropped,
     /// An old `.mtl` held text between its elements: dropped as the file is
     /// written back, since the compiler's reader refuses it (step 7).
@@ -94,7 +95,9 @@ pub(crate) enum Code {
     /// pair no model uses drops both as leftovers instead.
     TextureDuplicateDropped,
     /// A kit slot a Note kit entry gives and no `Kit Configs` config does:
-    /// the kit still forms, a placeholder the compiler fills (`slot`).
+    /// the kit folder is still written, with the colors and the slot's
+    /// `Kit Textures` files. Its config is the compiler's template or, for a
+    /// `Midcup` export, the installed kit's (`slot`).
     KitWithoutConfig,
     /// A kit slot a `Kit Configs` config gives and no Note kit entry does:
     /// its `config.toml` is written all the same, the kit offered as the old
@@ -120,11 +123,11 @@ pub(crate) enum Code {
     LogoFallback,
     /// An `.mtl`/`.fmdl` reference into the team's `Common/` kept as a game
     /// path, its `common/???/` written `team_common_folder/`: the file is not in the
-    /// input's `Common/`, a link would clash (the folder already holds a
-    /// texture of that stem, which is the one the model will wear — the
-    /// compiler looks a game path's file name up in the folder first), or a
-    /// subfolder `.mtl` names a Common subfolder (`reference`, the path as
-    /// written).
+    /// input's `Common/`, a link would clash with a texture or a link of that
+    /// stem in the model's folder, or an `.mtl`/`.fmdl` in a subfolder names a
+    /// Common subfolder (`reference`, the path as written). The compiler looks
+    /// a game path's file name up nearest first from the file's own folder to
+    /// the model's, before `Common/`, so a texture there is the one worn.
     CommonReferenceKept,
     /// A model every vertex of which sits more than 5000 units from the
     /// origin — the old exports' way of hiding a template's default face,
@@ -175,10 +178,11 @@ pub(crate) enum Code {
     /// who copies; `id`, `copied` and `team`, the copied player's ID, name and
     /// team).
     BaseCopyOfSavePlayer,
-    /// A stored value no key of a `settings.toml` or `ingame_face.toml` the
-    /// upgrade writes for the player can hold, left out of that file
-    /// (`slot`, `name`, `key` the dotted key, `value` the stored value as
-    /// `pes_savefile`'s `RefusedValue::value` gives it).
+    /// A value of the save that its key in the player's `settings.toml` or
+    /// `ingame_face.toml` cannot hold: the key is left out of the file, and a
+    /// compile then writes the key's default (`slot`, `name`, `key` the dotted
+    /// key, `value` the stored value as `pes_savefile`'s `RefusedValue::value`
+    /// gives it).
     SettingsValueRefused,
     /// A player's `settings.toml` could not be generated at all (`slot`,
     /// `name`, `error` the failure's text).
@@ -437,7 +441,8 @@ impl UnmigratedReason {
 /// on the upgraded export. It uses this table's own `when` where the upgrader's
 /// input differs from the upgraded export (`team_name_unknown`, `source_read_failed`,
 /// `logo_missing`), or where the Compiler's `when` names what only a compile sees
-/// (`portrait_missing`'s installed portraits). Every row's `effect` is the upgrade's.
+/// (`portrait_missing`'s installed portraits, `common_link_missing`'s installed CPKs).
+/// Every row's `effect` is the upgrade's.
 /// The issue severities are the Compiler's catalog's, each run-dependent
 /// row taken as the output's own check resolves it — pass-through off, the
 /// strict file-type check on — and an E/F row as an Error
@@ -483,19 +488,19 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "migration_clean",
         Severity::Info,
-        r#"The report's last line, when there was no Error finding and nothing was left out that shows in game. A leftover, a `.ftex` whose `.dds` is kept and a model hidden far away do not count."#,
+        r#"The upgrade of this export is clean: no finding is an Error, and nothing was left out that shows in game. A leftover, a `.ftex` whose `.dds` is kept and a model hidden far away do not count."#,
         r#"The upgraded export is written."#,
     ),
     (
         "migration_not_clean",
         Severity::Info,
-        r#"The report's last line, otherwise."#,
+        r#"The upgrade of this export is not clean: a finding is an Error, or something was left out that shows in game."#,
         r#"Nothing is written. Fix what the findings name in the old export and upgrade again. If a finding names something the old export does not hold, post the report on the /aesco/ server or the divegrass thread."#,
     ),
     (
         "leftover_dropped",
         Severity::Warning,
-        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a referee's folder that the export's referee list leaves out)."#,
+        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`, a referee's folder that the export's referee list leaves out, a team color past the fourth in the Team Note)."#,
         r#"It is not written, but the run stays clean."#,
     ),
     (
@@ -531,7 +536,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "wearer_by_number",
         Severity::Warning,
-        r#"A boots or gloves folder nobody wears has a same-numbered folder of the other kind, which was paired with a save ID by name, number or order. A player also wears that ID for this kind, with no folder carrying it, so the folder takes it too."#,
+        r#"A boots or gloves folder nobody wears has a same-numbered folder of the other kind, which was paired with a save ID by name or by order. A player also wears that ID for this kind, with no folder carrying it, so the folder takes it too."#,
         r#"The folder becomes the player's as if it were numbered with the save's ID, so his model is not lost. Check that this is the player the folder was meant for."#,
     ),
     (
@@ -550,7 +555,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "kit_without_config",
         Severity::Warning,
         r#"A Team Note kit entry gives a slot no `Kit Configs` config does."#,
-        r#"The kit still forms. In a `Full` export it is a placeholder the compiler fills, and in a `Midcup` one it updates only the installed kit's colors."#,
+        r#"The kit still gets its folder, with its colors and any textures `Kit Textures/` has for it. In a `Full` export the compiler adds the template config, and a placeholder texture if the kit has no main one (`u0XXXp1.dds` for the first kit). In a `Midcup` export the installed kit keeps its config, and only those colors and textures change."#,
     ),
     (
         "config_without_kit_entry",
@@ -597,8 +602,8 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "common_reference_kept",
         Severity::Warning,
-        r#"An `.mtl` or `.fmdl` reference into the team's `Common/` that names a file the input's `Common/` does not hold, or that a `.common` link cannot stand for (the model's folder already holds a texture or link of that stem, or a `.mtl` in a subfolder names a Common subfolder)."#,
-        r#"It stays a path into the team's Common, in the new spelling `team_common_folder/`. An installed CPK may still supply the file."#,
+        r#"An `.mtl` or `.fmdl` reference into the team's `Common/` that names a file the input's `Common/` does not hold, or that a `.common` link cannot stand for (the model's folder already holds a texture or link of that name, or a `.mtl` or `.fmdl` in a subfolder names a Common subfolder)."#,
+        r#"It stays a path into the team's Common, in the new spelling `team_common_folder/`. If the folder of the `.mtl` or `.fmdl`, or one above it in the model's folder, holds a texture or link of that name, the model wears that one. Otherwise it wears the one in the export's `Common/`. If that has none either, only an installed CPK can still supply it."#,
     ),
     (
         "model_far_dropped",
@@ -651,8 +656,8 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "settings_value_refused",
         Severity::Warning,
-        r#"A stored value that no key of a `settings.toml` or `ingame_face.toml` the upgrade writes for the player can hold."#,
-        r#"It is left out of that file."#,
+        r#"In the save, a player's setting has a value that its key in `settings.toml` or `ingame_face.toml` cannot hold."#,
+        r#"The key is left out of his file, so a compile gives him the game's default for it."#,
     ),
     (
         "settings_not_generated",
@@ -663,8 +668,8 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "coverage_tag_chosen",
         Severity::Info,
-        r#"The coverage tag the output's name took, and what decided it: `flag` for `--coverage`, `name` for a tag word the name already carried, `midcup` or `additions` for text the name holds, `default` when it holds neither."#,
-        r#"Check the tag is what the export should be. If it is not, upgrade again with `--coverage`, or, when the tag came from the name (`name`), fix the name's second word first."#,
+        r#"The coverage tag the output's name took, and what decided it: `flag` for a picked Export type or `--coverage`, `name` for a tag word the name already carried, `midcup` or `additions` for text the name holds, `default` when it holds neither."#,
+        r#"Check the tag is what the export should be. If it is not, pick the other Export type in the export's row (`--coverage` on the command line) and upgrade again. When the tag came from the name (`name`), change the name's second word instead."#,
     ),
     (
         "staging_folder_removed",
@@ -832,7 +837,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "common_link_missing",
         Severity::Error,
-        r#"A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). In PES 2018 to 2021, a texture link is satisfied when a CPK listed before the compile's own holds it at the team's Common path. `closest`, if given, is probably the name meant."#,
+        r#"A `.common` link names a file missing from `Common/` (a `kitN` name or folder stands for its set). `closest`, if given, is probably the name meant."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (

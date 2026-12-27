@@ -23507,3 +23507,9 @@ that an earlier run wrote say that it exists and stay out. A run that crashes en
 Why: reading at each letter tried paths that were not finished and turned every row red. A row says when the save lacks its team, and a member who then added the team
 to that save saw no change. A second click showed the exports of a finished run as `Not written`.
 Plan: `plans/export_upgrader.md` "GUI" (Save, The run), EU-GUI-24, EU-GUI-25, EU-GUI-26.
+
+## 2026-12-27 — main window — Escape gives a setting's edit up, a wrong launch says why, and a turn of the wheel ends where the pointer leaves
+Decision: Escape in a path or a text of the settings puts the stored text back. A file dropped on the program's icon, or a shortcut with a wrong argument, gets the command line's error in a dialog when there is no console to print it to. A turn of the
+wheel stops counting for a control once the pointer has left it, and one with Shift held is left to the pane, which scrolls sideways.
+Why: a half-typed folder was kept without a word. A wrong launch ended with nothing on screen, as if the program were broken. What was left of a fast turn changed the number when the pointer came back to it.
+Plan: `plans/core/architecture.md` "Windows subsystem", `plans/core/gui.md` "The notch", "The step" and the settings menu's "No Save or Apply"; ST-SET-07, and ST-BAR-05, ST-HELP-02, ST-REP-03 widened.
