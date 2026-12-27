@@ -43,10 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's, one at a time (now `li6`), over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
+- The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- Release 0.0.3 (`REL003`), the next one: the ruleset of Tag Team Cup 7 (`ttc7`: `fixtures`), the two windows hidden (`hidewin`) and a CPK of
-  `download` that could not be replaced by hand (`cpkheld`).
+- Release 0.0.3 (`REL003`), the next one: the ruleset of Tag Team Cup 7 (`ttc7`: `fixtures`), the two windows hidden (`hidewin`), a CPK of
+  `download` that could not be replaced by hand (`cpkheld`), the overalls of PES 2021 (`ovr21`) and the saves of a PC with OneDrive (`onedrive`).
 - What Neon's round over the shared windows asked for (`sh7fix`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1a3mipsfix`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
@@ -12125,8 +12125,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
       - [ ] **N2sh** [after S1n1shell and S1n1forms] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
-      - [x] **sh7** 2026-12-27, the shared windows, modals, log, docks and strips. 2 of 8 concerns accepted and one waits for a check of every dialog
-        (`.tmp/lead/rulings_n1sh7.md`): under five either way, so its loop ends
+      - [x] **sh7** 2026-12-27, the shared windows, modals, log, docks and strips. 2 of 8 concerns accepted, so its loop ends
+        (`.tmp/lead/rulings_n1sh7.md`)
         - [~] **sh7fix** what it asks for, by the lead (`sk/sh7fix`, in `held_music`): the log's `↓ N new` counts only the lines that the filter shows, and
           a test of the wheel back to the bottom. Its free round is `N2sh`'s
     - [~] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
@@ -12145,8 +12145,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           rows for the keys that a version lacks and for the sliders' ranges; a wrong sentence cut from the plan. The crate's 530 tests and clippy pass, 13 wrong versions
           are red (`.tmp/lead/li4fix_perturb.log`)
           - [ ] **S1li4fix** the free round over it (Tier 1): queued since 2026-12-27 (`4cc-studio-temp/review_a1dec/.tmp/S1li4fix.md`; don't move that worktree)
-      - [~] **li6** the old editors' files, and the operations over a save (compare, apply, hide a body): Neon reads them since 2026-12-27
-        (`4cc-studio-temp/review_areas/.tmp/li6.md`)
+      - [x] **li6** 2026-12-27, the old editors' files, and the operations over a save (compare, apply, hide a body). 7 of 12 concerns accepted, none on
+        a real input, so its loop ends (`.tmp/lead/rulings_n1li6.md`)
+        - [ ] **li6fix** what it asks for: a test over the seven versions that applies and reverses all that two entries differ in, three small tests, and the
+          texts that the code outgrew. After what 0.0.3 needs. Then a free round over it (Tier 1)
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
         input, so its loop ends (`.tmp/lead/rulings_n1li7.md`). Two are about a kind of model that none of the 7,922 at hand is
         (`.tmp/lead/li7_census.py`, `li7_thighs.py`)
@@ -12448,11 +12450,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Tried on test files, Explorer's move
     is refused and a copy is not (`.tmp/lead/cpkheld_try.py`). Now they are open only while portraits are read. By the lead (`sk/cpkheld`, in `sk_n1gameplan`)
     - [ ] **S1cpkheld** [after cpkheld] the free round over it (Tier 2)
+  - [~] **ovr21** the maintainer's report on 0.1.0-test.3 (2026-12-27): a VTL12 Friendlies goalkeeper at 67 on PES 2021, where the game shows 66. The
+    editor used PES 2016's formula on every version. PES 2021's own is now read from its executable: it gives all 202 overalls read in that
+    game. PES 2020 holds the same tables, and PES 2017 to 2019 PES 2016's (`.tmp/lead/ovr21/`). By the lead (`sk/ovr21`, in `ovr21`)
+    - [ ] **foot21** a look in PES 2021 at two players whose weak foot usage and accuracy differ: that the formula counts the usage and not the
+      accuracy is inferred, since every player read so far had the two equal. While no build runs on the PC
+    - [ ] **S1ovr21** [after ovr21, onedrive] the free round over both (Tier 2)
+  - [~] **onedrive** a member's report that the maintainer passed on (2026-12-27): UTW goes to OneDrive's Documents folder and not to the PC's own. Windows names
+    OneDrive's once its backup is on, and the games save where Windows says, but the saves from before can stay in the other. Both are now looked in,
+    and the save changed last is taken. By the lead, on the same branch
+  - [ ] **unofficial** the maintainer's request (2026-12-27): to the right of the version, the status bar says in amber that the open save's PES version is
+    not officially supported ("something like (PES xx not officially supported)"). A draft first, then the build. The official versions are the
+    ones a release has promised: PES 2017 and PES 2019, and PES 2021 from 0.0.3 on
   - [ ] **version** main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3 to the
     VTL12 organizer, who has to be told of it
   - [ ] **log003** [after hidewin] the changelog's `[Unreleased]` section cut in two: what 0.0.3 ships, approved by the maintainer, and the lines on the
-    two windows, kept for 0.1.0
-  - [ ] **cut003** [after ttc7, hidewin, cpkheld, version, log003] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+    two windows, kept for 0.1.0. The fixes for a PES version that no release had made official go out (the maintainer, 2026-12-27): PES 2021's
+    White skin and PES 2015's Motion flag are two of them
+  - [ ] **cut003** [after ttc7, hidewin, cpkheld, ovr21, onedrive, unofficial, version, log003] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
