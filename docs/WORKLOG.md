@@ -44,9 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1pack`,
-  `n1models`, `n1editor`).
-- The checkpoint with the first fixes that Neon's rounds asked for (`ckneon`).
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1editor`).
 - What the review of the Export upgrader's rows and windows asks for (`c79fixes`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -67,7 +65,6 @@ below, and only there: a copy kept here fell behind.
 - The Save editor: the Squad screen (`SQUAD/s5`), its dialogs' proposals (`SERULED/build`).
 - The other tools: which CPK wins a path, for the File explorer (`dataorder`), the Ruleset editor's list of problems
   (`ruleslines`), Multi-team AATF's report (`aatflist`).
-- The places most likely to panic on a member's file (`PANICS`), fixed and waiting on a paid review.
 - The extra review pass over the most vital code (`extra`), and the survivors of `export_grid` (`EGSURV`), of `fmdl`
   (`FMDLSURV`), of `studio_core` (`MUTCORE`), of the calls mutated since 2026-11-23 (`CALL/backfill`, `CALL/triage`) and of the whole-crate runs
   (`UNTRIAGED`).
@@ -4206,7 +4203,7 @@ and no phase closes with one outstanding.
     "What a brief names here" now does. The ones that changes keep touching first: the Compiler's `content_findings`, `folder_findings` and
     `plan_run`. The Squad table's `show` is split (`gridsplit`). Each split is a pure move with a review of its own, made when a change is due in that function,
     as the upgrader's `read_export` was (`readsplit`)
-- [/] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
+- [x] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
   `pes_model` and `apk`. The lint cannot tell a checked index from an unchecked one, so the
@@ -4278,8 +4275,10 @@ and no phase closes with one outstanding.
     - [x] **N2panicfix** 2026-12-27, Neon's next round, over the fixes of `N1panicfix`: 3 of 3 concerns accepted, a test and two lines of the
       changelog, so its loop ends (`.tmp/lead/rulings_n2panicfix.md`). Fixed by the lead, four wrong versions red
       (`.tmp/lead/n2panicfix_perturb.log`)
-    - [ ] **A1panicfix** Astra's round over the three fix commits and that comment, with `pesfallback`'s change to the mesh split, after the
-      queued ones (`.tmp/lead/astra_queue.md`); briefed anew 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1panicfix.md`)
+    - [x] **A1panicfix** 2026-12-27, Astra's round over the three fix commits and that comment, with `pesfallback`'s change to the mesh split and
+      the fixes that Neon's two rounds asked for; cut off before its report by the reviewer's own safety filter, after it had opened every
+      file. Of its 17 concerns six accepted (`.tmp/lead/rulings_a1panicfix.md`), none of reach (a), so its loop ends. Fixed on main, tests and
+      texts: a real texture's shape that a tighter check would refuse has a test, four wrong versions red (`.tmp/lead/perturb_a1panicfix.log`)
 - [x] **PYLINT** 2026-12-23 (merge `168000fd3`), a Python analyzer, ruff, reads the scripts at each commit that changes one (the
   maintainer, 2026-12-18), with the attached cycle's rule set (`ruff.toml`). Of its 53 first findings one hid a fault: `saves.py` took a
   failed `tasklist` for a closed game before it put back a live save. The changed scripts' tests pass, here and on Linux
@@ -10391,8 +10390,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
-                      - [~] **ckneon** the checkpoint with its mutants from `82a30eb9e`: `n1panicfix`, `n1compiler`, `n1save` and the documents that Neon's
-                        rounds found wrong (`.tmp/process/pipeline_20261227a.log`)
+                      - [x] **ckneon** 2026-12-27, the checkpoint with its mutants from `82a30eb9e` to `524359b45`: `n1panicfix`, `n1compiler`, `n1save` and
+                        the documents that Neon's rounds found wrong. Passed here and on the VPS (`.tmp/process/pipeline_20261227a.log`). One mutant
+                        missed, on a key that every version has: an assertion by the lead
+                        - [ ] **S1ckneon** the review of that assertion: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
                       - [x] **ckahead** 2026-12-27, the checkpoint with its mutants from `dbb9dd42b` to `82a30eb9e`: `aheadfix`, `seextras`, the help
                         fixes and `sk/scriptsfix`. Passed here and on the VPS (`.tmp/process/pipeline_20261226j.log`). One mutant missed, which
                         changes nothing the program does: excluded, with its reason, in `.cargo/extra_mutants.toml`
@@ -12061,21 +12062,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
-    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh2`, `sh4` and `sh5`, 16 accepted
+    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1`, `sh2`, `sh4` and `sh5`, 20 accepted
       - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2` and `N1sh4`, in one brief
-    - [~] **compwindow** the Compiler's window and the grid. Ruled: `cw4` and `cw5`, nine accepted
-      - [ ] **N2cw5** [after n1compwindow] the next round over the fixes of `N1cw4` and `N1cw5`
-    - [~] **compchecks** the Compiler's checks, messages and command line. Ruled: `cc1` to `cc4` and `cc6`
-      - [ ] **N2cc4** [after n1checks] the next round over the fixes of `N1cc4`
+    - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
+      - [ ] **N2cw5** [after n1compwindow] the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
+    - [~] **compchecks** the Compiler's checks, messages and command line: `cc1` to `cc6` are ruled
+      - [ ] **N2cc4** [after n1checks] the next round over the fixes of `N1cc4` and `N1cc5`, in one brief
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
-    - [~] **upgrader** the Export upgrader's window, messages and command line. Ruled: `up1` to `up4`
+    - [~] **upgrader** the Export upgrader's window, messages and command line. Ruled: `up1` to `up5`
       - [ ] **N2up3** [after n1upgrader] the next round over the fixes of `N1up3`
     - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
-      `se2`, `se3` and `se6`
+      `se2`, `se3`, `se4`, `se6` to `se10` and `tw3`
+      - [ ] **N2se4** [after n1rules] the next round over the fixes of `N1se4`
       - [ ] **N2se6** [after n1editor] the next round over the fixes of `N1se6`
-    - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq2`, five accepted
-      - [ ] **N2sq2** [after n1rules] the next round over the fixes of `N1sq2`
+      - [ ] **N2tw3** [after n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
+    - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
+      - [ ] **N2sq2** [after n1rules] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
     - [~] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
       helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, and `ru3`, whose fixes wait for Phase 20 (`ru3fixes`)
   - [~] **neonfixes** what Neon's rounds of 2026-12-27 ask for, by crate. Each round's rulings are in `.tmp/lead/rulings_<round>.md`. The
@@ -12089,33 +12092,53 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       counted as skipped though his face was packed (`N2fcompile-1`), a picture's size taken from a copy with hand-made levels (`N1mips-4`), the
       star rating of a player with a copied face (`N1star-1`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1compiler.md`; both
       crates' tests and clippy pass (`.tmp/lead_verify.log` in `4cc-studio-temp/sk_n1compiler`)
-      - [ ] **S1n1compiler** its SWE-2 round (Tier 1: what a compile writes)
+      - [x] **S1n1compiler** 2026-12-27, its SWE-2 round (Tier 1: what a compile writes): eight accepted, none of reach (a), so no second
+        (`.tmp/lead/lowswe_rulings/S1n1compiler_duck_rulings.md`); all texts, corrected on main
     - [x] **n1panicfix** 2026-12-27 a texture with one damaged byte in a chunk's size or count is refused, where it was filled up with zeros and
       written (`N1panicfix-1`); none of 6,594 real textures is refused. The lead's own; its review is `N2panicfix`
-    - [~] **n1pack** what a compile writes: a player whose files all failed still got his look in the save, his body hidden and
-      no model in its place (`N1cp3-1`), a kit that a team no longer has kept its settings in the CPK of the game's tables (`N1cp6-1`), a
-      cancelled compile logged as finished (`N1cc6-5`), an archive given as the exports folder said to be missing (`N1cc6-4`), tests and texts.
-      An Opus sidekick's, brief `.tmp/lead/brief_n1pack.md`
-    - [~] **n1models** the models, textures and messages of a compile: a texture of `Common/` named by its PNG name never found
-      by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game drive answered with "run as
-      administrator" (`N1cp6-4`), tests and texts. Beside `n1pack`, on other files. An Opus sidekick's, brief `.tmp/lead/brief_n1models.md`
+    - [x] **n1pack** 2026-12-27 (`0beb6ca5e`, merge `2bc7a27d6`), what a compile writes: a player whose files all failed, or whose body failed with
+      `fpc_on`, still got his look in the save, his body hidden and no model in its place (`N1cp3-1`), a kit that a team no longer has kept its
+      settings in the CPK of the game's tables (`N1cp6-1`), a cancelled compile logged as finished (`N1cc6-5`), an archive given as the exports
+      folder said to be missing (`N1cc6-4`), tests and texts. An Opus sidekick's, in two passes, brief `.tmp/lead/brief_n1pack.md`; the crate's
+      tests and clippy pass (`.tmp/lead_verify.log` in `4cc-studio-temp/sk_n1pack`)
+      - [ ] **S1n1pack** its SWE-2 round (Tier 1: what a compile writes in the save), in three parts, queued 2026-12-27
+    - [x] **n1models** 2026-12-27 (`0644fcebc`, merge `24277d78e`), the models, textures and messages of a compile: a texture of `Common/` named by
+      its PNG name never found by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game
+      drive answered with "run as administrator" (`N1cp6-4`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1models.md`; the
+      crate's tests and clippy pass (`.tmp/lead_verify.log` in `4cc-studio-temp/sk_n1models`). `N1cp2-1` was not made: on PES 18 to 21 a model
+      keeps the name that it gives a texture, whatever the link's spelling, so nothing was wrong there (a test holds it)
+      - [ ] **S1n1models** its SWE-2 round (Tier 1: the models that a compile writes), in three parts, queued 2026-12-27
     - [~] **n1editor** the Save editor: players moved and then put back by an import still counted as moved (`N1se1-1`), a tier's
       colour hidden on a player never named before, on PES 19 (`N1se2-1`), a boots ID typed and not written (`N1se3-1`), a cup's patch whose
       `Apply` leaves the screen (`N1se6-3`), names and tests. An Opus sidekick's, brief `.tmp/lead/brief_n1editor.md`
-    - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), tests
+    - [ ] **n1gameplan** [after n1editor] the Save editor's Gameplan and Team screens and its command line: a role armed on one team that a click
+      then gives to another team's player (`N1tw3-2`), a player left under an instruction that takes none (`N1tw3-1`), a team's name whose colour
+      code can't be seen or typed (`N1se9-3`), an exit code and the help of `diff` (`N1se10`), tests and texts
+    - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), a file dropped
+      on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally (`N1sh1-9`), tests
     - [ ] **n1upgrader** [after c79fixes] the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
       before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`); what `N1refusedrow`,
       `N1lookfixes`, `S3parallelrun` and the area's rounds ask for there, among them a Note with five team colours, whose fifth the Compiler warns
       about (`N1up2-3`), a second click on Upgrade that turns finished rows red (`N1up1-1`), and every export read again at each letter typed in
       the Save field (`N1up1-7`)
-    - [ ] **n1checks** [after n1models] the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
+    - [ ] **n1lists** [after n1editor] the Save editor's lists: a comparison with a save as it was before the editor itself wrote it (`N1se7-3`),
+      similar players selected out of sight and edited (`N1se7-10`), a click on a pitch position that does nothing on the Squad screen
+      (`N1se8-1`), players looked up from the start of the save's list at each frame, once a timing bears it out (`N1se7-11`, `N1se8-9`,
+      `N1se8-11`, `N1se6-13`), two windows that a long text pushes past their edge, tests and texts
+      - [ ] **N2se7** [after n1lists] the next round over the fixes of `N1se7` and `N1se8`, in one brief
+    - [ ] **n1checks** the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
-      brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and texts
-    - [ ] **n1compwindow** [after n1pack] the Compiler's window: an error that the member fixed stays on its cell until the next compile (`N1cw4-1`),
+      brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), the wrong folder blamed when a typed team ID can't be saved
+      (`N1cc5-8`), tests and texts, among them the help's rows on a model's own form
+    - [ ] **n1compwindow** the Compiler's window and the grid: a refused click that shows nothing while the log is collapsed (`N1cw3-2`), rows of
+      a folder that the settings no longer name (`N1cw3-3`), a refused export's reason running off the window (`N1cw1-2`),
+      an error that the member fixed stays on its cell until the next compile (`N1cw4-1`),
       the Checking colours kept through a compile started during the check (`N1cw4-4`), that check going on beside the compile (`N1cw5-1`), a
-      corrected teams list that the open window never reads (`N1cw5-7`), and what the area's other rounds ask for
+      corrected teams list that the open window never reads (`N1cw5-7`), findings squeezed out of a detail window left low on the screen
+      (`N1cw2-1`), and what the area's other rounds ask for
     - [ ] **n1rules** the rules' sentences with a count of one, tests, code that nothing reads (`N1ru1`), and the Squad table: a list that lets
-      Tab press a control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`)
+      Tab press a control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`), a key pressed over Help that
+      changes the save behind it (`N1sq1-1`); and Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow

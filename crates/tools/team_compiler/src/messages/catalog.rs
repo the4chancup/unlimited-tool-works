@@ -505,7 +505,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "shared_texture_conflict",
         CatalogSeverity::Error,
-        r#"Two shared folders a player combines hold different textures at the same path inside them, whatever the case or extension of the file (`jessie/Skin.dds` and `jessie/skin.png` are one path). Two identical images still count as different when their `_mip` images or their `_mips_alpha` lists differ, and a `.common` link always counts as different from a file."#,
+        r#"Two shared folders a player combines hold different textures at the same path inside them, whatever the case or extension of the file (`jessie/Skin.dds` and `jessie/skin.png` are one path). Two identical images still count as different when their `_mip` files or their `_mips_alpha` lists differ, and a `.common` link always counts as different from a file."#,
         r#"The player folder is left out. Make the copies identical, which packs them once, or put the texture at the same path in the player's own folder, whose copy wins."#,
     ),
     (
@@ -547,7 +547,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "texture_unreadable",
         CatalogSeverity::Error,
-        r#"A texture's header cannot be read at all, neither as the format its name declares nor as any other (not a texture, or cut short before its header ends)."#,
+        r#"A texture's header cannot be read at all, neither as the format its name declares nor as any other (not a texture, or one whose header is damaged or cut short)."#,
         r#"It is left out, as for `texture_too_small`, even with `pass_through` on."#,
     ),
     (

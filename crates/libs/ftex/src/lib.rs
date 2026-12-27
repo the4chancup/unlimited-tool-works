@@ -1067,7 +1067,7 @@ mod tests {
     fn a_raw_frame_record_declaring_more_than_its_mip_is_refused() {
         // The first frame's record declares an uncompressed size past the
         // end of the file, then one byte past its mip's 128; a record that
-        // does not match its mip's size is a damaged file, refused before
+        // says more than its mip holds is a damaged file, refused before
         // any frame is read.
         for declared in [0x1000000u32, 129] {
             let mut ftex = RAW_FRAMES.to_vec();
@@ -1149,7 +1149,7 @@ mod tests {
         // The first record declares its mip's 128 bytes. Short by the
         // 64-byte slack it still converts — the frame's last 64 bytes are
         // zeros, which the padding restores — and short by one more it is
-        // refused.
+        // refused, by the record's own check and not by the frame's length.
         assert_eq!(
             u32::from_le_bytes(RAW_FRAMES[68..72].try_into().unwrap()),
             128
@@ -1160,15 +1160,41 @@ mod tests {
         ftex[68..72].copy_from_slice(&63u32.to_le_bytes());
         assert!(matches!(
             ftex_to_dds(&ftex),
-            Err(FtexError::UnsupportedVariant(_))
+            Err(FtexError::UnsupportedVariant(
+                "a mip's recorded size does not match the header"
+            ))
         ));
+    }
+
+    #[test]
+    fn a_mip_recorded_as_a_byte_a_pixel_is_padded_to_its_blocks() {
+        // A real 1280x1280 BC3 ball texture records its 10x10 mip as 100
+        // bytes, where its nine blocks take 144: the slack is not for the
+        // smallest mips alone.
+        let mut ftex = BC3_NRM[..64].to_vec();
+        ftex[10..12].copy_from_slice(&10u16.to_le_bytes()); // width
+        ftex[12..14].copy_from_slice(&10u16.to_le_bytes()); // height
+        ftex[16] = 1; // one mip level
+        ftex.extend_from_slice(&80u32.to_le_bytes()); // frame offset
+        ftex.extend_from_slice(&100u32.to_le_bytes()); // uncompressed size
+        ftex.extend_from_slice(&0u32.to_le_bytes()); // not compressed
+        ftex.extend_from_slice(&[0u8, 0]); // mip index, ftexs number
+        ftex.extend_from_slice(&0u16.to_le_bytes()); // chunk count: a raw frame
+        ftex.extend_from_slice(&[0xEEu8; 100]);
+        assert_eq!(info(&ftex).unwrap().format, PixelFormat::Bc3);
+        assert_eq!(
+            ftex_to_dds(&ftex).unwrap()[128..],
+            [&[0xEEu8; 100][..], &[0; 44]].concat()
+        );
     }
 
     #[test]
     fn a_damaged_size_byte_is_refused_or_converts_to_the_same_frames() {
         // Bytes 10 to 15 are the header's width, height and depth, u16
-        // each; every other value must be refused or convert to the same
-        // frames.
+        // each, 78 and 79 the first mip's chunk count, and 704 and 712 open
+        // its two chunks' records, whose first four bytes are the stored
+        // and the uncompressed size; every other value must be refused or
+        // convert to the same frames.
         let undamaged = ftex_to_dds(BC7).unwrap();
         // Premise: the payload is the records' sizes summed, under the
         // 148-byte DDS header (128 plus the DX10 extension's 20).
@@ -1179,7 +1205,7 @@ mod tests {
             })
             .sum();
         assert_eq!(undamaged.len(), 148 + payload);
-        for offset in 10..16 {
+        for offset in (10..16).chain(78..80).chain(704..708).chain(712..716) {
             for value in 0..=255u8 {
                 if value == BC7[offset] {
                     continue;

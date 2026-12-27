@@ -84,9 +84,9 @@ model, kit, logo, Common, collar, portrait, or referee-marker task loads content
 its lease and derived Arc clones until the writer drains its `TaskBatch`. Memory therefore drains
 continuously during a run rather than in whole-export steps.
 
-- The bounded exception is a Compiler `PlayerBatchGroup`: face/boots/gloves child
-  processing remains independent, but permit-charged bytes shared by those children stay charged
-  until every child reports and the group's one shared-texture batch commits.
+- The bounded exception is a Compiler `TaskGroup`, the tasks of one model folder: each is
+  processed on its own, but they share one permit, which stays charged until the last of them has
+  reported and the writer has decided the whole group.
 - Solid `.7z` archives are the other exception (one-pass decompression forces whole-export
   residency); plain folders and `.zip` support lazy per-folder loading.
 

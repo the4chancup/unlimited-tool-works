@@ -241,8 +241,9 @@ fn read_frame(
         let remaining = expected_size - frame.len();
         // Equal sizes are the only sign of a raw chunk, so a damaged size
         // byte can make a zlib chunk read as raw. Nothing cross-checks it:
-        // real files break both sums that would (the pieces against their
-        // record, the stored bytes against the frame).
+        // in real files the pieces do not always sum to their record, and
+        // the stored bytes can fall short of the frame. They never pass it,
+        // but a check of that alone would miss most such damage.
         if chunk.compressed_size != chunk.uncompressed_size {
             frame.extend_from_slice(&inflate(&data, remaining)?);
         } else {

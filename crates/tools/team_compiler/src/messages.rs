@@ -341,8 +341,8 @@ pub(crate) enum Code {
     /// extension's (renamed, not resaved); discarded the same way.
     TextureTypeMismatch,
     /// A texture whose header cannot be read as the format its name declares, and whose bytes
-    /// open with no other accepted format's signature (not a texture, or cut short before its
-    /// header ends); discarded the same way.
+    /// open with no other accepted format's signature (not a texture, or one whose header is
+    /// damaged or cut short); discarded the same way.
     TextureUnreadable,
     /// A texture in a codec, or a DDS of a kind (a signed block format, a volume, an array, a
     /// paletted DDS, an incomplete cube map), `dds_convert` cannot convert in-process;

@@ -1358,7 +1358,7 @@ fn source_change<'a>(
 
 /// The writer thread's work: each batch received is committed in manifest order, then every
 /// committed batch's messages reported, its `FolderStatus` outcome (`task_folders` names the
-/// task's export and folder-or-file by manifest position; a player-folder group's failed
+/// task's export and folder-or-file by manifest position; a model folder's group's failed
 /// task reports done with errors when its folder was written, its `Error` reserved for a
 /// folder nothing of which was written), its export's `ExportProcessed` after the
 /// export's last task (`last_tasks`, by manifest position), and its `Progress` (`done` of

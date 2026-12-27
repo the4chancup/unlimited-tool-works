@@ -203,9 +203,9 @@ again: when the team stops using FPC, change them in the kit configs yourself.
 A player with `fpc_on` shows the team's kit only if one of his models uses a texture that changes
 with it (`kitN` or `team_kit`). When none does, the Compiler writes his star rating as 0, so that the
 pre-match screen, where members look at a kit while picking one, is more likely to show a
-teammate who wears it. A player with a `.copy` link keeps his rating. To keep another player's, put a
-minus before it in his `settings.toml` (`star_rating = -7`), but only on special occasions. The star
-rating exists from PES 2019 on.
+teammate who wears it. A player with a `.copy` link keeps his rating. For any other player to keep
+his, put a minus before it in his `settings.toml` (`star_rating = -7`), but only on special
+occasions. The star rating exists from PES 2019 on.
 
 **Referees**
 

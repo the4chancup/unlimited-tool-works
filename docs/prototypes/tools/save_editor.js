@@ -9808,10 +9808,11 @@ function patchPanel() {
     list.append(table);
   }
   // The Applied line stands until the next change or Save; with nothing left to write
-  // otherwise, the save already holds the patch.
+  // otherwise, the save already holds the patch, unless it has none of its teams: the skips
+  // say so.
   if (applied)
     c.append(h("div", { class: "row" }, weak("Applied. The changes stay unsaved until you click Save.")));
-  else if (shown && !pending.length)
+  else if (shown && !pending.length && patSummary())
     c.append(h("div", { class: "row" }, weak("The save already holds every value this patch writes.")));
   return c;
 }

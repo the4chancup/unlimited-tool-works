@@ -109,7 +109,8 @@
   referees' marker.
 - **Compiler**: from PES 2019 on, a player with `fpc_on` none of whose models shows the team's kit
   now gets a star rating of 0, so the pre-match screen is more likely to feature a teammate whose
-  kit shows. A minus in his `settings.toml` (`star_rating = -7`) keeps his rating.
+  kit shows. A minus in his `settings.toml` (`star_rating = -7`) keeps his rating, and so does a
+  `.copy` link.
 
 ### New checks
 
@@ -195,7 +196,7 @@
   target. PES 2019's own picker never offers him and shows a keeper target as OFF. A keeper
   already set as the target now shows as Unassigned.
 - **Compiler and Export upgrader**: a damaged `.ftex` texture whose size does not match the data it
-  holds now gives an error on that file, where it could close the program or write a cut or padded
+  holds now gives an error that names it, where it could close the program or write a cut or padded
   texture. The Export upgrader reads only the kits' textures, so for any other the error comes when
   you compile.
 - **Compiler and Export upgrader**: a damaged `.fmdl` model with a face count far larger than its

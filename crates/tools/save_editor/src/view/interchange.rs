@@ -1625,6 +1625,15 @@ mod tests {
             .map(|group| group.subject.as_str())
             .collect();
         assert_eq!(subjects, ["Switch Preset Tactics", "Auto Lineup Select"]);
+
+        // Any other key beside them is spelled out.
+        let note = ImportNote::NotInThisVersion {
+            path: "tactics.players_to_join_attack".to_owned(),
+        };
+        assert_eq!(
+            note_subject(PesVersion::Pes16, &note),
+            "Players to join attack"
+        );
     }
 
     /// The staged import's players are the target's rostered players and

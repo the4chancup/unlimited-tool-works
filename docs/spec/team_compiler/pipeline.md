@@ -838,15 +838,16 @@ independent parallel task (Red: `export_move.py`):
    so a member overriding a shared face's texture sees it was meant. A player's material files
    layer over a Common-linked model's the same way.
 
-   Two combined folders of different packages holding one texture path with different bytes is
-   `shared_texture_conflict`, and the player folder is left out, not only the lower package.
+   Two combined folders of different packages holding one texture path with different bytes,
+   `_mip` files or `_mips_alpha` lists is `shared_texture_conflict`, and the player folder is left
+   out, not only the lower package.
    The conflict is an Error a member fixes either way, and keeping the higher package would
    salvage part of a folder already reported broken while a kept model could still name a
    texture only the dropped package held. Two of one package cannot occur, a player combining
    one folder of each kind. Planning cannot tell which model names which texture (it reads no
    model bytes), so a source stands for its package.
 
-   The writer commits a player folder's tasks as one group:
+   The writer commits a model folder's tasks as one group:
    - when the folder has two tasks or more, it holds their batches until the last one arrives
      (the textures, when the folder has some), then commits the packages that succeeded and the
      textures;
@@ -2655,8 +2656,8 @@ Resolved decisions:
   `file_not_used` there. On PES 15-17 a subfolder is packed at its own path ("Common" under
   step 4).
 
-  A glTF directly in `Common/` is selected as a player folder's is (step 3 "Format conversion":
-  target-native first, then glTF, then the other engine's format):
+  In each directory of `Common/` that is read, a glTF is selected as a player folder's is (step 3
+  "Format conversion": target-native first, then glTF, then the other engine's format):
   - one with no model of the target's format of its stem beside it is dropped at planning with
     `model_gltf_unsupported`, the file alone, as a collar's is, and a model of the other
     engine's format of that stem is beaten by it, read by nothing, and a mapped player whose

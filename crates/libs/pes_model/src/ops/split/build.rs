@@ -316,8 +316,7 @@ fn build_component(
             }
         }
         // Nothing fits only when a face's distinct vertex sets together,
-        // or one loose set, pass the soft vertex limit: copy counts no
-        // exporter writes.
+        // or one loose set, pass the soft vertex limit.
         if taken_faces.is_empty() && taken_loose.is_empty() {
             return Err(ModelError::InvalidModel(
                 "too many vertex copies to split the mesh",
