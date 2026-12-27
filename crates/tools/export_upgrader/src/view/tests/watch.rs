@@ -18,7 +18,7 @@ use crate::gui_run::{Watched, start_watch};
 use crate::view::strip;
 
 // waitbound: a window in which a read nothing asked for must not start, never a bound on a wait.
-/// A little over the second after which a changed `old_exports` is read again.
+/// A little over the second after which a changed `old_exports` or save is read again.
 const PAST_THE_QUIET_SECOND: Duration = Duration::from_millis(1200);
 
 /// A window whose tool watches `old_exports`, as the program's does. `co Spring` is there
