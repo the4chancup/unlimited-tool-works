@@ -77,6 +77,8 @@ struct Headless {
     dropped: Vec<egui::DroppedFileHandle>,
     /// What each frame's input holds dragged over the window.
     hovered: Vec<egui::HoveredFile>,
+    /// Whether the app's window is the one the system gives the keyboard to.
+    focused: bool,
 }
 
 /// A frame's length at 60 frames a second.
@@ -99,6 +101,7 @@ impl Headless {
             time: 0.0,
             dropped: Vec::new(),
             hovered: Vec::new(),
+            focused: true,
         }
     }
 
@@ -117,6 +120,7 @@ impl Headless {
             events,
             dropped_files: std::mem::take(&mut self.dropped),
             hovered_files: self.hovered.clone(),
+            focused: self.focused,
             ..Default::default()
         };
         let mut result = None;
@@ -557,14 +561,35 @@ fn rest(w: &mut Window) {
     draw_empty(w);
 }
 
-/// `text` typed into the Save field: the field clicked to focus it, then the
-/// text event; the frame after's nodes.
-fn type_into_save(w: &mut Window, text: &str) -> Vec<accesskit::Node> {
+/// `key` pressed with `modifiers` held.
+fn key_down(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
+    egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers,
+    }
+}
+
+/// `key` pressed alone.
+fn plain_key(key: egui::Key) -> egui::Event {
+    key_down(key, egui::Modifiers::NONE)
+}
+
+/// The Save field clicked, which gives it the keyboard.
+fn focus_save(w: &mut Window) {
     let nodes = draw_empty(w);
     let at = centre(save_field(&nodes));
     draw(w, press(at));
     draw(w, release(at));
+}
+
+/// `text` typed into the Save field, then Enter; the frame after's nodes.
+fn type_into_save(w: &mut Window, text: &str) -> Vec<accesskit::Node> {
+    focus_save(w);
     draw(w, vec![egui::Event::Text(text.to_owned())]);
+    draw(w, vec![plain_key(egui::Key::Enter)]);
     draw_empty(w)
 }
 
@@ -828,29 +853,20 @@ fn shown_exports(w: &Window) -> Vec<&str> {
     rows.map(|row| row.key.as_str()).collect()
 }
 
-/// `text` replacing the Save field's whole content: the field clicked to
-/// focus it, all selected and deleted (an empty text event deletes
-/// nothing), then the text event; the frame after's nodes.
+/// `text` replacing the Save field's whole content, then Enter: all is selected
+/// and deleted first, since an empty text event deletes nothing. The frame
+/// after's nodes.
 fn replace_save(w: &mut Window, text: &str) -> Vec<accesskit::Node> {
-    let nodes = draw_empty(w);
-    let at = centre(save_field(&nodes));
-    draw(w, press(at));
-    draw(w, release(at));
-    let key = |key, modifiers| egui::Event::Key {
-        key,
-        physical_key: None,
-        pressed: true,
-        repeat: false,
-        modifiers,
-    };
+    focus_save(w);
     draw(
         w,
         vec![
-            key(egui::Key::A, egui::Modifiers::COMMAND),
-            key(egui::Key::Backspace, egui::Modifiers::NONE),
+            key_down(egui::Key::A, egui::Modifiers::COMMAND),
+            plain_key(egui::Key::Backspace),
             egui::Event::Text(text.to_owned()),
         ],
     );
+    draw(w, vec![plain_key(egui::Key::Enter)]);
     draw_empty(w)
 }
 

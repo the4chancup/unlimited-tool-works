@@ -364,16 +364,39 @@ pub(crate) fn check_export(path: &Path, args: &UpgradeArgs) -> Result<Invocation
 /// The save `--savefile` names, loaded once for the whole run; `None`
 /// without the flag. "CLI": it must read as a save.
 pub(crate) fn load_save(args: &UpgradeArgs) -> Result<Option<EditFile>, CliError> {
-    let Some(savefile) = &args.savefile else {
-        return Ok(None);
-    };
-    let save = EditFile::load(savefile).map_err(|error| {
+    args.savefile.as_deref().map(load_savefile).transpose()
+}
+
+/// The save at `path`, or the refusal of a file that does not read as one.
+pub(crate) fn load_savefile(path: &Path) -> Result<EditFile, CliError> {
+    EditFile::load(path).map_err(|error| {
         invalid(anyhow!(
             "cannot read the savefile {}: {error}",
-            savefile.display()
+            path.display()
         ))
-    })?;
-    Ok(Some(save))
+    })
+}
+
+/// Reads the export at `path` as its own `upgrade` with `args` does, up to the
+/// write: the invocation checks, the save when `args` names one, the read.
+/// Returns the export's name with what the read found.
+///
+/// `save` is the save that `args` names, already loaded, since one save serves
+/// many exports. When it did not load, an export naming it is refused with its
+/// error.
+pub(crate) fn read_with_save(
+    path: &Path,
+    args: &UpgradeArgs,
+    save: &Result<Option<EditFile>, CliError>,
+) -> Result<(String, ReadOutcome), CliError> {
+    let invocation = check_export(path, args)?;
+    let save = match save {
+        _ if args.savefile.is_none() => None,
+        Ok(save) => save.as_ref(),
+        Err(error) => return Err(CliError::new(error.exit_code, anyhow!("{error}"))),
+    };
+    let read = read_export(&invocation, args, save)?;
+    Ok((invocation.name, read))
 }
 
 /// The exports a run upgrades, in order: the ones named, then `--all`'s.
@@ -496,17 +519,8 @@ pub(crate) fn run_each(
     let mut worst = CLEAN;
     let mut upgraded = 0;
     let mut first = true;
-    let read = |&(path, args): &(&Path, &UpgradeArgs)| {
-        let invocation = check_export(path, args)?;
-        let save = match save {
-            _ if args.savefile.is_none() => None,
-            Ok(save) => save.as_ref(),
-            Err(error) => return Err(CliError::new(error.exit_code, anyhow!("{error}"))),
-        };
-        let read = read_export(&invocation, args, save)?;
-        Ok((invocation.name, read))
-    };
-    read_ahead(exports, read, |&(path, _), read: Result<_, CliError>| {
+    let read = |&(path, args): &(&Path, &UpgradeArgs)| read_with_save(path, args, save);
+    read_ahead(exports, read, |&(path, _), read| {
         if events.stop_here() {
             return ControlFlow::Break(());
         }

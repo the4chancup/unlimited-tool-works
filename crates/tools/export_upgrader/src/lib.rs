@@ -83,6 +83,10 @@ pub struct Tool {
     /// The Save field's text: the newest save discovery found for the
     /// selected version until `save_edited`, which discovery then never
     /// overwrites.
+    save_field: String,
+    /// The path the reads and the run take: the one found or picked, or the one
+    /// typed once the field no longer holds the keyboard. While a path is being
+    /// typed, `save_field` differs from it.
     save_text: String,
     /// Whether the member edited the Save field or picked a save with Browse.
     save_edited: bool,
@@ -108,8 +112,8 @@ pub struct Tool {
     /// exports in its order, or why the folder cannot be read. `None` before the
     /// first.
     exports: Option<io::Result<Vec<PathBuf>>>,
-    /// Makes `watch` and `output_watch`: `gui_run::watch_folder` in the
-    /// window, none under `cargo test`.
+    /// Makes `watch`, `output_watch` and `save_watch`: `gui_run::start_watch`
+    /// in the window, none under `cargo test`.
     make_watch: MakeWatch,
     /// The watch over `old_exports`, made just before `exports` was listed;
     /// `None` before the first listing and when it could not be made.
@@ -118,6 +122,10 @@ pub struct Tool {
     /// exists, made just before the folders were last looked for; `None`
     /// otherwise and when it could not be made.
     output_watch: Option<FolderWatch>,
+    /// The watch over the save's file, made just before the last read of every
+    /// export; `None` before the first, for a read with no save, and when it
+    /// could not be made.
+    save_watch: Option<FolderWatch>,
     /// The old exports dropped on the window, being copied into `old_exports`.
     exports_drop: ExportsDrop,
     /// Full or Midcup as the member picked it, by row key, for each export
@@ -154,9 +162,9 @@ pub struct Tool {
     run_close: RunClose,
     /// The run's Cancel, read by the command on its thread.
     cancel: Arc<RunCancel>,
-    /// The exports whose `ExportProcessed` has arrived this run: the ones a
-    /// cancelled run passes, since an export whose read stopped on a finding
-    /// sends no verdict.
+    /// The exports whose `ExportProcessed` has arrived this run: the ones a run
+    /// cut short by its Cancel or a crash passes, since an export whose read
+    /// stopped on a finding sends no verdict.
     ended: usize,
     /// The run's log formatter: export ids restart with each run, so it is
     /// reset at each start.
@@ -186,20 +194,21 @@ pub struct Tool {
     /// marks are final.
     passed: usize,
     /// `reads.rows()` with the passed exports' outcomes applied, while a
-    /// run's outcomes show. A row that said its upgraded folder exists shows no
-    /// outcome once that folder has gone.
+    /// run's outcomes show. A row that said its upgraded folder exists shows as
+    /// its read gave it once that folder has gone.
     outcome_rows: Option<Vec<export_grid::Row>>,
-    /// The ended run's strip line, `Upgrade finished in …` or `Cancelled after
-    /// …`, until the next run starts or a read ends.
+    /// The ended run's strip line, `Upgrade finished in …`, `Cancelled after
+    /// …` or `Stopped after …`, until the next run starts or a read ends.
     run_line: Option<String>,
     /// When the run in flight started: the strip's live line and the status
     /// bar's elapsed read it.
     run_started: Instant,
     /// The log panel at the window's bottom.
     log_panel: LogPanel,
-    /// Whether the log's start is settled: at the end of the first read it is
-    /// collapsed when, open, it leaves some rows out of view. After that only the
-    /// member opens and closes it.
+    /// Whether the log's start is settled: once every export has been read it is
+    /// collapsed when, open, it leaves some rows out of view. A team's export left
+    /// unread for want of a save is one line, so nothing is settled on it. After
+    /// that only the member opens and closes it.
     log_start_decided: bool,
 }
 
@@ -207,6 +216,7 @@ impl Tool {
     /// The tool.
     pub fn new() -> Tool {
         Tool {
+            save_field: String::new(),
             save_text: String::new(),
             save_edited: false,
             loose: false,
@@ -218,6 +228,7 @@ impl Tool {
             make_watch: gui_run::default_watch(),
             watch: None,
             output_watch: None,
+            save_watch: None,
             exports_drop: ExportsDrop::new("the old_exports folder", gui_run::is_export),
             picks: BTreeMap::new(),
             reads: Reads::default(),
@@ -284,7 +295,8 @@ impl StudioTool for Tool {
         let dropped = ui.input(|input| input.raw.dropped_files.clone());
         self.take_dropped(ctx, &dropped);
         match view::show(ui, ctx, self) {
-            Some(view::Intent::Upgrade) => self.upgrade(ctx),
+            Some(view::Intent::Upgrade) => self.upgrade(ctx, false),
+            Some(view::Intent::UpgradeWithoutSave) => self.upgrade(ctx, true),
             Some(view::Intent::Browse) => self.browse(ctx),
             Some(view::Intent::Cancel) => self.cancel_run(),
             Some(view::Intent::Pick(pick)) => self.pick_coverage(ctx, pick),
@@ -305,12 +317,12 @@ impl StudioTool for Tool {
         self.tick_reads(ctx);
     }
 
-    /// While a run goes: its elapsed time; no progress, since what a count
-    /// would count is undecided.
+    /// While a run goes: its elapsed time, and as its progress the exports it is
+    /// done with of those it takes, which the strip counts too.
     fn activity(&self) -> Option<ToolActivity> {
         self.run.is_some().then(|| ToolActivity {
             tool_label: self.label(),
-            progress: None,
+            progress: Some(self.run_progress()),
             elapsed: self.run_started.elapsed(),
             waiting: false,
         })

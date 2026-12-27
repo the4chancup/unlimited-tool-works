@@ -2,17 +2,19 @@
 //! the test's own folder.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use pes_version::PesVersion;
 use pipeline::FolderChange;
 
+use super::save_args::save_with_trg;
 use super::{
-    Window, asked_frames, button, click, draw_empty, minimal_old_export, old_export, open, painted,
-    read_to_end, read_with_a_save, released_run, shown_exports, tick, tick_until_done, wait_until,
+    Window, asked_frames, button, click, draw_empty, game_save, minimal_old_export, old_export,
+    open, painted, read_to_end, read_with_a_save, released_run, shown_exports, tick,
+    tick_until_done, wait_until,
 };
-use crate::gui_run::watch_folder;
+use crate::gui_run::{Watched, start_watch};
 use crate::view::strip;
 
 // waitbound: a window in which a read nothing asked for must not start, never a bound on a wait.
@@ -23,7 +25,7 @@ const PAST_THE_QUIET_SECOND: Duration = Duration::from_millis(1200);
 /// with a save to read it with, and its read is done.
 fn watching_window(test: &str) -> Window {
     let mut w = open(test, PesVersion::Pes21);
-    w.tool.make_watch = watch_folder;
+    w.tool.make_watch = start_watch;
     old_export(&w, "co Spring");
     read_with_a_save(&mut w);
     assert_eq!(shown_exports(&w), ["co Spring"], "premise");
@@ -221,13 +223,121 @@ fn a_changed_folder_holds_upgrade_back_until_it_is_read() {
 fn the_watch_begins_before_old_exports_is_listed() {
     let mut w = open("view_watch_before_listing", PesVersion::Pes21);
     old_export(&w, "co Spring");
-    w.tool.make_watch = |old_exports: &Path, _| {
-        fs::create_dir(old_exports.join("a Winter")).unwrap();
+    w.tool.make_watch = |watched, _| {
+        if let Watched::Folder(old_exports) = watched {
+            fs::create_dir(old_exports.join("a Winter")).unwrap();
+        }
         None
     };
     draw_empty(&mut w);
     read_to_end(&mut w);
     assert_eq!(shown_exports(&w), ["a Winter", "co Spring"]);
+}
+
+/// Draws and ticks until a read has ended after a change made to the save before the call.
+fn read_again(w: &mut Window) {
+    wait_until("the change to the save started no read", || {
+        draw_empty(w);
+        w.tool.reads.is_running()
+    });
+    read_to_end(w);
+}
+
+/// A window over one export of `/trg/`, watched as the program's is and read with the save
+/// found, which does not hold the team; the path of that save and of one that holds it.
+fn watched_save_window(test: &str) -> (Window, [PathBuf; 2]) {
+    let mut w = open(test, PesVersion::Pes21);
+    w.tool.make_watch = start_watch;
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    let with_trg = save_with_trg(&w);
+    read_with_a_save(&mut w);
+    assert_eq!(w.tool.reads.ready(), [false], "premise");
+    let found = PathBuf::from(&w.tool.save_text);
+    (w, [found, with_trg])
+}
+
+// EU-GUI-25
+#[test]
+fn a_save_replaced_on_the_disk_is_read_again_and_a_file_beside_it_is_not() {
+    // Written over as PES does it, and renamed onto as the Save editor does it.
+    type Replace = fn(&Path, &Path);
+    let replaces: [(&str, Replace); 2] = [
+        ("view_watch_save_written", |from, save| {
+            fs::copy(from, save).unwrap();
+        }),
+        ("view_watch_save_renamed", |from, save| {
+            let beside = save.with_extension("tmp");
+            fs::copy(from, &beside).unwrap();
+            fs::rename(beside, save).unwrap();
+        }),
+    ];
+    for (test, replace) in replaces {
+        let (mut w, [found, with_trg]) = watched_save_window(test);
+        fs::write(found.with_file_name("SYSTEM00000000"), b"beside").unwrap();
+        no_read_starts(&mut w, "a read for a file beside the save");
+
+        replace(&with_trg, &found);
+        read_again(&mut w);
+        assert_eq!(w.tool.reads.ready(), [true], "{test}: no longer refused");
+        no_read_starts(&mut w, "a second read of one change");
+    }
+}
+
+// EU-GUI-25
+#[test]
+fn the_watch_follows_the_save_that_the_exports_are_read_with() {
+    let (mut w, [found, with_trg]) = watched_save_window("view_watch_save_picked");
+    let picked = with_trg.clone();
+    w.tool.pick_save = Box::new(move |_| Some(picked.clone()));
+    w.tool.browse(&w.ctx);
+    read_to_end(&mut w);
+    assert_eq!(w.tool.reads.ready(), [true], "premise: read with the other");
+
+    fs::write(&found, b"the first one").unwrap();
+    no_read_starts(&mut w, "a read for the save no longer picked");
+    fs::write(&with_trg, b"no save").unwrap();
+    read_again(&mut w);
+    assert_eq!(w.tool.reads.ready(), [false]);
+
+    // Without the save, what becomes of it changes nothing.
+    w.tool.loose = true;
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    fs::write(&with_trg, b"no save again").unwrap();
+    no_read_starts(&mut w, "a read for a save that is not used");
+}
+
+// The watch's maker mends the save here, and the read finds it mended: a watch begun any later
+// would miss what changes between the read and its start.
+// EU-GUI-25
+#[test]
+fn the_watch_begins_before_the_save_is_read() {
+    let mut w = open("view_watch_before_save", PesVersion::Pes21);
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    let found = game_save(&w.documents, PesVersion::Pes21, None);
+    fs::rename(save_with_trg(&w), found.with_extension("mended")).unwrap();
+    w.tool.make_watch = |watched, _| {
+        if let Watched::Save(save) = watched {
+            fs::copy(save.with_extension("mended"), save).unwrap();
+        }
+        None
+    };
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert_eq!(w.tool.reads.ready(), [true]);
+}
+
+// EU-GUI-16, EU-GUI-25
+#[test]
+fn a_run_holds_back_the_read_of_a_changed_save() {
+    let (mut w, [found, with_trg]) = watched_save_window("view_watch_save_under_run");
+    let release_run = released_run(&mut w);
+    fs::copy(with_trg, found).unwrap();
+    no_read_starts(&mut w, "a read under the run");
+    release_run.send(()).unwrap();
+    tick_until_done(&mut w);
+    read_again(&mut w);
+    assert_eq!(w.tool.reads.ready(), [true]);
 }
 
 #[test]
