@@ -2,11 +2,10 @@
 //! roster sheet members paste into spreadsheets; it is a pure read of the
 //! open save, so it is never locked and takes no undo step. Fix database is
 //! the maintenance repair the Savefile menu runs at once, one sealed undo
-//! entry. It repairs base copies only where the record has the flag (PES 15
-//! to 18): later versions have no such flag, and clearing copy ids there
-//! would change players' looks. It does not write PES 17's strip table: a
-//! repair of it waits for the table's layout to be measured. egui-free, so
-//! the sheet and the repair's computation read without a frame.
+//! entry. It never writes a base-copy id, since that would change a
+//! player's look. It does not write PES 17's strip table: a repair of it
+//! waits for the table's layout to be measured. egui-free, so the sheet
+//! and the repair's computation read without a frame.
 
 use std::path::Path;
 
@@ -213,7 +212,7 @@ pub(crate) fn write_rosters_tsv(
 /// already-fixed save gets none.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Repairs {
-    /// A base copy's id or flag was repaired.
+    /// The base-copy flag of a player who copies nobody was cleared.
     pub(crate) base_copies: bool,
     /// A player's visual flag (face, hair, physique or strip) was set and
     /// cleared.
@@ -236,13 +235,15 @@ impl Repairs {
 /// it differs), and the `Repairs` recording which of the four kinds of
 /// repair changed a field: the repair reads, `edit_entries` writes.
 ///
-/// On every player of a cup roster the four visual flags clear; where the
-/// record has the base-copy flag (PES 15 to 18) a copy id naming another
-/// player while the flag is off becomes 0, and the flag itself clears when
-/// the id is the player's own or 0. On every cup team the strip flag clears
-/// where the record has it (PES 17), and the kit slots go back to their
-/// defaults where the record has them (PES 17 again). The other teams and
-/// players are left as the save holds them.
+/// On every player of a cup roster the four visual flags clear. Where the
+/// record has a base-copy flag (PES 15 to 18), it clears on a player who
+/// copies nobody: his copy id is his own or 0. An id that names another
+/// player stays even with the flag clear, because PES 17 and 18 show that
+/// copy too, and a compile that gives a copy leaves the flag as it was. On
+/// every cup team the strip flag clears where the record has it (PES 17),
+/// and the kit slots go back to their defaults where the record has them
+/// (PES 17 again). The other teams and players are left as the save holds
+/// them.
 pub(crate) fn fix_database(file: &EditFile) -> (Vec<PlayerEntry>, Vec<TeamEntry>, Repairs) {
     let cup_players = cup_player_ids(file);
     let mut repairs = Repairs::default();
@@ -253,24 +254,10 @@ pub(crate) fn fix_database(file: &EditFile) -> (Vec<PlayerEntry>, Vec<TeamEntry>
         .filter(|player| cup_players.contains(&player.id))
     {
         let mut repaired = player.clone();
-        match repaired.edit_flags.base_copy {
-            Some(false)
-                if repaired.appearance.base_copy_id != repaired.id
-                    && repaired.appearance.base_copy_id != 0 =>
-            {
-                repaired.appearance.base_copy_id = 0;
-                repairs.base_copies = true;
-            }
-            Some(true)
-                if repaired.appearance.base_copy_id == repaired.id
-                    || repaired.appearance.base_copy_id == 0 =>
-            {
-                repaired.edit_flags.base_copy = Some(false);
-                repairs.base_copies = true;
-            }
-            // A consistent base copy, and PES 19 to 21's `None` (the
-            // record has no flag): neither repairs.
-            Some(_) | None => {}
+        let copied = repaired.appearance.base_copy_id;
+        if repaired.edit_flags.base_copy == Some(true) && (copied == repaired.id || copied == 0) {
+            repaired.edit_flags.base_copy = Some(false);
+            repairs.base_copies = true;
         }
         if repaired.edit_flags.face
             || repaired.edit_flags.hair
@@ -525,6 +512,8 @@ mod tests {
     #[test]
     fn the_repair_reports_only_the_entries_it_changes() {
         let mut file = save(PesVersion::Pes17);
+        // A base copy with the flag clear, which the game shows as it does
+        // one with the flag set.
         {
             let player = file.player_mut(70101).unwrap();
             player.edit_flags.base_copy = Some(false);
@@ -537,20 +526,19 @@ mod tests {
             player.edit_flags.base_copy = Some(true);
             player.appearance.base_copy_id = 70102;
         }
-        // A real base copy: the flag set and the id another player's.
+        // A base copy with the flag set.
         {
             let player = file.player_mut(70103).unwrap();
             player.edit_flags.base_copy = Some(true);
             player.appearance.base_copy_id = 70104;
         }
-        // The flag-on arm's zero half: the flag set with copy id 0.
+        // The flag set with copy id 0.
         {
             let player = file.player_mut(70104).unwrap();
             player.edit_flags.base_copy = Some(true);
             player.appearance.base_copy_id = 0;
         }
-        // The flag-off arm's own-id half: a copy id naming himself is
-        // consistent, not a stray.
+        // The flag clear with his own id.
         {
             let player = file.player_mut(70105).unwrap();
             player.edit_flags.base_copy = Some(false);
@@ -570,8 +558,9 @@ mod tests {
         let first = players
             .iter()
             .find(|player| player.id == 70101)
-            .expect("the flag-off copy id is repaired");
-        assert_eq!(first.appearance.base_copy_id, 0, "the stray copy id clears");
+            .expect("his visual flags are repaired");
+        assert_eq!(first.appearance.base_copy_id, 70102, "the copy stays");
+        assert_eq!(first.edit_flags.base_copy, Some(false), "and its flag");
         assert!(
             !(first.edit_flags.face
                 || first.edit_flags.hair

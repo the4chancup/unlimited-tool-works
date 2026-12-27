@@ -2668,21 +2668,15 @@ fn a_combined_copy_and_a_lower_package_s_link_at_one_path_conflict() {
     );
 }
 
-// TC-TEX-18
-#[test]
-fn a_gloves_link_combining_only_with_split_hands_conflicts_at_the_compile_alone() {
-    // `Crocs.gloves` combines only through the hands `body.fmdl`'s weights give the deep
-    // pass, which reads the shared folders before it knows them: `check` sees `Round`'s
-    // `skin.dds` as the path's one claim and finds nothing, and the textures task refuses
-    // the gloves' differing copy at `compile`.
-    let sandbox = Sandbox::new("tex_gloves_link_conflict");
-    let export = "exports/co Midcup Skin";
-    sandbox.write(
-        &format!("{export}/Players/05 - A/body.fmdl"),
-        &full_body_model(),
-    );
-    sandbox.write(&format!("{export}/Players/05 - A/Round.face"), b"");
-    sandbox.write(&format!("{export}/Players/05 - A/Crocs.gloves"), b"");
+/// Writes into `export` a full body for the player folder `player` and his links to
+/// `Faces/Round` and `Gloves/Crocs`, whose `skin.dds` differ: his gloves combine only through
+/// the hands split from the body, so his textures task alone finds the conflict and nothing of
+/// his folder is written.
+pub(crate) fn write_split_hands_conflict(sandbox: &Sandbox, export: &str, player: &str) {
+    let player = format!("{export}/Players/{player}");
+    sandbox.write(&format!("{player}/body.fmdl"), &full_body_model());
+    sandbox.write(&format!("{player}/Round.face"), b"");
+    sandbox.write(&format!("{player}/Crocs.gloves"), b"");
     let round = format!("{export}/Faces/Round");
     sandbox.write(&format!("{round}/hair_high.fmdl"), &clean_model());
     sandbox.write(
@@ -2692,6 +2686,18 @@ fn a_gloves_link_combining_only_with_split_hands_conflicts_at_the_compile_alone(
     let crocs = format!("{export}/Gloves/Crocs");
     sandbox.write(&format!("{crocs}/glove_l.fmdl"), &clean_model());
     sandbox.write(&format!("{crocs}/skin.dds"), &small_dds());
+}
+
+// TC-TEX-18
+#[test]
+fn a_gloves_link_combining_only_with_split_hands_conflicts_at_the_compile_alone() {
+    // `Crocs.gloves` combines only through the hands `body.fmdl`'s weights give the deep
+    // pass, which reads the shared folders before it knows them: `check` sees `Round`'s
+    // `skin.dds` as the path's one claim and finds nothing, and the textures task refuses
+    // the gloves' differing copy at `compile`.
+    let sandbox = Sandbox::new("tex_gloves_link_conflict");
+    let export = "exports/co Midcup Skin";
+    write_split_hands_conflict(&sandbox, export, "05 - A");
     sandbox.complete(export);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
@@ -3187,16 +3193,21 @@ fn a_bc7_portrait_is_encoded_to_bc3_on_pes_18_and_re_headered_on_pes_21() {
     let export = "co Midcup Portrait";
     // A 128x128 single-level BC7 DDS under a DX10 header, arbitrary blocks: the cup's
     // BC7 portraits' shape. Its DXGI id is 99 (BC7_UNORM_SRGB), which reads as BC7 too,
-    // so the rewrite has a header to change.
-    let mut source = ftex::dds::header_bytes(PixelFormat::Bc7, 128, 128, 1);
-    assert_eq!(source.len(), 148, "a DX10 header");
-    source[128..132].copy_from_slice(&99u32.to_le_bytes());
+    // so the rewrite has a header to change. Slot 06's is 98 (BC7_UNORM), the header the
+    // rewrite would write: it has nothing to change.
     let blocks: Vec<u8> = (0..=u8::MAX).cycle().take(128 * 128).collect();
-    source.extend_from_slice(&blocks);
-    sandbox.write(
-        &format!("exports/{export}/Players/05 - A/portrait.dds"),
-        &source,
-    );
+    let mut unchanged = Vec::new();
+    for (slot, dxgi) in [("05 - A", 99u32), ("06 - B", 98)] {
+        let mut source = ftex::dds::header_bytes(PixelFormat::Bc7, 128, 128, 1);
+        assert_eq!(source.len(), 148, "a DX10 header");
+        source[128..132].copy_from_slice(&dxgi.to_le_bytes());
+        source.extend_from_slice(&blocks);
+        sandbox.write(
+            &format!("exports/{export}/Players/{slot}/portrait.dds"),
+            &source,
+        );
+        unchanged = source;
+    }
     sandbox.complete(&format!("exports/{export}"));
 
     // PES 18, which reads BC1-BC3 only: the source is decoded and encoded like a raster
@@ -3253,5 +3264,9 @@ fn a_bc7_portrait_is_encoded_to_bc3_on_pes_18_and_re_headered_on_pes_21() {
         *portrait == expected,
         "PES 21: {} bytes, not the source's blocks under the canonical header",
         portrait.len()
+    );
+    assert!(
+        entries["common/render/symbol/player/71406.dds"] == unchanged,
+        "PES 21: slot 06's portrait as it was given"
     );
 }

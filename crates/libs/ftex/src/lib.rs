@@ -1066,13 +1066,81 @@ mod tests {
     #[test]
     fn a_raw_frame_record_declaring_more_than_its_mip_is_refused() {
         // The first frame's record declares an uncompressed size past the
-        // end of the file; a record that does not match its mip's size is
-        // a damaged file, refused before any frame is read.
-        let mut ftex = RAW_FRAMES.to_vec();
-        ftex[68..72].copy_from_slice(&0x1000000u32.to_le_bytes()); // rec0 uncompressed size
+        // end of the file, then one byte past its mip's 128; a record that
+        // says more than its mip holds is a damaged file, refused before
+        // any frame is read.
+        for declared in [0x1000000u32, 129] {
+            let mut ftex = RAW_FRAMES.to_vec();
+            ftex[68..72].copy_from_slice(&declared.to_le_bytes());
+            assert!(
+                matches!(
+                    ftex_to_dds(&ftex),
+                    Err(FtexError::UnsupportedVariant(
+                        "a mip's recorded size does not match the header"
+                    ))
+                ),
+                "{declared}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_frame_shorter_than_its_mip_by_more_than_the_slack_is_refused() {
+        // The records' sizes are right in each, and one damaged byte leaves
+        // the first mip's frame short of its size: a chunk count of 1 for 2,
+        // a first chunk whose two sizes read 0, and a chunk of 128 bytes
+        // that reads as a raw one of 12.
+        for (ftex, offset, undamaged, damaged) in [
+            (BC7, 78, 0x02, 0x01),
+            (BC7, 704, 0xa8, 0x00),
+            (BC1, 162, 0x80, 0x0c),
+        ] {
+            assert_eq!(ftex[offset], undamaged, "offset {offset}");
+            let mut bytes = ftex.to_vec();
+            bytes[offset] = damaged;
+            assert!(
+                matches!(
+                    ftex_to_dds(&bytes),
+                    Err(FtexError::UnsupportedVariant(
+                        "a mip's frame is shorter than its size"
+                    ))
+                ),
+                "offset {offset}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_chunked_frame_is_measured_against_its_mip_and_not_its_record() {
+        // One 128-byte mip whose record says `recorded` bytes and whose one
+        // chunk holds `held`.
+        let ftex = |recorded: u32, held: u16| {
+            let mut ftex = BC1[..64].to_vec();
+            ftex[16] = 1; // one mip level
+            ftex.extend_from_slice(&80u32.to_le_bytes()); // frame offset
+            ftex.extend_from_slice(&recorded.to_le_bytes());
+            ftex.extend_from_slice(&(8 + u32::from(held)).to_le_bytes());
+            ftex.extend_from_slice(&[0u8, 0]); // mip index, ftexs number
+            ftex.extend_from_slice(&1u16.to_le_bytes()); // chunk count
+            ftex.extend_from_slice(&held.to_le_bytes()); // stored
+            ftex.extend_from_slice(&held.to_le_bytes()); // uncompressed
+            ftex.extend_from_slice(&8u32.to_le_bytes()); // after the record
+            ftex.extend_from_slice(&vec![0xEEu8; usize::from(held)]);
+            ftex
+        };
+        // Some real files' records say more than their frames hold: short of
+        // the mip by the slack, one is padded.
+        assert_eq!(
+            ftex_to_dds(&ftex(128, 64)).unwrap()[128..],
+            [[0xEEu8; 64], [0; 64]].concat()
+        );
+        // One byte less is refused, although it is within the slack of what
+        // its record says.
         assert!(matches!(
-            ftex_to_dds(&ftex),
-            Err(FtexError::UnsupportedVariant(_))
+            ftex_to_dds(&ftex(100, 63)),
+            Err(FtexError::UnsupportedVariant(
+                "a mip's frame is shorter than its size"
+            ))
         ));
     }
 
@@ -1081,7 +1149,7 @@ mod tests {
         // The first record declares its mip's 128 bytes. Short by the
         // 64-byte slack it still converts — the frame's last 64 bytes are
         // zeros, which the padding restores — and short by one more it is
-        // refused.
+        // refused, by the record's own check and not by the frame's length.
         assert_eq!(
             u32::from_le_bytes(RAW_FRAMES[68..72].try_into().unwrap()),
             128
@@ -1092,15 +1160,41 @@ mod tests {
         ftex[68..72].copy_from_slice(&63u32.to_le_bytes());
         assert!(matches!(
             ftex_to_dds(&ftex),
-            Err(FtexError::UnsupportedVariant(_))
+            Err(FtexError::UnsupportedVariant(
+                "a mip's recorded size does not match the header"
+            ))
         ));
+    }
+
+    #[test]
+    fn a_mip_recorded_as_a_byte_a_pixel_is_padded_to_its_blocks() {
+        // A real 1280x1280 BC3 ball texture records its 10x10 mip as 100
+        // bytes, where its nine blocks take 144: the slack is not for the
+        // smallest mips alone.
+        let mut ftex = BC3_NRM[..64].to_vec();
+        ftex[10..12].copy_from_slice(&10u16.to_le_bytes()); // width
+        ftex[12..14].copy_from_slice(&10u16.to_le_bytes()); // height
+        ftex[16] = 1; // one mip level
+        ftex.extend_from_slice(&80u32.to_le_bytes()); // frame offset
+        ftex.extend_from_slice(&100u32.to_le_bytes()); // uncompressed size
+        ftex.extend_from_slice(&0u32.to_le_bytes()); // not compressed
+        ftex.extend_from_slice(&[0u8, 0]); // mip index, ftexs number
+        ftex.extend_from_slice(&0u16.to_le_bytes()); // chunk count: a raw frame
+        ftex.extend_from_slice(&[0xEEu8; 100]);
+        assert_eq!(info(&ftex).unwrap().format, PixelFormat::Bc3);
+        assert_eq!(
+            ftex_to_dds(&ftex).unwrap()[128..],
+            [&[0xEEu8; 100][..], &[0; 44]].concat()
+        );
     }
 
     #[test]
     fn a_damaged_size_byte_is_refused_or_converts_to_the_same_frames() {
         // Bytes 10 to 15 are the header's width, height and depth, u16
-        // each; every other value must be refused or convert to the same
-        // frames.
+        // each, 78 and 79 the first mip's chunk count, and 704 and 712 open
+        // its two chunks' records, whose first four bytes are the stored
+        // and the uncompressed size; every other value must be refused or
+        // convert to the same frames.
         let undamaged = ftex_to_dds(BC7).unwrap();
         // Premise: the payload is the records' sizes summed, under the
         // 148-byte DDS header (128 plus the DX10 extension's 20).
@@ -1111,7 +1205,7 @@ mod tests {
             })
             .sum();
         assert_eq!(undamaged.len(), 148 + payload);
-        for offset in 10..16 {
+        for offset in (10..16).chain(78..80).chain(704..708).chain(712..716) {
             for value in 0..=255u8 {
                 if value == BC7[offset] {
                     continue;
@@ -1180,26 +1274,34 @@ mod tests {
                 matches!(ftex_to_dds(&bytes), Err(FtexError::UnsupportedVariant(_))),
                 "offset {offset}"
             );
+            assert!(
+                matches!(info(&bytes), Err(FtexError::UnsupportedVariant(_))),
+                "offset {offset}"
+            );
         }
     }
 
     #[test]
     fn a_chunk_ending_past_its_frame_is_refused() {
         // Mip 0's record says 32 compressed bytes; its one chunk record
-        // at byte 160 says 12 compressed and 128 uncompressed. Raising
-        // the chunk's stored size to 128 makes its frame-relative end
-        // (8 + 128) go past the record's 32, which the chunk-end check
-        // refuses. The mirror damage at byte 162, which the short-frame
-        // check would catch, is not tested: the census found real files
-        // whose tiny last mips read short, so that check was left out.
+        // at byte 160 says 12 compressed and 128 uncompressed, at 8 bytes
+        // into the frame. A stored size of 128 ends past the record's 32,
+        // and so does one of 25, but only with the 8 before it.
         assert!(ftex_to_dds(BC1).is_ok());
         assert_eq!(BC1[160], 0x0c);
-        let mut bytes = BC1.to_vec();
-        bytes[160] = 0x80;
-        assert!(matches!(
-            ftex_to_dds(&bytes),
-            Err(FtexError::UnsupportedVariant(_))
-        ));
+        for stored in [0x80, 25] {
+            let mut bytes = BC1.to_vec();
+            bytes[160] = stored;
+            assert!(
+                matches!(
+                    ftex_to_dds(&bytes),
+                    Err(FtexError::UnsupportedVariant(
+                        "a chunk reads past its frame"
+                    ))
+                ),
+                "{stored}"
+            );
+        }
     }
 
     #[test]

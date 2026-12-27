@@ -227,7 +227,7 @@ Win32 original hurt the most):
     mapping.
 
     The keeper's marker is drawn where the screen draws him, badge centre at canvas
-    (159.5, 358.5) on both (PES 2021's goal-area line, 7.5 above PES 2017's), not through the
+    (160, 358.5) on both (PES 2021's goal-area line, 7.5 above PES 2017's), not through the
     mapping, which would put his stored spot 15 px higher. That stored spot is (52, 3) in
     every one of the PES 2021 save's 1,890 formations, and the editor never moves it.
 

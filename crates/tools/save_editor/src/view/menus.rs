@@ -586,6 +586,18 @@ fn option_cell(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui)) {
     ui.add_space(BOGLO_COLUMN_GAP);
 }
 
+/// An ID's number box, `width` wide, its value typed or stepped by the
+/// arrow keys and the wheel: whether this frame changed it.
+fn id_box(ui: &mut egui::Ui, id: &mut u32, width: f32) -> bool {
+    let before = *id;
+    let field = number_arrows(ui, id, 0..=u32::MAX, |ui, id| {
+        let size = egui::vec2(width, ui.spacing().interact_size.y);
+        ui.add_sized(size, number_box(egui::DragValue::new(id)))
+    });
+    step_number(id, number_wheel_steps(ui, &field), 0..=u32::MAX);
+    *id != before
+}
+
 /// The range's last ID (the draft's `.readout`): a flat box a shade off
 /// the panel, its number in the palette's `readout`. No field and no disabled
 /// widget: it takes no click or focus, and reads as a label.
@@ -614,9 +626,10 @@ fn readout(ui: &mut egui::Ui, value: u64) {
 /// The dialog while `view.boglo` holds one (the draft's `dlgBoglo`): a
 /// group per side, `Boot IDs` and `Glove IDs`,
 /// each option's field in one column across both, the incremental
-/// range's last ID read-only beside its start and following it; the last
+/// range's last ID read-only beside its start and following it; an ID
+/// changed in a field picks the field's option; the last
 /// refusal under the groups. Set applies and closes, a refusal keeps it
-/// open, and Close or Escape closes it. The window is as wide as its
+/// open, and Cancel or Escape closes it. The window is as wide as its
 /// groups (the draft's `.window:has(.boglo)`), not the modals' 360.
 pub(crate) fn boglo_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     if view.boglo.is_none() {
@@ -637,8 +650,6 @@ pub(crate) fn boglo_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
         "Set boots and gloves IDs for everyone",
         |ui| {
             let columns = BogloColumns::measure(ui);
-            let field_size =
-                |ui: &egui::Ui, width: f32| egui::vec2(width, ui.spacing().interact_size.y);
             boglo_group(ui, "Boot IDs", |ui| {
                 ui.horizontal(|ui| {
                     option_cell(ui, columns.option, |ui| {
@@ -654,17 +665,9 @@ pub(crate) fn boglo_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                             "Set values starting from:",
                         );
                     });
-                    let start = number_arrows(ui, &mut boglo.start, 0..=u32::MAX, |ui, value| {
-                        ui.add_sized(
-                            field_size(ui, NUMBER_BOX),
-                            number_box(egui::DragValue::new(value)),
-                        )
-                    });
-                    step_number(
-                        &mut boglo.start,
-                        number_wheel_steps(ui, &start),
-                        0..=u32::MAX,
-                    );
+                    if id_box(ui, &mut boglo.start, NUMBER_BOX) {
+                        boglo.boots = BootsPick::Incremental;
+                    }
                     ui.add_space(columns.range_gap);
                     ui.label("\u{2013}");
                     ui.add_space(columns.range_gap);
@@ -679,18 +682,9 @@ pub(crate) fn boglo_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                             "Set all to the same ID:",
                         );
                     });
-                    let boots_id =
-                        number_arrows(ui, &mut boglo.boots_id, 0..=u32::MAX, |ui, value| {
-                            ui.add_sized(
-                                field_size(ui, columns.field),
-                                number_box(egui::DragValue::new(value)),
-                            )
-                        });
-                    step_number(
-                        &mut boglo.boots_id,
-                        number_wheel_steps(ui, &boots_id),
-                        0..=u32::MAX,
-                    );
+                    if id_box(ui, &mut boglo.boots_id, columns.field) {
+                        boglo.boots = BootsPick::Same;
+                    }
                 });
             });
             boglo_group(ui, "Glove IDs", |ui| {
@@ -718,18 +712,9 @@ pub(crate) fn boglo_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                             "Set all to the same ID:",
                         );
                     });
-                    let gloves_id =
-                        number_arrows(ui, &mut boglo.gloves_id, 0..=u32::MAX, |ui, value| {
-                            ui.add_sized(
-                                field_size(ui, columns.field),
-                                number_box(egui::DragValue::new(value)),
-                            )
-                        });
-                    step_number(
-                        &mut boglo.gloves_id,
-                        number_wheel_steps(ui, &gloves_id),
-                        0..=u32::MAX,
-                    );
+                    if id_box(ui, &mut boglo.gloves_id, columns.field) {
+                        boglo.gloves = GlovesPick::Same;
+                    }
                 });
             });
             if let Some(error) = &boglo.error {

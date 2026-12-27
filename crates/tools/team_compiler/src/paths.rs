@@ -495,7 +495,7 @@ pub(crate) fn logo(version: PesVersion, team_id: u16) -> [String; 3] {
     ["_r_ll", "_r_l", "_r"].map(|size| format!("common/render/symbol/flag/{stem}{size}.png"))
 }
 
-/// The path of the temporary file `replace_file` writes beside `path` and renames onto
+/// The path of the temporary file to write beside `path` and rename onto
 /// it: `.{name}-{pid}.tmp` in `path`'s folder, the name carrying the process id so two
 /// runs writing into one folder stay apart.
 pub(crate) fn temporary_beside(path: &Path) -> PathBuf {
@@ -543,7 +543,8 @@ pub(crate) fn rename_entry(source: &Path, target: &Path) -> anyhow::Result<()> {
     rename_over(source, target)
 }
 
-/// Renames the file at `source` to the path `target`, in the place of a file already there.
+/// Renames the file or folder at `source` to the path `target`, replacing a file that is
+/// already there.
 pub(crate) fn rename_over(source: &Path, target: &Path) -> anyhow::Result<()> {
     fs::rename(source, target).map_err(|error| {
         let refusal = format!(

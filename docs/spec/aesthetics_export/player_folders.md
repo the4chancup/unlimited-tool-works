@@ -798,7 +798,8 @@ header with the sRGB id (DXGI 78) crashed PES 19 when its slot was hovered (VGL,
 and the same blocks under a `DXT5` header did not. Of the cup corpus's 1218 portraits, 520 are
 single-level legacy ones and 12 DX10 BC7 ones, none under a DX10 sRGB id. An in-game check found
 the DX10 header itself, not the sRGB id, is what the game cannot take (worklog 4.y-ingame2). The
-rewrite is reported as `portrait_header_rewritten`.
+rewrite is reported as `portrait_header_rewritten`, unless the header written is the source's own
+(a BC7 portrait whose DX10 header is already in the standard form).
 
 The game is not fussy: the 1534 portraits in the installed PES 2021 cup CPKs are all DDS passed
 through as their makers made them, in size classes from 64x64 DXT5 to 512x512 DXT5 (uncompressed
@@ -928,9 +929,9 @@ At compile time, the pipeline:
    everything ships in the one face folder. Fox splits the categories into separate folders and
    merges each category's parts (see "Common model links and model merging")
 2. **Assigns IDs automatically** (Fox needs both pools; pre-Fox only the shared one, having no
-   player-exclusive boots/gloves folders, except under `ingame_face.toml`, see "ingame_face
-   marker"). The IDs come from a **hardcoded per-team block of 40 IDs** in the 4-digit
-   boots/gloves ID space:
+   player-exclusive boots/gloves folders, except under `ingame_face.toml` or a `.copy` link, see
+   "ingame_face marker"). The IDs come from a **hardcoded per-team block of 40 IDs** in the
+   4-digit boots/gloves ID space:
 
    - IDs 0 to 100 are the **stock band**: the cup's stock kit compacts Konami's boots and gloves
      into it, and a player wearing one names it with `settings.toml`'s `boots_id`/`gloves_id`
@@ -949,8 +950,8 @@ At compile time, the pipeline:
 
    Only a folder that two or more roster slots link plainly takes a shared ID. A folder exactly
    one slot links plainly takes that slot's exclusive ID instead, still packed as a boots or
-   gloves output of its own and never through his face folder (an `ingame_face.toml` player gets
-   no face folder at all, since any face folder overrides his in-game face). His exclusive ID is
+   gloves output of its own and never through his face folder (a player with `ingame_face.toml`
+   or a `.copy` link gets no face folder at all). His exclusive ID is
    free for it, because a player wears one boots and one gloves ID, and a link beside his own
    model of its kind already merges into his own output. So with 23 slots at most 11 folders of
    a kind need a shared ID, and a `Full` export never exhausts the 17. We do not lend the unused

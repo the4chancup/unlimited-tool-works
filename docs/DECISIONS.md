@@ -23466,3 +23466,18 @@ Why: both were shown as ready, and the run then refused the second. An archive l
 the member has nothing to do: no question, no button, and no choice of which one is taken. The first of the list is the one the
 run would write. We do not compare the two exports' contents, because the run can write only one of them whatever they hold.
 Plan: `export_upgrader.md` "GUI" ("An export that cannot be read"), EU-GUI-23.
+
+## 2026-12-26 — export_upgrader — the window's upgrade leaves out the exports whose row is a message
+Decision: Upgrade gives a command to each old export whose row shows its cells. One whose row is a message (its upgraded folder exists,
+another export upgrades to the same folder, the save has no such team, it is already in the UTW format) is left out of the run.
+Why: the run read each of them whole again, only to refuse it with what its row and the log already said, and reading is most of an
+upgrade's time. An export with an Error still goes through the run, because its verdict is what turns its cells `Not written`. The
+command line is unchanged: it upgrades or refuses every export it is given.
+Plan: `export_upgrader.md` "GUI" ("The run"), EU-GUI-07, EU-GUI-23.
+
+## 2026-12-27 — save_editor — Fix database keeps every copied face
+Decision: on PES 15 to 18, Fix database clears the base-copy flag of a player who copies nobody, and never changes a copy id. This takes back part of the entry of 2026-10-22 "Fix database: base copies only where the flag exists", which
+kept 4ccEditor's rule that an id with the flag off is a leftover and becomes 0.
+Why: PES 17's and 18's Edit mode show the copied face with the flag off as with it on, so the id is the player's look. A compile gives a player such an id (his folder's `<id>.copy` link) and leaves the flag as it finds it, so the repair
+threw away what the member had just compiled. PES 15 and 16 were not looked at in game, and follow the same rule, since a face kept by mistake shows itself and one taken away doesn't.
+Plan: `plans/save_editor/README.md` "Database operations", the row on Fix database; SE-GUI-27.

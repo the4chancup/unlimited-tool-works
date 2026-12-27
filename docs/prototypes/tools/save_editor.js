@@ -4742,21 +4742,27 @@ function drawCopyStats() {
 // maintainer's own layout from 4ccEditor: a group per side, its options
 // stacked, each option's field in one column beside it; the incremental
 // range's last id read-only (the start plus 22, slot 23's), following the
-// start as it is typed; Set applies and closes.
+// start as it is typed; a value typed in an option's field picks that option;
+// Set applies and closes.
 function dlgBoglo() {
   const t = selTeam(), p = curPlayer();
   const bStart = h("input", { type: "number", value: p.boots_id,
-    oninput: () => { bEnd.value = (parseInt(bStart.value, 10) || 0) + 22; } });
+    oninput: () => { bEnd.value = (parseInt(bStart.value, 10) || 0) + 22; pick("b", "inc", setB); } });
   const bEnd = h("input", { type: "number", class: "readout", value: p.boots_id + 22, readOnly: true,
     tabIndex: -1, title: "The last player's ID, read-only" });
   // The one-ID boxes as wide as the range's two boxes and dash: sized 0 so
   // the range alone sets the column's width, then stretched to fill it.
-  const wide = v => h("input", { type: "number", value: v, style: "width:0; min-width:100%; box-sizing:border-box" });
-  const bId = wide(p.boots_id), gId = wide(p.gloves_id);
+  const wide = (v, oninput) => h("input", { type: "number", value: v, oninput,
+    style: "width:0; min-width:100%; box-sizing:border-box" });
+  const bId = wide(p.boots_id, () => pick("b", "same", setB)),
+    gId = wide(p.gloves_id, () => pick("g", "same", setG));
   let bMode = "keep", gMode = "keep";
+  const radios = {};
   const opt = (side, mode, text, set) => h("label", { class: "cb" },
-    h("input", { type: "radio", name: "boglo-" + side, checked: mode === "keep", onchange: () => set(mode) }), text);
+    radios[side + mode] = h("input", { type: "radio", name: "boglo-" + side, checked: mode === "keep",
+      onchange: () => set(mode) }), text);
   const setB = m => bMode = m, setG = m => gMode = m;
+  const pick = (side, mode, set) => { radios[side + mode].checked = true; set(mode); };
   const group = (title, ...cells) => h("div", { class: "group" }, strong(title),
     h("div", { class: "boglo" }, ...cells));
   const body = h("div", {},
@@ -4844,9 +4850,9 @@ function dlgTsv() {
 // Fix database runs at once, one undoable edit, and the status bar says what it
 // changed (P66's pass, P67: no question before an undoable action), under the
 // aesthetics lock (SE-GUI-22). The original's resets,
-// field by field: where the record has the base-copy flag (PES 15 to 18), a
-// base copy with no flag loses its copy id and a flag with no real target
-// loses the flag; the four visual flags clear on every player, the team's
+// field by field: where the record has the base-copy flag (PES 15 to 18), it
+// clears on a player who copies nobody, and no copy id ever changes; the four
+// visual flags clear on every player, the team's
 // strip flag clears, the kit slots return to their defaults (Kit 1, Kit 2, GK
 // bound to team id x64; the rest to the nonexistent id 0xFFFFC0). The
 // original's PES 17 strip-table write is not kept (plans/save_editor/README.md,
@@ -4859,10 +4865,7 @@ function fixDatabase() {
     for (const t of curSave().teams) {
       for (const p of t.players) {
         const ef = p.edit_flags;
-        if (ef.base_copy === false && p.base_copy_id !== p.id && p.base_copy_id !== 0) {
-          p.base_copy_id = 0;
-          made.base = true;
-        } else if (ef.base_copy === true && (p.base_copy_id === p.id || p.base_copy_id === 0)) {
+        if (ef.base_copy === true && (p.base_copy_id === p.id || p.base_copy_id === 0)) {
           ef.base_copy = false;
           made.base = true;
         }
@@ -9748,6 +9751,16 @@ function patPending() {
     return JSON.stringify(written) !== JSON.stringify(p);
   });
 }
+// What the patch writes, after its file's name: one team by its players' places, several by
+// their counts, since a whole cup's compile names every player of some fifty teams.
+function patSummary() {
+  const teams = PATCH21.teams.filter(t => !S.pat.skipped.includes(t));
+  const players = teams.flatMap(t => t.players);
+  const noun = players.length === 1 ? "player" : "players";
+  if (teams.length > 1) return teams.length + " teams, " + players.length + " " + noun;
+  return teams.map(t => "team " + t.id + " " + t.name + ", " + noun + " "
+    + t.players.map(s => String(s).padStart(2, "0")).join(", ")).join("");
+}
 function patchPanel() {
   const shown = S.pat.loaded && !S.pat.refused;
   const pending = shown ? patPending() : [];
@@ -9756,22 +9769,22 @@ function patchPanel() {
   const c = h("div", {},
     h("div", { class: "row" },
       button("Open patch\u2026", () => { patOpen(); render(); }),
-      S.pat.loaded && !S.pat.refused
-        ? weak(PATCH21.path.split("\\").pop() + ": " + PATCH21.teams
-            .filter(t => !S.pat.skipped.includes(t))
-            .map(t => "team " + t.id + " " + t.name + ", players "
-              + t.players.map(s => String(s).padStart(2, "0")).join(", "))
-            .join("; "))
-        : null,
       shown
         ? button("Apply", () => { patApply(); render(); },
             { disabled: !pending.length })
         : null));
   if (S.pat.refused)
     c.append(h("div", { class: "row err", id: "pat-refused" }, S.pat.refused));
-  if (S.pat.loaded && !S.pat.refused)
+  if (shown)
+    c.append(h("div", { class: "row" },
+      weak(PATCH21.path.split("\\").pop() + (patSummary() && ": " + patSummary()))));
+  // One scroll area for the skips and the rows, both as long as the patch: the buttons above
+  // stay in view.
+  const list = h("div", { style: "max-height:400px; overflow:auto" });
+  c.append(list);
+  if (shown)
     for (const t of S.pat.skipped)
-      c.append(h("div", { class: "row warn pat-skipped" },
+      list.append(h("div", { class: "row warn pat-skipped" },
         "Team " + t.id + " " + t.name + " is not in this save: its players are skipped."));
   // Applied, the preview has nothing left to show: the save holds the new
   // values, so the list gives way to the Applied line, and an undo of the
@@ -9792,13 +9805,14 @@ function patchPanel() {
           (p ? displayName(p.name) : String(pid)) + " \u00b7 " + d.label),
         h("td", { class: "mono" }, d.oldV), h("td", { class: "mono" }, d.newV)));
     }
-    c.append(h("div", { style: "max-height:400px; overflow:auto" }, table));
+    list.append(table);
   }
   // The Applied line stands until the next change or Save; with nothing left to write
-  // otherwise, the save already holds the patch.
+  // otherwise, the save already holds the patch, unless it has none of its teams: the skips
+  // say so.
   if (applied)
     c.append(h("div", { class: "row" }, weak("Applied. The changes stay unsaved until you click Save.")));
-  else if (shown && !pending.length)
+  else if (shown && !pending.length && patSummary())
     c.append(h("div", { class: "row" }, weak("The save already holds every value this patch writes.")));
   return c;
 }
@@ -10265,9 +10279,10 @@ function ixValue(x) {
   const m = /^"(.*)"$/.exec(x || "");
   return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : x;
 }
-// A note's key in words: its last part as the views name it (a stat at the
-// save's version, a skill as its card), a motion, an edit flag and a
-// preset's instructions named with what they belong to.
+// A note's key in words: a look by its label in the changes list, a stat at
+// the save's version, a skill as its card, a motion, an edit flag and a
+// preset's instructions named with what they belong to, and any other key by
+// its last part.
 function ixSubject(path) {
   const seg = path.replace(/^players\.\d+\./, "").split(".");
   const last = seg[seg.length - 1], parent = seg[seg.length - 2];
@@ -10277,6 +10292,8 @@ function ixSubject(path) {
     : last === "form" ? formLabel() : words(last);
   if (parent === "skills") return cardName(last);
   if (parent === "motion") return words(last) + " motion";
+  if (seg[0] === "appearance")
+    return fieldTerm(pascal((parent === "hair" ? "hair_" : "") + last)).label;
   if (parent === "edit_flags") return words(last) + " edit flag";
   if (parent === "instructions")
     return words(seg[seg.length - 3]) + " " + (last === "attack" ? "attacking" : "defending") + " instructions";
@@ -10522,18 +10539,25 @@ function dlgGenerate(name, title, file, toml) {
   // Empty, as in the view: the save knows no export or folder name, so the
   // folder is typed or picked, never guessed.
   const p = curPlayer();
-  const input = h("input", { type: "text", style: "width:420px" });
+  // Off until the folder is one that exists, its hover saying which is wrong: "Choose a folder
+  // first" with none, "This folder does not exist" for one the disk lacks, which the draft,
+  // with no disk to look at, cannot tell.
+  const write = button("Write", () => {
+    publishNotice(file + " for " + displayName(p.name)
+      + " written into " + input.value, null, "success");
+    closeWindow(); render();
+  }, { disabled: true, title: "Choose a folder first" });
+  const input = h("input", { type: "text", style: "width:420px", oninput: () => {
+    write.disabled = !input.value;
+    write.title = input.value ? "" : "Choose a folder first";
+  } });
   dlg(name, title, h("div", {},
     h("p", {}, weak("The native folder picker (rfd) opens here; the draft edits the player folder inline.")),
     input,
     h("div", { class: "grp weak" }, file),
     h("pre", { class: "mono small", style: "max-height:300px; overflow:auto; border:1px solid var(--stroke); padding:4px" },
       toml(p))),
-    [button("Write", () => {
-      publishNotice(file + " for " + displayName(p.name)
-        + " written into " + input.value, null, "success");
-      closeWindow(); render();
-    }), button("Cancel", closeWindow)]);
+    [write, button("Cancel", closeWindow)]);
 }
 function dlgSettings() {
   dlgGenerate("settings", "Generate settings.toml", "settings.toml", settingsToml);

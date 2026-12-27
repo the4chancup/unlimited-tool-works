@@ -115,7 +115,7 @@ What this editor adds on top of the lib:
   - and under a height row its players' lines indented six.
 
   So the copied text pastes readably into the thread (a failed team's error under its line). A
-  notice says `Copied the results of N teams.`, a count of 1 reading in the singular.
+  notice says `Results of N teams copied.`, a count of 1 reading in the singular.
 
   The dialog is 900 points wide, its list 874 by 360, and scrolls. `violations_list` draws both
   Live AATF's dock and this list (`ListUse`), and the copied text walks the same grouping

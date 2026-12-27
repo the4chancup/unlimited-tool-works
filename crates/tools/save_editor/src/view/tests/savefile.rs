@@ -24,9 +24,9 @@ fn open_savefile_menu(window: &mut Headless, view: &mut SaveView) -> Vec<accessk
 fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
     let path = fixture(PesVersion::Pes17, "savefile_fix_database");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes17)).unwrap();
-    // The three base-copy cases: the flag off with another player's id
-    // (the id clears), the flag on with his own id (the flag clears), the
-    // flag on with another player's id (a real base copy, untouched).
+    // The three base-copy cases: another player's id with the flag off and
+    // with it on (both untouched), his own id with the flag on (the flag
+    // clears).
     {
         let player = file.player_mut(70101).unwrap();
         player.edit_flags.base_copy = Some(false);
@@ -87,11 +87,12 @@ fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
         ),
         "the success notice names the repairs"
     );
+    let first = player_entry(&view, 70101);
     assert_eq!(
-        player_entry(&view, 70101).appearance.base_copy_id,
-        0,
-        "the flag-off stray copy id clears"
+        first.appearance.base_copy_id, 70102,
+        "a base copy with the flag off stays"
     );
+    assert_eq!(first.edit_flags.base_copy, Some(false), "and its flag");
     assert_eq!(
         player_entry(&view, 70102).edit_flags.base_copy,
         Some(false),
@@ -101,7 +102,7 @@ fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
     assert_eq!(
         third.edit_flags.base_copy,
         Some(true),
-        "a real base copy keeps its flag"
+        "a base copy with the flag on keeps it"
     );
     assert_eq!(third.appearance.base_copy_id, 70104, "and its copy id");
     for id in [70101u32, 70102] {
@@ -166,7 +167,6 @@ fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
 
     // One undo step restores every one of them.
     assert_eq!(undo_entries(&mut window, &mut view), 1, "one undo step");
-    assert_eq!(player_entry(&view, 70101).appearance.base_copy_id, 70102);
     assert_eq!(player_entry(&view, 70102).edit_flags.base_copy, Some(true));
     for id in [70101u32, 70102] {
         let flags = &player_entry(&view, id).edit_flags;
@@ -194,7 +194,10 @@ fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
         show(ui, &mut view, &|| Vec::new())
     });
     let reopened = EditFile::load(&path).unwrap();
-    assert_eq!(reopened.player(70101).unwrap().appearance.base_copy_id, 0);
+    assert_eq!(
+        reopened.player(70101).unwrap().appearance.base_copy_id,
+        70102
+    );
     assert_eq!(
         reopened.player(70102).unwrap().edit_flags.base_copy,
         Some(false)

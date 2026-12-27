@@ -217,7 +217,7 @@ enum Dpfl {
 }
 
 /// The window's log: the grid's last check's findings, then the lines of the latest run,
-/// ending with the run's exit code, and after it the cancel line when the run stopped for
+/// ending with the run's exit code, or with the cancel line when the run stopped for
 /// its Cancel. A finding's line is headed by its row's label
 /// (`Warning - /co/ - `) for an export with a row in the grid, by the export's file name
 /// for one the grid has no row for yet, and by no source for a finding about no export;
@@ -403,8 +403,9 @@ impl RunLog {
     }
 
     /// Moves what the run has reported into the lines: every event so far while it runs; once
-    /// it has ended, the rest and then the exit-code line, followed by `The run was
-    /// cancelled` when the compile stopped for a Cancel ([`RunCancel::stopped_run`]). A
+    /// it has ended, the rest and then its closing lines. A compile that stopped for its
+    /// Cancel ([`RunCancel::stopped_run`]) gets `The run was cancelled` in place of them, since
+    /// they would say that it finished; a crash's line stays, ahead of that one. A
     /// compile's end is kept for the run strip as seen at `now`. Returns the run's exit code
     /// when it ended at this poll; `None` while it runs, with no run, and for a run that
     /// crashed.
@@ -416,11 +417,14 @@ impl RunLog {
                 None
             }
             Polled::Ended { lines, exit_code } => {
-                self.lines.extend(lines);
                 let stopped = self
                     .cancel
                     .as_ref()
                     .is_some_and(|cancel| cancel.stopped_run());
+                let crashed = exit_code.is_none();
+                if crashed || !stopped {
+                    self.lines.extend(lines);
+                }
                 if stopped {
                     self.lines
                         .push(LogLine::plain(Severity::Warning, "The run was cancelled"));
@@ -1034,15 +1038,17 @@ mod tests {
 
     #[test]
     fn a_compile_that_stopped_for_its_cancel_ends_with_the_cancel_line() {
-        for (stops, lines) in [
+        for (stops, crashes, lines) in [
+            (true, false, &["Warning - The run was cancelled"][..]),
             (
                 true,
+                true,
                 &[
-                    "Info - Run finished with exit code 1",
+                    "Error - Run stopped because it crashed",
                     "Warning - The run was cancelled",
-                ][..],
+                ],
             ),
-            (false, &["Info - Run finished with exit code 0"]),
+            (false, false, &["Info - Run finished with exit code 0"]),
         ] {
             // The compile takes each step only when the test hands it one: the first
             // brings it to its last chance to stop, the second ends it.
@@ -1053,7 +1059,8 @@ mod tests {
                 steps.recv().unwrap();
                 compile.stop_run();
                 steps.recv().unwrap();
-                Ok(u8::from(stops))
+                assert!(!crashes, "the crash this case is about");
+                Ok(0)
             });
             let mut log = RunLog {
                 run: Some(run),
@@ -1071,7 +1078,7 @@ mod tests {
                 assert!(log.cancelled(), "premise: the click reached the compile");
             }
             finish(&mut log);
-            assert_eq!(log.texts(), lines, "stops: {stops}");
+            assert_eq!(log.texts(), lines, "stops: {stops}, crashes: {crashes}");
         }
     }
 
@@ -1093,10 +1100,7 @@ mod tests {
             ..RunLog::default()
         };
         finish(&mut log);
-        let compile_lines = [
-            "Info - Run finished with exit code 1",
-            "Warning - The run was cancelled",
-        ];
+        let compile_lines = ["Warning - The run was cancelled"];
         assert_eq!(log.texts(), compile_lines, "premise");
 
         let download = root.join("PES/download");
@@ -1104,7 +1108,7 @@ mod tests {
         assert!(!log.can_cancel(), "an upgrade has no Cancel");
         finish(&mut log);
         let texts = log.texts();
-        assert_eq!(texts[..2], compile_lines, "the compile's lines stay");
+        assert_eq!(texts[..1], compile_lines, "the compile's line stays");
         assert_eq!(
             texts.last().map(String::as_str),
             Some("Info - Run finished with exit code 0"),

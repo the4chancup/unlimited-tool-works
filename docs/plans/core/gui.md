@@ -627,8 +627,7 @@ Like the settings menu it is **assembled from the tools**, not written centrally
 
   Its position and size hold while the program runs (egui keeps a window's rectangle by its
   id, across a close and a reopen), not across restarts: a settings field written at every
-  drag's end is a settings save per move for a reader opened now and then. Opening it closes a
-  shell modal (the settings menu, the About popup), which would otherwise cover it.
+  drag's end is a settings save per move for a reader opened now and then.
 
   Not a second OS window: egui's multi-viewport support exists, but it adds a class of
   platform bugs that a text reader does not need (re-checked 2026-10-21 at egui 0.37: about

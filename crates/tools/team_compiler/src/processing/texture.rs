@@ -5,7 +5,7 @@
 //!
 //! A texture's signature and size, a portrait's included, are checked by the deep pass before
 //! planning. What conversion itself finds (`texture_codec_unsupported`) the task fails with,
-//! and what a failure drops is the task's unit: a folder.
+//! and `processing::dropped_unit` says what that leaves out.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -24,13 +24,14 @@ use pipeline::{MemoryBudget, Permit};
 use vtree::ScopePath;
 
 use super::{CompileContext, Entry, Finding, TaskFailure, TaskFiles, take};
-use crate::deep::relative;
+use crate::deep::{named_on_folder, relative};
 use crate::kit_variants;
 use crate::messages::Code;
 use crate::mip_levels;
 use crate::paths;
 use crate::plan::roles::{ModelPackage, PlayerFile, file_stem, texture_conflict, texture_format};
 use crate::plan::{ENVIRONMENT_MAP_STEM, ModelFolder};
+use crate::texture_lookup;
 
 /// Why a texture could not be converted.
 #[derive(Debug)]
@@ -189,7 +190,7 @@ pub(super) fn folder_textures(
                     let held = paired
                         .get(&index_of[&index])
                         .map(|levels| {
-                            take_level_files(files, levels, source_path, |level_index| {
+                            take_level_files(files, levels, &folder.path, |level_index| {
                                 let (descriptor, role) = &source_files[positions[level_index]];
                                 match role {
                                     PlayerFile::Texture { format, .. } => (*descriptor, *format),
@@ -199,11 +200,11 @@ pub(super) fn folder_textures(
                         })
                         .unwrap_or_default();
                     let level_files = level_views(&held);
-                    let name = file.path.name();
-                    let alpha = alpha_of(name);
+                    let name = named_on_folder(&file.path, &folder.path);
+                    let alpha = alpha_of(file.path.name());
                     let source = take(files, file);
                     let bytes =
-                        convert_levels(ctx, *format, name, &source, &level_files, &alpha, true)?;
+                        convert_levels(ctx, *format, &name, &source, &level_files, &alpha, true)?;
                     copies
                         .entry(vtree::fold_name(below))
                         .or_default()
@@ -412,13 +413,7 @@ fn resolve_path(
             || links.iter().any(|link| link.package == package)
     })
     .expect("the caller resolves a path a copy holds");
-    let winner_copy = copies.iter().find(|copy| copy.package == winner);
-    Ok(winner_copy.map(|_| {
-        copies
-            .iter()
-            .position(|copy| copy.package == winner)
-            .expect("the winning package's copy stands at the path")
-    }))
+    Ok(copies.iter().position(|copy| copy.package == winner))
 }
 
 /// The Common `textures` of one `Common/` texture directory (`folder`, its own files and
@@ -536,9 +531,10 @@ pub(super) fn common_texture(
     )
 }
 
-/// The texture file `name`, in `format`, converted for the run's version through its
+/// The texture file `name` (as its findings name it, with or without folders), in `format`,
+/// converted for the run's version through its
 /// converter: an FTEX on every Fox target, a DDS on pre-Fox, in the codec the version reads,
-/// with the mip chain a raster source lacks generated, in the role the file's stem gives it.
+/// with the mip chain a raster source lacks generated, in the role the file's own stem gives it.
 /// `keep_uncompressed` is `Target`'s: whether an uncompressed source is written uncompressed
 /// (`false` only for a kit's main texture on PES 15-17, which soft-crash on one).
 /// On pre-Fox a WESYS-wrapped DDS whose blocks the conversion keeps as they are is returned as
@@ -590,7 +586,7 @@ pub(super) fn convert_levels(
     }
     let target = Target {
         version: ctx.version,
-        role: texture_role(mip_levels::texture_stem(file_stem(name))),
+        role: texture_role(mip_levels::texture_stem(own_stem(name))),
         keep_uncompressed,
     };
     // A WESYS-wrapped DDS is unwrapped once, here: the charge, the converter and the
@@ -615,11 +611,8 @@ pub(super) fn convert_levels(
                 error => conversion_failure(name, error),
             })?;
         drop(charges);
-        // Not a faded texture's: its DXT5 says nothing of the same picture unfaded.
-        if alpha.is_empty() {
-            keep_made_size(ctx, format, name, bytes, &converted);
-        }
-        // As `convert`'s: the converter hands out the cache's own buffer.
+        // No size is kept of it (`MadeSizes`). The copy is as below: the converter hands out
+        // the cache's own buffer.
         return Ok(converted.to_vec());
     }
     // A decode may happen inside the converter, so one is charged before the call. Only the
@@ -654,6 +647,11 @@ pub(super) fn convert_levels(
     Ok(converted.to_vec())
 }
 
+/// The stem of the file a finding names `name`, without the folders in it.
+fn own_stem(name: &str) -> &str {
+    file_stem(texture_lookup::split(name).1)
+}
+
 /// A level file taken out of `files` for `convert_levels`: its bytes, the levels its
 /// suffix gives, its format, and the name a failure reports it by.
 struct HeldLevel {
@@ -666,7 +664,7 @@ struct HeldLevel {
 /// The bytes of the level files `levels` names, taken out of `files`, each with the range
 /// its suffix gives (`_mipN+` as `N..=u32::MAX`); an invalid suffix feeds nothing, the deep
 /// pass reporting it. `file` resolves a belows index to its descriptor and format, and
-/// `folder` is what `name` is relative to, as the place names its files.
+/// `folder` is the one each `name` is given on (`named_on_folder`).
 fn take_level_files<'a>(
     files: &mut TaskFiles,
     levels: &[(usize, Result<mip_levels::Levels, ()>)],
@@ -681,7 +679,7 @@ fn take_level_files<'a>(
             };
             let (descriptor, format) = file(index);
             Some(HeldLevel {
-                name: relative(&descriptor.path, folder),
+                name: named_on_folder(&descriptor.path, folder),
                 bytes: take(files, descriptor),
                 levels: match levels.last {
                     Some(last) => levels.first..=last,
@@ -748,7 +746,7 @@ pub(super) fn keep_made_size(
     bytes: &[u8],
     made: &[u8],
 ) {
-    let always_dxt5 = texture_role(file_stem(name)) == TextureRole::Normal;
+    let always_dxt5 = texture_role(own_stem(name)) == TextureRole::Normal;
     let Ok(VramSize {
         assumed_dxt5: Some(picture),
         ..
@@ -806,7 +804,8 @@ pub(super) fn decode_charge(
 /// The portrait file `name`, in `format`, holding `bytes`, as the DDS every engine reads: a
 /// DDS source under the legacy 128-byte header as it is, unwrapped when it is WESYS-wrapped;
 /// one under a DX10 extension header with the header `ftex::dds::header_bytes` writes for its
-/// format and its pixel data unchanged, noted in `findings` as `portrait_header_rewritten`, or,
+/// format and its pixel data unchanged, noted in `findings` as `portrait_header_rewritten` when
+/// that is another header than its own, or,
 /// for an uncompressed layout that has no `PixelFormat` or whose rows are padded, encoded like
 /// a raster source; on PES 15-18, which read BC1-BC3 only, a BC4, BC5 or BC7 portrait under
 /// either header encoded like a raster source too; any other accepted format encoded to BC3
@@ -874,11 +873,13 @@ pub(super) fn portrait(
                         layout.height,
                         layout.mipmaps,
                     );
+                    if rewritten != plain[..layout.data_offset] {
+                        findings.push((
+                            Code::PortraitHeaderRewritten,
+                            vec![("file", name.to_owned()), ("dxgi", dxgi.to_string())],
+                        ));
+                    }
                     rewritten.extend_from_slice(&plain[layout.data_offset..]);
-                    findings.push((
-                        Code::PortraitHeaderRewritten,
-                        vec![("file", name.to_owned()), ("dxgi", dxgi.to_string())],
-                    ));
                     return Ok(rewritten);
                 }
                 DdsPixel::Format(_) | DdsPixel::Uncompressed { .. } => {
@@ -1474,23 +1475,31 @@ mod tests {
     fn a_converted_picture_s_size_is_the_texture_s_made_of_it_on_both_engines() {
         let picture =
             |alpha| dds_convert::encode_png(&[200, 30, 40, alpha].repeat(64), 8, 8).unwrap();
-        let level = picture(255);
-        let level_file = LevelFile {
+        let levels = [255, 128].map(picture);
+        let [opaque, transparent] = levels.each_ref().map(|level| LevelFile {
             levels: 1..=1,
-            bytes: &level,
+            bytes: level,
             format: SourceFormat::Png,
             name: "skin_mip1.png",
-        };
-        let hand_made = std::slice::from_ref(&level_file);
+        });
         // An 8x8 chain is 7 blocks, of 8 bytes each in a DXT1 and of 16 in a DXT5.
         for version in [PesVersion::Pes17, PesVersion::Pes21] {
             for (name, alpha, level_files, expected, known) in [
                 ("skin.png", 255, &[][..], 56, true),
                 ("skin.png", 128, &[], 112, true),
-                ("skin.png", 255, hand_made, 56, true),
-                // A normal map's DXT5 says nothing of a colour texture with the same content,
-                // nor does a faded texture's.
+                // A texture given levels says nothing of the same picture without them, nor a
+                // faded texture of it unfaded, nor a normal map's DXT5 of a colour texture.
+                ("skin.png", 255, std::slice::from_ref(&opaque), 112, false),
+                (
+                    "skin.png",
+                    255,
+                    std::slice::from_ref(&transparent),
+                    112,
+                    false,
+                ),
                 ("skin_nrm.png", 255, &[], 112, false),
+                // The role is the file's own name's: the folder's kit token is no part of it.
+                ("my_kit1_skins/skin_nrm_kit2.png", 255, &[], 112, false),
                 ("skin_mips_alpha255-0.png", 255, &[], 112, false),
             ] {
                 let ctx = context(version);

@@ -83,7 +83,8 @@
 - **Save editor**: Save no longer brings back the players' old looks when a compile wrote new ones
   into the save you have open. It reads the file again and adds your changes.
 - **Save editor**: Fix database now runs at once, with no question first, and the status bar
-  says what it repaired. Ctrl+Z undoes it.
+  says what it repaired. Ctrl+Z undoes it. On PES 2015 to 2018 it no longer removes a face
+  copied from another player.
 - **Save editor**: Save a picture of the formations now shows, before you save, that its file
   name is already in the folder: the name's box turns amber and its tooltip says so. Save then
   replaces the file with no question.
@@ -96,9 +97,9 @@
   shows on the Gameplan pitch once you come back to the editor, no longer only after a restart.
 - **All tools**: the first start now also asks which PES version you play. It suggests the one
   whose save changed last, or else the newest PES found in its default folder.
-- **Save editor**: importing a Team TOML file whose shirt number is too high for the save (999
-  on PES 2018, which stops at 255) now writes the highest number and says so. The whole file
-  was refused before.
+- **Save editor**: importing a team file with a shirt number too high for the save (999 on
+  PES 2018, which stops at 255) now writes the highest number and says so. The whole file was
+  refused before.
 - **Save editor**: `check-aatf` now gives the shirt number and name of the player each problem
   is about, no longer only his ID.
 - **Compiler**: a message about a name that doesn't exist, such as a link to a missing file, now
@@ -108,7 +109,8 @@
   referees' marker.
 - **Compiler**: from PES 2019 on, a player with `fpc_on` none of whose models shows the team's kit
   now gets a star rating of 0, so the pre-match screen is more likely to feature a teammate whose
-  kit shows. A minus in his `settings.toml` (`star_rating = -7`) keeps his rating.
+  kit shows. A minus in his `settings.toml` (`star_rating = -7`) keeps his rating, and so does a
+  `.copy` link.
 
 ### New checks
 
@@ -143,7 +145,8 @@
   again: rename it once in the game.
 - **Save editor**: PES 2019 shows a player's own name only when the save marks him as edited,
   and PLACEHOLDER otherwise. Importing a Team TOML file that changes a player's name or shirt
-  name now marks him, as renaming him in the game does. Copy/swap stats now leaves each
+  name now marks him, as renaming him in the game does, and so does a Make button that colors
+  his name. Copy/swap stats now leaves each
   player's mark as it was, so copying stats from an unmarked player no longer hides the
   target's name.
 - **Compiler**: a referee with no face model, whose body model brings his head, showed the
@@ -171,6 +174,8 @@
   and had it stretched down to his ankles when his folder held no `face.xml`. The game loads
   `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always
   packed under those names.
+- **Compiler**: on PES 2015 to 2017, a texture of `Common/` that a `.mtl` named by another
+  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game.
 - **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
   game, opened to an empty list with no reason given. It now shows a warning saying so, and the
   command line's `check-aatf`, `export-toml --all-teams` and `export-teams-list` refuse it. In the
@@ -192,10 +197,12 @@
   target. PES 2019's own picker never offers him and shows a keeper target as OFF. A keeper
   already set as the target now shows as Unassigned.
 - **Compiler and Export upgrader**: a damaged `.ftex` texture whose size does not match the data it
-  holds now fails with an error on that file, where it could close the program or write a cut or
-  padded texture.
-- **Compiler**: a damaged `.fmdl` model with a face count far larger than its file holds now fails
-  with an error on that file, where it closed the program.
+  holds now gives an error that names it, where it could close the program or write a cut or padded
+  texture. The Export upgrader reads only the kits' textures, so for any other the error comes when
+  you compile.
+- **Compiler and Export upgrader**: a damaged `.fmdl` model with a face count far larger than its
+  file holds no longer closes the program. The Export upgrader keeps the model, and the Compiler
+  gives an error on it.
 - **Compiler**: on PES 2018 to 2021, the referees' marker on the grass never showed in a match,
   because it was written under a name the game doesn't load for referees. It now shows, with the
   picture of the export's own `ref_marker.dds`.
@@ -212,6 +219,9 @@
   Save editor no longer offers it on a PES 2021 save, and a `"white"` skin in `settings.toml` or
   in a Team TOML file from another version is now written there as `"light"`, with a warning.
 - **Compiler**: a damaged `.7z` export no longer takes minutes to be reported.
+- **Compiler**: a player with `fpc_on` whose boots or gloves models had an error still got his
+  look in the save, so the game hid his body and showed no model in its place. His look in the
+  save now stays as it was.
 - **Compiler**: on PES 2019 to 2021, the thighs of a player made on PES 2015's body are no longer
   pulled out of shape.
 - **All tools**: the window no longer flashes white as it closes.

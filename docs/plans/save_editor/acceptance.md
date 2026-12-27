@@ -168,7 +168,9 @@ SE-GUI-09  GIVEN the official ruleset active
            WHEN Make Gold is clicked on a player
            THEN his fields hold the Gold tier's values as `aatf::apply_tier` sets them
                 (`spec/aatf_rules.md`), as one undoable edit, and check-aatf then reports no
-                violation of the Gold tier's targets for him; GIVEN the VTL11 ruleset active
+                violation of the Gold tier's targets for him; GIVEN a tier that gives his name
+                a colour THEN his edited flag is set too; GIVEN one that leaves his name as it
+                was THEN the flag stays as it was; GIVEN the VTL11 ruleset active
                 (bundled, `aatf/rulesets/vtl11.rhai`) THEN the quick actions are Make Gold,
                 Silver, Regular and Buffed in that order, no Bronze or Goalkeeper, and Make
                 Silver sets VTL11's Silver values (rate 89, not the official 92); WHEN 85 is
@@ -871,10 +873,11 @@ SE-GUI-17  GIVEN a `.4ccs` or `.4cct` file, or a Texport
                 written is a Texport of the save's version (on PES 17 under the first
                 `TEXPORT0000000N` the save's folder lacks) that the import dialog reads back
                 to the same team values; GIVEN a PES 15 or 16 save THEN the export is
-                disabled, its tooltip naming the missing template; GIVEN `pes19_squad.4ccs`
-                (23 player records) picked on a PES 19 team with 22 rostered players THEN it
-                is refused alone, `pes19_squad.4ccs: 23 player records; the target team has
-                22 rostered players`, with no section choice and no Apply
+                disabled, its tooltip `The editor cannot write a PES 2015 or 2016 Texport`;
+                GIVEN `pes19_squad.4ccs` (23 player records) picked on a PES 19 team with 22
+                rostered players THEN it is refused alone, `pes19_squad.4ccs: 23 players in
+                the file, but the selected team has only 22: select a team with at least 23`,
+                with no section choice and no Apply
 SE-GUI-18  GIVEN an aesthetics patch of the save's version
            WHEN Apply aesthetics patch is used
            THEN the preview lists every player it changes with old and new values, Apply is
@@ -891,7 +894,9 @@ SE-GUI-18  GIVEN an aesthetics patch of the save's version
                 follows Apply THEN the `Applied` line gives way to the preview (`The save
                 already holds every value this patch writes.`); GIVEN an edit still in flight,
                 the pointer held, THEN the preview drawn stays, and Apply recomputes it first,
-                the edit kept and the patch's values on it
+                the edit kept and the patch's values on it; GIVEN a patch of 50 teams, 10 of
+                them missing from the save, in the shortest window THEN `Open patch…` and
+                `Apply` are in view
 SE-GUI-19  GIVEN a player with name color codes
            WHEN settings.toml generation runs on his folder from the view
            THEN the file holds the explicit name string with its codes (never `name = true`,
@@ -907,7 +912,9 @@ SE-GUI-33  GIVEN a player whose record has hair length 5 and iris 7
                 `appearance.motion.goal_celebration_2: 183 is outside 0 to 162` with Write
                 disabled; GIVEN him with that value valid and a lip size stored 15, past -7
                 to 7, the other way round, the in-game face dialog showing
-                `face.lip_size: 8 is outside -7 to 7`
+                `face.lip_size: 8 is outside -7 to 7`; GIVEN a write that fails THEN the
+                dialog stays open with the reason and no notice is shown; WHEN another folder
+                is then chosen THEN the reason goes
 SE-GUI-34  manual  GIVEN a PES 19 player whose record has a non-default in-game face (long red
                          hair, green iris, a slider moved), his settings.toml and
                          ingame_face.toml the view generated from it, then his record changed
@@ -952,7 +959,8 @@ SE-GUI-23  GIVEN the save open on a team and the aesthetics editable (the settin
                 everyone in incremental mode, Set player names to positions, Clear visual flags,
                 the last also by Ctrl+F)
            THEN every player of the team carries the operation's values, as one undoable edit,
-                and the saved file holds them
+                and the saved file holds them; WHEN an ID is typed in the boots and gloves
+                dialog THEN the option it stands beside is picked
 SE-GUI-35  GIVEN the save open with "Aesthetics from exports" off (the default)
            WHEN the Appearance section (open), the team operations menu, the Savefile menu
                 and the import dialog are drawn
@@ -1353,9 +1361,9 @@ SE-GUI-27  GIVEN the save open
                 cleared` on one repaired before and edited since); Ctrl+Z restores every
                 record it changed; WHEN it is chosen again
                 THEN it changes nothing, adds no undo step, and the notice reads `Database
-                already fixed.`; GIVEN a PES 21 save whose
-                player 70101 has 70102 as his base copy WHEN the repair runs THEN 70102 is
-                still his base copy, since PES 21's record has no base-copy flag to read
+                already fixed.`; GIVEN a save of any version whose player 70101 has 70102 as
+                his base copy, with the base-copy flag off where the record has one (PES 15 to
+                18), WHEN the repair runs THEN 70102 is still his base copy
 SE-GUI-28  withdrawn: the editor reads the selector for nothing, so no
            version warning shows (0.0.2-sel)
 SE-GUI-29  manual  GIVEN a Texport written by SE-GUI-17's export from a PES 17, 18 and 19 save

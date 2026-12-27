@@ -14,9 +14,9 @@ use crate::format::{ChunkRecord, FtexHeader, FtexInfo, MipRecord, PixelFormat, m
 const MAX_SIDE: u16 = 16384;
 /// Direct3D 11's largest volume-texture side.
 const MAX_DEPTH: u16 = 2048;
-/// The most a real frame's record falls short of its mip size, which the frame read pads with
-/// zeros. It is not only the smallest mips: a real 1280x1280 BC3 ball texture records its
-/// 10x10 mip as 100 bytes, one per pixel, where its whole 4x4 blocks take 144.
+/// The most a real frame, and its record, fall short of the mip size, which the frame is padded
+/// to with zeros. It is not only the smallest mips: a real 1280x1280 BC3 ball texture records
+/// its 10x10 mip as 100 bytes, one per pixel, where its whole 4x4 blocks take 144.
 const SHORT_FRAME_SLACK: usize = 64;
 
 /// Reads only the header and reports what texture checks ask for.
@@ -137,6 +137,14 @@ pub fn ftex_to_dds(ftex: &[u8]) -> Result<Vec<u8>, FtexError> {
             spec.compressed_size,
             spec.expected_size,
         )?;
+        // A damaged chunk count or chunk size leaves the frame short. Its length is held to the
+        // mip's size and not to its record's: some real files' last mips hold less than their
+        // records say.
+        if spec.expected_size - frame.len() > SHORT_FRAME_SLACK {
+            return Err(FtexError::UnsupportedVariant(
+                "a mip's frame is shorter than its size",
+            ));
+        }
         // Every frame is padded to its mip size; none is longer.
         frame.resize(spec.expected_size, 0);
         frames.push(frame);
@@ -233,8 +241,9 @@ fn read_frame(
         let remaining = expected_size - frame.len();
         // Equal sizes are the only sign of a raw chunk, so a damaged size
         // byte can make a zlib chunk read as raw. Nothing cross-checks it:
-        // real files break both sums that would (the pieces against their
-        // record, the stored bytes against the frame).
+        // in real files the pieces do not always sum to their record, and
+        // the stored bytes can fall short of the frame. They never pass it,
+        // but a check of that alone would miss most such damage.
         if chunk.compressed_size != chunk.uncompressed_size {
             frame.extend_from_slice(&inflate(&data, remaining)?);
         } else {

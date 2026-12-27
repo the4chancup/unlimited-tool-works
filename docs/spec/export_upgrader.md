@@ -2180,12 +2180,12 @@ EU-SET-11  GIVEN the PES 18 fixture save, holding a player with cheek_type 5 who
 EU-SET-12  GIVEN a save whose records copy another player: slot 05's 101334, with no face
                  folder and wearing custom boots 430 from "k0430 - Crocs" (EU-PLY-02's); slot
                  06's 7511, whose face folder holds a face model; slot 07's 101334, whose face
-                 folder holds the old ingame_face marker; and slot 08's his own id, with a face
-                 folder
+                 folder holds fcl_hair.fmdl and the old ingame_face marker; and slot 08's his own
+                 id, with a face folder
            WHEN the export is upgraded with that save
            THEN Players/05 holds 101334.copy and boots.fmdl and no ingame_face.toml;
                 Players/06 holds its face model and no .copy, and base_copy_beside_face is
-                reported once, naming that folder and 7511; Players/07 holds its face model
+                reported once, naming that folder and 7511; Players/07 holds fcl_hair.fmdl
                 and 101334.copy, and no ingame_face.toml; Players/08 holds no .copy; and the
                 shared validation ("Verification") reports no copy_link_ finding, the run
                 ending migration_clean

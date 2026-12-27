@@ -5,9 +5,10 @@
 ## Editing UI
 
 The tool view (the panel right of the suite sidebar) is a master-detail layout after
-4ccEditor's own window, without its dialog sprawl. The detail has three screens, chosen by a
-sliding toggle at the left of the title's row, `Stats | Appearance | Gameplan` (the draft's
-`pageToggle`): Stats and Appearance are the selected player's, Gameplan his team's view.
+4ccEditor's own window, without its dialog sprawl. The detail has four screens, chosen by a
+sliding toggle at the left of the title's row, `Stats | Appearance | Gameplan | Squad` (the
+draft's `pageToggle`): Stats and Appearance are the selected player's, Gameplan his team's view
+and Squad a table of his team's players ("The Squad screen" below).
 
 - **Stats holds everything a build depends on, together**: general info, positions, skills
   and abilities. 4ccEditor's tabs split those over pages a member flicked between, and every
@@ -20,8 +21,8 @@ sliding toggle at the left of the title's row, `Stats | Appearance | Gameplan` (
   his team's row, so the list shows where the screen came from. Pressing Stats or
   Appearance with a team row selected selects the player last shown on that team since the
   save was opened, its first player when none was.
-- **The title's row is the same on all three screens**: the toggle, then the ID and the
-  name, starting at the pane's left edge, with a separator line under the row. A toggle
+- **The title's row is the same on Stats, Appearance and Gameplan**: the toggle, then the ID
+  and the name, starting at the pane's left edge, with a separator line under the row. A toggle
   that stood elsewhere on another screen would slip from under the pointer. The row has as
   much room over it, under the toolbar's line, as under it, over the separator (about 9.5
   points each); the separator stands 11 points over the screen's first frames, whose tops
@@ -190,8 +191,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 
   The list's **drag-and-drop reordering** replaces the up/down spinner, and moves what the
   spinner moves: the players' records trade places between the ids, each id staying in its
-  roster slot. `base_copy_id` is traded so each matches its new slot, and the in-game face
-  run's face structure and hairstyle stay too, since the spinner's record, the `.4ccs` one,
+  roster slot. `base_copy_id` stays with its slot, and so do the in-game face run's face
+  structure and hairstyle, since the spinner's record, the `.4ccs` one,
   holds of that run only the skin, iris and player gloves. The shirt numbers, held by the
   roster's slots, stay where they are, as does the captain mark.
 
@@ -845,8 +846,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
       by a second click (the captain belongs to the slot).
 
     4ccEditor's "Edited/created player" checkbox is not kept: the name and shirt name edits set
-    the flag, and the Team menu's Set edited flag covers a team, which is what a member sets it
-    for.
+    the flag, and so does a Make button whose tier recolours the name. The Team menu's Set edited
+    flag covers a team, which is what a member sets it for.
 - **Contents 1:1 with 4ccEditor's tabs**, which are the parity contract, but for stronger
   hand. 4ccEditor draws it on its Appearance tab; the player view draws it in General info,
   beside the gameplay values it is one of. Star rating and playing attitude, which affect no play,
@@ -1389,7 +1390,8 @@ game ever writes that file.
   it, the history is cleared: an undo restores whole records, and an entry older than the
   game's changes would write its record back over them.
 - **An open save that a compile changed.** A compile writes the players' looks into the save, which
-  may be open here. So with no game running, Save first checks whether the open file was written
+  may be open here. So a Save that has no question to ask about a running game first checks
+  whether the open file was written
   since this editor read or wrote it, by the file's write time and size. If it was, Save reads it
   again and adds the unsaved changes, as Reload and Save does and with its notice. It does not
   write the save as it was opened, because that would put the old looks back without a word. Nor

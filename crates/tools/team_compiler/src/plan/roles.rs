@@ -25,6 +25,7 @@ use crate::deep::relative;
 use crate::face_xml;
 use crate::kit_variants::model_variant_sets;
 use crate::mip_levels;
+use crate::plan::mapped_players;
 
 /// The kit texture stems `compile` builds: first the five the kit config names, in the order
 /// of its texture-name fields, then the two maps the games read by name convention alone,
@@ -547,9 +548,10 @@ pub(crate) fn is_read_common_file(
     }
 }
 
-/// The `Common/` files below a subfolder that a standing `.common` link of a kept player or
-/// shared folder of `export` reaches, by their export paths. This is what PES 18-21 reads of a
-/// subfolder (`is_read_common_file`), computed once per export from the validated export.
+/// The `Common/` files below a subfolder that a standing `.common` link of a compiled player
+/// (`mapped_players`) or a shared folder of `export` reaches, by their export paths. This is
+/// what PES 18-21 reads of a subfolder (`is_read_common_file`). Planning works it out again once
+/// it has dropped players, whose links then reach nothing.
 ///
 /// A link mirrors `Common/`'s tree (`spec/model_format.md` "Link files"). It reaches the file
 /// it names when it takes a role (`common_link_target`); on Fox, `player_file` gives a role
@@ -568,7 +570,7 @@ pub(crate) fn is_read_common_file(
 /// them or not.
 pub(crate) fn linked_common_files(export: &ValidatedAestheticsExport) -> BTreeSet<ScopePath> {
     let mut linked = BTreeSet::new();
-    for player in &export.players {
+    for player in mapped_players(export) {
         let models = FolderModels::of_player_files(
             &player.path,
             &player.files,
@@ -1666,7 +1668,7 @@ fn face_file(models: &FolderModels, role: PlayerFile) -> Option<PlayerFile> {
 
 /// Whether `role` is a part of `package`: a model of the folder's own, or a Common model its
 /// link brings in, on Fox; a model of an `ingame_face` player's own on pre-Fox.
-pub(crate) fn is_part_of(role: &PlayerFile, package: ModelPackage) -> bool {
+fn is_part_of(role: &PlayerFile, package: ModelPackage) -> bool {
     matches!(
         role,
         PlayerFile::Model { package: owner, .. }

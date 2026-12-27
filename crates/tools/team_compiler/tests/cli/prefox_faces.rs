@@ -64,6 +64,19 @@ pub(crate) fn materials_with_texture(path: &str) -> Vec<u8> {
     text.replace("./texture.dds", path).into_bytes()
 }
 
+/// The card-head template's material set naming two textures: its one path replaced by `first`,
+/// and a `NormalMap` sampler added after it naming `second`, both as written.
+fn materials_with_textures(first: &str, second: &str) -> Vec<u8> {
+    String::from_utf8(materials_with_texture(first))
+        .unwrap()
+        .replacen(
+            "    <state",
+            &format!("    <sampler name=\"NormalMap\" path=\"{second}\" />\n    <state"),
+            1,
+        )
+        .into_bytes()
+}
+
 /// The texture paths of the `.mtl` `bytes`, each its directory then its file name.
 pub(crate) fn sampler_paths(bytes: &[u8]) -> Vec<String> {
     let materials = pes_model::format::mtl::MaterialSet::read(bytes).unwrap();
@@ -1760,8 +1773,13 @@ fn a_common_model_link_below_a_subfolder_names_the_common_model_and_mtl_at_its_p
     );
     let common = format!("exports/{export}/Common");
     sandbox.write(&format!("{common}/jessie/legs.model"), &card_model());
-    sandbox.write(&format!("{common}/jessie/legs.mtl"), &card_materials());
+    // One texture beside the `.mtl`, and one directly in `Common/`.
+    sandbox.write(
+        &format!("{common}/jessie/legs.mtl"),
+        &materials_with_textures("./skin.dds", "./cloth.dds"),
+    );
     sandbox.write(&format!("{common}/jessie/skin.dds"), &small_dds());
+    sandbox.write(&format!("{common}/cloth.dds"), &small_dds());
 
     // No `model_material_undefined`: the link's search finds `Common/jessie/legs.mtl`.
     let entries = compile_pes17(&sandbox, export, &CLEAN);
@@ -1791,6 +1809,13 @@ fn a_common_model_link_below_a_subfolder_names_the_common_model_and_mtl_at_its_p
     let common = entries_under(&entries, &format!("{COMMON_714}jessie/"));
     let names: Vec<&str> = common.keys().copied().collect();
     assert_eq!(names, ["legs.mtl", "oral_legs_win32.model", "skin.dds"]);
+    assert_eq!(
+        sampler_paths(common["legs.mtl"]),
+        [
+            "model/character/uniform/common/714/jessie/skin.dds",
+            "model/character/uniform/common/714/cloth.dds",
+        ]
+    );
 }
 
 // TC-CMN-15
@@ -2162,6 +2187,51 @@ fn a_common_path_is_supplied_by_a_texture_directly_in_common_alone() {
     }
 }
 
+// TC-XML-18, TC-XML-21
+#[test]
+fn a_mtl_naming_a_common_texture_by_another_format_s_extension_names_the_packed_dds() {
+    let sandbox = Sandbox::new("prefox_common_path_png");
+    let export = "co Midcup Shirt";
+    // `Common/kit_shirt.png` goes out as `kit_shirt.dds`, which a player's `.mtl` and a shared
+    // folder's name by the source's name. `common_folder/x.png` is the game's own file.
+    let player = format!("exports/{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/face_high.model"), &card_model());
+    sandbox.write(
+        &format!("{player}/face_high.mtl"),
+        &materials_with_textures("team_common_folder/kit_shirt.png", "common_folder/x.png"),
+    );
+    sandbox.write(&format!("{player}/Crocs.boots"), b"");
+    let crocs = format!("exports/{export}/Boots/Crocs");
+    sandbox.write(&format!("{crocs}/boots.model"), &card_model());
+    sandbox.write(
+        &format!("{crocs}/boots.mtl"),
+        &materials_with_texture("team_common_folder/kit_shirt.png"),
+    );
+    let png = dds_convert::encode_png(&[200, 30, 30, 255].repeat(16 * 16), 16, 16).unwrap();
+    sandbox.write(&format!("exports/{export}/Common/kit_shirt.png"), &png);
+
+    let entries = compile_pes17(&sandbox, export, &CLEAN);
+
+    let shirt = "model/character/uniform/common/714/kit_shirt.dds";
+    let names: Vec<&str> = common_output(&entries).keys().copied().collect();
+    assert_eq!(names, ["kit_shirt.dds"]);
+    let face = nested_entries(&entries[&face_cpk(5)]);
+    assert_eq!(
+        (
+            sampler_paths(&face[&format!("{}face_high.mtl", face_folder(5))]),
+            sampler_paths(&entries[&format!("{BOOTS_K0625}boots.mtl")]),
+        ),
+        (
+            vec![
+                shirt.to_owned(),
+                "model/character/uniform/common/x.png".to_owned()
+            ],
+            vec![shirt.to_owned()]
+        ),
+        "the player's `.mtl`, then the shared boots'"
+    );
+}
+
 /// Writes the export `export`: slot 05 with his own face (`write_slot_05_face`) and
 /// `legs.fmdl.common`, and `Common/` holding `legs.fmdl` (the tracer's hair), `legs.skl` (its
 /// skeleton) and `shirt.dds`, the texture the hair names.
@@ -2347,6 +2417,30 @@ fn a_uniform_model_is_typed_uniform_sub_on_pes_15_and_uniform_on_16_and_17() {
             "PES {version}"
         );
     }
+}
+
+// TC-MOD-23
+#[test]
+fn a_linked_shared_face_s_uniform_model_is_named_with_its_folder_on_pes_15() {
+    let sandbox = Sandbox::new("prefox_uniform_shared");
+    let export = "co Midcup Uniform";
+    sandbox.write(&format!("exports/{export}/Players/05 - A/Round.face"), b"");
+    let round = format!("exports/{export}/Faces/Round");
+    sandbox.write(&format!("{round}/body_uniform.model"), &card_model());
+    sandbox.write(&format!("{round}/body_uniform.mtl"), &card_materials());
+    sandbox.write(&format!("{round}/skin.dds"), &small_dds());
+
+    compile_pes15(
+        &sandbox,
+        export,
+        &[
+            CLEAN[0],
+            CLEAN[1],
+            "Info link_combined [Keep] at Players/05 - A (link=Round.face)",
+            "Info xml_uniform_pes15 [Keep] at Players/05 - A (file=Faces/Round/body_uniform.model)",
+            "Info xml_face_neck_added [Keep] at Players/05 - A ()",
+        ],
+    );
 }
 
 /// Completes `exports/<name>` and runs `check`, both for PES 17; asserts the export `name`'s

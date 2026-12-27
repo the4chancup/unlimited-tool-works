@@ -19,7 +19,7 @@ use pes_savefile::schema::fields::{
     ABILITY_FIELDS, PlayerField, PlayerText, RosterField, TeamField, TeamText,
 };
 use pes_savefile::schema::ingame_face::IngameFaceField;
-use pes_savefile::settings_toml::{Kind, SettingKey};
+use pes_savefile::settings_toml::{Kind, SettingKey, leaf_path};
 use pes_version::PesVersion;
 use team_widgets::cards;
 use team_widgets::tactics::RosterRow;
@@ -71,6 +71,33 @@ pub(crate) fn row_term(version: PesVersion, diff: &PlayerDiff) -> Term {
             term(FACE_RUN_LABEL, old, new)
         }
     }
+}
+
+/// The changes table's label for the field that the look key at `path`
+/// writes: `Hair length` for `appearance.hair.length`. `None` when `path`
+/// is no look key's.
+pub(super) fn look_label(version: PesVersion, path: &str) -> Option<String> {
+    let key = SettingKey::ALL
+        .into_iter()
+        .find(|key| leaf_path("appearance", &key.spec()) == path)?;
+    // The label is the field's, whatever values the row shows.
+    let row = if let Some(field) = key.player_field() {
+        PlayerDiff::Field {
+            field,
+            old: 0,
+            new: 0,
+        }
+    } else if let Some(field) = key.face_field() {
+        PlayerDiff::Face {
+            field,
+            old: 0,
+            new: 0,
+        }
+    } else {
+        // PES 2015's nose angle, which no field of its own holds.
+        return Some(field_words(&format!("{key:?}")));
+    };
+    Some(row_term(version, &row).label)
 }
 
 /// The fingerprint row's label: the face's bits no field names.

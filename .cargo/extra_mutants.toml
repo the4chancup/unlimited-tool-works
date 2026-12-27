@@ -12,6 +12,12 @@
 # the ruling — and the run reports it for triage.
 
 [[exclude]]
+path = "crates/tools/export_upgrader/src/reads.rs"
+kind = "bool"
+description = "in new: exists: false becomes true | removed: false"
+why = "the end of every read goes over all the rows (Tool::tick_reads), which sets the flag before existing_outputs reads it"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/check.rs"
 kind = "bool"
 description = "in installed_bins: no_deploy: false becomes true | removed: false"
@@ -720,7 +726,7 @@ why = "the folders arrive sorted: the parse lists an export's folders by folded 
 path = "crates/libs/aesthetics_export/src/test_exports.rs"
 kind = "normalize"
 description = "in missing: eq_ignore_ascii_case becomes == | removed: given.eq_ignore_ascii_case(path)"
-why = "in the retain excluded above, for the same reason: each requirement's own files check already blocks the paths it would remove, whatever their case"
+why = "in the retain excluded above, for the same reason: each requirement's own files check already blocks the paths it would remove, whatever their case, or a folder named like a file, which no test gives"
 
 [[exclude]]
 path = "crates/studio_core/src/repro/session.rs"

@@ -105,14 +105,11 @@ pub(super) fn settle_cell(
             0
         }
     };
-    let anchor_held = rows
-        .iter()
-        .any(|row| row.slot == selection.cell.anchor.slot);
-    // An edit or an undo can move the rows of a sorted table. A block that
-    // would now cover other players ends with the active cell alone, or the
-    // next edit would reach players nobody selected.
+    // An edit or an undo can move the rows of a sorted table, or take one out
+    // of it. A block that would now cover other players ends with the active
+    // cell alone, or the next edit would reach players nobody selected.
     let covers_others = covered_slots(rows, selection.cell, active_row) != selection.cell.covered;
-    if alone || !anchor_held || covers_others {
+    if alone || covers_others {
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
     }

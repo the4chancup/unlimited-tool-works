@@ -22,8 +22,8 @@ fn apply_is_one_undoable_edit_and_the_list_gives_way_to_the_applied_line() {
         panel_lines(&mut window, &mut view),
         [
             "Open patch\u{2026}",
-            "patch.toml: team 714 /co/, players 03",
             "Apply",
+            "patch.toml: team 714 /co/, player 03",
             "Applied. The changes stay unsaved until you click Save.",
         ]
     );
@@ -72,8 +72,8 @@ fn the_preview_follows_the_save_and_an_applied_patch_lists_nothing() {
         panel_lines(&mut window, &mut view),
         [
             "Open patch\u{2026}",
-            "patch.toml: team 714 /co/, players 03",
             "Apply",
+            "patch.toml: team 714 /co/, player 03",
             "The save already holds every value this patch writes.",
         ]
     );
@@ -94,8 +94,8 @@ fn an_edit_after_apply_takes_the_applied_line_away() {
         panel_lines(&mut window, &mut view),
         [
             "Open patch\u{2026}",
-            "patch.toml: team 714 /co/, players 03",
             "Apply",
+            "patch.toml: team 714 /co/, player 03",
             "The save already holds every value this patch writes.",
         ]
     );
@@ -162,8 +162,8 @@ fn a_patch_opened_after_an_apply_says_the_save_holds_it() {
         panel_lines(&mut window, &mut view),
         [
             "Open patch\u{2026}",
-            "patch.toml: team 714 /co/, players 03",
             "Apply",
+            "patch.toml: team 714 /co/, player 03",
             "The save already holds every value this patch writes.",
         ]
     );
@@ -261,4 +261,45 @@ fn an_applied_patch_is_named_and_kept_in_the_journal() {
         text.as_bytes(),
         "the patch file's bytes are kept as an input"
     );
+}
+
+// The patch leaves the base-copy flag as the save holds it, so a player it
+// gives a copy can have the flag clear: Fix database keeps his copy.
+#[test]
+fn fix_database_keeps_a_base_copy_the_patch_gave() {
+    const COPIED: u32 = 101334;
+    for version in [
+        PesVersion::Pes15,
+        PesVersion::Pes16,
+        PesVersion::Pes17,
+        PesVersion::Pes18,
+    ] {
+        let path = fixture(version, &format!("patch_copy_fixed_{}", version.number()));
+        let mut session = Session::open(&path, Recorder::default()).unwrap();
+        let mut player = session.file().player(CO_SLOT_3).unwrap().clone();
+        assert_ne!(player.appearance.base_copy_id, COPIED, "premise");
+        player.edit_flags.base_copy = Some(false);
+        session.edit_player(1, player);
+        let linked = PatchPlayer {
+            base_copy_id: Some(COPIED),
+            ..bare()
+        };
+        let text = patch_text(
+            version,
+            ALLOCATION_SCHEME_VERSION,
+            vec![team(CO, "/co/", BTreeMap::from([(3, linked)]))],
+        );
+        session
+            .apply_patch(&AestheticsPatch::parse(&text).unwrap())
+            .unwrap();
+
+        session.fix_database();
+
+        let player = session.file().player(CO_SLOT_3).unwrap();
+        assert_eq!(
+            (player.appearance.base_copy_id, player.edit_flags.base_copy),
+            (COPIED, Some(false)),
+            "{version}: the copy and its flag as the patch left them"
+        );
+    }
 }

@@ -613,7 +613,8 @@ Compiler and the Export upgrader, then the rest as they are built.
   - `journal.toml`: the Studio version, the OS and the start time, then each step appended
     as a `[[step]]` block and each kept file as an `[[input]]` or `[[output]]` row. A last
     block cut off mid-write is dropped on reading.
-  - `inputs/`: each file opened, written once, when it is opened.
+  - `inputs/`: each file opened, written once, when it is opened. A save that a Save reads again
+    is kept once that Save has written it.
   - `outputs/`: the last file written per path, replaced at each write; of a path's
     `[[output]]` rows, the last counts.
   - An `[end]` table appended last, saying how the session ended: `closed` (the window sent

@@ -276,12 +276,12 @@ pub enum TeamField {
     KitSlotTeam(u8),
     /// Rival club `n` (0 to 2): a team id, or `RIVAL_OFF`.
     Rival(u8),
-    /// The rival clubs were edited.
+    /// The rival clubs were edited (PES 16+).
     EditedRivals,
     /// The number the game keeps beside banner `n`'s text: the banner's own
     /// place, 0 to 3, or 0 for one never written.
     BannerNumber(u8),
-    /// The banner texts were edited.
+    /// The banner texts were edited (PES 16+).
     EditedBanners,
 }
 

@@ -63,7 +63,9 @@ kit: a path holding a `kitN` token, or a `team_kit` stand-in (`spec/model_format
 assets"). When none does, the compiler writes his star rating as 0 whatever his `star_rating` key
 says, so a teammate whose kit shows is more likely to stand there. A minus sign keeps the value for such a player:
 `star_rating = -7` writes 7. The key's comment says so, and says the minus is only for special
-occasions. The minus is read in a `settings.toml` alone, and Generate settings.toml keeps it when
+occasions. A player with a `<id>.copy` link keeps his rating with no minus: he wears the face of a
+player who can be the game's own or another export's, so the compiler cannot tell whether it shows
+the kit. The minus is read in a `settings.toml` alone, and Generate settings.toml keeps it when
 the save holds the same number.
 
 **Edits made in PES come back to the export.** PES is the previewer for what only the game

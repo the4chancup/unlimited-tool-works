@@ -679,10 +679,10 @@ pub enum ImportNote {
     /// A label the target version cannot encode (a PES 18 instruction into 17, a style the
     /// target's list lacks); written as `off`/the list's rule.
     NotEncodable { path: String, label: String },
-    /// A shirt number or a motion above the target's top (written as the top), a face type
-    /// above the target's cap (reset to 0, the 2.17f rule), or a skin colour the target lacks
-    /// (reset to `"light"`); `from` and `to` are the document's TOML text (`"custom"`, a
-    /// one-based motion's shown number).
+    /// A shirt number above the target's top, written as the top. In a document of another
+    /// version also a motion above its top (the same), a face type above the target's cap (reset
+    /// to 0, the 2.17f rule) and a skin colour the target lacks (reset to `"light"`). `from` and
+    /// `to` are the document's TOML text (`"custom"`, a one-based motion's shown number).
     Capped { path: String, from: String, to: String },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
     EmptySlot { slot: u8 },
@@ -789,8 +789,8 @@ the patch, and the savefile builder applies the patch to the official save.
 The Compiler writes the file to the output folder with the CPKs a compile publishes, its
 header naming the CPKs (empty for a sideload tree, which publishes loose files).
 
-A compile with nothing to put in it (no player holding a key once the IDs of tasks that did not
-commit are dropped) writes none and moves an earlier patch to `aesthetics_patch.toml.bak`, one
+A compile with nothing to put in it (no player holding a key once the players and the IDs whose
+tasks did not commit are dropped) writes none and moves an earlier patch to `aesthetics_patch.toml.bak`, one
 backup replaced each time. The write happens once the run's outputs are in place, so a run that
 publishes nothing leaves the previous CPK and its patch alone.
 
@@ -818,7 +818,9 @@ entry holds:
   settings in exports" reaches (a committed custom output's assigned ID, else the authored
   stock ID 0 to 100, else the FPC marker's default). A category whose requested output
   failed, or a `Midcup` export's markerless default, carries no key, so the save keeps its
-  current ID (but for the 0 of a player given a base copy, below).
+  current ID (but for the 0 of a player given a base copy, below). A player with `fpc_on` whose
+  boots or gloves failed has no entry at all, nor has one of whose folder nothing was written
+  ("Aesthetics patch" in the [Compiler spec](../team_compiler/pipeline.md)).
 
   The compiler plans the patch before its tasks run and fills these two keys once each task's
   outcome is known, then writes the file once: the file never holds an ID conditioned on a
@@ -850,8 +852,8 @@ values as `settings.toml` and `ingame_face.toml` (`sleeves = "short"`, a motion 
 shows it), with the face, hair and iris under the player's `appearance` as the joined schema
 holds them, so a reader compares a patch with a player's files key by key. What differs is
 that every value is resolved (no `""` default, no `name = true`, the FPC preset applied, a star
-rating of 0 for a player with `fpc_on` whose kit does not show) and that there are no per-key
-range comments: the templates carry those.
+rating of 0 for a player with `fpc_on` and no `.copy` link whose kit does not show) and that there
+are no per-key range comments: the templates carry those.
 
 An `[appearance]` is a whole look or absent: reading a patch refuses one missing a key the
 version holds, since a missing key means a broken patch whose apply would reset the player's

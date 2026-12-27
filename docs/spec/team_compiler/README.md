@@ -702,7 +702,9 @@ TC-CLI-07  GIVEN --export naming a path that does not exist
 TC-CLI-08  GIVEN an absolute exports_folder_path naming a folder that does not exist
            WHEN check or compile runs
            THEN it is refused before any export is read with the message messages.md gives,
-                naming the path and the settings file, no OS error text, and exit code 2
+                naming the path and the settings file, no OS error text, and exit code 2; GIVEN
+                a path that is a file, from the setting or the command line, THEN it is refused
+                so too, the message saying that it is not a folder
 TC-CLI-09  GIVEN the default relative exports_folder_path and no exports folder beside the
            executable
            WHEN check or compile runs
@@ -854,7 +856,9 @@ TC-PRT-05  GIVEN slot 05's folder holding portrait.dds, a 128x128 BC7 DDS under 
            WHEN the export is compiled for PES 18, then for PES 21
            THEN player_71405.dds is a 128x128 DXT5 DDS under the legacy header with the full mip
                 chain and no portrait_header_rewritten; then 71405.dds holds the source's BC7
-                blocks re-headered, as TC-PRT-04's do
+                blocks re-headered, as TC-PRT-04's do; GIVEN a source whose header is already
+                the one written (DXGI 98) THEN on PES 21 it goes out as it is, with no
+                portrait_header_rewritten
 ```
 
 **Models**
@@ -928,7 +932,9 @@ TC-MOD-09  GIVEN a folder holding a texture and two parts merged into one boots.
            WHEN each export is compiled
            THEN the first reports skl_merge_conflict and the second merge_material_conflict, and
                 each folder's boots are left out of the CPK, its blank face and its textures
-                still packed
+                still packed; GIVEN instead a folder with no texture of its own, whose boots
+                fail to merge, THEN its blank face is still packed and the run does not count
+                the folder as skipped
 TC-MOD-10  GIVEN slot 05 holding torso.fmdl, legs.fmdl.common and Common/legs.fmdl
            WHEN the export is compiled for PES 21
            THEN fmdl_fcl_hair_fallback is reported for torso.fmdl and the linked legs.fmdl,
@@ -1005,7 +1011,9 @@ TC-MOD-23  GIVEN slot 05 holding body_uniform.model (or, for PES 15, his own fac
            model uniform)
            WHEN it is compiled for PES 15, then PES 16, then PES 17
            THEN its entry type is uniform_sub with xml_uniform_pes15 on 15, uniform on 16 and 17,
-                and on 16 its emitted model name carries the oral_ prefix
+                and on 16 its emitted model name carries the oral_ prefix; GIVEN the model in a
+                shared folder a face link brings THEN xml_uniform_pes15 names it with that
+                folder (Faces/Round/body_uniform.model)
 TC-MOD-24  GIVEN slot 05 holding legs.model.common and Common/legs.model with Common/legs.mtl;
            then slot 05 also holding a legs.mtl of its own naming another texture
            WHEN it is compiled for PES 17 each time
@@ -1131,7 +1139,9 @@ TC-MOD-41  GIVEN slot 05 holding ingame_face.toml, shirt.model and socks.model w
            transforms
            WHEN each export is compiled for PES 17
            THEN the first reports merge_material_conflict and the second skl_merge_conflict,
-                and neither CPK holds common/character0/model/character/boots/k0625/
+                and neither CPK holds common/character0/model/character/boots/k0625/; GIVEN
+                instead a slot 05 with those boots, a glove_l.model and no texture of its own,
+                THEN its gloves are packed and the run does not count the folder as skipped
 TC-MOD-42  GIVEN slot 05 holding a face model, face_diff.bin and face_diff.xml; and another export
            whose slot 05 holds a face model and a face_diff.bin shorter than its header gives
            WHEN each export is checked, then compiled
@@ -1632,7 +1642,9 @@ TC-TEX-09  GIVEN slot 05 holding a face model naming the textures hair and skin,
                 #windx11/, the packed model's hair path names /Assets/pes16/model/character/
                 common/714/sourceimages/, its skin path the player's own texture folder, and no
                 hair.ftex and no link file is in the player's folder; on PES 17 the .mtl names
-                hair in model/character/uniform/common/714/, packed once there
+                hair in model/character/uniform/common/714/, packed once there; GIVEN
+                Common/Hair.dds instead THEN on PES 21 the model keeps its own spelling of the
+                name, and on PES 17 the .mtl names Hair.dds
 TC-TEX-10  GIVEN slot 05's face model naming skin and skin_nrm, skin.png (1024x1024, fully
            opaque) and skin_nrm.png (or a per-kit pants_nrm_kit1.png in his folder)
            WHEN the export is compiled for PES 18 (the normal map: or PES 21)
@@ -1696,7 +1708,7 @@ TC-TEX-18  GIVEN Common/skin.dds, and slot 05 holding face_high.fmdl and boots.f
                 skin.ftex and none in his texture home; GIVEN slot 05 linking a Faces/ and a
                 Gloves/ folder that hold different skin.dds, his gloves combining only through the
                 hands split from his body.fmdl, THEN the compile alone reports the conflict and
-                leaves him out
+                leaves him out, of the patch and the save too, where his record stays as it was
 TC-TEX-13  GIVEN slot 05 holding no model and an env.dds that is a 128x128 DXT5 cube map with
            eight mip levels (the bundled template's bytes); the textures task reads no model,
            and a Fox model converted for PES 17 would add its own findings to the run
@@ -1903,7 +1915,9 @@ TC-XML-18  GIVEN Common/legs.model, Common/hair.dds and Common/jessie/skin.dds, 
                 model/character/uniform/common/714/hair.dds,
                 model/character/uniform/common/714/jessie/skin.dds and
                 model/character/uniform/common/714/fur.dds, and mtl_texture_not_found names
-                team_common_folder/fur.dds alone, both folders kept
+                team_common_folder/fur.dds alone, both folders kept; GIVEN Common/kit_shirt.png
+                and a player's .mtl and a shared folder's naming
+                team_common_folder/kit_shirt.png THEN both name kit_shirt.dds, the file packed
 TC-XML-19  GIVEN slot 05's face.xml naming model/character/uniform/common/XXX/legs.model, slot 06's
            face_high.mtl naming common_folder/797/hair.dds, and slot 07's naming
            model/character/uniform/common/o/env.dds, with Common/legs.model, Common/hair.dds and
@@ -2013,7 +2027,8 @@ TC-KIT-20  GIVEN an empty p3/ marked pre-fox, and all/ holding a file named fox;
 TC-KIT-21  GIVEN p1/ holding kit.dds without kit_mask.dds
            WHEN the export is compiled for PES 17
            THEN u0714p1_mask.dds is emitted byte-identical to the bundled mask template, with no
-                finding about the mask
+                finding about the mask; from a Midcup export, no mask is emitted, so the
+                installed one stays
 TC-KIT-22  GIVEN p1/ holding kit.dds, kit_mask.dds and kit_srm.dds
            WHEN the export is compiled for PES 17, then PES 21
            THEN on 17 the mask is emitted, not re-laid, and the srm is not; on 21 the srm is
@@ -2772,7 +2787,10 @@ TC-OUT-22  GIVEN multicpk_mode on, TC-KIT-34's export and install, the installed
                 the export, given p1/ with its config.toml, is compiled again
            THEN the first bins CPK holds p4's loose file once, the template, and
                 the second bins CPK holds p4's template both as UniformParameter.bin's entry
-                and as its loose file, and the other team's loose config unchanged
+                and as its loose file, and the other team's loose config unchanged; GIVEN the
+                installed bins CPK holding loose configs of p2 and p3, and a Full export whose
+                p2 fails and which has no p3, THEN for PES 21 and PES 17 the bins CPK written
+                holds p2's as it was and none for p3; from a Midcup export, p3's too
 TC-OUT-23  GIVEN multicpk_mode on and TC-BIN-18's install and export
            WHEN it is compiled for PES 17, the bins CPK written is installed, and it is
                 compiled again
@@ -2966,7 +2984,8 @@ TC-SAV-07  withdrawn: the stripped route is gone, savefile_player_not_stripped w
 TC-SAV-08  GIVEN a savefile that cannot be replaced (its .bak path taken by a folder)
            WHEN the export is compiled
            THEN savefile_write_failed is reported, the PES folder holds the CPK it held
-                before the run, and the exit code is 3
+                before the run, and the exit code is 3; in sideload mode it is an Error and the
+                exit code is 1
 TC-SAV-09  GIVEN an output folder in which aesthetics_patch.toml cannot be written (the path
            taken by a folder)
            WHEN the export is compiled
@@ -3139,7 +3158,8 @@ TC-SAV-22  GIVEN an output folder holding a previous <cpk_name>.cpk and aestheti
                  alone
            WHEN it is compiled for PES 21
            THEN no patch is written, no .bak is made, the previous CPK and patch are
-                byte-identical to before, and the exit code is 1
+                byte-identical to before, and the exit code is 1; GIVEN a settings.toml that is
+                read instead, so that his entry would hold a look too, THEN the same
 TC-SAV-24  GIVEN multicpk_mode on, a savefile that cannot be replaced (its .bak path taken by
                  a folder), and a previous CPK at each path the run writes in download/ and in
                  the output folder, except that one of the output folder's is a folder
@@ -3152,7 +3172,9 @@ TC-BIN-50  GIVEN a savefile whose 71405 record holds boots 7, and a /co/ export 
                  key and a motion key, and whose slot 06 holds a face model that compiles
            WHEN it is compiled for PES 21
            THEN the patch's 71405 entry holds no boots_id and an [appearance] carrying the two
-                keys, and the savefile's 71405 keeps boots 7 (restates TC-BIN-11, TC-BIN-32)
+                keys, and the savefile's 71405 keeps boots 7 (restates TC-BIN-11, TC-BIN-32);
+                GIVEN him with fpc_on too, THEN the patch holds no entry for him and his whole
+                record stays as it was
 TC-BIN-51  GIVEN slot 05 holding glove_l.fmdl and glove_r.fmdl, slots 07 and 08 linking
                 Gloves/Keeper/, and slot 09 alone linking Gloves/Grip/
            WHEN the export is compiled for PES 21

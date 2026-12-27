@@ -14,6 +14,7 @@ use std::path::Path;
 use fmdl::ops::paths::texture_paths;
 use fmdl::{FmdlFile, Model};
 use pes_version::PesVersion;
+use studio_core::FolderStatus;
 
 use crate::bins::{SHARED_IDS_714, install_bins, record};
 use crate::common::Sandbox;
@@ -1952,6 +1953,52 @@ fn parts_with_a_skeleton_mismatch_or_a_material_defined_twice_leave_their_boots_
             &format!("Asset/model/character/face/real/{player}/#Win/face.fpk"),
         );
     }
+}
+
+// TC-MOD-09
+#[test]
+fn a_player_with_no_texture_of_his_own_is_written_when_his_boots_alone_fail() {
+    let sandbox = Sandbox::new("mod_no_textures");
+    let export = "exports/co Midcup Bare";
+    // Slot 05's face is the blank one, and the texture his boots name is in `Common/`.
+    let player = format!("{export}/Players/05 - A");
+    conflicting_boots(&sandbox, &player);
+    sandbox.write(&format!("{player}/shirt.dds.common"), b"");
+    sandbox.write(
+        &format!("{export}/Common/shirt.dds"),
+        &tracer_player_file("shirt.dds"),
+    );
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    assert_eq!(run.exit_code(), 1, "{:#?}", run.messages());
+    assert_eq!(run.complete().skipped_folders, 0, "his face is written");
+    let written = [FolderStatus::Done, FolderStatus::DoneWithErrors];
+    assert_eq!(run.folder_outcomes("Players/05 - A"), written);
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    assert_blank_face(
+        &entries,
+        "Asset/model/character/face/real/71405/#Win/face.fpk",
+    );
+    assert!(
+        entries.keys().all(|path| !path.contains("/boots/")),
+        "{:?}",
+        entries.keys()
+    );
+
+    // Slot 07 has no face folder: the boots that fail are all there is of him.
+    let boots_alone = format!("{export}/Players/07 - B");
+    conflicting_boots(&sandbox, &boots_alone);
+    sandbox.write(&format!("{boots_alone}/ingame_face.toml"), b"");
+    sandbox.write(&format!("{boots_alone}/shirt.dds.common"), b"");
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    assert_eq!(run.complete().skipped_folders, 1, "slot 07 alone");
+    assert_eq!(run.folder_outcomes("Players/05 - A"), written);
+    assert_eq!(run.folder_outcomes("Players/07 - B"), [FolderStatus::Error]);
 }
 
 // TC-MOD-09

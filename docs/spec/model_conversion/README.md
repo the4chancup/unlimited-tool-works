@@ -68,8 +68,7 @@ Placement rules:
   with three named exceptions that read the format types without converting:
   - `convert/` carries them in `NativeModelBundle` and reads their weight rows for the
     pre-check;
-  - `ops/hand_split/`'s detection does the same (`fox_has_hand_weights`,
-    `prefox_has_hand_weights`);
+  - `ops/hand_split/`'s detection functions do the same;
   - `skeletons/` uses `fmdl::SklFile`, the SKL codec, which lives in `fmdl` only because SKL is a
     Fox-engine file.
 

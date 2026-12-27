@@ -88,10 +88,12 @@ the editor exposes them as:
   it read as a note on the group before it, and repeated what the heading and its groups
   say. The code's groups stand indented under its heading.
 
-  A group is one key in words (its last part as the views name it: a stat at the save's
-  version, a skill by its card name, a motion, an edit flag and a preset's instructions with
-  what they belong to: `Manager ID`, `Tight Possession`, `Dribbling motion`,
-  `Preset 1 attacking instructions`) with its number of players. It lists each player's place,
+  A group is one key in words, with its number of players. The words are the field's label on
+  its screen or in the table of changes (`Hair length`, `Skin`), a stat's name at the save's
+  version (`Tight Possession`), a skill's card name, or a motion, an edit flag or a preset's key
+  with what it belongs to (`Dribbling motion`, `Preset 1 fluid formation`,
+  `Preset 1 attacking instructions`). A key that no screen labels reads as its last part
+  (`Kit slots`). The group lists each player's place,
   name and what the note carries (an instruction's or a style's name, a changed value's
   `19 → 0`, a text value as the views spell it, `Custom → Light`, never with its TOML
   quotes, and a shortened name as the game will show it, `→ PARTY HA`). A team key's group lists nothing, its notes' details following its subject on
@@ -181,7 +183,10 @@ the editor exposes them as:
 
   Both are Player-menu items on the selected player, each a dialog with the folder (typed or
   picked, never guessed: the save does not know which export or folder name a player has), the
-  file's text as it will be written, and Write. A `settings.toml` already in the folder is
+  file's text as it will be written, and Write, disabled until the folder is one that exists,
+  its tooltip saying why (`Choose a folder first`, `This folder does not exist`). A write that
+  fails keeps the dialog open with the reason under the buttons, until another folder is
+  chosen. A `settings.toml` already in the folder is
   updated in place (`update_toml`: its comments and layout kept, the values the record's, a
   `star_rating` with a minus kept when the record holds its number),
   since user-facing TOML is edited, never regenerated. `ingame_face.toml` is written whole,

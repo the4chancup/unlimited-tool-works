@@ -427,7 +427,7 @@ const CHOICE_PADDING: egui::Vec2 = egui::vec2(0.0, 0.0);
 
 /// The fluid switch's label (the checkbox's and `tactics_term`'s row's
 /// one copy).
-const FLUID_LABEL: &str = "Fluid formation";
+pub const FLUID_LABEL: &str = "Fluid formation";
 /// The substitution field's label.
 const SUBSTITUTION_LABEL: &str = "Substitution";
 /// The offside-trap checkbox's label.
@@ -435,11 +435,11 @@ const OFFSIDE_TRAP_LABEL: &str = "Offside trap";
 /// The preset-change checkbox's label.
 const PRESET_CHANGE_LABEL: &str = "Preset change";
 /// The attack/defence-levels checkbox's label.
-const ATTACK_DEFENCE_LABEL: &str = "Attack/defence levels";
+pub const ATTACK_DEFENCE_LABEL: &str = "Attack/defence levels";
 /// The preset switch's name in the game's tactics menu.
-const SWITCH_PRESETS_LABEL: &str = "Switch Preset Tactics";
+pub const SWITCH_PRESETS_LABEL: &str = "Switch Preset Tactics";
 /// The automatic lineup's name in the game's tactics menu.
-const AUTO_LINEUP_LABEL: &str = "Auto Lineup Select";
+pub const AUTO_LINEUP_LABEL: &str = "Auto Lineup Select";
 
 /// The preset selector (the draft's `presetSel`, in the tab's `tacbar`
 /// beside the menus that act on the shown preset): "Preset" then 1, 2

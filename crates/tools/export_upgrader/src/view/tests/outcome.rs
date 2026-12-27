@@ -10,9 +10,9 @@ use super::{
     Window, at_export, bad_note_export, clean_old_export, click_cell, draw, draw_empty, fills_over,
     game_save, minimal_old_export, not_written, old_export, open, painted, press, read_to_end,
     reads, release, released_run, replace_save, scripted_run, strokes_over, tick_until_done,
-    upgrade_to_end, written,
+    upgrade_to_end, verdict, written,
 };
-use crate::messages::INPUT;
+use crate::messages::{Code, INPUT};
 
 /// The bounds of every non-TextRun node reading `text`, top to bottom.
 fn text_rects(nodes: &[accesskit::Node], text: &str) -> Vec<accesskit::Rect> {
@@ -123,13 +123,15 @@ fn a_run_shows_an_export_s_outcome_at_that_export_s_end() {
     let (done, full_ok, _, error, _) = colours(&w);
     for (end, outcome) in [(written(), done), (not_written(), error), (refused, error)] {
         // The first export's events alone, in the upgrade's order: the second is still being
-        // read. `ExportProcessed` comes before the folder is renamed, so it ends nothing yet.
+        // read. A finding ends nothing, nor does `ExportProcessed`, which comes before the
+        // folder is renamed.
         let events = [
             PipelineEvent::Output(format!("Upgrading {}", name())),
             PipelineEvent::ExportStarted {
                 export_id: INPUT,
                 display_name: name(),
             },
+            verdict(Code::LeftoverDropped),
             PipelineEvent::ExportProcessed { export_id: INPUT },
             end.clone(),
         ];
@@ -157,7 +159,7 @@ fn a_run_shows_an_export_s_outcome_at_that_export_s_end() {
 
 // An export that changed after the window read it: the run's read of it stopped on a finding.
 #[test]
-fn an_export_with_no_verdict_shows_its_outcome_once_the_run_moves_past_it() {
+fn an_export_with_no_verdict_shows_its_outcome_once_the_run_moves_past_it_or_ends() {
     let mut w = open("outcome_no_verdict", PesVersion::Pes21);
     clean_old_export(&w, "co Autumn");
     clean_old_export(&w, "co Summer");
@@ -177,6 +179,9 @@ fn an_export_with_no_verdict_shows_its_outcome_once_the_run_moves_past_it() {
     assert_eq!([fills(0, error), fills(1, full_ok)], [true, true]);
     release.send(()).unwrap();
     tick_until_done(&mut w);
+    let nodes = draw_empty(&mut w);
+    let label = label_rects(&nodes, "/co/")[1];
+    assert!(fills_over(&w.window.shapes, label, error), "the last one");
 }
 
 // EU-GUI-03

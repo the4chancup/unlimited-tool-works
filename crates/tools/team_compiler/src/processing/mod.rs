@@ -16,7 +16,6 @@ mod team_assets;
 mod texture;
 
 use std::collections::BTreeMap;
-use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
@@ -35,7 +34,7 @@ use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
 use crate::paths::{self, TextureHome};
 use crate::plan::roles::{ModelPackage, texture_format};
-use crate::plan::{BuildTask, TaskKind, keeps_installed};
+use crate::plan::{BuildTask, TaskGroup, TaskKind, keeps_installed};
 use crate::templates::Templates;
 use conversion::ConvertedMaterials;
 pub(crate) use kit::{DEFAULT_ICON, listed_colors};
@@ -158,11 +157,9 @@ pub(crate) struct TaskBatch {
     /// The entries the task commits, at their paths in the output (`materialize`); empty when
     /// the task failed.
     pub(crate) entries: Vec<Entry>,
-    /// The manifest positions of the player folder's group the task belongs to
-    /// (`TaskGroup::tasks`), its textures batch last: the writer holds the group's packages
-    /// until that batch arrives and decides them all. `None` for a task the writer commits on
-    /// its own.
-    pub(crate) group: Option<Range<usize>>,
+    /// The task's group (`BuildTask::group`), which the writer decides once every batch of it
+    /// is in; `None` for a task the writer commits on its own.
+    pub(crate) group: Option<TaskGroup>,
     /// A kit's config as a `UniformParameter.bin` entry, applied only when the batch is
     /// committed; `None` for a kit compiled for PES 15-17, which have no such bin.
     pub(crate) uniparam: Option<Entry>,
@@ -377,7 +374,7 @@ pub(crate) fn process_task(
     let mut batch = TaskBatch {
         index,
         entries: Vec::new(),
-        group: task.group.as_ref().map(|group| group.tasks.clone()),
+        group: task.group.clone(),
         uniparam: None,
         uni_color: None,
         configless_kit: None,
@@ -498,7 +495,7 @@ mod tests {
     use super::*;
     use crate::paths::PackageKey;
     use crate::plan::{
-        CombinedFolder, CommonModel, EffectiveTeamKitFpc, ModelFolder, TaskGroup, TeamKitEdits,
+        CombinedFolder, CommonModel, EffectiveTeamKitFpc, ModelFolder, TeamKitEdits,
     };
 
     const PLAYER: &str = "Players/05 - The Chad Stormworks Player";
@@ -599,29 +596,7 @@ mod tests {
         files: TaskFiles,
         installed: InstalledPaths,
     ) -> TaskBatch {
-        let task = BuildTask {
-            export_id: ExportId(4),
-            team_id: 792,
-            kind,
-            charge: 0,
-            group: None,
-        };
-        process_task(
-            3,
-            task,
-            files,
-            &CompileContext::new(
-                version,
-                1,
-                Templates::embedded(),
-                installed,
-                EntryTarget::GamePaths {
-                    engine: version.engine(),
-                },
-                MemoryBudget::new(usize::MAX),
-                false,
-            ),
-        )
+        process_in(kind, None, files, &context(version, installed))
     }
 
     /// `kind` processed for `version` as task 3 of export 4, in `group`, over `files`.
@@ -631,6 +606,37 @@ mod tests {
         group: Option<TaskGroup>,
         files: TaskFiles,
     ) -> TaskBatch {
+        process_in(
+            kind,
+            group,
+            files,
+            &context(version, InstalledPaths::Unknown),
+        )
+    }
+
+    /// A run's context for `version`, with the installed CPKs' entry paths `installed` and no
+    /// memory limit.
+    fn context(version: PesVersion, installed: InstalledPaths) -> CompileContext {
+        CompileContext::new(
+            version,
+            1,
+            Templates::embedded(),
+            installed,
+            EntryTarget::GamePaths {
+                engine: version.engine(),
+            },
+            MemoryBudget::new(usize::MAX),
+            false,
+        )
+    }
+
+    /// `kind` processed in the run of `ctx` as task 3 of export 4, in `group`, over `files`.
+    fn process_in(
+        kind: TaskKind,
+        group: Option<TaskGroup>,
+        files: TaskFiles,
+        ctx: &CompileContext,
+    ) -> TaskBatch {
         let task = BuildTask {
             export_id: ExportId(4),
             team_id: 792,
@@ -638,22 +644,7 @@ mod tests {
             charge: 0,
             group,
         };
-        process_task(
-            3,
-            task,
-            files,
-            &CompileContext::new(
-                version,
-                1,
-                Templates::embedded(),
-                InstalledPaths::Unknown,
-                EntryTarget::GamePaths {
-                    engine: version.engine(),
-                },
-                MemoryBudget::new(usize::MAX),
-                false,
-            ),
-        )
+        process_task(3, task, files, ctx)
     }
 
     fn paths(batch: &TaskBatch) -> Vec<&str> {
@@ -1602,24 +1593,22 @@ mod tests {
 
     #[test]
     fn a_folder_s_textures_are_converted_once_into_its_common_folder_for_its_packages() {
+        let group = Some(TaskGroup {
+            tasks: 0..4,
+            ends_with_textures: true,
+            charge: 0,
+        });
         let batch = run_task(
             TaskKind::Textures {
                 folder: whole_player(),
                 kits: Vec::new(),
             },
             PesVersion::Pes21,
-            Some(TaskGroup {
-                tasks: 0..4,
-                charge: 0,
-            }),
+            group.clone(),
         );
 
         assert!(batch.messages.is_empty() && batch.uniparam.is_none());
-        assert_eq!(
-            batch.group,
-            Some(0..4),
-            "the batch carries its task's group"
-        );
+        assert_eq!(batch.group, group, "the batch carries its task's group");
         assert_eq!(paths(&batch), [COMMON]);
         let dds = std::fs::read(tracer().join(format!("{PLAYER}/shirt.dds"))).unwrap();
         assert_eq!(
@@ -2673,8 +2662,17 @@ mod tests {
     }
 
     /// The tracer's `g1` kit with its two colors, its main texture, and each texture of
-    /// `extra` (stem, DDS bytes) as its own `Kits/g1/<stem>.dds`, processed for PES 21.
+    /// `extra` (file name, bytes) as its own, processed for PES 21.
     fn run_with_kit_textures(extra: &[(&str, &[u8])]) -> TaskBatch {
+        let (kind, files) = kit_with_textures(None, extra);
+        process(kind, PesVersion::Pes21, None, files)
+    }
+
+    /// The task of `run_with_kit_textures`' kit, its layout marker `layout`, with its files.
+    fn kit_with_textures(
+        layout: Option<KitLayout>,
+        extra: &[(&str, &[u8])],
+    ) -> (TaskKind, TaskFiles) {
         let mut textures = own_main_texture();
         let mut files: TaskFiles = ["Kits/g1/kit.dds", "Kits/g1/colors.txt"]
             .into_iter()
@@ -2683,21 +2681,20 @@ mod tests {
                 (ScopePath::new(path).unwrap(), bytes)
             })
             .collect();
-        for (stem, bytes) in extra {
-            let path = format!("Kits/g1/{stem}.dds");
+        for (name, bytes) in extra {
+            let path = format!("Kits/g1/{name}");
             textures.push(KitTexture {
-                stem: (*stem).to_owned(),
+                stem: crate::plan::roles::file_stem(name).to_owned(),
                 file: file(&path),
                 source: KitTextureSource::Own,
             });
             files.insert(ScopePath::new(&path).unwrap(), bytes.to_vec());
         }
-        process(
-            g1(colored_kit(true, Some(11), textures)),
-            PesVersion::Pes21,
-            None,
-            files,
-        )
+        let kit = KitFolder {
+            layout,
+            ..colored_kit(true, Some(11), textures)
+        };
+        (g1(kit), files)
     }
 
     /// The bytes of the batch's kit texture entry `u0792g1<suffix>`.
@@ -2716,14 +2713,14 @@ mod tests {
         let column = bc1_dds(128, 2048, |_, y| DIGIT_COLORS[(y * 10 / 2048) as usize]);
 
         // One atlas a run, so that none can go out under another's name.
-        for (stem, suffix) in [
-            ("kit_back", "_back"),
-            ("kit_chest", "_chest"),
-            ("kit_leg", "_leg"),
+        for (name, suffix) in [
+            ("kit_back.dds", "_back"),
+            ("kit_chest.dds", "_chest"),
+            ("kit_leg.dds", "_leg"),
         ] {
-            let batch = run_with_kit_textures(&[(stem, &column)]);
+            let batch = run_with_kit_textures(&[(name, &column)]);
 
-            assert_eq!(kit_findings(&batch), [], "{stem}");
+            assert_eq!(kit_findings(&batch), [], "{name}");
             let row =
                 dds_convert::decode(kit_entry(&batch, suffix), dds_convert::SourceFormat::Ftex)
                     .unwrap();
@@ -2743,19 +2740,9 @@ mod tests {
         let row = bc1_dds(2048, 256, |x, _| DIGIT_COLORS[(x * 10 / 2048) as usize]);
         let name = bc1_dds(64, 256, |_, y| DIGIT_COLORS[(y / 64) as usize]);
 
-        let batch = run_with_kit_textures(&[("kit_back", &row), ("kit_name", &name)]);
+        let batch = run_with_kit_textures(&[("kit_back.dds", &row), ("kit_name.dds", &name)]);
 
-        let context = CompileContext::new(
-            PesVersion::Pes21,
-            1,
-            Templates::embedded(),
-            InstalledPaths::Unknown,
-            EntryTarget::GamePaths {
-                engine: Engine::Fox,
-            },
-            MemoryBudget::new(usize::MAX),
-            false,
-        );
+        let context = context(PesVersion::Pes21, InstalledPaths::Unknown);
         let as_it_is = |file_name: &str, bytes: &[u8]| {
             texture::convert(
                 &context,
@@ -2768,6 +2755,49 @@ mod tests {
         };
         assert_eq!(kit_entry(&batch, "_back"), as_it_is("kit_back.dds", &row));
         assert_eq!(kit_entry(&batch, "_name"), as_it_is("kit_name.dds", &name));
+    }
+
+    #[test]
+    fn a_re_arranged_number_picture_s_size_is_the_texture_s_made_of_it() {
+        // An opaque column, which a check can only count as a DXT5.
+        let png =
+            dds_convert::encode_png(&[200, 30, 40, 255].repeat(128 * 2048), 128, 2048).unwrap();
+        let checked = dds_convert::vram_size(&png, dds_convert::SourceFormat::Png, false).unwrap();
+        assert!(checked.assumed_dxt5.is_some(), "premise");
+        let (kind, files) = kit_with_textures(None, &[("kit_back.png", &png)]);
+        let ctx = context(PesVersion::Pes21, InstalledPaths::Unknown);
+
+        let batch = process_in(kind, None, files, &ctx);
+
+        let made = dds_convert::vram_size(
+            kit_entry(&batch, "_back"),
+            dds_convert::SourceFormat::Ftex,
+            false,
+        )
+        .unwrap();
+        let path = ScopePath::new("Kits/g1/kit_back.png").unwrap();
+        let settled = ctx
+            .made_sizes
+            .settled(BTreeMap::from([(path.clone(), checked)]))[&path];
+        assert_eq!(
+            (settled.bytes, settled.assumed_dxt5.is_none()),
+            (made.bytes, true)
+        );
+    }
+
+    #[test]
+    fn a_cancelled_run_s_kit_task_converts_nothing_and_reports_nothing() {
+        let run_in = |ctx: &CompileContext| {
+            // Marked for the other engine's layout, which the task reports.
+            let (kind, files) = kit_with_textures(Some(KitLayout::PreFox), &[]);
+            let batch = process_in(kind, None, files, ctx);
+            (batch.entries.len(), batch.messages.len())
+        };
+        let ctx = context(PesVersion::Pes21, InstalledPaths::Unknown);
+        assert_eq!(run_in(&ctx), (2, 1), "premise: the kit, its config, a note");
+
+        ctx.budget.cancel();
+        assert_eq!(run_in(&ctx), (0, 0));
     }
 
     /// The export file at `path`, described as the structure pass would, whose bytes `run`
@@ -3346,6 +3376,38 @@ mod tests {
     }
 
     #[test]
+    fn two_common_files_of_one_packed_name_are_named_with_their_folder() {
+        // `legs.model` is packed as `oral_legs_win32.model`, the other file's own name.
+        for folder in ["Common", "Common/jessie"] {
+            let paths = ["legs.model", "oral_legs_win32.model"]
+                .map(|name| ScopePath::new(&format!("{folder}/{name}")).unwrap());
+            let batch = process(
+                TaskKind::CommonModels {
+                    folder: ScopePath::new(folder).unwrap(),
+                    files: paths.iter().map(|path| file(path.as_str())).collect(),
+                    textures: Vec::new(),
+                },
+                PesVersion::Pes17,
+                None,
+                paths.into_iter().map(|path| (path, Vec::new())).collect(),
+            );
+
+            assert!(batch.entries.is_empty(), "{folder}");
+            let [message] = batch.messages.as_slice() else {
+                panic!("{folder}: {:?}", batch.messages);
+            };
+            assert_eq!(message.code.code, "folder_pack_failed", "{folder}");
+            assert_eq!(
+                message.context,
+                [(
+                    "error".to_owned(),
+                    format!("two files of {folder}/ are packed as oral_legs_win32.model")
+                )]
+            );
+        }
+    }
+
+    #[test]
     fn a_common_models_task_finds_the_packed_model_s_mtl_by_its_inner_stem() {
         // The VG export's `Common/`: `oral_fbm_u_win32.model` beside `apc.mtl` and
         // `fbm.mtl`. The cap model needs conversion on PES 15 (its `dsk_*` bones
@@ -3401,6 +3463,19 @@ mod tests {
                 "common/character1/model/character/uniform/common/792/fbm.mtl",
                 "common/character1/model/character/uniform/common/792/oral_fbm_u_win32.model",
             ]
+        );
+        // Converted with it, not packed as it is.
+        assert!(
+            batch
+                .messages
+                .iter()
+                .any(|message| message.code.code == "bone_folded_for_version"),
+            "{:?}",
+            batch.messages
+        );
+        assert!(
+            batch.entries[2].1 != pes_fixture("konami_modD_cap.model"),
+            "the model as it was given"
         );
     }
 
@@ -3903,6 +3978,63 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_texture_s_failure_names_it_on_the_folder() {
+        // BC6H, a codec the header probe passes and the decoder refuses.
+        let bc6h = std::fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/textures/bc6h.dds"),
+        )
+        .unwrap();
+        // The folder's own files, or those of a shared folder he combines, and the one that
+        // fails, a texture or a level file of one, as the failure names it.
+        let [skin, level] = ["jessie/skin.dds", "jessie/skin_mip2.dds"];
+        let [crocs, crocs_level] = ["Boots/Crocs/skin.dds", "Boots/Crocs/skin_mip2.dds"];
+        for (own, combined, name) in [
+            (vec![skin], vec![], skin),
+            (vec![skin, level], vec![], level),
+            (vec![], vec![crocs], crocs),
+            (vec![], vec![crocs, crocs_level], crocs_level),
+        ] {
+            let refused = if own.is_empty() {
+                name.to_owned()
+            } else {
+                format!("{PLAYER}/{name}")
+            };
+            let described = |path: &str| named(path, "shirt.dds");
+            let folder = player_with(
+                own.into_iter()
+                    .map(|name| described(&format!("{PLAYER}/{name}")))
+                    .collect(),
+                vec![shared(
+                    ModelPackage::Boots,
+                    "Boots/Crocs",
+                    combined.into_iter().map(described).collect(),
+                )],
+            );
+
+            let batch = run_with(
+                TaskKind::Textures {
+                    folder,
+                    kits: Vec::new(),
+                },
+                &[(&refused, &bc6h)],
+            );
+
+            assert!(batch.entries.is_empty(), "{name}: {:?}", paths(&batch));
+            let (code, severity, disposition, context) = one_message(&batch);
+            assert_eq!(
+                (code, severity, disposition),
+                (
+                    "texture_codec_unsupported",
+                    Severity::Error,
+                    Disposition::DropFolder
+                ),
+                "{name}"
+            );
+            assert_eq!(context, [("file".to_owned(), name.to_owned())]);
+        }
+    }
+
+    #[test]
     fn a_portrait_with_a_finding_fails_its_task_dropping_the_file() {
         let file = file(&format!("{PLAYER}/portrait.dds"));
         let odd = std::fs::read(
@@ -4202,6 +4334,7 @@ mod tests {
             PesVersion::Pes21,
             Some(TaskGroup {
                 tasks: 0..4,
+                ends_with_textures: true,
                 charge: 0,
             }),
         )

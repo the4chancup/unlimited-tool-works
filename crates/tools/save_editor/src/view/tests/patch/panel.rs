@@ -114,6 +114,110 @@ fn a_rows_click_selects_its_player() {
     );
 }
 
+/// A patch renaming the first player of `held` teams of `view`'s save, the
+/// last of them his shirt name too, and of `lacking` teams it has not.
+fn many_teams(view: &SaveView, held: u32, lacking: u32) -> String {
+    let file = view.session.as_ref().expect("an open save").file();
+    let renamed = |shirt_name: bool| {
+        let name = "PATCHED".to_owned();
+        let player = PatchPlayer {
+            shirt_name: shirt_name.then(|| name.clone()),
+            name: Some(name),
+            ..bare()
+        };
+        BTreeMap::from([(1, player)])
+    };
+    let mut teams: Vec<PatchTeam> = (0..lacking)
+        .map(|n| team(1000 + n, "/zz/", renamed(false)))
+        .collect();
+    assert!(
+        teams.iter().all(|team| file.team(team.id).is_none()),
+        "premise: the save lacks them"
+    );
+    for id in 701..701 + held {
+        let name = &file.team(id).expect("one of the save's teams").name;
+        assert!(file.player(id * 100 + 1).is_some(), "premise: {id}'s first");
+        teams.push(team(id, name, renamed(id == 700 + held)));
+    }
+    patch_text(PesVersion::Pes21, ALLOCATION_SCHEME_VERSION, teams)
+}
+
+// A whole cup's patch in the shortest pane a member sees (a window at its
+// 600-point minimum, the status bar's 24 off): the buttons stay in view,
+// and the skipped teams and the rows scroll under them, down to the last.
+// Applied, the line that says so stays in view under a long list of skips.
+// SE-GUI-18
+#[test]
+fn a_whole_cups_patch_scrolls_under_its_buttons() {
+    let (mut view, _) = open_save(PesVersion::Pes21, "patch_many_teams");
+    let height = 600.0 - 24.0;
+    let mut window = Headless::sized(DEFAULT_PANE.x, height);
+    let text = many_teams(&view, 40, 10);
+    previewed(&mut window, &mut view, &text);
+    idle_frames(&mut window, &mut view, 3);
+    let bounds = |window: &mut Headless, view: &mut SaveView, text: &str| {
+        panel_cell(window, view, text)
+            .unwrap_or_else(|| panic!("{text:?} is drawn"))
+            .bounds()
+            .expect("drawn bounds")
+    };
+    let buttons = |window: &mut Headless, view: &mut SaveView| {
+        let found = ["Open patch\u{2026}", "Apply"].map(|label| bounds(window, view, label));
+        for button in found {
+            assert!(
+                button.y0 >= 0.0 && button.y1 <= f64::from(height),
+                "{button:?} in the pane"
+            );
+        }
+        found
+    };
+    let before = buttons(&mut window, &mut view);
+    let summary = bounds(&mut window, &mut view, "patch.toml: 40 teams, 40 players");
+
+    let skip = "Team 1000 /zz/ is not in this save: its players are skipped.";
+    let last = format!(
+        "{} \u{b7} Shirt name",
+        display_name(&player_entry(&view, 74001).name)
+    );
+    assert!(
+        panel_cell(&mut window, &mut view, &last).is_none(),
+        "premise: the last row is out of view"
+    );
+    let first = panel_cell(&mut window, &mut view, skip).expect("the first skip");
+    assert!(
+        first.bounds().expect("drawn bounds").y0 >= summary.y1,
+        "the skips start under the summary"
+    );
+    let at = centre(&first);
+    for turn in 0.. {
+        assert!(turn < 200, "the last row never came into view");
+        notch(&mut window, &mut view, at, false);
+        idle_frames(&mut window, &mut view, 2);
+        if panel_cell(&mut window, &mut view, &last)
+            .and_then(|cell| cell.bounds())
+            .is_some_and(|cell| cell.y1 <= f64::from(height))
+        {
+            break;
+        }
+    }
+    assert!(
+        bounds(&mut window, &mut view, skip).y1 < summary.y1,
+        "the skips scrolled away with the rows"
+    );
+    assert_eq!(buttons(&mut window, &mut view), before, "the buttons stay");
+
+    let text = many_teams(&view, 10, 40);
+    let path = write_patch(&view, &text);
+    open_patch(&mut window, &mut view, path);
+    let apply = panel_button(&mut window, &mut view, "Apply").expect("the Apply button");
+    click(&mut window, &apply, &mut view);
+    idle_frames(&mut window, &mut view, 3);
+    buttons(&mut window, &mut view);
+    let applied = "Applied. The changes stay unsaved until you click Save.";
+    let line = bounds(&mut window, &mut view, applied);
+    assert!(line.y1 <= f64::from(height), "{line:?} in the pane");
+}
+
 // A row's Item click scrolls the list to the player it selects, `Nearest`:
 // under All teams with his row below the clip, his row lands at its
 // bottom edge on the next frame.

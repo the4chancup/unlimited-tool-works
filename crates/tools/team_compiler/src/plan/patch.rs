@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
+use std::ops::Range;
 
 use aesthetics_export::FpcDirective;
 use pes_savefile::interchange::aesthetics_patch::{PatchPlayer, PatchTeam};
@@ -85,8 +86,9 @@ fn checked(
 }
 
 /// A `[[teams]]` block of the run's `aesthetics_patch.toml` as planning decides it: the
-/// team itself, with each player's boots and gloves IDs provisional, beside the export's
-/// item rows the IDs came from, for `settle`.
+/// team itself, with each player's boots and gloves IDs provisional, beside what `settle`
+/// decides it by: the export's item rows the IDs came from, each player's own tasks and the
+/// players with `fpc_on`.
 pub(crate) struct PlannedPatchTeam {
     /// The patch's `[[teams]]` entry: each `boots_id`/`gloves_id` the one `rows` gives,
     /// a task-gated row's included though the task commits only later.
@@ -94,6 +96,58 @@ pub(crate) struct PlannedPatchTeam {
     /// The export's item rows the entries' ID keys were read from (`patch_team`): `settle`
     /// removes an ID whose row's task the writer did not commit.
     pub(crate) rows: Vec<ItemRow>,
+    /// The manifest positions of the tasks of each player's own folder, by player id: its
+    /// face, boots, gloves and textures, a shared folder's combined with them included. Empty
+    /// for a folder that plans none. A portrait is not among them, since it is no part of his
+    /// look, nor is the package of a shared folder compiled on its own, which serves other
+    /// players too.
+    pub(crate) own_tasks: BTreeMap<u32, Range<usize>>,
+    /// The ids of the players with `fpc_on`, whose look hides their body for the one their
+    /// models bring.
+    pub(crate) fpc_on: BTreeSet<u32>,
+}
+
+impl PlannedPatchTeam {
+    /// `entry`, the team's player in slot `slot`, as the batches in `committed` leave it. An ID
+    /// whose row does not count (`ItemRow::counts`) is removed, so the save keeps his current
+    /// one. `None` when that leaves him nothing to write (`holds_nothing`), when his own folder
+    /// planned tasks and none committed, and when he has `fpc_on` and one of his rows does not
+    /// count. In the last two cases his look could hide his body for a model that was not
+    /// written, and the game would then show him without one.
+    fn settled(
+        &self,
+        slot: u8,
+        mut entry: PatchPlayer,
+        committed: &BTreeSet<usize>,
+    ) -> Option<PatchPlayer> {
+        let player_id = self.team.id * 100 + u32::from(slot);
+        let nothing_written = self.own_tasks.get(&player_id).is_some_and(|tasks| {
+            !tasks.is_empty() && tasks.clone().all(|task| !committed.contains(&task))
+        });
+        let body_not_written = self.fpc_on.contains(&player_id)
+            && self
+                .rows
+                .iter()
+                .any(|row| row.player_id == player_id && !row.counts(committed));
+        if nothing_written || body_not_written {
+            return None;
+        }
+        for table in ItemTable::ALL {
+            let key = match table {
+                ItemTable::Boots => &mut entry.boots_id,
+                ItemTable::Gloves => &mut entry.gloves_id,
+            };
+            if let Some(row) = self
+                .rows
+                .iter()
+                .find(|row| row.table == table && row.player_id == player_id)
+                && !row.counts(committed)
+            {
+                *key = None;
+            }
+        }
+        (!holds_nothing(&entry)).then_some(entry)
+    }
 }
 
 /// The `[[teams]]` block the compiled player folders `players` of one team export give the
@@ -197,76 +251,49 @@ pub(super) fn patch_team(
 /// Whether `player`'s star rating is written as 0, so that the pre-match screen, where members
 /// look at a kit, features a teammate who shows it: his body is hidden (`fpc_on`), neither his
 /// folder nor a shared folder he links is among `shows_kit`, the model folders showing the kit,
-/// and his `settings.toml` does not keep the rating (`PlayerSettings::star_rating_kept`).
+/// and his `settings.toml` does not keep the rating (`PlayerSettings::star_rating_kept`). A
+/// player with a `.copy` link keeps his: he wears the face of the player he copies, who can be
+/// the game's own or another export's, so whether it shows the kit is not known.
 fn loses_star_rating(player: &RowPlayer, shows_kit: &BTreeSet<ScopePath>) -> bool {
     let kept = player
         .settings
         .as_ref()
         .is_some_and(|settings| settings.star_rating_kept);
     player.fpc == Some(FpcDirective::On)
+        && player.base_copy.is_none()
         && !kept
         && !iter::once(&player.path)
             .chain(&player.linked)
             .any(|folder| shows_kit.contains(folder))
 }
 
-/// `teams`' provisional `boots_id`/`gloves_id` settled against the batches the writer
-/// committed (`committed`, the manifest positions): an ID whose row does not count
-/// (`ItemRow::counts`) is removed, so the save keeps his current one; an
-/// entry left holding nothing is dropped (`holds_nothing`), then a team left with no
-/// player. Called once every batch's outcome is known, before the patch is written.
+/// `teams` settled against the batches the writer committed (`committed`, the manifest
+/// positions): each player's entry as `PlannedPatchTeam::settled` leaves it, a team left with
+/// no player dropped. Called once every batch's outcome is known, before the patch is written.
 pub(crate) fn settle(teams: Vec<PlannedPatchTeam>, committed: &BTreeSet<usize>) -> Vec<PatchTeam> {
     teams
         .into_iter()
-        .filter_map(|planned| {
-            let PlannedPatchTeam { mut team, rows } = planned;
-            for (slot, entry) in &mut team.players {
-                settle_entry(entry, *slot, team.id, &rows, committed);
-            }
-            team.players.retain(|_, entry| !holds_nothing(entry));
-            (!team.players.is_empty()).then_some(team)
+        .filter_map(|mut planned| {
+            let players = std::mem::take(&mut planned.team.players);
+            planned.team.players = players
+                .into_iter()
+                .filter_map(|(slot, entry)| Some((slot, planned.settled(slot, entry, committed)?)))
+                .collect();
+            (!planned.team.players.is_empty()).then_some(planned.team)
         })
         .collect()
 }
 
-/// Whether `teams`' patch still holds an entry once its provisional IDs are settled
-/// against `committed`: `settle`'s own rule, asked without settling, the writer's
+/// Whether `teams`' patch still holds an entry once settled against `committed`:
+/// `settle`'s own rule, asked without settling, the writer's
 /// `finish_team` reading it to decide whether the run writes a CPK for the patch at
 /// all — a patch is the run's work as an override is, so one holding an entry forces
 /// the CPK and one that settles to nothing forces none.
 pub(crate) fn settles_to_anything(teams: &[PlannedPatchTeam], committed: &BTreeSet<usize>) -> bool {
     teams.iter().any(|planned| {
-        planned.team.players.iter().any(|(slot, entry)| {
-            let mut entry = entry.clone();
-            settle_entry(&mut entry, *slot, planned.team.id, &planned.rows, committed);
-            !holds_nothing(&entry)
-        })
+        let mut players = planned.team.players.iter();
+        players.any(|(slot, entry)| planned.settled(*slot, entry.clone(), committed).is_some())
     })
-}
-
-/// `entry`, slot `slot` of team `team_id`, settled against `committed` as `settle`
-/// settles it: an ID whose row's task did not commit is removed.
-fn settle_entry(
-    entry: &mut PatchPlayer,
-    slot: u8,
-    team_id: u32,
-    rows: &[ItemRow],
-    committed: &BTreeSet<usize>,
-) {
-    let player_id = team_id * 100 + u32::from(slot);
-    for table in ItemTable::ALL {
-        let key = match table {
-            ItemTable::Boots => &mut entry.boots_id,
-            ItemTable::Gloves => &mut entry.gloves_id,
-        };
-        if let Some(row) = rows
-            .iter()
-            .find(|row| row.table == table && row.player_id == player_id)
-            && !row.counts(committed)
-        {
-            *key = None;
-        }
-    }
 }
 
 /// Whether `entry` holds a key to write: a player the patch gives nothing
@@ -451,13 +478,16 @@ mod tests {
     /// The star rating of an `fpc_on` player with no model and a rating of 7.
     #[test]
     fn a_player_showing_no_kit_gets_star_0_where_the_version_stores_one() {
-        for (version, refused, star) in [
-            (PesVersion::Pes21, false, Some(Some(0))),
-            (PesVersion::Pes18, false, Some(None)),
-            (PesVersion::Pes21, true, None),
+        for (version, refused, base_copy, star) in [
+            (PesVersion::Pes21, false, None, Some(Some(0))),
+            (PesVersion::Pes18, false, None, Some(None)),
+            (PesVersion::Pes21, true, None, None),
+            // The player he copies may show it.
+            (PesVersion::Pes21, false, Some(7511), Some(Some(7))),
         ] {
             let mut player = row_player(71405, refused);
             player.fpc = Some(FpcDirective::On);
+            player.base_copy = base_copy;
             let settings = player.settings.as_mut().expect("row_player gives him some");
             settings.appearance.presentation.star = Some(7);
             // An ID of his own keeps the entry of a refused file.
@@ -471,7 +501,7 @@ mod tests {
                     .as_ref()
                     .map(|look| look.presentation.star),
                 star,
-                "{version:?}, refused: {refused}"
+                "{version:?}, refused: {refused}, copies: {base_copy:?}"
             );
         }
     }
@@ -517,6 +547,8 @@ mod tests {
                     row(ItemTable::Boots, 71407, 627, Some(2)),
                     row(ItemTable::Boots, 71408, 12, None),
                 ],
+                own_tasks: BTreeMap::new(),
+                fpc_on: BTreeSet::new(),
             },
             // Its one player left with nothing: no `[[teams]]` block for it either.
             PlannedPatchTeam {
@@ -526,6 +558,8 @@ mod tests {
                     players: BTreeMap::from([(3, id_only)]),
                 },
                 rows: vec![row(ItemTable::Boots, 79203, 627, Some(2))],
+                own_tasks: BTreeMap::new(),
+                fpc_on: BTreeSet::new(),
             },
         ];
 
@@ -571,6 +605,8 @@ mod tests {
                 players: BTreeMap::from([(5, entry)]),
             },
             rows: vec![row(ItemTable::Boots, 71405, 627, Some(2))],
+            own_tasks: BTreeMap::new(),
+            fpc_on: BTreeSet::new(),
         };
 
         assert!(
@@ -586,6 +622,97 @@ mod tests {
         let mut with_look = default_entry();
         with_look.boots_id = Some(627);
         assert!(settles_to_anything(&[team(with_look)], &BTreeSet::new()));
+    }
+
+    /// Asserts that `planned`, whose one player is in slot 05, settled against `committed`
+    /// leaves him the entry `expected`, or no patch when `None`, `settles_to_anything` agreeing.
+    fn assert_settled(
+        planned: PlannedPatchTeam,
+        committed: &[usize],
+        expected: Option<PatchPlayer>,
+    ) {
+        let case = format!(
+            "tasks {:?}, fpc_on {:?}, committed {committed:?}",
+            planned.own_tasks, planned.fpc_on
+        );
+        let committed = BTreeSet::from_iter(committed.iter().copied());
+        let teams = [planned];
+        assert_eq!(
+            settles_to_anything(&teams, &committed),
+            expected.is_some(),
+            "{case}"
+        );
+        let settled: Vec<_> = settle(teams.into(), &committed)
+            .into_iter()
+            .map(|team| team.players)
+            .collect();
+        let expected = expected.map(|entry| BTreeMap::from([(5, entry)]));
+        assert_eq!(settled, Vec::from_iter(expected), "{case}");
+    }
+
+    #[test]
+    fn a_player_none_of_whose_own_tasks_committed_leaves_the_patch_whole() {
+        // His boots ID is a linked shared folder's, whose task 7 always commits.
+        let entry = PatchPlayer {
+            name: Some("A".to_owned()),
+            boots_id: Some(644),
+            base_copy_id: Some(7511),
+            ..default_entry()
+        };
+        for (own_tasks, committed, stays) in [
+            (3..5, [2, 5, 7].as_slice(), false),
+            (3..5, &[3, 7], true),
+            (3..5, &[4, 7], true),
+            (3..5, &[3, 4, 7], true),
+            (3..3, &[7], true),
+        ] {
+            let planned = PlannedPatchTeam {
+                team: PatchTeam {
+                    id: 714,
+                    name: "/co/".to_owned(),
+                    players: BTreeMap::from([(5, entry.clone())]),
+                },
+                rows: vec![row(ItemTable::Boots, 71405, 644, Some(7))],
+                own_tasks: BTreeMap::from([(71405, own_tasks)]),
+                fpc_on: BTreeSet::new(),
+            };
+            assert_settled(planned, committed, stays.then(|| entry.clone()));
+        }
+    }
+
+    #[test]
+    fn a_player_with_fpc_on_leaves_the_patch_when_his_boots_or_gloves_did_not_commit() {
+        // His face is task 3, his boots 4 and his gloves 5.
+        let entry = PatchPlayer {
+            boots_id: Some(625),
+            gloves_id: Some(630),
+            ..default_entry()
+        };
+        let without_boots = PatchPlayer {
+            boots_id: None,
+            ..entry.clone()
+        };
+        for (fpc_on, committed, expected) in [
+            (true, [3, 4, 5].as_slice(), Some(&entry)),
+            (true, &[3, 5], None),
+            (true, &[3, 4], None),
+            (false, &[3, 5], Some(&without_boots)),
+        ] {
+            let planned = PlannedPatchTeam {
+                team: PatchTeam {
+                    id: 714,
+                    name: "/co/".to_owned(),
+                    players: BTreeMap::from([(5, entry.clone())]),
+                },
+                rows: vec![
+                    row(ItemTable::Boots, 71405, 625, Some(4)),
+                    row(ItemTable::Gloves, 71405, 630, Some(5)),
+                ],
+                own_tasks: BTreeMap::from([(71405, 3..6)]),
+                fpc_on: fpc_on.then_some(71405).into_iter().collect(),
+            };
+            assert_settled(planned, committed, expected.cloned());
+        }
     }
 
     /// `patch_names` over one folder's settings, `mapped` players, `write_names` as given.

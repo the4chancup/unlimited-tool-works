@@ -16,7 +16,7 @@ use uniparam::UniformParameter;
 use super::*;
 use crate::bins::{KitMenu, TeamColorBin, UniColorBin};
 use crate::messages::{Code, tool_message};
-use crate::plan::{EffectiveTeamKitFpc, TeamKitEdits};
+use crate::plan::{EffectiveTeamKitFpc, TaskGroup, TeamKitEdits};
 use crate::processing::Entry;
 use crate::templates::Templates;
 use crate::testing::scratch;
@@ -72,10 +72,14 @@ fn batch(index: usize, paths: &[&str], uniparam: Option<&str>) -> TaskBatch {
     }
 }
 
-/// `batch`, as a member of the player folder group at `group`.
+/// `batch`, as a member of the player folder group at `group`, which ends with textures.
 fn grouped(index: usize, group: Range<usize>, paths: &[&str]) -> TaskBatch {
     TaskBatch {
-        group: Some(group),
+        group: Some(TaskGroup {
+            tasks: group,
+            ends_with_textures: true,
+            charge: 0,
+        }),
         ..batch(index, paths, None)
     }
 }
@@ -254,6 +258,49 @@ fn a_folder_whose_every_package_failed_keeps_its_textures_out() {
             paths::UNI_COLOR,
         ]
     );
+}
+
+#[test]
+fn a_folder_with_no_textures_is_written_when_one_of_its_packages_is() {
+    let temp = scratch("writer_group_no_textures");
+    let (face, boots) = (&["face/face.fpk"][..], &["boots/boots.fpk"][..]);
+    for (name, packages, committed) in [
+        ("first_failed", [&[][..], boots], boots),
+        ("second_failed", [face, &[][..]], face),
+        ("both_failed", [&[][..]; 2], &[][..]),
+    ] {
+        let path = temp.path().join(format!("{name}.cpk"));
+        let mut output = CpkOutput::new(OutputSink::cpk(path.clone()), BTreeMap::new(), "", None);
+        let mut submit = |batch: TaskBatch| -> Vec<(usize, bool)> {
+            let decided = output.submit(batch).unwrap();
+            decided
+                .into_iter()
+                .map(|(index, _, _, written)| (index, written))
+                .collect()
+        };
+        let [first, second] = [0, 1].map(|index| TaskBatch {
+            group: Some(TaskGroup {
+                tasks: 0..2,
+                ends_with_textures: false,
+                charge: 0,
+            }),
+            ..batch(index, packages[index], None)
+        });
+        assert_eq!(submit(first), [], "{name}: the first waits for the second");
+        let written = !committed.is_empty();
+        assert_eq!(submit(second), [(0, written), (1, written)], "{name}");
+        // A folder's one task, failed.
+        assert_eq!(submit(batch(2, &[], None)), [(2, false)], "{name}");
+        submit(batch(3, &["kit/kit.ftex"], Some("kit")));
+        assert!(finish_plain(output, PesVersion::Pes21).unwrap());
+        let rest = [
+            "kit/kit.ftex",
+            paths::UNIFORM_PARAMETER,
+            paths::TEAM_COLOR,
+            paths::UNI_COLOR,
+        ];
+        assert_eq!(layout(&path), [committed, &rest[..]].concat(), "{name}");
+    }
 }
 
 #[test]
@@ -1576,6 +1623,8 @@ fn a_run_that_commits_nothing_but_planned_a_patch_still_writes_the_cpk() {
             )]),
         },
         rows: Vec::new(),
+        own_tasks: BTreeMap::new(),
+        fpc_on: BTreeSet::new(),
     }];
     let (written, counts, messages, committed) = output
         .finish(

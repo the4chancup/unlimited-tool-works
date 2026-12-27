@@ -82,16 +82,17 @@ pub(crate) enum Code {
     /// included): the bundled checkerboard stands in as its main texture; a `Midcup` kit
     /// keeps the installed ones.
     KitPlaceholder,
-    /// A kit's effective textures hold the other engine's map (a `kit_mask` on a Fox target,
-    /// a `kit_srm` on a pre-Fox one), which the target does not read; the file is not
-    /// emitted.
+    /// A kit's effective textures hold one the target does not read: the other engine's map (a
+    /// `kit_mask` on a Fox target, a `kit_srm` on a pre-Fox one) or a `kit_*` file no version
+    /// has (`kit_spec`). The file is not emitted.
     KitTextureNotUsed,
     /// A kit whose `colors.txt` is missing or gives fewer than two valid colors: its menu
     /// colors are taken from its main texture.
     KitColorsDerived,
     /// A `Full` export's kit with neither two valid colors in its `colors.txt` nor a main
-    /// texture of its own to take them from (a placeholder kit): magenta and black are
-    /// written as its menu colors; a `Midcup` one keeps the installed `UniColor.bin` entry.
+    /// texture to take them from: it has no main texture (a placeholder kit), or the shirt on
+    /// that texture has no opaque pixel. Magenta and black are written as its menu colors; a
+    /// `Midcup` one keeps the installed `UniColor.bin` entry.
     KitColorsMissing,
     /// A kit whose layout marker names the other engine than the target's: the sock islands
     /// of its main texture, and of the mask or srm the target reads, are re-laid out to the
@@ -121,8 +122,9 @@ pub(crate) enum Code {
     /// A slot with a portrait in its player folder and one in `Portraits/` whose bytes differ:
     /// the export is skipped, since the compiler cannot tell which one the manager means.
     PortraitConflict,
-    /// A player holds a boots or gloves link beside a model of the same package: the shared
-    /// folder's models become parts of the player's own package.
+    /// A player's link makes the shared folder's models parts of his own package
+    /// (`roles::link_combines`): every face link, and a boots or gloves link when he has a model
+    /// of the same package.
     LinkCombined,
     /// A player's `settings.toml` that is not UTF-8 text or does not parse as the settings
     /// schema; the file is ignored and the folder's models still compile.
@@ -174,17 +176,19 @@ pub(crate) enum Code {
     /// Pre-Fox: several boots models were merged into one `boots.model` and its `.mtl`.
     ModelMerged,
     /// Pre-Fox: merged parts' `.model` headers carry different `flags`, a field of unknown
-    /// meaning, so the merge has no rule to combine them; the package is left out.
+    /// meaning, so the merge has no rule to combine them; what the task makes is left out
+    /// (`processing::dropped_unit`).
     ModelMergeFlagsConflict,
     /// A face model's vertices carry hand-skeleton (`skh_`) weights: its hands were cut off at
     /// the wrist into the player's gloves (the hand auto-split). On Fox this is also done to a
     /// `.model` named as gloves that holds more than hands, whose rest went to the player's face.
     ModelHandSplit,
-    /// Two merged parts define a material of one name differently; the package is left out.
+    /// Two merged parts define a material of one name differently; what the task makes is left
+    /// out (`processing::dropped_unit`).
     MergeMaterialConflict,
     /// Merged parts disagree on their skeleton (a bone, or their paired `.skl` files), or the
     /// `.skl` beside a `.model` converted for Fox is not the skeleton the conversion writes;
-    /// the package is left out.
+    /// what the task makes is left out (`processing::dropped_unit`).
     SklMergeConflict,
     /// A `.skl` paired with a `face_high`, `hair_high` or `oral` model, which have no skeleton
     /// slot on Fox; the file is ignored. The skeleton a conversion writes for a model of such a
@@ -221,8 +225,8 @@ pub(crate) enum Code {
     /// A pre-Fox face holding a model none of whose `face.xml` entries is a `face_neck`: the
     /// bundled dummy model is listed last as the face's `face_neck` and packed with its `.mtl`.
     XmlFaceNeckAdded,
-    /// PES 2015: a generated `face.xml` entry of type `uniform`, written `uniform_sub` instead
-    /// (`face_xml::version_type`).
+    /// PES 2015: a `face.xml` entry of type `uniform`, generated or in a member's own xml,
+    /// written `uniform_sub` instead (`face_xml::version_type`).
     XmlUniformPes15,
     /// A face's `face_diff.xml` that is not base64 text or a `<dif>` holding it, or a face
     /// diff (decoded, or a `face_diff.bin`) without the magic `FACE` or shorter than its
@@ -337,8 +341,8 @@ pub(crate) enum Code {
     /// extension's (renamed, not resaved); discarded the same way.
     TextureTypeMismatch,
     /// A texture whose header cannot be read as the format its name declares, and whose bytes
-    /// open with no other accepted format's signature (not a texture, or cut short before its
-    /// header ends); discarded the same way.
+    /// open with no other accepted format's signature (not a texture, or one whose header is
+    /// damaged or cut short); discarded the same way.
     TextureUnreadable,
     /// A texture in a codec, or a DDS of a kind (a signed block format, a volume, an array, a
     /// paletted DDS, an incomplete cube map), `dds_convert` cannot convert in-process;
@@ -432,8 +436,8 @@ pub(crate) enum Code {
     ModelGltfUnsupported,
     /// A model the compiler must convert (an FMDL for PES 15-17, a `.model` for PES 18-21, or a
     /// model to hand auto-split) cannot be read, converted or written back, or its
-    /// converted form trips an Error of its format's check (the rule's code is the error); its
-    /// package is left out (a collar: the file).
+    /// converted form trips an Error of its format's check (the rule's code is the error); what
+    /// the task makes is left out (`processing::dropped_unit`).
     ModelConversionFailed,
     /// A model has a vertex more than 5000 units from the origin, which lags the game for the
     /// whole matchday; its folder is left out (a `Common/` model: the file), whatever
@@ -508,8 +512,9 @@ pub(crate) enum Code {
     InstalledBinUnreadable,
     /// The installed CPK a working bin was taken from, or `bundled` for the bundled base.
     BinSource,
-    /// A file of the data directory's `templates/` folder cannot be read; the run stops before
-    /// any export is read, the previous CPK kept.
+    /// The data directory's `templates/` folder, or a file in it, cannot be read, or a bin there
+    /// does not parse; the run, a compile or a `DpFileList.bin` upgrade, stops before it reads or
+    /// writes anything else.
     TemplateOverrideUnreadable,
     /// A file of the data directory's `templates/` folder replaces the embedded resource of
     /// its name for the run.
@@ -622,8 +627,8 @@ pub(crate) enum Code {
     /// The old CPK in `download/` could not be replaced (PES is running): the CPK goes to the
     /// output folder.
     OldCpkLocked,
-    /// `download/` denies writes (it needs administrator rights): the CPK goes to the output
-    /// folder.
+    /// `download/` cannot be written, needing administrator rights or on a full drive: the CPK
+    /// goes to the output folder.
     DeployTargetUnwritable,
     /// The data directory's `overrides/` folder holds files, each put into the CPK at its path
     /// below the folder.

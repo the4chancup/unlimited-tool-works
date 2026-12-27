@@ -36,7 +36,9 @@ use pes_version::PesVersion;
 use studio_core::widgets::{add_enabled, add_enabled_ui, checkbox, collapsing_header};
 use studio_core::{Notice, NoticeKind, Recorder};
 use team_widgets::names::append_name;
-use team_widgets::tactics::instruction_label;
+use team_widgets::tactics::{
+    ATTACK_DEFENCE_LABEL, AUTO_LINEUP_LABEL, FLUID_LABEL, SWITCH_PRESETS_LABEL, instruction_label,
+};
 
 use crate::messages::{TOOL_ID, import_note, when_and_effect};
 use crate::session::Session;
@@ -45,7 +47,8 @@ use crate::session::journal;
 use crate::view::appearance::OWNERSHIP_TIP;
 use crate::view::comparator;
 use crate::view::{
-    Panel, Refusal, SaveView, aatf_check, refuse_save_being_read, selected_team_id, surrender_focus,
+    Panel, Refusal, SaveView, aatf_check, abilities, info_strip, refuse_save_being_read,
+    selected_team_id, surrender_focus, team, terms,
 };
 
 /// The panel's Pick dialog: the open save's version to the picked path
@@ -726,41 +729,69 @@ fn note_value(value: &str) -> String {
 }
 
 /// `note`'s key in words, as the views name it at the save's `version`: a
-/// stat by its name in that game, a skill or COM style by its card name, a
-/// motion, an edit flag and a preset's instructions with what they belong
-/// to, any other key by its last part (`Manager ID`); an empty slot's note
-/// is `Empty roster slot`.
+/// field by its label on its screen or in the changes table, a stat by its
+/// name in that game, a skill or COM style by its card name, and a motion,
+/// an edit flag and a preset's key with what they belong to. A key no
+/// screen labels reads as its last part (`Kit slots`), and an empty slot's
+/// note is `Empty roster slot`.
 fn note_subject(version: PesVersion, note: &ImportNote) -> String {
     let Some(path) = note_path(note) else {
         return "Empty roster slot".to_owned();
     };
-    let parts: Vec<&str> = path.rsplit('.').collect();
-    let last = parts[0];
-    match parts.get(1).copied().unwrap_or("") {
-        "stats" => stat_name(version, last),
-        "skills" | "com_styles" => card_name(last),
-        "motion" => format!("{} motion", key_words(last)),
-        "edit_flags" => format!("{} edit flag", key_words(last)),
-        "instructions" => {
-            let side = if last == "attack" {
-                "attacking"
-            } else {
-                "defending"
-            };
-            let preset = parts.get(2).copied().unwrap_or("");
-            format!("{} {side} instructions", key_words(preset))
-        }
-        _ => key_words(last),
+    let key = path
+        .strip_prefix("players.")
+        .and_then(|rest| rest.split_once('.'))
+        .map_or(path, |(_, key)| key);
+    if let Some(label) = terms::look_label(version, key) {
+        return if key.starts_with("appearance.motion.") && !label.ends_with("motion") {
+            format!("{label} motion")
+        } else {
+            label
+        };
     }
+    let (table, last) = key.rsplit_once('.').unwrap_or(("", key));
+    let label = match (table, last) {
+        ("stats", _) => return stat_name(version, last),
+        ("skills.skills" | "skills.com_styles", _) => return card_name(last),
+        ("edit_flags" | "team.edit_flags", _) => return format!("{} edit flag", key_words(last)),
+        ("", "name") => info_strip::NAME_LABEL,
+        ("", "shirt_name") => info_strip::SHIRT_LABEL,
+        ("", "shirt_number") => info_strip::NUMBER_LABEL,
+        ("positions", "playing_style") => abilities::PLAYING_STYLE_LABEL,
+        ("positions", "stronger_hand") => abilities::STRONGER_HAND_LABEL,
+        ("team", "manager_id") => team::MANAGER_LABEL,
+        ("team", "color_1") => team::COLOUR_LABELS[0],
+        ("team", "color_2") => team::COLOUR_LABELS[1],
+        ("tactics", "switch_preset_tactics") => SWITCH_PRESETS_LABEL,
+        ("tactics", "auto_lineup_select") => AUTO_LINEUP_LABEL,
+        ("tactics.auto", "attack_defence_levels") => ATTACK_DEFENCE_LABEL,
+        _ => return preset_subject(table, last).unwrap_or_else(|| key_words(last)),
+    };
+    label.to_owned()
 }
 
-/// A key's part in words: underscores as spaces, `id` as ID, the first
-/// letter a capital (`manager_id` reads `Manager ID`).
+/// The subject of the key `last` of a preset's `table`
+/// (`tactics.preset_1.style`), with the preset it is of: `None` for any
+/// other key.
+fn preset_subject(table: &str, last: &str) -> Option<String> {
+    let (preset, part) = table.strip_prefix("tactics.preset_")?.split_once('.')?;
+    let words = match (part, last) {
+        ("instructions", "attack") => "attacking instructions".to_owned(),
+        ("instructions", "defence") => "defending instructions".to_owned(),
+        ("style", "fluid") => FLUID_LABEL.to_lowercase(),
+        _ => return None,
+    };
+    Some(format!("Preset {preset} {words}"))
+}
+
+/// A key's part in words: underscores as spaces, `id` as ID and `com` as
+/// COM, the first letter a capital (`com_styles` reads `COM styles`).
 fn key_words(part: &str) -> String {
     let words = part
         .split('_')
         .map(|word| match word {
             "id" => "ID",
+            "com" => "COM",
             word => word,
         })
         .collect::<Vec<_>>()
@@ -1207,7 +1238,7 @@ fn rows_under(ui: &egui::Ui, widget_rows: u8, text_lines: u8) -> f32 {
 /// reserves: the Applied line wraps on a long file name, and a room sized
 /// for one line would leave the window taller than the screen has, which
 /// egui answers by moving it up frame after frame.
-fn under_room(ui: &egui::Ui, line: Option<&str>) -> f32 {
+pub(super) fn under_room(ui: &egui::Ui, line: Option<&str>) -> f32 {
     let Some(line) = line else {
         return 0.0;
     };
@@ -1415,6 +1446,8 @@ fn note_rows(ui: &mut egui::Ui, notes: &[NoteRow]) {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use pes_savefile::interchange::team_toml::{ImportNote, TeamToml};
     use pes_savefile::model::PlayerEntry;
     use pes_savefile::{EditFile, fixture_save};
@@ -1489,7 +1522,7 @@ mod tests {
                 Some(6),
                 Some("IT'S SHIT"),
                 "Custom \u{2192} Light",
-                "Skin color",
+                "Skin",
             ),
             (
                 ImportNote::TextCropped {
@@ -1600,6 +1633,137 @@ mod tests {
         ] {
             assert_eq!(note_subject(version, &note), subject, "{version:?}");
         }
+    }
+
+    /// The two switches of the game's tactics menu read as the game names
+    /// them, not as their keys spell them.
+    #[test]
+    fn the_tactics_menu_switches_are_noted_by_the_games_names() {
+        let file = EditFile::from_bytes(&fixture_save(PesVersion::Pes16)).expect("fixture");
+        let team = file.team(701).expect("team 701");
+        let document = TeamToml::parse(
+            "pes_version = 21\n\n[tactics]\nswitch_preset_tactics = true\n\
+             auto_lineup_select = true\n",
+        )
+        .expect("the document parses");
+
+        let staged = stage(&file, team, &document, ALL_SECTIONS).expect("the import stages");
+
+        let subjects: Vec<&str> = staged
+            .notes
+            .iter()
+            .map(|group| group.subject.as_str())
+            .collect();
+        assert_eq!(subjects, ["Switch Preset Tactics", "Auto Lineup Select"]);
+
+        // Any other key beside them is spelled out.
+        let note = ImportNote::NotInThisVersion {
+            path: "tactics.players_to_join_attack".to_owned(),
+        };
+        assert_eq!(
+            note_subject(PesVersion::Pes16, &note),
+            "Players to join attack"
+        );
+    }
+
+    /// The names the import notes give the keys whose own words are not the
+    /// screens': the changes table's label, a preset's key with its preset.
+    #[test]
+    fn a_notes_subject_is_the_screens_label_for_the_key() {
+        for (path, subject) in [
+            (
+                "players.01.appearance.presentation.star_rating",
+                "Star rating",
+            ),
+            ("players.01.appearance.hair.length", "Hair length"),
+            (
+                "players.01.appearance.face.pes15_nose_angle",
+                "Nose angle (PES 2015)",
+            ),
+            (
+                "tactics.auto.attack_defence_levels",
+                "Attack/defence levels",
+            ),
+            ("tactics.preset_1.style.fluid", "Preset 1 fluid formation"),
+            ("tactics.preset_3.style.fluid", "Preset 3 fluid formation"),
+            (
+                "tactics.preset_1.instructions.attack",
+                "Preset 1 attacking instructions",
+            ),
+        ] {
+            let note = ImportNote::NotInThisVersion {
+                path: path.to_owned(),
+            };
+            assert_eq!(note_subject(PesVersion::Pes16, &note), subject, "{path}");
+        }
+    }
+
+    /// `file`'s team 701 with one of its players, as a team file holding all
+    /// an import may have to leave out: every skill, and every edit flag set,
+    /// since a clear one is left out with no note.
+    fn full_document(file: &EditFile) -> TeamToml {
+        let players: Vec<&PlayerEntry> = file.players().iter().collect();
+        let team = file.team(701).expect("team 701");
+        let mut document = TeamToml::from_team(file.version(), team, &players).expect("the export");
+        document.players.retain(|slot, _| *slot == 1);
+        for player in document.players.values_mut() {
+            player.skills.skills = Some([true; 41]);
+            player.skills.com_styles = Some([true; 7]);
+        }
+        let mut in_flags = false;
+        let mut text = String::new();
+        for line in document.to_toml().expect("the document writes").lines() {
+            if line.starts_with('[') {
+                in_flags = line.contains("edit_flags");
+            }
+            if in_flags {
+                text.push_str(&line.replacen("= false", "= true", 1));
+            } else {
+                text.push_str(line);
+            }
+            text.push('\n');
+        }
+        TeamToml::parse(&text).expect("the document reads")
+    }
+
+    /// Every key one version's team file holds and another version's save
+    /// has no place for, between each two versions: each is noted under a
+    /// name no other key of that import has, and none by the spelling PES
+    /// 2015's own keys have.
+    #[test]
+    fn every_key_an_import_leaves_out_has_a_name_of_its_own() {
+        let files = PesVersion::ALL
+            .map(|version| EditFile::from_bytes(&fixture_save(version)).expect("the fixture"));
+        let mut wrong = Vec::new();
+        let mut noted = 0;
+        for source in &files {
+            let document = full_document(source);
+            for target in &files {
+                if source.version() == target.version() {
+                    continue;
+                }
+                let import = format!("{} onto {}", source.version(), target.version());
+                let team = target.team(701).expect("team 701");
+                let staged =
+                    stage(target, team, &document, ALL_SECTIONS).expect("the import stages");
+                let mut keys: HashMap<&str, &str> = HashMap::new();
+                for group in &staged.notes {
+                    let (_, key) = group.key.split_once(' ').expect("a key's note");
+                    let subject = group.subject.as_str();
+                    if subject.to_lowercase().contains("pes15") {
+                        wrong.push(format!("{import}: {key} reads {subject:?}"));
+                    }
+                    if let Some(other) = keys.insert(subject, key)
+                        && other != key
+                    {
+                        wrong.push(format!("{import}: {other} and {key} read {subject:?}"));
+                    }
+                }
+                noted += keys.len();
+            }
+        }
+        assert!(noted > 0, "premise: keys are left out");
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     /// The staged import's players are the target's rostered players and

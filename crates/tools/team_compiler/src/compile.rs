@@ -181,9 +181,10 @@ impl CpkLayout {
 /// compiled exports' notes into `<output_folder>/teamnotes.txt`. Its resources are the
 /// embedded ones or the data directory's `templates/` files replacing them (`templates`), and
 /// its bins are built on those of the installed CPKs listed before its first, nearest first,
-/// passing over the refs CPK when the run holds a refs export that a `NO_USE` file does not
-/// disable, whether or not it writes one, and in multi-CPK mode on those of the bins CPK
-/// itself before them (`bins::installed`). Returns
+/// and in multi-CPK mode on those of the bins CPK itself before them (`bins::installed`). A
+/// normal run holding a refs export that a `NO_USE` file does not disable passes over the
+/// installed refs CPK, whether or not it writes one; in test and sideload mode that CPK stays
+/// installed, so it is read like the others. Returns
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
 /// installed `DpFileList.bin` that does not list the run's CPKs, a save that a deploying run
 /// would have to refuse (`savefile::check`), an output that cannot be written or put in place, a
@@ -808,9 +809,8 @@ fn build(
         &mut events,
     ) {
         Ok(published) => {
-            // The patch's provisional boots and gloves IDs settled against the
-            // committed batches: an ID whose row's task did not commit is removed,
-            // an entry left with nothing dropped, then a team left with no player.
+            // The patch settled against the committed batches: a player whose models were not
+            // written loses their IDs or is dropped, then a team left with no player is too.
             let patch_teams = plan_patch::settle(patch_teams, &committed);
             match write_patch(&mut events, output_folder, version, &patch_teams, &staged) {
                 Ok(patch) => {
@@ -1285,10 +1285,10 @@ fn coordinate<'scope>(
                 spawn(index, task, files, permit.clone());
             }
         } else {
-            // A player folder's group is charged once, at its first task, and its tasks share
-            // the permit: the writer holds the group's packages until its textures batch, so
-            // a textures task waiting for a permit of its own would wait for memory the held
-            // packages never release.
+            // A model folder's group is charged once, at its first task, and its tasks share
+            // the permit: the writer holds the group's batches until the last one is in, so a
+            // later task waiting for a permit of its own would wait for memory the held
+            // batches never release.
             let mut group_permit: Option<Arc<Permit>> = None;
             while let Some((index, task)) =
                 tasks.next_if(|(_, task)| task.export_id == source.export_id)
@@ -1358,7 +1358,7 @@ fn source_change<'a>(
 
 /// The writer thread's work: each batch received is committed in manifest order, then every
 /// committed batch's messages reported, its `FolderStatus` outcome (`task_folders` names the
-/// task's export and folder-or-file by manifest position; a player-folder group's failed
+/// task's export and folder-or-file by manifest position; a model folder's group's failed
 /// task reports done with errors when its folder was written, its `Error` reserved for a
 /// folder nothing of which was written), its export's `ExportProcessed` after the
 /// export's last task (`last_tasks`, by manifest position), and its `Progress` (`done` of
@@ -1434,7 +1434,7 @@ fn task_batch(
         Err(failure) => TaskBatch {
             index,
             entries: Vec::new(),
-            group: task.group.as_ref().map(|group| group.tasks.clone()),
+            group: task.group.clone(),
             uniparam: None,
             uni_color: None,
             configless_kit: None,
@@ -1557,6 +1557,7 @@ mod tests {
         ]);
         let group = TaskGroup {
             tasks: 0..2,
+            ends_with_textures: true,
             charge: 30,
         };
         let task = |kind, charge, group| BuildTask {
@@ -1740,6 +1741,7 @@ mod tests {
         for (start, end, charge) in groups {
             let group = TaskGroup {
                 tasks: *start..*end,
+                ends_with_textures: true,
                 charge: *charge,
             };
             for _ in *start..*end {
@@ -2199,7 +2201,11 @@ mod tests {
                 .iter()
                 .map(|path| ((*path).to_owned(), path.as_bytes().to_vec()))
                 .collect(),
-            group: Some(group),
+            group: Some(TaskGroup {
+                tasks: group,
+                ends_with_textures: true,
+                charge: 0,
+            }),
             uniparam: None,
             uni_color: None,
             configless_kit: None,

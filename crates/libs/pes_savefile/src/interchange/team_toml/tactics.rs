@@ -21,7 +21,7 @@ use crate::settings_toml::document::padded;
 
 use super::items::{
     array_of, as_table, boolean, emit, gated, int_array, label, label_position, opt, ranged,
-    reject, required, u8_val,
+    reject, required, text, u8_val,
 };
 use super::labels;
 
@@ -597,11 +597,10 @@ pub(super) fn formation_players(
         };
         let entry = value.as_inline_table().ok_or_else(wrong)?;
         reject(entry, &path, &["position", "x", "y"])?;
-        let position = entry
-            .get("position")
-            .and_then(|v| v.as_str())
-            .ok_or_else(wrong)?;
-        let position = label_position(position, &format!("{path}.position"), &labels::POSITIONS)?;
+        let position = entry.get("position").ok_or_else(wrong)?;
+        let position_key = format!("{path}.position");
+        let position = text(&Item::Value(position.clone()), &position_key)?;
+        let position = label_position(&position, &position_key, &labels::POSITIONS)?;
         let x = entry.get("x").ok_or_else(wrong)?;
         let y = entry.get("y").ok_or_else(wrong)?;
         *slot = FormationSlot {
@@ -632,11 +631,10 @@ pub(super) fn instruction_entries(
         };
         let table = value.as_inline_table().ok_or_else(wrong)?;
         reject(table, &path, &["instruction", "player"])?;
-        let name = table
-            .get("instruction")
-            .and_then(|v| v.as_str())
-            .ok_or_else(wrong)?;
-        let index = label_position(name, &format!("{path}.instruction"), &labels::INSTRUCTIONS)?;
+        let name = table.get("instruction").ok_or_else(wrong)?;
+        let name_key = format!("{path}.instruction");
+        let name = text(&Item::Value(name.clone()), &name_key)?;
+        let index = label_position(&name, &name_key, &labels::INSTRUCTIONS)?;
         let player = table.get("player").ok_or_else(wrong)?;
         *entry = InstructionEntry {
             instruction: Instruction::ALL[index],

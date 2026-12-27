@@ -4753,11 +4753,36 @@ mod tests {
                 ],
                 conflict,
             ),
-            // An alpha list is no part of the path.
+            // The same first level, one of the two images giving every smaller one too.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Boots/Crocs/skin_mip1+.png", &picture),
+                ],
+                conflict,
+            ),
+            // An alpha list is no part of the path: one folder's texture alone has a list, both
+            // have the same, the lists differ.
             (
                 vec![
                     ("Faces/Round/skin.dds", &small),
                     ("Boots/Crocs/skin_mips_alpha255-0.dds", &small),
+                ],
+                conflict,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin_mips_alpha255-0.dds", &small),
+                    ("Boots/Crocs/skin_mips_alpha255-0.dds", &small),
+                ],
+                None,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin_mips_alpha255-0.dds", &small),
+                    ("Boots/Crocs/skin_mips_alpha255-127.dds", &small),
                 ],
                 conflict,
             ),

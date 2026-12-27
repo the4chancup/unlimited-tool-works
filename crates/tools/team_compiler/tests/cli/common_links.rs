@@ -2642,6 +2642,70 @@ fn a_texture_link_s_path_below_common_is_spelled_as_common_spells_it() {
     );
 }
 
+// TC-TEX-09, TC-CMN-26
+#[test]
+fn a_link_to_a_texture_directly_in_common_names_it_where_common_packs_it() {
+    // The link, `Common/`'s texture, the name the player's model gives it, and `Common/`'s
+    // spelling of that name.
+    for (case, link, common_file, named, spelled) in [
+        (
+            "plain",
+            "hair.dds.common",
+            "Hair.dds",
+            "hair.dds",
+            "Hair.dds",
+        ),
+        (
+            "kit",
+            "pants_kitN.dds.common",
+            "Pants_kit1.dds",
+            "pants_kitN.dds",
+            "Pants_kitN.dds",
+        ),
+    ] {
+        let sandbox = Sandbox::new(&format!("cmn_direct_texture_case_{case}"));
+        let export = "co Midcup Case";
+        let player = format!("exports/{export}/Players/05 - A");
+        sandbox.write(
+            &format!("{player}/face_high.fmdl"),
+            &model_naming_in(named, TEAM_COMMON_DIRECTORY),
+        );
+        sandbox.write(&format!("{player}/{link}"), b"");
+        sandbox.write(
+            &format!("exports/{export}/Common/{common_file}"),
+            &tracer_player_file("shirt.dds"),
+        );
+        sandbox.complete(&format!("exports/{export}"));
+
+        // PES 18 to 21: the directory alone is written, the model's own name kept.
+        let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+        let lines = run.messages();
+        assert_eq!(run.exit_code(), 0, "{case}: {lines:#?}");
+        let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+        let package = face_package(&entries);
+        let directories = texture_directories(package.get("face_high.fmdl").unwrap(), named);
+        assert!(!directories.is_empty(), "{case}");
+        assert!(
+            directories
+                .iter()
+                .all(|directory| directory == COMMON_DIRECTORY),
+            "{case}: {directories:?}"
+        );
+
+        // PES 15 to 17: the converted model's `.mtl` names the file as `Common/` spells it.
+        let run = sandbox.run(&pes17(&sandbox), &["compile", "--no-deploy"]);
+        let lines = run.messages();
+        assert_eq!(run.exit_code(), 0, "{case}: {lines:#?}");
+        let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+        let face = nested_entries(&entries[&face_cpk(5)]);
+        let paths = sampler_paths(&face[&format!("{}face_high.mtl", face_folder(5))]);
+        assert!(
+            paths.contains(&format!("model/character/uniform/common/714/{spelled}")),
+            "{case}: {paths:?}"
+        );
+    }
+}
+
 // TC-CMN-22
 #[test]
 fn a_subfolder_s_texture_link_comes_before_the_root_s_texture_of_its_stem_on_pes_17() {

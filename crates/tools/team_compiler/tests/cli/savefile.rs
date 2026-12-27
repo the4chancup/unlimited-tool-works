@@ -7,6 +7,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use pes_savefile::interchange::aesthetics_patch::PatchTeam;
 use pes_savefile::model::player::STRIPPED_APPEARANCE_ID;
 use pes_savefile::model::team::RosterSlot;
 use pes_savefile::schema::ingame_face::IngameFaceField;
@@ -20,7 +21,9 @@ use crate::compile::{
     cpk_entries, pes_settings, pes21_settings, stages, strip_events, tracer_player_file,
 };
 use crate::deploy::install_pes;
+use crate::models::conflicting_boots;
 use crate::patch::{pes17_crocs_export, read_patch, write_names_export};
+use crate::textures::write_split_hands_conflict;
 use crate::{clean_model, patch_written};
 
 /// The salt the tests' own writes use; a save's bytes depend on it, its payload does not.
@@ -943,36 +946,181 @@ fn a_deployed_run_the_game_runs_vanilla_leaves_the_savefile_alone() {
     assert_eq!(fs::read(&save).unwrap(), before, "byte-identical");
 }
 
-// The scenario's sideload form: no deployment to roll back, so the failure stays an Error
-// and the new `livecpk/` tree stays in place.
-// TC-SAV-05
-#[test]
-fn a_sideload_run_with_a_save_of_another_version_is_an_error_only() {
-    let sandbox = Sandbox::new("savefile_sideload_invalid");
+/// Compiles `motion_export`'s export for PES 21 in sideload mode over the save at `save`, which
+/// the run cannot update, and returns the run's lines: no deployment to roll back, so the
+/// failure is an Error, the save is as it was and the new `livecpk/` tree stays in place.
+fn sideload_failing_the_save_alone(sandbox: &Sandbox, save: &Path) -> Vec<String> {
     sandbox.write("PES/PES2021.exe", b"the game");
-    let save = install_save(&sandbox, PesVersion::Pes19);
-    let before = fs::read(&save).unwrap();
-    motion_export(&sandbox, "co Full Motions");
+    let before = fs::read(save).unwrap();
+    motion_export(sandbox, "co Full Motions");
 
-    let run = sandbox.run(
-        &pes21_settings(&sandbox),
-        &["compile", "--mode", "sideload"],
-    );
+    let run = sandbox.run(&pes21_settings(sandbox), &["compile", "--mode", "sideload"]);
 
     let lines = run.messages();
     assert_eq!(run.exit_code(), 1, "{lines:#?}");
-    let expected = format!(
-        "Error savefile_invalid [Keep] (path={}, version=PES 2019)",
-        save.display()
-    );
-    assert!(lines.contains(&expected), "{lines:#?}");
-    assert_eq!(fs::read(&save).unwrap(), before, "byte-identical");
+    assert_eq!(fs::read(save).unwrap(), before, "byte-identical");
     let livecpk = sandbox.root.join("PES/livecpk");
     assert!(livecpk.is_dir(), "the sideload tree in place");
     assert!(
         fs::read_dir(&livecpk).unwrap().next().is_some(),
         "not empty"
     );
+    lines
+}
+
+// The scenario's sideload form.
+// TC-SAV-05
+#[test]
+fn a_sideload_run_with_a_save_of_another_version_is_an_error_only() {
+    let sandbox = Sandbox::new("savefile_sideload_invalid");
+    let save = install_save(&sandbox, PesVersion::Pes19);
+
+    let lines = sideload_failing_the_save_alone(&sandbox, &save);
+
+    let expected = format!(
+        "Error savefile_invalid [Keep] (path={}, version=PES 2019)",
+        save.display()
+    );
+    assert!(lines.contains(&expected), "{lines:#?}");
+}
+
+// The scenario's save, in a sideload run.
+// TC-SAV-08
+#[test]
+fn a_sideload_run_whose_savefile_cannot_be_replaced_is_an_error_only() {
+    let sandbox = Sandbox::new("savefile_sideload_write_failed");
+    let save = install_save(&sandbox, PesVersion::Pes21);
+    fs::create_dir_all(sandbox.root.join("save/EDIT00000000.bak")).unwrap();
+
+    let lines = sideload_failing_the_save_alone(&sandbox, &save);
+
+    let prefix = format!(
+        "Error savefile_write_failed [Keep] (path={}, error=",
+        save.display()
+    );
+    assert!(
+        lines.iter().any(|line| line.starts_with(&prefix)),
+        "{lines:#?}"
+    );
+}
+
+/// Gives each player folder of `players` (slot, folder, whether his look is to be written) a
+/// `settings.toml` setting one motion, completes `export` and compiles it for PES 21 with an
+/// Error. Asserts that the patch and the save hold the looks to be written and that every
+/// other player is in the save as he was. Returns the run's lines and the patch's team.
+fn compile_looks(
+    sandbox: &Sandbox,
+    export: &str,
+    players: &[(u8, &str, bool)],
+) -> (Vec<String>, PatchTeam) {
+    install_pes(sandbox);
+    let save = install_save(sandbox, PesVersion::Pes21);
+    let before = EditFile::load(&save).unwrap();
+    for (slot, folder, _) in players {
+        sandbox.write(
+            &format!("{export}/Players/{folder}/settings.toml"),
+            b"[appearance.motion]\nhunching_dribbling = 2\n",
+        );
+        let stored = &before.player(71400 + u32::from(*slot)).unwrap().motion;
+        assert_ne!(
+            stored.hunching_dribbling, 1,
+            "{slot}: the premise, the save holds another value"
+        );
+    }
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(sandbox), &["compile"]);
+
+    let lines = run.messages();
+    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    let team = read_patch(sandbox).teams.remove(0);
+    let patched: Vec<u8> = team.players.keys().copied().collect();
+    let written: Vec<u8> = players
+        .iter()
+        .filter(|(_, _, written)| *written)
+        .map(|(slot, ..)| *slot)
+        .collect();
+    assert_eq!(patched, written);
+    let after = EditFile::load(&save).unwrap();
+    for (slot, _, written) in players {
+        let id = 71400 + u32::from(*slot);
+        if *written {
+            let stored = after.player(id).unwrap().motion.hunching_dribbling;
+            assert_eq!(stored, 1, "{id}: the settings.toml's 2, stored");
+        } else {
+            assert_eq!(after.player(id), before.player(id), "{id}: as he was");
+        }
+    }
+    (lines, team)
+}
+
+// Slot 05 has a face model. Slot 06 hides his body for the one his folder holds, which is not
+// written because his textures conflict. Slot 07 has his settings alone.
+// TC-TEX-18
+#[test]
+fn a_player_of_whom_nothing_was_written_keeps_his_look_in_the_save() {
+    let sandbox = Sandbox::new("savefile_player_not_written");
+    let export = "exports/co Full Bodies";
+    sandbox.write(
+        &format!("{export}/Players/05 - A/face_high.fmdl"),
+        &clean_model(),
+    );
+    sandbox.write(&format!("{export}/Players/06 - B/fpc_on"), b"");
+    write_split_hands_conflict(&sandbox, export, "06 - B");
+
+    let players = [
+        (5, "05 - A", true),
+        (6, "06 - B", false),
+        (7, "07 - C", true),
+    ];
+    let (lines, _) = compile_looks(&sandbox, export, &players);
+
+    assert!(
+        lines.iter().any(|line| line.contains(
+            "Error shared_texture_conflict [DropFolder] at Players/06 - B (texture=skin"
+        )),
+        "the premise, slot 06's textures failed: {lines:#?}"
+    );
+}
+
+// Three folders alike but for their FPC marker: the boots models cannot be merged, and the
+// blank face is written.
+// TC-BIN-50
+#[test]
+fn a_player_with_fpc_on_whose_body_fails_keeps_his_look_in_the_save() {
+    let sandbox = Sandbox::new("savefile_fpc_body_failed");
+    let export = "exports/co Full Bodies";
+    let players = [
+        (5, "05 - A", true),
+        (6, "06 - B", false),
+        (7, "07 - C", true),
+    ];
+    for (_, folder, _) in players {
+        let folder = format!("{export}/Players/{folder}");
+        conflicting_boots(&sandbox, &folder);
+        sandbox.write(
+            &format!("{folder}/shirt.dds"),
+            &tracer_player_file("shirt.dds"),
+        );
+    }
+    sandbox.write(&format!("{export}/Players/06 - B/fpc_on"), b"");
+    sandbox.write(&format!("{export}/Players/07 - C/fpc_off"), b"");
+
+    let (lines, team) = compile_looks(&sandbox, export, &players);
+
+    for (_, folder, _) in players {
+        let failed = format!("Error skl_merge_conflict [DropPart] at Players/{folder}");
+        assert!(
+            lines.iter().any(|line| line.contains(&failed)),
+            "the premise, {failed}: {lines:#?}"
+        );
+    }
+    let boots: Vec<Option<u16>> = team
+        .players
+        .values()
+        .map(|player| player.boots_id)
+        .collect();
+    assert_eq!(boots, [None, None], "the save keeps their boots");
 }
 
 // The whole GIVEN beside a written CPK (`bins.rs`'s three tests of the scenario stop

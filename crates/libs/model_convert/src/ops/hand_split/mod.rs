@@ -126,6 +126,9 @@ pub fn prefox_has_body_only_weights(model: &::pes_model::model::Model) -> bool {
 fn prefox_weighs_on(model: &::pes_model::model::Model, wanted: fn(&str) -> bool) -> bool {
     // Asked once per bone, not once per weight: `is_body_only` searches every version's table.
     let wanted: Vec<bool> = model.bones.iter().map(|bone| wanted(&bone.name)).collect();
+    if !wanted.contains(&true) {
+        return false;
+    }
     model.meshes.iter().any(|mesh| {
         let (Some(indices), Some(weights)) =
             (&mesh.vertices.bone_indices, &mesh.vertices.bone_weights)
