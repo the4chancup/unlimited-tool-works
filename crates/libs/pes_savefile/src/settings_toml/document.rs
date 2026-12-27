@@ -406,12 +406,9 @@ fn reject_unknown(document: &DocumentMut) -> Result<(), SettingsError> {
     for (name, item) in document.iter() {
         match name {
             "name" | "shirt_name" => {}
-            "appearance" => reject_unknown_table(
-                item,
-                "appearance",
-                "appearance",
-                AppearanceDocument::Settings,
-            )?,
+            "appearance" => {
+                reject_unknown_table(item, "appearance", None, AppearanceDocument::Settings)?;
+            }
             _ if SettingKey::ALL
                 .iter()
                 .any(|key| key.spec().table == KeyTable::Top && key.spec().name == name) => {}
@@ -426,33 +423,38 @@ fn reject_unknown(document: &DocumentMut) -> Result<(), SettingsError> {
 }
 
 /// The recursive half of [`reject_unknown`] and [`parse_appearance`]: `root`
-/// is the appearance table's own dotted path, `path` the table being walked,
-/// `document` which keys the walk holds.
+/// is the appearance table's own dotted path, `sub` the name of the table
+/// under it being walked (`None` for the appearance table itself), `document`
+/// which keys the walk holds.
+///
+/// Tables are compared by name, never by their dotted paths: this runs for
+/// every key of every player, and a path built for each key of the table took
+/// most of the time a whole cup's patch took to read.
 fn reject_unknown_table(
     item: &Item,
     root: &str,
-    path: &str,
+    sub: Option<&str>,
     document: AppearanceDocument,
 ) -> Result<(), SettingsError> {
+    let path = sub.map_or_else(|| root.to_string(), |sub| dotted_join(root, sub));
     let Some(table) = item.as_table_like() else {
         return Err(SettingsError::WrongType {
-            key: path.to_string(),
+            key: path,
             expected: "a table",
         });
     };
-    for (leaf, sub) in table.iter() {
-        let child = dotted_join(path, leaf);
-        if SettingKey::ALL
-            .iter()
-            .any(|key| document.holds(*key) && absolute(root, key.spec().table) == child)
-        {
-            reject_unknown_table(sub, root, &child, document)?;
+    for (leaf, inner) in table.iter() {
+        let is_table = sub.is_none()
+            && SettingKey::ALL
+                .iter()
+                .any(|key| key.spec().table.sub_table() == Some(leaf) && document.holds(*key));
+        if is_table {
+            reject_unknown_table(inner, root, Some(leaf), document)?;
         } else if !SettingKey::ALL.iter().any(|key| {
-            document.holds(*key)
-                && absolute(root, key.spec().table) == path
-                && key.spec().name == leaf
+            let spec = key.spec();
+            spec.name == leaf && spec.table.sub_table() == sub && document.holds(*key)
         }) {
-            return Err(document.unheld_leaf(root, path, leaf));
+            return Err(document.unheld_leaf(root, &path, leaf));
         }
     }
     Ok(())
@@ -592,7 +594,7 @@ pub(crate) fn parse_appearance(
         };
         set_appearance(&mut out, key, Some(stored));
     }
-    reject_unknown_table(item, path, path, document)?;
+    reject_unknown_table(item, path, None, document)?;
     Ok(out)
 }
 
