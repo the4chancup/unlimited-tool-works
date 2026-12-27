@@ -21,7 +21,8 @@ const RULESET = #{
         #{ id: "goalkeeper", label: "Goalkeeper", counts_as: "regular", when: #{ positions: ["GK"] },
            rate: 77, form: 4, injury_resistance: 1,
            weak_foot: #{ usage: 2, accuracy: 2 }, cards: 2, free: #{}, a_positions: 1 },
-        #{ id: "regular", label: "Regular", rate: 77, form: 4, injury_resistance: 1,
+        #{ id: "regular", label: "Regular", when: #{ not: #{ positions: ["GK"] } },
+           rate: 77, form: 4, injury_resistance: 1,
            weak_foot: #{ usage: 2, accuracy: 2 }, cards: 3, free: #{ tricks: 2 }, a_positions: 1 },
     ],
 

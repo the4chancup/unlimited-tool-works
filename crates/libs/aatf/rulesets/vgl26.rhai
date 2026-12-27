@@ -47,7 +47,7 @@ const RULESET = #{
            weak_foot: #{ usage: 4, accuracy: 4 },
            cards: 5, free: #{ tricks: 12, com: 1 }, a_positions: 1 },
         #{ id: "regular", label: "Regular", count: 10,
-           when: #{ height_min: 180, height_max: 180 },
+           when: #{ height_min: 180, height_max: 180, not: #{ positions: ["GK"] } },
            rate: 80, form: 4, injury_resistance: 1,
            stats: #{ aggression: 90, jump: 80, defensive_prowess: 70, ball_winning: 70,
                     explosive_power: 70, goalkeeping: 72, catching: 72, clearing: 72,

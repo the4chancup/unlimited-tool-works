@@ -204,8 +204,9 @@ pub enum ViolationKind {
         height: u8,
         /// The heights the player could take, each an inclusive range, his height allowance
         /// added: the ranges of the team's height system's brackets whose quota is not met
-        /// yet; when none has room, of every bracket whose quota is above 0; under an
-        /// `extra_height` system, one range from the lowest quota bracket to `max`.
+        /// yet, and of those with no quota; when none has room, of every bracket whose quota
+        /// is above 0; under an `extra_height` system, one range from the lowest quota
+        /// bracket to `max`.
         fits: Vec<(u8, u8)>,
         /// Whether `fits` are brackets with room (false when none has, and under a pool).
         room: bool,

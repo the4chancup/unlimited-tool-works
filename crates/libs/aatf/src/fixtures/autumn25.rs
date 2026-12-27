@@ -63,9 +63,7 @@ fn red_legal_records() -> Records {
 }
 
 /// The sample team under Autumn 25: a silver too many (so a regular
-/// short), and each goalkeeper at 74 reads as a regular (no tier's 77
-/// fits, the last tier whose condition holds is the regular) with every
-/// rating stat off 77.
+/// short), and each goalkeeper at 74 has every rating stat off 77.
 #[test]
 fn the_sample_team_breaks_the_two_values_that_differ() {
     let rules = Rules::from_data_block(AUTUMN25).expect("Autumn 25 loads");
@@ -203,10 +201,9 @@ fn the_red_manlet_bonus_is_for_regulars_and_goalkeepers() {
         "{found:?}"
     );
     // A goalkeeper manlet (slot 11 to 175, a manlet to tall, quotas kept):
-    // legal at the bonused 82; off it both ways — at 83 he reads as the
-    // goalkeeper tier (its raised 82 still fits) and every ability misses
-    // the 82 (19, the at-most pair included); at 77 no tier's expected
-    // reaches him and he reports as a regular manlet, off the 82 (17).
+    // legal at the bonused 82; off it both ways: at 83 every ability
+    // misses it (19, the at-most pair included), at 77 the rating stats
+    // alone (17).
     for rate in [82, 83, 77] {
         let mut records = red_legal_records();
         records.player_mut(11).basic.height = 175;

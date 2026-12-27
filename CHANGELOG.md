@@ -221,6 +221,9 @@
   Save editor no longer offers it on a PES 2021 save, and a `"white"` skin in `settings.toml` or
   in a Team TOML file from another version is now written there as `"light"`, with a warning.
 - **Compiler**: a damaged `.7z` export no longer takes minutes to be reported.
+- **Save editor**: with the 4cc Autumn 26, 4cc Spring 26 or /vg/ League 26 rules, a goalkeeper rated
+  below his target was checked as an outfield player, with an outfield player's cards. He is now
+  checked as a goalkeeper.
 - **Compiler**: a player with `fpc_on` whose boots or gloves models had an error still got his
   look in the save, so the game hid his body and showed no model in its place. His look in the
   save now stays as it was.

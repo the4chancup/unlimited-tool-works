@@ -382,9 +382,12 @@ mod tests {
         #[cfg(not(windows))]
         {
             use std::os::unix::fs::PermissionsExt;
-            let folder = path.parent().unwrap();
+            // Held open, not found again by its path, which `run` may have renamed.
+            let folder = fs::File::open(path.parent().unwrap()).unwrap();
             let allow = |mode| {
-                fs::set_permissions(folder, fs::Permissions::from_mode(mode)).unwrap();
+                folder
+                    .set_permissions(fs::Permissions::from_mode(mode))
+                    .unwrap();
             };
             allow(0o555);
             let returned = run();

@@ -448,6 +448,34 @@ fn player_tier_is_none_exactly_where_check_team_reports_no_tier() {
     assert!(none > 0 && some > 0, "{none} `None`, {some} `Some`");
 }
 
+/// A registered goalkeeper rated under every tier's target is read as a
+/// goalkeeper, not as the regular the search ends on: every data block
+/// with a tier for goalkeepers, at a height of each bracket.
+#[test]
+fn a_goalkeeper_is_read_as_one_whatever_his_rating() {
+    for (name, block) in [
+        ("autumn26", include_str!("../../rulesets/autumn26.rhai")),
+        ("autumn25", include_str!("../../rulesets/autumn25.rhai")),
+        ("spring26", include_str!("../../rulesets/spring26.rhai")),
+        ("vgl26", include_str!("../../rulesets/vgl26.rhai")),
+        ("vgl27", include_str!("../../rulesets/vgl27.rhai")),
+    ] {
+        let rules = Rules::from_data_block(block).unwrap_or_else(|e| panic!("{name}: {e}"));
+        for height in [175, 180, 185] {
+            let mut team = TeamView::sample_team();
+            let goalkeeper = player_mut(&mut team, 0);
+            assert_eq!(goalkeeper.position, Some(position("GK")));
+            goalkeeper.height = height;
+            set_tier(goalkeeper, 40, 4, 1);
+            assert_eq!(
+                tier_of(&rules, &reading(&rules, &team), 0),
+                Some("goalkeeper"),
+                "{name} at {height} cm"
+            );
+        }
+    }
+}
+
 /// A team's reading names the height system `check_team` reads it under:
 /// every embedded data block, the sample team on three versions.
 #[test]

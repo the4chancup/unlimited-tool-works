@@ -85,8 +85,8 @@ do not test, or test loosely:
 - no man marking;
 - every support setting off, and "switch preset tactic", the tactics menu's option offering all
   three presets, on;
-- injury resistance exactly 2 for medals and 1 for non-medals (the checkers allow less, but for
-  VGL27's medals);
+- injury resistance exactly 2 for medals and 1 for non-medals (VGL26's checker allows a medal
+  less);
 - in VGL26, no formation of three defenders, four midfielders and three forwards (3-4-3 and its
   variants), fluid formations included.
 
@@ -586,7 +586,8 @@ const RULESET = #{
         #{ id: "goalkeeper", label: "Goalkeeper", counts_as: "regular", when: #{ positions: ["GK"] },
            rate: 77, form: 4, injury_resistance: 1,
            weak_foot: #{ usage: 2, accuracy: 2 }, cards: 2, free: #{}, a_positions: 1 },
-        #{ id: "regular", label: "Regular", rate: 77, form: 4, injury_resistance: 1,
+        #{ id: "regular", label: "Regular", when: #{ not: #{ positions: ["GK"] } },
+           rate: 77, form: 4, injury_resistance: 1,
            weak_foot: #{ usage: 2, accuracy: 2 }, cards: 3, free: #{ tricks: 2 }, a_positions: 1 },
     ],
 
@@ -668,7 +669,9 @@ Where the data reads differently from `aatf.cpp`, on purpose:
   they are one.
 - A player whose rating fits no tier's target is placed by expected rating rather than by
   `aatf.cpp`'s thresholds, so an illegal player can be reported against a different tier; both
-  report the player.
+  report the player. A registered goalkeeper is read as one whatever his rating: every ruleset
+  with a goalkeeper tier keeps him out of the regular's, which a goalkeeper under his target
+  would else fall to, with a regular's cards.
 
 Where the transcription's reading and the cup's written rules differ, the file follows the wiki's
 Appendix:Rules as edited on 2026-10-06 (`DECISIONS.md`, 2026-10-21):
@@ -702,9 +705,11 @@ Transcribed from `aatf.cpp` at 4ccEditor's `7e01541` (Autumn 25; its Version B, 
   `com: 1` for silver;
 - medals' `weak_foot` usage 2, accuracy 4;
 - Green quotas giga 0, giant 5, tall 6, mid 6, manlet 6;
-- the "Red manlet bonus" for regular and goalkeeper only (+5);
+- the middle bracket up to 180, so 176 to 179 stand in it;
+- a gold or a goalkeeper at 194 as a warning;
+- the "Red manlet bonus" for regular and goalkeeper only (+5), and required;
 - no "Green silver giants", "Red CBs at 189 count as tall" or the medals' COM-style trades;
-- no `fielded_at_a`, and no `"choices"` in `suggestions`.
+- no `fielded_at_a` and no `illegal_formations`, and no `"choices"` in `suggestions`.
 
 They differ from each other in two values: Autumn 25 has 2 silvers and goalkeepers at 77, Spring
 26 has 3 silvers and goalkeepers at 74.
@@ -749,7 +754,7 @@ from the VGL26 rules page and 4ccEditor-VGL's `vgl26` branch (tip `ad378d2`; `st
 |---|---|
 | Tiers | gold 1, silver 2, bronze 2, buffed 8, regular 10; goalkeeper `counts_as` regular |
 | Per-stat targets | each tier's `rate` (99, 95, 91, 85, 80; 72 for goalkeepers) plus `stats` overrides (silver: finishing, heading and attacking prowess 99, defensive prowess 60, …) |
-| Tier recognition | each outfield tier's `when` fixes one height (gold and silver 195, bronze 190, buffed 185 and not a goalkeeper, regular 180); the goalkeeper's `when` is `positions: ["GK"]` alone, a `forbid` special holding him to 185; no brackets, no systems |
+| Tier recognition | each outfield tier's `when` fixes one height (gold and silver 195, bronze 190, buffed 185, regular 180), the last two not a goalkeeper's; the goalkeeper's `when` is `positions: ["GK"]` alone, a `forbid` special holding him to 185; no brackets, no systems |
 | Rating stats | the official set less finishing, heading and aggression |
 | Cards | `tricks` (the rules page's twelve, Malicia included) free; Heading free for everyone (`free_cards`); non-free 9, 8, 8, 7, 6, goalkeeper 5; free COM 2 for medals, 1 for the rest; `a_positions` 2 (goalkeeper 1); the captain's Captaincy free and one extra card (`cards: 1` for `captain: true`) |
 | Injury resistance | exact: 2 for medals, 1 for the rest |
@@ -800,7 +805,6 @@ others do not:
 Where the data reads differently from `aatf_single_vgl`, on purpose:
 
 - the rules page is followed where it is stricter:
-  - exact injury resistance for non-medals, which the checker lets go below 1;
   - the team settings are checked;
   - a goalkeeper at 185 is forbidden, since the page's tall bracket takes goalkeepers at 189
     only, where the checker counts him as tall;
@@ -911,10 +915,10 @@ pub enum ViolationKind {
     RequiredCard { card: Card },
     APositions { count: u8, max: u8, rated_a: Vec<Position> },
     /// `fits`: the heights the player could take, each an inclusive range, his height
-    /// allowance added: the brackets of the team's height system whose quota is not met yet
-    /// (`room: true`); when none has room, every bracket whose quota is above 0 (a quota of
-    /// 0 takes no player); under an `extra_height` system, one range from the lowest quota
-    /// bracket to `max` (`room: false` both).
+    /// allowance added: the brackets of the team's height system whose quota is not met yet,
+    /// and those with no quota (`room: true`); when none has room, every bracket whose quota
+    /// is above 0 (a quota of 0 takes no player); under an `extra_height` system, one range
+    /// from the lowest quota bracket to `max` (`room: false` both).
     Height { height: u8, fits: Vec<(u8, u8)>, room: bool },
     TierCount { tier: TierId, count: u8, expected: u8 },
     BracketQuota { system: SystemId, bracket: BracketId, count: u8, quota: u8 },

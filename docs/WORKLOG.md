@@ -45,6 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1compwindow`).
+- The checkpoint over what those rounds changed (`ckneon2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10389,6 +10390,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
+                      - [~] **ckneon2** the checkpoint from `524359b45` to `e8b9b250b`: `n1pack`, `n1models`, `n1editor`, `c79fixes` and `n1checks`
+                        (`.tmp/process/pipeline_20261227b.log`), then its mutants
                       - [x] **ckneon** 2026-12-27, the checkpoint with its mutants from `82a30eb9e` to `524359b45`: `n1panicfix`, `n1compiler`, `n1save` and
                         the documents that Neon's rounds found wrong. Passed here and on the VPS (`.tmp/process/pipeline_20261227a.log`). One mutant
                         missed, on a key that every version has: an assertion by the lead
@@ -12079,14 +12082,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
       - [ ] **N2sq2** [after n1rules] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
     - [~] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
-      helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, and `ru3`, whose fixes wait for Phase 20 (`ru3fixes`)
+      helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1` and `ru2`; and `ru3` and `ru4`, whose fixes wait for
+      Phase 20 (`ru3fixes`)
+      - [ ] **N2ru** the next round over the fixes of `N1ru2` (`n1rulesets`)
   - [~] **neonfixes** what Neon's rounds of 2026-12-27 ask for, by crate. Each round's rulings are in `.tmp/lead/rulings_<round>.md`. The
     corrections that touch the documents alone are made in main
     - [x] **n1save** 2026-12-27 (`c3f0b8e48`, merge `20b0377e0`), the Save editor and the save library: `Fix database` cleared the face that a
       `<id>.copy` link had just given a player on PES 15 to 18, though the game shows it (`N1copylink-1`); a save that fails no longer adds a
       copy of the file to the repro bundle. An Opus sidekick's, brief `.tmp/lead/brief_n1save.md`; the three crates' tests and clippy pass
       (`.tmp/lead_verify.log` in `4cc-studio-temp/held_music`)
-      - [ ] **S1n1save** its SWE-2 round (Tier 1: it writes a member's save)
+      - [x] **S1n1save** 2026-12-27, its SWE-2 round (Tier 1: it writes a member's save): none accepted
+        (`.tmp/lead/lowswe_rulings/S1n1save_duck_rulings.md`)
     - [x] **n1compiler** 2026-12-27 (`6711f403b`, merge `e9f66a0e6`), the Compiler: a player without textures of his own whose one part fails
       counted as skipped though his face was packed (`N2fcompile-1`), a picture's size taken from a copy with hand-made levels (`N1mips-4`), the
       star rating of a player with a copied face (`N1star-1`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1compiler.md`; both
@@ -12148,6 +12154,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the Checking colours kept through a compile started during the check (`N1cw4-4`), that check going on beside the compile (`N1cw5-1`), a
       corrected teams list that the open window never reads (`N1cw5-7`), findings squeezed out of a detail window left low on the screen
       (`N1cw2-1`), and what the area's other rounds ask for
+    - [x] **n1rulesets** 2026-12-27, the rules' files, by the lead: a goalkeeper rated under his target was read as an outfield player, with his
+      cards, in Autumn 26, Spring 26, Autumn 25 and /vg/ League 26 (`N1ru2-1`); the hint of a height leaves out no bracket that has no quota
+      (`N1ru2-4`); tests (`N1ru2` 8, 10 to 13) and the specification's sentences. Tests of the four crates that read the rules pass
+      (`.tmp/lead/rulesets_green2.log`)
+      - [ ] **S1n1rulesets** its SWE-2 round, tier 2
     - [ ] **n1rules** the rules' sentences with a count of one, tests, code that nothing reads (`N1ru1`), and the Squad table: a list that lets
       Tab press a control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`), a key pressed over Help that
       changes the save behind it (`N1sq1-1`); Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`); and the list of
@@ -12805,7 +12816,8 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
 - Set aside on 2026-10-24 (the maintainer: not in 0.0.1, after Release 0.1.0;
   `plans/core/development_plan.md` "Phase 20"): 20.6a2a, in flight then, is reviewed and
   landed, and the steps below wait until after 0.1.0.
-- [ ] 20.6fix **ru3fixes** what `N1ru3` asks for (`.tmp/lead/rulings_n1ru3.md`, eight accepted), before the next form: Save writes over a file that a
+- [ ] 20.6fix **ru3fixes** what `N1ru3` and `N1ru4` ask for (`.tmp/lead/rulings_n1ru3.md`, eight accepted; `rulings_n1ru4.md`, ten), before the next
+  form: a colour typed just before Ctrl+S saved as the old one, Escape that keeps a half-typed tier ID, Save writes over a file that a
   text editor changed meanwhile, a `.bak` made by a command that is then refused, sentences with a count of one, messages that show the
   library's words, two tests. `N2ru3`, the next round, follows
 - [ ] 20.6 the view (`plans/ruleset_editor.md` "The editor", the draft
@@ -12990,11 +13002,11 @@ points there.
 - [ ] **SAVEHANG** open, seen once: on 2026-12-24 at 18:16 the Save editor's window froze behind its Save dialog (a Texport's) and never came back, using no CPU.
   Cause not found: Windows refused the debugger. At that moment 10 GB were being copied on the drive of PES 2021, a script of ours had just moved
   the game's CPKs into another folder while the editor held them open, and another had typed into the dialog as it opened. A minute after the copy, the same steps on the same save worked. To be looked into if it comes back
-- [ ] **VPSTMP** open: on 2026-12-27 at 03:06 the mutation driver on the VPS stopped and failed at each restart. A shard stopped in the
-  middle of a `pipeline` test (`copy_in_leftover_held`) left the folder that the test locks, and the driver's cleanup, which should unlock what
-  it can't delete, fails on Linux itself: Python hands it `os.open`, which takes one argument more than the cleanup gives
-  (`remove_tree` in Bonsai's `mutation/mutants.py`). The folder was unlocked by hand. The fix is Bonsai's, and any shard stopped in that test
-  brings it back until then
+- [ ] **VPSTMP** open: on 2026-12-27, at 03:06 and at 03:26, the mutation driver on the VPS stopped and failed at each restart. A mutant of
+  `pipeline` renames the folder that a test had locked (`copy_in_leftover_held`), so the test could not unlock it by its path, and it was left
+  locked. The driver's cleanup, which should unlock what it can't delete, fails on Linux itself: Python hands it `os.open`, which takes one
+  argument more than the cleanup gives (`remove_tree` in Bonsai's `mutation/mutants.py`). Unlocked by hand both times. The test now unlocks the
+  folder it holds open, wherever it went, so that mutant no longer does this; the cleanup's fix is Bonsai's
 - [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
   timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
   request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets
