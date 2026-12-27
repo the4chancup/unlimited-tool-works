@@ -12110,22 +12110,32 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       settings in the CPK of the game's tables (`N1cp6-1`), a cancelled compile logged as finished (`N1cc6-5`), an archive given as the exports
       folder said to be missing (`N1cc6-4`), tests and texts. An Opus sidekick's, in two passes, brief `.tmp/lead/brief_n1pack.md`; the crate's
       tests and clippy pass (`.tmp/lead_verify.log` in `4cc-studio-temp/sk_n1pack`)
-      - [ ] **S1n1pack** its SWE-2 round (Tier 1: what a compile writes in the save), in three parts, queued 2026-12-27; parts a and b are ruled,
-        and the fixes wait for part c
+      - [x] **S1n1pack** 2026-12-27, its SWE-2 round (Tier 1: what a compile writes in the save), in three parts: twelve defects accepted, one on what a
+        real export produces (`.tmp/lead/lowswe_rulings/S1n1pack_a_duck_rulings.md`, `_b_` and `_c_`)
+      - [ ] **packfixes** its fixes, an Opus sidekick's, once one of the three that run ends: with `fpc_on`, a player whose face failed while his boots or
+        gloves were written still gets his look, his body hidden (`S1n1pack_a-swe21-4`); the rule on who leaves the patch told once; tests and texts. With them,
+        the fixes of `S1n1models` and `noticecut`
+      - [ ] **S2n1pack** its second SWE-2 round, over `packfixes`
     - [x] **n1models** 2026-12-27 (`0644fcebc`, merge `24277d78e`), the models, textures and messages of a compile: a texture of `Common/` named by
       its PNG name never found by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game
       drive answered with "run as administrator" (`N1cp6-4`), tests and texts. An Opus sidekick's, brief `.tmp/lead/brief_n1models.md`; the
       crate's tests and clippy pass (`.tmp/lead_verify.log` in `4cc-studio-temp/sk_n1models`). `N1cp2-1` was not made: on PES 18 to 21 a model
       keeps the name that it gives a texture, whatever the link's spelling, so nothing was wrong there (a test holds it)
-      - [ ] **S1n1models** its SWE-2 round (Tier 1: the models that a compile writes), in three parts, queued 2026-12-27
+      - [ ] **S1n1models** its SWE-2 round (Tier 1: the models that a compile writes), in three parts: a and b are ruled, two tests to widen
+        (`.tmp/lead/lowswe_rulings/S1n1models_a_duck_rulings.md`, `_b_`), and c runs. The fixes go with `packfixes`
     - [x] **n1editor** 2026-12-27 (`3bd3df199`, merge `32451fb07`), the Save editor: players moved and then put back by an import still counted
       as moved (`N1se1-1`), a tier's colour hidden on a player never named before, on PES 19 (`N1se2-1`), a boots ID typed and not written
       (`N1se3-1`), a cup's patch whose `Apply` leaves the screen (`N1se6-3`), names and tests. An Opus sidekick's, brief
       `.tmp/lead/brief_n1editor.md`; the three crates' tests and clippy pass (`.tmp/lead/n1editor_verify.log`). `N1se3-4` was not made: egui
       already draws the question over the rules' dialog (a test holds it)
       - [ ] **S1n1editor** its SWE-2 round (Tier 1: it writes a member's save), queued in four parts
-      - [ ] **n1editorlook** a look in the built window at its three dialogs, beside their draft: the boots and gloves IDs, the aesthetics patch,
-        `Generate settings.toml`
+      - [x] **n1editorlook** 2026-12-27, a look in the built window at its three dialogs, beside their draft (`.tmp/lead/n1editorlook/`): the boots and
+        gloves IDs are as drafted, and a typed ID picks its option; the aesthetics patch keeps its buttons in view with 50 teams. It found the two below
+      - [ ] **patchfreeze** a whole cup's patch freezes the window for some 8 seconds as it opens, on the maintainer's PC: the preview's table
+        lays out each cell of every row to measure it (`TableLayout::measured` in `view/prompt.rs`), and the unsaved changes that a save or a close
+        lists go through the same code. Measured on 50 teams of 23 players, each with every look changed. After `n1gameplan`
+      - [ ] **genwrap** `Generate settings.toml` and `Generate in-game face` break the file's long lines in their preview, where the draft keeps each line
+        whole and scrolls sideways. With `patchfreeze`
     - [~] **n1gameplan** the Save editor's Gameplan and Team screens and its command line: a role armed on one team that a click
       then gives to another team's player (`N1tw3-2`), a player left under an instruction that takes none (`N1tw3-1`), a team's name whose colour
       code can't be seen or typed (`N1se9-3`), an exit code and the help of `diff` (`N1se10`), a player dropped almost on another who lands
@@ -12172,8 +12182,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       row given its ID just before a run stays drawn as being checked. The tests and clippy of the five crates pass
       (`.tmp/lead/n1compwindow_verify.log`), and the lead's two wrong versions fail (`.tmp/lead/perturb_n1cw.log`)
       - [ ] **S1n1compwindow** its SWE-2 round, tier 2, in seven parts, queued 2026-12-27
-      - [ ] **n1cwlook** a look at the built window: a refused click's notice, a long name in its label, Sizes through a check; then a card with
-        the notice for the maintainer
+      - [x] **n1cwlook** 2026-12-27, a look at the built window (`.tmp/lead/n1cwlook/shots/`): a long name wraps in its export's window, and Sizes keep their
+        colours through a check. The notice of a refused click shows with the log collapsed, but its end is cut off
+      - [ ] **noticecut** that notice: it gives whole paths, so in a window of the default size a long name pushes out the reason, which comes last. The
+        reason goes first, and a name in the same folder stands without its path (`rename_entry` and `rename_over` in `paths.rs`). In `packfixes`;
+        then a card with the notice for the maintainer
     - [x] **n1rulesets** 2026-12-27, the rules' files, by the lead: a goalkeeper rated under his target was read as an outfield player, with his
       cards, in Autumn 26, Spring 26, Autumn 25 and /vg/ League 26 (`N1ru2-1`); the hint of a height leaves out no bracket that has no quota
       (`N1ru2-4`); tests (`N1ru2` 8, 10 to 13) and the specification's sentences. Tests of the four crates that read the rules pass
