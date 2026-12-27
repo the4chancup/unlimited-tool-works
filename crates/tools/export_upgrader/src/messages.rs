@@ -181,8 +181,7 @@ pub(crate) enum Code {
     /// A value of the save that its key in the player's `settings.toml` or
     /// `ingame_face.toml` cannot hold: the key is left out of the file, and a
     /// compile then writes the key's default (`slot`, `name`, `key` the dotted
-    /// key, `value` the stored value as `pes_savefile`'s `RefusedValue::value`
-    /// gives it).
+    /// key, `value` as `pes_savefile`'s `RefusedValue::value` gives it).
     SettingsValueRefused,
     /// A player's `settings.toml` could not be generated at all (`slot`,
     /// `name`, `error` the failure's text).

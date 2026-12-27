@@ -96,6 +96,39 @@ fn a_celebration_over_the_target_s_top_resets() {
     assert_eq!(settings.get(SettingKey::GoalCelebration1), Some(0));
 }
 
+/// Every value past the target's range resets in one call, reported in the
+/// key table's order, whatever the file's.
+#[test]
+fn several_values_over_the_target_s_ranges_all_reset() {
+    let mut settings = PlayerSettings::parse(
+        "[appearance.motion]\ngoal_celebration_1 = 162\nhunching_dribbling = 5\n",
+    )
+    .expect("inside the widest range");
+    settings.set_ingame_face(
+        IngameFaceSettings::parse("[face]\nfacial_hair_type = 15\n").expect("parses"),
+    );
+    let keys: Vec<String> = settings
+        .narrow_to(PesVersion::Pes16)
+        .into_iter()
+        .map(|value| value.key)
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "appearance.motion.hunching_dribbling",
+            "appearance.motion.goal_celebration_1",
+            "face.facial_hair_type",
+        ]
+    );
+    for key in [
+        SettingKey::HunchingDribbling,
+        SettingKey::GoalCelebration1,
+        SettingKey::FacialHairType,
+    ] {
+        assert_eq!(settings.get(key), Some(0), "{key:?}");
+    }
+}
+
 /// Each version keeps the skins it has at their stored numbers and resets the
 /// others to `"light"`: PES 18 and later lack the custom skin, PES 21 White too.
 #[test]

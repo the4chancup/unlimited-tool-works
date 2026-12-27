@@ -850,13 +850,15 @@ mod tests {
 
     #[test]
     fn a_folder_the_roster_leaves_out_gets_no_finding_on_its_files() {
-        // One left out for its number, which the member means to have, does.
+        // One left out for its number, which the member means to have, does, and so does the
+        // folder that the roster lists beside one it leaves out.
         for (roster, path, codes) in [
             (
                 Some(&b"03 A"[..]),
                 "Players/24 - B",
                 &["player_unlisted"][..],
             ),
+            (Some(&b"03 B"[..]), "Players/B", &["file_type_disallowed"]),
             (
                 None,
                 "Players/24 - B",

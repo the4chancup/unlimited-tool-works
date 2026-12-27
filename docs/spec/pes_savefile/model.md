@@ -276,7 +276,8 @@ impl PlayerSettings {
     pub fn to_toml(&self) -> Result<String, SettingsError>;
     /// Edits an existing document in place (`toml_edit`, comments preserved), setting the
     /// `Some` keys and leaving everything else as the user wrote it, the minus of a
-    /// `star_rating` whose number does not change included. `WrongType` when a
+    /// `star_rating` whose number does not change included. A key the document shows
+    /// commented out is set on that line, so it keeps its range comment. `WrongType` when a
     /// table position holds a non-table (never a panic on a user's file).
     pub fn update_toml(&self, document: &mut toml_edit::DocumentMut) -> Result<(), SettingsError>;
 }
@@ -377,7 +378,7 @@ Offsets are relative to the run's first byte:
 - **`[hair]`, every version:**
   - `color_red` 31:6, `color_green` 32:4, `color_blue` 33:2, 6 bits each;
   - `accessory` 39:0 w1 (on PES 15 the game sets it with the variation);
-  - `accessory_color` 39:1 w3 (the eight colours of the gloves row);
+  - `accessory_color` 39:1 w3;
   - `color_preset` 43:4 w4.
 
   `color_preset` is 0 for the custom colour (the RGB above), or the editor's preset 1 to 8,
@@ -506,8 +507,7 @@ Cross-version conversion converts the run field by field between the layouts (`o
   upgrader's and the save editor's output, and the blank templates for a new player folder),
   list **every** `SettingKey` between them, one per line, each followed by the comment
   carrying its range: set ones with their value, unset ones as commented lines (unset
-  boots/gloves IDs as `""`). So the files themselves show what can be authored, and "absent =
-  untouched" stays true for the unset ones.
+  boots/gloves IDs as `""`). So the files themselves show what can be authored.
 
 The key table's rows, comments and ranges are the two files' template blocks in the
 [Aesthetics export spec](../aesthetics_export/settings_toml.md) ("Player settings in exports"),

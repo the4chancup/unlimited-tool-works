@@ -528,6 +528,62 @@ sleeves = \"short\"   # keep me\n\
     );
 }
 
+/// `text` updated from settings holding the sleeves `"long"` alone.
+fn with_long_sleeves(text: &str) -> String {
+    let mut document: DocumentMut = text.parse().expect("document parses");
+    let mut settings = PlayerSettings::default();
+    settings.set(SettingKey::Sleeves, 2).expect("in range");
+    settings.update_toml(&mut document).expect("update");
+    document.to_string()
+}
+
+/// A file the Export upgrader writes without a save lists every key commented out: an
+/// update writes each value on its key's own line, as a file generated anew has it.
+#[test]
+fn update_toml_sets_each_key_on_its_commented_line() {
+    let loose = PlayerSettings {
+        name: Some(NameSetting::FromFolder),
+        ..PlayerSettings::default()
+    }
+    .to_toml()
+    .expect("a name alone");
+    let settings = PlayerSettings::parse(PLAN_BLOCK).expect("the plan block parses");
+    let mut document: DocumentMut = loose.parse().expect("document parses");
+    settings.update_toml(&mut document).expect("update");
+    // The comments' column aside, which moves with the line's `# `.
+    let words = |text: &str| -> Vec<String> {
+        text.lines()
+            .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
+            .collect()
+    };
+    assert_eq!(words(&document.to_string()), words(PLAN_BLOCK));
+}
+
+#[test]
+fn update_toml_takes_only_the_key_s_own_commented_line() {
+    for (text, updated) in [
+        // The first of two.
+        (
+            "[appearance.strip]\n# sleeves = \"short\" # a\n# sleeves = \"seasonal\" # b\n",
+            "[appearance.strip]\nsleeves = \"long\" # a\n# sleeves = \"seasonal\" # b\n",
+        ),
+        // The key stands beside it.
+        (
+            "[appearance.strip]\n# sleeves = \"short\"\nsleeves = \"seasonal\"\n",
+            "[appearance.strip]\n# sleeves = \"short\"\nsleeves = \"long\"\n",
+        ),
+        // Another table's, another key's, and a sentence.
+        (
+            "[appearance.physique]\n# sleeves = \"short\"\n[appearance.strip]\n\
+             # socks = \"long\"\n# sleeves = as agreed\ngloves = true\n",
+            "[appearance.physique]\n# sleeves = \"short\"\n[appearance.strip]\n\
+             # socks = \"long\"\n# sleeves = as agreed\ngloves = true\nsleeves = \"long\"\n",
+        ),
+    ] {
+        assert_eq!(with_long_sleeves(text), updated);
+    }
+}
+
 #[test]
 fn update_toml_keeps_an_inline_table_inline() {
     let mut document: DocumentMut = "appearance = { skin_color = \"light\" }\n"
@@ -1012,7 +1068,7 @@ fn a_shirt_name_that_is_not_a_plain_string_is_refused() {
 
 #[test]
 fn update_toml_writes_a_set_shirt_name_and_keeps_the_comment() {
-    let mut document: DocumentMut = "shirt_name = \"OLD\"   # keep me\n"
+    let mut document: DocumentMut = "# shirt_name = \"\"\nshirt_name = \"OLD\"   # keep me\n"
         .parse()
         .expect("document parses");
     PlayerSettings {
@@ -1023,7 +1079,7 @@ fn update_toml_writes_a_set_shirt_name_and_keeps_the_comment() {
     .expect("update");
     assert_eq!(
         document.to_string(),
-        "shirt_name = \"SNUFFY\"   # keep me\n"
+        "# shirt_name = \"\"\nshirt_name = \"SNUFFY\"   # keep me\n"
     );
 }
 

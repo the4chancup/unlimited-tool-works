@@ -950,9 +950,8 @@ Rules:
   "only for content that was actually packed" rule. The patch answers "what goes into the save",
   never "what did the export say": the export is not needed to apply it.
 - **Applying is `pes_savefile`'s operation** (`AestheticsPatch::apply`): for each player, apply
-  what the file holds, through the same `apply_appearance` `settings_toml` shares. It is one
-  path, so a patch applied by someone else yields the same bytes the DLC builder's machine
-  wrote.
+  what the file holds, a look through `PlayerSettings::apply`. It is one path, so a patch
+  applied by someone else yields the same bytes the DLC builder's machine wrote.
 - `pes_version` must equal the save's (`VersionMismatch`). There is no cross-version
   application: the compile targeted a version and its values are that version's.
 

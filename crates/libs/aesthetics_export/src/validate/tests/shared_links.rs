@@ -157,6 +157,26 @@ fn a_shared_folder_no_surviving_player_links_is_orphaned() {
     assert!(validated.boots.is_empty());
 }
 
+#[test]
+fn an_export_dropped_for_its_name_still_gets_its_orphaned_folders_named() {
+    let report = report(
+        "egg Spring 2026",
+        &[
+            ("Players/03 - A/hair.dds", 9),
+            ("Boots/Solo/boots.fmdl", 10),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(
+        issue_codes(&report),
+        vec![
+            ("export_tag_missing", Disposition::DropExport),
+            ("shared_folder_orphaned", Disposition::DropFolder),
+        ]
+    );
+}
+
 // TC-STR-16
 #[test]
 fn a_dropped_link_target_drops_its_players_and_pass_through_keeps() {

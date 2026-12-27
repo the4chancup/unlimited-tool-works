@@ -270,6 +270,8 @@
   **Generate settings.toml** and **Generate in-game face**.
 - **Save editor**: the previews of **Generate settings.toml** and **Generate in-game face** no longer
   break long lines, and scroll sideways instead.
+- **Save editor**: **Generate settings.toml**, on a file that lists a setting with a `#` before it, now sets
+  it on that line. It added a second line for it, without the comment that gives its range.
 - **Save editor**: a long File menu that fits the window no longer shows a scroll bar for a
   moment as it opens, which moved its shortcuts to the right.
 - **Save editor**: the Player menu's help no longer says **Show default body** shows a player
