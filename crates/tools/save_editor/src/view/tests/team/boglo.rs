@@ -497,6 +497,16 @@ fn click_set(window: &mut Headless, view: &mut SaveView) {
 /// One box of `BogloFields`, by its field.
 type BogloBox = fn(BogloFields<'_>) -> &accesskit::Node;
 
+/// The group beside `title`'s stays on its first option, `when`.
+fn assert_other_unchanged(nodes: &[accesskit::Node], title: &str, when: &str) {
+    let other = if title == "Boot IDs" {
+        "Glove IDs"
+    } else {
+        "Boot IDs"
+    };
+    assert_picked(nodes, other, "Set all to the same ID:", false, when);
+}
+
 /// The boots and gloves IDs Set writes on a player, `None` as it was.
 type Written = [Option<u32>; 2];
 
@@ -537,6 +547,7 @@ fn an_id_changed_in_a_box_picks_its_option() {
         assert_picked(&nodes, title, option, false, "premise: opened");
         let nodes = type_into(&mut window, &mut view, field(boglo_fields(&nodes)), "60");
         assert_picked(&nodes, title, option, true, "typed");
+        assert_other_unchanged(&nodes, title, "typed");
         click_set(&mut window, &mut view);
         for (slot, ids) in written.iter().enumerate() {
             let expected = [0, 1].map(|id| ids[id].unwrap_or(before[slot][id]));
@@ -563,6 +574,7 @@ fn an_id_changed_in_a_box_picks_its_option() {
         }
         let nodes = draw(&mut window, &mut view);
         assert_picked(&nodes, title, option, true, "stepped");
+        assert_other_unchanged(&nodes, title, "stepped");
         click_set(&mut window, &mut view);
         assert_eq!(
             worn(&view, 0),

@@ -74,7 +74,9 @@ the editor exposes them as:
   split the fields differently and keep their name). Apply ends their row, at its right edge,
   above the notes. Once applied, `Applied <file>. The changes stay unsaved until you click
   Save.` stands under it until the next change or Save; before that no line says so, since
-  nothing has changed yet (the patch panel says it after Apply too).
+  nothing has changed yet (the patch panel says it after Apply too). An import that puts
+  back what the save's file holds can leave nothing unsaved: the line that the team already
+  holds every value then stands there.
 
   The warning list draws one heading per note code, saying what happened to what is listed
   under it, with the save's version: `Skipped: the team has no player in these places`,
