@@ -541,6 +541,11 @@ mod tests {
                 "https://implyingrigged.info/wiki//vt/_League_10",
             ),
             (
+                "ttc7",
+                include_str!("../rulesets/ttc7.rhai"),
+                "https://implyingrigged.info/wiki/Tag_Team_Cup_7",
+            ),
+            (
                 "dbc7",
                 include_str!("../rulesets/dbc7.rhai"),
                 "https://implyingrigged.info/wiki/Divegrass_Before_Christmas_7:_Melty_Under_The_Christmas_Tree",

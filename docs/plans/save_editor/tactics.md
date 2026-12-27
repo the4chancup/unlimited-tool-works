@@ -788,7 +788,7 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   read. The lit area says where he is rated, not where his position changes: the rule decides
   that, from every position's area and his overalls.
 - **Illegal formations**: a cup that plays a PES 2017 exe patched to keep any formation (the
-  Whack Patch; 4cc Autumn 26 and DBC7) lets its members field what the game's own drag cannot
+  Whack Patch; 4cc Autumn 26, TTC7 and DBC7) lets its members field what the game's own drag cannot
   make, a CB outside his position's area or an LMF up among the forwards. Its ruleset says so
   (`universal.illegal_formations`, `plans/aatf_rules.md`). Under the active ruleset's flag the
   pitch sets a starter's spot and his position apart, as 4ccEditor-1's Tactics tab does (a

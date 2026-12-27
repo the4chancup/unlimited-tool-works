@@ -26,6 +26,7 @@ mod dbc7;
 mod interpreter;
 mod official;
 mod spring26;
+mod ttc7;
 mod vgl25;
 mod vgl26;
 mod vgl27;
@@ -250,6 +251,16 @@ fn set_tier(player: &mut PlayerView, rate: u8, form: u8, injury_resistance: u8) 
     player.injury_resistance = injury_resistance;
 }
 
+/// `p` registered at `registered`, rated A there and at each of
+/// `others`, every other position C.
+fn rated_a_at(p: &mut PlayerView, registered: &str, others: &[&str]) {
+    p.position = Some(position(registered));
+    p.ratings = [0; 13];
+    for name in std::iter::once(&registered).chain(others) {
+        p.ratings[usize::from(position(name).0)] = 2;
+    }
+}
+
 /// The suggestions alone, for roster `slot`, as kinds.
 fn suggestions_for(rules: &Rules, team: &TeamView, slot: u8) -> Vec<ViolationKind> {
     rules
@@ -399,7 +410,7 @@ fn assert_economy(rules: &Rules, team: &TeamView, rows: &[Economy]) {
 }
 
 /// Every embedded data block, by its file's name.
-pub(crate) const DATA_BLOCKS: [(&str, &str); 10] = [
+pub(crate) const DATA_BLOCKS: [(&str, &str); 11] = [
     ("autumn26", include_str!("../../rulesets/autumn26.rhai")),
     ("autumn25", include_str!("../../rulesets/autumn25.rhai")),
     ("spring26", include_str!("../../rulesets/spring26.rhai")),
@@ -409,6 +420,7 @@ pub(crate) const DATA_BLOCKS: [(&str, &str); 10] = [
     ("vtl10", include_str!("../../rulesets/vtl10.rhai")),
     ("vtl11", include_str!("../../rulesets/vtl11.rhai")),
     ("vtl12f", include_str!("../../rulesets/vtl12f.rhai")),
+    ("ttc7", include_str!("../../rulesets/ttc7.rhai")),
     ("dbc7", include_str!("../../rulesets/dbc7.rhai")),
 ];
 

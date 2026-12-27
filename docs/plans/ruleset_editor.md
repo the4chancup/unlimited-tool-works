@@ -37,7 +37,7 @@ plan](core/README.md).
 
 - *New from template*, where the template is one of the embedded rulesets
   (`spec/aatf_rules.md` "Embedded rulesets": the latest two of the 4cc, VGL and VTL, Autumn 26
-  first: Autumn 26, Spring 26, VGL27, VGL26, VTL12 Friendlies, VTL11), then DBC7, then **Blank**;
+  first: Autumn 26, Spring 26, VGL27, VGL26, VTL12 Friendlies, VTL11), then TTC7 and DBC7, then **Blank**;
 - *Random*, in three flavors (see "Randomize");
 - *Open file*.
 
@@ -55,10 +55,8 @@ another tool without first picking a ruleset. Over an open document, File's **Ne
 template…** shows the same entries as a dialog, with Close, since there is a document to go
 back to.
 
-DBC7 is a template while Divegrass Before Christmas is the Save editor's first test ground
-(`core/development_plan.md` "Divegrass Before Christmas"): its organizers start from it (its
-managers get the rules file in the 0.0.1 bundle). It leaves the list when the cup ends, as a
-minor invitational's ruleset would never have joined it.
+TTC7 (Tag Team Cup 7) and DBC7 (Divegrass Before Christmas 7) are the two invitationals among the templates.
+DBC7's cup is over, and its ruleset stays as an example of a complex one.
 
 **Blank** is a ruleset named "New ruleset", Autumn 26's rating and at-most stats, one tier
 (`regular`, "Regular", the rest of the squad, rate 75, form 4, injury resistance 1, weak foot 2
@@ -402,18 +400,18 @@ RE-GUI-01  GIVEN the tool opened with no document
                 titled as the dialog is, with no Close, and the sidebar still switches tools;
                 the toolbar's Save, Save as… and New from template… are disabled and it draws
                 no name and no Show preview; the page offers New from template with Autumn 26, Spring 26, VGL27, VGL26,
-                VTL12 Friendlies, VTL11, DBC7 and Blank in that order; Random with Sensible, Weird and Crazy; Open
+                VTL12 Friendlies, VTL11, TTC7, DBC7 and Blank in that order; Random with Sensible, Weird and Crazy; Open
                 file; and the recent files, newest first; GIVEN two files opened in turn, or
                 one opened and one saved, and the tool restarted THEN the later heads the
                 recent files and the earlier follows; GIVEN a listed file deleted THEN it is
                 no longer listed
 RE-GUI-02  GIVEN the start page
-           WHEN a template is picked (each of the seven, and Blank)
+           WHEN a template is picked (each of the eight, and Blank)
            THEN a document of the template's name (Blank's is "New ruleset"), never saved and with
                 no unsaved changes (no mark beside its name), opens on
                 General, the rail lists General, Tiers, Heights, Cards, Universal rules,
-                Specials, Suggestions, Custom checks (VTL12 Friendlies and VTL11 alone: the others' files
-                carry only the empty stub) and Summary in that order, no rail entry carries a
+                Specials, Suggestions, Custom checks (VTL12 Friendlies, VTL11 and TTC7 alone: the others'
+                files carry only the empty stub) and Summary in that order, no rail entry carries a
                 problem mark, and Save as writes a file that check-aatf loads and whose ruleset
                 equals the template's
 RE-GUI-03  GIVEN Autumn 26 open, Show preview on
