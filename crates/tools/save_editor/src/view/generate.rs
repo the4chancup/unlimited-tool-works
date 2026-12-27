@@ -319,8 +319,15 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
             }
         });
         ui.weak(generate.file.file_name());
+        // Its place belongs to the file shown: another player's, the other
+        // of his two or another folder's opens at its first line.
         egui::ScrollArea::both()
-            .id_salt("save_editor_generate_text")
+            .id_salt((
+                "save_editor_generate_text",
+                generate.player_id,
+                generate.file.file_name(),
+                &preview.folder,
+            ))
             .max_width(600.0)
             .max_height(300.0)
             .show(ui, |ui| match &preview.text {

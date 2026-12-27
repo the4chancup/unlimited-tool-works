@@ -522,7 +522,7 @@ impl TableLayout {
     ///
     /// A whole cup's patch has tens of thousands of rows, too many to lay
     /// out each cell of. Its names, labels and values are few and repeat,
-    /// so each distinct one is laid out once. The `<item> · <label>` texts
+    /// so each is measured the first time it is met. The `<item> · <label>` texts
     /// hardly repeat, so only those that can be the widest are laid out
     /// (`widest_item`).
     fn measured(&mut self, ui: &egui::Ui, rows: &[&ChangeRow]) -> &Measured {
@@ -1230,8 +1230,8 @@ mod tests {
     }
 
     /// The table measures as its rows laid out one by one do, and draws
-    /// each cell there: under names in several scripts, with every label a
-    /// patch lists, a value of several lines, an empty one and a colour's.
+    /// each cell there: under names in several scripts, with a value of
+    /// several lines, the widest its second, an empty one and a colour's.
     #[test]
     fn the_table_measures_as_every_row_laid_out_does() {
         let mut rows: Vec<ChangeRow> = NAMES
@@ -1239,7 +1239,8 @@ mod tests {
             .zip(labels().iter().cycle().step_by(5))
             .map(|(name, label)| row(name, label, "Short Winter Long", "7"))
             .collect();
-        rows.push(row("/3/", "Player order", "01 A\n02 B\n03 C", "01 C\n02 A"));
+        let order = format!("01 A\n02 {}\n03 C", NAMES[1]);
+        rows.push(row("/3/", "Player order", &order, "01 C\n02 A"));
         rows.push(row("PLACEHOLDER", "Shirt name", "", "PATCHED"));
         rows.push(ChangeRow {
             item: "/3/".to_owned(),
@@ -1301,10 +1302,10 @@ mod tests {
     }
 
     /// The Item column is as wide as its widest cell laid out whole,
-    /// whichever of two rows close in width holds it: the parts' sum alone
-    /// can rank them the other way.
+    /// whichever of the rows close in width holds it: the parts' sum alone
+    /// can rank them another way.
     #[test]
-    fn the_item_column_fits_the_widest_of_two_close_rows() {
+    fn the_item_column_fits_the_widest_of_close_rows() {
         let labels = labels();
         drawn(egui::Theme::Dark, 1.0, |ui| {
             for name in NAMES {

@@ -535,6 +535,89 @@ fn the_preview_keeps_each_line_whole_and_an_error_wraps() {
             dialog.width() <= 600.0 + 2.0 * 13.0,
             "the dialog is no wider than its preview: {dialog:?}"
         );
+        if whole {
+            let left = |window: &mut Headless, view: &mut SaveView| {
+                let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+                text_shape(&shapes, starts_with).pos.x
+            };
+            let start = left(&mut window, &mut view);
+            let wheel = egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Line,
+                delta: egui::vec2(-3.0, 0.0),
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
+                modifiers: egui::Modifiers::NONE,
+            };
+            window.frame(
+                vec![egui::Event::PointerMoved(dialog.center()), wheel],
+                |ui| show(ui, &mut view, &|| Vec::new()),
+            );
+            idle_frames(&mut window, &mut view, 30);
+            let scrolled = left(&mut window, &mut view);
+            assert!(scrolled < start, "scrolled sideways: {start} to {scrolled}");
+        }
+    }
+}
+
+// Another file's preview starts at its first line, however far the last one
+// was scrolled: another folder's, the player's other file and another
+// player's. Drawn again, a preview keeps its place.
+#[test]
+fn another_files_preview_starts_at_its_first_line() {
+    let (mut view, mut window) = open_on(PesVersion::Pes21, "generate_opens_at_top", 701, 1);
+    let first = crate::test_support::scratch("generate_opens_at_top_first");
+    let other = crate::test_support::scratch("generate_opens_at_top_other");
+    // The preview's top under the folder row's: its label is the longest.
+    let place = |nodes: &[accesskit::Node]| {
+        let top = |node: &accesskit::Node| node.bounds().expect("drawn bounds").y0;
+        let preview = nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label)
+            .max_by_key(|node| node.value().map_or(0, str::len))
+            .expect("the preview's label");
+        let folder = nodes
+            .iter()
+            .find(|node| node.value() == Some("Folder"))
+            .expect("the folder row");
+        top(preview) - top(folder)
+    };
+    let scroll = |window: &mut Headless, view: &mut SaveView, top: f64| {
+        let at = window
+            .ctx
+            .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_generate")))
+            .expect("the dialog's area")
+            .center();
+        let wheel = egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: egui::vec2(0.0, -3.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        };
+        window.frame(vec![egui::Event::PointerMoved(at), wheel], |ui| {
+            show(ui, view, &|| Vec::new())
+        });
+        idle_frames(window, view, 30);
+        let scrolled = place(&draw(window, view));
+        assert!(scrolled < top, "premise: {scrolled} is up from {top}");
+    };
+    player_menu_item(&mut window, &mut view, "Generate settings.toml");
+    let top = place(&pick_folder(&mut window, &mut view, first));
+    scroll(&mut window, &mut view, top);
+    let nodes = pick_folder(&mut window, &mut view, other.clone());
+    assert_eq!(place(&nodes), top, "another folder's file");
+    for slot in [1, 2] {
+        scroll(&mut window, &mut view, top);
+        let nodes = draw(&mut window, &mut view);
+        click(
+            &mut window,
+            node_labeled(&nodes, Role::Button, "Cancel"),
+            &mut view,
+        );
+        view.selected = Some(Selection::Player(701, slot));
+        player_menu_item(&mut window, &mut view, "Generate in-game face");
+        let nodes = pick_folder(&mut window, &mut view, other.clone());
+        assert_eq!(place(&nodes), top, "the in-game face of slot {slot}");
     }
 }
 

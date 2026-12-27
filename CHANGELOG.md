@@ -259,7 +259,8 @@
 - **Save editor**: when the unsaved changes list or the close prompt is scrolled sideways, the
   lines between its rows no longer run past its left edge.
 - **Save editor**: another aesthetics patch opened after you scrolled the first now starts at the top of
-  its list, where its warnings are.
+  its list, where its warnings are. So do the notes of another team file you import, and the previews of
+  **Generate settings.toml** and **Generate in-game face**.
 - **Save editor**: the previews of **Generate settings.toml** and **Generate in-game face** no longer
   break long lines, and scroll sideways instead.
 - **Save editor**: a long File menu that fits the window no longer shows a scroll bar for a

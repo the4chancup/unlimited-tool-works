@@ -1141,7 +1141,11 @@ fn contents(
         // to come keep half the room.
         let room = room_at_cursor(ui, rows_under(ui, 1, 1) + under_room);
         let share = if notes_follow { room / 2.0 } else { room };
-        pairing_rows(ui, &staged.pairing, share.min(LIST_HEIGHT));
+        // Each file has its own scroll place, here and in its notes below,
+        // so that another one picked opens at the top.
+        ui.push_id(&picked.path, |ui| {
+            pairing_rows(ui, &staged.pairing, share.min(LIST_HEIGHT));
+        });
     }
     let sections = &mut interchange.sections;
     let apply_enabled = staged.import.is_ok() && any_chosen && !unchanged;
@@ -1181,7 +1185,9 @@ fn contents(
             ));
             // Under the notes: the line under them.
             let room = room_at_cursor(ui, under_room);
-            notes(ui, &import.notes, version, room.min(LIST_HEIGHT));
+            ui.push_id(&picked.path, |ui| {
+                notes(ui, &import.notes, version, room.min(LIST_HEIGHT));
+            });
         }
         Ok(_) => {}
     }
