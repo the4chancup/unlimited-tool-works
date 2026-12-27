@@ -290,6 +290,8 @@ fn a_column_takes_what_its_control_takes() {
         ));
     }
     for (heading, taken, refused, read) in cases {
+        let (_, first) = taken[0];
+        assert_ne!(read(&view), first, "premise: {heading} is not {first}");
         let mut type_in = |text: &str| {
             pick(&mut window, &mut view, "P72205", heading);
             type_text(&mut window, &mut view, text);
@@ -551,21 +553,25 @@ fn typing_scrolls_the_active_cell_into_view() {
 }
 
 // The wheel takes the cell typed in out of view, where it stays until a key changes the text: a
-// digit, Backspace, a paste or a cut brings it back, a key that only moves the caret does not.
+// digit, Delete, a cut, a paste or Backspace brings it back, a key that only moves the caret does
+// not.
 // SE-GUI-122
 #[test]
 fn the_next_letter_typed_brings_the_cell_back_into_view() {
     let (mut view, mut window) = squad_selection_window("squad_typing_away", 1600.0, 500.0);
     let heading = stat_name(PesVersion::Pes21, "speed");
     pick(&mut window, &mut view, "P72203", &heading);
+    assert_ne!(speed(&view, 72203), 87, "premise: not the value written");
     type_text(&mut window, &mut view, "8");
-    let backspace = key(egui::Key::Backspace, egui::Modifiers::NONE, true);
+    let plain = |which| key(which, egui::Modifiers::NONE, true);
+    let (home, delete) = (plain(egui::Key::Home), plain(egui::Key::Delete));
     let select_all = key(egui::Key::Home, egui::Modifiers::SHIFT, true);
     for (what, events, text) in [
         ("a digit", vec![egui::Event::Text("5".to_owned())], "85"),
-        ("Backspace", vec![backspace], "8"),
+        ("Delete", vec![home, delete], "5"),
         ("a cut", vec![select_all, egui::Event::Cut], ""),
-        ("a paste", vec![egui::Event::Paste("87".to_owned())], "87"),
+        ("a paste", vec![egui::Event::Paste("877".to_owned())], "877"),
+        ("Backspace", vec![plain(egui::Key::Backspace)], "87"),
     ] {
         wheel_down(&mut window, &mut view, 2000.0);
         press(&mut window, &mut view, egui::Key::End);

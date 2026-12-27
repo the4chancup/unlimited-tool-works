@@ -221,13 +221,19 @@ fn texts_shirt_numbers_and_the_captain_sort_their_rows() {
 }
 
 // `#` and `Name` sort nothing, and look it: under the pointer they keep their
-// colour, where a heading that sorts brightens.
+// colour, where a heading that sorts brightens. A table sorted by another
+// column stays so.
 // SE-GUI-97
 #[test]
 fn the_number_and_name_headings_neither_brighten_nor_sort() {
     let (mut view, mut window) = squad_selection_window("squad_sort_none", 1600.0, DEFAULT_PANE.y);
     let speed = stat_name(PesVersion::Pes21, "speed");
-    for (heading, sorts) in [("#", false), ("Name", false), (speed.as_str(), true)] {
+    let unsorting = [("#", false), ("Name", false)];
+    for (heading, sorts) in unsorting
+        .into_iter()
+        .chain([(speed.as_str(), true), ("Pos", true)])
+        .chain(unsorting)
+    {
         let nodes = draw(&mut window, &mut view);
         let at = centre(heading_node(&nodes, heading));
         let mut color_at = |pointer: egui::Pos2| {
@@ -247,11 +253,11 @@ fn the_number_and_name_headings_neither_brighten_nor_sort() {
             sorts,
             "{heading} brightens under the pointer"
         );
-        let before = squad_rows(&nodes);
+        let (sort, rows) = (view.squad_sort.clone(), squad_rows(&nodes));
         click_at(&mut window, at, &mut view);
-        assert_eq!(view.squad_sort.is_some(), sorts, "{heading} clicked");
+        assert_eq!(view.squad_sort != sort, sorts, "{heading} clicked");
         if !sorts {
-            assert_eq!(squad_rows(&draw(&mut window, &mut view)), before);
+            assert_eq!(squad_rows(&draw(&mut window, &mut view)), rows);
         }
     }
 }

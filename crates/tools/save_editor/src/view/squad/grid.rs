@@ -561,7 +561,8 @@ fn frozen_cells(
         .skip(shown_rows.start)
     {
         let y = bands.row(index);
-        // Ids of the row's own, for the reason the scrolled cells have theirs.
+        // Ids of the row's own: counted from the first row drawn, they would
+        // change on a scroll (the scrolled cells' own ids, below, say the cost).
         let row_id = frozen_ui.scope_id().with(("squad frozen cells", row.slot));
         let mut row_ui = frozen_ui.new_child(egui::UiBuilder::new().scope_id(row_id).max_rect(
             egui::Rect::from_x_y_ranges(bands.frozen_band().x_range(), y),
@@ -675,7 +676,7 @@ fn active_cell(
     selection.cell.covered = covered_slots(rows, selection.cell, active);
     let y = bands.row(active);
     let frozen_band = bands.frozen_band();
-    let (rect, band) = match selection.cell.column.checked_sub(1) {
+    let (rect, band, next_move) = match selection.cell.column.checked_sub(1) {
         Some(at) => {
             let left = bands.x(table.placed[at].x);
             (
@@ -683,9 +684,15 @@ fn active_cell(
                 frozen_band
                     .with_min_x(frozen_band.max.x)
                     .with_max_x(bands.inner.max.x),
+                next_move,
             )
         }
-        None => (bands.frozen(Frozen::Pos, y), frozen_band),
+        None => (
+            bands.frozen(Frozen::Pos, y),
+            frozen_band,
+            // Frozen: a scroll sideways leaves it where it is.
+            next_move.map(|by| egui::vec2(0.0, by.y)),
+        ),
     };
     let mut cell_ui = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     cell_ui.shrink_clip_rect(band);

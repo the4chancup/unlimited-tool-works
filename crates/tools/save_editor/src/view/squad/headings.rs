@@ -24,8 +24,8 @@ const HEADING_ACROSS_PAD: f32 = 15.0;
 /// the first kind takes the strong colour and shows the name as its
 /// tooltip, and the second stays as it is. Both take clicks and drags,
 /// which would otherwise select the text of a cell scrolled under them.
-/// `up` paints the text reading upwards, the draft's `.rot`, so the
-/// column is only as wide as its values: the turn is -90° about the
+/// `up` paints the text reading upwards, the draft's `.rot`, so a long
+/// heading does not widen its column: the turn is -90° about the
 /// galley's top-left `pos`, mapping the galley's x onto -y, so the text
 /// starts `HEADING_UP_PAD` over the cell's bottom and its line height is
 /// centred across the cell. Across, `centred` centres the text on the
@@ -246,8 +246,8 @@ pub(super) fn column_headings(
                 egui::pos2(x, inner.min.y),
                 egui::vec2(title_w, GROUP_HEIGHT),
             );
-            // An id of the group's own, for the reason the scrolled cells
-            // have theirs.
+            // An id of the group's own: counted from the first group drawn, it
+            // would change on a scroll (the cells' ids in `grid.rs` say the cost).
             let name_id = head_ui
                 .scope_id()
                 .with(("squad group name", placed[first].column.group.key()));

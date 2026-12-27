@@ -56,7 +56,7 @@ pub fn show_window<R>(
 /// that no widget holds. A window takes them when it opens and when it is
 /// pressed. A press outside the windows gives them back, and so does closing
 /// the last one. A press on a menu, a list or a tooltip changes nothing,
-/// since a window may have opened it. The answer is the last pass's.
+/// since a window may have opened it. A press counts from the next pass on.
 pub fn window_has_keys(ctx: &egui::Context) -> bool {
     ctx.data(|data| data.get_temp::<Drawn>(drawn_id()))
         .is_some_and(|drawn| drawn.has_keys)

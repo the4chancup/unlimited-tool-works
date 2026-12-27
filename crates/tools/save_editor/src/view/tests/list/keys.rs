@@ -758,7 +758,7 @@ fn the_arrows_walk_the_lists_rows_across_the_team_rows() {
 }
 
 // Help just opened has the keys: Down leaves the selection where it is until
-// a click on the list gives them back, Help still open.
+// a click on the list, or Page Down, gives them back, Help still open.
 // SE-GUI-52
 #[test]
 fn down_moves_nothing_while_help_has_the_keys() {
@@ -800,6 +800,33 @@ fn down_moves_nothing_while_help_has_the_keys() {
         view.selected,
         Some(Selection::Player(701, 3)),
         "Down once the list is clicked, Help still open"
+    );
+
+    // Page Down acts with Help in front, and gives the list the keys.
+    click_with_help(&mut window, &mut view, help.center());
+    frame_with_help(&mut window, &mut view, down());
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 3)),
+        "premise: Help clicked has the keys again"
+    );
+    let page_down = vec![key(egui::Key::PageDown, egui::Modifiers::NONE, true)];
+    frame_with_help(&mut window, &mut view, page_down);
+    let listed = listed_selections(&view);
+    let paged = listed
+        .iter()
+        .position(|row| Some(*row) == view.selected)
+        .expect("Page Down selected a listed row");
+    assert_ne!(
+        listed[paged],
+        Selection::Player(701, 3),
+        "premise: Page Down moved the selection"
+    );
+    frame_with_help(&mut window, &mut view, down());
+    assert_eq!(
+        view.selected,
+        Some(listed[paged + 1]),
+        "Down after Page Down, Help still open"
     );
 }
 

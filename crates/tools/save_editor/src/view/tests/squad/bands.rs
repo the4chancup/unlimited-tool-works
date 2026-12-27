@@ -545,10 +545,11 @@ fn a_groups_name_stands_inside_its_own_columns() {
             .iter()
             .map(|heading| heading_bounds(&nodes, heading))
             .collect();
-        // Every column but the last keeps the width its own cells take.
+        // Every column but the last keeps the width its own cells take, so a
+        // lone column cannot show it.
         let own = (cells[0].x1 - cells[0].x0) * cells.len() as f64;
         assert!(
-            own < f64::from(name.width()) + 8.0,
+            cells.len() == 1 || own < f64::from(name.width()) + 8.0,
             "premise: {group}'s columns alone take {own}, its name {}",
             name.width()
         );

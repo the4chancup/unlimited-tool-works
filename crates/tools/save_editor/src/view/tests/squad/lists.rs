@@ -461,6 +461,28 @@ fn an_open_list_closes_once_its_cell_is_out_of_view() {
     }
 }
 
+// Pos is frozen: a scroll sideways, however fast, leaves its cell in view and its list open.
+// SE-GUI-122
+#[test]
+fn a_scroll_sideways_leaves_poss_list_open() {
+    let (mut view, mut window) = squad_selection_window("squad_lists_sideways", 1224.0, 500.0);
+    pick(&mut window, &mut view, "P72203", "Pos");
+    press(&mut window, &mut view, egui::Key::Enter);
+    let nodes = draw(&mut window, &mut view);
+    let first = heading_bounds(&nodes, "Playing style").x0;
+    for along in [2000.0, -2000.0] {
+        let nodes = wheel_by(&mut window, &mut view, egui::vec2(along, 0.0));
+        let scrolled = !has_heading(&nodes, "Playing style")
+            || heading_bounds(&nodes, "Playing style").x0 != first;
+        assert_eq!(scrolled, along > 0.0, "premise: {along} scrolls the table");
+        assert!(cell_shows(&nodes, "P72203", "Pos"), "premise: Pos stays");
+        assert!(
+            egui::Popup::is_any_open(&window.ctx),
+            "Pos's list after a scroll of {along}"
+        );
+    }
+}
+
 // Enter on a cell scrolled out of view opens its list, which stays open while
 // the table scrolls back to the cell.
 #[test]
