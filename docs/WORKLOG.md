@@ -12066,6 +12066,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
       - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
+      - [ ] **sh7** the shared windows, modals, log, docks and strips: its brief is written, and it waits for Astra (`.tmp/lead/astra_queue.md`, 19)
+    - [ ] **libs** the libraries read whole, in eight rounds (`li1` to `li8`): an export's folders and its validation, the TOML files, the patch,
+      the models converted between the two families, textures. Their briefs are written, and wait for Astra as `sh7` does
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
       - [ ] **N2cw5** the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
     - [~] **compchecks** the Compiler's checks, messages and command line: `cc1` to `cc6` are ruled
