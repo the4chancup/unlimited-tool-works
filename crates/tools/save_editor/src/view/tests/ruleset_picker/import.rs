@@ -170,6 +170,18 @@ fn import_rules_file_opens_the_picker_and_never_becomes_the_selection() {
     assert!(!dir.join("rules").exists(), "nothing copied");
 }
 
+/// Where the rules file's errors dialog draws the text or the button `text`.
+fn errors_dialog_bounds(
+    pairs: &[(accesskit::NodeId, accesskit::Node)],
+    text: &str,
+) -> accesskit::Rect {
+    super::super::prompt::dialog_nodes(pairs, "The rules file has errors")
+        .into_iter()
+        .find(|node| node.value() == Some(text) || node.label() == Some(text))
+        .and_then(accesskit::Node::bounds)
+        .unwrap_or_else(|| panic!("{text:?} in the dialog"))
+}
+
 /// A file the loader refuses: a dialog lists its findings, one a line in
 /// the monospace font, each with its key path; nothing is copied, and
 /// after OK the list is as it was.
@@ -211,6 +223,14 @@ fn a_file_with_errors_is_refused_listing_its_findings() {
             .family;
         assert_eq!(*family, egui::FontFamily::Monospace, "{finding}");
     }
+    let sentence = "autumn25.4ccrules was not imported. Fix these errors, then import it again:";
+    let [sentence, first, second] =
+        [sentence, findings[0], findings[1]].map(|text| errors_dialog_bounds(&pairs, text));
+    let (under_sentence, between) = (first.y0 - sentence.y1, second.y0 - first.y1);
+    assert!(
+        (under_sentence - 8.0).abs() < 0.5 && (between - 8.0).abs() < 0.5,
+        "each finding 8 points under the line before it: {under_sentence}, {between}"
+    );
     assert!(!dir.join("rules").exists(), "nothing copied");
 
     click_in_dialog(
@@ -270,27 +290,20 @@ fn forty_errors_scroll_and_ok_stays_on_the_screen() {
     click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
     let title = "The rules file has errors";
     let finding = |n: usize| format!("suggestions[{n}]: unknown suggestion \"bogus{n}\"");
-    let bounds_of = |pairs: &[(accesskit::NodeId, accesskit::Node)], text: &str| {
-        super::super::prompt::dialog_nodes(pairs, title)
-            .into_iter()
-            .find(|node| node.value() == Some(text) || node.label() == Some(text))
-            .and_then(accesskit::Node::bounds)
-            .unwrap_or_else(|| panic!("{text:?} in the dialog"))
-    };
     let on_screen = |bounds: accesskit::Rect| {
         bounds.x0 >= 0.0 && bounds.y0 >= 0.0 && bounds.x1 <= 1224.0 && bounds.y1 <= 576.0
     };
     tool_frame(&mut window, &mut tool, &ctx, Vec::new());
     let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
-    let ok = bounds_of(&pairs, "OK");
+    let ok = errors_dialog_bounds(&pairs, "OK");
     assert!(on_screen(ok), "OK on the screen: {ok:?}");
-    let first = bounds_of(&pairs, &finding(0));
+    let first = errors_dialog_bounds(&pairs, &finding(0));
     assert!(
         on_screen(first),
         "premise: the first error in view: {first:?}"
     );
     assert!(
-        bounds_of(&pairs, &finding(39)).y1 > ok.y0,
+        errors_dialog_bounds(&pairs, &finding(39)).y1 > ok.y0,
         "premise: the last error is past the list's end"
     );
 
@@ -313,12 +326,12 @@ fn forty_errors_scroll_and_ok_stays_on_the_screen() {
         );
     }
     let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
-    let last = bounds_of(&pairs, &finding(39));
+    let last = errors_dialog_bounds(&pairs, &finding(39));
     assert!(
         last.y0 >= first.y0 && last.y1 <= ok.y0,
         "the last error in the list's box: {last:?}, between {first:?} and {ok:?}"
     );
-    assert_eq!(bounds_of(&pairs, "OK"), ok, "OK has not moved");
+    assert_eq!(errors_dialog_bounds(&pairs, "OK"), ok, "OK has not moved");
     click_in_dialog(&mut window, &mut tool, &ctx, title, "OK");
     assert!(
         !dialog_up(&tool_frame(&mut window, &mut tool, &ctx, Vec::new())),

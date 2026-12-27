@@ -274,8 +274,8 @@ fn a_team_with_issues_lists_no_all_clean() {
     );
 }
 
-/// A team whose check failed reads no `All clean` either: its message
-/// stands alone.
+/// A team whose check failed reads no `All clean` either, nor that it passes
+/// the ruleset: its message stands alone.
 // SE-GUI-63
 #[test]
 fn a_failed_check_lists_no_all_clean() {
@@ -298,6 +298,13 @@ fn a_failed_check_lists_no_all_clean() {
     assert!(
         !nodes.iter().any(|node| node.value() == Some("All clean")),
         "no All clean for a failed check"
+    );
+    assert!(
+        !nodes
+            .iter()
+            .filter_map(accesskit::Node::value)
+            .any(|value| value.contains("with no issues")),
+        "no team passes on a failed check"
     );
 }
 
