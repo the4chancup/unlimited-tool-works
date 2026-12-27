@@ -6,6 +6,8 @@
 //! and its item a switch to what the row names.
 
 use pes_savefile::EditFile;
+use pes_savefile::ops::compare::TeamDiff;
+use pes_savefile::schema::fields::RosterField;
 use team_widgets::violations::{SWITCH_TOOLTIP, SelectedPlayer};
 
 use crate::session::PutBack;
@@ -35,8 +37,8 @@ pub(super) struct ChangesList {
 }
 
 /// Where a click on a row's item switches the view (the draft's `to`):
-/// the row's player, or its team for a team's own or a `Player order`
-/// row.
+/// the row's player, a shirt number's included, or its team for a team's
+/// own or a `Player order` row.
 #[derive(Clone, Copy)]
 enum Switch {
     /// Selects the player on his roster slot (`aatf_check::select_player`).
@@ -160,9 +162,8 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
 }
 
 /// The item of the list's row `index` clicked: a switch to what the row
-/// names — its player, or its team for a team's own or a `Player order`
-/// row — the list staying open, so a member can go through the changes
-/// one by one.
+/// names (`Switch`), the list staying open, so a member can go through the
+/// changes one by one.
 fn switch_to(view: &mut SaveView, index: usize) {
     let Some(session) = view.session.as_ref() else {
         return;
@@ -258,9 +259,10 @@ fn open(view: &mut SaveView, revision: u64) -> Option<ChangesList> {
 
 /// Each row's click target, computed with the rows (`open`), never per
 /// frame: a player row selects him where a roster holds him (`None`: no
-/// roster does, so the item is no click target), a team's own row selects
-/// it, and a `Player order` row selects the team rostering the group's
-/// first player.
+/// roster does, so the item is no click target), a shirt number's row the
+/// player of its roster slot (the team when the slot is empty), any other
+/// of a team's own rows the team, and a `Player order` row the team
+/// rostering the group's first player.
 fn switches(file: &EditFile, rows: &[UnsavedRow]) -> Vec<Option<Switch>> {
     let roster = comparator::roster_of(file);
     rows.iter()
@@ -268,11 +270,34 @@ fn switches(file: &EditFile, rows: &[UnsavedRow]) -> Vec<Option<Switch>> {
             PutBack::Player { id, .. } => {
                 roster.get(id).map(|place| Switch::Player(place.select()))
             }
-            PutBack::Team { id, .. } => Some(Switch::Team(*id)),
+            PutBack::Team { id, diffs } => {
+                Some(numbered_player(file, *id, diffs).map_or(Switch::Team(*id), Switch::Player))
+            }
             PutBack::Order(places) => places
                 .first()
                 .and_then(|first| roster.get(&first.id))
                 .map(|place| Switch::Team(place.select().team_id)),
         })
         .collect()
+}
+
+/// The player to select for a row of team `team_id` that shows `diffs`: the
+/// one on the roster slot, when the row is that slot's shirt number. `None`
+/// for any other row, and for an empty slot.
+fn numbered_player(file: &EditFile, team_id: u32, diffs: &[TeamDiff]) -> Option<SelectedPlayer> {
+    let [
+        TeamDiff::Roster {
+            field: RosterField::Number(slot),
+            ..
+        },
+    ] = diffs
+    else {
+        return None;
+    };
+    let entry = file.team(team_id)?.roster.get(usize::from(*slot))?;
+    (entry.player_id != 0).then_some(SelectedPlayer {
+        team_id,
+        slot: *slot,
+        fielded: None,
+    })
 }

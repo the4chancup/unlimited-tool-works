@@ -111,24 +111,27 @@ pub(crate) fn formations_picture(
     paint(team, visuals, options, reads).0
 }
 
-/// The picture's file name: the team's display name less the characters a
-/// file name cannot hold (`f.png` for /f/), or `team_id` when nothing is
-/// left of it. A picture with the settings is named as one without: a
-/// member needs one kind of picture, so the new kind replaces the old in
-/// the folder.
+/// The picture's file name, `picture_name` and its ending (`f.png` for /f/).
+/// A picture with the settings is named as one without: a member needs one
+/// kind of picture, so the new kind replaces the old in the folder.
 pub(crate) fn picture_file_name(team_id: u32, raw_name: &str) -> String {
+    format!("{}.png", picture_name(team_id, raw_name))
+}
+
+/// The picture's file name without its ending: the team's display name less
+/// the characters a file name cannot hold, or `team_id` when nothing is left
+/// of it.
+fn picture_name(team_id: u32, raw_name: &str) -> String {
     let name: String = display_name(raw_name)
         .chars()
         .filter(|c| !r#"\/:*?"<>|"#.contains(*c))
         .collect();
     let name = name.trim();
-    let mut file = if name.is_empty() {
+    if name.is_empty() {
         team_id.to_string()
     } else {
         name.to_owned()
-    };
-    file.push_str(".png");
-    file
+    }
 }
 
 /// The formations a preset's row draws, by index into its three: the
@@ -1485,6 +1488,78 @@ mod tests {
             image.pixels[64 * 128 + 64].to_array(),
             colour,
             "the install's dummy, not the bundled drawing"
+        );
+    }
+
+    // A starter the CPKs hold a portrait of is drawn with it: the picture
+    // differs from the one drawn from an install without it at his marker, in
+    // every cell, and nowhere else.
+    #[test]
+    fn a_starter_s_own_portrait_is_drawn_at_his_marker() {
+        const FACES: &[u8] = include_bytes!("../../../tests/fixtures/portraits/75823_faces.dds");
+        let file = save(PesVersion::Pes21);
+        let mut entry = file.team(758).expect("the fixture holds 758").clone();
+        let slot = entry
+            .roster
+            .iter()
+            .position(|slot| slot.player_id == 75823)
+            .expect("premise: 75823 is on it");
+        let slot = u8::try_from(slot).expect("a roster slot");
+        assert!(
+            !entry.tactics.starting_eleven.contains(&slot),
+            "premise: he does not start, so no other marker is his"
+        );
+        entry.tactics.starting_eleven[0] = slot;
+        for preset in &mut entry.tactics.presets {
+            preset.style.fluid = Some(true);
+            for formation in &preset.formations {
+                assert_eq!(formation.players[0].position, 0, "premise: the keeper");
+            }
+        }
+        let options = PictureOptions {
+            portraits: true,
+            ..without_portraits(true)
+        };
+        let path = pes_savefile::portrait::portrait_path(PesVersion::Pes21, 75823);
+        let entries: &[(&str, &[u8])] = &[(path.as_str(), FACES)];
+        let drawn = |test: &str, entries| {
+            let folder = crate::test_support::pes_folder(test, &[("4cc_40_faces.cpk", entries)]);
+            let team = PictureTeam {
+                pes_folder: Some(&folder),
+                ..bare(&file, &entry)
+            };
+            formations_picture(&team, &dark(), options, &mut GameReads::default())
+        };
+        let own = drawn("pictures_own_portrait", entries);
+        let placeholder = drawn("pictures_no_portrait", &[]);
+        assert_eq!(own.dimensions(), placeholder.dimensions());
+
+        // The keeper's marker: 50 wide, from 57 above his spot to 20 below.
+        let grid = grid(true);
+        let mut markers = Vec::new();
+        for row in 0..3 {
+            for column in 0..3 {
+                let spot = cell(grid, row, column).min + egui::vec2(160.0, 358.5);
+                markers.push(egui::Rect::from_min_max(
+                    spot - egui::vec2(25.0, 57.0),
+                    spot + egui::vec2(25.0, 20.0),
+                ));
+            }
+        }
+        let mut differing = [0; 9];
+        for (x, y, pixel) in own.enumerate_pixels() {
+            if pixel != placeholder.get_pixel(x, y) {
+                let at = egui::pos2(x as f32 + 0.5, y as f32 + 0.5);
+                let marker = markers
+                    .iter()
+                    .position(|marker| marker.contains(at))
+                    .unwrap_or_else(|| panic!("a pixel off his markers differs, at {at:?}"));
+                differing[marker] += 1;
+            }
+        }
+        assert!(
+            differing.iter().all(|&count| count > 500),
+            "his portrait in every cell: {differing:?}"
         );
     }
 

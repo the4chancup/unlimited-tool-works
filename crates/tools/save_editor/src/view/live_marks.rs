@@ -9,8 +9,8 @@
 
 use std::borrow::Cow;
 
-pub(super) use team_widgets::violations::{CROSS, MARK_GAP};
-use team_widgets::violations::{Wording, severity_order, violation_line};
+pub(super) use team_widgets::violations::MARK_GAP;
+use team_widgets::violations::{CROSS, Wording, severity_order, violation_line};
 
 use crate::view::aatf_check::{self, TeamsCheck};
 use crate::view::abilities::{aside_cards, free_cards, skill_index};

@@ -345,11 +345,17 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
         };
         if report(ui, "Output rosters to TSV\u{2026}") {
             let written = (view.rosters_dialog)("EDIT.tsv").map(|path| {
-                refuse_save_being_read(&path, session.path(), "roster sheet", session.recorder())
-                    .and_then(|()| {
-                        database::write_rosters_tsv(session.file(), session.recorder(), &path)
-                    })
-                    .map(|()| path)
+                refuse_save_being_read(
+                    &path,
+                    session.path(),
+                    "the open save",
+                    "roster sheet",
+                    session.recorder(),
+                )
+                .and_then(|()| {
+                    database::write_rosters_tsv(session.file(), session.recorder(), &path)
+                })
+                .map(|()| path)
             });
             match written {
                 Some(Ok(path)) => {

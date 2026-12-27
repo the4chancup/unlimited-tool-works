@@ -247,6 +247,83 @@ fn a_file_with_errors_is_refused_listing_its_findings() {
     );
 }
 
+/// A file with forty errors, in the pane of the shortest window the app
+/// allows (600 points, the status bar's 24 taken off): the list scrolls
+/// between the sentence and OK, which stays on the screen, and the wheel
+/// brings the last error into view.
+// SE-GUI-124
+#[test]
+fn forty_errors_scroll_and_ok_stays_on_the_screen() {
+    let (mut tool, ctx, _requests, dir) = tool_with("ruleset_import_forty", "autumn26");
+    let words: Vec<String> = (0..40).map(|n| format!("\"bogus{n}\"")).collect();
+    let text = renamed("4cc Autumn 25").replacen(
+        "suggestions: [\"cards\"",
+        &format!("suggestions: [{}, \"cards\"", words.join(", ")),
+        1,
+    );
+    let path = picked(&dir, "autumn25.4ccrules", &text);
+    stub_picker(&mut tool, Some(path));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 576.0);
+    tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
+    let title = "The rules file has errors";
+    let finding = |n: usize| format!("suggestions[{n}]: unknown suggestion \"bogus{n}\"");
+    let bounds_of = |pairs: &[(accesskit::NodeId, accesskit::Node)], text: &str| {
+        super::super::prompt::dialog_nodes(pairs, title)
+            .into_iter()
+            .find(|node| node.value() == Some(text) || node.label() == Some(text))
+            .and_then(accesskit::Node::bounds)
+            .unwrap_or_else(|| panic!("{text:?} in the dialog"))
+    };
+    let on_screen = |bounds: accesskit::Rect| {
+        bounds.x0 >= 0.0 && bounds.y0 >= 0.0 && bounds.x1 <= 1224.0 && bounds.y1 <= 576.0
+    };
+    tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let ok = bounds_of(&pairs, "OK");
+    assert!(on_screen(ok), "OK on the screen: {ok:?}");
+    let first = bounds_of(&pairs, &finding(0));
+    assert!(
+        on_screen(first),
+        "premise: the first error in view: {first:?}"
+    );
+    assert!(
+        bounds_of(&pairs, &finding(39)).y1 > ok.y0,
+        "premise: the last error is past the list's end"
+    );
+
+    let at = egui::pos2(first.x0 as f32 + 4.0, first.y0 as f32 + 4.0);
+    for _ in 0..40 {
+        tool_frame(
+            &mut window,
+            &mut tool,
+            &ctx,
+            vec![
+                egui::Event::PointerMoved(at),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0.0, -300.0),
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Wheel,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ],
+        );
+    }
+    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let last = bounds_of(&pairs, &finding(39));
+    assert!(
+        last.y0 >= first.y0 && last.y1 <= ok.y0,
+        "the last error in the list's box: {last:?}, between {first:?} and {ok:?}"
+    );
+    assert_eq!(bounds_of(&pairs, "OK"), ok, "OK has not moved");
+    click_in_dialog(&mut window, &mut tool, &ctx, title, "OK");
+    assert!(
+        !dialog_up(&tool_frame(&mut window, &mut tool, &ctx, Vec::new())),
+        "OK closed it"
+    );
+}
+
 /// A clean file named like no built-in is copied into the data folder's
 /// `rules/`, listed under the built-ins with an × at its row's right end,
 /// and picked, with a success notice. Imported again, a file replaces the
@@ -750,6 +827,43 @@ fn the_x_asks_then_deletes_the_copy_and_falls_back_to_the_first_builtin() {
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
     assert_eq!(popup_labels(&pairs), rows_with(&[]), "the row is gone");
     assert!(notices(&requests).is_empty(), "no notice");
+}
+
+/// The × of a ruleset in use whose copy was deleted from the data folder
+/// while the tool ran: Remove refuses nothing, records the copy as removed,
+/// and the first built-in ruleset is in use, no notice saying that the picked
+/// one is gone.
+// SE-GUI-124
+#[test]
+fn removing_a_ruleset_whose_copy_is_gone_is_no_refusal() {
+    let (mut tool, ctx, requests, dir) = tool_with("ruleset_remove_gone", "autumn25.4ccrules");
+    place_import(&dir, "autumn25.4ccrules", &renamed("4cc Autumn 25"));
+    let copy = dir.join("rules").join("autumn25.4ccrules");
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    tool_frame(&mut window, &mut tool, &ctx, Vec::new());
+    let nodes = nodes_of(&tool_frame(&mut window, &mut tool, &ctx, Vec::new()));
+    assert_eq!(
+        dropdown(&nodes).value(),
+        Some("4cc Autumn 25"),
+        "premise: the import is in use"
+    );
+    std::fs::remove_file(&copy).unwrap();
+
+    click_in_dropdown(&mut window, &mut tool, &ctx, "Remove 4cc Autumn 25");
+    let title = "Remove an imported ruleset?";
+    click_in_dialog(&mut window, &mut tool, &ctx, title, "Remove");
+    assert!(tool.view.refusal.is_none(), "no refusal");
+    let lines = ctx.recorder().step_lines();
+    assert_eq!(
+        steps_with(&lines, "removed "),
+        [&format!("removed {}", copy.display())],
+        "a removed step: {lines:?}"
+    );
+    let nodes = nodes_of(&tool_frame(&mut window, &mut tool, &ctx, Vec::new()));
+    assert_eq!(dropdown(&nodes).value(), Some("4cc Autumn 26"));
+    let pairs = open_dropdown(&mut window, &mut tool, &ctx);
+    assert_eq!(popup_labels(&pairs), rows_with(&[]), "the row is gone");
+    assert_eq!(notices(&requests), Vec::<String>::new(), "no notice");
 }
 
 // A clean import's journal: the picked file's `picked` step and its

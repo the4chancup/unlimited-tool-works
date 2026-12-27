@@ -21,6 +21,7 @@
 //! The run and its result keep the width the picking state had when Save
 //! pictures was pressed, so the dialog does not jump with each team's name.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use pes_savefile::EditFile;
@@ -28,7 +29,7 @@ use pes_savefile::model::names::display_name;
 use studio_core::widgets::{dialog_form, modal, modal_buttons, modal_sentence_gap};
 
 use super::dialog::{folder_row, picture_boxes, save_picture};
-use super::{PictureOptions, picture_file_name};
+use super::{PictureOptions, picture_name};
 use crate::session::cup::cup_teams;
 use crate::view::SaveView;
 use crate::view::generate::PickFolderDialog;
@@ -52,6 +53,10 @@ pub(crate) struct RangeDialog {
     /// The Portraits box: this run's alone, never written back to the
     /// formation bar's setting.
     portraits: bool,
+    /// The file name the file-name line shows, and the range it was worked
+    /// out for: a whole cup's names (`range_pictures`) take too long for
+    /// every frame.
+    first_file: Option<((u32, u32), String)>,
     /// Where the dialog is: picking, writing or showing the result.
     stage: Stage,
 }
@@ -60,15 +65,16 @@ pub(crate) struct RangeDialog {
 enum Stage {
     /// The range, the folder and the boxes being picked.
     Picking,
-    /// The run: `ids` the range's teams in id order, `written` how many of
-    /// their pictures are written, `options` the boxes as Save pictures
-    /// found them, `width` the picking state's content width then.
+    /// The run: `teams` the range's teams and their pictures' file names
+    /// (`range_pictures`), `written` how many of their pictures are
+    /// written, `options` the boxes as Save pictures found them, `width`
+    /// the picking state's content width then.
     /// `on_screen` is whether a frame of the run has been shown, so the
     /// next frame writes under a line the member already sees. `reads` is
     /// what the pictures share of the install: its images, and its CPKs,
     /// open until the run ends.
     Writing {
-        ids: Vec<u32>,
+        teams: Vec<(u32, String)>,
         written: usize,
         options: PictureOptions,
         on_screen: bool,
@@ -100,9 +106,10 @@ enum Asked {
     /// Stop: the run ends before its next picture.
     Stop,
     /// A writing frame without Stop: the run's next picture, team
-    /// `team_id`'s.
+    /// `team_id`'s, as `file_name`.
     Write {
         team_id: u32,
+        file_name: String,
         options: PictureOptions,
     },
     /// Open folder.
@@ -128,6 +135,7 @@ impl RangeDialog {
             // An absolute setting replaces `exe_dir` in the join.
             folder: exe_dir.join(folder_setting).display().to_string(),
             portraits,
+            first_file: None,
             stage: Stage::Picking,
         })
     }
@@ -137,7 +145,7 @@ impl RangeDialog {
     /// at `width`.
     fn start(&mut self, file: &EditFile, flat: bool, settings: bool, width: f32) {
         self.stage = Stage::Writing {
-            ids: range_ids(file, self.first, self.last),
+            teams: range_pictures(file, self.first, self.last),
             written: 0,
             options: PictureOptions {
                 portraits: self.portraits,
@@ -160,7 +168,7 @@ impl RangeDialog {
     /// Stop: the run ends with the pictures written so far.
     fn stop(&mut self) {
         if let Stage::Writing {
-            ids,
+            teams,
             written,
             width,
             ..
@@ -168,7 +176,7 @@ impl RangeDialog {
         {
             self.stage = Stage::Done {
                 written: *written,
-                total: ids.len(),
+                total: teams.len(),
                 error: None,
                 width: *width,
             };
@@ -180,7 +188,7 @@ impl RangeDialog {
     /// error. `reads` goes back to the run for the next picture.
     fn wrote(&mut self, result: Result<(), String>, reads: GameReads) {
         let Stage::Writing {
-            ids,
+            teams,
             written,
             width,
             reads: shared,
@@ -189,7 +197,7 @@ impl RangeDialog {
         else {
             return;
         };
-        let (total, width) = (ids.len(), *width);
+        let (total, width) = (teams.len(), *width);
         match result {
             Ok(()) => {
                 *written += 1;
@@ -247,7 +255,7 @@ pub(crate) fn range_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                 formation_pictures_flat,
             ),
             Stage::Writing {
-                ref ids,
+                ref teams,
                 written,
                 options,
                 on_screen,
@@ -255,7 +263,7 @@ pub(crate) fn range_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                 ..
             } => {
                 ui.set_width(width);
-                writing(ui, file, ids, written, options, on_screen, width)
+                writing(ui, file, teams, written, options, on_screen, width)
             }
             Stage::Done {
                 written,
@@ -290,8 +298,12 @@ pub(crate) fn range_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
             dialog.stop();
             false
         }
-        Asked::Write { team_id, options } => {
-            write_next(ui, view, team_id, options);
+        Asked::Write {
+            team_id,
+            file_name,
+            options,
+        } => {
+            write_next(ui, view, team_id, &file_name, options);
             false
         }
         Asked::OpenFolder => {
@@ -362,7 +374,7 @@ fn picking(
         .add(egui::Label::new(egui::RichText::new(counted(count, "team")).weak()).extend());
     picture_boxes(ui, settings, &mut dialog.portraits, flat);
     modal_sentence_gap(ui);
-    file_name_line(ui, file, dialog.first);
+    file_name_line(ui, file, dialog);
     // The button row takes the content's width and never widens it.
     let width = ui.min_rect().width();
     modal_buttons(ui, |ui| {
@@ -378,14 +390,53 @@ fn picking(
     })
 }
 
-/// The line naming the file of the range's first team, `first`.
-fn file_name_line(ui: &mut egui::Ui, file: &EditFile, first: u32) {
-    let name = &file.team(first).expect("the range's first team").name;
+/// The line naming the file the run would write for the range's first team.
+fn file_name_line(ui: &mut egui::Ui, file: &EditFile, dialog: &mut RangeDialog) {
+    let range = (dialog.first, dialog.last);
+    if dialog
+        .first_file
+        .as_ref()
+        .is_none_or(|(of, _)| *of != range)
+    {
+        let pictures = range_pictures(file, dialog.first, dialog.last);
+        let (_, name) = pictures.into_iter().next().expect("the range's first team");
+        dialog.first_file = Some((range, name));
+    }
+    let (_, name) = dialog.first_file.as_ref().expect("worked out above");
     let line = format!(
-        "One picture per team, named after it ({}), overwriting files with the same names.",
-        picture_file_name(first, name)
+        "One picture per team, named after it ({name}), overwriting files with the same names.",
     );
     ui.add(egui::Label::new(egui::RichText::new(line).weak()).extend());
+}
+
+/// The range's teams in id order (`range_ids`), each with its picture's file
+/// name: the one-team dialog's, `<name>.png`, or `<name> (<id>).png` for every
+/// team whose name another team of the range has too, or one picture would be
+/// written over the other. The names are compared in lowercase, as Windows
+/// takes `F.png` and `f.png` for one file.
+fn range_pictures(file: &EditFile, first: u32, last: u32) -> Vec<(u32, String)> {
+    let names: Vec<(u32, String)> = range_ids(file, first, last)
+        .into_iter()
+        .map(|id| {
+            let team = file.team(id).expect("a team of the range");
+            (id, picture_name(id, &team.name))
+        })
+        .collect();
+    let mut teams_named: HashMap<String, usize> = HashMap::new();
+    for (_, name) in &names {
+        *teams_named.entry(name.to_lowercase()).or_default() += 1;
+    }
+    names
+        .into_iter()
+        .map(|(id, name)| {
+            let file_name = if teams_named[&name.to_lowercase()] > 1 {
+                format!("{name} ({id}).png")
+            } else {
+                format!("{name}.png")
+            };
+            (id, file_name)
+        })
+        .collect()
 }
 
 /// `text` as a `Label` wrapping under `width` (`truncate` instead cuts
@@ -418,37 +469,39 @@ fn pinned_label(ui: &mut egui::Ui, text: &str, width: f32, truncate: bool) -> eg
 /// n: <name> (<id>)` for the team the next frame writes, the bar at the
 /// share written before that one, and Stop. Unless Stop is clicked, the
 /// first frame (`on_screen` false) asks for nothing more and every later
-/// one for team `ids[written]`'s picture.
+/// one for the picture of `teams[written]`.
 fn writing(
     ui: &mut egui::Ui,
     file: &EditFile,
-    ids: &[u32],
+    teams: &[(u32, String)],
     written: usize,
     options: PictureOptions,
     on_screen: bool,
     width: f32,
 ) -> Asked {
     let shown = if on_screen {
-        (written + 1).min(ids.len() - 1)
+        (written + 1).min(teams.len() - 1)
     } else {
         written
     };
-    let team_id = ids[shown];
+    let (team_id, _) = teams[shown];
     let name = &file.team(team_id).expect("a team of the range").name;
     let line = format!(
         "Writing {} of {}: {} ({team_id})",
         shown + 1,
-        ids.len(),
+        teams.len(),
         display_name(name)
     );
     pinned_label(ui, &line, width, true);
-    progress_bar(ui, shown as f32 / ids.len() as f32);
+    progress_bar(ui, shown as f32 / teams.len() as f32);
     let stop = modal_buttons(ui, |ui| ui.button("Stop").clicked());
     if stop {
         Asked::Stop
     } else if on_screen {
+        let (team_id, file_name) = teams[written].clone();
         Asked::Write {
-            team_id: ids[written],
+            team_id,
+            file_name,
             options,
         }
     } else {
@@ -526,10 +579,16 @@ fn result(
     })
 }
 
-/// Writes the run's next picture, team `team_id`'s, through the one-team
-/// dialog's path (`save_picture`), under the name `picture_file_name`
-/// gives it, then moves the run on and asks for the next frame.
-fn write_next(ui: &egui::Ui, view: &mut SaveView, team_id: u32, options: PictureOptions) {
+/// Writes the run's next picture, team `team_id`'s, as `file_name` through
+/// the one-team dialog's path (`save_picture`), then moves the run on and
+/// asks for the next frame.
+fn write_next(
+    ui: &egui::Ui,
+    view: &mut SaveView,
+    team_id: u32,
+    file_name: &str,
+    options: PictureOptions,
+) {
     let dialog = view.pictures_range.as_mut().expect("the open dialog");
     let Stage::Writing { reads, .. } = &mut dialog.stage else {
         return;
@@ -537,22 +596,18 @@ fn write_next(ui: &egui::Ui, view: &mut SaveView, team_id: u32, options: Picture
     // The shared reads are taken out for the write: they cannot be lent
     // to `save_picture` through the view they are a field of.
     let (folder, mut reads) = (dialog.folder.clone(), std::mem::take(reads));
-    let session = view.session.as_ref().expect("the dialog's save");
-    let name = &session
-        .file()
-        .team(team_id)
-        .expect("a team of the range")
-        .name;
-    let file_name = picture_file_name(team_id, name);
     let written = save_picture(
         ui.visuals(),
         view,
         team_id,
         options,
         &folder,
-        &file_name,
+        file_name,
         &mut reads,
     )
+    // Not kept for a problem report, as the one-team dialog's picture is: a
+    // whole cup's weigh hundreds of megabytes.
+    .map(drop)
     .map_err(|error| format!("Could not write {file_name}: {error}"));
     let dialog = view.pictures_range.as_mut().expect("the open dialog");
     dialog.wrote(written, reads);

@@ -4,6 +4,7 @@
 //! `to_bytes` patches only the modeled records and re-encrypts.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use pes_version::PesVersion;
 
@@ -22,6 +23,11 @@ pub struct EditFile {
     container: SaveContainer,
     schema: &'static VersionSchema,
     players: Vec<PlayerEntry>,
+    /// Where each id stood in `players` at the load, the first of two entries
+    /// with one id. An edit can move an entry or write its id, so read it
+    /// through `player_position`, which checks the entry. Shared by the
+    /// clones.
+    loaded_positions: Arc<HashMap<u32, usize>>,
     /// The appearance record index of each player (PES 15/16 only).
     appearance_records: Vec<usize>,
     teams: Vec<TeamEntry>,
@@ -192,6 +198,10 @@ impl EditFile {
         for rec in &player_records {
             players.push(read_player(rec, schema.player)?);
         }
+        let mut loaded_positions = HashMap::with_capacity(players.len());
+        for (position, player) in players.iter().enumerate() {
+            loaded_positions.entry(player.id).or_insert(position);
+        }
 
         let mut appearance_records = Vec::with_capacity(players.len());
         if let Some((section, appearance)) = &schema.appearance {
@@ -246,6 +256,7 @@ impl EditFile {
             container,
             schema,
             players,
+            loaded_positions: Arc::new(loaded_positions),
             appearance_records,
             teams,
         })
@@ -281,12 +292,28 @@ impl EditFile {
 
     /// The player with `id`, if the save has one.
     pub fn player(&self, id: u32) -> Option<&PlayerEntry> {
-        self.players.iter().find(|p| p.id == id)
+        self.player_position(id).map(|at| &self.players[at])
     }
 
     /// The player with `id` for editing, if the save has one.
     pub fn player_mut(&mut self, id: u32) -> Option<&mut PlayerEntry> {
-        self.players.iter_mut().find(|p| p.id == id)
+        self.player_position(id).map(|at| &mut self.players[at])
+    }
+
+    /// Where the player with `id` stands in `players`: where the load found
+    /// him while the entry there still has his id, else by a scan. An id the
+    /// save lacks costs that scan at every call, but for 0, which an empty
+    /// roster slot holds. When an edit gives an earlier entry an id that a
+    /// loaded one has, the loaded one is found.
+    fn player_position(&self, id: u32) -> Option<usize> {
+        if id == 0 {
+            return None;
+        }
+        self.loaded_positions
+            .get(&id)
+            .copied()
+            .filter(|&at| self.players[at].id == id)
+            .or_else(|| self.players.iter().position(|p| p.id == id))
     }
 
     /// Every team (team, roster and tactics joined), in record order.
@@ -353,7 +380,7 @@ impl EditFile {
     /// record sits where `to_bytes` writes the player.
     pub fn player_record(&self, id: u32) -> Option<&[u8]> {
         let schema = self.schema;
-        let index = self.players.iter().position(|p| p.id == id)?;
+        let index = self.player_position(id)?;
         let at = schema.players.offset + index * schema.player.size;
         Some(&self.container.payload[at..at + schema.player.size])
     }
@@ -943,6 +970,73 @@ mod tests {
         let back = EditFile::from_bytes(&bytes).expect("the save reopens");
         assert_eq!(back.player(player_id).expect("the player").name, "MUTATED");
         assert_eq!(back.team(team_id).expect("the team").short_name, "MTD");
+    }
+
+    /// The position in `players`, by a scan, of the first entry with `id`:
+    /// what every lookup must answer.
+    fn scanned(file: &EditFile, id: u32) -> Option<usize> {
+        file.players().iter().position(|p| p.id == id)
+    }
+
+    /// Asserts that the three lookups find the entry with `id` that the scan
+    /// finds, his record the payload's at that entry's position.
+    fn assert_found_as_scanned(file: &mut EditFile, id: u32) {
+        let at = scanned(file, id);
+        let expected = at.map(|at| file.players()[at].clone());
+        assert_eq!(file.player(id), expected.as_ref(), "player {id}");
+        let schema = file.schema;
+        let record = at.map(|at| {
+            let start = schema.players.offset + at * schema.player.size;
+            file.container.payload[start..start + schema.player.size].to_vec()
+        });
+        assert_eq!(
+            file.player_record(id),
+            record.as_deref(),
+            "player {id}'s record"
+        );
+        // Told apart by place, not by value: two entries can hold the same.
+        let found = file.player_mut(id).map(|player| std::ptr::from_ref(player));
+        let there = at.map(|at| std::ptr::from_ref(&file.players()[at]));
+        assert_eq!(found, there, "player {id} for editing");
+    }
+
+    /// Two entries swapped through `players_mut`, and an id rewritten, are
+    /// each found where they stand now, in the file and in its clone; the id
+    /// written over is gone.
+    #[test]
+    fn a_player_moved_or_renumbered_since_the_load_is_still_found() {
+        let (mut file, _) = open(PesVersion::Pes21);
+        let ids: Vec<u32> = file.players()[..4].iter().map(|p| p.id).collect();
+        for id in &ids {
+            assert_found_as_scanned(&mut file, *id);
+        }
+
+        file.players_mut().swap(1, 3);
+        assert_eq!(scanned(&file, ids[1]), Some(3), "premise: he moved");
+        file.players_mut()[2].id = 9_999_999;
+        assert_eq!(scanned(&file, ids[2]), None, "premise: his id is gone");
+        let mut clone = file.clone();
+        for file in [&mut file, &mut clone] {
+            for id in ids.iter().copied().chain([9_999_999, 0]) {
+                assert_found_as_scanned(file, id);
+            }
+        }
+    }
+
+    /// Of two records with one id, every lookup finds the first.
+    #[test]
+    fn of_two_records_with_one_id_the_first_is_found() {
+        let schema = schema_for(PesVersion::Pes21);
+        let mut container = fixture_container(PesVersion::Pes21);
+        let at = |record: usize| schema.players.offset + record * schema.player.size;
+        let id = record_id(&container.payload[at(1)..]);
+        container.payload[at(4)..at(4) + 4].copy_from_slice(&id.to_le_bytes());
+        let bytes = container.to_bytes(&test_salt()).expect("container encodes");
+        let mut file = EditFile::from_bytes(&bytes).expect("the save opens");
+        assert_eq!(file.players()[4].id, id, "premise: two entries, one id");
+        assert_ne!(file.players()[4], file.players()[1], "premise: told apart");
+        assert_eq!(scanned(&file, id), Some(1));
+        assert_found_as_scanned(&mut file, id);
     }
 
     /// Two payloads at one instant get different salts: the payload seeds

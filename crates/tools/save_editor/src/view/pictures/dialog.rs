@@ -168,7 +168,13 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
             &folder,
             &file_name,
             &mut GameReads::default(),
-        );
+        )
+        .map(|png| {
+            // Kept for a problem report, as every file the member saves is.
+            let session = view.session.as_ref().expect("the dialog's save");
+            let path = Path::new(&folder).join(&file_name);
+            session.recorder().keep_output(TOOL_ID, &path, png.into());
+        });
         view.notice = Some(match &written {
             Ok(()) => Notice {
                 text: format!("{file_name} written to {folder}"),
@@ -231,10 +237,10 @@ pub(super) fn picture_boxes(
 }
 
 /// Writes team `team_id`'s picture as `file_name` in `folder`
-/// (`write_picture`), for either picture dialog: on success the folder is
-/// kept as the `formation_pictures_folder` setting, the journal gets a
-/// `wrote` step and the PNG is kept as an output, as every file the member
-/// saves is; a failure is a `could not write` step.
+/// (`write_picture`), for either picture dialog, and returns the PNG's
+/// bytes: on success the folder is kept as the `formation_pictures_folder`
+/// setting and the journal gets a `wrote` step; a failure is a `could not
+/// write` step.
 pub(super) fn save_picture(
     visuals: &egui::Visuals,
     view: &mut SaveView,
@@ -243,7 +249,7 @@ pub(super) fn save_picture(
     folder: &str,
     file_name: &str,
     reads: &mut GameReads,
-) -> io::Result<()> {
+) -> io::Result<Vec<u8>> {
     let session = view.session.as_ref().expect("the dialog's save");
     let file = session.file();
     let team = PictureTeam {
@@ -255,11 +261,11 @@ pub(super) fn save_picture(
     let path = Path::new(folder).join(file_name);
     match write_picture(&team, visuals, options, Path::new(folder), file_name, reads) {
         Ok(png) => {
-            let recorder = session.recorder();
-            recorder.step(TOOL_ID, format!("wrote {}", path.display()));
-            recorder.keep_output(TOOL_ID, &path, png.into());
+            session
+                .recorder()
+                .step(TOOL_ID, format!("wrote {}", path.display()));
             view.formation_pictures_folder = folder.to_owned();
-            Ok(())
+            Ok(png)
         }
         Err(error) => {
             journal::write_failed(&path, session.recorder(), &error);

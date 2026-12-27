@@ -443,14 +443,13 @@ fn select_scrolls_the_anchor_into_the_clip() {
     );
 }
 
-// A Select on the team radio (the window's default) leaves the list's
-// controls alone: the selector, the typed filter and the category stay,
-// whether the selector opened on the anchor's team or on All teams —
-// the window's team radio is a scope of its own. The `Every team`
-// arm's writes are not a team-scoped Select's.
+// A Select on the team radio (the window's default) moves none of the
+// list's controls that already show his team, a selector on it or on All
+// teams and a category holding it, and clears the typed filter: the window's
+// team radio is a scope of its own, so All teams stays.
 // SE-GUI-91
 #[test]
-fn select_on_the_team_leaves_the_selector_filter_and_category_alone() {
+fn select_on_the_team_clears_the_filter_and_keeps_controls_showing_his_team() {
     for (start, test) in [
         (TeamChoice::Team(GD), "similar_team_select_keeps_controls"),
         (TeamChoice::All, "similar_all_select_keeps"),
@@ -460,8 +459,7 @@ fn select_on_the_team_leaves_the_selector_filter_and_category_alone() {
         view.team_category = TeamCategory::FourCc;
         // A filter the anchor's row passes: the start of his name.
         let name = display_name(&player_entry(&view, 72210).name);
-        let filter = name[..4].to_owned();
-        view.filter = filter.clone();
+        view.filter = name[..4].to_owned();
         assert!(
             selection::rows(
                 view.session.as_ref().unwrap().file(),
@@ -496,7 +494,7 @@ fn select_on_the_team_leaves_the_selector_filter_and_category_alone() {
             "{start:?}: Select closed the window"
         );
         assert_eq!(view.team, start, "{start:?}: the selector unmoved");
-        assert_eq!(view.filter, filter, "{start:?}: the filter kept");
+        assert_eq!(view.filter, "", "{start:?}: the filter cleared");
         assert_eq!(
             view.team_category,
             TeamCategory::FourCc,
@@ -506,9 +504,77 @@ fn select_on_the_team_leaves_the_selector_filter_and_category_alone() {
     }
 }
 
+// A Select on the team radio brings his team into the list where the
+// controls left it out: a selector on another team moves to his, one on All
+// teams stays, a category without his team widens, and the filter is cleared.
+// The two selected rows are then both listed.
+// SE-GUI-91
+#[test]
+fn select_on_the_team_brings_every_selected_row_into_the_list() {
+    for (test, team, category, team_after, category_after) in [
+        (
+            "similar_team_select_other_team",
+            TeamChoice::Team(701),
+            TeamCategory::All,
+            TeamChoice::Team(GD),
+            TeamCategory::All,
+        ),
+        (
+            "similar_team_select_all_teams",
+            TeamChoice::All,
+            TeamCategory::All,
+            TeamChoice::All,
+            TeamCategory::All,
+        ),
+        (
+            "similar_team_select_category",
+            TeamChoice::All,
+            TeamCategory::Vgl,
+            TeamChoice::All,
+            TeamCategory::All,
+        ),
+    ] {
+        let (mut view, mut window) = similar_91_view(test);
+        view.selected = None;
+        view.team = team;
+        // The filter lists his row whatever team the selector names, so he
+        // is clicked before the category is set.
+        view.filter = "72210".to_owned();
+        let nodes = draw(&mut window, &mut view);
+        click(&mut window, row_at(&nodes, "10"), &mut view);
+        assert_eq!(
+            view.selected,
+            Some(Selection::Player(GD, 9)),
+            "{test}: premise: the click selected him"
+        );
+        view.team_category = category;
+        let pairs = open_similar(&mut window, &mut view);
+        assert_eq!(select_button(&pairs).label(), Some("Select 2 players"));
+        click(&mut window, select_button(&pairs), &mut view);
+        assert_eq!(view.team, team_after, "{test}: the selector");
+        assert_eq!(view.filter, "", "{test}: the filter");
+        assert_eq!(view.team_category, category_after, "{test}: the category");
+        assert_eq!(view.group, [(GD, 9), (GD, 18)], "{test}: the group");
+        let listed = selection::rows(
+            view.session.as_ref().unwrap().file(),
+            &view.team,
+            &view.filter,
+            view.team_category,
+        );
+        for (team_id, slot) in [(GD, 9), (GD, 18)] {
+            assert!(
+                listed
+                    .iter()
+                    .any(|row| (row.team_id, row.slot) == (team_id, slot)),
+                "{test}: slot {slot} in the list"
+            );
+        }
+    }
+}
+
 // The team-scoped match reads the roster, not the filtered rows: a
 // filter showing the anchor and hiding one of his matches still groups
-// him (the Select keeps the filter, so only his row would stay listed).
+// him.
 #[test]
 fn select_on_the_team_matches_a_row_the_filter_hides() {
     let (mut view, mut window) = gd_view("similar_team_select_hidden", 9);
@@ -550,7 +616,6 @@ fn select_on_the_team_matches_a_row_the_filter_hides() {
     let pairs = open_similar(&mut window, &mut view);
     click(&mut window, select_button(&pairs), &mut view);
     assert!(view.similar.is_none(), "Select closed the window");
-    assert_eq!(view.filter, "72210", "the filter kept");
     assert_eq!(view.group, expected, "the Select made the group");
     assert!(
         view.group.contains(&(GD, 18)),

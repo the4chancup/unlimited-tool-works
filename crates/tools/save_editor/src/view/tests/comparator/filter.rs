@@ -134,6 +134,91 @@ fn another_save_keeps_the_pick_and_recompares() {
     );
 }
 
+/// Asserts nothing is picked: the dropdown asks for a save and the window
+/// does too, with no row, no `<path> written` line and no `Comparing…` left
+/// of the last pick.
+fn assert_nothing_picked(window: &mut Headless, view: &mut SaveView) {
+    assert!(view.comparator.picked.is_none(), "nothing is picked");
+    assert_eq!(second_save_text(window, view), "(pick a save)");
+    let lines = window_lines(window, view, "Comparator");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line == "Pick a save of the same version to compare against."),
+        "the window asks for a save: {lines:?}"
+    );
+    assert!(
+        !lines.iter().any(|line| line.starts_with("Player ")
+            || line.ends_with(" written")
+            || line == "Comparing\u{2026}"),
+        "nothing of the last comparison: {lines:?}"
+    );
+}
+
+/// `path` spelled another way, up from its folder and down again.
+fn respelled(path: &Path) -> PathBuf {
+    let folder = path.parent().expect("a folder");
+    folder
+        .join("..")
+        .join(folder.file_name().expect("a folder's name"))
+        .join(path.file_name().expect("a file's name"))
+}
+
+// The picked save opened, under another spelling of its path, is picked no
+// more. Edited and saved, it is picked again from the first save, and the
+// rows have what was saved, not what it held when it was first picked.
+// SE-GUI-13
+#[test]
+fn the_picked_save_opened_is_picked_no_more() {
+    let (mut view, mut window, _) = compared_73401("comparator_pick_opened");
+    let dir = scratch_of(&view);
+    let (first, picked) = (dir.join("EDIT00000000"), dir.join("picked"));
+    view.open(&respelled(&picked));
+    assert_nothing_picked(&mut window, &mut view);
+
+    edit_player(view.session.as_mut().unwrap(), 73401, 1, |player| {
+        assert_ne!(player.basic.height, 171, "premise: a real change");
+        player.basic.height = 171;
+    });
+    assert!(save(&mut view, &|| Vec::new()), "the picked save written");
+    view.open(&first);
+    assert_nothing_picked(&mut window, &mut view);
+    pick(&mut window, &mut view, picked);
+    compared(&mut window, &mut view);
+    let pairs = scroll_to(&mut window, &mut view, "Height 171 \u{2192} 185");
+    comparator_button(&pairs, "Height 171 \u{2192} 185");
+}
+
+// Save as onto another file keeps the pick; onto the picked save it picks
+// nothing, and the comparison and the written line go.
+// SE-GUI-13
+#[test]
+fn save_as_over_the_picked_save_picks_nothing() {
+    let (mut view, mut window, _) = compared_73401("comparator_pick_saved_over");
+    let dir = scratch_of(&view);
+    let written = dir.join("diff.txt");
+    view.export_dialog = Box::new(move |_| Some(written.clone()));
+    let pairs = draw_pairs(&mut window, &mut view);
+    let (_, export) = comparator_button(&pairs, "Export\u{2026}");
+    click(&mut window, export, &mut view);
+
+    for (target, kept) in [(dir.join("elsewhere"), true), (dir.join("picked"), false)] {
+        let target = respelled(&target);
+        view.save_as_dialog = Box::new(move |_| Some(target.clone()));
+        choose(&mut window, &mut view, "File", "Save as\u{2026}");
+        assert!(view.refusal.is_none(), "premise: the save is written");
+        if kept {
+            assert!(
+                view.comparator.picked.is_some(),
+                "another file: still picked"
+            );
+            assert!(view.comparator.exported.is_some(), "premise: exported");
+        } else {
+            assert_nothing_picked(&mut window, &mut view);
+        }
+    }
+}
+
 // SE-GUI-13
 #[test]
 fn the_team_filter_narrows_the_list_without_recomparing() {

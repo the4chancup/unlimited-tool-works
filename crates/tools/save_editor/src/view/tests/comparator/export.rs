@@ -213,10 +213,15 @@ fn export_reports_the_written_path_and_refuses_a_folder_that_is_not() {
 }
 
 /// Export's dialog stubbed to `destination`, a spelling of one of the two
-/// saves, and Export clicked: the refusal names it in the export panel's
-/// sentence, the save's bytes are unchanged, no written line shows and the
-/// refused write records `could not write <path>`, keeping no output.
-fn assert_export_refused(view: &mut SaveView, window: &mut Headless, destination: PathBuf) {
+/// saves, and Export clicked: the refusal names it as `which` in the export
+/// panel's sentence, the save's bytes are unchanged, no written line shows
+/// and the refused write records `could not write <path>`, keeping no output.
+fn assert_export_refused(
+    view: &mut SaveView,
+    window: &mut Headless,
+    destination: PathBuf,
+    which: &str,
+) {
     let dir = scratch_of(view);
     let before = std::fs::read(&destination).unwrap();
     view.export_dialog = Box::new({
@@ -239,7 +244,7 @@ fn assert_export_refused(view: &mut SaveView, window: &mut Headless, destination
     draw(window, view);
     let nodes = draw(window, view);
     let sentence = format!(
-        "{}: that is the open save, and writing the difference report over it would destroy the save",
+        "{}: that is {which}, and writing the difference report over it would destroy the save",
         destination.display()
     );
     for text in ["Cannot export the differences", sentence.as_str()] {
@@ -253,7 +258,7 @@ fn assert_export_refused(view: &mut SaveView, window: &mut Headless, destination
 fn export_refuses_the_open_save_as_its_destination() {
     let (mut view, mut window, _) = compared_73401("comparator_export_open_save");
     let open = view.session.as_ref().unwrap().path().to_path_buf();
-    assert_export_refused(&mut view, &mut window, open);
+    assert_export_refused(&mut view, &mut window, open, "the open save");
 }
 
 #[test]
@@ -265,7 +270,7 @@ fn export_refuses_the_picked_save_as_its_destination() {
         Some(&picked),
         "premise: the picked save"
     );
-    assert_export_refused(&mut view, &mut window, picked);
+    assert_export_refused(&mut view, &mut window, picked, "the picked save");
 }
 
 // SE-GUI-13

@@ -2764,6 +2764,114 @@ fn the_windows_copy_button_ends_the_count_line() {
     );
 }
 
+/// The window at its first size, 460 points wide, and a line longer than the
+/// room beside Copy to clipboard: the line is cut with an ellipsis and hovers
+/// whole, the button stays whole inside a window no wider than before, and
+/// `checking…` after an edit still has its room between the two. The team is
+/// the one that passes the official rules, named as team 813 is, since its
+/// own `/co/` is short enough for the line to fit. The rules go under the
+/// name of the longest-named built-in ruleset, then under one that alone
+/// makes the line wider than the window.
+// SE-GUI-124
+#[test]
+fn a_long_count_line_is_cut_before_the_windows_copy_button() {
+    for (test, ruleset) in [
+        (
+            "live_aatf_longer_line",
+            "Divegrass Before Christmas 7 Friendlies and Qualifiers",
+        ),
+        ("live_aatf_long_line", "Divegrass Before Christmas 7"),
+    ] {
+        assert_line_cut(test, ruleset);
+    }
+}
+
+/// `a_long_count_line_is_cut_before_the_windows_copy_button` under the name
+/// `ruleset`.
+fn assert_line_cut(test: &str, ruleset: &str) {
+    let (mut view, mut window) = open_legal_714(test, Headless::sized(DEFAULT_PANE.x, 800.0));
+    let text = aatf::official_file().replacen(
+        "name: \"4cc Autumn 26\"",
+        &format!("name: \"{ruleset}\""),
+        1,
+    );
+    pick_imported(&mut view, "long.4ccrules", &text);
+    let mut team = team_entry(&view, 714);
+    team.name = "/nepgen/".to_owned();
+    view.session.as_mut().unwrap().edit_team(0, team);
+    view.live_aatf = true;
+    view.live_window = true;
+    live_checked(&mut window, &mut view, &[714]);
+    let line = format!("/nepgen/ passes {ruleset} with no issues.");
+    let line_of = |shapes: &[egui::epaint::ClippedShape]| {
+        let painted = text_shape(shapes, &line);
+        (painted.galley.elided, ink(painted))
+    };
+    let assert_button_whole = |nodes: &[accesskit::Node], when: &str| {
+        let frame = live_window(nodes).expect("the Live AATF window");
+        let copy = node_labeled(nodes, Role::Button, "Copy to clipboard")
+            .bounds()
+            .expect("the button's bounds");
+        assert!(
+            (frame.x1 - frame.x0 - 460.0).abs() <= 1.0,
+            "{when}: the window as wide as it opens: {frame:?}"
+        );
+        assert!(inside(copy, frame), "{when}: {copy:?} inside {frame:?}");
+        copy
+    };
+
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let copy = assert_button_whole(&nodes, "the check landed");
+    let (elided, drawn) = line_of(&shapes);
+    assert!(elided, "the line is cut");
+    assert!(
+        f64::from(drawn.right()) <= copy.x0,
+        "before the button: {drawn:?}, {copy:?}"
+    );
+    let at = drawn.center();
+    assert_eq!(
+        tooltip_containing(&mut window, &mut view, at, "passes").as_deref(),
+        Some(line.as_str()),
+        "its hover shows all of it"
+    );
+
+    // An edit: the held line stays, marked, while the next check is due. A
+    // pointer held down keeps that check from starting.
+    let first = team_entry(&view, 714).roster[0].player_id;
+    edit_player(view.session.as_mut().unwrap(), first, 1, |player| {
+        player.basic.height = 183;
+    });
+    let (_, nodes, shapes) = window.frame(pointer_at(centre_of(copy), true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let copy = assert_button_whole(&nodes, "an edit");
+    let mark = value_bounds(&nodes, "checking\u{2026}");
+    let (_, drawn) = line_of(&shapes);
+    assert!(
+        f64::from(drawn.right()) <= mark.x0 && mark.x1 <= copy.x0,
+        "the line, the mark, the button: {drawn:?}, {mark:?}, {copy:?}"
+    );
+    // The press began on the frame the mark appeared; released, it copies.
+    let (commands, _, _) = window.frame(pointer_at(centre_of(copy), false), |ui| {
+        show(ui, &mut view, &|| Vec::new());
+        ui.ctx().output(|output| output.commands.clone())
+    });
+    assert!(
+        commands
+            .iter()
+            .any(|command| matches!(command, egui::OutputCommand::CopyText(_))),
+        "the press copies"
+    );
+}
+
+/// The middle of `bounds`.
+fn centre_of(bounds: accesskit::Rect) -> egui::Pos2 {
+    egui::pos2(
+        ((bounds.x0 + bounds.x1) / 2.0) as f32,
+        ((bounds.y0 + bounds.y1) / 2.0) as f32,
+    )
+}
+
 /// A team that passes: the dock's Copy to clipboard is never greyed out
 /// and its click copies the header line and `  All clean`, as the list
 /// reads.

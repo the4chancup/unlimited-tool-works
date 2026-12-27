@@ -247,39 +247,58 @@ fn select(view: &mut SaveView, player: SelectedPlayer) {
 
 /// The header's count line and checking mark, the dock's after its title
 /// and the window's under its title bar (the draft's `liveHeadline`): a
-/// failed check draws no count, since the body says why.
+/// failed check draws no count, since the body says why. A line longer than
+/// the room `ui` has left beside the mark is cut with an ellipsis, a hover
+/// then showing all of it.
 fn headline(ui: &mut egui::Ui, listing: &Listing<'_>) {
+    let mark = (listing.checking && listing.held.is_some()).then_some("checking\u{2026}");
+    if let Some(line) = count_line(listing) {
+        let mark_room = mark.map_or(0.0, |mark| {
+            let font = egui::TextStyle::Body.resolve(ui.style());
+            let galley =
+                ui.painter()
+                    .layout_no_wrap(mark.to_owned(), font, egui::Color32::PLACEHOLDER);
+            ui.spacing().item_spacing.x + galley.size().x
+        });
+        ui.scope(|ui| {
+            ui.set_max_width(ui.available_width() - mark_room);
+            // egui's label shows its whole text on a hover by itself when it
+            // is cut.
+            ui.add(egui::Label::new(egui::RichText::new(line).strong()).truncate());
+        });
+    }
+    if let Some(mark) = mark {
+        ui.weak(mark);
+    }
+}
+
+/// `headline`'s count line, `None` when it draws none.
+fn count_line(listing: &Listing<'_>) -> Option<String> {
     let ruleset = &listing.ruleset.name;
     match listing.held {
+        Some((_, checks)) if !checks.iter().all(Result::is_ok) => None,
         Some((result_key, checks)) => {
-            if checks.iter().all(Result::is_ok) {
-                let issues = aatf_check::issues(checks);
-                if issues == 0 {
-                    let name = display_name(aatf_check::team_name(
-                        listing.file,
-                        *result_key
-                            .ids
-                            .first()
-                            .expect("a held result checked a team"),
-                    ));
-                    ui.strong(format!("{name} passes {ruleset} with no issues."));
-                } else {
-                    let plural = if issues == 1 { "issue" } else { "issues" };
-                    ui.strong(format!("{issues} {plural} · {ruleset}"));
-                }
-            }
-        }
-        None => {
-            if let Some(id) = listing.team_id {
-                ui.strong(format!(
-                    "Checking {}\u{2026}",
-                    display_name(aatf_check::team_name(listing.file, id))
+            let issues = aatf_check::issues(checks);
+            if issues == 0 {
+                let name = display_name(aatf_check::team_name(
+                    listing.file,
+                    *result_key
+                        .ids
+                        .first()
+                        .expect("a held result checked a team"),
                 ));
+                Some(format!("{name} passes {ruleset} with no issues."))
+            } else {
+                let plural = if issues == 1 { "issue" } else { "issues" };
+                Some(format!("{issues} {plural} · {ruleset}"))
             }
         }
-    }
-    if listing.checking && listing.held.is_some() {
-        ui.weak("checking\u{2026}");
+        None => listing.team_id.map(|id| {
+            format!(
+                "Checking {}\u{2026}",
+                display_name(aatf_check::team_name(listing.file, id))
+            )
+        }),
     }
 }
 
@@ -480,9 +499,10 @@ fn window(ui: &egui::Ui, listing: &Listing<'_>) -> WindowFrame {
     let clicked = studio_core::widgets::show_window(ui.ctx(), window, |ui| {
         docked = title_bar_buttons(ui, id, slot);
         // The count line, Copy to clipboard at its right end (under the
-        // title bar's close button).
+        // title bar's close button) and placed first: the line takes the
+        // room it leaves, or a long one would push it out and widen the
+        // window.
         ui.horizontal(|ui| {
-            headline(ui, listing);
             // As in the dock's header: the button's id pinned to a scope
             // of its own, so a `checking…` mark appearing in `headline`
             // cannot renumber it and drop a press held across the frame.
@@ -492,6 +512,9 @@ fn window(ui: &egui::Ui, listing: &Listing<'_>) -> WindowFrame {
                     .scope_id(egui::Id::unique("save_editor_live_aatf_window_buttons")),
                 |ui| {
                     copied = copy_button(ui).clicked();
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        headline(ui, listing);
+                    });
                 },
             );
         });

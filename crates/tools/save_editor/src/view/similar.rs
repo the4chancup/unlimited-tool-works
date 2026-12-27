@@ -5,8 +5,6 @@
 //! in his team or in every cup team, and Select makes them the group
 //! (`view.group`), so a tier's players can be edited as one.
 
-use std::collections::HashMap;
-
 use pes_savefile::EditFile;
 use pes_savefile::model::names::display_name;
 use pes_savefile::model::{PlayerEntry, TeamEntry};
@@ -110,17 +108,10 @@ pub(super) fn matching(
     else {
         return Vec::new();
     };
-    // Player ids are stable inside an open file: one map serves the
-    // whole scan instead of a `file.player()` linear scan per slot.
-    let players: HashMap<u32, &PlayerEntry> = file
-        .players()
-        .iter()
-        .map(|player| (player.id, player))
-        .collect();
     let mut matches = vec![anchor];
     let mut add = |team: &TeamEntry| {
         for (slot, roster) in team.roster.iter().enumerate() {
-            let Some(&player) = players.get(&roster.player_id) else {
+            let Some(player) = file.player(roster.player_id) else {
                 continue;
             };
             let slot = u8::try_from(slot).expect("a roster is at most 40 slots");
@@ -156,11 +147,12 @@ fn alike(player: &PlayerEntry, anchor: &PlayerEntry, boxes: Boxes) -> bool {
 /// `Select N players` (N counting him; `No other player matches`,
 /// disabled, when he alone matches) and Cancel. Escape or Cancel closes
 /// it, changing nothing. Select makes the match the group and him the
-/// selection, the list scrolling to his row the least that shows it;
-/// after `Every team` the selector moves to `All teams` and the filter
-/// is cleared, so every selected row is in the list (a category that
-/// leaves one of their teams out widens to `All`, as for a selection
-/// made elsewhere).
+/// selection, the list scrolling to his row the least that shows it.
+/// Every selected row is then in the list: the selector moves to `All
+/// teams` after `Every team`, and after his team alone one that stands on
+/// another team moves to his; the filter is cleared; and a category that
+/// leaves one of their teams out widens to `All`, as for a selection made
+/// elsewhere.
 pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     let SaveView {
         session,
@@ -265,18 +257,16 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
         group.clone_from(&similar.matches);
         *selected = Some(Selection::Player(anchor.0, anchor.1));
         *reveal_selected = Some(Reveal::Nearest);
-        if similar.scope == Scope::All {
-            *team = TeamChoice::All;
-            // The row the click selects would be hidden by a filter
-            // matching nothing; a category that leaves one of their
-            // teams out hides the rest (as `select_team` widens it).
-            filter.clear();
-            if group
-                .iter()
-                .any(|&(team_id, _)| !team_category.contains(team_id))
-            {
-                *team_category = TeamCategory::All;
-            }
+        *team = match (similar.scope, *team) {
+            (Scope::All, _) | (Scope::Team, TeamChoice::All) => TeamChoice::All,
+            (Scope::Team, TeamChoice::Team(_)) => TeamChoice::Team(anchor.0),
+        };
+        filter.clear();
+        if group
+            .iter()
+            .any(|&(team_id, _)| !team_category.contains(team_id))
+        {
+            *team_category = TeamCategory::All;
         }
     }
     if close || response.should_close() {

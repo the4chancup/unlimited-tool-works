@@ -33,6 +33,10 @@ const IMPORT_TOOLTIP: &str = "Add a .4ccrules file to this list; a file with err
 /// An imported row's × tooltip (the draft's).
 const REMOVE_TOOLTIP: &str = "Remove this imported ruleset";
 
+/// The most height the errors dialog's list takes before it scrolls, the
+/// unsaved changes table's.
+const ERRORS_HEIGHT: f32 = 240.0;
+
 /// The refusal's title when a clean file still cannot be imported.
 const NOT_IMPORTED: &str = "The rules file was not imported";
 
@@ -254,7 +258,8 @@ fn reread_imports(view: &mut SaveView, ctx: &egui::Context) {
 }
 
 /// The refusal for a file that does not load: its findings, one a line
-/// in the monospace font, then OK. Returns the dialog while it stays up.
+/// in the monospace font, scrolling past `ERRORS_HEIGHT`, then OK. Returns
+/// the dialog while it stays up.
 fn errors_dialog(ui: &egui::Ui, file: String, findings: Vec<String>) -> Option<RulesDialog> {
     let mut close = false;
     let id = egui::Id::unique("save_editor_rules_errors");
@@ -262,10 +267,17 @@ fn errors_dialog(ui: &egui::Ui, file: String, findings: Vec<String>) -> Option<R
         ui.label(format!(
             "{file} was not imported. Fix these errors, then import it again:"
         ));
-        for finding in &findings {
-            modal_sentence_gap(ui);
-            ui.label(egui::RichText::new(finding).monospace());
-        }
+        modal_sentence_gap(ui);
+        egui::ScrollArea::vertical()
+            .max_height(ERRORS_HEIGHT)
+            .show(ui, |ui| {
+                for (index, finding) in findings.iter().enumerate() {
+                    if index > 0 {
+                        modal_sentence_gap(ui);
+                    }
+                    ui.label(egui::RichText::new(finding).monospace());
+                }
+            });
         close = modal_buttons(ui, |ui| ui.button("OK").clicked());
     });
     (!close && !response.should_close()).then_some(RulesDialog::Errors { file, findings })

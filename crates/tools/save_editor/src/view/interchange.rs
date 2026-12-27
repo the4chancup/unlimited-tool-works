@@ -933,7 +933,13 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
 /// the open save itself is refused before anything is written, as the
 /// command line refuses its `--out` (`refuse_save_being_read`).
 fn write_export(session: &Session, id: u32, export: Export, path: &Path) -> anyhow::Result<()> {
-    refuse_save_being_read(path, session.path(), export.name(), session.recorder())?;
+    refuse_save_being_read(
+        path,
+        session.path(),
+        "the open save",
+        export.name(),
+        session.recorder(),
+    )?;
     let bytes = match export {
         Export::TeamToml => session.export_team(id).map(String::into_bytes),
         Export::Texport => texport_bytes(session, id),
