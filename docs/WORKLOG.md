@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`, now `N2cc4`: `shell`, `compwindow`, `compchecks`,
-  `comppack`, `saveeditor`, `squadtable`, `rulesets`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`), with its mutants (`ckneon8`).
+- The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
+  `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`), with its mutants (`ckneon8`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1n1squad` and what it asks for, `squadfix2`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -12149,9 +12149,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **S1li1fix** the free round over it (Tier 1): in `S1li2fix`'s two parts
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
       - [ ] **N2cw5** [after S1n1compwindow] the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
-    - [~] **compchecks** the Compiler's checks, messages and command line: `cc1` to `cc6` are ruled
-      - [~] **N2cc4** the next round over the fixes of `N1cc4` and `N1cc5`, with those of `N1cc1` to `N1cc3`, which came in the same change: Neon's,
-        since 2026-12-27 18:41 (`4cc-studio-temp/review_areas/.tmp/N2cc4.md`)
+    - [x] **compchecks** 2026-12-27, the Compiler's checks, messages and command line: `cc1` to `cc6` and one second round are ruled, and
+      none owes another
+      - [x] **N2cc4** 2026-12-27, the next round over the fixes of `N1cc4` and `N1cc5`, with those of `N1cc1` to `N1cc3`, which came in the same
+        change: three of five accepted, none on a real input, so its loop ends (`.tmp/lead/rulings_n2cc4.md`)
+        - [x] **cc4fix** 2026-12-27 (`1d08a769b`, merge `478d0a391`), what it asks for, by the lead: four texts on what the checks leave out. A
+          loop's closing fixes owe no round
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
     - [x] **upgrader** 2026-12-27, the Export upgrader's window, messages and command line: `up1` to `up5` and one second round are ruled, and
@@ -12168,10 +12171,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **N2tw3** [after S2n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
     - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
       - [ ] **N2sq2** [after S1n1squad] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
-    - [~] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
-      helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1` and `ru2`; and `ru3` and `ru4`, whose fixes wait for
-      Phase 20 (`ru3fixes`)
-      - [ ] **N2ru** [after N2cc4] the next round over the fixes of `N1ru2` (`n1rulesets`), briefed (`4cc-studio-temp/review_areas/.tmp/N2ru.md`)
+    - [/] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
+      helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, `ru2` and its second round, and no other is owed; and `ru3`
+      and `ru4`, whose fixes wait for Phase 20 (`ru3fixes`)
+      - [x] **N2ru** 2026-12-27, the next round over the fixes of `N1ru2` (`n1rulesets`): three of five accepted, none on a real input, so its loop
+        ends (`.tmp/lead/rulings_n2ru.md`)
+        - [x] **ru2fix** 2026-12-27 (`ec1c2bdc8`, merge `5b7f4a133`), what it asks for, by the lead: the test of a goalkeeper under his target takes every
+          ruleset that has a tier for goalkeepers, and two texts. 467 tests and clippy pass, three wrong versions are red
+          (`.tmp/lead/ru2fix_checks.log`). A loop's closing fixes owe no round
   - [~] **neonfixes** what Neon's rounds of 2026-12-27 ask for, by crate. Each round's rulings are in `.tmp/lead/rulings_<round>.md`. The
     corrections that touch the documents alone are made in main
     - [x] **n1save** 2026-12-27 (`c3f0b8e48`, merge `20b0377e0`), the Save editor and the save library: `Fix database` cleared the face that a
