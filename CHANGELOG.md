@@ -216,6 +216,9 @@
   in its referee list. Those folders are left out with a warning.
 - **Save editor**: with a save open, moving a CPK into PES's `download` folder over one of the same name
   no longer fails with Windows saying that the file is open in another program.
+- **All tools**: on a PC where OneDrive holds the Documents folder, UTW now also finds the PES saves
+  in the PC's own Documents folder. It looked only in OneDrive's. Where both hold a save, it takes
+  the one changed last.
 
 ### Minor fixes
 

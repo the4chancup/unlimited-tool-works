@@ -23560,3 +23560,20 @@ Decision: DBC7 stays among the built-in rulesets, in the Save editor's list and 
 Why: its cup is over, so nobody needs it for a check, but it shows how far a ruleset can go. The plan had it leave the list
 when the cup ended.
 Plan: `plans/ruleset_editor.md` "The editor" (the start page's templates) edited.
+
+## 2026-12-27 — pes_savefile — PES 2020 and 2021 get their own overall formula, read from the executables
+Decision: a player's overall is worked out by the tables of his save's version: PES 2016 to 2019 share one set, PES 2020 and
+2021 another, which weighs Tight Possession, Aggression and the weak foot too. Supersedes 2026-10-27 "The drag rule's overall is
+PES 2016's formula until a version's own is measured".
+Why: the VTL12 Friendlies are played on PES 2021, where the maintainer saw a goalkeeper at 67 instead of the game's 66. The formula
+read from PES 2021's executable gives all 202 overalls read in that game. In the other executables, PES 2017, 2018 and 2019 hold
+PES 2016's tables, and PES 2020 holds PES 2021's.
+Plan: `plans/save_editor/tactics.md` "Tactics editor", the starter's badge and the drop's rule, edited.
+
+## 2026-12-27 — pes_savefile — saves are looked for in the user's own Documents folder too
+Decision: discovery looks in the folder that Windows calls Documents, then in `Documents` of the user's own folder when that is
+another one, and takes the save changed last.
+Why: a member with OneDrive reported that UTW goes to OneDrive's Documents and not to the PC's. Windows names OneDrive's folder
+once its backup is on, and the games ask Windows as UTW does, but the saves from before can stay in the user's own folder,
+where UTW never looked.
+Plan: `spec/pes_savefile/codec.md` "Savefile discovery" edited.
