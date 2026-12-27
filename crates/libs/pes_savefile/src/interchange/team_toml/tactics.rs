@@ -558,7 +558,7 @@ fn parse_preset(item: &Item, path: &str) -> Result<PresetSection, TeamTomlError>
 /// `man_marking`'s eleven integers: an own formation slot's assignment is the
 /// marked opponent's starter as the file counts him (1 to 11) or 0 for none,
 /// read back to the stored formation slot (0 to 10, `NOBODY`).
-pub(super) fn man_marking(item: &Item, key: &str) -> Result<[u8; 11], TeamTomlError> {
+fn man_marking(item: &Item, key: &str) -> Result<[u8; 11], TeamTomlError> {
     let marking = int_array::<11>(item, key, "an array of eleven integers")?;
     for &value in marking.iter() {
         if value > 11 {
@@ -574,14 +574,11 @@ pub(super) fn man_marking(item: &Item, key: &str) -> Result<[u8; 11], TeamTomlEr
 
 /// `bench_order`'s twelve integers (the bench: the record's first
 /// twelve bench entries of twenty-one).
-pub(super) fn bench_order(item: &Item, key: &str) -> Result<[u8; 12], TeamTomlError> {
+fn bench_order(item: &Item, key: &str) -> Result<[u8; 12], TeamTomlError> {
     slots::<12>(item, key, "an array of twelve integers")
 }
 
-pub(super) fn formation_players(
-    item: &Item,
-    key: &str,
-) -> Result<[FormationSlot; 11], TeamTomlError> {
+fn formation_players(item: &Item, key: &str) -> Result<[FormationSlot; 11], TeamTomlError> {
     let array = array_of(
         item,
         key,
@@ -612,10 +609,7 @@ pub(super) fn formation_players(
     Ok(players)
 }
 
-pub(super) fn instruction_entries(
-    item: &Item,
-    key: &str,
-) -> Result<[InstructionEntry; 2], TeamTomlError> {
+fn instruction_entries(item: &Item, key: &str) -> Result<[InstructionEntry; 2], TeamTomlError> {
     let array = array_of(
         item,
         key,
@@ -968,7 +962,8 @@ fn apply_preset(
 }
 
 /// One side's two entries re-encoded for `to`; an instruction the version
-/// cannot store becomes `Off` (stored 0) with a `NotEncodable` note.
+/// cannot store becomes `Off` (stored 0) with nobody as its player, since no
+/// save holds a player beside `Off`, and a `NotEncodable` note.
 fn encode_side(
     to: PesVersion,
     entries: [InstructionEntry; 2],
@@ -977,8 +972,8 @@ fn encode_side(
 ) -> [AdvancedInstruction; 2] {
     let mut out = [AdvancedInstruction::default(); 2];
     for (target, entry) in out.iter_mut().zip(entries.iter()) {
-        let stored = match instruction::encode(to, entry.instruction) {
-            Some(stored) => stored,
+        let (instruction, player) = match instruction::encode(to, entry.instruction) {
+            Some(stored) => (stored, entry.player),
             None => {
                 let index = Instruction::ALL
                     .iter()
@@ -988,12 +983,12 @@ fn encode_side(
                     path: path.to_string(),
                     label: labels::INSTRUCTIONS[index].to_string(),
                 });
-                0
+                (0, NOBODY)
             }
         };
         *target = AdvancedInstruction {
-            instruction: stored,
-            player: entry.player,
+            instruction,
+            player,
         };
     }
     out

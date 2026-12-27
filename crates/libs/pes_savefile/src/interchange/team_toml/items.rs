@@ -9,11 +9,6 @@ use crate::interchange::team_toml::{ImportNote, TeamTomlError};
 use crate::model::team::{KitSlot, RIVAL_OFF, TeamColor};
 use crate::settings_toml::document::padded;
 
-/// The TOML text of a `Some` value, or `neutral` for a `None` key.
-pub(super) fn value_or(value: Option<String>, neutral: &str) -> String {
-    value.unwrap_or_else(|| neutral.to_string())
-}
-
 /// One line: `name = value` with the comment at column 33, commented out with
 /// the neutral value when the key is `None`.
 pub(super) fn emit(
@@ -24,7 +19,7 @@ pub(super) fn emit(
     comment: &str,
 ) {
     let set = value.is_some();
-    let body = format!("{name} = {}", value_or(value, neutral));
+    let body = format!("{name} = {}", value.as_deref().unwrap_or(neutral));
     let line = padded(&body, comment);
     if set {
         out.push_str(&line);

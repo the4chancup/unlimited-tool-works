@@ -1357,32 +1357,35 @@ mod tests {
     }
 
     /// An edit flag a foreign document's target version lacks is noted only
-    /// when set: `strip` (PES 17 only) `false` onto PES 21 is dropped
-    /// note-free, `true` with a `NotInThisVersion` note; a same-version
-    /// document still writes the `false` flag the save stores.
+    /// when set: `false` is dropped note-free, `true` with a
+    /// `NotInThisVersion` note. PES 17 alone stores `strip`, PES 15
+    /// `short_name`, and PES 20 and 21 `stadium`. A same-version document
+    /// still writes the `false` flag the save stores.
     #[test]
     fn a_foreign_edit_flag_is_noted_only_when_set() {
-        let (file, _) = open(PesVersion::Pes21);
-        let team = file.teams().first().expect("a team");
-        for (strip, noted) in [(false, false), (true, true)] {
-            let doc = TeamToml::parse(&format!(
-                "pes_version = 17\n\n[team.edit_flags]\nstrip = {strip}\n"
-            ))
-            .expect("parses");
-            let mut target = team.clone();
-            let notes = doc
-                .apply(PesVersion::Pes21, &mut target, &mut [])
-                .expect("applies");
-            let expected: Vec<ImportNote> = if noted {
-                vec![ImportNote::NotInThisVersion {
-                    path: "team.edit_flags.strip".to_string(),
-                }]
-            } else {
-                Vec::new()
-            };
-            assert_eq!(notes, expected, "strip = {strip}");
-            // Dropped, noted or not: PES 21 stores no strip flag.
-            assert_eq!(&target, team, "strip = {strip} writes nothing");
+        for (version, from, flag) in [
+            (PesVersion::Pes21, 17, "strip"),
+            (PesVersion::Pes17, 15, "short_name"),
+            (PesVersion::Pes17, 21, "stadium"),
+        ] {
+            let (file, _) = open(version);
+            let team = file.teams().first().expect("a team");
+            for set in [false, true] {
+                let doc = TeamToml::parse(&format!(
+                    "pes_version = {from}\n\n[team.edit_flags]\n{flag} = {set}\n"
+                ))
+                .expect("parses");
+                let mut target = team.clone();
+                let notes = doc.apply(version, &mut target, &mut []).expect("applies");
+                let expected: Vec<ImportNote> = set
+                    .then(|| ImportNote::NotInThisVersion {
+                        path: format!("team.edit_flags.{flag}"),
+                    })
+                    .into_iter()
+                    .collect();
+                assert_eq!(notes, expected, "{flag} = {set}");
+                assert_eq!(&target, team, "{flag} = {set} writes nothing");
+            }
         }
 
         // Same version: the flag is supported, so `false` writes as it does
@@ -1402,37 +1405,58 @@ mod tests {
     /// version (or no version) makes it an error. Either way nothing applied.
     #[test]
     fn a_version_gated_team_field_is_a_note_across_versions_and_an_error_within() {
-        let (file, _) = open(PesVersion::Pes16);
-        let team = file.teams().first().expect("a team");
-
-        let foreign =
-            TeamToml::parse("pes_version = 21\n\n[team]\nmanager_id = 5\n").expect("parses");
-        let mut target = team.clone();
-        let notes = foreign
-            .apply(PesVersion::Pes16, &mut target, &mut [])
-            .expect("note, not error");
-        assert_eq!(
-            notes,
-            vec![ImportNote::NotInThisVersion {
-                path: "team.manager_id".to_string()
-            }]
+        let kit_slots = format!(
+            "kit_slots = [{}]",
+            ["{ number = 1, binding = 5 }"; 10].join(", ")
         );
-        assert_eq!(&target, team);
-
-        for text in [
-            "[team]\nmanager_id = 5\n",
-            "pes_version = 16\n\n[team]\nmanager_id = 5\n",
+        for (version, from, key, line) in [
+            (PesVersion::Pes16, 21, "manager_id", "manager_id = 5"),
+            (PesVersion::Pes16, 21, "color_1", "color_1 = [9, 8, 7]"),
+            (PesVersion::Pes16, 21, "color_2", "color_2 = [9, 8, 7]"),
+            (PesVersion::Pes21, 17, "kit_slots", kit_slots.as_str()),
+            (
+                PesVersion::Pes17,
+                15,
+                "edit_flags.short_name",
+                "edit_flags = { short_name = true }",
+            ),
+            (
+                PesVersion::Pes17,
+                21,
+                "edit_flags.stadium",
+                "edit_flags = { stadium = true }",
+            ),
         ] {
-            let doc = TeamToml::parse(text).expect("parses");
+            let path = format!("team.{key}");
+            let (file, _) = open(version);
+            let team = file.teams().first().expect("a team");
+            let own = version.number();
+
+            let foreign = TeamToml::parse(&format!("pes_version = {from}\n\n[team]\n{line}\n"))
+                .expect("parses");
             let mut target = team.clone();
-            let err = doc
-                .apply(PesVersion::Pes16, &mut target, &mut [])
-                .expect_err("hard error");
-            assert!(
-                matches!(err, TeamTomlError::NotInThisVersion { .. }),
-                "{err:?}"
+            let notes = foreign
+                .apply(version, &mut target, &mut [])
+                .expect("note, not error");
+            assert_eq!(
+                notes,
+                vec![ImportNote::NotInThisVersion { path: path.clone() }],
+                "{key}"
             );
-            assert_eq!(&target, team);
+            assert_eq!(&target, team, "{key}");
+
+            for head in [String::new(), format!("pes_version = {own}\n\n")] {
+                let doc = TeamToml::parse(&format!("{head}[team]\n{line}\n")).expect("parses");
+                let mut target = team.clone();
+                let err = doc
+                    .apply(version, &mut target, &mut [])
+                    .expect_err("hard error");
+                assert!(
+                    matches!(&err, TeamTomlError::NotInThisVersion { path: at } if *at == path),
+                    "{key}: {err:?}"
+                );
+                assert_eq!(&target, team, "{key}");
+            }
         }
     }
 
@@ -1483,11 +1507,14 @@ mod tests {
                 }
             ]
         );
+        let off = AdvancedInstruction {
+            instruction: 0,
+            player: 255,
+        };
         let stored = target.tactics.presets[0]
             .attack_instructions
             .expect("PES 17 has instructions");
-        assert_eq!(stored[0].instruction, 0, "wing_back fell back to Off");
-        assert_eq!(stored[0].player, 2);
+        assert_eq!(stored[0], off, "wing_back fell back to Off, with nobody");
         assert_eq!(
             stored[1],
             AdvancedInstruction {
@@ -1499,8 +1526,7 @@ mod tests {
         let stored = target.tactics.presets[0]
             .defence_instructions
             .expect("PES 17 has instructions");
-        assert_eq!(stored[0].instruction, 0, "wing_back fell back to Off");
-        assert_eq!(stored[0].player, 0);
+        assert_eq!(stored[0], off, "wing_back fell back to Off, with nobody");
         assert_eq!(
             stored[1],
             AdvancedInstruction {
@@ -1531,14 +1557,43 @@ mod tests {
         );
         let err = TeamToml::parse("[tactics]\nbench_order = \"x\"\n").expect_err("wrong type");
         assert!(matches!(err, TeamTomlError::WrongType { .. }), "{err:?}");
-        let err = TeamToml::parse("[tactics.preset_1.sliders]\nsupport_range = 11\n")
-            .expect_err("out of range");
+        for (slider, highest) in [
+            ("support_range", 10),
+            ("defensive_line", 10),
+            ("compactness", 10),
+            ("numbers_in_attack", 3),
+            ("numbers_in_defence", 3),
+        ] {
+            for typed in [0, highest + 1] {
+                let err =
+                    TeamToml::parse(&format!("[tactics.preset_1.sliders]\n{slider} = {typed}\n"))
+                        .expect_err("out of range");
+                assert!(
+                    matches!(
+                        &err,
+                        TeamTomlError::OutOfRange { key, value, range }
+                            if *key == format!("tactics.preset_1.sliders.{slider}")
+                                && *value == typed
+                                && *range == format!("1 to {highest}")
+                    ),
+                    "{err:?}"
+                );
+            }
+        }
+        for typed in [14, 22, -1] {
+            let err = TeamToml::parse(&format!("pes_version = {typed}\n")).expect_err("no PES");
+            assert!(
+                matches!(
+                    &err,
+                    TeamTomlError::OutOfRange { key, value, range }
+                        if key == "pes_version" && *value == typed && range == "15 to 21"
+                ),
+                "{err:?}"
+            );
+        }
+        let err = TeamToml::parse("pes_version = \"19\"\n").expect_err("a string");
         assert!(
-            matches!(
-                &err,
-                TeamTomlError::OutOfRange { key, value: 11, range }
-                    if key == "tactics.preset_1.sliders.support_range" && range == "1 to 10"
-            ),
+            matches!(&err, TeamTomlError::WrongType { key, .. } if key == "pes_version"),
             "{err:?}"
         );
         let err = TeamToml::parse("[tactics.preset_1.style]\nattacking_styles = \"posession\"\n")
