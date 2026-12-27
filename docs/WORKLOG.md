@@ -46,13 +46,13 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - Release 0.0.3 (`REL003`), the next one: built, its free reviews queued or running.
-- What the reviews of the libraries found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`).
 - What the first trial on the Autumn Cup's exports found (`cupexports`, its slice `cupfix1`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
 
+- What the reviews of the libraries found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`): fixed on a branch, which waits for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -12198,8 +12198,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         a real input, so its loop ends (`.tmp/lead/rulings_n1li6.md`)
         - [~] **li6fix** (with `li8fix` and `fshirtfix`, in `libfixes`) what it asks for: a test over the seven versions that applies and reverses all that two entries differ in, three small tests, and the
           texts that the code outgrew
-          - [~] **libfixes** the three fix slices in one, an Opus sidekick's (`.tmp/lead/brief_libfixes.md`, `sk/libfixes` in `review_areas`)
-          - [ ] **S1libfixes** [after libfixes] the free round over it (Tier 1)
+          - [/] **libfixes** the three fix slices in one, an Opus sidekick's (`.tmp/lead/brief_libfixes.md`), reviewed and committed on its branch (`sk/libfixes`,
+            `a7863c179`): 2,812 tests and clippy pass (`.tmp/lead/libfixes_checks.log`). It is merged after 0.0.3 is cut (`cut003`)
+          - [ ] **S1libfixes** the free round over it (Tier 1), in three parts, queued since 2026-12-27 (`4cc-studio-temp/review_areas/.tmp/`; don't move
+            that worktree)
           - It stays out of main until 0.0.3 is cut (`cut003`), since it is Tier 1 code whose reviews would still be owed. So 0.0.3 ships with the
             one fault it mends that a member can meet: the Import window can say that a team already holds every value when some could not be taken
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
