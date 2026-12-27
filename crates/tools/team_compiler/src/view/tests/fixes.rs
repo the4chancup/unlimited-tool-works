@@ -196,8 +196,8 @@ fn a_hidden_txt_beside_the_players_folder_has_its_button() {
     assert_eq!(fixes_shown(&nodes), Vec::<&str>::new());
 }
 
-// The exports folder setting now names a folder that is not there, so the check it started was
-// refused and the grid kept its rows.
+// The exports folder setting now names another folder, whose check was refused, so the grid kept
+// its rows.
 // TC-GUI-48
 #[test]
 fn a_fix_renames_in_the_export_the_row_was_read_from_whatever_the_setting_names_now() {
@@ -209,7 +209,7 @@ fn a_fix_renames_in_the_export_the_row_was_read_from_whatever_the_setting_names_
     let mut tool = Tool::new();
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
-    settings.lock().unwrap().common.exports_folder_path = root.join("missing");
+    name_another_folder_unchecked(root, &settings);
     let nodes = first_check(&mut tool, &ctx, &mut window);
     pin_cell(&mut window, &nodes, "/co/", &mut tool, &ctx);
     let off = vec![egui::Event::PointerMoved(egui::pos2(640.0, 400.0))];

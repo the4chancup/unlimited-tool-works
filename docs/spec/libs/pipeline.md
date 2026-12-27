@@ -7,7 +7,7 @@ spec's [Parallelism](../core/parallelism.md) section and the Compiler's
 
 The crate holds the memory budget and its cap, the thread count and `CpkStem`, built in Phase 3,
 and what the windows that list a folder of exports share, built in Phase 8 (the Compiler's grid, the
-Export upgrader's, and later the Balls compiler's list): the watch over that folder, the copy
+Export upgrader's, and later the Balls compiler's list): the watch over that folder or over one file, the copy
 of an export into it, and the retry of a step on a folder another process holds for a moment. The
 browser variants (`spec/core/gui.md` "Browser
 deployment: Studio Web") join with the web build's pipeline tier.
@@ -259,13 +259,16 @@ pub enum FolderChange {
 }
 
 /// A watch over a folder and everything under it, the folder's own making, removal or renaming
-/// included, ended when it is dropped.
+/// included, or over one file, ended when it is dropped.
 pub struct FolderWatch { /* the time of the last change, the system's watch */ }
 
 impl FolderWatch {
     /// `wake` is called at each change, on a thread of the watch's own.
     pub fn new(folder: &Path, wake: impl Fn() + Send + 'static) -> Result<FolderWatch, WatchError>;
+    pub fn of_file(file: &Path, wake: impl Fn() + Send + 'static) -> Result<FolderWatch, WatchError>;
     pub fn change(&self, now: Instant) -> FolderChange;
+    /// What has happened in all that `watches` watch: a change to any starts the second again.
+    pub fn change_of_any(watches: &[FolderWatch], now: Instant) -> FolderChange;
 }
 ```
 
@@ -289,6 +292,10 @@ The folder's parent is watched too, for the folder alone: Windows tells only the
 folder was renamed, and deleting one in Explorer renames it into the Recycle Bin. A change to
 anything beside the folder does not count. While the folder is missing, its parent is all that is
 watched, so that a window whose folder was deleted lists it again once someone makes it.
+
+A watch over one file is over its folder, which has to be there, and counts that file's name alone, whatever
+its case. We don't watch the file itself, because a program may save by renaming a new file onto the old one,
+and the watch would stay on the one replaced. The Compiler watches the teams list this way.
 
 ## Tests
 

@@ -105,6 +105,20 @@ fn catalog() -> Vec<CatalogRow> {
     .to_vec()
 }
 
+/// `count` Warnings about one folder, told apart by their `slot`, `slot=01` the first.
+fn warnings(count: usize) -> Vec<Message> {
+    let warning = |slot: usize| {
+        let slot = format!("{slot:02}");
+        finding(
+            "shared_folder_orphaned",
+            Severity::Warning,
+            folder("Boots/Solo"),
+            &[("slot", &slot)],
+        )
+    };
+    (1..=count).map(warning).collect()
+}
+
 /// A checked cell showing `text` for the folder `place` of the export, holding `messages`.
 fn cell(text: &str, place: &str, messages: Vec<Message>) -> Cell {
     let outline = match messages.iter().map(|message| message.severity).max() {
@@ -499,6 +513,18 @@ impl Scene {
         self.frame(press(pos));
         let (response, _) = self.frame(release(pos));
         (response, self.settled())
+    }
+
+    /// The pointer drags what stands at `from` by `by`, apart from any click before it; what
+    /// `settled` drew after it.
+    fn drag(&mut self, from: Pos2, by: Vec2) -> Drawn {
+        self.wait(APART);
+        self.idle();
+        self.frame(press(from));
+        self.hover(from + by / 2.0);
+        self.hover(from + by);
+        self.frame(release(from + by));
+        self.settled()
     }
 
     /// A double-click at `pos`; what its second release's frame returned.
@@ -1286,11 +1312,7 @@ fn the_pin_of_a_pinned_window_over_the_pointer_opens_nothing_until_the_pointer_l
     let bar = drawn.one("/co/ 03").center();
     // The window dragged by its title bar until its pin rests on K6.
     let delta = at.k6 - drawn.one(PIN).center();
-    scene.frame(press(bar));
-    scene.hover(bar + delta / 2.0);
-    scene.hover(bar + delta);
-    scene.frame(release(bar + delta));
-    let drawn = scene.settled();
+    let drawn = scene.drag(bar, delta);
     let pin = drawn.one(PIN).center();
     assert!(
         window_rect(&drawn).contains(pin) && drawn.one("K6").contains(pin),
@@ -1299,6 +1321,39 @@ fn the_pin_of_a_pinned_window_over_the_pointer_opens_nothing_until_the_pointer_l
     let (_, drawn) = scene.click(pin);
     assert!(!any_window(&drawn), "premise: closed");
     resting_where_a_window_closed_opens_nothing(&mut scene, &at, pin, "/co/ K6");
+}
+
+// The window stands over a line of the log, which acts for K6 once nothing covers it.
+// TC-GUI-24
+#[test]
+fn a_window_closed_over_a_log_line_opens_nothing_until_the_pointer_leaves_the_line() {
+    for by_pin in [false, true] {
+        let mut scene = Scene::new();
+        let at = spots(&scene.idle());
+        let (_, drawn) = scene.click(at.three);
+        let spot = if by_pin {
+            drawn.one(PIN).center()
+        } else {
+            window_rect(&drawn).center()
+        };
+        scene.hover(spot);
+        if by_pin {
+            scene.click(spot);
+        } else {
+            scene.key(Key::Escape);
+        }
+        scene.pointing = Some(co(K6));
+        assert!(!any_window(&scene.idle()), "premise: closed");
+        scene.wait(HOVER_DELAY);
+        assert!(!any_window(&scene.settled()), "by its pin: {by_pin}");
+
+        scene.pointing = None;
+        scene.hover(at.empty);
+        scene.pointing = Some(co(K6));
+        scene.hover(spot);
+        scene.wait(HOVER_DELAY);
+        assert!(shows(&scene.settled(), "/co/ K6"), "back on the line");
+    }
 }
 
 // TC-GUI-24

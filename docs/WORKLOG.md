@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1compwindow`).
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - The checkpoint over what those rounds changed (`ckneon2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -12067,7 +12067,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh5`, 27 accepted
       - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2`, `N1sh3` and `N1sh4`, in one brief
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
-      - [ ] **N2cw5** [after n1compwindow] the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
+      - [ ] **N2cw5** the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
     - [~] **compchecks** the Compiler's checks, messages and command line: `cc1` to `cc6` are ruled
       - [ ] **N2cc4** the next round over the fixes of `N1cc4` and `N1cc5`, in one brief
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
@@ -12147,13 +12147,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       texts, among them the help's rows on a model's own form. An Opus sidekick's, brief `.tmp/lead/brief_n1checks.md`;
       the two crates' tests and clippy pass (`.tmp/lead/n1checks2.log`). Added by the lead: no `kit_variant_missing` beside such a file on PES 18 to 21
       - [ ] **S1n1checks** its SWE-2 round (Tier 1: what a compile leaves out and writes), queued in four parts
-    - [~] **n1compwindow** the Compiler's window and the grid: a refused click that shows nothing while the log is collapsed (`N1cw3-2`), the wrong
+    - [x] **n1compwindow** 2026-12-27, the Compiler's window and the grid: a refused click that showed nothing while the log is collapsed (`N1cw3-2`), the wrong
       folder blamed when a typed team ID can't be saved (`N1cc5-8`), rows of
       a folder that the settings no longer name (`N1cw3-3`), a refused export's reason running off the window (`N1cw1-2`),
       an error that the member fixed stays on its cell until the next compile (`N1cw4-1`),
       the Checking colours kept through a compile started during the check (`N1cw4-4`), that check going on beside the compile (`N1cw5-1`), a
-      corrected teams list that the open window never reads (`N1cw5-7`), findings squeezed out of a detail window left low on the screen
-      (`N1cw2-1`), and what the area's other rounds ask for
+      corrected teams list that the open window never read (`N1cw5-7`), findings squeezed out of a detail window left low on the screen
+      (`N1cw2-1`), and what the area's other rounds asked for. An Opus sidekick's (`sk/n1compwindow`), landed first time. Added by the lead: a
+      row given its ID just before a run stays drawn as being checked. The tests and clippy of the five crates pass
+      (`.tmp/lead/n1compwindow_verify.log`), and the lead's two wrong versions fail (`.tmp/lead/perturb_n1cw.log`)
+      - [ ] **S1n1compwindow** its SWE-2 round, tier 2
+      - [ ] **n1cwlook** a look at the built window: a refused click's notice, a long name in its label, Sizes through a check; then a card with
+        the notice for the maintainer
     - [x] **n1rulesets** 2026-12-27, the rules' files, by the lead: a goalkeeper rated under his target was read as an outfield player, with his
       cards, in Autumn 26, Spring 26, Autumn 25 and /vg/ League 26 (`N1ru2-1`); the hint of a height leaves out no bracket that has no quota
       (`N1ru2-4`); tests (`N1ru2` 8, 10 to 13) and the specification's sentences. Tests of the four crates that read the rules pass

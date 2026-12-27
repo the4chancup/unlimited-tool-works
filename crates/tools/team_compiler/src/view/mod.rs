@@ -25,7 +25,7 @@ use export_grid::{
 use pes_version::PesVersion;
 use studio_core::widgets::{
     RunClose, add_enabled, add_enabled_ui, combo_item, combo_width, context_menu, default_width,
-    edge_to_edge, lock_selection,
+    edge_to_edge, lock_selection, step_choice, wheel_steps,
 };
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
@@ -418,10 +418,10 @@ pub(crate) fn show(
     {
         intent = Some(Intent::Cancel);
     }
-    if checking != Checking::NoRow {
+    if checking != Checking::NoRow && !log.is_running() {
         // egui repaints only on input, and the check's rows arrive on their own: without
-        // this the window would advance only when the mouse moves. A run's events and its
-        // end wake the window themselves.
+        // this the window would advance only when the mouse moves. No check's rows arrive while
+        // a run goes, whose events and end wake the window themselves.
         ui.ctx().request_repaint_after(Duration::from_millis(100));
     }
     intent
@@ -440,7 +440,7 @@ fn legend(ui: &mut egui::Ui, detail: &mut GridDetail) {
         // the combo, its "Sort" label and the separator, then the unit pair and its
         // separator, then Sizes and Status, the row reading Status, Sizes, the
         // separator, Disk, VRAM, the separator, Sort, the combo.
-        egui::ComboBox::from_id_salt((TOOL_ID, "sort"))
+        let combo = egui::ComboBox::from_id_salt((TOOL_ID, "sort"))
             .selected_text(detail.sort.name())
             .width(combo_width(ui, sort::Sort::ALL.map(sort::Sort::name)))
             .show_ui(ui, |ui| {
@@ -450,6 +450,9 @@ fn legend(ui: &mut egui::Ui, detail: &mut GridDetail) {
             })
             .response
             .on_hover_text("The order of the rows");
+        if let Some(sort) = step_choice(sort::Sort::ALL, &detail.sort, wheel_steps(ui, &combo)) {
+            detail.sort = sort;
+        }
         ui.add_space(SORT_GAP);
         ui.label(egui::RichText::new("Sort").weak());
         group_separator(ui);

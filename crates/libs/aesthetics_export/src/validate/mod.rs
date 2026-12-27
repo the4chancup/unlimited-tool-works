@@ -24,12 +24,12 @@ use crate::listing::ValidationContext;
 use crate::parse::{AestheticsExportDraft, ExportKind, FileDescriptor, ParsedAestheticsExport};
 use crate::slots::PlayerSlot;
 
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) use folders::stem;
 pub use folders::{
     DEFAULT_KIT_ICON, FpcDirective, KitFolder, KitLayout, KitTexture, KitTextureSource, KitsFolder,
-    PlayerFolder, SharedLink, SharedModelFolder,
+    PlayerFolder, SharedLink, SharedModelFolder, is_portrait_name,
 };
-#[cfg(any(test, feature = "test-support"))]
-pub(crate) use folders::{is_portrait_name, stem};
 pub use issues::{ContentFinding, Disposition, ISSUE_CODES, IssueScope, ValidationIssue};
 pub(crate) use issues::{
     common_file_dropped, content_issue, dropped_scopes, is_below, issue, issue_in,
@@ -39,7 +39,7 @@ pub use kits::kit_textures;
 pub use links::common_link_files;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) use root::is_logo_name;
-pub use root::{is_referee_marker, logo_parts};
+pub use root::{is_referee_marker, logo_parts, portrait_slot};
 pub use roster::{PlayerIndex, ValidatedRoster};
 
 /// The folded names of the root folders only the old export layout has

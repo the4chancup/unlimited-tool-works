@@ -2,7 +2,10 @@
 //! a `.7z` of different teams, the steps have one order: the first, the shallow checks', the
 //! folder's, the archive's.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use super::*;
+use crate::check::live::DEEP_CHECKED;
 
 /// The scenes' folder export, `/a/`'s.
 const FOLDER: &str = "a Midcup Cup";
@@ -365,6 +368,43 @@ fn a_gone_export_s_row_leaves_before_the_others_are_read() {
     assert_eq!(shown_exports(&mut tool), [FOLDER, ARCHIVE]);
     assert!(*keyed(tool.rows(), ARCHIVE) == old, "premise: not read yet");
     finish_check(&mut tool, &ctx);
+}
+
+// The check's thread asks for a frame at each step it sends, and waits there once the shallow
+// checks are sent: before the first archive's turn, as while it unpacks a large one.
+// TC-GUI-12
+#[test]
+fn a_compile_started_before_an_archive_s_turn_leaves_the_archive_to_the_check_after_it() {
+    let temp = archives("view_steps_let_go", &[(TRACER, ARCHIVE), (TRACER, TRACER)]);
+    let exports = temp.path().join("exports");
+    let ctx = tool_context(temp.path(), "");
+    let (sent, waiting) = unbounded();
+    let (release, until) = unbounded::<()>();
+    let steps = AtomicUsize::new(0);
+    ctx.set_wake(move |_| {
+        if steps.fetch_add(1, Ordering::SeqCst) == 1 {
+            sent.send(()).unwrap();
+            until.recv().unwrap();
+        }
+    });
+    let read = || {
+        let checked = DEEP_CHECKED.lock().unwrap();
+        let here = checked.iter().filter(|path| path.starts_with(&exports));
+        here.map(|path| path.file_name().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    let mut tool = Tool::new();
+    tool.start_check(&ctx, Reach::Every);
+    waiting.recv_timeout(Duration::from_secs(120)).unwrap();
+    assert!(read().is_empty(), "premise: no archive's turn yet");
+    tool.start(&ctx, a_compile());
+    release.send(()).unwrap();
+    poll_until_done(|| !tool.live_check.has_ended());
+    assert_eq!(read(), [ARCHIVE], "the one whose turn had come");
+
+    finish_run_and_check(&mut tool, &ctx);
+    assert_eq!(read(), [ARCHIVE, ARCHIVE, TRACER], "every one, after it");
+    assert!(deep_checked(keyed(tool.live_check.rows(), TRACER)));
 }
 
 /// The window's first check of `folder_and_archive`'s exports, stopped where `FOLDER` is read

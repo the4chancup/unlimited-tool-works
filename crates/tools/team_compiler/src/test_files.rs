@@ -10,7 +10,7 @@ use pes_version::PesVersion;
 
 /// The bytes of the files a clean export lacks, real enough that `check` and `compile` find
 /// nothing in them: built once, shared by every test.
-pub fn clean_files() -> &'static CleanFiles {
+pub(crate) fn clean_files() -> &'static CleanFiles {
     static FILES: OnceLock<CleanFiles> = OnceLock::new();
     FILES.get_or_init(|| {
         let materials = String::from_utf8(pre_fox_fixture("cardhead_materials.mtl")).unwrap();

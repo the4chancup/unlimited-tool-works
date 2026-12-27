@@ -419,6 +419,28 @@ fn picking_each_sort_draws_its_order() {
     }
 }
 
+// TC-GUI-30
+#[test]
+fn a_notch_of_the_wheel_over_sort_takes_the_order_below_or_above() {
+    let temp = quad_sandbox("view_sort_wheel");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let at = centre(sort_combo(&nodes));
+    for (notches, choice, first) in [
+        (1.0, "Folder order", "/a/"),
+        (-1.0, "Errors first", "/egg/"),
+        (-1.0, "Largest export", "/co/"),
+        (1.0, "Errors first", "/egg/"),
+    ] {
+        frame(&mut window, &mut tool, &ctx, wheel_notches(at, notches));
+        let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+        assert_eq!(combo_text(&nodes), choice);
+        assert_eq!(label_order(&nodes)[0], first, "{choice}");
+    }
+}
+
 #[test]
 fn the_sort_label_is_drawn_in_the_legend_s_weak_text() {
     let ctx = settings_only_context();

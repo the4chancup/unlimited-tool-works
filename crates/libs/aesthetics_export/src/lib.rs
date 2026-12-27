@@ -42,5 +42,6 @@ pub use validate::{
     KitFolder, KitLayout, KitTexture, KitTextureSource, KitsFolder, LogoFile, LogoFiles, LogoFit,
     PlayerFolder, PlayerIndex, RootArtifacts, SharedLink, SharedModelFolder,
     ValidatedAestheticsExport, ValidatedRoster, ValidationIssue, ValidationReport,
-    common_link_files, is_referee_marker, kit_textures, logo_parts,
+    common_link_files, is_portrait_name, is_referee_marker, kit_textures, logo_parts,
+    portrait_slot,
 };

@@ -194,7 +194,7 @@ pub(crate) fn player_folder(
 
 /// Whether a file named `name` is a player's portrait, when it is a texture directly in his
 /// folder: its stem is `portrait`, ASCII-case-insensitively, whatever its extension.
-pub(crate) fn is_portrait_name(name: &str) -> bool {
+pub fn is_portrait_name(name: &str) -> bool {
     name.rsplit_once('.')
         .is_some_and(|(stem, _)| stem.eq_ignore_ascii_case("portrait"))
 }

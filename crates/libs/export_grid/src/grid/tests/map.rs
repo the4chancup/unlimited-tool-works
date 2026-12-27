@@ -157,6 +157,8 @@ struct View {
     /// Whether every label's menu is open.
     menu_open: bool,
     colouring: Colouring,
+    /// How far the maps' left edge stands from the window's.
+    left: f32,
 }
 
 impl View {
@@ -176,6 +178,7 @@ impl View {
             running: false,
             menu_open: false,
             colouring: Colouring::Status,
+            left: 0.0,
         }
     }
 
@@ -207,8 +210,13 @@ impl View {
             fixes: &|_, _| None,
         };
         let detail = &mut self.detail;
+        let left = self.left;
         self.window.frame_with(events, |ui| {
-            show_maps(ui, "maps", &maps, painting, detail, &mut sources)
+            let room = ui.max_rect().with_min_x(ui.max_rect().left() + left);
+            ui.scope_builder(UiBuilder::new().max_rect(room), |ui| {
+                show_maps(ui, "maps", &maps, painting, detail, &mut sources)
+            })
+            .inner
         })
     }
 
@@ -560,7 +568,10 @@ fn a_go_to_and_a_pin_reach_the_boxes_of_their_own_export_alone() {
     // Room for one export's boxes: with the next one's in view, these are over its top.
     view.window.screen.y = 110.0;
     let first = view.idle();
-    let title_bottom = first.all("/a/")[0].top();
+    let labels = first.all("/a/").into_iter();
+    let title_bottom = labels
+        .map(|label| label.top())
+        .fold(f32::INFINITY, f32::min);
     let room = Rect::from_min_max(pos2(0.0, title_bottom), view.window.screen.to_pos2());
     let second = "Faces/XXX02 - Player 02";
     assert!(first.all(second).is_empty(), "premise: out of view");
@@ -640,6 +651,21 @@ fn the_title_row_takes_the_click_over_a_box_scrolled_under_it_and_empty_space_un
     );
     let (_, drawn) = view.click(MIDDLE);
     assert!(!shows(&drawn, "01"), "a click on empty space unpins");
+}
+
+// In the app's window the maps stand right of the sidebar.
+#[test]
+fn the_titles_stand_over_their_columns_in_a_pane_away_from_the_window_s_edge() {
+    let mut view = View::co(|_| {});
+    view.left = 56.0;
+    let drawn = view.idle();
+    for (title, under) in [
+        ("Old export", "Faces/XXX01 - Player 01"),
+        ("Upgraded export", "Players/01 - Player 01"),
+    ] {
+        assert_eq!(drawn.one(title).left(), drawn.one(under).left(), "{title}");
+    }
+    assert_eq!(drawn.one("Old export").left(), 64.0, "premise: moved");
 }
 
 #[test]

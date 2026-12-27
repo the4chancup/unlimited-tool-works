@@ -3,9 +3,12 @@
 //! cell is a rectangle the painter fills, with a node of its own for screen readers and
 //! tests, which senses the pointer for the detail window.
 
+use std::sync::Arc;
+
+use egui::text::{LayoutJob, TextWrapping};
 use egui::{
-    Align, Align2, Color32, FontId, Key, Pos2, Rect, Sense, TextEdit, TextStyle, UiBuilder, pos2,
-    vec2,
+    Align, Align2, Color32, FontId, Galley, Key, Pos2, Rangef, Rect, Sense, TextEdit, TextStyle,
+    UiBuilder, pos2, vec2,
 };
 use studio_core::theme::palette;
 use studio_core::widgets::{
@@ -16,7 +19,7 @@ use studio_core::widgets::{
 use crate::cells::{
     Cell, CellState, Colouring, KIT_LABEL_TOP, Outline, Painting, PictureFile, Position, RADIUS,
     TextSize, Unit, Width, look, off_look, paint, paint_fill, paint_ring, paint_swatch,
-    paint_sweep, shows_icon, size_look,
+    paint_sweep, shows_icon, size_look, text_colour,
 };
 use crate::detail::{
     CellKey, Contents, Detail, EnteredId, Found, GridResponse, OUTLINE_WIDTH, Place, RowButton,
@@ -449,6 +452,29 @@ fn buttons_width(ui: &egui::Ui, buttons: &[GridButton]) -> f32 {
     widths + MESSAGE_GAP * buttons.len().saturating_sub(1) as f32
 }
 
+/// What `message`'s buttons leave of `room`, the width it has for them and its text.
+fn message_room(ui: &egui::Ui, message: &RowMessage, room: f32) -> f32 {
+    let buttons = if message.buttons.is_empty() {
+        0.0
+    } else {
+        MESSAGE_GAP + buttons_width(ui, &message.buttons)
+    };
+    (room - buttons).max(0.0)
+}
+
+/// `text` on one line, cut with an ellipsis when it is wider than `room`.
+fn cut(
+    painter: &egui::Painter,
+    text: &str,
+    font: FontId,
+    colour: Color32,
+    room: f32,
+) -> Arc<Galley> {
+    let mut job = LayoutJob::simple_singleline(text.to_owned(), font, colour);
+    job.wrap = TextWrapping::truncate_at_width(room.max(0.0));
+    painter.layout_job(job)
+}
+
 /// The colour a row's message in `tone` is written in.
 pub(crate) fn tone_colour(tone: Tone, visuals: &egui::Visuals) -> Color32 {
     match tone {
@@ -645,8 +671,8 @@ impl<'a> Grid<'a> {
                     .map(Answer::Pick)
             }
             None => {
-                let salt = self.id.with("actions");
-                let (action, _) = self.buttons(salt, &row.actions, last, top);
+                let id = self.id.with("actions");
+                let (action, _) = self.buttons(id, &row.actions, last, top);
                 action.map(Answer::Button)
             }
         };
@@ -662,8 +688,8 @@ impl<'a> Grid<'a> {
     /// `at`: `ticked` or not, with `tooltip`. A screen reader names it by the label whose id
     /// is `label`. Returns whether it was clicked.
     fn tick(&mut self, mut ticked: bool, tooltip: &str, label: egui::Id, at: Pos2) -> bool {
-        // The whole id, not a salt as the buttons': egui adds to a salt how many children
-        // the grid has drawn, so a scroll would take the keyboard's focus off the box.
+        // The whole id, not a salt: egui adds to a salt how many children the grid has drawn,
+        // so a scroll would take the keyboard's focus off the box.
         let mut cell = self.ui.new_child(
             UiBuilder::new()
                 .scope_id(self.id.with("tick"))
@@ -736,7 +762,8 @@ impl<'a> Grid<'a> {
 
     /// One message of a `Messages` row, its text from `x` (in the window, as the painter's
     /// are) then its buttons, on the line whose top is `top`; returns its right edge, its
-    /// last button's or its text's, and the label of a button clicked this frame.
+    /// last button's or its text's, and the label of a button clicked this frame. The two end
+    /// before the second vertical line: a text too long for that is cut, and whole on hover.
     fn message(
         &mut self,
         message: &RowMessage,
@@ -745,18 +772,15 @@ impl<'a> Grid<'a> {
         index: usize,
     ) -> (f32, Option<&'static str>) {
         let colour = tone_colour(message.tone, self.ui.visuals());
-        let at = pos2(x, top + SQUARE / 2.0);
         let font = TextStyle::Body.resolve(self.ui.style());
-        let rect = self
-            .ui
-            .painter()
-            .text(at, Align2::LEFT_CENTER, &message.text, font, colour);
-        self.node(
-            rect,
-            self.id.with(("message", index)),
-            &message.text,
-            Sense::hover(),
-        );
+        let end = self.left + self.layout.rules[1];
+        let room = Rangef::new(x, x + message_room(self.ui, message, end - x));
+        let id = self.id.with(("message", index));
+        let (text, is_cut) = self.line_of_text(id, &message.text, font, colour, room, top);
+        let rect = text.rect;
+        if is_cut {
+            text.on_hover_text(&message.text);
+        }
         if message.buttons.is_empty() {
             return (rect.right(), None);
         }
@@ -773,19 +797,21 @@ impl<'a> Grid<'a> {
     /// `top`; returns the label of the one clicked and the last one's right edge. While the row is
     /// being checked or a run is in flight, one that waits is greyed, its tooltip saying why, and
     /// takes no click. They are drawn in a child of the grid's `Ui`, which allocates nothing in it:
-    /// the rows' area keeps the size the rows give it. `salt` keeps the ids of each message's
-    /// buttons and the last column's apart.
+    /// the rows' area keeps the size the rows give it. `id` is the child's, one for each message's
+    /// buttons and one for the last column's.
     fn buttons(
         &mut self,
-        salt: egui::Id,
+        id: egui::Id,
         row_buttons: &[GridButton],
         x: f32,
         top: f32,
     ) -> (Option<&'static str>, f32) {
         let room = Rect::from_min_max(pos2(x, top), pos2(f32::INFINITY, top + SQUARE));
+        // The whole id, as the checkbox's: a row that comes above must not take the keyboard's
+        // focus off a button, nor lose a press on it.
         let mut buttons = self.ui.new_child(
             UiBuilder::new()
-                .id_salt(salt)
+                .scope_id(id)
                 .max_rect(room)
                 .layout(egui::Layout::left_to_right(Align::Center)),
         );
@@ -895,7 +921,8 @@ impl<'a> Grid<'a> {
         look.text
     }
 
-    /// A cell: its fill, a kit's menu icon along its foot when the state shows one,
+    /// A cell: its fill, a kit's menu icon along its foot when the state shows one, or in the
+    /// Sizes colouring when the cell has a size in the unit,
     /// its ring, its sweep bar while it is in flight, then its text, at the cell's top
     /// when an icon shows and centred without one; returns its response to the pointer.
     fn cell(&mut self, cell: &Cell, rect: Rect, id: egui::Id) -> egui::Response {
@@ -903,7 +930,11 @@ impl<'a> Grid<'a> {
         let look = self.look_of(cell, state, outline);
         let painter = self.ui.painter();
         paint_fill(painter, &look, rect);
-        let icon = cell.kit_icon.filter(|_| !self.off && shows_icon(state));
+        let icon_shows = match self.colouring {
+            Colouring::Status => shows_icon(state),
+            Colouring::Sizes => cell.size.and_then(|size| size.bytes(self.unit)).is_some(),
+        };
+        let icon = cell.kit_icon.filter(|_| !self.off && icon_shows);
         if let Some(icon) = icon {
             paint_swatch(painter, icon, rect);
         }
@@ -937,11 +968,12 @@ impl<'a> Grid<'a> {
     }
 
     /// The team label: its background, then its name at the left, smaller or in two lines
-    /// when it does not fit at the usual size; returns its response to the pointer.
+    /// when it does not fit at the usual size; returns its response to the pointer. What does
+    /// not fit at the smallest size either ends at the label's edge.
     fn label(&self, label: &Cell, rect: Rect) -> egui::Response {
         let colour = self.background(label, rect);
-        let painter = self.ui.painter();
-        let (lines, size) = name_lines(painter, &label.text);
+        let painter = self.ui.painter_at(rect);
+        let (lines, size) = name_lines(&painter, &label.text);
         let line_height = size + 1.0;
         let first = rect.center().y - line_height * (lines.len() - 1) as f32 / 2.0;
         for (index, line) in lines.iter().enumerate() {
@@ -973,7 +1005,7 @@ impl<'a> Grid<'a> {
                 visuals.widgets.inactive.bg_fill,
                 visuals.strong_text_color(),
                 text.as_str(),
-                Some("From teams_list.txt"),
+                Some("From the teams list"),
             ),
             IdCell::Blank { tooltip } => (
                 visuals.widgets.inactive.bg_fill,
@@ -983,7 +1015,7 @@ impl<'a> Grid<'a> {
             ),
             IdCell::Missing { tooltip } => (
                 visuals.error_fg_color,
-                palette(visuals).grid_text_dark,
+                text_colour(visuals.error_fg_color, visuals),
                 "???",
                 tooltip.as_deref(),
             ),
@@ -1056,6 +1088,26 @@ impl<'a> Grid<'a> {
         let entered =
             focused && response.lost_focus() && cell.input(|input| input.key_pressed(Key::Enter));
         entered.then_some(text)
+    }
+
+    /// `text` from the start of `room` on the line whose top is `top`, cut to `room` ([`cut`]).
+    /// Its node, `id`, reads it whole. Returns the node's response, and whether the text is cut.
+    fn line_of_text(
+        &self,
+        id: egui::Id,
+        text: &str,
+        font: FontId,
+        colour: Color32,
+        room: Rangef,
+        top: f32,
+    ) -> (egui::Response, bool) {
+        let painter = self.ui.painter();
+        let galley = cut(painter, text, font, colour, room.span());
+        let is_cut = galley.elided;
+        let middle = pos2(room.min, top + SQUARE / 2.0);
+        let rect = Align2::LEFT_CENTER.anchor_size(middle, galley.size());
+        painter.galley(rect.min, galley, colour);
+        (self.node(rect, id, text, Sense::hover()), is_cut)
     }
 
     /// A node for `rect`, read as `text`: what a screen reader, and a test, finds of a

@@ -12,7 +12,7 @@ of the spec's `check.rs`:
 ```
 ├── check/            # the `check` command, and the live grid's checks (the lib validates;
 │   ├── mod.rs        #   this schedules): which export to check when, shallow or deep
-│   └── live.rs       #   the folder watch and the kept results mapped to rows
+│   └── live.rs       #   the watches and the kept results mapped to rows
 └── view/
     ├── grid.rs       #   team grid on studio_core's grid widget; ID cell editing
     └── toolbar.rs    #   split Compile button, writability badge, run strip
@@ -205,8 +205,8 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
            THEN each export is at once a row with its team label and ID cell in the Checking
                 colours; the plain-folder row's cells come once its team's exports are checked,
                 at the fixed positions 01 and 03 (02 empty, no cell) and GK and K1, each full-ok,
-                warning or error, and the .zip row's cells the same; the .7z's cells are partial-ok (blue) or
-                partial-error from its entry table alone, nothing decompressed, until the folder
+                warning or error, and the .zip row's cells the same; the .7z's cells are partial-ok (blue),
+                with a red outline for an error, from its entry table alone, nothing decompressed, until the folder
                 and the .zip are checked, then end as their deep check ends, the .7z's buffer
                 released after it; GIVEN the .7z holds a players.txt THEN its row stays in the
                 Checking colours until its deep check; WHEN every export is checked again THEN
@@ -231,7 +231,10 @@ TC-GUI-05  GIVEN the view open on an exports folder
                 the check it starts is the only one; GIVEN a run in flight, or one waiting for the
                 check to end, WHEN the folder changes THEN the check waits for that run's end;
                 GIVEN the check after a change is refused THEN it is not started again by itself; WHEN
-                the folder changes again THEN another check follows
+                the folder changes again THEN another check follows; WHEN the teams list's file is made, or
+                changed in another program, THEN a second later the exports of the teams whose ID changed are
+                checked again, the other rows staying; GIVEN a check refused for a list that cannot be read
+                THEN correcting the list starts the check again
 TC-GUI-06  GIVEN the view open on two checked exports
            WHEN a file of one is edited
            THEN only that one is checked again, the other's row keeping its statuses, and an ID
@@ -260,11 +263,14 @@ TC-GUI-07  GIVEN an export whose team is not on the teams list
                 Teams list file setting changed while the question is open THEN the question
                 goes, the field keeps the typed ID and the list is unchanged; GIVEN the
                 setting changed while a run holds the grid THEN an ID entered is written to the
-                list the grid's check read, the file the setting now names untouched; GIVEN the data
-                directory not writable THEN the cell reverts, red, teams_list_read_only in its
+                list the grid's check read, the file the setting now names untouched; GIVEN an ID entered
+                during a run, or just before it started, THEN its row alone is drawn as being checked until the
+                run's end, and the check then shows its team listed; GIVEN the data
+                directory not writable, or a Teams list file that is not a teams list, THEN the cell reverts,
+                red, teams_list_read_only in its
                 tooltip, for an ID another team holds too, before any question; GIVEN a
                 listed team, a referee export and an unlisted team WHEN the pointer rests on
-                their ID cells THEN a listed team's cell tooltip names its teams list file;
+                their ID cells THEN a listed team's cell tooltip reads "From the teams list";
                 a referee export's blank cell's tooltip says it has no team ID; an unlisted
                 team's cell tooltip reads team_name_unknown and says to type the ID (701-920)
                 and press Enter
@@ -274,8 +280,9 @@ TC-GUI-08  GIVEN a team export whose name carries neither Full nor Midcup
                 renames the folder or archive with the tag after the team name and the row
                 revalidates under the new name; resting the pointer on a button shows the new
                 name; while the row is being checked, or a compile runs, both are greyed; GIVEN
-                that name taken in the exports folder THEN a click renames nothing and the log
-                names it
+                that name taken in the exports folder THEN a click renames nothing, the log
+                names it and an error notice gives the same text, as for every refused click, the log
+                staying collapsed if it was
 TC-GUI-40  GIVEN a folder export disabled by NO_USE.txt and an archive holding NO_USE
            WHEN the view draws their rows
            THEN each is grey, its cells at their positions, and stays grey while a check runs and
@@ -318,15 +325,15 @@ TC-GUI-47  GIVEN an exports folder with no export
                 a .txt; WHEN the copy fails THEN both say why and nothing of it is left; WHEN another export is
                 then copied and checked THEN those lines stay; WHEN a compile runs or a check is made
                 while an export is being copied THEN neither takes it; WHILE files are dragged over the
-                window the grid's place is outlined; GIVEN the exports folder is missing WHEN it is
-                there again, with an export in it THEN the export's row appears
+                window the grid's place is outlined; GIVEN the exports folder is missing THEN the grid holds no
+                row; WHEN it is there again, with an export in it THEN the export's row appears
 TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/player_05.dds, a player
                 folder holding settings.toml.txt, and a players.txt.txt beside Players
            WHEN the detail windows of its label, its portraits and that player are shown
            THEN each of the four findings has a button under it that names the file or folder and its
                 new name (15 - Snuffy, 05.dds, settings.toml, players.txt), a name longer than the
                 window wrapping inside it, and a finding with no such fix has none; a click renames it on
-                disk, even if the exports folder setting has changed since the row was read, and the row
+                disk, even if the exports folder setting names another folder since the row was read, and the row
                 comes back checked under the new name; GIVEN two such findings in one window THEN each
                 has its own button;
                 GIVEN the new name already taken THEN a click renames nothing and the log names it;
@@ -467,7 +474,10 @@ TC-GUI-12  GIVEN a run in flight
                 THEN its outcomes show once the next check delivers rows; a finding the run
                 reports joins its cell's messages after the check's, or the label's for a
                 finding about the whole export, and a finding the check and the run both
-                report is listed once; a run's finding raises a cell's or the label's ring and
+                report is listed once, and goes once its file is mended and checked; no row is drawn as being
+                checked during the run, even one whose check was still going when it started, unless its team
+                was just given its ID (TC-GUI-07); a run's finding
+                raises a cell's or the label's ring and
                 never lowers one; GIVEN an ID cell's "in use by" note THEN the note and the
                 run's outcomes are both drawn, whichever came first; GIVEN a compiled export
                 that a later check drops (a second export of its team, a NO_USE marker) THEN its
@@ -491,7 +501,8 @@ TC-GUI-28  GIVEN a player folder of 9 MB, one of 40 MB, and a player of 25 MB wh
            WHEN Sizes is picked
            THEN the Status | Sizes toggle stays under the pointer, their cells are green, red
                 and between amber and red, a cell not read yet keeps
-                the unchecked colour, no cell shows a warning or error ring, and the legend
+                the unchecked colour, no cell shows a warning or error ring, a kit's cell shows its menu icon
+                as long as it has a size, and the legend
                 shows each kind's three thresholds; GIVEN the 25 MB player's window THEN it gives
                 25 MB on disk and names the Boots folder it takes in
 TC-GUI-29  GIVEN an export holding a 1024 × 1024 PNG with an alpha channel and a DDS of 2 MB
@@ -668,11 +679,12 @@ TC-GUI-36  GIVEN PES 2021 installed in the game folder
 TC-GUI-37  GIVEN `run_pes` on and PES 2021 selected
            WHEN a compile in the normal or sideload mode ends with no error
            THEN PES2021.exe starts from its game folder; GIVEN PES 2019 picked while the compile
-                ran THEN PES2021.exe still starts, or nothing if PES 2021 is already running;
+                ran THEN PES2021.exe still starts, or nothing if PES 2021 is running as the compile ends;
                 GIVEN `run_pes` turned on while the compile ran THEN the game starts; GIVEN a
                 test compile, a compile ending with an error or cancelled, or the setting off
                 THEN nothing starts; GIVEN the start fails THEN the log's last line is the Error
-                naming the exe, and a window set to close after a quick compile stays open
+                naming the exe, a notice gives it in the place of the compile's own, and a window set to
+                close after a quick compile stays open
 TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports folder
            WHEN the initial check completes
            THEN the compile starts by itself, its grid and log indistinguishable from a click's;

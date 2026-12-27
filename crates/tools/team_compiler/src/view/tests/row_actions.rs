@@ -92,9 +92,8 @@ fn a_click_on_a_tag_renames_the_export_and_its_row_comes_back_with_its_cells() {
     }
 }
 
-// The setting named an exports folder of the member's own, then one that is not there: the check
-// that change started was refused and the grid kept its rows. A click still renames the export
-// its row shows.
+// The setting named an exports folder of the member's own, then another, whose check was refused,
+// so the grid kept its rows. A click still renames the export its row shows.
 // TC-GUI-08
 #[test]
 fn a_tag_renames_the_export_the_row_was_read_from_whatever_the_setting_names_now() {
@@ -108,7 +107,7 @@ fn a_tag_renames_the_export_the_row_was_read_from_whatever_the_setting_names_now
     let mut tool = Tool::new();
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
-    settings.lock().unwrap().common.exports_folder_path = root.join("missing");
+    name_another_folder_unchecked(root, &settings);
     let nodes = first_check(&mut tool, &ctx, &mut window);
     click_labeled(&mut window, &nodes, "Full", &mut tool, &ctx);
     assert_eq!(names_in(&cup), [tagged, "egg Midcup Tracer"]);

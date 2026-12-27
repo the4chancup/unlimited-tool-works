@@ -456,6 +456,72 @@ fn an_empty_kit_folder_s_cell_opens_that_folder() {
     );
 }
 
+// The validation drops a file of another kind, in `Portraits/` or in the player's folder, and one
+// in a folder under `Portraits/`, whatever player their names give. The second export's team is
+// not on the list, so its row is its listing's alone.
+#[test]
+fn a_file_the_validation_drops_is_no_portrait() {
+    for (name, listed) in [("a Midcup Cup", true), ("v Midcup Cup", false)] {
+        let mut export = TestExport::new(name, PesVersion::Pes21)
+            .without(Requirement::Portraits)
+            .sized("Portraits/05.pdn", 40)
+            .sized("Portraits/old/06.dds", 50)
+            .sized("Portraits/07.dds", 60)
+            .sized("Players/08 - D/portrait.psd", 70);
+        for player in ["05 - A", "06 - B", "07 - C", "08 - D"] {
+            export = export.sized(&format!("Players/{player}/face.dds"), 10);
+        }
+        let (checked, teams) = checked_source(&export, None, listed);
+        assert_eq!(checked.resolved.is_some(), listed, "premise");
+        let row = export_row(checked, &teams, false).0;
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("the row has cells")
+        };
+        let cell = cell_of(lines, "1/4");
+        assert_eq!(cell.size.map(|size| size.disk), Some(60), "{name}");
+        let TopBox::Portraits { portraits, .. } = &cell.top else {
+            panic!("the portraits' box: {:?}", cell.top)
+        };
+        let tiles: Vec<&str> = portraits
+            .iter()
+            .flatten()
+            .map(|file| file.path.as_str())
+            .collect();
+        assert_eq!(tiles, ["Portraits/07.dds"], "{name}");
+        let TopBox::Player { portrait, .. } = &cell_of(lines, "08").top else {
+            panic!("a player's box")
+        };
+        assert_eq!(*portrait, None, "{name}: a .psd shows no picture");
+    }
+}
+
+// The log and the window list a finding once for each time it is on the cell.
+#[test]
+fn a_player_listed_twice_at_one_slot_has_his_findings_once() {
+    let export = TestExport::new("a Midcup Twice", PesVersion::Pes21)
+        .sized("Players/Alice/face.dds", 10)
+        .file("players.txt", b"01 Alice\n01 Alice\n");
+    let (mut checked, teams) = checked_source(&export, None, false);
+    checked.messages.push(Message {
+        code: MessageCode {
+            tool_id: crate::messages::TOOL_ID,
+            code: std::borrow::Cow::Borrowed("folder_finding"),
+        },
+        severity: Severity::Warning,
+        disposition: Disposition::Keep,
+        scope: Scope::Folder {
+            export_id: ExportId(0),
+            path: ScopePath::new("Players/Alice").unwrap(),
+        },
+        context: Vec::new(),
+    });
+    let row = export_row(checked, &teams, false).0;
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("the row has cells")
+    };
+    assert_eq!(cell_of(lines, "01").messages.len(), 1);
+}
+
 // A finding about a file under `PORTRAITS/` — the folder named in capitals — lands on
 // the portraits cell, as one under `Portraits/` does: a member reading the cell sees
 // it either way.

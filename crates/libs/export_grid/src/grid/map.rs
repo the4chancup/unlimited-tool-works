@@ -7,17 +7,16 @@
 use std::sync::Arc;
 
 use egui::epaint::CubicBezierShape;
-use egui::text::{LayoutJob, TextWrapping};
 use egui::{
-    Align2, Color32, FontId, Galley, Id, Rangef, Rect, RichText, Sense, Stroke, StrokeKind,
-    TextStyle, Vec2, pos2, vec2,
+    Color32, Galley, Id, Rangef, Rect, RichText, Sense, Stroke, StrokeKind, TextStyle, Vec2, pos2,
+    vec2,
 };
 use studio_core::theme::palette;
 use studio_core::widgets::{combo_width, dashed_rect};
 
 use super::{
-    Grid, LABEL_WIDTH, Layout, MESSAGE_GAP, SPACING, SQUARE, TITLE_ABOVE, buttons_width,
-    draw_window, scroll_to, title_cover, title_row_height, tone_colour,
+    Grid, LABEL_WIDTH, Layout, MESSAGE_GAP, SPACING, SQUARE, TITLE_ABOVE, cut, draw_window,
+    message_room, scroll_to, title_cover, title_row_height, tone_colour,
 };
 use crate::cells::{CellState, Colouring, Outline, Painting, RADIUS, look, paint, shown};
 use crate::detail::{
@@ -380,9 +379,9 @@ impl<'a> Block<'a> {
             grid.ui.painter().galley(at, text.clone(), colour);
             let id = grid.id.with(("message", index));
             grid.node(rect, id, &message.text, Sense::hover());
-            let salt = grid.id.with(("buttons", index));
+            let id = grid.id.with(("buttons", index));
             let x = rect.right() + MESSAGE_GAP;
-            let (button, _) = grid.buttons(salt, &message.buttons, x, message_top);
+            let (button, _) = grid.buttons(id, &message.buttons, x, message_top);
             clicked = clicked.or(button);
             message_top += message_height(text);
         }
@@ -620,42 +619,19 @@ impl Placed<'_> {
     }
 }
 
-/// `text` on one line, cut with an ellipsis when it is wider than `room`.
-fn cut(
-    painter: &egui::Painter,
-    text: &str,
-    font: FontId,
-    colour: Color32,
-    room: f32,
-) -> Arc<Galley> {
-    let mut job = LayoutJob::simple_singleline(text.to_owned(), font, colour);
-    job.wrap = TextWrapping::truncate_at_width(room.max(0.0));
-    painter.layout_job(job)
-}
-
 /// An export's name in the head whose top is `top`, cut to `room`; `salt` keeps the ids of the
 /// two names apart. A screen reader reads it whole.
 fn path(grid: &Grid, salt: &str, text: &str, room: Rangef, top: f32) {
     let colour = grid.ui.visuals().text_color();
     let font = TextStyle::Monospace.resolve(grid.ui.style());
-    let painter = grid.ui.painter();
-    let galley = cut(painter, text, font, colour, room.span());
-    let middle = pos2(room.min, top + SQUARE / 2.0);
-    let rect = Align2::LEFT_CENTER.anchor_size(middle, galley.size());
-    painter.galley(rect.min, galley, colour);
-    grid.node(rect, grid.id.with(salt), text, Sense::hover());
+    grid.line_of_text(grid.id.with(salt), text, font, colour, room, top);
 }
 
 /// `message`'s text, wrapped to what its buttons leave of `room`.
 fn message_text(ui: &egui::Ui, message: &RowMessage, room: f32) -> Arc<Galley> {
-    let buttons = if message.buttons.is_empty() {
-        0.0
-    } else {
-        MESSAGE_GAP + buttons_width(ui, &message.buttons)
-    };
     let font = TextStyle::Body.resolve(ui.style());
     let colour = tone_colour(message.tone, ui.visuals());
-    let width = (room - buttons).max(0.0);
+    let width = message_room(ui, message, room);
     ui.painter()
         .layout(message.text.clone(), font, colour, width)
 }

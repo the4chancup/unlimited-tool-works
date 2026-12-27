@@ -23492,3 +23492,10 @@ Decision: in every ruleset with a tier for goalkeepers, the regular's `when` lea
 Why: a player who reaches no tier's target gets the last tier that takes him, so a goalkeeper rated under his own target was read as a regular: a member building him up saw a regular's cards allowed, and the goalkeeper's limit only once his stats were right.
 The cups' rules give a goalkeeper his own cards, whatever his stats.
 Plan: `spec/aatf_rules.md` "The official ruleset".
+
+## 2026-12-27 — team_compiler — a refused click shows a notice, and a missing exports folder empties the grid
+Decision: when a click in the Compiler's window is refused (a rename, a move, Upgrade DpFileList, Open output folder, a game or a restart that cannot start), an error notice gives the text of the line it adds to the log. When a check finds
+the exports folder missing, the grid is left with no row. The teams list's file is watched as the exports folder is, so correcting it starts the check again.
+Why: the log starts collapsed when the grid is long, so a refused click seemed to do nothing. The rows of a missing folder kept their buttons, which acted in a folder that the settings no longer named. A check refused for the teams list
+sends the member to that file, and correcting it changed nothing on screen.
+Plan: `plans/team_compiler/gui.md` "GUI: the live-validating team grid", "Row actions", "Live validation"; TC-GUI-05, -08, -47.

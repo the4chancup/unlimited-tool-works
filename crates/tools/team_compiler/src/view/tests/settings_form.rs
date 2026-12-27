@@ -417,6 +417,28 @@ fn the_part_size_cap_entered_is_written_as_a_whole_number_of_bytes() {
 
 // TC-GUI-19
 #[test]
+fn a_notch_of_the_wheel_over_dds_compression_takes_the_choice_below_or_above() {
+    let ctx = settings_only_context();
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = section(&mut window, &mut tool, &ctx, Vec::new());
+    let at = centre(widget_on_row(&nodes, "DDS compression", Role::ComboBox));
+    // Auto, On and Off, with no turn round at either end.
+    for (notches, chosen) in [
+        (1.0, DdsCompression::Auto),
+        (-1.0, DdsCompression::On),
+        (-1.0, DdsCompression::Off),
+        (-1.0, DdsCompression::Off),
+        (1.0, DdsCompression::On),
+    ] {
+        section(&mut window, &mut tool, &ctx, wheel_notches(at, notches));
+        let table = ctx.tool_settings(TOOL_ID);
+        assert_eq!(from_table(&table).unwrap().dds_compression, chosen);
+    }
+}
+
+// TC-GUI-19
+#[test]
 fn the_part_size_cap_takes_the_wheel_and_the_arrow_keys() {
     let ctx = settings_only_context();
     let mut tool = Tool::new();
@@ -427,21 +449,7 @@ fn the_part_size_cap_takes_the_wheel_and_the_arrow_keys() {
         "Teams part size cap",
         Role::SpinButton,
     ));
-    section(
-        &mut window,
-        &mut tool,
-        &ctx,
-        vec![
-            egui::Event::PointerMoved(at),
-            egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Line,
-                delta: egui::vec2(0.0, 1.0),
-                phase: egui::TouchPhase::Move,
-                source: egui::MouseWheelSource::Wheel,
-                modifiers: egui::Modifiers::NONE,
-            },
-        ],
-    );
+    section(&mut window, &mut tool, &ctx, wheel_notches(at, 1.0));
     assert_eq!(
         ctx.tool_settings(TOOL_ID)["cpk_part_max_size"].as_integer(),
         Some(3_221_225_473),

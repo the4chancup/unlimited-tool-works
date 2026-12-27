@@ -25,7 +25,8 @@ pub(crate) const YES: &str = "Yes";
 pub(crate) enum Note {
     /// The text is not a number from 701 to 920.
     NotAnId,
-    /// The write failed, the list on disk unchanged (`teams_list_read_only`).
+    /// The write failed, or would have, the list on disk unchanged (`teams_list_read_only`): its
+    /// folder takes no file, or the file cannot be read as a teams list.
     ReadOnly,
     /// `holder` has `id` in the teams list: the row asks whether to give it to its team.
     InUse { id: TeamId, holder: TeamName },
@@ -41,7 +42,8 @@ impl Note {
                 TeamId::MAX
             ),
             Note::ReadOnly => format!(
-                "{}: the data folder is not writable, so the teams list was not changed",
+                "{}: the teams list was not changed. Its folder cannot be written to, or the file \
+                 is not a teams list",
                 Code::TeamsListReadOnly.as_str()
             ),
             Note::InUse { id, holder } => format!("{} is in use by {holder}", id.get()),
@@ -160,8 +162,8 @@ pub(crate) fn test_write(path: Option<&Path>) -> anyhow::Result<()> {
 #[derive(Default)]
 pub(crate) struct IdNotes {
     notes: BTreeMap<String, Note>,
-    /// Bumped on each change of the notes but a check's step, which the check's own version
-    /// counts: for the shown rows' rebuild.
+    /// Bumped on each change of the notes but one a check's rows bring, which the check's own
+    /// version counts: for the shown rows' rebuild.
     version: u64,
 }
 
@@ -176,7 +178,7 @@ impl IdNotes {
         }
     }
 
-    /// How many times the notes have changed, a check's steps aside.
+    /// How many times the notes have changed, those a check's rows took away aside.
     pub(crate) fn version(&self) -> u64 {
         self.version
     }
@@ -195,8 +197,8 @@ impl IdNotes {
         self.version += 1;
     }
 
-    /// A step of a check replaced the rows with `checked`: a note stays on a row whose cell is
-    /// still typed into, and goes with the others.
+    /// A check left the rows `checked`: a note stays on a row whose cell is still typed into,
+    /// and goes with the others.
     pub(crate) fn rows_replaced(&mut self, checked: &[Row]) {
         self.notes
             .retain(|key, _| checked.iter().any(|row| row.key == *key && typed_into(row)));

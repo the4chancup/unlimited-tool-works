@@ -1,8 +1,8 @@
 use super::*;
 use crate::cells::{CellSize, SizeKind};
 
-/// `icon_row` with its label and player 01 ringed by an Error and sized for the large
-/// colour, and player 03 blocked; `off` as given.
+/// `icon_row` with its label and player 01 ringed by an Error, both and its goalkeeper kit
+/// sized for the large colour, and player 03 blocked; `off` as given.
 fn decorated_row(key: &str, off: bool) -> Row {
     let mut row = icon_row();
     let RowBody::Lines(lines) = &mut row.body else {
@@ -24,6 +24,10 @@ fn decorated_row(key: &str, off: bool) -> Row {
         unreachable!("player 03 is a cell")
     };
     third.state = CellState::Blocked;
+    let Position::Cell(kit) = &mut lines[0].groups[2][0] else {
+        unreachable!("GK is a cell")
+    };
+    decorate(kit, SizeKind::Kit);
     decorate(&mut row.label, SizeKind::Export);
     Row {
         key: key.to_owned(),
@@ -62,15 +66,6 @@ fn dashed(drawn: &Drawn, cell: Rect) -> bool {
         matches!(shape, egui::Shape::LineSegment { points, .. }
             if points.iter().all(|point| cell.contains(*point)))
     })
-}
-
-/// Whether `cell` shows `icon_row`'s kit icon.
-fn has_icon(drawn: &Drawn, cell: Rect) -> bool {
-    let pattern = pattern_shapes(icon_strip(cell), 7, [Color32::RED, Color32::WHITE]);
-    drawn
-        .shapes
-        .windows(pattern.len())
-        .any(|window| window == pattern)
 }
 
 // TC-GUI-40
@@ -125,7 +120,8 @@ fn a_row_that_is_off_is_flat_grey_in_both_colourings_and_while_a_check_runs() {
         let shift = text_in(&drawn, off_kit).0 - off_kit.center();
         assert!(shift.length() < 0.5, "{case}: GK centred, {shift:?}");
         // The row that is not off draws what the off one leaves out.
-        assert_eq!(has_icon(&drawn, on_kit), !checking, "{case}: the icon");
+        let icon = colouring == Colouring::Sizes || !checking;
+        assert_eq!(has_icon(&drawn, on_kit), icon, "{case}: the icon");
         let decorated = colouring == Colouring::Status && !checking;
         assert_eq!(ringed(&drawn, both("01").1), decorated, "{case}: the ring");
         assert_eq!(

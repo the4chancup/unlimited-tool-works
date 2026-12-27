@@ -10,17 +10,75 @@ fn the_pinned_window_s_title_bar_drags_it_and_it_reopens_where_it_was_left() {
     scene.wait(APART);
     let drawn = scene.idle();
     let title = drawn.one("/co/ 03");
-    let from = title.center();
-    let to = from + vec2(-100.0, 50.0);
-    scene.frame(press(from));
-    scene.hover(from + vec2(-50.0, 25.0));
-    scene.hover(to);
-    scene.frame(release(to));
-    let moved = scene.idle().one("/co/ 03");
+    let drawn = scene.drag(title.center(), vec2(-100.0, 50.0));
+    let moved = drawn.one("/co/ 03");
     assert_eq!(moved.min, title.min + vec2(-100.0, 50.0));
     scene.click(at.three);
     let (_, drawn) = scene.click(at.one);
     assert_eq!(drawn.one("/co/ 01").min, moved.min);
+}
+
+/// What the painted text `text` is clipped to: for one of the findings, their scroll area.
+fn clip_of(drawn: &Drawn, text: &str) -> Rect {
+    let is_text =
+        |shape: &Shape| matches!(shape, Shape::Text(shape) if shape.galley.text() == text);
+    let at = drawn.shapes.iter().position(is_text);
+    drawn.clips[at.unwrap_or_else(|| panic!("{text:?} is painted"))]
+}
+
+/// A scene of /t/'s row with two cells, `p1` holding one finding of two lines and `p2` thirty
+/// Warnings, on a screen `height` high; their places too.
+fn short_and_long(height: f32) -> (Scene, [Pos2; 2]) {
+    let mut scene = Scene::new();
+    scene.window.screen = vec2(1280.0, height);
+    let one = finding("kit_empty", Severity::Warning, folder("Boots/Solo"), &[]);
+    scene.rows = vec![look_row(vec![
+        cell("p1", "Players/01 - A", vec![one]),
+        cell("p2", "Players/02 - B", warnings(30)),
+    ])];
+    let drawn = scene.settled();
+    let at = ["p1", "p2"].map(|text| drawn.one(text).center());
+    (scene, at)
+}
+
+// TC-GUI-09
+#[test]
+fn a_window_left_low_moves_up_for_a_cell_that_needs_more_room() {
+    let screen = 780.0;
+    let (mut scene, [short, long]) = short_and_long(screen);
+    let (_, drawn) = scene.click(short);
+    let window = window_rect(&drawn);
+    let empty = drawn.one("Open folder").top() - drawn.one("Boots/Solo").bottom();
+    assert!(empty <= FINDING_GAP + 1.0, "{empty} kept for nothing");
+    let down = vec2(-400.0, screen - window.bottom());
+    let bar = drawn.one("/t/ p1").center();
+    let left = window_rect(&scene.drag(bar, down));
+    assert_eq!(left.bottom(), screen, "premise: at the lower edge");
+
+    let (_, drawn) = scene.click(long);
+    let tall = window_rect(&drawn);
+    assert!(tall.bottom() <= screen, "whole on the screen: {tall:?}");
+    let button = drawn.one("Open folder");
+    assert!(button.bottom() <= screen, "{button:?}");
+    let room = clip_of(&drawn, "slot=01").height();
+    assert_eq!(room, LEAST_FINDINGS, "room for some findings");
+
+    let (_, drawn) = scene.click(short);
+    assert_eq!(window_rect(&drawn), left, "where it was left");
+}
+
+// TC-GUI-09
+#[test]
+fn a_screen_with_no_room_for_the_findings_still_shows_the_buttons() {
+    let screen = 330.0;
+    let (mut scene, [_, long]) = short_and_long(screen);
+    let (_, drawn) = scene.click(long);
+    assert!(
+        drawn.one("slot=05").top() > screen,
+        "premise: more than fits"
+    );
+    let button = drawn.one("Open folder");
+    assert!(button.bottom() <= screen, "{button:?}");
 }
 
 #[test]

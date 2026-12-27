@@ -14,7 +14,8 @@ use studio_core::theme::{Palette, palette};
 /// What a cell's fill says about its folder or file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CellState {
-    /// Not checked yet: the darkest fill.
+    /// Not checked yet: the theme's field colour, the darkest fill in the dark theme and white in
+    /// the light one.
     Unchecked,
     /// Being checked: the strong text colour, the panel's inverse.
     Checking,
@@ -597,9 +598,9 @@ pub(crate) fn size_look(cell: &Cell, unit: Unit, visuals: &egui::Visuals) -> Loo
     }
 }
 
-/// Whether a cell drawn in `state` shows its kit's menu icon, in a row that is not off: the
-/// state part of the draft's `swatch` test, which hides it on an unchecked, checking or
-/// blocked cell.
+/// Whether a cell drawn in `state` in the Status colouring shows its kit's menu icon, in a row
+/// that is not off: the state part of the draft's `swatch` test, which hides it on an
+/// unchecked, checking or blocked cell.
 pub(crate) fn shows_icon(state: CellState) -> bool {
     !matches!(
         state,
@@ -698,7 +699,7 @@ pub(crate) fn paint_sweep(
 /// one, whatever the theme. The threshold is 125, not the usual 140: the error red weighs 130
 /// and reads poorly under light text. Every other fill is a theme colour or a Sizes blend
 /// between two of them, and a blend weighs between its ends' weights, none near 125.
-fn text_colour(fill: Color32, visuals: &egui::Visuals) -> Color32 {
+pub(crate) fn text_colour(fill: Color32, visuals: &egui::Visuals) -> Color32 {
     let colours = palette(visuals);
     let weight =
         0.299 * f32::from(fill.r()) + 0.587 * f32::from(fill.g()) + 0.114 * f32::from(fill.b());
