@@ -13047,9 +13047,11 @@ points there.
 - [x] **BONSAI090** 2026-12-23, what the cycle's lead asked of this project's texts with version 0.9.0: the runbook
   searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
-  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, which the driver queues by itself now that the
-    PC lane is not held (`HOLDGONE`): its survivors answered. Those found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`). Its last
-    shards wait on the driver, and what they miss is a slice of its own
+  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, ended 2026-12-27 01:03 on `c39ddc418`: its survivors answered. Those
+    found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`, `seextras`)
+    - [ ] **seextras2** the rest, 108 (`.tmp/lead/sewhole_open.txt`), most of them statements and flags taken out or flipped: a sidekick's slice of tests,
+      briefed once `n1gameplan`, `n1rules` and `n1lists` are merged, since they change the same files. First, those that the merged work has since
+      answered are dropped from the list, whose lines are those of the run's commit. Then the crate is recorded (`tend mutants_diff --checked save_editor`)
     - [x] **seextras** 2026-12-26 (merge `d56fd5aae`), the 42 statements and flags that the run's extra mutants took out or flipped with no test failing, a
       sidekick's, landed first time: 34 have a test, four are left out with their reason (`.cargo/extra_mutants.toml`), and four did nothing and are
       gone from the code (480 frames drawn the same without them). 68 wrong versions red. What `S16ae7surv` asked of that file is in it too
@@ -13252,6 +13254,9 @@ points there.
       full checks passed (`.tmp/lead/verify_listsettle.log`). In the built window (`0.1.0-test.8`) a menu with ten recent files
       looks the same in every capture from 49 ms after the click, with no scroll bar (`.tmp/lead/look8/shots/menu_*.png`)
       - [ ] **S1listsettle** the SWE-2 round over both, part l of `S1untriaged`'s, queued
+  - [x] **untriaged8** 2026-12-27, by the lead: fox2, music_export, pes_model and pipeline, run again since. No test was missing. fox2 left nothing; the
+    others left timeouts, each a test that hangs or fails under the wrong version (a counter that never advances, an item never taken off the list whose emptying ends
+    the loop, a wait that nothing ends), and `available_memory`'s arms for other systems, accepted in `.cargo/mutants.toml`. All four are recorded
   - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
     (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
     (`4cc-studio-temp/review_rowupgrade/.tmp/S1untriaged_i.md` to `_l.md`), which hold `S1lineleft`, `S1oneline` and `S1listsettle` too.
