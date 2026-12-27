@@ -497,8 +497,16 @@ theirs due 2027-01-17.
 
 **Hides the Compiler's and the Export upgrader's windows.** On the sidebar both are greyed out, as in 0.0.2, and both
 still run on the command line and through `quick_compile.bat` and `quick_upgrade.bat`, which work as 0.0.2's did. The
-windows show only in a build whose version ends in `-dev`. We do not cut 0.0.3 from a branch without them, because
-every later fix would then be made twice. That condition is taken out before 0.1.0 is cut.
+windows show only in a build whose version ends in `-dev`, a build made for trying them included. We do not cut 0.0.3
+from a branch without them, because every later fix would then be made twice. That condition is taken out before 0.1.0
+is cut, and the launchers, the readme and the README go back to what they were with it.
+
+In a build that hides them:
+
+- `--gui compiler compile` is refused with 0.0.2's line, since no window can show the run;
+- the settings have no section for the two tools, whose keys are then edited in the settings file;
+- the help keeps each tool's chapter but its topic on the window. The other topics and the messages still name a button
+  here and there: each such message gives the command too, and we do not keep two sets of texts for one release.
 
 The changelog's lines about the two windows wait for 0.1.0's section, since no member can see what they describe.
 

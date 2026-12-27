@@ -1725,6 +1725,18 @@ ST-SIDE-07  GIVEN a build registering two of the suite's tools
                  clickable, each tooltip saying "Coming soon™"
 ST-SIDE-08  withdrawn: no tool is marked command-line-only, since every registered one has a window
 ST-SIDE-11  withdrawn: with that mark gone (ST-SIDE-08), the `vgl27` builds' sidebar is every build's
+ST-SIDE-12  GIVEN a build registering two tools and a third whose window it hides, the hidden one
+                  registered first and named by the settings file's last_tool
+            WHEN the GUI opens
+            THEN the hidden tool is listed among the planned entries, grayed and not clickable, its
+                 tooltip saying "Coming soon™"; the first of the other two is active, and no request
+                 to show the hidden one changes that; the settings menu has no section for it; its
+                 chapter is in the help without its topic on the window; and its commands still run
+ST-SIDE-13  GIVEN the program at version 0.0.3
+            WHEN the GUI opens
+            THEN the Compiler and the Export upgrader are hidden as ST-SIDE-12 says, and
+                 `UTW --gui compiler compile` exits 2, saying that `--gui` comes in a later version;
+                 GIVEN it at a version ending in `-dev` THEN neither is hidden
 ```
 
 **Settings menu**
