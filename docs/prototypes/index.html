@@ -3113,10 +3113,11 @@ function logBody(st, lines, opts) {
         if (!st.logStick || st.logNew) { st.logStick = true; st.logNew = 0; render(); }
       } else if (st.logStick) { st.logStick = false; render(); }
     } }, lines.map(l => logLine(l, opts)));
+  const fresh = st.log.slice(st.log.length - st.logNew).filter(LOG_FILTERS[st.logFilter]).length;
   return h("div", { class: "log-wrap" }, body,
-    !st.logStick && st.logNew > 0
+    !st.logStick && fresh > 0
       ? h("button", { class: "jump", title: "Jump to the newest line",
-          onclick: () => { st.logStick = true; st.logNew = 0; render(); } }, `↓ ${st.logNew} new`)
+          onclick: () => { st.logStick = true; st.logNew = 0; render(); } }, `↓ ${fresh} new`)
       : null);
 }
 function logPanel(st = S, opts = LOG_COMPILER) {
