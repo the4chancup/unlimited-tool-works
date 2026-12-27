@@ -2245,7 +2245,8 @@ not a serial scheduling requirement.
   patch is applied.
 - **Run PES**: with `run_pes` on, the window starts `PES20{version}.exe` once a compile in the
   normal or sideload mode ends with exit code 0, unless it was cancelled or that version is
-  already running. The version and its game folder are the ones the compile started with, not the
+  running at that moment, for which the running programs are read again. The version and its game folder are the
+  ones the compile started with, not the
   selector's at its end, since another version can be picked while it runs. The condition is the
   exit code, not the deployment alone, because a run with
   an Error exits 1 whether its install fell back or an export failed, and the member should see
@@ -2257,8 +2258,8 @@ not a serial scheduling requirement.
   exe set to "Run as administrator" (error 740): how the app then gets the rights is in
   `plans/team_compiler/pipeline.md` "6. Post-processing". A start that fails, a declined prompt
   included, is an Error line in
-  the log, and the window then stays open even with `quick_compile_close_on_success` on, or nobody
-  would read the line.
+  the log and an error notice in the place of the compile's own, and the window then stays open even with
+  `quick_compile_close_on_success` on, or nobody would read them.
 
 ### Run driver shapes
 

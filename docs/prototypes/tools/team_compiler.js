@@ -591,9 +591,10 @@ function cellEl(r, cell, text, scope, what) {
   const state = shown(r, cell), l = look(r, cell);
   // The kit's menu colours, once known and while the row is on (sample look:
   // two flat halves stand in for the icon's pattern, which color_tools draws).
-  // They are in the kit's files, which a shallow check does not read.
-  const swatch = cell.swatch && !rowOff(r)
-    && !["unchecked", "checking", "blocked", "partialOk", "partialError"].includes(state);
+  // They are in the kit's files, which a shallow check does not read. In Sizes
+  // the size decides, since the colours of the check's states are not drawn there.
+  const swatch = cell.swatch && !rowOff(r) && (S.colour === "sizes" ? sizeOf(r, cell) !== null
+    : !["unchecked", "checking", "blocked", "partialOk", "partialError"].includes(state));
   return [h("div", { class: "tc-cell" + (what === "portraits" ? " wide" : "") + (cell.busy ? " busy" : "")
       + (state === "blocked" && !rowOff(r) && S.colour !== "sizes" ? " blocked" : "") + (l.outline ? " ol" : "") + (swatch ? " kit" : "")
       + (S.highlight === scope ? " hl" : ""),
@@ -620,7 +621,7 @@ const SLOTS = 23;
 // does not hold. Enter confirms; an ID another team holds asks first.
 function idCell(r) {
   if (r.refs) return h("td", { class: "tc-id", title: "The referee export has no team ID" }, "");
-  if (r.id != null) return h("td", { class: "tc-id mono", title: "From teams_list.txt" }, String(r.id));
+  if (r.id != null) return h("td", { class: "tc-id mono", title: "From the teams list" }, String(r.id));
   const entry = idEntry(r);
   const input = h("input", { type: "text", class: "mono", value: entry.text, placeholder: "???",
     oninput: e => { entry.text = e.target.value; },
@@ -638,7 +639,7 @@ function confirmId(r, reassign) {
     entry.note = { text: "A team ID is a number from 701 to 920" };
   } else if (D.dataReadOnly) {
     entry.text = "";
-    entry.note = { text: "teams_list_read_only: the data folder is not writable, so the teams list was not changed" };
+    entry.note = { text: "teams_list_read_only: the teams list was not changed. Its folder cannot be written to, or the file is not a teams list" };
   } else if (COMPILE_TEAMS[n - 701] && !reassign) {
     entry.note = { text: `${n} is in use by ${COMPILE_TEAMS[n - 701]}`, ask: true };
   } else {

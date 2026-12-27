@@ -38,7 +38,7 @@ What exists of this is in `spec/team_compiler/messages.md` "Catalog".
 
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
-| `teams_list_read_only` | W | a teams-list write (ID cell, updater merge) failed because the data directory is not writable | write dropped; the in-memory list is unchanged (no elevation; see `pipeline.md` "Resolved decisions", "Teams list") |
+| `teams_list_read_only` | W | as the spec's row, and the updater's merge that cannot write the list | write dropped; the in-memory list is unchanged (no elevation; see `pipeline.md` "Resolved decisions", "Teams list") |
 | `export_disabled` | I | as the spec's row | GUI: a greyed row with **Enable** (`gui.md` "Row actions") |
 | `export_tag_missing` | E | as the spec's row | GUI: the row offers the two tags as buttons |
 | `team_name_unknown` | E | as the spec's row | GUI: ID cell becomes editable for inline assignment |

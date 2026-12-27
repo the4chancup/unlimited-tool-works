@@ -56,10 +56,12 @@ would drift apart.
   checked again ("Kept results" below), so the team that lost it turns red at once. While a row
   is being checked, its ID cell takes the Checking colours, in Sizes as in Status, and offers no
   field: it shows what the last check read, so a team that was just given its ID still reads
-  `???` until its new row comes. The other rows keep their fields. An ID typed there is judged
+  `???` until its new row comes. While a run goes, an ID is written at once and checked at the run's end:
+  until then its row is drawn as being checked, which no other row is during a run. An ID entered just before
+  the run started is treated the same. The other rows keep their fields. An ID typed there is judged
   against the teams list as its file holds it then, or one just given to another team would look
   free and be taken without the reassign question.
-  If the write fails because the data directory is not writable, the
+  If the write fails, because the data directory is not writable or the file is not a teams list, the
   cell reverts and stays red with `teams_list_read_only` in its tooltip. There is no elevation
   path (see `spec/team_compiler/pipeline.md` "Resolved decisions", "Teams list").
 - **Untagged export**: a team export with neither `Full` nor `Midcup` right after the team
@@ -216,6 +218,10 @@ would drift apart.
   error line outlines the cell, scrolls it into view and pins its window; a second click on
   the line unpins the window and keeps the outline. An info line takes no click: it names
   nothing to fix, so the outline stays where the member put it.
+- **A click that is refused** adds its line to the log and shows an error notice with the same text,
+  since the log may be collapsed. That goes for a row's button, a finding's **Rename**, **Upgrade
+  DpFileList**, **Open output folder**, and a game or a restart as administrator that cannot start: where
+  this plan or `pipeline.md` gives one of these a line in the log, the notice comes with it.
 - One row per team bounds the row count (~50), so no virtualization is needed; direct egui rendering
   suffices.
 
@@ -227,7 +233,7 @@ whether the legend is folded or not:
 - **Status | Sizes.** Status is the cell states above. Sizes colours each cell by its size,
   green to red, so an organizer sees which export or player is heavy before the DLC grows.
   A cell not read yet keeps the unchecked colour, while one an earlier check measured keeps its
-  size's colour through the next check, and in Sizes the warning and error rings and
+  size's colour through the next check, and a kit's cell its menu icon. In Sizes the warning and error rings and
   the dashed blocked look are not drawn: red means large and nothing else, and Status is a
   click away.
 - **What a cell measures.** A player cell measures his folder plus the shared `Faces/`,
@@ -370,7 +376,8 @@ second click would act on a name or a marker already gone.
   restarted for a compile the drop does nothing.
 
   **A missing exports folder** is another case: the check is refused, and its line in the log tells the
-  member to create the folder and put the exports in it. The window then looks for the folder every
+  member to create the folder and put the exports in it. The grid is left with no row, because a row's buttons
+  would act in a folder that is gone, or that the settings no longer name. The window then looks for the folder every
   two seconds, on a thread of its own, and checks the exports once it is there. We don't wait for it
   with a watch over its parent folder, because the parent may be missing too (a drive not plugged
   in, a path of several new folders).
@@ -454,8 +461,8 @@ second click would act on a name or a marker already gone.
 
 ## Live validation (no Check or Refresh buttons)
 
-The exports folder is monitored continuously; checking requires no user input. The folder watch
-is `libs/pipeline`'s, shared with the Export upgrader's list and the Balls compiler's; this
+The exports folder and the teams list's file are monitored continuously; checking requires no user input. The
+watch is `libs/pipeline`'s, shared with the Export upgrader's list and the Balls compiler's; this
 crate's `check/` decides what to check when, keeps the results and maps them to rows
 (`README.md` "Crate layout"). A change of a setting the check reads checks the grid again, as a run's end does: the PES
 version or folder (picked in the sidebar, or switched to the running game), or the
@@ -476,6 +483,10 @@ describing the install the window opened on.
   The watch starts again with each check, before the check lists the folder. A change made
   during a check is therefore seen, while the member's own click on a row, which changes the
   folder and starts a check itself, does not start a second one.
+
+  The teams list's file has a watch of its own, made before the check reads the list, and the second of quiet
+  counts from the last change to either. When the list can't be read, the check is refused and its line in the
+  log sends the member to that file, so correcting it has to be enough to start the check again.
 - **Parallel checking**: a check runs on a thread of its own, never on the UI thread, and checks
   the folder and `.zip` exports at the same time on the rayon pool. Within an export, its parts
   are checked in parallel too.
@@ -559,9 +570,10 @@ describing the install the window opened on.
   checks take the Checking colours, and the others stay as they are, their buttons and ID field
   included.
 
-  Two kinds of check keep the other exports' results: one started by a change in the folder, and
-  one started by an ID typed into the grid, which checks again only the exports of the team that
-  gained the ID, those of the team that lost it, and the ones checked together with them. The
+  Three kinds of check keep the other exports' results: one started by a change in the folder, one
+  started by an ID typed into the grid, and one started by a change of the teams list's file. The last two
+  check again only the exports of the teams that gained an ID or lost one, and the ones checked together
+  with them. The
   first check, a changed setting and a compile's end check every export, since they change what
   the check reads beside the exports (the settings, the installed CPKs). So does the first enabled
   referee export to come or the last to go, since the check passes over the installed refs CPK
@@ -630,7 +642,11 @@ that of a cell no task reached. A Warning ring counts as done with warning, an E
 so a cell the run skipped for its error counts as an error. A row no task of the run belongs to keeps its label.
 
 The outcomes stay until the next compile starts. A check, the one the compile's end starts
-among them, draws them as they are rather than in the Checking colours. While the compile
+among them, draws them as they are rather than in the Checking colours. A check still going when a run starts is
+let go, since the one at the run's end reads the same exports again, and no row is drawn as being checked
+during the run but one just given its ID. A finding that the run and the check after it both give is the
+check's from then on, and leaves the cell once its file is mended; one that only the run gives stays with the
+outcomes. While the compile
 runs, its tasks are placed by the rows of the last check. The check after it places them again
 by its own, so an export copied in since, or a player folder added or given another slot, has its
 outcomes in its own cells once that check has read it. A run that puts
