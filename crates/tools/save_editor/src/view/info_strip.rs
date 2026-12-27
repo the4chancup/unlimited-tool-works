@@ -26,7 +26,7 @@ use studio_core::widgets::{
     number_wheel_steps, radio, resting_edge, step_choice, step_number, text_box, wheel_steps,
 };
 use team_widgets::cards;
-use team_widgets::names::append_name;
+use team_widgets::names::{append_name, fill_plain};
 
 use crate::nations::nations;
 use crate::session::Session;
@@ -73,11 +73,18 @@ pub(super) const LABEL_GAP: f32 = 20.0;
 /// edge and the halves take what room is between them.
 const MIN_HALF_GAP: f32 = 18.0;
 
-/// A player name as the strip draws it: its `\x11` spelled as the four
-/// characters `\\x11` (the draft's `escName`); the field turns it back on
-/// edit.
+/// A player's or a team's name as its box shows it: the byte 0x11 that
+/// starts each colour code spelled as the four characters `\x11` (the
+/// draft's `escName`), so a member can read a code and type one.
+/// `typed_name` is the way back.
 pub(super) fn shown_name(name: &str) -> String {
     name.replace('\x11', "\\x11")
+}
+
+/// The name typed as `shown` in a name's box, as the save holds it:
+/// `shown_name` undone.
+pub(super) fn typed_name(shown: &str) -> String {
+    shown.replace("\\x11", "\x11")
 }
 
 /// The title's row for the selected player; nothing when the selection
@@ -137,12 +144,7 @@ pub(super) fn view_title(ui: &mut egui::Ui, view: &mut SaveView, id: u32, name: 
                     egui::TextFormat::simple(body.clone(), ui.visuals().weak_text_color()),
                 );
                 append_name(&mut title, name, &body);
-                let strong = ui.visuals().strong_text_color();
-                for section in &mut title.sections {
-                    if section.format.color == egui::Color32::PLACEHOLDER {
-                        section.format.color = strong;
-                    }
-                }
+                fill_plain(&mut title, ui.visuals().strong_text_color());
             }
             ui.label(title);
         });
@@ -366,9 +368,6 @@ pub(super) fn general(
         let player = file.player(player_id).expect("the selected player");
         let team = file.team(team_id).expect("the selected team");
         (
-            // The name field shows the raw name, its `\x11` spelled as the
-            // four characters `\\x11` (the draft's `escName`); on edit the
-            // field's text is turned back before it is stored.
             shown_name(&player.name),
             player.name.clone(),
             player.shirt_name.clone(),
@@ -469,10 +468,7 @@ pub(super) fn general(
                 name_label_id,
                 name_label,
                 NAME_LABEL,
-                (
-                    name.replace("\\x11", "\x11").len(),
-                    text_len(schema, PlayerText::Name),
-                ),
+                (typed_name(&name).len(), text_len(schema, PlayerText::Name)),
                 text_len(schema, PlayerText::Name).min(portable_text_max(PlayerText::Name)),
             )
             .on_hover_text(&tip);
@@ -481,7 +477,7 @@ pub(super) fn general(
             }
             let response = response.on_hover_text(&tip);
             if response.changed() {
-                let raw = name.replace("\\x11", "\x11");
+                let raw = typed_name(&name);
                 // An edit the codec would refuse is not pushed (the save's own
                 // field is the bound): the field shows the stored text again
                 // next frame.

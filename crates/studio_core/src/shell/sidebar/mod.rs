@@ -8,6 +8,7 @@
 //! per frame, in the rail while the overlay is closed, in the overlay while it is
 //! open.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -676,8 +677,8 @@ impl Sidebar {
     /// version differs from the selection, and a `version_change_blocker` defers the
     /// switch without spending it. A switch writes `pes_version` and saves like a manual
     /// pick, and announces itself in the status bar, with a "Fix PES path" action when the
-    /// running exe's folder exists on this system and differs from `pes_folder_path`
-    /// resolved for the new version.
+    /// running exe's folder exists on this system and is another one (`same_folder`) than
+    /// `pes_folder_path` resolved for the new version.
     pub(super) fn poll_running_pes(
         &mut self,
         egui_ctx: &egui::Context,
@@ -717,12 +718,14 @@ impl Sidebar {
             .as_deref()
             .and_then(Path::parent)
             .and_then(|folder| {
-                (folder.is_dir() && folder != ctx.common().pes_folder()).then(|| NoticeAction {
-                    label: "Fix PES path".to_owned(),
-                    effect: ActionEffect::FixPesPath {
-                        folder: folder.to_path_buf(),
-                        version: game.version,
-                    },
+                (folder.is_dir() && !same_folder(folder, &ctx.common().pes_folder())).then(|| {
+                    NoticeAction {
+                        label: "Fix PES path".to_owned(),
+                        effect: ActionEffect::FixPesPath {
+                            folder: folder.to_path_buf(),
+                            version: game.version,
+                        },
+                    }
                 })
             });
         ctx.notify(Notice {
@@ -765,6 +768,16 @@ impl Sidebar {
         let regained = focused && !self.was_focused;
         self.was_focused = focused;
         regained
+    }
+}
+
+/// Whether `a` and `b` are one folder to the system, which takes another letter case, a `..`
+/// or a junction for the same place. They are compared as spelled when either cannot be
+/// resolved, as a folder that does not exist cannot.
+fn same_folder(a: &Path, b: &Path) -> bool {
+    match (fs::canonicalize(a), fs::canonicalize(b)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
     }
 }
 

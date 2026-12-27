@@ -796,26 +796,26 @@ fn antiblur_write_off(
     rewrites: &mut MaterialRewrites,
     findings: &mut Vec<Message>,
 ) -> bool {
-    let Some((decoded, removed)) = fmdl::Model::from_file(file)
-        .ok()
-        .filter(|model| model.meshes.iter().any(|mesh| mesh.is_antiblur_mesh))
-        .and_then(|mut model| {
-            let removed = model
-                .meshes
-                .iter()
-                .filter(|mesh| mesh.is_antiblur_mesh)
-                .count();
-            fmdl::ops::antiblur::decode(&mut model)
-                .and_then(|()| {
-                    for mesh in &mut model.meshes {
-                        mesh.has_antiblur_meshes = false;
-                    }
-                    model.to_file()
-                })
-                .ok()
-                .map(|decoded| (decoded, removed))
-        })
-    else {
+    // Lifting a model decodes all its meshes, for nothing when none is a copy.
+    if !fmdl::has_antiblur_copies(file) {
+        return false;
+    }
+    let Some((decoded, removed)) = fmdl::Model::from_file(file).ok().and_then(|mut model| {
+        let removed = model
+            .meshes
+            .iter()
+            .filter(|mesh| mesh.is_antiblur_mesh)
+            .count();
+        fmdl::ops::antiblur::decode(&mut model)
+            .and_then(|()| {
+                for mesh in &mut model.meshes {
+                    mesh.has_antiblur_meshes = false;
+                }
+                model.to_file()
+            })
+            .ok()
+            .map(|decoded| (decoded, removed))
+    }) else {
         return false;
     };
     rewrites.written.push((output.to_owned(), decoded.write()));

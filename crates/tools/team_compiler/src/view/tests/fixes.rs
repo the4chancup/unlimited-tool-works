@@ -17,7 +17,6 @@ const CODES: [&str; 3] = [
     "portrait_name_invalid",
     "file_type_disallowed",
 ];
-const TAKEN: &str = "because that name is already taken";
 
 /// `root`'s only export, `EXPORT`: the player folder `15_Snuffy`, `Portraits/player_05.dds` and
 /// player 03's `settings.toml.txt`, each beside something of the same code no rename fixes. Its
@@ -286,6 +285,7 @@ fn a_fix_whose_new_name_is_taken_renames_nothing_and_the_log_names_it() {
             add_file(root, &format!("{EXPORT}/{taken}{inside}"), b"# its own\n");
         });
         let twin = scene.at(&format!("{taken}{inside}"));
+        let to = taken.rsplit('/').next().unwrap();
         let (old, taken) = (scene.at(old), scene.at(taken));
         let before = (content(&old), content(&taken));
         let nodes = scene.pin(&nodes, cell);
@@ -294,11 +294,10 @@ fn a_fix_whose_new_name_is_taken_renames_nothing_and_the_log_names_it() {
         assert_eq!(fs::read(&twin).unwrap(), b"# its own\n", "{test}");
         let line = scene.tool.run_log.texts().pop().unwrap();
         let (from, _) = label["Rename ".len()..].split_once(" to ").unwrap();
-        let expected = format!(
-            "Error - cannot rename {from} to {}, {TAKEN}",
-            taken.display()
+        assert_eq!(
+            line,
+            format!("Error - cannot rename, because the new name is already taken: {from} to {to}")
         );
-        assert_eq!(line, expected);
         assert!(!scene.tool.live_check.is_running(), "{test}: no check");
     }
 }
@@ -312,8 +311,9 @@ fn a_fix_of_an_entry_gone_since_the_check_gives_the_reason_in_the_log() {
     fs::remove_file(&gone).unwrap();
     scene.click_labeled(&nodes, SETTINGS);
     let line = scene.tool.run_log.texts().pop().unwrap();
-    let start = format!("Error - cannot rename {} to ", gone.display());
-    assert!(line.starts_with(&start), "{line}");
+    let start = "Error - cannot rename, perhaps because another program has it open: \
+                 settings.toml.txt to settings.toml: ";
+    assert!(line.starts_with(start), "{line}");
     assert!(
         line.ends_with("(os error 2)"),
         "the system's reason: {line}"

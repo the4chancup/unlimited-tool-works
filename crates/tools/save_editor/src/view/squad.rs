@@ -166,8 +166,8 @@ const TABLE_MARGIN: f32 = 4.0;
 pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     // The pitch that owns the slot popover is not drawn here, so neither is
     // the popover, and its own outside-press handling no longer runs: left
-    // open, it would hold the keys.
-    view.tactics.close_popover();
+    // open, it would hold the keys. A pick armed on that pitch ends too.
+    view.tactics.leave_pitch();
     let top = ui.cursor().min;
     // The selector stands where the list's own combo stands: at the
     // pane's left edge `LIST_TOP_MARGIN` down, inside the list pane's

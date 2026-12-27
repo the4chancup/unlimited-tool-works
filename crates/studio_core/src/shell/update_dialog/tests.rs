@@ -453,6 +453,30 @@ fn a_help_link_opened_over_the_dialog_closes_it() {
         !has_text(&nodes, SENTENCE),
         "the help's opening closed the dialog"
     );
+    assert!(shell.app.help_window.showing().is_some(), "the help opened");
+}
+
+// ST-HELP-01
+#[test]
+fn f1_opens_nothing_while_an_update_downloads() {
+    let (mut shell, _bundle, go_on) = update_shell("dialog_f1", running_assets(None));
+    let egui_ctx = test_context();
+    update_now(&egui_ctx, &mut shell.app);
+    let held = download_line("0.0");
+    frame_until_text(&egui_ctx, &mut shell.app, &held);
+
+    frame(
+        &egui_ctx,
+        &mut shell.app,
+        vec![key(egui::Key::F1, true)],
+        true,
+    );
+    let nodes = frame(&egui_ctx, &mut shell.app, Vec::new(), true).nodes;
+    assert_eq!(shell.app.help_window.showing(), None, "no help opens");
+    text_node(&nodes, &held);
+
+    drop(go_on);
+    frame_until_text(&egui_ctx, &mut shell.app, READY_SENTENCE);
 }
 
 // ST-UPD-03

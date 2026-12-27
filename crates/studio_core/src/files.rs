@@ -45,23 +45,47 @@ fn refuse_under_nextest() {
 #[cfg(not(target_arch = "wasm32"))]
 fn folder_command(folder: &Path) -> std::process::Command {
     #[cfg(windows)]
-    let program = "explorer";
-    #[cfg(target_os = "macos")]
-    let program = "open";
-    #[cfg(not(any(windows, target_os = "macos")))]
-    let program = "xdg-open";
-    #[cfg(windows)]
-    let folder = explorer_path(folder);
-    let mut command = std::process::Command::new(program);
-    command.arg(folder);
-    command
+    {
+        use std::os::windows::process::CommandExt;
+        let folder = explorer_path(folder);
+        let mut command = std::process::Command::new("explorer");
+        // A `\` at the path's end, as a drive's root has, would escape the closing quote.
+        if folder.as_os_str().as_encoded_bytes().ends_with(b"\\") {
+            command.arg(folder);
+        } else {
+            command.raw_arg(quoted(&folder));
+        }
+        command
+    }
+    #[cfg(not(windows))]
+    {
+        let program = if cfg!(target_os = "macos") {
+            "open"
+        } else {
+            "xdg-open"
+        };
+        let mut command = std::process::Command::new(program);
+        command.arg(folder);
+        command
+    }
 }
 
-/// `path` spelled with `\` alone, the only separator explorer takes: given a path that holds a
-/// `/`, it opens another folder (Documents, or This PC) and reports nothing.
+/// `path` as explorer can take it, whole and with `\` alone. For a path that holds a `/` or a
+/// `..`, or that is relative, explorer opens another folder (Documents, or This PC) and
+/// reports nothing. A path the system cannot make whole stays as it was given.
 #[cfg(windows)]
 fn explorer_path(path: &Path) -> PathBuf {
-    PathBuf::from(path.to_string_lossy().replace('/', "\\"))
+    std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())
+}
+
+/// `path` in quotes, for explorer's command line: it splits an unquoted path at a comma, and
+/// the standard quoting adds quotes only for a space.
+#[cfg(windows)]
+fn quoted(path: &Path) -> std::ffi::OsString {
+    let mut quoted = std::ffi::OsString::from("\"");
+    quoted.push(path);
+    quoted.push("\"");
+    quoted
 }
 
 /// Opens the folder holding `file` in the system's file manager, with `file` selected where
@@ -96,9 +120,8 @@ fn select_command(file: &Path) -> std::process::Command {
         use std::os::windows::process::CommandExt;
         // explorer reads the path only when the quotes come after `/select,`; the standard
         // quoting would wrap the whole argument once the path has a space.
-        let mut argument = std::ffi::OsString::from("/select,\"");
-        argument.push(explorer_path(file));
-        argument.push("\"");
+        let mut argument = std::ffi::OsString::from("/select,");
+        argument.push(quoted(&explorer_path(file)));
         let mut command = std::process::Command::new("explorer");
         command.raw_arg(argument);
         command
@@ -201,21 +224,50 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn open_folder_runs_the_system_s_file_manager_on_the_folder() {
-        let folder = Path::new("C:/Data/UTW/formations");
-        let command = folder_command(folder);
         #[cfg(windows)]
         let program = "explorer";
         #[cfg(target_os = "macos")]
         let program = "open";
         #[cfg(not(any(windows, target_os = "macos")))]
         let program = "xdg-open";
-        // explorer opens another folder for a path holding a `/`.
         #[cfg(windows)]
-        let argument = r"C:\Data\UTW\formations";
+        let cases = [
+            ("C:/Data/UTW/formations", r#""C:\Data\UTW\formations""#),
+            ("C:/Data/UTW/exports,old", r#""C:\Data\UTW\exports,old""#),
+            // In quotes, the root's own `\` would escape the closing one.
+            ("C:/", r"C:\"),
+        ];
         #[cfg(not(windows))]
-        let argument = "C:/Data/UTW/formations";
-        assert_eq!(command.get_program(), program);
-        assert_eq!(command.get_args().collect::<Vec<_>>(), [argument]);
+        let cases = [("C:/Data/UTW/formations", "C:/Data/UTW/formations")];
+        for (folder, argument) in cases {
+            let command = folder_command(Path::new(folder));
+            assert_eq!(command.get_program(), program, "{folder}");
+            assert_eq!(
+                command.get_args().collect::<Vec<_>>(),
+                [argument],
+                "{folder}"
+            );
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn explorer_gets_a_whole_path_with_neither_a_slash_nor_a_parent_step() {
+        let folder = std::env::current_dir().unwrap();
+        let sibling = folder.parent().unwrap().join("exports");
+        for (path, expected) in [
+            ("C:/Data/UTW/../exports", r"C:\Data\exports"),
+            ("../exports", sibling.to_str().unwrap()),
+            ("//server/share/a", r"\\server\share\a"),
+            ("C:/Data/UTW", r"C:\Data\UTW"),
+        ] {
+            // Compared as text: two `Path`s are equal whichever separator they hold.
+            assert_eq!(
+                explorer_path(Path::new(path)).as_os_str(),
+                expected,
+                "{path}"
+            );
+        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]

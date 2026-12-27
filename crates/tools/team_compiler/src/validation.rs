@@ -11,10 +11,10 @@ use std::sync::Arc;
 use aesthetics_export::{
     CanonicalListing, ExportCoverage, ExportIdentity, FileDescriptor, FileKind, FpcDirective,
     ModelFormat, ModelSuffix, ParsedAestheticsExport, PlayerIndex, PlayerSlot,
-    ResolvedAestheticsExport, SharedKind, SmallMetadata, SourceError, ValidatedAestheticsExport,
-    ValidatedRoster, ValidationContext, ValidationIssue, ValidationReport, common_link_name,
-    common_link_target, is_small_metadata, is_txt_note, misplaced_type, model_suffix,
-    parse_listing, read_colors_txt,
+    ResolvedAestheticsExport, SharedKind, SmallMetadata, SourceError, TEAM_COLORS,
+    ValidatedAestheticsExport, ValidatedRoster, ValidationContext, ValidationIssue,
+    ValidationReport, common_link_name, common_link_target, is_small_metadata, is_txt_note,
+    misplaced_type, model_suffix, parse_listing, read_colors_txt,
 };
 use anyhow::Context;
 use dds_convert::VramSize;
@@ -31,7 +31,7 @@ use vtree::ScopePath;
 
 use crate::bins::installed::InstalledPaths;
 use crate::bins::shared_ids::SharedIds;
-use crate::bins::{KitMenu, Rgb, TEAM_COLORS};
+use crate::bins::{KitMenu, Rgb};
 use crate::check::live::rows::pictured_files;
 use crate::cli::RunInputs;
 use crate::deep;

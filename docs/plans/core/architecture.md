@@ -397,9 +397,10 @@ What exists of this is in `spec/core/architecture.md` "Diagnostic logging".
   close writes a closing line as the log's last, and so does a crash after its dialog. At
   start, a previous log (`utw.old.log` once renamed) that does not end with one of the two
   shows a dialog before the window opens: "The last session did not close normally. If it
-  crashed, please post this file on the /aesco/ server or the divegrass thread: <path>", naming the home folder's
-  `~`. This catches what the panic hook cannot see (a stack overflow, a failed allocation, a
-  crash in native code), and the crash dump below, where one was written, adds its stacks.
+  crashed, please post this file on the /aesco/ server or the divegrass thread:", then the log's path
+  on a line of its own and a sentence that says the log writes the home folder as `~`. This catches
+  what the panic hook cannot see (a stack overflow, a failed allocation, a crash in native code),
+  and the crash dump below, where one was written, adds its stacks.
 
   When the old log holds the monitor's line naming a dump, and that file is still there, the
   same dialog names it beside the old log. It asks for both files and says that the dump,

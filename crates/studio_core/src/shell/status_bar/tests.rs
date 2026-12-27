@@ -907,6 +907,50 @@ fn a_notice_too_long_for_the_middle_slot_truncates_its_text_and_the_group_fills_
 
 // ST-BAR-03
 #[test]
+fn a_cut_text_shows_whole_in_its_tooltip_once_and_a_whole_one_has_none() {
+    const CUT_NOTICE: &str = "Although the sidebar is set to PES 2019, this save is from PES 2021, so the editor will keep treating it as a PES 2021 save.";
+    const CUT_TOOL: &str = "B and its much longer tool name for the slot cap";
+    for (notice, tool, cut) in [(CUT_NOTICE, CUT_TOOL, true), ("ready", "B", false)] {
+        let Shell {
+            mut app,
+            ctx,
+            calls,
+            _dir,
+            ..
+        } = shell();
+        let egui_ctx = test_context();
+        calls[1].set_activity(tool, None, Duration::from_secs(72));
+        ctx.notify(Notice {
+            text: notice.to_owned(),
+            ..ready_notice()
+        });
+        for text in [notice, &format!("{tool} · 01:12")] {
+            // Clock steps age out the tooltip shown for the text before.
+            let out = clock_settled(&egui_ctx, &mut app, 0.6);
+            let shape = bar_text_shape(&out, text).expect("the text is painted");
+            assert_eq!(shape.galley.elided, cut, "the premise: {text:?}");
+            frame(
+                &egui_ctx,
+                &mut app,
+                hover(text_node(&out.nodes, text)),
+                true,
+            );
+            let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
+            let labels = nodes
+                .iter()
+                .filter(|node| node.role() == Role::Label && node.value() == Some(text))
+                .count();
+            assert_eq!(
+                labels,
+                if cut { 2 } else { 1 },
+                "the bar's own label, and the tooltip's when it is cut: {text:?}"
+            );
+        }
+    }
+}
+
+// ST-BAR-03
+#[test]
 fn a_hundred_character_notice_is_drawn_whole_on_a_1280_point_window() {
     let Shell {
         mut app, ctx, _dir, ..

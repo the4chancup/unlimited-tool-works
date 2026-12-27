@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use anyhow::anyhow;
 use clap::{ArgGroup, Args, Command, FromArgMatches, Subcommand};
+use pes_savefile::SaveError;
 use pes_savefile::interchange::aesthetics_patch::AestheticsPatch;
 use pes_savefile::interchange::team_toml::TeamToml;
 use pes_savefile::ops::compare::{CompareError, DiffScope};
@@ -20,7 +21,7 @@ use team_widgets::violations::Wording;
 use crate::events::Report;
 use crate::messages::{
     Code, TOOL_ID, aatf_check_failed, aatf_ruleset_gone, aatf_violation, import_note, message,
-    patch_skip, version_mismatch_sentence,
+    patch_skip,
 };
 use crate::session::{self, Session};
 use crate::{diff, replay, settings, teams_list};
@@ -45,7 +46,8 @@ enum SaveEditorCommand {
     ImportToml(ApplyArgs),
     /// Apply the Compiler's aesthetics patch (its players' looks and names) to a save.
     ApplyPatch(ApplyArgs),
-    /// List everything that differs between two saves of the same version, player by player.
+    /// List what differs between two saves of the same PES version, for the players of the
+    /// cup teams.
     Diff(DiffArgs),
     /// Check the save's cup teams against an AATF ruleset, one line per violation.
     CheckAatf(CheckAatfArgs),
@@ -90,10 +92,11 @@ struct DiffArgs {
     first: PathBuf,
     /// The save whose values are the new ones.
     second: PathBuf,
-    /// Only the look: appearance id, boots, gloves, base copy, physique, strip, face.
+    /// Only the look: appearance id, boots, gloves, base copy, physique, strip, face, motions,
+    /// star rating, playing attitude, and the face, hair, physique and strip edit flags.
     #[arg(long)]
     aesthetics: bool,
-    /// Only the rest: names, basics, abilities, positions, skills, motion.
+    /// Only the rest: names, basics, abilities, positions, skills, and the other edit flags.
     #[arg(long)]
     gameplay: bool,
     /// The report as one JSON document on stdout, for tooling.
@@ -237,11 +240,17 @@ fn write_text(path: &Path, text: &str) -> Result<(), CliError> {
     })
 }
 
-/// Writes the session's save to `out`; a failure is the write-failed code.
+/// Writes the session's save to `out`; a failure is the write-failed code. Two teams with one
+/// manager, or a manager no record has, are found before the file is touched, so they are a
+/// refusal.
 fn write_save(session: &Session, out: &Path) -> Result<(), CliError> {
-    session
-        .write(out)
-        .map_err(|error| CliError::new(WRITE_FAILED, error))
+    session.write(out).map_err(|error| {
+        let refused = matches!(
+            error.downcast_ref(),
+            Some(SaveError::SharedManager { .. } | SaveError::NoManager { .. })
+        );
+        CliError::new(if refused { INVALID } else { WRITE_FAILED }, error)
+    })
 }
 
 /// `import-toml`: the document is parsed and applied in memory first, so a document the lib
@@ -390,22 +399,6 @@ fn export_toml(args: &ExportTomlArgs, report: &mut Report) -> Result<(), CliErro
     Ok(())
 }
 
-/// The refusal of two saves of different versions: `version_mismatch_sentence`
-/// as the command's error.
-fn version_mismatch(
-    first_role: &str,
-    first: PesVersion,
-    second_role: &str,
-    second: PesVersion,
-) -> CliError {
-    invalid(anyhow!(version_mismatch_sentence(
-        first_role,
-        first,
-        second_role,
-        second
-    )))
-}
-
 /// `diff`: the comparator's report as findings; differences are its output, so the exit
 /// code is 0, and two versions are refused.
 fn diff_saves(args: &DiffArgs, report: &mut Report) -> Result<(), CliError> {
@@ -423,9 +416,10 @@ fn diff_saves(args: &DiffArgs, report: &mut Report) -> Result<(), CliError> {
         diff::report(first.file(), second.file(), scope, report)
     };
     result.map_err(|error| match error {
-        CompareError::VersionMismatch { a, b } => {
-            version_mismatch("the first save", a, "the second", b)
-        }
+        CompareError::VersionMismatch { a, b } => invalid(anyhow!(
+            "the first save is a {a} save and the second a {b} one, but both must be of the same \
+             version"
+        )),
         CompareError::Codec(_) => invalid(error.into()),
     })
 }

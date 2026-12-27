@@ -594,7 +594,7 @@ pub(super) fn convert_levels(
     }
     let target = Target {
         version: ctx.version,
-        role: texture_role(mip_levels::texture_stem(own_stem(name))),
+        role: texture_role(mip_levels::texture_stem(file_stem(name))),
         keep_uncompressed,
     };
     // A WESYS-wrapped DDS is unwrapped once, here: the charge, the converter and the
@@ -653,11 +653,6 @@ pub(super) fn convert_levels(
     // The converter hands out the cache's own buffer, which it may hand out again for the same
     // source; the CPK entry owns its bytes, so the one copy of the texture is here.
     Ok(converted.to_vec())
-}
-
-/// The stem of the file a finding names `name`, without the folders in it.
-fn own_stem(name: &str) -> &str {
-    file_stem(texture_lookup::split(name).1)
 }
 
 /// A level file taken out of `files` for `convert_levels`: its bytes, the levels its
@@ -754,7 +749,7 @@ pub(super) fn keep_made_size(
     bytes: &[u8],
     made: &[u8],
 ) {
-    let always_dxt5 = texture_role(own_stem(name)) == TextureRole::Normal;
+    let always_dxt5 = texture_role(file_stem(name)) == TextureRole::Normal;
     let Ok(VramSize {
         assumed_dxt5: Some(picture),
         ..
@@ -920,11 +915,12 @@ pub(super) fn portrait(
 
 /// The role of a texture by its `stem`: a normal map when the stem ends in `_nrm` in any
 /// case, the suffix of the game's own normal maps (`skin_nrm`, `oral_nrm`), read without a
-/// kit token, which sits after the role suffix (`pants_nrm_kit1`). Color otherwise. The
-/// deep pass decides a texture's role by the same function, so its checks and the
+/// kit token, which sits after the role suffix (`pants_nrm_kit1`). Color otherwise. Folders in
+/// front of the name are left out: a kit token in one (`my_kit1_skins/`) is not the texture's.
+/// The deep pass decides a texture's role by the same function, so its checks and the
 /// conversion cannot disagree.
 pub(crate) fn texture_role(stem: &str) -> TextureRole {
-    let stem = without_kit_token(stem);
+    let stem = without_kit_token(texture_lookup::split(stem).1);
     let bytes = stem.as_bytes();
     let tail = bytes.len().checked_sub(4).map(|at| &bytes[at..]);
     if tail.is_some_and(|tail| tail.eq_ignore_ascii_case(b"_nrm")) {
@@ -1551,6 +1547,8 @@ mod tests {
             "_nrm",
             "pants_nrm_kit1",
             "pants_nrm_kit2",
+            // The folder's own token is not the name's.
+            "my_kit1_skins/skin_nrm_kit2",
         ] {
             assert_eq!(texture_role(normal), TextureRole::Normal, "{normal}");
         }
@@ -1562,6 +1560,7 @@ mod tests {
             "kit",
             "",
             "pants_kit1",
+            "skins_nrm/skin",
         ] {
             assert_eq!(texture_role(color), TextureRole::Color, "{color}");
         }

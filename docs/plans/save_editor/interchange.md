@@ -183,7 +183,8 @@ the editor exposes them as:
 
   Both are Player-menu items on the selected player, each a dialog with the folder (typed or
   picked, never guessed: the save does not know which export or folder name a player has), the
-  file's text as it will be written, and Write, disabled until the folder is one that exists,
+  file's text as it will be written, each line whole in an area that scrolls sideways, and Write,
+  disabled until the folder is one that exists,
   its tooltip saying why (`Choose a folder first`, `This folder does not exist`). A write that
   fails keeps the dialog open with the reason under the buttons, until another folder is
   chosen. A `settings.toml` already in the folder is

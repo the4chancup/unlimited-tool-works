@@ -51,14 +51,19 @@ pub(crate) fn body_skl(version: &str) -> Vec<u8> {
     .unwrap()
 }
 
-/// Writes two boots parts into `folder`, one paired with a skeleton posing a bone the body
-/// skeleton has, moved by `1.0`, and one without: the part with none counts as the body
-/// skeleton, so the two disagree past the merge's tolerance and `skl_merge_conflict` fails
-/// the folder's boots task.
+/// Writes two boots parts into `folder` that fail its boots task (`conflicting_parts`).
 pub(crate) fn conflicting_boots(sandbox: &Sandbox, folder: &str) {
-    for name in ["boots.fmdl", "kit_boots.fmdl"] {
+    conflicting_parts(sandbox, folder, ["boots", "kit_boots"]);
+}
+
+/// Writes the tracer's boots model into `folder` under both of `stems`, two parts of one
+/// package, the first paired with a skeleton posing a bone the body skeleton has, moved by
+/// `1.0`, and the second without: the part with none counts as the body skeleton, so the two
+/// disagree past the merge's tolerance and `skl_merge_conflict` fails the package's task.
+pub(crate) fn conflicting_parts(sandbox: &Sandbox, folder: &str, stems: [&str; 2]) {
+    for stem in stems {
         sandbox.write(
-            &format!("{folder}/{name}"),
+            &format!("{folder}/{stem}.fmdl"),
             &tracer_player_file("boots.fmdl"),
         );
     }
@@ -69,7 +74,7 @@ pub(crate) fn conflicting_boots(sandbox: &Sandbox, folder: &str) {
         .find(|bone| bone.name == "pos_arm_target_01_l")
         .expect("the body skeleton holds pos_arm_target_01_l");
     bone.translation[0] += 1.0;
-    sandbox.write(&format!("{folder}/boots.skl"), &skl.write());
+    sandbox.write(&format!("{folder}/{}.skl", stems[0]), &skl.write());
 }
 
 /// Writes the tracer's face files into `folder` under their own names, and its boots and

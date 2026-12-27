@@ -16,7 +16,7 @@ use super::{
     old_export, open, painted, read_to_end, released_run, replace_save, scripted_run, tick,
     tick_until_done, tree, wait_until, written,
 };
-use crate::gui_run::watch_folder;
+use crate::gui_run::start_watch;
 
 /// The old exports of /co/ dropped in these tests, a folder and an archive. Their names differ,
 /// or the archive would be skipped for the folder.
@@ -155,7 +155,7 @@ fn an_empty_folder_shows_its_path_and_the_drops_invitation() {
 #[test]
 fn exports_dropped_on_the_empty_box_are_copied_listed_and_read() {
     let mut w = unopened("drop_on_empty_box");
-    w.tool.make_watch = watch_folder;
+    w.tool.make_watch = start_watch;
     fs::create_dir(old_exports(&w)).unwrap();
     draw_empty(&mut w);
     assert!(shows(&w, EMPTY), "premise");
@@ -181,7 +181,7 @@ fn exports_dropped_on_the_empty_box_are_copied_listed_and_read() {
 #[test]
 fn a_missing_old_exports_is_created_for_an_export_dropped() {
     let mut w = unopened("drop_folder_missing");
-    w.tool.make_watch = watch_folder;
+    w.tool.make_watch = start_watch;
     draw_empty(&mut w);
     let notes = desk(&w).join("notes.txt");
     fs::write(&notes, "a note").unwrap();

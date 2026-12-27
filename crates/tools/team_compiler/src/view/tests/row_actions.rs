@@ -176,8 +176,7 @@ fn a_tag_whose_name_is_taken_renames_nothing_and_the_log_names_it() {
         assert_eq!(
             tool.run_log.texts().pop(),
             Some(format!(
-                "Error - cannot rename {name} to {}, because that name is already taken",
-                root.join("exports").join(taken).display()
+                "Error - cannot rename, because the new name is already taken: {name} to {taken}"
             ))
         );
         assert!(!tool.live_check.is_running(), "{name}: no check started");
@@ -187,7 +186,7 @@ fn a_tag_whose_name_is_taken_renames_nothing_and_the_log_names_it() {
 // TC-GUI-08
 #[test]
 fn a_rename_the_system_refuses_gives_its_reason_in_the_log() {
-    let (folder, _) = FOLDER;
+    let (folder, tagged) = FOLDER;
     let temp = untagged("view_row_tag_gone", folder);
     let root = temp.path();
     let (ctx, mut tool, mut window, nodes) = open(root);
@@ -195,7 +194,10 @@ fn a_rename_the_system_refuses_gives_its_reason_in_the_log() {
     fs::remove_dir_all(&export).unwrap();
     click_labeled(&mut window, &nodes, "Full", &mut tool, &ctx);
     let line = tool.run_log.texts().pop().unwrap();
-    let named = format!("Error - cannot rename {} to ", export.display());
+    let named = format!(
+        "Error - cannot rename, perhaps because another program has it open: {folder} to \
+         {tagged}: "
+    );
     assert!(line.starts_with(&named), "{line}");
     assert!(
         line.ends_with("(os error 2)"),
@@ -677,7 +679,8 @@ fn an_archive_whose_name_unused_already_holds_stays_and_the_log_names_it() {
     add_file(root, &format!("unused/{archive}"), b"the twin's own bytes");
     let (ctx, mut tool, mut window, nodes) = open_any(root);
     click_labeled(&mut window, &nodes, "Move to unused", &mut tool, &ctx);
-    let twin = root.join("exports").join("unused").join(archive);
+    let unused = root.join("exports").join("unused");
+    let twin = unused.join(archive);
     let kept = fs::read(&twin).unwrap() == b"the twin's own bytes";
     assert!(kept, "the archive already there keeps its bytes");
     assert!(fs::read(root.join("exports").join(archive)).unwrap() == bytes);
@@ -688,8 +691,8 @@ fn an_archive_whose_name_unused_already_holds_stays_and_the_log_names_it() {
     assert_eq!(
         tool.run_log.texts().pop(),
         Some(format!(
-            "Error - cannot rename {archive} to {}, because that name is already taken",
-            twin.display()
+            "Error - cannot move, because the folder already has one: {archive} to {}",
+            unused.display()
         ))
     );
     assert!(!tool.live_check.is_running(), "no check started");
@@ -829,7 +832,8 @@ fn an_upgrade_whose_name_old_exports_already_holds_moves_nothing_and_shows_no_to
     let temp = sandbox("view_row_upgrade_taken");
     let root = temp.path();
     add_old(root, OLD, OLD_TEAM);
-    let twin = root.join("old_exports").join(OLD);
+    let old_exports = root.join("old_exports");
+    let twin = old_exports.join(OLD);
     fs::create_dir_all(&twin).unwrap();
     let (ctx, requests) = tool_context_with_requests(root, "");
     let mut tool = Tool::new();
@@ -843,8 +847,8 @@ fn an_upgrade_whose_name_old_exports_already_holds_moves_nothing_and_shows_no_to
     assert_eq!(
         tool.run_log.texts().pop(),
         Some(format!(
-            "Error - cannot rename {OLD} to {}, because that name is already taken",
-            twin.display()
+            "Error - cannot move, because the folder already has one: {OLD} to {}",
+            old_exports.display()
         ))
     );
     assert_eq!(tools_shown(&requests), Vec::<String>::new());

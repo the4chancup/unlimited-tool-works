@@ -329,7 +329,7 @@ fn a_shorter_read_is_drawn_with_the_list_and_the_log_scrolled_to_their_end() {
     draw_while_asked(&mut w);
 
     // Every export is now one line in the list and one in the log.
-    w.tool.save_text = "C:/saves/NOPE00000000".to_owned();
+    w.tool.set_save(Some("C:/saves/NOPE00000000".to_owned()));
     draw_empty(&mut w);
     wait_until("the read did not end", || w.tool.reads.ended_unpolled());
     draw_while_asked(&mut w);

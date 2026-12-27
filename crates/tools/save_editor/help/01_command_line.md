@@ -6,7 +6,8 @@ of it.
 UTW save-editor export-toml <save> --team <id> --out <file>
 UTW save-editor export-toml <save> --all-teams --out-dir <folder>
 UTW save-editor import-toml <team.toml> --base <save> --out <save> [--edit-mode-closed]
-UTW save-editor apply-patch <aesthetics_patch.toml> --base <save> --out <save> [--edit-mode-closed]
+UTW save-editor apply-patch <aesthetics_patch.toml> --base <save> --out <save>
+    [--edit-mode-closed]
 UTW save-editor diff <first save> <second save> [--aesthetics | --gameplay] [--json]
 UTW save-editor check-aatf <save> [--teams <list>] [--rules <file|name>]
 UTW save-editor export-teams-list <save> [--yes]

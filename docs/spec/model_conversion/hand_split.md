@@ -175,7 +175,7 @@ pose for every bone they hold, and on PES 15 those sit up to 0.5 off the body ta
 and wrist bones, so the body would keep the hand pose there. The parts' losses are reported as
 the source model's, and a loss two parts share is reported once: a finding that names a part's
 material or bone names the source's of the same name. A `.model`'s losses about a material are
-left out, since its parts are packed with the member's own `.mtl`.
+left out, since its parts are packed with the export's `.mtl`.
 
 ### Where it lives
 

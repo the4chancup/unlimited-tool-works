@@ -1199,6 +1199,20 @@ fn the_two_choice_toggle_spans_its_half() {
         Some("Frontline Pressure".to_owned()),
         "the shortened choice's hover is the full name"
     );
+    // A choice that already shows its whole name has none.
+    let maintain = entry(&nodes, Role::Button, "Maintain");
+    assert_eq!(
+        window.tactics_tooltip(
+            centre(maintain),
+            "Maintain",
+            version,
+            &mut tactics,
+            &mut view,
+            &roster,
+        ),
+        None,
+        "a choice shown whole has no hover"
+    );
     // A click on the other choice writes the field.
     let (_, changed) = click(
         &mut window,
@@ -2022,7 +2036,7 @@ fn the_rest_of_the_terms() {
     assert_eq!(
         term(TacticsField::PlayerToJoinAttack(0), 3, 255),
         (
-            "Join attack · 1".to_owned(),
+            "Join the attack · 1".to_owned(),
             "Player 04".to_owned(),
             "Unassigned".to_owned()
         )

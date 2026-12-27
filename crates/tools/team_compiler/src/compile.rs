@@ -809,8 +809,8 @@ fn build(
         &mut events,
     ) {
         Ok(published) => {
-            // The patch settled against the committed batches: a player whose models were not
-            // written loses their IDs or is dropped, then a team left with no player is too.
+            // What stays of the patch now that the committed batches are known
+            // (`PlannedPatchTeam::settled`).
             let patch_teams = plan_patch::settle(patch_teams, &committed);
             match write_patch(&mut events, output_folder, version, &patch_teams, &staged) {
                 Ok(patch) => {

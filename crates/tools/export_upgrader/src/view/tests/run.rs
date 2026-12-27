@@ -14,12 +14,14 @@ use studio_core::{ActionEffect, HelpTarget, NoticeKind, PipelineEvent, Severity,
 
 use super::detail;
 use super::outcome::{colours, label_rects};
+use super::refused::{OPEN, message};
 use super::{
     Window, assert_upgrade_tip, at_export, bad_note_export, button, centre, clean_old_export,
-    click, click_cell, copy_dir, draw, draw_empty, fills_over, game_save, minimal_old_export,
-    not_written, old_export, open, painted, press, read_to_end, release, released_run,
-    replace_save, rest, save_field, scripted_run, strokes_over, tick, tick_until_done, toggled,
-    tree, upgrade_to_end, wear, widget_bounds, written, written_alone,
+    click, click_cell, copy_dir, draw, draw_empty, fills_over, game_save, grid_row,
+    minimal_old_export, not_written, old_export, open, painted, press, read_to_end,
+    read_with_a_save, release, released_run, replace_save, rest, save_field, scripted_run,
+    strokes_over, tick, tick_until_done, toggled, tree, upgrade_to_end, wear, widget_bounds,
+    written, written_alone,
 };
 use crate::messages::INPUT;
 use crate::test_support::complete_old_with_a_face;
@@ -192,6 +194,144 @@ fn a_save_that_does_not_load_leaves_out_the_team_exports_alone() {
     assert_row(&mut w, "/co/", full_ok);
     assert_row(&mut w, "/refs/", done);
     assert_notice(&w, "Upgraded 1 export");
+}
+
+// EU-GUI-07
+#[test]
+fn a_save_gone_at_the_click_leaves_out_the_team_exports_alone() {
+    let mut w = open("run_refs_save_gone", PesVersion::Pes21);
+    clean_old_export(&w, "co Spring");
+    referee_export(&w, "refs 2026");
+    let alone = written_alone(&w, "refs 2026", None, None);
+    read_with_a_save(&mut w);
+    assert_eq!(w.tool.reads.ready(), [true, true], "premise");
+    let save = w.tool.save_text.clone();
+    fs::remove_file(&save).unwrap();
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+
+    let out = tree(&w.root.join("exports"));
+    assert_eq!(out, alone, "{:?}", w.tool.lines);
+    let refusal = format!("Error - co Spring - cannot read the savefile {save}: ");
+    let lines = run_lines(&w);
+    let refusals = lines.iter().filter(|line| line.starts_with(&refusal));
+    assert_eq!(refusals.count(), 1, "{lines:?}");
+    let (done, _, _, error, _) = colours(&w);
+    assert_row(&mut w, "/co/", error);
+    assert_row(&mut w, "/refs/", done);
+    assert_notice(&w, "Upgraded 1 export");
+}
+
+// EU-GUI-24
+#[test]
+fn a_second_click_starts_no_run_over_what_the_first_wrote() {
+    let mut w = open("run_second_click", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    clean_old_export(&w, "co Summer");
+    read_with_a_save(&mut w);
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    assert_notice(&w, "Upgraded 2 exports");
+    let of_the_run = run_lines(&w);
+
+    let nodes = draw_empty(&mut w);
+    let nodes = click(&mut w, button(&nodes, "Upgrade"));
+    assert!(w.tool.run.is_none(), "the second click started a run");
+    for (at, name) in ["co Autumn", "co Summer"].into_iter().enumerate() {
+        let folder = name.replace("co", "exports/co Full");
+        let text = format!("{folder} already exists");
+        assert_eq!(message(&w, name), Some((text.as_str(), vec![OPEN])));
+        let shown = &w.tool.outcome_rows.as_ref().expect("the outcomes")[at];
+        assert_eq!(shown, grid_row(&w, name), "what the grid shows");
+    }
+    assert_eq!(run_lines(&w), of_the_run, "the first run's lines alone");
+    assert!(w.requests.try_recv().is_err(), "no notice");
+    assert!(toggled(button(&nodes, "Switch to the Compiler")));
+    // egui shows no tooltip where the pointer has clicked until it has moved.
+    draw(&mut w, vec![egui::Event::PointerGone]);
+    rest(&mut w);
+    assert_upgrade_tip(&mut w, "No old export is ready to upgrade");
+}
+
+// EU-GUI-24
+#[test]
+fn a_click_that_starts_no_run_leaves_an_export_not_written_its_outcome() {
+    let mut w = open("run_second_click_error", PesVersion::Pes21);
+    bad_note_export(&w);
+    referee_export(&w, "refs 2026");
+    read_with_a_save(&mut w);
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    let (_, full_ok, _, error, _) = colours(&w);
+    assert_row(&mut w, "/co/", error);
+
+    let nodes = draw_empty(&mut w);
+    click(&mut w, button(&nodes, "Upgrade"));
+    assert!(w.tool.run.is_none(), "the second click started a run");
+    assert_row(&mut w, "/co/", error);
+    assert_row(&mut w, "/refs/", full_ok);
+    let text = "exports/refs 2026 upgraded already exists";
+    assert_eq!(message(&w, "refs 2026"), Some((text, vec![OPEN])));
+}
+
+// EU-GUI-24
+#[test]
+fn a_click_after_a_cancel_upgrades_the_rest_alone() {
+    let mut w = open("run_click_after_cancel", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    clean_old_export(&w, "co Summer");
+    read_with_a_save(&mut w);
+    // The first run writes `co Autumn`, then stops for its Cancel.
+    let save = w.tool.save_text.clone();
+    written_alone(&w, "co Autumn", Some(Path::new(&save)), None);
+    let events = [
+        PipelineEvent::ExportProcessed { export_id: INPUT },
+        written(),
+    ];
+    let events = events.map(|event| at_export(0, event)).into();
+    let keys = ["co Autumn", "co Summer"];
+    let (release, cancel) = scripted_run(&mut w, &keys, events, Vec::new());
+    copy_dir(
+        &w.root.join("alone/co Autumn None"),
+        &w.root.join("exports"),
+    );
+    cancel.cancel();
+    release.send(()).unwrap();
+    tick_until_done(&mut w);
+    assert!(cancel.stopped_run(), "premise");
+
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    assert!(w.root.join("exports/co Full Summer").is_dir());
+    let lines = run_lines(&w);
+    let of_the_first = lines.iter().any(|line| line.contains("Autumn"));
+    assert!(!of_the_first, "the run took the first too: {lines:?}");
+    let tally = "Info - Upgraded: 1. Not upgraded: 0.".to_owned();
+    assert!(lines.contains(&tally), "{lines:?}");
+    let text = "exports/co Full Autumn already exists";
+    assert_eq!(message(&w, "co Autumn"), Some((text, vec![OPEN])));
+    let nodes = draw_empty(&mut w);
+    let (done, full_ok, ..) = colours(&w);
+    let labels = label_rects(&nodes, "/co/");
+    let fills = |at: usize, colour| fills_over(&w.window.shapes, labels[at], colour);
+    assert_eq!([fills(0, full_ok), fills(1, done)], [true, true]);
+}
+
+// The export added since the read has no row, and comes before the one that has.
+// EU-GUI-16
+#[test]
+fn an_export_with_no_row_yet_leaves_the_next_one_its_own_outcome() {
+    let mut w = open("run_rowless_first", PesVersion::Pes21);
+    clean_old_export(&w, "co Spring");
+    read_with_a_save(&mut w);
+    bad_note_export(&w);
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    assert!(w.root.join("exports/co Full Spring").is_dir());
+    let tally = "Info - Upgraded: 1. Not upgraded: 1.".to_owned();
+    assert!(run_lines(&w).contains(&tally), "premise: both in the run");
+    let (done, ..) = colours(&w);
+    assert_row(&mut w, "/co/", done);
 }
 
 // EU-GUI-16
@@ -373,6 +513,58 @@ fn a_cancel_after_the_first_export_gives_it_its_outcome() {
             is_written,
             "{test}: Switch to the Compiler has the accent once an export was written"
         );
+    }
+}
+
+// EU-GUI-26
+#[test]
+fn a_run_that_crashes_says_so_and_keeps_what_it_wrote() {
+    for (test, verdict) in [
+        ("run_crash", written()),
+        ("run_crash_none_written", not_written()),
+    ] {
+        let is_written = verdict == written();
+        let mut w = open(test, PesVersion::Pes21);
+        clean_old_export(&w, "co Autumn");
+        clean_old_export(&w, "co Summer");
+        read_with_a_save(&mut w);
+        let events = [PipelineEvent::ExportProcessed { export_id: INPUT }, verdict];
+        let keys = ["co Autumn", "co Summer"].map(str::to_owned).into();
+        w.tool.start_run(&w.ctx, keys, move |ctx, _cancel| {
+            for event in events {
+                ctx.emit(at_export(0, event));
+            }
+            panic!("the run crashes in its second export")
+        });
+        tick_until_done(&mut w);
+
+        match w.requests.try_recv() {
+            Ok(ShellRequest::Notify(notice)) => {
+                assert_eq!(notice.text, "The upgrade crashed: check the log");
+                assert_eq!(notice.kind, NoticeKind::Error, "{test}");
+                assert!(notice.action.is_none(), "{test}");
+            }
+            other => panic!("{test}: the run's end sends a notice, not {other:?}"),
+        }
+        let line = w.tool.run_line.as_deref().expect("the run's line");
+        let count = format!(" · {} written to exports", u8::from(is_written));
+        assert!(
+            line.starts_with("Stopped after ") && line.ends_with(&count),
+            "{test}: {line}"
+        );
+        let last = run_lines(&w).pop();
+        let crash = "Error - Run stopped because it crashed";
+        assert_eq!(last.as_deref(), Some(crash), "{test}");
+
+        let nodes = draw_empty(&mut w);
+        let (done, full_ok, _, error, _) = colours(&w);
+        let labels = label_rects(&nodes, "/co/");
+        let outcome = if is_written { done } else { error };
+        let fills = |at: usize, colour| fills_over(&w.window.shapes, labels[at], colour);
+        assert!(fills(0, outcome), "{test}: the first's outcome");
+        assert!(fills(1, full_ok), "{test}: the second as read");
+        let accent = toggled(button(&nodes, "Switch to the Compiler"));
+        assert_eq!(accent, is_written, "{test}");
     }
 }
 
@@ -715,9 +907,10 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
         other => panic!("the click asks the shell to switch, not {other:?}"),
     }
 
-    // A second run on the same window: `co Spring`'s output now exists and
-    // `/trg/` is not in the save, so nothing is written; the log holds the
+    // A second run on the same window, which writes nothing; the log holds the
     // read's lines and only the second run's.
+    fs::remove_dir_all(w.root.join("exports")).unwrap();
+    give_to_trg(&w, "co Spring");
     minimal_old_export(&w, "trg Spring", "/trg/");
     draw_empty(&mut w);
     read_to_end(&mut w);
@@ -751,6 +944,14 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
     );
 }
 
+/// Gives the old export `name` to `/trg/` in its Note, a team that the fixture save does not
+/// hold. Done after the export was read as ready, it has the run refuse it.
+fn give_to_trg(w: &Window, name: &str) {
+    let note = w.root.join("old_exports").join(name).join("co Note.txt");
+    assert!(note.is_file(), "premise: {name} has a Note");
+    fs::write(note, crate::test_exports::note("/trg/")).unwrap();
+}
+
 // What the notice counts: the exports written, not the ones processed.
 #[test]
 fn the_notice_counts_only_the_exports_written() {
@@ -761,10 +962,8 @@ fn the_notice_counts_only_the_exports_written() {
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
-    // The upgraded folder of `co Summer` appears after the read, so its upgrade
-    // is refused: processed, never written.
-    let taken = w.root.join("exports").join("co Full Summer");
-    fs::create_dir_all(&taken).unwrap();
+    // The upgrade of `co Summer` is refused: processed, never written.
+    give_to_trg(&w, "co Summer");
     let nodes = draw_empty(&mut w);
     upgrade_to_end(&mut w, &nodes);
     let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
@@ -778,7 +977,8 @@ fn the_notice_counts_only_the_exports_written() {
     // In the run's lines, after the read's, the refused export is one Error
     // line naming it and giving the reason; the run's empty separator lines
     // show nothing, and the naming lines and tally are Info lines.
-    let reason = format!("the output folder {} already exists", taken.display());
+    let save = &w.tool.save_text;
+    let reason = format!("--savefile {save} does not hold the export's team /trg/");
     let errors: Vec<&studio_core::LogLine> = w.tool.lines[w.tool.read_len..]
         .iter()
         .filter(|line| line.severity == studio_core::Severity::Error)
@@ -809,13 +1009,12 @@ fn the_notice_counts_only_the_exports_written() {
     }
 
     let mut w = open("view_run_none", PesVersion::Pes21);
-    // `co Spring` reads ready, so Upgrade is enabled; its output appears after
-    // the read, so the run writes nothing.
+    // `co Spring` reads ready, so Upgrade is enabled, yet the run writes nothing.
     old_export(&w, "co Spring");
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
-    fs::create_dir_all(w.root.join("exports/co Full Spring")).unwrap();
+    give_to_trg(&w, "co Spring");
     let nodes = draw_empty(&mut w);
     upgrade_to_end(&mut w, &nodes);
     let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {

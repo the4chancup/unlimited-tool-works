@@ -12,6 +12,9 @@ If you don't have it, tick **Upgrade without the save**. Each boots or gloves fo
 the player its number stands for, so check who wears what. The players' looks are lost, and a
 compile gives them the game's default look.
 
+When the save lacks a team, you can put the team in it, in PES or with the Save editor. Once the save
+is written, the window reads the exports again by itself.
+
 **Full or Midcup**
 
 A `Full` export replaces the team's kits in the game, and a `Midcup` one adds to what is there. The

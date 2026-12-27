@@ -1378,6 +1378,7 @@ pub(crate) fn plan_run(
         let first_task = tasks.len();
         let mut row_players = Vec::new();
         let mut own_tasks = BTreeMap::new();
+        let mut face_tasks = BTreeMap::new();
         let mapped = mapped_folders(players, &export.roster, team);
         for MappedFolder {
             folder,
@@ -1490,7 +1491,19 @@ pub(crate) fn plan_run(
                 &mut tasks,
             );
             let planned = folder_first..tasks.len();
-            own_tasks.extend(player_ids.into_iter().map(|id| (id, planned.clone())));
+            let face = planned.clone().find(|task| {
+                matches!(
+                    tasks[*task].kind,
+                    TaskKind::Models {
+                        package: ModelPackage::Face,
+                        ..
+                    }
+                )
+            });
+            for id in player_ids {
+                own_tasks.insert(id, planned.clone());
+                face_tasks.extend(face.map(|task| (id, task)));
+            }
         }
         for (folder, package, shared_id) in shared {
             folder_tasks(
@@ -1528,6 +1541,7 @@ pub(crate) fn plan_run(
                     team,
                     rows,
                     own_tasks,
+                    face_tasks,
                     fpc_on,
                 });
             }
@@ -5967,13 +5981,15 @@ mod tests {
 
     #[test]
     fn on_fox_a_dropped_player_s_link_brings_no_common_texture() {
-        // `05 - B` holds a glTF, so he is not compiled and his link names nothing.
+        // `05 - B` holds a glTF, so he is not compiled and his links bring nothing: `a.dds`
+        // comes through `03 - A`'s.
         let export = resolved(
             "co Midcup Common",
             &[
                 ("Players/03 - A/face_high.fmdl", 1),
                 ("Players/03 - A/jessie/a.dds.common", 0),
                 ("Players/05 - B/face_high.gltf", 1),
+                ("Players/05 - B/jessie/a.dds.common", 0),
                 ("Players/05 - B/jessie/b.dds.common", 0),
                 ("Common/jessie/a.dds", 1),
                 ("Common/jessie/b.dds", 1),

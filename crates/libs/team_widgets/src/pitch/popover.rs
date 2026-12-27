@@ -9,7 +9,7 @@ use studio_core::widgets::{
 };
 
 use super::{drop_rule, outfield_range, overalls_of, position_label};
-use crate::names::append_name;
+use crate::names::{append_name, fill_plain};
 use crate::tactics::{RosterRow, TacticsView, raw_name};
 
 /// Closes the slot popover on a press anywhere but inside it. `pitch` runs
@@ -62,7 +62,9 @@ pub(super) fn close_on_outside_press(ui: &egui::Ui, view: &mut TacticsView) {
 /// (`OpenSlot::at`, kept relative to `canvas` so it scrolls with the
 /// pitch — it stays while the slot's X and Y move him, so the fields'
 /// arrows stay under the pointer), and a press anywhere outside
-/// it closes it, as Close does. The starter's name and `player
+/// it closes it, as Close does. Escape closes it too, unless it closes
+/// the Position list or takes the keyboard from a number being typed,
+/// which keeps what it had written. The starter's name and `player
 /// <n>` head it (`(empty roster slot)` an empty roster slot), under it
 /// the unlabeled Position combo of the positions his spot offers
 /// (`drop_rule::spot_choices`, as the game's Select Position menu lists
@@ -102,9 +104,15 @@ pub(super) fn slot_popover(
     let formation = &mut presets[open.preset.min(2)].formations[open.formation.min(2)];
     let slot = formation.players[index];
     let keeper = slot.position == 0;
+    // What an Escape pressed this frame ends before the popover. The
+    // Position list closes itself on it while the popover draws, so it is
+    // asked for first. A number box has lost the keyboard as the frame
+    // began, so the last frame's focus says whether one was typed in.
+    let list_open = egui::Popup::is_any_open(ui.ctx());
+    let mut was_typing = false;
     // `pitch` has closed it unless `open.scope` is this widget's scope,
     // so the id is keyed to this pitch.
-    egui::Popup::new(
+    let shown = egui::Popup::new(
         open.area_id(),
         ui.ctx().clone(),
         egui::PopupAnchor::Position(canvas.min + open.at),
@@ -113,6 +121,8 @@ pub(super) fn slot_popover(
     // The popover's top-right corner on the point (the draft's
     // `.tpopover` `translateX(-100%)`).
     .align(egui::RectAlign::outside(egui::Align2::LEFT_BOTTOM))
+    // `close_on_outside_press` takes the presses.
+    .close_behavior(egui::PopupCloseBehavior::IgnoreClicks)
     .show(|ui| {
         ui.horizontal(|ui| {
             // The name's colour codes, plain runs kept strong.
@@ -122,11 +132,7 @@ pub(super) fn slot_popover(
                 raw_name(roster, starting_eleven[index]).unwrap_or("(empty roster slot)"),
                 &egui::TextStyle::Body.resolve(ui.style()),
             );
-            for section in &mut name.sections {
-                if section.format.color == egui::Color32::PLACEHOLDER {
-                    section.format.color = ui.visuals().strong_text_color();
-                }
-            }
+            fill_plain(&mut name, ui.visuals().strong_text_color());
             ui.label(name);
             ui.weak(format!(
                 "player {}",
@@ -159,6 +165,8 @@ pub(super) fn slot_popover(
                             .selected_text("GK")
                             .show_ui(ui, |_ui| {})
                             .response
+                            // Never shown, but it names the box for a
+                            // screen reader, as the disabled hover does not.
                             .on_hover_text("Position")
                             .on_disabled_hover_text("Position");
                     });
@@ -210,7 +218,7 @@ pub(super) fn slot_popover(
             // spot with the slot's.
             let range = outfield_range(illegal_formations);
             ui.label("X");
-            stepper(
+            let x = stepper(
                 ui,
                 &mut formation.players[index].x,
                 *range.x.start(),
@@ -218,7 +226,7 @@ pub(super) fn slot_popover(
                 !keeper,
             );
             ui.label("Y");
-            stepper(
+            let y = stepper(
                 ui,
                 &mut formation.players[index].y,
                 *range.y.start(),
@@ -228,6 +236,9 @@ pub(super) fn slot_popover(
             if ui.button("Close").clicked() {
                 view.popover = None;
             }
+            was_typing = ui.memory(|memory| {
+                memory.had_focus_last_frame(x.id) || memory.had_focus_last_frame(y.id)
+            });
         });
         // A Y typed into another band changes his position with it.
         let moved = formation.players[index];
@@ -236,6 +247,10 @@ pub(super) fn slot_popover(
                 drop_rule::dropped_position(formation, index, moved.x, moved.y, overalls);
         }
     });
+    let ends_inside = list_open || was_typing;
+    if !ends_inside && shown.is_some_and(|shown| shown.response.should_close()) {
+        view.popover = None;
+    }
 }
 
 /// The hover of the keeper's X and Y fields and their arrows.
@@ -248,8 +263,8 @@ const SPOT_FIXED: &str = "The goalkeeper's spot is fixed";
 /// back to it; each arrow is disabled at its end of the range. The
 /// number keeps the wheel's step and does not clamp a stored value on
 /// draw. `enabled` false (the keeper's spot) disables all three under
-/// `SPOT_FIXED`.
-fn stepper(ui: &mut egui::Ui, value: &mut u8, min: u8, max: u8, enabled: bool) {
+/// `SPOT_FIXED`. Answers the number's response.
+fn stepper(ui: &mut egui::Ui, value: &mut u8, min: u8, max: u8, enabled: bool) -> egui::Response {
     // The draft's widths, 52 points in all: `104` fits the number's 28.
     // An arrow's cell is 12, but the glyph's advance at the button font is
     // 12.5, which widens the button by half a point, its glyph centred:
@@ -333,7 +348,9 @@ fn stepper(ui: &mut egui::Ui, value: &mut u8, min: u8, max: u8, enabled: bool) {
         if arrow(ui, "⏵", right, *value < max).clicked() {
             step_number(value, 1, min..=max);
         }
-    });
+        number
+    })
+    .inner
 }
 
 /// `add` in a cell `width` points wide and a widget's row high, its widget
@@ -765,6 +782,91 @@ mod tests {
         window
             .click_pitch(at, PesVersion::Pes21, tactics, view, roster)
             .1
+    }
+
+    /// An Escape pressed over the pitch.
+    fn escape(
+        window: &mut Headless,
+        tactics: &mut TeamTactics,
+        view: &mut TacticsView,
+        roster: &[RosterRow<'_>],
+    ) {
+        let press = egui::Event::Key {
+            key: egui::Key::Escape,
+            physical_key: None,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+            repeat: false,
+        };
+        window.pitch(PesVersion::Pes21, tactics, view, roster, vec![press]);
+    }
+
+    // Escape closes the popover, as it closes every other popup. While
+    // the Position list is open it closes that alone, and while a number
+    // is being typed it takes the keyboard from it alone, the number
+    // keeping what it had written as every number box does: the next one
+    // closes the popover.
+    #[test]
+    fn escape_closes_the_popover_after_what_is_open_in_it() {
+        let rows = fixture_rows(PesVersion::Pes21);
+        let roster = roster_rows(&rows);
+        for (open_in_it, held) in [
+            ("nothing", None),
+            ("the Position list", Some((Role::ComboBox, "Position"))),
+            ("a half typed X", Some((Role::SpinButton, "X"))),
+            ("a half typed Y", Some((Role::SpinButton, "Y"))),
+        ] {
+            let mut window = Headless::sized(600.0, 450.0);
+            let mut tactics = fixture_tactics(PesVersion::Pes21);
+            let mut view = TacticsView::default();
+            open(&mut window, &mut tactics, &mut view, &roster, 4);
+            let (nodes, _) =
+                window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, vec![]);
+            if let Some((role, label)) = held {
+                let widget = match role {
+                    Role::ComboBox => entry(&nodes, role, label),
+                    _ => control_right_of(&nodes, label, role),
+                };
+                window.click_pitch(
+                    centre(widget),
+                    PesVersion::Pes21,
+                    &mut tactics,
+                    &mut view,
+                    &roster,
+                );
+                let typed = match role {
+                    Role::ComboBox => vec![],
+                    _ => vec![egui::Event::Text("7".to_owned())],
+                };
+                window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, typed);
+                let typed = tactics.clone();
+                assert!(
+                    egui::Popup::is_any_open(&window.ctx)
+                        || window.ctx.memory(|memory| memory.focused()).is_some(),
+                    "premise: {open_in_it} is open"
+                );
+                escape(&mut window, &mut tactics, &mut view, &roster);
+                assert!(view.popover.is_some(), "{open_in_it}: the popover stays");
+                assert!(
+                    !egui::Popup::is_any_open(&window.ctx),
+                    "{open_in_it}: the list is closed"
+                );
+                assert_eq!(
+                    window.ctx.memory(|memory| memory.focused()),
+                    None,
+                    "{open_in_it}: no box holds the keyboard"
+                );
+                assert_eq!(tactics, typed, "{open_in_it}: the Escape writes nothing");
+            }
+            escape(&mut window, &mut tactics, &mut view, &roster);
+            let (nodes, _) =
+                window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, vec![]);
+            assert_eq!(view.popover, None, "{open_in_it}: Escape closes it");
+            assert!(
+                nodes.iter().all(|node| node.label() != Some("Close")),
+                "{open_in_it}: nothing is drawn"
+            );
+        }
     }
 
     // A click on X's `⏴` lowers the slot's x by one, a click on Y's `⏵`

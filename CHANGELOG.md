@@ -175,7 +175,7 @@
   `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always
   packed under those names.
 - **Compiler**: on PES 2015 to 2017, a texture of `Common/` that a `.mtl` named by another
-  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game.
+  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game. It now does.
 - **Compiler**: on PES 2018 to 2021, a texture named `pants_kitN` beside `pants_kit1` stopped the
   whole compile. It now serves the kits that have no texture of their own.
 - **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
@@ -215,6 +215,13 @@
 
 ### Minor fixes
 
+- **Save editor**: on the Gameplan screen, a role you had clicked, such as Captain, stayed selected after you
+  went to another team, so clicking one of its players there made him its captain. It is now
+  dropped when you leave the team's pitch.
+- **Save editor**: on the Gameplan pitch, a player dropped right beside a teammate now swaps with him,
+  where the two ended up almost on top of each other, an illegal formation.
+- **Save editor**: a team's name now shows its color codes as text (`\x11c` and eight hex digits), as a
+  player's name does, so you can see and edit them.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
   PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
 - **Compiler and Save editor**: PES 2021 has no White skin, since the game draws it as Light. The
@@ -224,14 +231,14 @@
 - **Save editor**: with the 4cc Autumn 26, 4cc Spring 26 or /vg/ League 26 rules, a goalkeeper rated
   below his target was checked as an outfield player, with an outfield player's cards. He is now
   checked as a goalkeeper.
-- **Compiler**: a player with `fpc_on` whose boots or gloves models had an error still got his
+- **Compiler**: a player with `fpc_on` whose face, boots or gloves models had an error still got his
   look in the save, so the game hid his body and showed no model in its place. His look in the
   save now stays as it was.
 - **Compiler**: on PES 2019 to 2021, the thighs of a player made on PES 2015's body are no longer
   pulled out of shape.
 - **All tools**: the window no longer flashes white as it closes.
 - **All tools**: a button that opens a folder no longer opens Documents instead when the folder's
-  path was typed with `/`.
+  path holds a comma or `..`, was typed with `/`, or is not a full path.
 - **All tools**: Escape in a setting's text box now puts the old text back as it closes the settings,
   where it kept the half-typed one.
 - **All tools**: after a fast turn of the mouse wheel over a box, moving the pointer away and back no
@@ -243,7 +250,7 @@
 - **Help**: a table wider than the Help window now wraps its cells, where its last column ran
   past the window's edge and was cut off.
 - **Help**: pressing F1 while a dialog waits for an answer no longer opens the Help window
-  underneath it.
+  underneath it, and pressing it while an update downloads no longer hides the download.
 - **Save editor**: when the unsaved changes list or the close prompt is scrolled sideways, the
   lines between its rows no longer run past its left edge.
 - **Save editor**: a long File menu that fits the window no longer shows a scroll bar for a

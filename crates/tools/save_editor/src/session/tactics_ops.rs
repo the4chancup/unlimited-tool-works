@@ -1,22 +1,49 @@
 //! The Tactics editor's copy and swap menu operations. A preset copy or
 //! swap moves the whole `TacticsPreset`, man marking included, since the
-//! game's own copy preset is how a match's man marking gets into a team. A
+//! game's own copy preset is how a match's man marking gets into a team; a
+//! copy leaves out only a target byte that means nothing (`copy_preset`). A
 //! formation copy or swap moves the whole `Formation` within the shown
 //! preset. The starting eleven is never touched. Each is one sealed undo entry: a
 //! clone of the team, edited and passed to `edit_entries`, as `team_ops`
 //! does for players. egui-free, so the operations are testable without a
 //! frame.
 
+use pes_savefile::model::tactics::{AdvancedInstruction, TacticsPreset};
+use team_widgets::tactics::has_target;
+
 use crate::session::Session;
 
 impl Session {
     /// Copies preset `from` onto `to` of `team_id`'s tactics (the editor's
-    /// "Copy preset N to M" menu).
+    /// "Copy preset N to M" menu). An instruction that has no target keeps
+    /// the target byte of the one it replaces, matched by side and index,
+    /// where that one had none either, else of the one the file was opened
+    /// with on the same condition: the game leaves 0 or 255 there, and the
+    /// other's byte would be a change no row can show.
     pub(crate) fn copy_preset(&mut self, team_id: u32, from: usize, to: usize) {
         let Some(mut team) = self.file.team(team_id).cloned() else {
             return;
         };
-        team.tactics.presets[to] = team.tactics.presets[from].clone();
+        let version = self.version();
+        let mut copy = team.tactics.presets[from].clone();
+        let opened = self
+            .baseline_team(team_id)
+            .map(|team| &team.tactics.presets[to]);
+        let replaced = [Some(&team.tactics.presets[to]), opened];
+        for (at, entry) in instructions_mut(&mut copy).enumerate() {
+            if has_target(version, entry.instruction) {
+                continue;
+            }
+            let kept = replaced
+                .into_iter()
+                .flatten()
+                .filter_map(|preset| instructions(preset).nth(at))
+                .find(|entry| !has_target(version, entry.instruction));
+            if let Some(kept) = kept {
+                entry.player = kept.player;
+            }
+        }
+        team.tactics.presets[to] = copy;
         self.edit_entries(Vec::new(), vec![team]);
     }
 
@@ -52,8 +79,32 @@ impl Session {
     }
 }
 
+/// `preset`'s advanced instructions, the attack's then the defence's; none
+/// on a version without them.
+fn instructions(preset: &TacticsPreset) -> impl Iterator<Item = &AdvancedInstruction> {
+    [&preset.attack_instructions, &preset.defence_instructions]
+        .into_iter()
+        .flatten()
+        .flatten()
+}
+
+/// `instructions`, to edit, in the same order.
+fn instructions_mut(preset: &mut TacticsPreset) -> impl Iterator<Item = &mut AdvancedInstruction> {
+    [
+        &mut preset.attack_instructions,
+        &mut preset.defence_instructions,
+    ]
+    .into_iter()
+    .flatten()
+    .flatten()
+}
+
 #[cfg(test)]
 mod tests {
+    use pes_savefile::EditFile;
+    use pes_savefile::model::instruction::Instruction;
+    use pes_savefile::model::tactics::AdvancedInstruction;
+    use pes_savefile::schema::instruction;
     use pes_version::PesVersion;
     use studio_core::Recorder;
 
@@ -120,6 +171,102 @@ mod tests {
             source,
             "the undo restores preset 2"
         );
+    }
+
+    /// A PES 21 session on team 701, its presets 1 and 2 alike but for
+    /// their instructions: `source` and `target`, each `[[attack 1, attack
+    /// 2], [defence 1, defence 2]]` as an instruction and its target byte.
+    fn open_with_instructions(
+        test: &str,
+        source: [[(Instruction, u8); 2]; 2],
+        target: [[(Instruction, u8); 2]; 2],
+    ) -> Session {
+        let path = test_support::scratch(test).join("EDIT00000000");
+        let mut file = EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21))
+            .expect("the fixture reads");
+        let tactics = &mut file.team_mut(701).expect("team 701").tactics;
+        tactics.presets[1] = tactics.presets[0].clone();
+        for (preset, [attack, defence]) in [(0, source), (1, target)] {
+            let preset = &mut tactics.presets[preset];
+            preset.attack_instructions = Some(attack.map(entry));
+            preset.defence_instructions = Some(defence.map(entry));
+        }
+        file.save(&path).expect("the save writes");
+        Session::open(&path, Recorder::default()).expect("the save opens")
+    }
+
+    /// An instruction and its target byte as PES 21 stores them.
+    fn entry((inst, player): (Instruction, u8)) -> AdvancedInstruction {
+        AdvancedInstruction {
+            instruction: instruction::encode(PesVersion::Pes21, inst).expect("PES 21 stores it"),
+            player,
+        }
+    }
+
+    /// Preset 2's first Defence instruction.
+    fn defence_1(session: &mut Session) -> &mut AdvancedInstruction {
+        let preset = &mut session.file.team_mut(701).unwrap().tactics.presets[1];
+        &mut preset.defence_instructions.as_mut().unwrap()[0]
+    }
+
+    // Two instructions that have no target can hold different bytes there,
+    // which the game leaves as they are and no row can show. A copy between
+    // them keeps each entry's own, matched by side and index, so nothing is
+    // left unsaved.
+    #[test]
+    fn a_copy_between_instructions_with_no_target_changes_no_byte() {
+        let off = |player| (Instruction::Off, player);
+        let source = [[off(0), off(255)], [off(255), off(0)]];
+        let target = [[off(255), off(0)], [off(0), off(255)]];
+        let mut session = open_with_instructions("tac_copy_no_target", source, target);
+        session.copy_preset(701, 0, 1);
+        assert!(!session.is_dirty(), "the copy changed nothing");
+        assert!(session.unsaved_changes().unwrap().teams.is_empty());
+    }
+
+    // An instruction with a target brings it, and one without over one that
+    // had it is a change of both. One picked and copied over again leaves
+    // the byte as opened.
+    #[test]
+    fn a_copy_lists_a_target_only_where_an_instruction_has_one() {
+        use Instruction::{CounterTarget, Off, TightMarking};
+        for (test, copied, opened, picked, expected, listed) in [
+            ("tac_brings", (CounterTarget, 5), (Off, 0), None, 5, 2),
+            ("tac_opponent", (TightMarking, 5), (Off, 0), None, 5, 2),
+            ("tac_clears", (Off, 0), (CounterTarget, 5), None, 0, 2),
+            (
+                "tac_as_opened",
+                (Off, 0),
+                (Off, 255),
+                Some((CounterTarget, 5)),
+                255,
+                0,
+            ),
+        ] {
+            let rest = (Off, 0);
+            let mut session = open_with_instructions(
+                test,
+                [[rest; 2], [copied, rest]],
+                [[rest; 2], [opened, rest]],
+            );
+            if let Some(picked) = picked {
+                *defence_1(&mut session) = entry(picked);
+            }
+            session.copy_preset(701, 0, 1);
+            assert_eq!(
+                *defence_1(&mut session),
+                entry((copied.0, expected)),
+                "{test}"
+            );
+            let rows: usize = session
+                .unsaved_changes()
+                .unwrap()
+                .teams
+                .iter()
+                .map(|(_, diffs)| diffs.len())
+                .sum();
+            assert_eq!(rows, listed, "{test}: the rows listed");
+        }
     }
 
     // A preset swap trades the whole presets.

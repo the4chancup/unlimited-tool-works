@@ -3,7 +3,7 @@
 //! opens it on that tool, which runs the command in its window, unless the launch is refused
 //! (exit code 2, no window). Two hidden arguments are not commands a member types:
 //! `--crash-monitor` runs the crash-dump monitor a window spawns, and `--crash-test` one
-//! of its test triggers (`stack`, `session`). On Windows the exe is a GUI-subsystem
+//! of its test triggers (`stack`, `session`, `monitor`). On Windows the exe is a GUI-subsystem
 //! application on every build, so a double-click opens no console window beside it.
 // Not on the unit tests' harness, built from this file too: a GUI-subsystem test binary's
 // output never reaches the test runner, so a failing assertion would print nothing. The
@@ -46,6 +46,7 @@ use crate::crash_dump::{
 };
 use crate::gui_log::{
     PANIC_EXIT, guard_gui, install_gui_logger, install_panic_hook, show_dialog, unclean_notice,
+    window_refused,
 };
 use crate::played_version::first_run_version;
 
@@ -482,11 +483,27 @@ fn tell(crash_test: bool, level: MessageLevel, text: &str, show: impl FnOnce(Mes
     }
 }
 
+/// Tells the member why a launch was refused: `print`s `text` where it can be read
+/// (`error_can_be_read`), else shows it in a dialog through `show`. A file dropped on the exe,
+/// or a shortcut with a wrong argument, would otherwise end without a word.
+fn tell_refused_launch(
+    readable: bool,
+    text: &str,
+    print: impl FnOnce(&str),
+    show: impl FnOnce(MessageLevel, &str),
+) {
+    if readable {
+        print(text);
+    } else {
+        show(MessageLevel::Error, text);
+    }
+}
+
 /// Opens the shell on the registered tools and returns when the window closes: 0, the startup
 /// failure's code, 3 when the window could not be opened or the crash test's trigger
 /// returned, or 101 when a panic ended it. `autorun` is a `--gui` launch's tool and command,
-/// handed to the tool by `start_autorun`: refused, the launch prints why on stderr and
-/// returns 2, no window opened. After the update dialog's Restart now, the new
+/// handed to the tool by `start_autorun`: refused, the launch says why (`tell_refused_launch`)
+/// and returns 2, no window opened. After the update dialog's Restart now, the new
 /// program is started as this one ends. A failure shows its text in a dialog: a window
 /// started by a double-click has no console to print it to. A crash-test launch shows
 /// no dialog (see `tell`). `test` is the hidden
@@ -529,8 +546,12 @@ fn run_gui_mode(
     if let Some((tool, matches)) = autorun
         && let Err(text) = start_autorun(&mut tools, tool, matches, &ctx)
     {
-        attach_parent_console();
-        eprintln!("{text}");
+        tell_refused_launch(
+            error_can_be_read(),
+            &text,
+            |text| eprintln!("{text}"),
+            show_dialog,
+        );
         return ExitCode::from(2);
     }
     // The copy's slot is claimed before the log opens, so a second window logs to its
@@ -638,10 +659,11 @@ fn run_gui_mode(
                 restart = program;
                 ExitCode::SUCCESS
             }
-            Err(error) => {
-                show_dialog(MessageLevel::Error, &format!("error: {error:#}"));
-                ExitCode::from(3)
-            }
+            Err(error) => window_refused(
+                &error,
+                |text| show_dialog(MessageLevel::Error, text),
+                log::logger(),
+            ),
         },
         installed_log
             .as_ref()
@@ -733,24 +755,39 @@ fn close_session(link: Option<session_link::SessionLink>, code: ExitCode) {
 
 /// Binds this process to the console of the terminal that started it, so a command's
 /// output prints where it was run: a GUI-subsystem exe owns no console of its own.
+/// `false` when that failed, as it does when the parent has no console (a launch from
+/// Explorer with arguments): output then goes where the inherited handles point, which is
+/// all a GUI-subsystem exe can do.
 #[cfg(windows)]
-fn attach_parent_console() {
+fn attach_parent_console() -> bool {
     use windows::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
-    // The `Result` is discarded: the call fails when the parent has no console (a launch
-    // from Explorer with arguments), and output then goes where the inherited handles
-    // point, which is all a GUI-subsystem exe can do.
-    #[expect(
-        clippy::let_underscore_must_use,
-        reason = "the parent may have no console; output then goes where the inherited handles point"
-    )]
     // SAFETY: `AttachConsole` takes a process id and no pointer of ours and binds no
     // memory; it only attaches this process to its parent's console.
-    let _ = unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
+    unsafe { AttachConsole(ATTACH_PARENT_PROCESS) }.is_ok()
 }
 
-/// No subsystem split off Windows: nothing to attach to.
+/// No subsystem split off Windows: the terminal's console is this process's already.
 #[cfg(not(windows))]
-fn attach_parent_console() {}
+fn attach_parent_console() -> bool {
+    true
+}
+
+/// Attaches the console, and returns whether an error printed on stderr can then be read:
+/// on that console, or through a standard error the launcher handed down (a pipe, a file or
+/// `NUL`), whose reader a dialog would only keep waiting.
+#[cfg(windows)]
+fn error_can_be_read() -> bool {
+    use std::os::windows::io::AsRawHandle;
+    // Read first, since attaching a console gives the process a standard error.
+    let handed_down = !io::stderr().as_raw_handle().is_null();
+    attach_parent_console() || handed_down
+}
+
+/// Off Windows stderr is always the launcher's.
+#[cfg(not(windows))]
+fn error_can_be_read() -> bool {
+    true
+}
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().collect();
@@ -775,7 +812,14 @@ fn main() -> ExitCode {
     let launch = match parse_launch(&tools, args) {
         Ok(launch) => launch,
         Err(error) => {
-            attach_parent_console();
+            let readable = error_can_be_read();
+            // `--help` and `--version` come here too, and are no errors.
+            if error.use_stderr() {
+                // clap prints the text itself, in a terminal's colours.
+                let print = |_: &str| error.exit();
+                tell_refused_launch(readable, &error.to_string(), print, show_dialog);
+                std::process::exit(error.exit_code());
+            }
             error.exit()
         }
     };

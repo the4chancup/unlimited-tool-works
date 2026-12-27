@@ -362,6 +362,17 @@ pub(super) fn native_options(opening: &Opening) -> eframe::NativeOptions {
     }
 }
 
+/// The monitor a fit is made for.
+#[derive(Debug, PartialEq)]
+pub(super) struct FitMonitor {
+    /// The monitor's rectangle in its own points at zoom 1: its pixels over its own scale
+    /// factor.
+    points: egui::Rect,
+    /// The monitor's scale factor over the window's: 1, unless the window comes from a
+    /// monitor of another scale.
+    scale_ratio: f32,
+}
+
 /// The fit `viewport` calls for, once it reports the monitor's size: the inner size, and
 /// the outer position that centers the *outer* rectangle (the decorations, outer minus
 /// inner, counted; none when either rect is missing). `None` while the monitor is unknown.
@@ -369,45 +380,53 @@ pub(super) fn native_options(opening: &Opening) -> eframe::NativeOptions {
 /// and the size and position commands take the same units, so the fit runs at zoom 1 on
 /// either side of them.
 pub(super) fn fit(viewport: &egui::ViewportInfo, zoom: f32) -> Option<(egui::Vec2, egui::Pos2)> {
-    let monitor = egui::Rect::from_min_size(egui::Pos2::ZERO, viewport.monitor_size?);
-    Some(fit_on(viewport, zoom, monitor))
+    let points = egui::Rect::from_min_size(egui::Pos2::ZERO, viewport.monitor_size? * zoom);
+    let monitor = FitMonitor {
+        points,
+        scale_ratio: 1.0,
+    };
+    Some(fit_on(viewport, zoom, &monitor))
 }
 
-/// `fit` on `monitor`, a rectangle in the pass's points: the inner size, and the outer
-/// position that centers the outer rectangle on `monitor`.
+/// `fit` on `monitor`: the inner size, and the outer position that centers the outer
+/// rectangle on `monitor`. Both are worked out in `monitor`'s own points, since the system
+/// keeps a window's size in points as it moves between scales. The position alone is then
+/// turned into the window's points, which the command takes.
 fn fit_on(
     viewport: &egui::ViewportInfo,
     zoom: f32,
-    monitor: egui::Rect,
+    monitor: &FitMonitor,
 ) -> (egui::Vec2, egui::Pos2) {
-    let monitor = monitor * zoom;
+    let points = monitor.points;
     let decorations = match (viewport.outer_rect, viewport.inner_rect) {
         (Some(outer), Some(inner)) => outer.size() - inner.size(),
         _ => egui::Vec2::ZERO,
     } * zoom;
-    let size = fitted_size(monitor.size(), decorations);
-    let top_left = monitor.min + (monitor.size() - size - decorations) * 0.5;
-    (size / zoom, top_left / zoom)
+    let size = fitted_size(points.size(), decorations);
+    let top_left = points.min + (points.size() - size - decorations) * 0.5;
+    (size / zoom, top_left * monitor.scale_ratio / zoom)
 }
 
-/// The monitor the window stands on, as its rectangle in the pass's points (its pixels
-/// over the window's native scale times `zoom`, the units `OuterPosition` takes): the one
-/// of `monitors` holding the center of the window's outer rectangle, else the primary.
-/// `None` when the frame reports no outer rectangle or scale, or no monitor qualifies (an
-/// empty list: a frame with no window to ask).
+/// The monitor the window stands on: the one of `monitors` holding the center of the
+/// window's outer rectangle, else the primary. `None` when the frame reports no outer
+/// rectangle or scale, or no monitor qualifies (an empty list: a frame with no window to
+/// ask).
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn monitor_under(
     viewport: &egui::ViewportInfo,
     zoom: f32,
     monitors: &[Monitor],
-) -> Option<egui::Rect> {
-    let pixels_per_point = viewport.native_pixels_per_point? * zoom;
-    let center = viewport.outer_rect?.center() * pixels_per_point;
+) -> Option<FitMonitor> {
+    let native = viewport.native_pixels_per_point?;
+    let center = viewport.outer_rect?.center() * native * zoom;
     let monitor = monitors
         .iter()
         .find(|monitor| monitor.rect.contains(center))
         .or_else(|| monitors.iter().find(|monitor| monitor.primary))?;
-    Some(monitor.rect / pixels_per_point)
+    Some(FitMonitor {
+        points: monitor.rect / monitor.scale,
+        scale_ratio: monitor.scale / native,
+    })
 }
 
 /// Whether the window sits off `design` (the active class's design size), the
@@ -458,14 +477,14 @@ pub(super) fn off_design_size(
 pub(super) fn reset(
     ctx: &egui::Context,
     viewport: &egui::ViewportInfo,
-    monitor: Option<egui::Rect>,
+    monitor: Option<FitMonitor>,
 ) {
     if viewport.maximized == Some(true) {
         ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(false));
     }
     let zoom = ctx.zoom_factor();
     let fitted = match monitor {
-        Some(monitor) => Some(fit_on(viewport, zoom, monitor)),
+        Some(monitor) => Some(fit_on(viewport, zoom, &monitor)),
         None => fit(viewport, zoom),
     };
     if let Some((size, top_left)) = fitted {

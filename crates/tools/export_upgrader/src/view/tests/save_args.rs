@@ -16,14 +16,14 @@ use pes_version::PesVersion;
 use super::coverage::pick;
 use super::{
     Window, assert_upgrade_tip, button, centre, clean_old_export, click, click_cell, draw,
-    draw_empty, fixture_export, game_save, grid_row, labeled, minimal_old_export, open, painted,
-    pointer_button, press, read_to_end, release, released_run, replace_save, save_field,
+    draw_empty, fixture_export, focus_save, game_save, grid_row, labeled, minimal_old_export, open,
+    painted, plain_key, pointer_button, press, read_to_end, released_run, replace_save, save_field,
     scripted_run, strokes_over, tick, tick_until_done, toggled, tooltip_shows, tree,
     upgrade_to_end, wait_until, wear, written_alone,
 };
 use crate::cli::Coverage;
 use crate::grid_rows::{ListedExport, read_rows};
-use crate::gui_run::watch_folder;
+use crate::gui_run::start_watch;
 use crate::test_support::complete_old_with_a_face;
 
 const BROWSE: &str = "Browse…";
@@ -33,7 +33,7 @@ const UNDERSTOOD: &str = "I understand the players' looks will be lost";
 
 /// The PES 21 fixture save with one of its teams renamed `/trg/`, outside Documents: the save a
 /// member picks for an export of `/trg/`, which the fixture itself does not hold.
-fn save_with_trg(w: &Window) -> PathBuf {
+pub(super) fn save_with_trg(w: &Window) -> PathBuf {
     let path = game_save(&w.root.join("Picked"), PesVersion::Pes21, None);
     let mut file = EditFile::from_bytes(&fs::read(&path).unwrap()).unwrap();
     file.team_mut(822).unwrap().name = "/trg/".to_owned();
@@ -389,6 +389,118 @@ fn without_the_save_another_version_s_save_reads_nothing_again() {
     assert!(!w.tool.reads.is_running());
 }
 
+/// `text` typed into the Save field, which holds the keyboard, a letter a frame. Asserts that no
+/// letter starts a read.
+fn type_letters(w: &mut Window, text: &str) {
+    for letter in text.chars() {
+        draw(w, vec![egui::Event::Text(letter.to_string())]);
+        draw_empty(w);
+        assert!(!w.tool.reads.is_running(), "{letter:?} started a read");
+    }
+}
+
+/// What Upgrade's tooltip says while a path is being typed.
+const PRESS_ENTER: &str = "Press Enter in the Save field first";
+
+// EU-GUI-25
+#[test]
+fn a_typed_path_is_read_once_enter_is_pressed_or_the_field_is_left() {
+    fn click_on(w: &mut Window, label: &str) {
+        let nodes = draw_empty(w);
+        click(w, labeled(&nodes, label));
+    }
+    type Leave = fn(&mut Window);
+    let leaves: [(&str, Leave); 5] = [
+        ("save_args_typed_enter", |w| {
+            draw(w, vec![plain_key(egui::Key::Enter)]);
+        }),
+        ("save_args_typed_click", |w| click_on(w, "into")),
+        ("save_args_typed_upgrade", |w| click_on(w, "Upgrade")),
+        ("save_args_typed_undrawn", |w| {
+            for _ in 0..3 {
+                w.window.frame(Vec::new(), |ui| {
+                    ui.label("another tool");
+                });
+                tick(w);
+                assert!(!w.tool.reads.is_running(), "read while not drawn");
+            }
+            draw_empty(w);
+        }),
+        ("save_args_typed_other_window", |w| {
+            w.window.focused = false;
+            draw_empty(w);
+            assert!(w.window.repaint_delay.is_zero(), "the frame that reads it");
+        }),
+    ];
+    for (test, leave) in leaves {
+        let mut w = open(test, PesVersion::Pes21);
+        clean_old_export(&w, "co Spring");
+        minimal_old_export(&w, "trg Spring", "/trg/");
+        let found = game_save(&w.documents, PesVersion::Pes21, None);
+        first_read(&mut w);
+        assert_eq!(w.tool.reads.ready(), [true, false], "premise");
+        // The path typed is the found one's with two characters more.
+        let typed = format!("{}12", found.display());
+        fs::copy(save_with_trg(&w), &typed).unwrap();
+
+        focus_save(&mut w);
+        draw(&mut w, vec![plain_key(egui::Key::End)]);
+        type_letters(&mut w, "12");
+        let nodes = draw_empty(&mut w);
+        assert_eq!(save_field(&nodes).value(), Some(typed.as_str()), "{test}");
+        assert_upgrade_tip(&mut w, PRESS_ENTER);
+        assert!(!w.tool.reads.is_running(), "{test}: read at rest");
+
+        leave(&mut w);
+        draw_empty(&mut w);
+        assert!(w.tool.run.is_none(), "{test}: a run with the old path");
+        assert!(w.tool.reads.is_running(), "{test}: not read");
+        read_to_end(&mut w);
+        assert_eq!(w.tool.reads.ready(), [true, true], "{test}: read with it");
+        draw_empty(&mut w);
+        assert!(!w.tool.reads.is_running(), "{test}: one read");
+    }
+}
+
+// EU-GUI-25
+#[test]
+fn a_path_typed_and_put_back_holds_nothing_back_and_reads_nothing() {
+    let mut w = open("save_args_put_back", PesVersion::Pes21);
+    clean_old_export(&w, "co Spring");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    first_read(&mut w);
+    focus_save(&mut w);
+    type_letters(&mut w, "1");
+    assert_upgrade_tip(&mut w, PRESS_ENTER);
+    draw(&mut w, vec![plain_key(egui::Key::Backspace)]);
+    let nodes = draw_empty(&mut w);
+    assert!(!button(&nodes, "Upgrade").is_disabled(), "as it was");
+    draw(&mut w, vec![plain_key(egui::Key::Enter)]);
+    draw_empty(&mut w);
+    assert!(!w.tool.reads.is_running(), "nothing to read again");
+}
+
+// EU-GUI-25
+#[test]
+fn a_typed_path_holds_upgrade_back_after_the_empty_field_and_not_under_the_switch() {
+    let mut w = open("save_args_typed_reasons", PesVersion::Pes21);
+    clean_old_export(&w, "co Spring");
+    first_read(&mut w);
+    let fill = "Fill in the Save field first";
+    assert_upgrade_tip(&mut w, fill);
+    focus_save(&mut w);
+    type_letters(&mut w, "x");
+    assert_upgrade_tip(&mut w, PRESS_ENTER);
+    draw(&mut w, vec![plain_key(egui::Key::Backspace)]);
+    assert_upgrade_tip(&mut w, fill);
+    type_letters(&mut w, "x");
+
+    click_switch(&mut w);
+    read_to_end(&mut w);
+    let nodes = draw_empty(&mut w);
+    assert!(!button(&nodes, "Upgrade").is_disabled(), "no save needed");
+}
+
 /// The dialog's button labelled `label`: it stands above the toolbar's of the same label.
 fn dialog_button<'a>(nodes: &'a [Node], label: &str) -> &'a Node {
     let is_it = |node: &&Node| node.role() == Role::Button && node.label() == Some(label);
@@ -415,6 +527,12 @@ fn click_understood(w: &mut Window) -> Vec<Node> {
     click(w, checkbox(&nodes, UNDERSTOOD).expect("the dialog's box"))
 }
 
+/// The dialog's box ticked, then its Upgrade clicked; the frame after's nodes.
+fn confirm(w: &mut Window) -> Vec<Node> {
+    let nodes = click_understood(w);
+    click(w, dialog_button(&nodes, "Upgrade"))
+}
+
 // EU-GUI-05
 #[test]
 fn upgrade_without_the_save_asks_every_time_and_starts_nothing_until_answered() {
@@ -425,13 +543,6 @@ fn upgrade_without_the_save_asks_every_time_and_starts_nothing_until_answered() 
     click_switch(&mut w);
     read_to_end(&mut w);
 
-    let escape = egui::Event::Key {
-        key: egui::Key::Escape,
-        physical_key: None,
-        pressed: true,
-        repeat: false,
-        modifiers: egui::Modifiers::NONE,
-    };
     for answer in ["Cancel", "Esc", "outside"] {
         let nodes = open_dialog(&mut w);
         let ticked = toggled(checkbox(&nodes, UNDERSTOOD).unwrap());
@@ -447,7 +558,7 @@ fn upgrade_without_the_save_asks_every_time_and_starts_nothing_until_answered() 
                 click(&mut w, dialog_button(&nodes, "Cancel"));
             }
             "Esc" => {
-                draw(&mut w, vec![escape.clone()]);
+                draw(&mut w, vec![plain_key(egui::Key::Escape)]);
             }
             _ => {
                 let corner = egui::pos2(5.0, 5.0);
@@ -463,6 +574,17 @@ fn upgrade_without_the_save_asks_every_time_and_starts_nothing_until_answered() 
     }
     assert!(!w.root.join("exports").exists(), "nothing written");
 
+    open_dialog(&mut w);
+    confirm(&mut w);
+    assert!(w.tool.run.is_some(), "answered with Upgrade");
+    tick_until_done(&mut w);
+    // The export is one to upgrade again once its folder has gone.
+    fs::remove_dir_all(w.root.join("exports")).unwrap();
+    let nodes = open_dialog(&mut w);
+    let ticked = toggled(checkbox(&nodes, UNDERSTOOD).unwrap());
+    assert!(!ticked, "asked again from the start");
+    click(&mut w, dialog_button(&nodes, "Cancel"));
+
     click_switch(&mut w);
     read_to_end(&mut w);
     let nodes = draw_empty(&mut w);
@@ -470,6 +592,46 @@ fn upgrade_without_the_save_asks_every_time_and_starts_nothing_until_answered() 
     let nodes = draw_empty(&mut w);
     let asked = checkbox(&nodes, UNDERSTOOD).is_some();
     assert!(!asked, "with the save, Upgrade asks nothing");
+}
+
+// EU-GUI-24
+#[test]
+fn without_the_save_a_click_over_what_is_written_opens_no_dialog() {
+    let mut w = open("save_args_second_click", PesVersion::Pes21);
+    clean_old_export(&w, "co Spring");
+    clean_old_export(&w, "co Winter");
+    first_read(&mut w);
+    click_switch(&mut w);
+    read_to_end(&mut w);
+    open_dialog(&mut w);
+    confirm(&mut w);
+    tick_until_done(&mut w);
+    for name in ["co Full Spring", "co Full Winter"] {
+        assert!(w.root.join("exports").join(name).is_dir(), "premise");
+    }
+
+    let nodes = draw_empty(&mut w);
+    click(&mut w, button(&nodes, "Upgrade"));
+    let nodes = draw_empty(&mut w);
+    assert!(checkbox(&nodes, UNDERSTOOD).is_none(), "the dialog opened");
+    assert!(w.tool.run.is_none(), "a second run");
+    assert!(button(&nodes, "Upgrade").is_disabled(), "none is ready");
+}
+
+// EU-GUI-24
+#[test]
+fn a_folder_made_behind_the_dialog_keeps_its_export_out_of_the_run() {
+    let mut w = open("save_args_dialog_looks", PesVersion::Pes21);
+    clean_old_export(&w, "co Spring");
+    first_read(&mut w);
+    click_switch(&mut w);
+    read_to_end(&mut w);
+    open_dialog(&mut w);
+    fs::create_dir_all(w.root.join("exports/co Full Spring")).unwrap();
+    let nodes = confirm(&mut w);
+    assert!(w.tool.run.is_none(), "a run over a folder that exists");
+    assert!(checkbox(&nodes, UNDERSTOOD).is_none(), "the dialog closes");
+    assert!(button(&nodes, "Upgrade").is_disabled(), "none is ready");
 }
 
 // EU-GUI-05
@@ -528,12 +690,8 @@ fn the_dialog_s_upgrade_writes_what_upgrade_loose_does() {
     let ready = w.tool.reads.ready();
     assert_eq!(ready, [true; 3], "read as the run upgrades them");
     open_dialog(&mut w);
-    let nodes = click_understood(&mut w);
-    let at = centre(dialog_button(&nodes, "Upgrade"));
-    draw(&mut w, press(at));
-    draw(&mut w, release(at));
+    let nodes = confirm(&mut w);
     assert!(w.tool.run.is_some(), "the dialog's Upgrade starts the run");
-    let nodes = draw_empty(&mut w);
     assert!(checkbox(&nodes, UNDERSTOOD).is_none(), "and closes it");
     tick_until_done(&mut w);
     let written = tree(&w.root.join("exports"));
@@ -575,7 +733,7 @@ fn draw_until(w: &mut Window, ticks: bool, never: &str, done: impl Fn(&[Node]) -
 #[test]
 fn an_export_copied_in_behind_the_dialog_greys_its_upgrade_until_read() {
     let mut w = open("save_args_dialog_watch", PesVersion::Pes21);
-    w.tool.make_watch = watch_folder;
+    w.tool.make_watch = start_watch;
     clean_old_export(&w, "co Spring");
     first_read(&mut w);
     click_switch(&mut w);

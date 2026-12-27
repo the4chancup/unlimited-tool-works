@@ -23,6 +23,18 @@ pub(super) const NO_TARGET: u8 = 0xFF;
 const INSTR_COLUMN_GAP: f32 = 8.0;
 const INSTR_ROW_GAP: f32 = 3.0;
 
+/// Whether the instruction stored as `instruction` on `version` has a
+/// target: one of ours (`Instruction::takes_player`), or the opponent of
+/// a Tight Marking. Under one that has none the target byte means
+/// nothing (the game leaves 0 or 255 there), and a byte `version`'s table
+/// does not decode counts as having none.
+pub fn has_target(version: PesVersion, instruction: u8) -> bool {
+    instruction::decode(version, instruction)
+        .ok()
+        .flatten()
+        .is_some_and(|inst| inst.takes_player() || inst == Instruction::TightMarking)
+}
+
 /// What a side's combo offers (the draft's `instructionsFor`): the
 /// version's stored table in its stored order, its own side's
 /// instructions plus `Off`, less Tight Marking — it marks an opponent,
@@ -49,15 +61,16 @@ fn offered(
 /// and kept until a pick. A pick of an instruction that takes one of our
 /// players keeps the target when the held one takes one too, and clears
 /// it to 255 otherwise. A pick of an instruction that takes none puts
-/// back `opened_target`, the byte this entry held when the file was
-/// opened or last saved, or 255 without one.
+/// back the target byte of `opened`, this entry when the file was opened
+/// or last saved, where its instruction had no target either
+/// (`has_target`), and 255 otherwise.
 fn instruction_combo(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,
     version: PesVersion,
     side: InstructionSide,
     entry: &mut AdvancedInstruction,
-    opened_target: Option<u8>,
+    opened: Option<&AdvancedInstruction>,
     illegal_formations: bool,
 ) {
     let current = instruction::decode(version, entry.instruction)
@@ -94,12 +107,15 @@ fn instruction_combo(
         // of ours and leaves its own byte there (mostly 0, sometimes 255).
         // Writing a fixed 255 would leave a change no row can show after
         // a round trip back to the instruction as opened, so the opened
-        // byte goes back instead. A held Tight Marking's byte is an
-        // opponent's slot, and an unknown byte's is nobody's: the target
-        // stays only when both the held and the picked instruction take
-        // one of ours.
+        // byte goes back instead, unless it was a target: the game never
+        // leaves a slot under an instruction that takes none. A held Tight
+        // Marking's byte is an opponent's slot, and an unknown byte's is
+        // nobody's: the target stays only when both the held and the picked
+        // instruction take one of ours.
         if !inst.takes_player() {
-            entry.player = opened_target.unwrap_or(NO_TARGET);
+            entry.player = opened
+                .filter(|opened| !has_target(version, opened.instruction))
+                .map_or(NO_TARGET, |opened| opened.player);
         } else if !current.is_some_and(Instruction::takes_player) {
             entry.player = NO_TARGET;
         }
@@ -175,9 +191,9 @@ pub(super) struct TableContext {
 /// table holds the weak line `(none on this version)` with the `PES
 /// NN+` tooltip instead of disabled rows. The panel's heading is the
 /// caller's `panel`. `opened` is the same preset as the file was
-/// opened or last saved, whose entries' target bytes each combo puts
-/// back. `context` is what the chips and combos read beyond the preset
-/// (`TableContext`).
+/// opened or last saved, whose entries the combos read
+/// (`instruction_combo`). `context` is what the chips and combos read
+/// beyond the preset (`TableContext`).
 pub(super) fn instruction_table(
     ui: &mut egui::Ui,
     version: PesVersion,
@@ -253,16 +269,13 @@ pub(super) fn instruction_table(
                 opened.and_then(|preset| preset.defence_instructions.as_ref()),
             ),
         ] {
-            let opened_target = opened_entries
-                .and_then(|entries| entries.get(index))
-                .map(|entry| entry.player);
             instruction_combo(
                 &mut cell(ui, x, top, combo_height),
                 (side, index),
                 version,
                 side,
                 entry,
-                opened_target,
+                opened_entries.and_then(|entries| entries.get(index)),
                 context.illegal_formations,
             );
         }

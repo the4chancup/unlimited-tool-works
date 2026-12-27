@@ -273,7 +273,7 @@ exclude_re = [
     # `!=` -> `==`, is equivalent: the slot set feeds only the `all/` hoist, and an inserted
     # slot has no copies, so wherever the two forms differ ({g1} alone, or no g1) an empty kit
     # already blocks every hoist or there are fewer than two kits.
-    "export_upgrader/src/kits/mod\\.rs:707:42: replace != with ==",
+    "export_upgrader/src/kits/mod\\.rs:703:42: replace != with ==",
     # Every tool's `icon()`: `studio`'s `every_registered_tool_has_a_matching_planned_entry`
     # pins each registered tool's glyph to its `PLANNED` entry, and a run of the tool's own crate
     # does not execute `studio`'s tests (as for `fixtures.rs` above); a mutated glyph fails there.
@@ -377,9 +377,12 @@ exclude_re = [
     "studio/src/main\\.rs:\\d+:19: replace > with (>=|<) in main",
     # studio: `attach_parent_console` binds the process to the console of the terminal that
     # started it, which only a real console shows: the CLI tests read the exe's output through
-    # pipes, which need none, so the empty body passes them on every platform. Its check is
+    # pipes, which need none, so either answer passes them on every platform. Its check is
     # ST-RUN-04's manual run.
-    "studio/src/main\\.rs:\\d+:\\d+: replace attach_parent_console with \\(\\)",
+    "studio/src/main\\.rs:\\d+:\\d+: replace attach_parent_console -> bool with (true|false)",
+    # studio: `error_can_be_read` answers `true` off Windows, and on Windows wherever a test runs,
+    # since a test's standard error is one handed down. `false` is measured.
+    "studio/src/main\\.rs:\\d+:\\d+: replace error_can_be_read -> bool with true",
     # studio: `print_events` gives the progress bar its terminal target at the first event that
     # gives the line its counters (`draw && !drawing`). The tests read the line's text from the
     # counters and draw to no terminal, so a bar that never gets its target passes them. Its
