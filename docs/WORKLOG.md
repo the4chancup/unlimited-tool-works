@@ -4397,15 +4397,24 @@ and no phase closes with one outstanding.
         blocks. The cup was played with them, so the levels that are whole should be kept
       - [ ] **cuplinks** the Export upgrader renames a link to a kit-dependent model as if it were a file: `/cgl/`'s `kitS_u0XXXp0.model.common` becomes
         `kitS_kitF`, which nothing in `Common/` is, where it means `kitS_kitN`. Eight players, and the whole export is refused
+      - [ ] **cupkitlinks** [after cupxml/cupxml1] a model of `Common/` with one version for each kit (`kitS_kit1.model`, `kitS_kit2.model`) can't be used through a link
+        named `kitS_kitN.model.common`: a link finds a kit's versions for textures only. Eight of `/cgl/`'s players use one, so their export is still
+        refused once `cuplinks` has given the link its right name. 18 of `/an/`'s name such a model in their `face.xml` and are left out
+        (`xml_model_not_found`). Three places have to learn it: the check of the links, the `face.xml` that the Compiler writes, and the reading of a
+        member's own. The scenario EU-MDL-46 and its test wait in `.tmp/lead/cupkitlinks_eu_mdl_46.md`
       - [ ] **cupnames** a zip with a folder whose name Windows can't hold is refused whole, on both of `/an/`'s exports. The Export upgrader should
         clean the name, as it does for a player's
-      - [ ] **cupmats** models that use a material their `.mtl` does not define, on PES 2017 too: 76 in the Autumn Cup's exports and 27 in the qualifiers'. The
-        Compiler leaves the player out, but the cup was played with them. At least one team means it: 20 of `/vrpg/`'s players pair a stock head with a
-        `.mtl` that holds an empty `<materialset>`, which hides the head only if the game draws no such mesh. Our catalog says that it draws one with a
-        fallback material, which nobody has seen. If the look below shows nothing drawn, such a mesh becomes a Warning and is left out of the models
-        converted for PES 18 to 21, in place of the player
-        - [ ] **cupmatslook** in the game, on PES 2017: a player of `/vrpg/` with that empty `.mtl` (`05 - TROLLFACE`), compiled with `pass_through`, beside one of
-          `/vmg/`'s with a single mesh of that kind (`05 - Mafia Works`, whose model lacks `medic`)
+      - [ ] **cupmats** models that use a material their `.mtl` does not define, on PES 2017 too, where the cup was played with them and the Compiler leaves
+        the player out: 73 folders of the Autumn Cup and its qualifiers. In 43 of them no such mesh can be seen (`.tmp/lead/undef17b.txt`, by
+        `cupexports/undefined_meshes.py`): it is one triangle of half a millimetre or less, or has no face, or the name is used by no mesh. 20 are `/vrpg/`'s,
+        whose stock head turned out to be four such triangles a kilometre under the pitch
+        - [ ] **cupmats1** [after cupxml/cupxml1] those 43: a material counts only on a mesh that can be seen (plan `plans/team_compiler/pipeline.md`, "A material
+          that no `.mtl` defines, on a mesh nobody can see"). It touches what `cupxml1` does. Merged after `cut003`, with a changelog line
+        - [ ] **S1cupmats1** [after cupmats1] the free round over it (Tier 1: the models in a CPK)
+        - [ ] **cupmatslook** the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. Most are a part of the kit that the
+          `face.xml` types `shirt` (ten of `/h/`'s players), `collar` (four of `/mlp/`'s) or `uniform`, which the game may draw with the kit's own material. One
+          player of each type, each beside a copy of himself whose missing material is defined in flat green
+        - [ ] **cupmats2** [after cupmatslook] what the look says for those 30, on PES 15 to 17 and in the conversion for PES 18 to 21
       - [ ] **cupfaces** 30 players have a mesh past the 21,845 faces that the `.model` format is held to. On PES 18 to 21, where the model is converted
         anyway, the mesh could be split
       - [ ] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
@@ -12525,7 +12534,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **unofficial** 2026-12-27 (`3fe3f0d4e`, merge `8570e4cc5`), the maintainer's request: to the right of the version, the status bar says in amber that
     the open save's PES version is not officially supported. The official ones are PES 2017, 2019 and 2021. Its card: `unofficial-save-notice`.
     The version in its short form, `PES18`, since the maintainer's answer that day
-    - [ ] **S1unofficial** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/held_music/.tmp/S1unofficial.md`; don't move that worktree)
+    - [x] **S1unofficial** the free round over it (Tier 2), ruled 2026-12-27: 4 of 13 accepted, none about what a member sees, so the loop ends
+      (`.tmp/lead/lowswe_rulings/S1unofficial_duck_rulings.md`)
+    - [x] **unofficialfix** 2026-12-27, what it asked for: the test now also reads the text's size, its place beside a held condition, and the
+      notice in the view of the tool that has the save; two comments say what the bar holds. Three wrong versions are red, 778 tests and clippy pass
+      (`.tmp/lead/unofficialfix_checks.log`)
   - [x] **pitchkeys** 2026-12-27, the maintainer's request for 0.0.3: after a click on a player of the Gameplan pitch, the arrow keys move him by steps
     as the arrow buttons of his popover do. 2,768 tests and clippy pass, ten wrong versions are red (`.tmp/lead/pitchkeys_checks.log`)
     - [ ] **S1pitchkeys** the free round over it and the notice's short form (Tier 2), queued among the first
@@ -12539,7 +12552,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
     maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
-  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1ttc7, S1cpkheld, S1unofficial, S1ovr21, S1pitchkeys, S1hidewin, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1ttc7, S1cpkheld, S1ovr21, S1pitchkeys, S1hidewin, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. `sk/libfixes` merges after it
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished

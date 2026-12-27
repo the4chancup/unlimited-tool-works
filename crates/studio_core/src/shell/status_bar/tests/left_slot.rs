@@ -30,6 +30,12 @@ fn an_open_save_of_an_unofficial_version_is_named_beside_the_version_number() {
     let version = crate::shell::version_label();
     let plain = frame(&egui_ctx, &mut app, Vec::new(), true);
     assert_eq!(bottom_texts(&plain.nodes), [version.as_str()]);
+    let font = |out: &FrameOutput, text: &str| {
+        text_shape(out, text).galley.job.sections[0]
+            .format
+            .font_id
+            .clone()
+    };
 
     for (save, marked) in [
         (PesVersion::Pes15, true),
@@ -51,6 +57,7 @@ fn an_open_save_of_an_unofficial_version_is_named_beside_the_version_number() {
                 egui_ctx.global_style().visuals.warn_fg_color,
                 "in the warning amber"
             );
+            assert_eq!(font(&out, &text), font(&out, &version), "as small");
         } else {
             assert_eq!(bottom_texts(&out.nodes), [version.as_str()], "{save}");
         }
@@ -73,7 +80,23 @@ fn an_open_save_of_an_unofficial_version_is_named_beside_the_version_number() {
         "the tooltip names the official versions"
     );
 
+    // The shown tool's own save, with a condition held.
     *calls[1].open_save_version.lock().unwrap() = None;
+    *calls[0].open_save_version.lock().unwrap() = Some(PesVersion::Pes18);
+    let update = ShellCondition::UpdateAvailable {
+        version: "0.0.2".to_owned(),
+    };
+    let condition = update.text();
+    app.status_bar.set_condition(update, true);
+    let own = frame(&egui_ctx, &mut app, Vec::new(), true);
+    let left = [&version, "(PES18 not officially supported)", &condition]
+        .map(|text| text_shape(&own, text).pos.x);
+    assert!(
+        left[0] < left[1] && left[1] < left[2],
+        "between the version and the condition: {left:?}"
+    );
+
+    *calls[0].open_save_version.lock().unwrap() = None;
     let closed = frame(&egui_ctx, &mut app, Vec::new(), true);
     assert!(
         !closed

@@ -89,6 +89,19 @@ An FMDL is not the xml's to choose: it carries its own materials, and one that t
 We follow the xml in the Compiler, and do not have the Export upgrader rename the `.mtl` files after the models: one file often serves several
 models of a folder, so it would become several copies, which a member would then have to edit together.
 
+**A material that no `.mtl` defines, on a mesh nobody can see.** Today every material name of a `.model` must be in its `.mtl`
+(`model_material_undefined`, which leaves the folder out). Members hide the head by putting in its place a model with one tiny triangle for each
+of the head's materials, often far below the pitch, beside a `.mtl` that is empty or belongs to another model. So a name will count only
+when a mesh that can be seen uses it: one with at least one face, whose vertices span a millimetre or more on some axis. In the Autumn 26 exports the
+largest of the tiny ones spans 0.54 mm, and the smallest real mesh with a missing material 10 mm.
+
+- For PES 15 to 17 the model is packed as it is.
+- For PES 18 to 21 the conversion needs a definition for every name, so the names that only such meshes use get a plain one, and the meshes stay. We
+  do not drop them instead, because they are often all that the model holds, and a head with nothing in it would be a case of its own.
+
+A mesh that can be seen, with a material that its `.mtl` lacks, leaves the folder out as today, until a look in the game shows what PES 2017
+draws there (worklog `cupmatslook`).
+
 In **Format conversion** (step 1): duplicate sources within the selected representation are
 ambiguous and drop the folder (`model_source_ambiguous`).
 

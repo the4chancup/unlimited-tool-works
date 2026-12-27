@@ -23625,3 +23625,12 @@ have no counterpart, and a converted `hair_high` is drawn at every distance. An 
 models to take, so guessing there would bring back the wrong materials.
 Not chosen: giving the model `hair.mtl`'s material, which would draw a second hair over the first.
 Plan: `team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)", "A member's `face.xml` on PES 18 to 21", edited; worklog `cupxml1`.
+
+## 2026-12-27 — team_compiler — a material that no `.mtl` defines counts only on a mesh that can be seen
+Decision: `model_material_undefined` will look only at the names used by a mesh with at least one face whose vertices span a
+millimetre or more. For PES 18 to 21, the missing names of the other meshes get a plain definition, so that the model converts.
+Why: 73 folders of the Autumn 26 exports and their qualifiers are left out over such a material on PES 2017, where the cup was played with
+them. In 43, no mesh with the missing material can be seen: members hide the head with one tiny triangle for each of its materials. The largest of
+these meshes spans 0.54 mm, and the smallest real one with a missing material 10 mm.
+Not chosen: dropping those meshes, since a model often holds nothing else; and a Warning for them, because nothing is lost.
+Plan: `team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)", "A material that no `.mtl` defines, on a mesh nobody can see"; worklog `cupmats1`.

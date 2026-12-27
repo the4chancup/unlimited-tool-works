@@ -1,6 +1,6 @@
-//! The status bar's typed items. Three slots, one item kind each; tools
-//! cannot draw into the bar, they return a `ToolActivity` and publish `Notice`s. Conditions are
-//! the shell's alone. There is no free-text status API, on purpose.
+//! The status bar's typed items, which `shell/status_bar.rs` draws in its three slots. A tool
+//! returns a `ToolActivity` and publishes `Notice`s; conditions are the shell's alone. There is
+//! no free-text status API, on purpose.
 
 use std::path::PathBuf;
 use std::time::Duration;

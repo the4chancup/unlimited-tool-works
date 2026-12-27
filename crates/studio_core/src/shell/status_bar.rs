@@ -1,9 +1,10 @@
 //! The status bar, as the draft `docs/prototypes/index.html` draws it: one 24 px row under the
-//! sidebar and the tool view, drawn in every tool. Three slots: the version and the
-//! held `ShellCondition`s left at their content's width, the other tools' `ToolActivity`s
-//! right at their text's width capped at a third of the bar, and the latest `Notice` middle
-//! in the space they leave. Tools cannot draw into the bar; they return an activity and
-//! publish notices (`crate::status`).
+//! sidebar and the tool view, drawn in every tool. Three slots: the version, the warning of
+//! an open save from an unofficial PES version and the held `ShellCondition`s left at their
+//! content's width, the other tools' `ToolActivity`s right at their text's width capped at a
+//! third of the bar, and the latest `Notice` middle in the space they leave. Tools cannot draw
+//! into the bar; they return an activity and their open save's version, and publish notices
+//! (`crate::status`).
 
 use std::time::Duration;
 
@@ -264,8 +265,8 @@ impl StatusBar {
         effect
     }
 
-    /// The left slot: the version, always, then the open save's PES version when
-    /// it is not an official one, then the Reset window button while
+    /// The left slot: the version, always, then the warning of an open save
+    /// whose PES version is not an official one, then the Reset window button while
     /// the window sits off the main class's fitted design size, then one
     /// icon-and-text entry per held condition, each carrying its tooltip and at
     /// most one action: a `link` condition's text in the link blue, clickable
