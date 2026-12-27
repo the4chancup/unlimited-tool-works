@@ -387,7 +387,7 @@ const BUILD_HELP = {
           "code": "kit_variant_missing",
           "effect": "The lowest variant fills the gap. It is copied under the missing number's name on PES 2015 to 2017 (for a model set, the files the lowest variant's entries name), and written once as `pants_kitN` on PES 2018 to 2021.",
           "severity": "Warning",
-          "when": "A texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a model set a `face.xml` lists, has no variant for a kit number the export defines and no `kitF` fallback, nor on PES 2018 to 2021 a file of your own named `pants_kitN`."
+          "when": "A texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a model set a `face.xml` lists, has no variant for a kit number the export defines and no `kitF` file to fall back on. On PES 2018 to 2021 a file named `pants_kitN` counts as one too."
         },
         {
           "code": "kit_variant_model_left_out",
