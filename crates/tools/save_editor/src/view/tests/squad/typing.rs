@@ -551,7 +551,7 @@ fn typing_scrolls_the_active_cell_into_view() {
 }
 
 // The wheel takes the cell typed in out of view, where it stays until a key changes the text: a
-// digit, Backspace or a paste brings it back, a key that only moves the caret does not.
+// digit, Backspace, a paste or a cut brings it back, a key that only moves the caret does not.
 // SE-GUI-122
 #[test]
 fn the_next_letter_typed_brings_the_cell_back_into_view() {
@@ -559,12 +559,13 @@ fn the_next_letter_typed_brings_the_cell_back_into_view() {
     let heading = stat_name(PesVersion::Pes21, "speed");
     pick(&mut window, &mut view, "P72203", &heading);
     type_text(&mut window, &mut view, "8");
-    let key = |which| key(which, egui::Modifiers::NONE, true);
-    for (what, event, text) in [
-        ("a digit", egui::Event::Text("5".to_owned()), "85"),
-        ("Backspace", key(egui::Key::Backspace), "8"),
-        ("a paste", egui::Event::Paste("77".to_owned()), "877"),
-        ("Backspace again", key(egui::Key::Backspace), "87"),
+    let backspace = key(egui::Key::Backspace, egui::Modifiers::NONE, true);
+    let select_all = key(egui::Key::Home, egui::Modifiers::SHIFT, true);
+    for (what, events, text) in [
+        ("a digit", vec![egui::Event::Text("5".to_owned())], "85"),
+        ("Backspace", vec![backspace], "8"),
+        ("a cut", vec![select_all, egui::Event::Cut], ""),
+        ("a paste", vec![egui::Event::Paste("87".to_owned())], "87"),
     ] {
         wheel_down(&mut window, &mut view, 2000.0);
         press(&mut window, &mut view, egui::Key::End);
@@ -577,7 +578,7 @@ fn the_next_letter_typed_brings_the_cell_back_into_view() {
             !cell_shows(&nodes, "P72203", &heading),
             "the cell stays out of view before {what}"
         );
-        window.frame(vec![event], |ui| show(ui, &mut view, &|| Vec::new()));
+        window.frame(events, |ui| show(ui, &mut view, &|| Vec::new()));
         draw(&mut window, &mut view);
         let nodes = draw(&mut window, &mut view);
         assert!(

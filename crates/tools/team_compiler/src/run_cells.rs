@@ -749,6 +749,45 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_finding_the_check_gives_too_leaves_the_run_and_moves_the_version_on() {
+        for (given, left) in [(true, 0), (false, 1)] {
+            let found = finding(folder_scope(1, "Players/01 - A"));
+            let mut label = export_grid::Cell::new("/co/", export_grid::CellState::FullOk);
+            if given {
+                label.messages = vec![found.clone()];
+            }
+            let row = Row {
+                key: "co Midcup Map".to_owned(),
+                label,
+                id: None,
+                body: export_grid::RowBody::Lines(Vec::new()),
+                actions: Vec::new(),
+                choice: None,
+                tick: None,
+                off: false,
+                log_lines: Vec::new(),
+            };
+            let mut cells = RunCells {
+                version: 2,
+                ..RunCells::default()
+            };
+            cells.queue(PipelineEvent::ExportProcessed {
+                export_id: ExportId(1),
+            });
+            let run = cells.rows.entry(row.key.clone()).or_default();
+            run.label.messages = vec![found];
+
+            cells.check_ended(std::slice::from_ref(&row));
+            assert_eq!(
+                cells.rows[&row.key].label.messages.len(),
+                left,
+                "given: {given}"
+            );
+            assert_eq!(cells.version() > 2, given, "the shown rows are built again");
+        }
+    }
+
     // Kept past the check after the run, they would be placed again by every later check.
     #[test]
     fn dropped_events_are_placed_no_more() {
