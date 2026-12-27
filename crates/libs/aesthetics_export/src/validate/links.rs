@@ -122,9 +122,9 @@ pub(crate) fn player_links(
 /// literal folded match alone — a link to a model or material-file set stays one until
 /// the per-kit model pipeline for Common models lands, `kitF` included. For a texture:
 /// nothing when `below` names the set's `kitF` fallback (`names_kit_fallback`), a path
-/// that finds nothing whatever `Common/` holds; else the `Common/` file at that path
-/// alone when it is held; else every texture member of the set `below` names
-/// (`kit_set_member`), the lowest `kit1`…`kit9` variant first and the `kitF` member last.
+/// that finds nothing whatever `Common/` holds; else the `Common/` file at that path, then
+/// every texture member of the set `below` names (`kit_set_member`; none when it names no
+/// set), the lowest `kit1`…`kit9` variant first and the `kitF` member last.
 pub fn common_link_files<'a>(common: &'a [FileDescriptor], below: &str) -> Vec<&'a FileDescriptor> {
     let name = below.rsplit_once('/').map_or(below, |(_, name)| name);
     let key = fold(below);
@@ -134,9 +134,6 @@ pub fn common_link_files<'a>(common: &'a [FileDescriptor], below: &str) -> Vec<&
     }
     if names_kit_fallback(below) {
         return Vec::new();
-    }
-    if let Some(file) = literal {
-        return vec![file];
     }
     let mut members: Vec<(Option<u8>, &FileDescriptor)> = common
         .iter()
@@ -151,7 +148,10 @@ pub fn common_link_files<'a>(common: &'a [FileDescriptor], below: &str) -> Vec<&
         .collect();
     // The representative's order: the lowest variant first, the `kitF` member last.
     members.sort_by_key(|(kit, _)| (kit.is_none(), *kit));
-    members.into_iter().map(|(_, file)| file).collect()
+    literal
+        .into_iter()
+        .chain(members.into_iter().map(|(_, file)| file))
+        .collect()
 }
 
 /// The `.common` links of a shared folder, resolved as `player_links` resolves a player
@@ -214,9 +214,18 @@ pub(crate) fn common_link_missing(
 }
 
 /// The `Common/` file nearest to the missing `below` (a path below `Common/`), among those of
-/// its extension. A texture of a kit set gives its set's name (`pants_kitN.dds`) before its own,
-/// and a `kitF` one its set's alone, since no link names it (`common_link_files`).
+/// its extension: the texture `below` names under a name with an alpha list (`alpha_claim`),
+/// else the one nearest by its letters. A texture of a kit set gives its set's name
+/// (`pants_kitN.dds`) before its own, and a `kitF` one its set's alone, since no link names it
+/// (`common_link_files`).
 fn common_closest(below: &str, common: &[FileDescriptor]) -> Option<String> {
+    let missing = fold(below);
+    let listed = common.iter().find(|file| {
+        file.kind == FileKind::Texture && fold(&alpha_claim(&below_common(file))) == missing
+    });
+    if let Some(file) = listed.filter(|_| !names_kit_fallback(below)) {
+        return Some(format!("Common/{}", below_common(file)));
+    }
     let (_, extension) = below.rsplit_once('.')?;
     let names = common.iter().flat_map(|file| {
         let path = below_common(file);

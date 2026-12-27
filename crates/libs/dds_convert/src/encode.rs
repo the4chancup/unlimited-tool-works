@@ -191,7 +191,9 @@ pub(crate) fn compatible(version: PesVersion, codec: BlockCodec, role: TextureRo
     version_reads && role_keeps
 }
 
-fn is_bc5_source(decoded: &Decoded) -> bool {
+/// Whether `decoded` still holds the BC5 blocks of its source: a normal map whatever role its
+/// target gives, since BC5 stores two channels, a normal's X and Y.
+pub(crate) fn is_bc5_source(decoded: &Decoded) -> bool {
     matches!(
         decoded.blocks.as_ref().map(|blocks| blocks.codec),
         Some(BlockCodec::Bc5)

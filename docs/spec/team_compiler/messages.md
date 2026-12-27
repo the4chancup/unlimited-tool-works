@@ -81,7 +81,8 @@ Principles:
 - **A failed name lookup names the nearest existing name**, in a `closest` context field:
   - `link_target_missing`: a shared folder of the link's kind;
   - `players_txt_target_missing`: a player folder;
-  - `common_link_missing`: a `Common/` file of the same extension, a kit set's texture by its own
+  - `common_link_missing`: the missing texture when `Common/` holds it with a `_mips_alpha` list in
+    its name, else a `Common/` file of the same extension, a kit set's texture by its own
     name (`pants_kit1.dds`) or the set's (`pants_kitN.dds`);
   - `kit_folder_invalid`: `p1` to `p9`, `g1` or `all`;
   - `file_type_disallowed`: the marker that the file misspells, which is `fpc_on`, `fpc_off` or
@@ -386,7 +387,7 @@ pass-through-eligible, and the logo goes as one unit.
 | `portrait_header_rewritten` | I | a DDS portrait under a DX10 extension header went out under another one, the legacy header of its format or, where it has none, a DX10 header in its standard form, an sRGB DXGI id as its UNORM twin, its pixel data unchanged (`spec/aesthetics_export/player_folders.md` "Portraits": such a file crashed PES 19; context: `file`; `dxgi`, the id the source carried) | none |
 | `texture_mip_invalid` | E | a file that gives a texture's levels names level 0 (`body_mip0.png`) or a range that ends before it starts, or a texture's `_mips_alpha` list is malformed or stands on a normal map (context: `file`) | as `texture_too_small`'s |
 | `texture_mip_overlap` | E | two files give the same level of one texture (context: `file`, the texture; `levels`, the two) | as `texture_too_small`'s |
-| `texture_mip_level_missing` | W | a file gives levels past the texture's smallest, or a `_mips_alpha` list holds more values than it has levels (context: `file`; `smallest`, that level's number) | those levels or values are ignored |
+| `texture_mip_level_missing` | W | a file gives levels past the texture's smallest, or a `_mips_alpha` list holds more values than the levels the texture is written with (context: `file`; `smallest`, the last level's number) | those levels or values are ignored |
 | `texture_stem_conflict` | E | two or more image files with the same stem in one lookup namespace, whatever their extensions: one folder of a model folder's tree, the root or one subfolder (`hair.dds` beside `hair.png`, beside `hair_mips_alpha255-0.png`, whose stem is `hair` too, or beside a texture link `hair.png.common`, which counts as a file of its linked name; `hair.dds` beside `jessie/hair.dds` is no conflict, a model's texture name resolving nearest first, `spec/aesthetics_export/player_folders.md` "Subfolders"), `Common/` (`hair.dds` beside `hair.png`; each directory of `Common/` a namespace of its own), a kit folder, or `Kits/all/` (`kit.png` beside `kit.dds`; a kit's own file overriding an `all/` file of its stem is not a conflict), or `Portraits/` (`05.dds` beside `05 - Bob.png`, two files of one slot) | folder discarded (the model folder, or the kit; for `all/`, `all/` itself, so no kit inherits from it); in `Portraits/` and `Common/`, those files alone (a player linking a dropped Common file follows `link_target_dropped`) |
 
 **XML/MTL content checks** (pre-Fox, plus `face_diff.xml` in Fox)

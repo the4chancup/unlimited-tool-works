@@ -8,12 +8,12 @@ use crate::{ConvertError, Decoded, mips, validate};
 
 /// An image that gives some of a texture's smaller levels.
 #[derive(Debug, Clone)]
-pub struct LevelSource<'a> {
+pub(crate) struct LevelSource<'a> {
     /// The levels it gives, level 0 being the texture itself. Those past the texture's
     /// smallest level are ignored.
-    pub levels: RangeInclusive<u32>,
+    pub(crate) levels: RangeInclusive<u32>,
     /// The image, of any size, whose top level is resized to each of those levels.
-    pub image: &'a Decoded,
+    pub(crate) image: &'a Decoded,
 }
 
 /// `texture` with hand-made levels, to convert as any texture. A level that one of `sources`
@@ -27,7 +27,7 @@ pub struct LevelSource<'a> {
 /// # Errors
 ///
 /// `ConvertError::InvalidDecoded` as [`crate::convert`], for the texture or a source's image.
-pub fn with_levels(
+pub(crate) fn with_levels(
     mut texture: Decoded,
     sources: &[LevelSource],
     alpha: &[u8],
@@ -161,6 +161,7 @@ mod tests {
             colors(&levels).iter().map(|color| color[3]).collect()
         };
         assert_eq!(alphas(&[255, 127, 0]), [255, 127, 0, 0]);
+        assert_eq!(alphas(&[255, 0]), [255, 0, 0, 0]);
         // One value fades what is there.
         assert_eq!(alphas(&[127]), [127]);
         // Two levels are the file's own, however many values the list holds.

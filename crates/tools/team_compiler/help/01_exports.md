@@ -107,17 +107,18 @@ A normal map saved as an uncompressed `.dds` or `.ftex` needs a name ending in `
 
 The farther the camera is from a texture, the smaller the copy of it the game draws, called a mip level: level 0 is the texture
 itself, level 1 half its size, level 2 a quarter, and so on. The Compiler makes these levels from the texture, unless it is a
-`.dds` or `.ftex` that carries its own. You can give your own, to make a part fade or change with the distance:
+`.dds` or `.ftex` that carries its own. You can give your own in two ways, to make a part fade or change with the distance.
+Both work for the textures of your models, in a player's folder, a shared one or `Common`, and not for kits or portraits.
 
 - An image named after the texture plus `_mip2` gives level 2 (`body_mip2.png`, beside `body.png`). `_mip2-4` gives levels 2 to
   4, and `_mip3+` level 3 and every smaller one. The image can be any size: it is resized to each level. Every level no image
   gives is then made from the texture, even when the `.dds` or `.ftex` carried its own.
 - `_mips_alpha` and a list of values at the end of the texture's own name fade its levels one by one, 255 keeping a level as it is
-  and 0 making it invisible: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, makes level 2 half transparent and every
-  smaller level invisible. A level given by a `_mip` image is used as drawn, not faded, and its name leaves out `_mips_alpha` and
-  the list: `body_mip1.png` beside `body_mips_alpha255-255-127-0.png`. Models still name the texture `body`. A `.dds` or `.ftex`
-  that carries smaller levels has its own faded, and one that carries none gets them made if the list has two values or more. A
-  normal map cannot be faded this way.
+  and 0 making it invisible: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, makes level 2 half as opaque and every
+  smaller level invisible, since the last value goes on for the levels after it. A level given by a `_mip` image is used as drawn,
+  not faded, and its name leaves out `_mips_alpha` and the list: `body_mip1.png` beside `body_mips_alpha255-255-127-0.png`. Models
+  still name the texture `body`. A `.dds` or `.ftex` that carries smaller levels has its own faded, and one that carries none gets
+  them made if the list has two values or more. A normal map cannot be faded this way.
 
 **Textures that change with the kit**
 

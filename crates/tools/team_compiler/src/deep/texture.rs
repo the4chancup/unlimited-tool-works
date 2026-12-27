@@ -327,19 +327,26 @@ mod tests {
                 ("Players/04 - B/skin.dds", bc1_dds(24, 20)),
                 // One value makes no level.
                 ("Players/05 - C/skin_mips_alpha127.dds", bc1_dds(24, 20)),
+                ("Players/06 - D/skin_mips_alpha255-0.dds", bc1_dds(24, 20)),
                 (&format!("Common/{list}"), bc1_dds(24, 20)),
             ],
             &[],
         );
-        let not_pow2 = |scope: &IssueScope, disposition| {
-            texture_finding_on("texture_not_pow2", scope, list, disposition, true)
+        let not_pow2 = |scope: &IssueScope, file: &str, disposition| {
+            texture_finding_on("texture_not_pow2", scope, file, disposition, true)
         };
         assert_eq!(
             findings,
             [
-                not_pow2(&folder("Players/03 - A"), Disposition::DropFolder),
+                not_pow2(&folder("Players/03 - A"), list, Disposition::DropFolder),
+                not_pow2(
+                    &folder("Players/06 - D"),
+                    "skin_mips_alpha255-0.dds",
+                    Disposition::DropFolder
+                ),
                 not_pow2(
                     &IssueScope::File(path(&format!("Common/{list}"))),
+                    list,
                     Disposition::DropFile
                 ),
             ]
