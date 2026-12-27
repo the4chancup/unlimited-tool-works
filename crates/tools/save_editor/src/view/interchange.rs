@@ -36,7 +36,7 @@ use pes_version::PesVersion;
 use studio_core::widgets::{add_enabled, add_enabled_ui, checkbox, collapsing_header};
 use studio_core::{Notice, NoticeKind, Recorder};
 use team_widgets::names::append_name;
-use team_widgets::tactics::instruction_label;
+use team_widgets::tactics::{AUTO_LINEUP_LABEL, SWITCH_PRESETS_LABEL, instruction_label};
 
 use crate::messages::{TOOL_ID, import_note, when_and_effect};
 use crate::session::Session;
@@ -728,8 +728,9 @@ fn note_value(value: &str) -> String {
 /// `note`'s key in words, as the views name it at the save's `version`: a
 /// stat by its name in that game, a skill or COM style by its card name, a
 /// motion, an edit flag and a preset's instructions with what they belong
-/// to, any other key by its last part (`Manager ID`); an empty slot's note
-/// is `Empty roster slot`.
+/// to, the tactics menu's two switches by the game's names, any other key
+/// by its last part (`Manager ID`); an empty slot's note is `Empty roster
+/// slot`.
 fn note_subject(version: PesVersion, note: &ImportNote) -> String {
     let Some(path) = note_path(note) else {
         return "Empty roster slot".to_owned();
@@ -750,6 +751,8 @@ fn note_subject(version: PesVersion, note: &ImportNote) -> String {
             let preset = parts.get(2).copied().unwrap_or("");
             format!("{} {side} instructions", key_words(preset))
         }
+        "tactics" if last == "switch_preset_tactics" => SWITCH_PRESETS_LABEL.to_owned(),
+        "tactics" if last == "auto_lineup_select" => AUTO_LINEUP_LABEL.to_owned(),
         _ => key_words(last),
     }
 }
@@ -1600,6 +1603,28 @@ mod tests {
         ] {
             assert_eq!(note_subject(version, &note), subject, "{version:?}");
         }
+    }
+
+    /// The two switches of the game's tactics menu read as the game names
+    /// them, not as their keys spell them.
+    #[test]
+    fn the_tactics_menu_switches_are_noted_by_the_games_names() {
+        let file = EditFile::from_bytes(&fixture_save(PesVersion::Pes16)).expect("fixture");
+        let team = file.team(701).expect("team 701");
+        let document = TeamToml::parse(
+            "pes_version = 21\n\n[tactics]\nswitch_preset_tactics = true\n\
+             auto_lineup_select = true\n",
+        )
+        .expect("the document parses");
+
+        let staged = stage(&file, team, &document, ALL_SECTIONS).expect("the import stages");
+
+        let subjects: Vec<&str> = staged
+            .notes
+            .iter()
+            .map(|group| group.subject.as_str())
+            .collect();
+        assert_eq!(subjects, ["Switch Preset Tactics", "Auto Lineup Select"]);
     }
 
     /// The staged import's players are the target's rostered players and

@@ -4844,9 +4844,9 @@ function dlgTsv() {
 // Fix database runs at once, one undoable edit, and the status bar says what it
 // changed (P66's pass, P67: no question before an undoable action), under the
 // aesthetics lock (SE-GUI-22). The original's resets,
-// field by field: where the record has the base-copy flag (PES 15 to 18), a
-// base copy with no flag loses its copy id and a flag with no real target
-// loses the flag; the four visual flags clear on every player, the team's
+// field by field: where the record has the base-copy flag (PES 15 to 18), it
+// clears on a player who copies nobody, and no copy id ever changes; the four
+// visual flags clear on every player, the team's
 // strip flag clears, the kit slots return to their defaults (Kit 1, Kit 2, GK
 // bound to team id x64; the rest to the nonexistent id 0xFFFFC0). The
 // original's PES 17 strip-table write is not kept (plans/save_editor/README.md,
@@ -4859,10 +4859,7 @@ function fixDatabase() {
     for (const t of curSave().teams) {
       for (const p of t.players) {
         const ef = p.edit_flags;
-        if (ef.base_copy === false && p.base_copy_id !== p.id && p.base_copy_id !== 0) {
-          p.base_copy_id = 0;
-          made.base = true;
-        } else if (ef.base_copy === true && (p.base_copy_id === p.id || p.base_copy_id === 0)) {
+        if (ef.base_copy === true && (p.base_copy_id === p.id || p.base_copy_id === 0)) {
           ef.base_copy = false;
           made.base = true;
         }

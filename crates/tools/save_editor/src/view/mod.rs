@@ -169,10 +169,9 @@ pub(crate) struct SaveView {
     /// player id while a save is open (a roster reorder trades the
     /// records between the ids, and `following_selection` moves the
     /// selection's and the group's slots to where they land), so
-    /// `members` cannot move under an unchanged selection. Reload and
-    /// Save is the exception: it replaces the file with one the game
-    /// may have changed, rosters included, and resolves the members
-    /// again itself (`resolve_members_again`).
+    /// `members` cannot move under an unchanged selection. `reload_now`
+    /// is the exception: the file it reads again can hold other rosters,
+    /// so it resolves the members again itself (`resolve_members_again`).
     members_for: (Option<Selection>, Vec<(u32, u8)>),
     /// The group's `GroupLocks` as last computed, with the session's
     /// `revision()` they were computed at: `refresh_members` drops them
@@ -1815,8 +1814,7 @@ pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
 
 /// `write_now`'s and `reload_now`'s shared tail: a written file's recent
 /// entry and notice, a failure's refusal.
-/// - `target`: the file written, which the notice and the recent entry name;
-///   Reload and Save read it again first.
+/// - `target`: the file written, which the notice and the recent entry name.
 /// - `done`: what the write did, in the notice's words.
 fn write_settled(
     view: &mut SaveView,
@@ -2117,8 +2115,8 @@ fn refresh_members(view: &mut SaveView) {
 }
 
 /// `view.members` resolved again with no comparison — `refresh_members`'s
-/// resolve forced: Reload and Save replaces the file with one the game
-/// may have changed, rosters included, under an unchanged selection.
+/// resolve forced: the file `reload_now` reads again can hold other
+/// rosters under an unchanged selection.
 fn resolve_members_again(view: &mut SaveView) {
     view.members = resolve_members(view);
     view.members_for = (view.selected, view.group.clone());

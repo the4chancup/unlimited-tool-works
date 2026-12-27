@@ -437,9 +437,9 @@ const PRESET_CHANGE_LABEL: &str = "Preset change";
 /// The attack/defence-levels checkbox's label.
 const ATTACK_DEFENCE_LABEL: &str = "Attack/defence levels";
 /// The preset switch's name in the game's tactics menu.
-const SWITCH_PRESETS_LABEL: &str = "Switch Preset Tactics";
+pub const SWITCH_PRESETS_LABEL: &str = "Switch Preset Tactics";
 /// The automatic lineup's name in the game's tactics menu.
-const AUTO_LINEUP_LABEL: &str = "Auto Lineup Select";
+pub const AUTO_LINEUP_LABEL: &str = "Auto Lineup Select";
 
 /// The preset selector (the draft's `presetSel`, in the tab's `tacbar`
 /// beside the menus that act on the shown preset): "Preset" then 1, 2

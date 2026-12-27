@@ -1,5 +1,5 @@
-//! `Session::reload_and_save` (Reload and Save): the file read again with
-//! the game's write, this editor's unsaved changes written onto it.
+//! `Session::reload_and_save`: the file read again with what something
+//! else wrote into it, this editor's unsaved changes written onto it.
 
 use super::*;
 use crate::test_support::{game_writes, journal_bundle, zip_entry};
@@ -7,6 +7,18 @@ use crate::test_support::{game_writes, journal_bundle, zip_entry};
 /// `session`'s open file's path, saved for a `reload_and_save` call.
 fn own_path(session: &Session) -> std::path::PathBuf {
     session.path().to_path_buf()
+}
+
+/// The names of the files `session`'s repro bundle keeps as inputs.
+fn kept_inputs(session: &Session) -> Vec<String> {
+    let folder = session.path().parent().expect("the save is in a folder");
+    let bundle = journal_bundle(session.recorder(), folder);
+    zip::ZipArchive::new(std::fs::File::open(bundle).unwrap())
+        .unwrap()
+        .file_names()
+        .map(|name| name.unwrap().into_owned())
+        .filter(|name| name.starts_with("inputs/"))
+        .collect()
 }
 
 /// The player `id`'s entry of the save at `path`, read back.
@@ -18,7 +30,7 @@ fn saved_player(path: &Path, id: u32) -> PlayerEntry {
         .clone()
 }
 
-/// The unsaved changes after a Reload and Save hold no player, team or
+/// The unsaved changes after a `reload_and_save` hold no player, team or
 /// move row: the write made the merged model the baseline. The rows skip
 /// an id with no baseline, so `compute_dirty`, which does not, is asked
 /// too: baselines left empty would drop the next edit from the rows.
@@ -387,6 +399,11 @@ fn a_reload_and_save_that_cannot_write_records_no_merge() {
         matches!(after, [line] if line.starts_with(&format!("could not write {}", path.display()))),
         "the failed write alone: {after:?}"
     );
+    assert_eq!(
+        kept_inputs(&session),
+        ["inputs/0-EDIT00000000"],
+        "the file as opened alone"
+    );
     assert!(
         session.is_dirty() && session.can_undo(),
         "nothing was taken"
@@ -553,6 +570,11 @@ fn a_reload_and_save_refuses_a_number_whose_player_left_the_team() {
         std::fs::read(&path).unwrap(),
         game_bytes,
         "the file holds what the game wrote"
+    );
+    assert_eq!(
+        kept_inputs(&session),
+        ["inputs/0-EDIT00000000"],
+        "the bundle keeps the file as opened alone"
     );
     assert!(session.is_dirty(), "the session is still dirty");
     assert_eq!(

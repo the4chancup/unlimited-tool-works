@@ -83,7 +83,8 @@
 - **Save editor**: Save no longer brings back the players' old looks when a compile wrote new ones
   into the save you have open. It reads the file again and adds your changes.
 - **Save editor**: Fix database now runs at once, with no question first, and the status bar
-  says what it repaired. Ctrl+Z undoes it.
+  says what it repaired. Ctrl+Z undoes it. On PES 2015 to 2018 it no longer removes a face
+  copied from another player.
 - **Save editor**: Save a picture of the formations now shows, before you save, that its file
   name is already in the folder: the name's box turns amber and its tooltip says so. Save then
   replaces the file with no question.

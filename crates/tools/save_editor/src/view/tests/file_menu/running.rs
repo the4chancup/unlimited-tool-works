@@ -254,6 +254,10 @@ fn a_save_onto_a_file_the_running_game_changed_still_asks() {
     game_writes(&path, |file| {
         file.player_mut(70101).unwrap().name = "GAME".to_owned();
     });
+    assert!(
+        view.session.as_ref().unwrap().changed_outside(&path),
+        "premise: the editor finds the file changed"
+    );
     let before = std::fs::read(&path).unwrap();
 
     assert!(!save(&mut view, &pes21_running), "nothing is written yet");
