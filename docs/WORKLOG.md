@@ -12207,14 +12207,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`N1se8-1`), players looked up from the start of the save's list at each frame, once a timing bears it out (`N1se7-11`, `N1se8-9`,
       `N1se8-11`, `N1se6-13`), two windows that a long text pushes past their edge, tests and texts; and in the formation pictures, every
       picture of a whole cup's run kept in memory and copied beside it (`N1se5-2`), one team's picture written over another's of the same
-      name (`N1se5-6`), and a test of a player's own portrait in one (`N1se5-14`)
+      name (`N1se5-6`), and a test of a player's own portrait in one (`N1se5-14`). Briefed 2026-12-27 (`.tmp/lead/brief_n1lists.md`); it
+      starts once `patchfreeze`, `n1squad`, `n1rules` and `n1editorfix` are merged, since it touches the same files
       - [ ] **N2se7** [after n1lists] the next round over the fixes of `N1se7` and `N1se8`, in one brief
     - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
       brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and
       texts, among them the help's rows on a model's own form. An Opus sidekick's, brief `.tmp/lead/brief_n1checks.md`;
       the two crates' tests and clippy pass (`.tmp/lead/n1checks2.log`). Added by the lead: no `kit_variant_missing` beside such a file on PES 18 to 21
-      - [ ] **S1n1checks** its SWE-2 round (Tier 1: what a compile leaves out and writes), queued in four parts
+      - [ ] **S1n1checks** its SWE-2 round (Tier 1: what a compile leaves out and writes), in four parts: b, the texts, is ruled (eleven accepted, all of
+        them sentences that left something out); a, c and d run. The fixes go in together once all four are ruled
     - [x] **n1compwindow** 2026-12-27, the Compiler's window and the grid: a refused click that showed nothing while the log is collapsed (`N1cw3-2`), the wrong
       folder blamed when a typed team ID can't be saved (`N1cc5-8`), rows of
       a folder that the settings no longer name (`N1cw3-3`), a refused export's reason running off the window (`N1cw1-2`),

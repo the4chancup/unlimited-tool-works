@@ -332,6 +332,10 @@ SE-GUI-13  GIVEN the save open and a second save of the same version picked in t
                 too wide for its column cut with an ellipsis; a comparison with no field row
                 (players in one save alone) paints no head row;
            GIVEN a save of another version picked THEN it is refused naming both versions;
+           GIVEN the picked save opened, or the open save written over it by Save as, THEN nothing
+                is picked and the window asks for a save;
+           GIVEN the pointer over a line that a click does nothing on (a team's heading, a player on
+                no roster) THEN no outline is drawn round it;
            GIVEN the game's own save of the open save's version and recent saves of that version and
                 of another, the open save among them WHEN the Second save list opens THEN it lists
                 `(pick a save)`, the game's save, then the recent saves of that version, newest first,
@@ -809,7 +813,9 @@ SE-GUI-89  GIVEN a cup save open
                 line `<folder>`, with Open folder and Close, and the folder holds one PNG per
                 team; WHEN Stop is pressed after the first picture THEN it reads `Stopped
                 after 1 of 3 pictures, written to:` over `<folder>`, and the folder holds
-                that one picture
+                that one picture; GIVEN two teams of the range whose names differ in capitals alone
+                THEN each one's file is named `<name> (<id>).png`, the file-name line says so when the
+                first team is one of them, and a problem report made after the run holds no picture
 SE-DIF-07  GIVEN SE-GUI-77's save and its second copy
            WHEN diff is run, and with --json
            THEN the report holds the cup player's Height row and nothing of team 300, of
@@ -1042,7 +1048,10 @@ SE-GUI-91  GIVEN the PES 2021 save on /gd/ (722), its player 10 selected (LB; 12
                 filled and the view is titled `2 players`, and the list has not moved; WHEN
                 row 10 is clicked, the window opened again, Every team chosen and Select
                 clicked THEN the selector reads All teams and the list has scrolled just far
-                enough to show row 10, which stands at the list's bottom edge
+                enough to show row 10, which stands at the list's bottom edge; GIVEN the Team
+                selector on /3/ and `72210` typed in the filter WHEN row 10 is clicked, the window
+                opened and Select clicked with /gd/ chosen THEN the selector reads /gd/, the filter
+                is empty and rows 10 and 19 are both in the list
 SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
            WHEN the view is drawn
            THEN it is titled `4 players`, the toggle's Appearance disabled; Height reads 175
@@ -1320,6 +1329,18 @@ SE-GUI-122 GIVEN Squad on /gd/, the list of 72203's Pos cell open
                 written; GIVEN 8 typed over 72203's Speed WHEN the wheel scrolls the cell out of
                 view THEN it stays out of view until the next digit is typed, which brings it back,
                 both digits in it
+SE-GUI-123 GIVEN a player's shirt number changed, on Gameplan
+           WHEN the item of its row in the unsaved changes list is hovered, then clicked
+           THEN the pointer is a hand and the tooltip `Click to switch to this player`, and the click
+                selects him
+SE-GUI-124 GIVEN a rules file with forty errors
+           WHEN it is imported
+           THEN the errors scroll in their dialog and OK stays on the screen; GIVEN an imported
+                ruleset in use whose copy was deleted from the data folder WHEN it is removed with
+                its × THEN no refusal is shown and the first built-in ruleset is in use, with no
+                notice; GIVEN Live AATF in a window of its own at its first size and a team that
+                passes under `Divegrass Before Christmas 7` THEN Copy to clipboard is whole inside
+                the window, the line before it is cut with an ellipsis, and a hover shows all of it
 SE-GUI-113 GIVEN the PES 17 save open on team 734 under the official rules, on Squad
            WHEN the table is drawn once the players' medal tiers are read
            THEN the Pos cell of each player the rules read as gold, silver or bronze is
