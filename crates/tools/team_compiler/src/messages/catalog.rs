@@ -505,7 +505,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "shared_texture_conflict",
         CatalogSeverity::Error,
-        r#"Two shared folders a player combines hold different textures at the same path inside them, whatever the case or extension of the file (`jessie/Skin.dds` and `jessie/skin.png` are one path). A `.common` link always counts as different from a file."#,
+        r#"Two shared folders a player combines hold different textures at the same path inside them, whatever the case or extension of the file (`jessie/Skin.dds` and `jessie/skin.png` are one path). Two identical images still count as different when their `_mip` images or their `_mips_alpha` lists differ, and a `.common` link always counts as different from a file."#,
         r#"The player folder is left out. Make the copies identical, which packs them once, or put the texture at the same path in the player's own folder, whose copy wins."#,
     ),
     (
@@ -698,7 +698,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "model_conversion_failed",
         CatalogSeverity::Error,
         r#"A model the compiler must convert cannot be converted or written, or its converted form triggers an Error in its format's checks."#,
-        r#"In a player's folder, that part (face, boots or gloves) is left out, but the other parts still build. A shared folder is left out whole. Both happen even with `pass_through` on. A collar file is left out alone, so the kits wear the game's own collar."#,
+        r#"In a player's folder, that part (face, boots or gloves) is left out, but the other parts still build. A shared folder is left out whole. In `Common/`, on PES 2015 to 2017, the other models and `.mtl` files of the same folder are left out with it. All this happens even with `pass_through` on. A collar file is left out alone, so the kits wear the game's own collar."#,
     ),
     (
         "vertex_too_far_from_origin",
@@ -1410,7 +1410,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "texture_stem_conflict",
         CatalogSeverity::Error,
-        r#"Two images in one folder share a name, whatever their extensions (`hair.dds` beside `hair.png`, or beside the link `hair.png.common`), or two in `Portraits/` share a number."#,
+        r#"Two images in one folder share a name, whatever their extensions (`hair.dds` beside `hair.png`, beside the link `hair.png.common`, or beside `hair_mips_alpha255-0.png`, which is `hair` too), or two in `Portraits/` share a number."#,
         r#"The folder is left out (the model folder or the kit, or `all/` itself, so no kit inherits from it). In `Portraits/` and `Common/` the two files are left out."#,
     ),
     (

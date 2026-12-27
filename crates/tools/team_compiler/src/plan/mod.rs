@@ -179,23 +179,26 @@ pub(crate) struct BuildTask {
     /// The source bytes the task reads, which is what its memory permit is charged
     /// (`spec/libs/pipeline.md` "Memory budget").
     pub(crate) charge: usize,
-    /// The player folder's group the task belongs to, when its folder has textures; `None`
-    /// for every other task, which the writer commits on its own.
+    /// The model folder's group the task belongs to, when its folder plans two tasks or
+    /// more; `None` for every other task, which the writer commits on its own.
     pub(crate) group: Option<TaskGroup>,
 }
 
-/// A model folder's tasks as one unit for the writer: its packages (face, boots, gloves in
-/// canonical order; a shared folder has one), then its textures task last, contiguous in the
-/// manifest. The writer holds the packages until the textures batch arrives and decides the
-/// group, so a folder whose textures failed leaves no package pointing at textures that are
-/// not in the CPK.
+/// The tasks of a model folder that plans two or more, as one unit for the writer: its packages
+/// (face, boots, gloves in canonical order; a shared folder has one), then its textures task
+/// when it has textures, contiguous in the manifest. The writer holds them until the last one
+/// arrives and decides them together. So a folder whose textures failed leaves no package
+/// pointing at textures that are not in the CPK, and a failed package is known to belong to a
+/// folder that was written when another package of it was.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TaskGroup {
-    /// The group's manifest positions, the textures task at `tasks.end - 1`.
+    /// The group's manifest positions.
     pub(crate) tasks: Range<usize>,
+    /// Whether the last of them is the folder's textures task, not a package.
+    pub(crate) ends_with_textures: bool,
     /// The sum of the members' charges: the coordinator acquires it once, as one permit the
-    /// members share, since a textures task waiting for a permit of its own while the writer
-    /// holds its packages' would wait forever.
+    /// members share, since a member waiting for a permit of its own while the writer holds
+    /// the earlier members' would wait forever.
     pub(crate) charge: usize,
 }
 
@@ -1715,10 +1718,9 @@ pub(crate) fn plan_run(
 /// for the face whatever the folder holds when `blank_face` is set, and on Fox for the
 /// gloves when the folder has a hand-split part (`ModelFolder::hand_split`), emitted under that
 /// package's keys, then, when it planned one of those and the folder has textures or takes the
-/// template environment map (`ModelFolder::environment_map`), its `Textures` task, the lot as
-/// one `TaskGroup`. The
-/// textures task, and a pre-Fox face, complete their variant sets against `kits`, the
-/// export's kit numbers.
+/// template environment map (`ModelFolder::environment_map`), its `Textures` task. Two tasks or
+/// more make one `TaskGroup`. The textures task, and a pre-Fox face, complete their variant
+/// sets against `kits`, the export's kit numbers.
 fn folder_tasks(
     export_id: ExportId,
     team_id: u16,
@@ -1767,28 +1769,31 @@ fn folder_tasks(
     // The template environment map is one of the folder's textures, so a folder holding no
     // texture of its own still gets a textures task for it. One emitting nothing is not
     // planned: the writer takes an empty textures batch for a failed one and drops the folder.
-    if !folder.takes_template_environment_map()
-        && folder_files(&folder, |_, _, _, role| {
+    let has_textures = folder.takes_template_environment_map()
+        || !folder_files(&folder, |_, _, _, role| {
             matches!(role, PlayerFile::Texture { .. })
         })
-        .is_empty()
-    {
+        .is_empty();
+    if has_textures {
+        tasks.push(task(
+            export_id,
+            team_id,
+            TaskKind::Textures {
+                folder,
+                kits: kits.to_vec(),
+            },
+        ));
+    }
+    let members = &mut tasks[first..];
+    if members.len() < 2 {
         return;
     }
-    tasks.push(task(
-        export_id,
-        team_id,
-        TaskKind::Textures {
-            folder,
-            kits: kits.to_vec(),
-        },
-    ));
-    let members = &mut tasks[first..];
     let charge = members
         .iter()
         .fold(0usize, |sum, task| sum.saturating_add(task.charge));
     let group = TaskGroup {
         tasks: first..first + members.len(),
+        ends_with_textures: has_textures,
         charge,
     };
     for task in members {
@@ -2549,7 +2554,7 @@ mod tests {
                 "1 714 portrait 71404 Players/04 - B/portrait.dds charge 8",
             ]
         );
-        // Zed's two tasks are one group charged as one; Amy, with no textures, is ungrouped.
+        // Zed's two tasks are one group charged as one; Amy's folder has one task, in no group.
         let groups: Vec<Option<TaskGroup>> = report
             .manifest
             .tasks
@@ -2558,6 +2563,7 @@ mod tests {
             .collect();
         let zed = Some(TaskGroup {
             tasks: 0..2,
+            ends_with_textures: true,
             charge: 15,
         });
         assert_eq!(
@@ -2663,13 +2669,20 @@ mod tests {
         );
         let group = Some(TaskGroup {
             tasks: 0..4,
+            ends_with_textures: true,
             charge: 63,
         });
         for index in 0..4 {
             assert_eq!(report.manifest.tasks[index].group, group, "task {index}");
         }
-        assert_eq!(report.manifest.tasks[4].group, None);
-        assert_eq!(report.manifest.tasks[5].group, None);
+        // `23 - B` has no texture: its two packages are a group all the same.
+        let packages_alone = Some(TaskGroup {
+            tasks: 4..6,
+            ends_with_textures: false,
+            charge: 64,
+        });
+        assert_eq!(report.manifest.tasks[4].group, packages_alone);
+        assert_eq!(report.manifest.tasks[5].group, packages_alone);
         let files = |index: usize| -> Vec<&str> {
             report.manifest.tasks[index]
                 .kind
@@ -3013,10 +3026,12 @@ mod tests {
             .collect();
         let zebra = Some(TaskGroup {
             tasks: 4..6,
+            ends_with_textures: true,
             charge: 26,
         });
         let grip = Some(TaskGroup {
             tasks: 6..8,
+            ends_with_textures: true,
             charge: 192,
         });
         assert_eq!(
@@ -3598,6 +3613,7 @@ mod tests {
         );
         let group = Some(TaskGroup {
             tasks: 0..4,
+            ends_with_textures: true,
             charge: 127,
         });
         for index in 0..4 {
@@ -3779,6 +3795,7 @@ mod tests {
             report.manifest.tasks[2].group,
             Some(TaskGroup {
                 tasks: 0..3,
+                ends_with_textures: true,
                 charge: 253,
             })
         );
@@ -3953,6 +3970,7 @@ mod tests {
         assert_eq!(folder.combined[0].package, ModelPackage::Face);
         let group = Some(TaskGroup {
             tasks: 0..2,
+            ends_with_textures: true,
             charge: 56,
         });
         assert_eq!(report.manifest.tasks[0].group, group);

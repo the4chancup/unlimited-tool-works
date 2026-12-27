@@ -1285,10 +1285,10 @@ fn coordinate<'scope>(
                 spawn(index, task, files, permit.clone());
             }
         } else {
-            // A player folder's group is charged once, at its first task, and its tasks share
-            // the permit: the writer holds the group's packages until its textures batch, so
-            // a textures task waiting for a permit of its own would wait for memory the held
-            // packages never release.
+            // A model folder's group is charged once, at its first task, and its tasks share
+            // the permit: the writer holds the group's batches until the last one is in, so a
+            // later task waiting for a permit of its own would wait for memory the held
+            // batches never release.
             let mut group_permit: Option<Arc<Permit>> = None;
             while let Some((index, task)) =
                 tasks.next_if(|(_, task)| task.export_id == source.export_id)
@@ -1434,7 +1434,7 @@ fn task_batch(
         Err(failure) => TaskBatch {
             index,
             entries: Vec::new(),
-            group: task.group.as_ref().map(|group| group.tasks.clone()),
+            group: task.group.clone(),
             uniparam: None,
             uni_color: None,
             configless_kit: None,
@@ -1557,6 +1557,7 @@ mod tests {
         ]);
         let group = TaskGroup {
             tasks: 0..2,
+            ends_with_textures: true,
             charge: 30,
         };
         let task = |kind, charge, group| BuildTask {
@@ -1740,6 +1741,7 @@ mod tests {
         for (start, end, charge) in groups {
             let group = TaskGroup {
                 tasks: *start..*end,
+                ends_with_textures: true,
                 charge: *charge,
             };
             for _ in *start..*end {
@@ -2199,7 +2201,11 @@ mod tests {
                 .iter()
                 .map(|path| ((*path).to_owned(), path.as_bytes().to_vec()))
                 .collect(),
-            group: Some(group),
+            group: Some(TaskGroup {
+                tasks: group,
+                ends_with_textures: true,
+                charge: 0,
+            }),
             uniparam: None,
             uni_color: None,
             configless_kit: None,

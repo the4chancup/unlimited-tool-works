@@ -21,7 +21,7 @@ use pes_model::format::mtl::{
 };
 
 use pes_version::PesVersion;
-use studio_core::{FolderStatus, PipelineEvent};
+use studio_core::FolderStatus;
 
 use crate::prefox_faces::{
     BOOTS_K0625, CLEAN, card_materials, card_model, common_output, complete_pes17, entries_under,
@@ -760,22 +760,7 @@ fn a_failed_package_of_a_written_folder_reports_done_with_errors_not_error() {
         "premise: the boots conversion failed: {:?}",
         run.messages()
     );
-    let outcomes: Vec<FolderStatus> = run
-        .events
-        .iter()
-        .filter_map(|envelope| match &envelope.event {
-            PipelineEvent::FolderStatus { path, status, .. }
-                if path.as_str().starts_with("Players/05 - A")
-                    && !matches!(
-                        status,
-                        FolderStatus::Processing | FolderStatus::AwaitingWrite
-                    ) =>
-            {
-                Some(*status)
-            }
-            _ => None,
-        })
-        .collect();
+    let outcomes = run.folder_outcomes("Players/05 - A");
     assert_eq!(
         outcomes
             .iter()

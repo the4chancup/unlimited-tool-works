@@ -114,8 +114,9 @@ level you do not give is made from the texture, even when the `.dds` or `.ftex` 
   4, and `_mip3+` level 3 and every smaller one. The image can be any size: it is resized to each level.
 - `_mips_alpha` and a list of values at the end of the texture's own name fade its levels one by one, 255 keeping a level as it is
   and 0 making it invisible: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, makes level 2 half transparent and every
-  smaller level invisible. A level given by a `_mip` image is used as drawn, not faded. Models still name it `body`. A normal
-  map cannot be faded this way.
+  smaller level invisible. A level given by a `_mip` image is used as drawn, not faded, and its name leaves out `_mips_alpha` and
+  the list: `body_mip1.png` beside `body_mips_alpha255-255-127-0.png`. Models still name the texture `body`. A normal map cannot
+  be faded this way.
 
 **Textures that change with the kit**
 
@@ -199,11 +200,12 @@ An empty file `fpc_on` in a player's folder hides his body, so that his own mode
 Every kit config of the team then gets the values this needs. The Compiler never takes them out
 again: when the team stops using FPC, change them in the kit configs yourself.
 
-Such a player shows the team's kit only if one of his models uses a texture that changes with it
-(`kitN` or `team_kit`). When none does, the Compiler writes his star rating as 0, so that the
+A player with `fpc_on` shows the team's kit only if one of his models uses a texture that changes
+with it (`kitN` or `team_kit`). When none does, the Compiler writes his star rating as 0, so that the
 pre-match screen, where members look at a kit while picking one, is more likely to show a
-teammate who wears it. To keep his rating, put a minus before it in his `settings.toml`
-(`star_rating = -7`), but only on special occasions. The star rating exists from PES 2019 on.
+teammate who wears it. A player with a `.copy` link keeps his rating. To keep another player's, put a
+minus before it in his `settings.toml` (`star_rating = -7`), but only on special occasions. The star
+rating exists from PES 2019 on.
 
 **Referees**
 

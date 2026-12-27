@@ -49,7 +49,7 @@ use dds_convert::{Decoded, Target, TextureRole};
 use fmdl::FmdlFile;
 use fmdl::ops::paths::rewrite_texture_paths;
 use pes_version::PesVersion;
-use studio_core::{ExportId, PipelineEvent, Scope};
+use studio_core::{ExportId, FolderStatus, PipelineEvent, Scope};
 use team_compiler::test_files::{self, clean_model};
 
 impl Sandbox {
@@ -136,6 +136,28 @@ impl Run {
             duplicates: *duplicates,
             folders_with_errors: *folders_with_errors,
         }
+    }
+
+    /// How each task of the folder at `path` ended, in the order the writer reported them.
+    fn folder_outcomes(&self, path: &str) -> Vec<FolderStatus> {
+        self.events
+            .iter()
+            .filter_map(|envelope| match &envelope.event {
+                PipelineEvent::FolderStatus {
+                    path: folder,
+                    status,
+                    ..
+                } if folder.as_str() == path
+                    && !matches!(
+                        status,
+                        FolderStatus::Processing | FolderStatus::AwaitingWrite
+                    ) =>
+                {
+                    Some(*status)
+                }
+                _ => None,
+            })
+            .collect()
     }
 
     /// The refusal, asserting its exit code and that its message names every one of `names`.

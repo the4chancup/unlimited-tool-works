@@ -9,7 +9,9 @@ use vtree::ScopePath;
 
 /// The size in bytes of the texture a compile made of each picture a check can only count as
 /// DXT5 ([`VramSize::assumed_dxt5`]), by the picture's hash. Going by the content, a picture
-/// changed since is counted as DXT5 again, and one that only moved keeps its size.
+/// changed since is counted as DXT5 again, and one that only moved keeps its size. No size is
+/// kept of a texture with level files or an alpha list: they can make it a DXT5 where the
+/// picture alone gives a DXT1.
 #[derive(Debug, Default)]
 pub(crate) struct MadeSizes(Mutex<HashMap<SourceHash, u64>>);
 
