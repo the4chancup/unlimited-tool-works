@@ -72,10 +72,11 @@ SE-GUI-05  GIVEN the save open with unsaved changes
            THEN a prompt offers to save, discard or cancel over a table of the changes, one
                 row per changed field (GIVEN a player's Height and Speed edited and a third
                 field edited then undone THEN two rows, each naming him and the field with its
-                old and new value as the view shows them); cancel leaves the session as it
-                was; save writes the edits to the open file, then closes or opens the other
-                save; discard closes or opens it and the open file is unchanged; WHEN no other
-                file is picked after Discard THEN the save stays open with its changes; GIVEN the
+                old and new value as the view shows them); cancel, or a click outside the prompt,
+                closes it and leaves the session as it was; save writes the edits to the open
+                file, then closes or opens the other save; discard closes or opens it and the
+                open file is unchanged; WHEN no other file is picked after Discard THEN the save
+                stays open with its changes; GIVEN the
                 Compiler's view active when the window is closed THEN the close waits,
                 the Save editor becomes the active view and shows the same prompt;
                 GIVEN the write behind Save refused THEN the prompt stays up and the save
@@ -415,7 +416,8 @@ SE-GUI-52  GIVEN the PES 17 save open on All teams, team 701's (/3/) last player
                 is pressed THEN 701's last player is selected again; GIVEN 701's team row, the
                 list's first, selected WHEN Up is pressed THEN nothing moves; GIVEN a player's
                 Height field holding the keyboard WHEN Down is pressed THEN the selection
-                stays; WHEN Down is pressed on a row below the list's view THEN the list
+                stays; GIVEN Help just opened WHEN Down is pressed THEN the selection stays, and
+                once the list has been clicked, Help still open, it moves; WHEN Down is pressed on a row below the list's view THEN the list
                 scrolls so the selected row shows, and no widget holds the keyboard after a
                 press that moved the selection; GIVEN All teams's last row selected WHEN Down is
                 pressed THEN nothing moves; GIVEN the Bump all stats dialog,
@@ -1153,7 +1155,8 @@ SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
                 72210's row is first; GIVEN 72210 a GK, 72204 a CB and 72203 an AMF WHEN the
                 table is sorted by Pos, smallest first, THEN their rows stand in that order;
                 WHEN any other heading is clicked THEN the table is sorted by its own column,
-                the ability stat Heading's and the card Heading's included; GIVEN the table
+                the ability stat Heading's and the card Heading's included; WHEN the pointer rests
+                on # or Name THEN the heading keeps its colour, and a click there sorts nothing; GIVEN the table
                 sorted by Stronger hand WHEN a PES 15 save, which has no such column, is opened
                 and Squad clicked THEN the rows are in roster order and no triangle is drawn;
                 GIVEN SE-GUI-96's held cards and the Cards toggle on Owned WHEN
@@ -1295,6 +1298,21 @@ SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
                 written and the Pos cell stays active; GIVEN every group hidden by the Show
                 row's None and 72203's Pos clicked, WHEN the space right of Pos is clicked THEN
                 no cell is drawn selected
+SE-GUI-121 GIVEN Squad on /gd/, 72203 holding Heading, that card's cell clicked beside its box
+           WHEN Help is opened, Space pressed and 8 typed
+           THEN he still holds Heading, and nothing is typed over the cell; WHEN the same cell is
+                clicked, Help still open, and Space pressed THEN he no longer holds it; WHEN Help is
+                clicked and Space pressed THEN nothing changes; WHEN Help is closed and Space
+                pressed THEN he holds it again; GIVEN Live AATF popped out and a stat's cell active WHEN one of
+                its rows is clicked, 88 typed and Enter pressed THEN that row's player has 88 in
+                the active cell's column
+SE-GUI-122 GIVEN Squad on /gd/, the list of 72203's Pos cell open
+           WHEN Tab, Shift+Tab, Left and Right are pressed in turn
+           THEN the keyboard stays on the list's entry, and Enter picks it; GIVEN the list open again
+                WHEN the wheel scrolls its cell out of view THEN the list closes and nothing is
+                written; GIVEN 8 typed over 72203's Speed WHEN the wheel scrolls the cell out of
+                view THEN it stays out of view until the next digit is typed, which brings it back,
+                both digits in it
 SE-GUI-113 GIVEN the PES 17 save open on team 734 under the official rules, on Squad
            WHEN the table is drawn once the players' medal tiers are read
            THEN the Pos cell of each player the rules read as gold, silver or bronze is

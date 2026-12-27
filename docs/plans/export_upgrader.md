@@ -780,7 +780,9 @@ EU-GUI-16  GIVEN the view open on old_exports holding one export, read
                 read runs THEN another read follows it; GIVEN a referee export read, and
                 old_exports gone since, or given a team export that the window has not listed while
                 the Save field is empty, WHEN Upgrade is clicked THEN no
-                run starts and the log gives an Error line saying why; GIVEN an upgrade in flight
+                run starts and the log gives an Error line saying why; GIVEN a team export that the window has
+                not listed while the field holds a save WHEN Upgrade is clicked THEN the run takes it too, and
+                each listed export's row still shows its own outcome; GIVEN an upgrade in flight
                 WHEN the folder changes
                 THEN the read waits for the upgrade's end; WHEN another PES version is selected
                 THEN the Save field keeps the upgrade's save and no read starts until its end
@@ -789,7 +791,9 @@ EU-GUI-24  GIVEN two old exports, both ready
            THEN no second run starts, each row says that its upgraded folder exists, and Upgrade is
                 disabled; GIVEN a first run cancelled after the first export WHEN Upgrade is clicked again THEN
                 the run takes the second alone, and the first's row says that its folder exists; GIVEN the switch
-                ticked and both written WHEN Upgrade is clicked THEN no dialog opens
+                ticked and both written WHEN Upgrade is clicked THEN no dialog opens; GIVEN the switch ticked, one
+                export ready and the dialog open WHEN that export's upgraded folder is made meanwhile and the
+                dialog's Upgrade clicked THEN the dialog closes, no run starts and Upgrade is disabled
 EU-GUI-25  GIVEN a team export read with the save in the Save field
            WHEN another path is typed in the field
            THEN nothing is read while it is typed, and Upgrade is disabled, its tooltip saying to press Enter

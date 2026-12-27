@@ -153,8 +153,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   **Up and Down** move the selection to the list's previous or next row as shown (team rows
   included, so the detail turns to the team view on one), the list scrolling to keep it in
   view, the first and last rows stopping it. They do so while no control holds the keyboard (a
-  focused number steps with them, a text field moves its cursor) and no dialog or popup is
-  open.
+  focused number steps with them, a text field moves its cursor), no dialog or popup is
+  open, and no floating window has the keys ("The Squad screen", "The keys and the floating
+  windows").
 
   **PgUp and PgDn**, from any field (4ccEditor's hidden shortcut, which stepped one player),
   move the selection from team row to team row while the list holds two team rows or more
@@ -1300,7 +1301,18 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   shows the player whose row it was on. A player selected outside the table while it shows,
   by a click on a Live AATF row, or by an undo or a redo that moves him, takes the active cell
   to his row, which scrolls into view.
-- **Sorting.** A heading's click sorts the rows by its column, greatest first (▼); a second
+- **The keys and the floating windows.** Help, Copy/swap stats, the Comparator and the popped-out
+  Live AATF stand over the table without holding it still, so a press decides who has the keys.
+  A window takes them when it opens and when it is pressed; a press on the table, or anywhere
+  else outside the windows, gives them back, and so does closing the last window. So Space pressed
+  with Help in front flips no card behind it. The rule is not "no window open", because Live AATF and
+  the Comparator are kept open beside the table while it is edited. A click on a Live AATF row that
+  moves the active cell gives the keys back too, since the member goes there to correct the value.
+- **What scrolls away.** The wheel turned while a list is open closes the list once its cell is
+  out of view: a pick would otherwise go to a cell nobody sees. Text being typed stays when its cell
+  is scrolled away, so that a member can compare it with another row, and the next letter typed
+  brings the cell back into view.
+- **Sorting.** A click on a heading, `#` and `Name` aside, sorts the rows by its column, greatest first (▼); a second
   click sorts smallest first (▲), a third goes back to the roster's order. Cards held sorts
   by how many. Ties keep the roster's order, and the sort moves no record. The registered
   position sorts in the game's order, goalkeeper smallest, since the codes' alphabet mixes

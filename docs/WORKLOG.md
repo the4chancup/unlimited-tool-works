@@ -12091,7 +12091,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **N2se6** the next round over the fixes of `N1se6`, which are merged (`n1editor`)
       - [ ] **N2tw3** [after S1n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
     - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
-      - [ ] **N2sq2** [after n1rules] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
+      - [ ] **N2sq2** [after n1squad] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
     - [~] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
       helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1` and `ru2`; and `ru3` and `ru4`, whose fixes wait for
       Phase 20 (`ru3fixes`)
@@ -12221,11 +12221,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/rulesets_green2.log`)
       - [ ] **S1n1rulesets** its SWE-2 round, tier 2, queued 2026-12-27. The lead's seven wrong versions of the new tests fail
         (`.tmp/lead/perturb_rulesets2.log`)
-    - [ ] **n1rules** the rules' sentences with a count of one, tests, code that nothing reads (`N1ru1`), and the Squad table: a list that lets
-      Tab press a control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`), a key pressed over Help that
-      changes the save behind it (`N1sq1-1`); Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`); and the list of
+    - [ ] **n1squad** the Squad table: a key pressed over Help that changes the save behind it (`N1sq1-1`), a list that lets Tab press a
+      control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`), and what a scroll draws wrong or
+      loses sight of (`N1sq1`). SE-GUI-121 and SE-GUI-122 are its scenarios
+    - [ ] **n1rules** the rules' sentences with a count of one, tests, code that nothing reads (`N1ru1`); Live AATF's marks on the panel
+      that lacks the card (`N1se4-1`, `N1se4-2`); and the list of
       what a team breaks: a click on `Fielded position` that stays on Squad (`N1tw1-1`), and lines that say something else than the rule
-      (`N1tw1-4` to `N1tw1-7`). The draft of the sentences and of the headings is done
+      (`N1tw1-4` to `N1tw1-7`). The draft of the sentences is done
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow
@@ -13089,7 +13091,7 @@ points there.
   - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, ended 2026-12-27 01:03 on `c39ddc418`: its survivors answered. Those
     found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`, `seextras`)
     - [ ] **seextras2** the rest, 108 (`.tmp/lead/sewhole_open.txt`), most of them statements and flags taken out or flipped: a sidekick's slice of tests,
-      briefed once `n1gameplan`, `n1rules` and `n1lists` are merged, since they change the same files. First, those that the merged work has since
+      briefed once `n1gameplan`, `n1rules`, `n1squad` and `n1lists` are merged, since they change the same files. First, those that the merged work has since
       answered are dropped from the list, whose lines are those of the run's commit. Then the crate is recorded (`tend mutants_diff --checked save_editor`)
     - [x] **seextras** 2026-12-26 (merge `d56fd5aae`), the 42 statements and flags that the run's extra mutants took out or flipped with no test failing, a
       sidekick's, landed first time: 34 have a test, four are left out with their reason (`.cargo/extra_mutants.toml`), and four did nothing and are

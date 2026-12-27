@@ -1814,8 +1814,9 @@ ST-BAR-05   GIVEN a main tool active, the window maximized on a 1920 × 1080 mon
             THEN the window is restored and asked for 1280 × 780, centered on that monitor;
                  GIVEN a special tool declaring 480 × 640 active and its window moved and
                  resized THEN it is asked for 480 × 640, centered; GIVEN a primary monitor of
-                 1920 × 1080 at 100% beside one at 200%, and a window scaled for the second whose
-                 centre lies on neither THEN it is asked for 1280 × 780, centered on the primary
+                 1920 × 1080 at 100% beside one at 200%, and a window scaled for the second THEN it is
+                 asked for 1280 × 780, centered on the second when the window's centre lies there, and on
+                 the primary when it lies on neither
 ST-BAR-02   GIVEN the first tool active and the second reporting a ToolActivity
             WHEN the status bar is drawn
             THEN its right slot shows the second tool's activity, centred in the bar's height;
