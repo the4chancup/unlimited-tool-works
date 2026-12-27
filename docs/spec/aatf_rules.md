@@ -504,7 +504,8 @@ plays, such as Scissors Feint or Rabona, which is why cups usually make them fre
 a limit of their own. No game marks a card as a trick, so each ruleset names its own as its
 `tricks` card group, and a tier's `free.tricks` says how many a player of that tier holds free.
 The lists differ by cup: the official one has eleven cards, VGL's add Malicia, and DBC7's and
-VTL's rulesets have none.
+VTL's rulesets have none. TTC7's has none either, since every player holds its eight free, however
+many: a special names them in `free_cards`.
 
 Each of these is a violation:
 
@@ -529,30 +530,31 @@ member picks their cup's rules from the Save editor's ruleset dropdown (`spec/sa
 never a copy a member can lose. They are the Ruleset editor's templates too.
 
 In the dropdown's order, by description: `4cc Autumn 26`, `4cc Spring 26`, `/vg/ League 27`,
-`/vg/ League 26`, `/vt/ League 12 Friendlies`, `/vt/ League 11`, `Divegrass Before Christmas 7`;
-the first is the default and the fallback. Each file's `name` is its description:
+`/vg/ League 26`, `/vt/ League 12 Friendlies`, `/vt/ League 11`, `Tag Team Cup 7`,
+`Divegrass Before Christmas 7`; the first is the default and the fallback. Each file's `name` is its
+description:
 
 - for the 4cc's own cups, `4cc` then the season and its year's last two digits;
 - for VGL and VTL, the league's name then its edition number, which counts editions, not years,
   and `Friendlies` after it for that edition's friendlies;
-- for DBC7, the cup's name then its edition.
+- for TTC7 and DBC7, the cup's name then its edition.
 
 The dropdown reads these descriptions from a table: `libs/aatf` keeps each one's stem and
 description beside its file, and a test keeps each description equal to the file's `name`.
-Loading the seven files only for their names took about 30 ms in a test build, which every test
-that draws the Save editor paid, since nextest runs each test in its own process. The table costs an edit when a file's `name` changes, which the
-test catches.
+Loading the files only for their names took about 30 ms in a test build, which every test
+that draws the Save editor paid, since nextest runs each test in its own process. The table costs
+an edit when a file's `name` changes, which the test catches.
 
-The parity runs checked all of them ("Development phase and verification"; DBC7's,
-`plans/aatf_rules.md` "Development phase and verification"; VTL12 Friendlies', "VTL12 Friendlies"
-there).
+The parity runs checked all but TTC7, whose cup has no checker of its own ("Development phase and
+verification"; DBC7's, `plans/aatf_rules.md` "Development phase and verification"; VTL12
+Friendlies', "VTL12 Friendlies" there).
 
 `libs/aatf` keeps the latest two rulesets of each kind of cup with an organization of its own,
-the 4cc's own (the official AATF), VGL (/vg/ League) and VTL (/vt/ League), and one more, DBC7
-(Divegrass Before Christmas). A cup's new edition joins the list, and its kind keeps its
-latest two. The older one leaves the list and stays in `rulesets/` as a test ruleset with its
-fixtures (`src/fixtures/`), built into the tests alone, as Autumn 25 and VGL25 do. Minor
-invitationals (VTLA, UnityCup) get no built-in ruleset.
+the 4cc's own (the official AATF), VGL (/vg/ League) and VTL (/vt/ League), and those of two
+invitationals: TTC7 (Tag Team Cup) and DBC7 (Divegrass Before Christmas). When a new edition of
+the first three joins the list, its kind keeps its latest two. The older one leaves the list and
+stays in `rulesets/` as a test ruleset with its fixtures (`src/fixtures/`), built into the tests
+alone, as Autumn 25 and VGL25 do. Other invitationals (VTLA, UnityCup) get no built-in ruleset.
 
 ## The official ruleset
 
@@ -1232,13 +1234,14 @@ crates/libs/aatf/
 │   ├── vtl12f.rhai
 │   ├── vtl11.rhai
 │   ├── vtl10.rhai
+│   ├── ttc7.rhai
 │   └── dbc7.rhai
 └── sample/             # team.toml, the sample team load step 3 runs (a Team TOML document),
                         # and README.md
 ```
 
-The data blocks hold only `const RULESET = …;`, followed, in a ruleset with custom checks (VTL10
-and VTL11), by its CUSTOM CHECKS section, banner included. A file is assembled from the data, the
+The data blocks hold only `const RULESET = …;`, followed, in a ruleset with custom checks (VTL's
+and TTC7), by its CUSTOM CHECKS section, banner included. A file is assembled from the data, the
 current logic and that section (or the empty stub), so the logic exists once in the repository and
 a custom check is kept beside the data it belongs to, not in a test.
 

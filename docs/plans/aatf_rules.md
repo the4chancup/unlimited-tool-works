@@ -81,7 +81,7 @@ pub struct Universal {
 
 **Illegal formations.** The stock game sets a dragged starter's position from where he is
 dropped and refuses a formation that rule cannot make. A cup that plays the Whack Patch, a
-PES 2017 exe that keeps any formation, lets its members field one (4cc Autumn 26 and DBC7).
+PES 2017 exe that keeps any formation, lets its members field one (4cc Autumn 26, TTC7 and DBC7).
 The flag tells the Save editor which pitch to give a member
 (`plans/save_editor/tactics.md` "Illegal formations").
 
@@ -89,7 +89,7 @@ The flag sits in `universal` because it is the cup's rule for every team. It sit
 section, never the logic's, since the logic never reads it: the logic's hash and version
 ignore it, as they ignore the logo. Left out, it is `false` (the empty value,
 `spec/aatf_rules.md` "The ruleset schema"), so every file written before it loads unchanged and
-keeps the game's rule. The built-in Autumn 26 and DBC7 set it; the others leave it out.
+keeps the game's rule. The built-in Autumn 26, TTC7 and DBC7 set it; the others leave it out.
 
 **The illegal formation check (0.0.2).** An illegal formation is one that only a tool
 outside PES can make (4ccEditor's Tactics tab, a patched exe's free drag): the game's own
@@ -603,11 +603,11 @@ six and five. The ruleset follows the table: its total of 4224 cm is right for i
 | Rule of the page | Schema |
 |---|---|
 | Exactly 23 players | every ruleset's (`SQUAD_SIZE`) |
-| At least one registered goalkeeper, rated A at GK, every other position C | `min_goalkeepers: 1`, `registered_position_a`, `no_b_ratings`; a special gives a player registered at GK `max_a_positions: 1` |
+| At least one registered goalkeeper, rated A at GK, every other position C | `min_goalkeepers: 1`, `registered_position_a`, `no_b_ratings`, `gk_not_second_a`, which also refuses a goalkeeper's second A |
 | An outfielder rated A at his registered position, every other position C | `registered_position_a`, `no_b_ratings` |
 | One captain | `captain_required` |
 | Two golds at 99, four silvers at 89, all outfielders; seventeen regulars at 77, goalkeepers among them | the tiers' `count` and `rate`; a goalkeeper tier that `counts_as` regular, since its card limit differs; a `forbid` special for a medal registered at GK |
-| At most two golds and three silvers on the pitch | a custom check of the starting eleven of each preset: more than three silvers is an error. Two golds is the squad's own number |
+| At most two golds and three silvers on the pitch | a custom check of the starting eleven, which a save holds once for all three presets: more than three silvers is an error. Two golds is the squad's own number |
 | Attacking Prowess and Defensive Prowess may be lower, never higher | `at_most` |
 | Form 8 for medals, 4 for the others | the tiers' `form`, exact |
 | Injury Resistance 3, 2 and 1 | the tiers' `injury_resistance`, in `at_most` as in Autumn 26 |
@@ -620,13 +620,14 @@ six and five. The ruleset follows the table: its total of 4224 cm is right for i
 | Six players at 194 cm, six at 185, five at 180, six at 175 or below | four brackets and one system with those quotas |
 | No medal at 194 cm | a `forbid` special |
 | A goalkeeper of the 185 cm bracket stands at 189 | Autumn 26's two specials: 189 counts as 185, and 181 to 188 is an error |
-| Players at 175 cm or below: one more card, one more A position, weak foot 4 and 4 | Autumn 26's "Manlets" special |
+| Players at 175 cm or below: one more card, one more A position, weak foot 4 and 4 | Autumn 26's "Manlets" special, with the A position in one of its own, for outfielders alone |
 | Regulars at 175 cm or below may have 6 more on every stat | a one-option `choice`, for goalkeepers too |
 | In the first preset, every starter stands at one of his A positions | `fielded_at_a: [1]` |
-| Every support setting off but "switch preset tactic" | `team_settings`: automatic substitution, offside trap and attack and defence levels off |
+| Every support setting off but "switch preset tactic" | `team_settings`: automatic substitution, offside trap, preset change, and attack and defence levels off |
 
-The page's "switch preset tactic" is read as the automatic change of preset, which is left free: PES 2017's save holds
-no other setting of that kind, and the one that PES 2019 added is not in it.
+The page's "switch preset tactic" is not the automatic change of preset, which the ruleset wants off. It is the
+tactics menu's option offering all three presets instead of one, and a save holds it from PES 2019 on alone
+(`spec/aatf_rules.md` "VGL26"), so nothing checks it.
 
 A height below 155 cm is refused too, as the page gives 155 to 174 cm as the lower heights a player may have. An age
 from 15 to 50 and a weight within the official editor's limits are checked as in Autumn 26, though the page names neither.

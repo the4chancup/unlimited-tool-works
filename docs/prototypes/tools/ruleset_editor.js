@@ -594,6 +594,94 @@ fn custom_checks(team) {
 }`,
 };
 
+// crates/libs/aatf/rulesets/ttc7.rhai
+const TTC7 = {
+  schema: 1, name: "Tag Team Cup 7",
+  page: "https://implyingrigged.info/wiki/Tag_Team_Cup_7",
+  logo: "assets/logos/ttc7.png",
+  stats: {
+    rating: ["dribbling", "goalkeeping", "finishing", "low_pass", "lofted_pass", "heading",
+      "swerve", "catching", "clearing", "reflexes", "coverage", "body_control",
+      "physical_contact", "kicking_power", "explosive_power", "ball_control",
+      "ball_winning", "jump", "place_kicking", "stamina", "speed", "aggression"],
+    at_most: ["attacking_prowess", "defensive_prowess",
+      "injury_resistance", "weak_foot_usage", "weak_foot_accuracy"],
+  },
+  tiers: [
+    tier("gold", "Gold", 2, 99, 8, 3, 4, 6, { com: 2 }, { a_positions: 2 }),
+    tier("silver", "Silver", 4, 89, 8, 2, 4, 5, { com: 1 }, { a_positions: 2 }),
+    tier("goalkeeper", "Goalkeeper", null, 77, 4, 1, 2, 3, {},
+      { counts_as: "regular", when: { positions: ["GK"] } }),
+    tier("regular", "Regular", null, 77, 4, 1, 2, 4, {},
+      { when: { not: { positions: ["GK"] } }, a_positions: 2 }),
+  ],
+  card_groups: {},
+  heights: {
+    brackets: [
+      { id: "manlet", label: "Manlet", up_to: 175 },
+      { id: "mid", label: "Mid", exactly: [180] },
+      { id: "tall", label: "Tall", exactly: [185] },
+      { id: "giant", label: "Giant", exactly: [194] },
+    ],
+    systems: [
+      { id: "red", label: "Red", any_player: null,
+        quotas: { giant: 6, tall: 6, mid: 5, manlet: 6 } },
+    ],
+  },
+  universal: {
+    registered_position_a: true, fielded_at_a: [1], no_b_ratings: true,
+    b_uses_a_allowance: false, gk_not_second_a: true, age: [15, 50],
+    weight: { floor: 30, below: 129, above: 81 }, captain_required: true,
+    min_goalkeepers: 1, max_skill_cards: 41, max_com_styles: null,
+    illegal_formations: true,
+  },
+  specials: [
+    special("The trick cards are free", {}, { free_cards: [
+      "scissors_feint", "flip_flap", "marseille_turn", "sombrero",
+      "cut_behind_and_turn", "scotch_move", "rabona", "malicia"] }),
+    special("The captain's Captaincy card is free", { captain: true },
+      { free_cards: ["captaincy"] }),
+    special("Medals cannot be goalkeepers", { tiers: ["gold", "silver"], positions: ["GK"] },
+      { forbid: "register him at an outfield position" }),
+    special("Medals cannot be 194cm", { tiers: ["gold", "silver"], height_min: 194 },
+      { forbid: "make him 185cm or lower" }),
+    special("Goalkeepers at 189 count as tall", { positions: ["GK"], height_min: 189, height_max: 189 },
+      { height_allowance: 4 }),
+    special("Tall goalkeepers are 189", { positions: ["GK"], height_min: 181, height_max: 188 },
+      { forbid: "make him 189cm" }),
+    special("The lowest height is 155cm", { height_max: 154 },
+      { forbid: "make him 155cm or taller" }),
+    special("Manlets", { brackets: ["manlet"] },
+      { cards: 1, weak_foot: { usage: 4, accuracy: 4 } }),
+    special("Outfield manlets", { tiers: ["gold", "silver", "regular"], brackets: ["manlet"] },
+      { a_positions: 1 }),
+    special("Regular manlet bonus", { tiers: ["regular", "goalkeeper"], brackets: ["manlet"] },
+      { choice: [{ stat_bonus: { all: 6 } }] }),
+  ],
+  team_settings: [
+    tset("Support settings", { auto_substitution: false, auto_offside_trap: false,
+      auto_preset_change: false, auto_attack_defence_levels: false }),
+  ],
+  suggestions: ["cards", "com", "a_positions", "weak_foot", "injury_resistance", "choices"],
+  custom_checks: `// What the schema cannot carry: a squad has four silvers, and only three may start. The starting
+// eleven is the same in all three presets, so the first answers for it.
+fn custom_checks(team) {
+    let system = team_height_system(team);
+    let silvers = 0;
+    for player in team.players {
+        if !team.fielded_positions(player, 1).is_empty()
+            && player_tier(player, team, system) == "silver" {
+            silvers += 1;
+        }
+    }
+    if silvers > 3 {
+        [#{ kind: "Custom", text: "More than three silvers in the starting eleven" }]
+    } else {
+        []
+    }
+}`,
+};
+
 // crates/libs/aatf/rulesets/dbc7.rhai
 // Each embedded ruleset's event logo (a base64 PNG in the file, from the event's
 // wiki page) and that page: the Save editor draws the logo at its top right while
@@ -825,7 +913,7 @@ let previousLines = [];
 // the object to load (the blank and the custom-check sample are made on ask).
 const TEMPLATES = { autumn26: () => AUTUMN26, spring26: () => SPRING26,
   vgl27: () => VGL27, vgl26: () => VGL26, vtl12f: () => VTL12F, vtl11: () => VTL11,
-  dbc7: () => DBC7, clouds: () => CLOUDS, blank: () => blank(),
+  ttc7: () => TTC7, dbc7: () => DBC7, clouds: () => CLOUDS, blank: () => blank(),
   "custom-check": () => Object.assign(clone(AUTUMN26),
     { name: "4cc Autumn 26 + custom check", custom_checks: CUSTOM_SAMPLE }) };
 
@@ -1512,6 +1600,7 @@ function startBody() {
     button("/vg/ League 26", () => loadTemplate("vgl26")),
     button("/vt/ League 12 Friendlies", () => loadTemplate("vtl12f")),
     button("/vt/ League 11", () => loadTemplate("vtl11")),
+    button("Tag Team Cup 7", () => loadTemplate("ttc7")),
     button("Divegrass Before Christmas 7", () => loadTemplate("dbc7")),
     button("Clouds' proposal, every item (from VGL26)", () => loadTemplate("clouds")),
     button("Blank: one tier, no height brackets, universal rules set", () => loadTemplate("blank")),

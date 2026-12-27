@@ -33,8 +33,8 @@
 
 ### Useful
 
-- **Save editor and Ruleset editor**: added the /vt/ League 12 Friendlies ruleset, in the Save
-  editor's ruleset dropdown and as a Ruleset editor template.
+- **Save editor and Ruleset editor**: added the /vt/ League 12 Friendlies and Tag Team Cup 7
+  rulesets, in the Save editor's ruleset dropdown and as Ruleset editor templates.
 - **Ruleset editor**: a ruleset's summary now says that each A position past those a player is given
   costs a card, and whether the ruleset has custom checks, which the summary leaves out.
 - **Save editor and Ruleset editor**: the color picker's hex field now also accepts

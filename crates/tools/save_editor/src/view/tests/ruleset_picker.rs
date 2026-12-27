@@ -7,13 +7,14 @@ use studio_core::StudioTool;
 use super::*;
 
 /// The built-in rulesets' descriptions, in the dropdown's order.
-const BUILTINS: [&str; 7] = [
+const BUILTINS: [&str; 8] = [
     "4cc Autumn 26",
     "4cc Spring 26",
     "/vg/ League 27",
     "/vg/ League 26",
     "/vt/ League 12 Friendlies",
     "/vt/ League 11",
+    "Tag Team Cup 7",
     "Divegrass Before Christmas 7",
 ];
 

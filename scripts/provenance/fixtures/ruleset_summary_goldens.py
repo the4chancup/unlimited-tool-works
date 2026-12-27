@@ -20,8 +20,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 DRAFT = ROOT / "docs" / "prototypes" / "tools" / "ruleset_editor.js"
 OUT = ROOT / "crates" / "tools" / "ruleset_editor" / "tests" / "fixtures" / "summary"
 RULESETS = ROOT / "crates" / "libs" / "aatf" / "rulesets"
-NAMES = ["autumn25", "autumn26", "dbc7", "spring26", "vgl25", "vgl26", "vgl27", "vtl10", "vtl11",
-         "vtl12f"]
+NAMES = ["autumn25", "autumn26", "dbc7", "spring26", "ttc7", "vgl25", "vgl26", "vgl27", "vtl10",
+         "vtl11", "vtl12f"]
 
 lines = DRAFT.read_text(encoding="utf-8").splitlines()
 

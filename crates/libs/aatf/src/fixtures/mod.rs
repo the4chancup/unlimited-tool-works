@@ -399,7 +399,7 @@ fn assert_economy(rules: &Rules, team: &TeamView, rows: &[Economy]) {
 }
 
 /// Every embedded data block, by its file's name.
-pub(crate) const DATA_BLOCKS: [(&str, &str); 10] = [
+pub(crate) const DATA_BLOCKS: [(&str, &str); 11] = [
     ("autumn26", include_str!("../../rulesets/autumn26.rhai")),
     ("autumn25", include_str!("../../rulesets/autumn25.rhai")),
     ("spring26", include_str!("../../rulesets/spring26.rhai")),
@@ -409,6 +409,7 @@ pub(crate) const DATA_BLOCKS: [(&str, &str); 10] = [
     ("vtl10", include_str!("../../rulesets/vtl10.rhai")),
     ("vtl11", include_str!("../../rulesets/vtl11.rhai")),
     ("vtl12f", include_str!("../../rulesets/vtl12f.rhai")),
+    ("ttc7", include_str!("../../rulesets/ttc7.rhai")),
     ("dbc7", include_str!("../../rulesets/dbc7.rhai")),
 ];
 

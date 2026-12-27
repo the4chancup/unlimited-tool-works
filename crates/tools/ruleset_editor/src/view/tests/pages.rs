@@ -374,7 +374,7 @@ fn the_read_only_pages_read_whole() {
 }
 
 /// The start page's rows above its recent files.
-const START_TOP: [&str; 15] = [
+const START_TOP: [&str; 16] = [
     "Ruleset editor",
     "New from template",
     "4cc Autumn 26 (the official rules)",
@@ -383,6 +383,7 @@ const START_TOP: [&str; 15] = [
     "/vg/ League 26",
     "/vt/ League 12 Friendlies",
     "/vt/ League 11",
+    "Tag Team Cup 7",
     "Divegrass Before Christmas 7",
     "Blank: one tier, no height brackets, universal rules set",
     SEPARATOR,

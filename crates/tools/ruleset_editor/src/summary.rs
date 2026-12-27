@@ -1111,6 +1111,11 @@ mod tests {
                 include_str!("../tests/fixtures/summary/spring26.md"),
             ),
             (
+                "ttc7",
+                include_str!("../../../libs/aatf/rulesets/ttc7.rhai"),
+                include_str!("../tests/fixtures/summary/ttc7.md"),
+            ),
+            (
                 "vgl25",
                 include_str!("../../../libs/aatf/rulesets/vgl25.rhai"),
                 include_str!("../tests/fixtures/summary/vgl25.md"),
