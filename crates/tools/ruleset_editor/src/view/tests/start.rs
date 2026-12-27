@@ -864,14 +864,7 @@ fn the_start_modal_scrolls_when_it_outgrows_the_screen() {
     // proof: the animation's tail moves under half a point a frame, so
     // its pixel-rounded top can repeat while it still moves.
     let top = |frame: &Frame| node(&frame.nodes, "Close").bounds().expect("drawn").y0;
-    let mut frame = window.draw(&mut view, &ctx);
-    for _ in 0..60 {
-        if !frame.repaints {
-            break;
-        }
-        frame = window.draw(&mut view, &ctx);
-    }
-    assert!(!frame.repaints, "the scroll still animates after 60 frames");
+    let frame = at_rest(&mut window, &mut view, &ctx);
     assert_eq!(
         top(&frame),
         top(&window.draw(&mut view, &ctx)),

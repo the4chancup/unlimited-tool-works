@@ -589,6 +589,18 @@ fn scroll_until(
     None
 }
 
+/// Quiet frames until egui asks for no next one: a wheel scroll animates
+/// over several. The first frame at rest.
+fn at_rest(window: &mut Headless, view: &mut RulesetView, ctx: &ToolContext) -> Frame {
+    for _ in 0..60 {
+        let frame = window.draw(view, ctx);
+        if !frame.repaints {
+            return frame;
+        }
+    }
+    panic!("the scroll still animates after 60 frames");
+}
+
 /// `path`'s bytes are `before` still (a write left it alone).
 fn assert_file_unchanged(path: &Path, before: &[u8]) {
     assert_eq!(

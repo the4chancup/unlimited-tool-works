@@ -276,6 +276,8 @@
   OK button off the screen.
 - **Save editor**: with Live AATF in a window of its own, a long ruleset name no longer pushes Copy to
   clipboard out of it.
+- **Ruleset editor**: a section now opens at its top, or where you left it, no longer as far down as the
+  one before it was scrolled. Another rules file opens at the top too, as does its preview.
 - **Export upgrader**: a `.fmdl` model's warning about a texture of the team's `Common/` folder
   (`common_reference_kept`) now comes once, no longer once for each material that uses the texture.
 

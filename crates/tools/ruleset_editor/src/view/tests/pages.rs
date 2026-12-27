@@ -3,7 +3,7 @@
 //! the values in them are the shipped templates'.
 
 use super::start::separator_ys;
-use super::tiers::section_fill;
+use super::tiers::{click_role, section_fill};
 use super::*;
 
 /// A horizontal separator among a page's rows.
@@ -87,6 +87,68 @@ fn page_rows(name: &str, section: Section, expanded: bool) -> Vec<String> {
     }
     assert_eq!(view.section, section, "premise: the page is drawn");
     rows(&window, &frame, section_fill(&window, &frame))
+}
+
+/// The top edge of `section`'s heading: only a page's own texts hold
+/// theirs as a value, the rail's entries as a label.
+fn heading_top(frame: &Frame, section: Section) -> f64 {
+    frame
+        .nodes
+        .iter()
+        .find(|node| node.value() == Some(section.label()))
+        .and_then(|node| node.bounds())
+        .unwrap_or_else(|| panic!("the heading of {section:?}"))
+        .y0
+}
+
+// A section opened after another was scrolled starts at its top, the
+// first is found where it was left, and another file opens at its top.
+#[test]
+fn each_section_of_each_file_keeps_its_own_scroll_place() {
+    let (ctx, _events, _window, mut view) = fresh();
+    // Low enough that both pages have room to scroll.
+    let mut window = Headless::sized(960.0, 400.0);
+    open_document(&mut view, template("4cc Autumn 26"));
+    let top = heading_top(&settled(&mut window, &mut view, &ctx), Section::General);
+    let scroll = |window: &mut Headless, view: &mut RulesetView, section: Section, by: f64| {
+        scroll_until(
+            window,
+            view,
+            &ctx,
+            egui::pos2(480.0, 200.0),
+            egui::vec2(0.0, -20.0),
+            |frame| heading_top(frame, section) < top - by,
+        )
+        .expect("the wheel scrolls the page");
+        heading_top(&at_rest(window, view, &ctx), section)
+    };
+    let general = scroll(&mut window, &mut view, Section::General, 40.0);
+
+    click_role(&mut window, &mut view, &ctx, Role::Button, "Tiers");
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert_eq!(
+        heading_top(&frame, Section::Tiers),
+        top,
+        "Tiers opens at its top"
+    );
+    let tiers = scroll(&mut window, &mut view, Section::Tiers, 100.0);
+    assert_ne!(tiers, general, "premise: the two stand at two places");
+
+    click_role(&mut window, &mut view, &ctx, Role::Button, "General");
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert_eq!(
+        heading_top(&frame, Section::General),
+        general,
+        "where it was left"
+    );
+
+    open_document(&mut view, template("4cc Autumn 26"));
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert_eq!(
+        heading_top(&frame, Section::General),
+        top,
+        "another file's top"
+    );
 }
 
 /// General names its fields, says where the logo shows and heads each of

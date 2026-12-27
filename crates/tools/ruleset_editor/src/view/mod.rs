@@ -347,7 +347,12 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut RulesetView, ctx: &ToolContext)
             .show(main, |ui| rail::show(ui, view));
         egui::CentralPanel::default().show(main, |ui| {
             banners(ui, view);
-            egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
+            // Each section keeps its own scroll place, and another
+            // file's sections open at the top.
+            let form = egui::ScrollArea::both()
+                .id_salt(("ruleset_form", view.generation, view.section))
+                .auto_shrink(false);
+            form.show(ui, |ui| {
                 ui.push_id(view.generation, |ui| {
                     let document = view.document.as_mut().expect("a document is open");
                     // The forms edit the ruleset in place; a changed

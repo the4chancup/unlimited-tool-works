@@ -816,6 +816,8 @@ let R = null;               // the ruleset being edited
 // The loaded template's link key (R's name is editable, so it cannot name it).
 let loadedKey = "autumn26";
 let section = "general";
+// The scroll place of each section shown since the ruleset was opened, and the section now drawn.
+let sectionScroll = {}, drawnSection = null;
 let undo = [], redo = [], last = "";
 let saved = "";
 let previousLines = [];
@@ -926,6 +928,7 @@ function changed() { refresh(); }
 function load(ruleset, key, noRender) {
   R = clone(ruleset); R.medal_systems = R.medal_systems || []; loadedKey = key;
   undo = []; redo = []; last = JSON.stringify(R); saved = last; previousLines = [];
+  sectionScroll = {}; drawnSection = null;
   if (!noRender) render();
 }
 function loadTemplate(key) { load(TEMPLATES[key](), key); closeWindow(); }
@@ -1453,11 +1456,15 @@ function drawView(center) {
   }
   if (section === "custom" && !R.custom_checks) section = "general";
   const content = document.getElementById("rs-content");
-  const scroll = content.scrollTop;
+  // Another ruleset opens at the top, its data block too.
+  const opened = drawnSection === null;
+  if (!opened) sectionScroll[drawnSection] = content.scrollTop;
   content.innerHTML = "";
   content.append(VIEWS[section]());
-  content.scrollTop = scroll;
+  content.scrollTop = sectionScroll[section] || 0;
+  drawnSection = section;
   refresh();
+  if (opened) document.getElementById("block").scrollTop = 0;
 }
 function refresh() {
   const probs = problems(R);
