@@ -764,6 +764,10 @@ exclude_re = [
     # studio_core: `size_text`'s `size < MEGABYTE / 10.0` -> `<=`: the threshold is 104857.6,
     # and a size is a whole number of bytes.
     "studio_core/src/shell/report\\.rs:\\d+:\\d+: replace < with <= in size_text",
+    # studio_core: `draw_words` draws the box's border over a text taller than its view. `>` ->
+    # `>=` draws it over one that fits too, whose own border stands there in the same colour. Its
+    # only `>`.
+    "studio_core/src/shell/report\\.rs:\\d+:\\d+: replace > with >= in draw_words",
     # studio_core: `left_slot`'s `viewport.maximized == Some(true)` -> `!=`, in the pair the
     # Reset button remembers a tried window by. The pair is only ever compared with another
     # made the same way, and both forms tell the same windows apart. Its only `==`.

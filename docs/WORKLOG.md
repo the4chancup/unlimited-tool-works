@@ -45,7 +45,6 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- The mutants over the latest merges (`ckneon2`), and the answers to those missed (`ckneon2rest`).
 - The second free round over the Save editor's moves, imports and patch window (`S2n1editor`), and its fixes (`editorfix2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
@@ -10414,12 +10413,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [x] **ckneon3** 2026-12-27, the gates over what was merged from `e8b9b250b` to `f1c3355c0`: `n1uptexts`, `n1upgrader`, `n1gameplan`,
                         `n1shell`, `packfixes`, `n1forms`, `patchfreeze`, `n1editorfix`, `n1squad` and `n1rules`. Passed here and on the VPS
                         (`.tmp/process/pipeline_20261227d.log`), after a crash message's test, which failed on Linux alone, was corrected (`0fd0943a0`)
-                      - [~] **ckneon2** the mutants from `524359b45`, over all that `ckneon3` gated and over `n1pack`, `n1models`, `n1editor`, `c79fixes` and `n1checks`,
+                      - [x] **ckneon2** 2026-12-27, the mutants from `524359b45`, over all that `ckneon3` gated and over `n1pack`, `n1models`, `n1editor`, `c79fixes` and `n1checks`,
                         whose gates passed (`.tmp/process/pipeline_20261227b.log`). A first run stopped at `e8b9b250b` (`.tmp/process/mutants_20261227b.log`): twelve
                         missed, all in `save_editor`. The second ended on 2026-12-27 (`.tmp/process/mutants_20261227c.log`): 18 missed, a stale exclusion, and
-                        131 of `studio_core` untested (`bundletest`), which run again (`.tmp/process/mutants_20261227d.log`)
-                        - [~] **ckneon2rest** the 18 answered, by the lead (`sk/ckneon2rest` in `4cc-studio-temp/sk_n1checks`): six change nothing the
-                          program does and are left out with their reason, one line that did nothing is gone, and the others get an assertion each
+                        131 of `studio_core` untested (`bundletest`). Those ran again (`.tmp/process/mutants_20261227d.log`): one missed that the 18 did not
+                        hold, a border drawn twice, left out with its reason. The next run starts at `f1c3355c0`
+                        - [x] **ckneon2rest** 2026-12-27 (`ce9b2596a`, merge `d00934ace`), the 18 answered, by the lead: those that change nothing the program does are
+                          left out with their reason, one line that did nothing is gone, and the others get an assertion each, seen red on its wrong version
+                          (`.tmp/lead/ckneon2rest_checks2.log`)
                           - [ ] **S1ckneon2rest** its review: with the round over the next slice of those crates' tests
                         - [x] **bundletest** 2026-12-27 (`2ee0eef38`, merge `44783ff25`), by the lead: two tests of `studio_core` failed wherever the source's
                           folder has a name ending in `.tmp`, as cargo-mutants gives its copies, so no mutant of the crate was tried. They pass from such a
@@ -12183,8 +12184,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           the top for another file, where they kept the last one's place; two tests, two comments. The crate's tests and clippy pass, and six wrong
           versions are red (`.tmp/lead/scrolltop_perturb.log`)
         - [ ] **S3n1editor** [after editorfix2] the third round, over what `editorfix2` changed
-        - [ ] **rulescroll** the Ruleset editor's form and preview keep one scroll place for every section and file: compare with its draft, then
-          give each its own, as `editorfix2` did
+        - [x] **rulescroll** 2026-12-27 (`d97c00f6d`, merge `938d22eb7`), by the lead: the Ruleset editor's form and preview kept one scroll place for
+          every section and file, and its draft one for every section. Each section of each file has its own now, in both. Seen in the built
+          window, with the Save editor's preview and import notes (`.tmp/lead/look20/sheet2.png`, `sheet3.png`, `sheet5.png`, `sheet7.png`)
+          - [ ] **S1rulescroll** its free round (Tier 2): with `S3n1editor`, the same fault
       - [x] **n1editorfix** 2026-12-27 (`73f81af27`, merge `452d3b8f6`), what that round asks for. From part a: two players moved and put back by an import
         counted as moved again once one of them was edited, and Reload and Save then gave each the other's new look; and a tier given again to a name
         that has its colour already left it hidden in the game. From part d: two tests of the boots and gloves dialog. An Opus sidekick's, brief
@@ -13182,14 +13185,14 @@ points there.
 - [x] **BONSAI090** 2026-12-23, what the cycle's lead asked of this project's texts with version 0.9.0: the runbook
   searches every tracked file for a changed name, asks for the citation audit whichever model reviews, and points at the
   `helium` skill for the sweeps' lists, keeping what this project adds to them. `save_editor` is back in the mutation runs
-  - [ ] **SEWHOLE** `save_editor`'s first whole mutation run since 2026-11-28, ended 2026-12-27 01:03 on `c39ddc418`: its survivors answered. Those
-    found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`, `seextras`)
+  - [x] **SEWHOLE** 2026-12-27, `save_editor`'s first whole mutation run since 2026-11-28, ended 2026-12-27 01:03 on `c39ddc418`: its survivors are answered
+    (`gridtests`, `sewholerest`, `seextras`, `seextras2`)
     - [x] **seextras2** 2026-12-27 (merges `f2c1af708`, `e5ee10fc3`), the rest, 108 (`.tmp/lead/sewhole_open.txt`), most of them statements and flags taken out or flipped,
       by three Opus sidekicks (brief `.tmp/lead/brief_seextras2.md`), all landed first time: 80 are held by a test, the others were code that did nothing and is gone,
       or have a reason why no test can see them. The crate's tests and clippy pass on the three together (`.tmp/lead/seextras2a_checks.log`)
       - [ ] **S1seextras2** its free round (Tier 2: the tests of shipped code), over the tests and the lines taken out of the code, at the end of the
         `LOWSWE` queue in five parts (`4cc-studio-temp/sk_seextras2a/.tmp/S1seextras2_a1.md` to `_c.md`; don't move it)
-    - [ ] **sechecked** `save_editor` recorded as triaged (`tend mutants_diff --checked save_editor`), once `ckneon2`'s run over it has ended
+    - [x] **sechecked** 2026-12-27, that run recorded as triaged (`.tmp/lead/checked_se.txt`): no crate's whole run is left untriaged
     - [x] **seextras** 2026-12-26 (merge `d56fd5aae`), the 42 statements and flags that the run's extra mutants took out or flipped with no test failing, a
       sidekick's, landed first time: 34 have a test, four are left out with their reason (`.cargo/extra_mutants.toml`), and four did nothing and are
       gone from the code (480 frames drawn the same without them). 68 wrong versions red. What `S16ae7surv` asked of that file is in it too
