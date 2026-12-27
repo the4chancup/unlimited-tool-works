@@ -32,8 +32,7 @@ roster slots from 0 that neither `starting_eleven` nor the 12 name, ascending, a
 An array of another length is refused (`bench_order` holds 12 roster slots).
 
 Before `[tactics.preset_1.formation_1]` a comment says how a formation's players are read: the
-first entry is the player `starting_eleven` names first, and so on (`starting_eleven` and the
-other roster-slot arrays count from 0, so slot 0 is `[players.01]`).
+first entry is the player `starting_eleven` names first, and so on.
 
 Every comment the export writes reads as a plain description for a member editing the file:
 
