@@ -45,7 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- The mutants over what those rounds changed (`ckneon2`), and the gates over the last of it (`ckneon4`).
+- The mutants over what those rounds changed (`ckneon2`).
 - The tests that the Save editor's whole mutation run still asks for (`seextras2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -10402,8 +10402,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
-                      - [~] **ckneon4** the gates over what was merged since `f1c3355c0`: `a3mipsfix`, `keptonce` and `n1lists`, with the fixes of `S1n1rulesets` and
-                        `S1n1uptexts`. Their mutants run after those of `ckneon2`
+                      - [x] **ckneon4** 2026-12-27, the gates over what was merged from `f1c3355c0` to `8829d6dd1`: `a3mipsfix`, `keptonce` and `n1lists`, with the
+                        fixes of `S1n1rulesets` and `S1n1uptexts`. Passed here and on the VPS (`.tmp/process/pipeline_20261227e.log`). Their mutants run
+                        after those of `ckneon2`
                       - [x] **ckneon3** 2026-12-27, the gates over what was merged from `e8b9b250b` to `f1c3355c0`: `n1uptexts`, `n1upgrader`, `n1gameplan`,
                         `n1shell`, `packfixes`, `n1forms`, `patchfreeze`, `n1editorfix`, `n1squad` and `n1rules`. Passed here and on the VPS
                         (`.tmp/process/pipeline_20261227d.log`), after a crash message's test, which failed on Linux alone, was corrected (`0fd0943a0`)
@@ -12165,8 +12166,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         maintainer's PC: the preview's table laid out each cell of every row to measure it, and so did the lists of unsaved changes. Its first frame
         went from 715 ms to 42 ms in a test without a window, on 50 teams of 23 players with every look changed. With it, parts b and c of
         `S1n1editor`: a second patch opened part-way down its list. An Opus sidekick's, brief `.tmp/lead/brief_patchfreeze.md`
-        - [ ] **patchlook** the opening of that patch timed in the built window, on the next test build: the test without a window never showed
-          the 8 seconds (0.7 s), so another cause may be left
+        - [x] **patchlook** 2026-12-27, the opening of that patch timed in the built window, on `0.1.0-test.18`: it still froze, its thread busy for 8.5
+          seconds. The command line took as long on the same file, with no window: the time went into reading it (`patchread`)
+        - [x] **patchread** 2026-12-27 (`eed27e86b`, merge `332bd6936`), the reading of that patch, by the lead: for each key of each player, the check for unknown keys walked
+          the table of every key twice and built a dotted path at each step. It compares the tables by name now. `apply-patch` on 50 teams takes 0.6
+          seconds, where `0.1.0-test.18` took 5.5 just after on the same PC, and both write the same save. No test held that a key is
+          refused in another table than its own: one does now, and four wrong versions fail it (`.tmp/lead/patchread_checks2.log`)
+          - [ ] **S1patchread** its SWE-2 round (Tier 1: it reads what goes into a member's save), queued (`4cc-studio-temp/held_music/.tmp/S1patchread.md`;
+            don't move that worktree)
+          - [ ] **patchread2look** the opening of that patch timed again in the built window, with the next look
       - [x] **genwrap** 2026-12-27 (with `patchfreeze`): `Generate settings.toml` and `Generate in-game face` broke the file's long lines in their preview,
         where the draft keeps each line whole and scrolls sideways
     - [x] **n1gameplan** 2026-12-27 (`d28e7f002`, merge `853a97a13`), the Save editor's Gameplan and Team screens and its command line: a role armed on one team that a click
@@ -12242,9 +12250,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **S1n1compwindow** its SWE-2 round, tier 2, in seven parts, queued 2026-12-27
       - [x] **n1cwlook** 2026-12-27, a look at the built window (`.tmp/lead/n1cwlook/shots/`): a long name wraps in its export's window, and Sizes keep their
         colours through a check. The notice of a refused click shows with the log collapsed, but its end is cut off
-      - [/] **noticecut** that notice: it gave whole paths, so in a window of the default size a long name pushed out the reason, which came last. The
-        reason goes first now, and a name in the same folder stands without its path (`packfixes`). Left: seen in a test build, and a card with it
-        for the maintainer
+      - [x] **noticecut** 2026-12-27, that notice: it gave whole paths, so in a window of the default size a long name pushed out the reason, which came last. The
+        reason goes first now, and a name in the same folder stands without its path (`packfixes`). Seen in `0.1.0-test.18`; its card is
+        `refused-rename-notice`
     - [x] **n1rulesets** 2026-12-27, the rules' files, by the lead: a goalkeeper rated under his target was read as an outfield player, with his
       cards, in Autumn 26, Spring 26, Autumn 25 and /vg/ League 26 (`N1ru2-1`); the hint of a height leaves out no bracket that has no quota
       (`N1ru2-4`); tests (`N1ru2` 8, 10 to 13) and the specification's sentences. Tests of the four crates that read the rules pass
@@ -12258,7 +12266,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       loses sight of (`N1sq1`). An Opus sidekick's, one rework. Tested together with `n1rules` (`.tmp/lead/squadrules_checks.log`)
       - [ ] **S1n1squad** its SWE-2 round (Tier 1: it writes a member's save), queued in four parts
         (`4cc-studio-temp/sk_n1squad/.tmp/S1n1squad_a.md` to `_d.md`; don't move that worktree)
-      - [ ] **squadlook** a look at both in the built window, on the same test build as `shelllook` and `noticecut`
+      - [/] **squadlook** a look at both in the built window, on `0.1.0-test.18` (`.tmp/lead/look18b/`): the headings keep in step with a sideways scroll, a key
+        pressed over Help changes nothing behind it, and a click on a Live AATF line stays on Squad. A long name runs over its
+        own cross, as the plan has it (a mark stands behind its value). Left: the marks on the panel that lacks a card
     - [x] **n1rules** 2026-12-27 (`3cd80d957`, merge `442d003e4`), the rules' sentences with a count of one, tests, code that nothing reads
       (`N1ru1`); Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`); a click on `Fielded position` that stays on Squad
       (`N1tw1-1`, `N1se8-1`), and lines that say something else than the rule (`N1tw1-4` to `N1tw1-7`). An Opus sidekick's, one rework
@@ -13024,6 +13034,11 @@ points there.
   `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
   wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
   (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
+- [ ] **GITHELP** open: git's help page of `diff` opened by itself in the maintainer's browser on 2026-12-27, some time before 11:00. Cause not found: the
+  commands of the reviews since the day before, of the sidekicks that morning, and of the lead from 08:00 to 10:00 (the page's file was last read at 08:24)
+  hold no `git diff --help`, no crate of ours starts git, and what
+  `run_detached.py` starts gets git's error in place of a page since such a page on 2026-12-22. If it opens again, the time it opened is what is
+  missing
 - [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's
   "fatal: unable to write .git/index" after writing the branch's five files into main's working tree,
   with no merge left in progress. The lead put the five back at HEAD (each equal to the branch's) and
