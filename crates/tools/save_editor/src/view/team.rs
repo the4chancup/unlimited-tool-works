@@ -258,7 +258,7 @@ fn name_pair(
     ui.label(TEAM_LABEL);
     let mut shown = info_strip::shown_name(&team.name);
     // `add_sized` allocates the width itself: the field keeps its own 140
-    // (the draft's `#team-name`) whatever the wrapped row offers it.
+    // (the draft's `#team-name`) whatever the row offers it.
     let response = ui.add_sized(
         [140.0, ui.spacing().interact_size.y],
         text_box(egui::TextEdit::singleline(&mut shown).desired_width(140.0)),
@@ -356,9 +356,9 @@ fn colour_unit(
                 });
             }
             // `colors` still holds the value from before this frame's
-            // edit, so the numbers come from the picker: the colour under
-            // the pointer during a drag, else `shown`, either narrowed to
-            // the channels the save stores.
+            // edit, so the numbers come from the picker: the colour that a
+            // drag or a hovered swatch would set, else `shown`, either
+            // narrowed to the channels the save stores.
             let shown = out.candidate.unwrap_or(shown);
             ui.label(
                 egui::RichText::new(format_rgb(shown.map(channel_to_store)))

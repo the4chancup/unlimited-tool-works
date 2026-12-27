@@ -44,6 +44,7 @@ use crate::messages::{TOOL_ID, import_note, when_and_effect};
 use crate::session::Session;
 use crate::session::import_sections::{Sections, keep_sections};
 use crate::session::journal;
+use crate::session::tactics_ops::keep_unread_targets;
 use crate::view::appearance::OWNERSHIP_TIP;
 use crate::view::comparator;
 use crate::view::{
@@ -307,6 +308,9 @@ enum Read {
 struct StageKey {
     /// `Session::revision`, which never repeats, across opens included.
     revision: u64,
+    /// Whether the save holds unsaved changes: a Save keeps the revision and
+    /// changes what the file holds, which the import reads (`stage`).
+    unsaved: bool,
     /// The target team's id.
     team: u32,
     /// The member's choices.
@@ -431,7 +435,8 @@ impl Interchange {
     /// the one it was staged for: once per change, not every frame. A
     /// refusal is recorded once per pick (`refusal_recorded`), not once
     /// per recompute.
-    fn refresh(&mut self, file: &EditFile, team: &TeamEntry, key: StageKey, recorder: &Recorder) {
+    fn refresh(&mut self, session: &Session, team: &TeamEntry, key: StageKey) {
+        let (file, recorder) = (session.file(), session.recorder());
         let Some(Picked {
             path,
             read: Ok(read),
@@ -468,11 +473,14 @@ impl Interchange {
             aesthetics: key.sections.aesthetics && !key.locked,
             ..key.sections
         };
+        let opened = session
+            .baseline_team(team.id)
+            .expect("the session kept every team as opened");
         let staged = Staged {
             version: document.pes_version,
             held: held(&document),
             pairing,
-            import: stage(file, team, &document, chosen).map_err(|error| error.to_string()),
+            import: stage(file, team, opened, &document, chosen).map_err(|error| error.to_string()),
         };
         if let Err(error) = &staged.import
             && !self.refusal_recorded
@@ -596,10 +604,13 @@ fn pairing(file: &EditFile, team: &TeamEntry, document: &TeamToml) -> Vec<Pairin
 /// `document` reduced to `chosen` and applied onto `team` and its rostered
 /// players. The import runs on copies, never on the save: the panel shows
 /// its notes and refusal before anything is written, and Apply then writes
-/// the copies as one undoable edit.
+/// the copies as one undoable edit. `opened` is `team` as the file held it
+/// when opened or last saved, whose unread target bytes the import keeps
+/// (`keep_unread_targets`), here so that `changes` is what Apply writes.
 pub(super) fn stage(
     file: &EditFile,
     team: &TeamEntry,
+    opened: &TeamEntry,
     document: &TeamToml,
     chosen: Sections,
 ) -> Result<Import, TeamTomlError> {
@@ -616,6 +627,7 @@ pub(super) fn stage(
     let mut imported = team.clone();
     let mut players = rostered.clone();
     let notes = kept.apply(file.version(), &mut imported, &mut players)?;
+    keep_unread_targets(file.version(), opened, &mut imported);
     let mut groups: Vec<NoteGroup> = Vec::new();
     for note in &notes {
         let message = import_note(note);
@@ -828,13 +840,14 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     if let Some(team) = target {
         let key = StageKey {
             revision,
+            unsaved: unsaved.is_some(),
             team: team.id,
             sections: interchange.sections,
             locked,
         };
         // A choice ticked below stages here next frame: egui repaints
         // after every input frame.
-        interchange.refresh(file, team, key, session.recorder());
+        interchange.refresh(session, team, key);
     }
     let mut open = true;
     let window = comparator::panel_window(
@@ -1646,7 +1659,7 @@ mod tests {
         )
         .expect("the document parses");
 
-        let staged = stage(&file, team, &document, ALL_SECTIONS).expect("the import stages");
+        let staged = stage(&file, team, team, &document, ALL_SECTIONS).expect("the import stages");
 
         let subjects: Vec<&str> = staged
             .notes
@@ -1769,7 +1782,7 @@ mod tests {
                 let import = format!("{} onto {}", source.version(), target.version());
                 let team = target.team(701).expect("team 701");
                 let staged =
-                    stage(target, team, &document, ALL_SECTIONS).expect("the import stages");
+                    stage(target, team, team, &document, ALL_SECTIONS).expect("the import stages");
                 let mut keys: HashMap<&str, &str> = HashMap::new();
                 for group in &staged.notes {
                     let (_, key) = group.key.split_once(' ').expect("a key's note");
@@ -1823,7 +1836,8 @@ mod tests {
         let players: Vec<&PlayerEntry> = file.players().iter().collect();
         let document = TeamToml::from_team(PesVersion::Pes21, &team, &players).expect("export");
 
-        let staged = stage(&file, &team, &document, ALL_SECTIONS).expect("the import stages");
+        let staged =
+            stage(&file, &team, &team, &document, ALL_SECTIONS).expect("the import stages");
         let mut ids: Vec<u32> = staged.players.iter().map(|player| player.id).collect();
         ids.sort_unstable();
         assert_eq!(ids, rostered, "the target's rostered players alone");

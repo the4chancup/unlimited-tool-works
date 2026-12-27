@@ -12,8 +12,8 @@ the one he rates higher at. The pitch stays lit only where he is rated A or B.
 
 Dropping him on another starter, or right beside one, trades their places and
 positions in the formation on screen alone: the preset's other two formations and the other presets keep
-theirs. To swap two starters everywhere, drag one's row onto the other's in the list
-under the pitch instead.
+theirs. The goalkeeper's place can't be taken this way. To swap two starters everywhere, drag one's
+row onto the other's in the list under the pitch instead.
 
 A bench player dropped on a starter takes his place and every job he held (set
 pieces, joining the attack, instruction targets). The captain stays who he was.

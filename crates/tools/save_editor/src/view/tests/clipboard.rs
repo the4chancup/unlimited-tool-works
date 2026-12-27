@@ -504,6 +504,7 @@ fn ctrl_v_of_a_team_row_writes_the_copied_teams_gameplan() {
     let expected = stage(
         file(&view),
         file(&view).team(702).unwrap(),
+        file(&view).team(702).unwrap(),
         &document,
         GAMEPLAN,
     )
@@ -1426,7 +1427,8 @@ fn stats_import(from: &EditFile, from_team: u32, onto: &EditFile, onto_team: u32
     let players: Vec<&PlayerEntry> = from.players().iter().collect();
     let document =
         TeamToml::from_team(from.version(), from.team(from_team).unwrap(), &players).unwrap();
-    stage(onto, onto.team(onto_team).unwrap(), &document, STATS).unwrap()
+    let team = onto.team(onto_team).unwrap();
+    stage(onto, team, team, &document, STATS).unwrap()
 }
 
 /// `id`'s entry as `import` leaves it.
@@ -1465,7 +1467,8 @@ fn staged_notes(
         )]),
         ..TeamToml::default()
     };
-    stage(onto, onto.team(onto_team).unwrap(), &placed, STATS)
+    let team = onto.team(onto_team).unwrap();
+    stage(onto, team, team, &placed, STATS)
         .expect("the document stages onto the target")
         .notes
 }
@@ -1553,6 +1556,7 @@ fn a_teams_gameplan_copied_in_one_window_pastes_into_another() {
     let expected = stage(
         file(&view_b),
         target,
+        target,
         &gameplan_document(&view_a, 701),
         GAMEPLAN,
     )
@@ -1574,6 +1578,30 @@ fn a_teams_gameplan_copied_in_one_window_pastes_into_another() {
     ctrl_v(&mut window_b, &mut view_b, &copied);
 
     assert_gameplan_import(&mut window_b, &mut view_b, &expected, &before);
+}
+
+// The game reads no target byte of an instruction that has no target, so a
+// paste over an instruction picked since the save was opened leaves the
+// byte as opened, not the copied one, and nothing unsaved.
+#[test]
+fn a_pasted_gameplan_leaves_an_unread_target_byte_as_opened() {
+    let (off, picked) = ((Instruction::Off, 0), (Instruction::CounterTarget, 5));
+    let brought = (Instruction::Off, 255);
+    let mut view_a = open_with_defence_1("clip_unread_a", brought, brought);
+    let mut view_b = open_with_defence_1("clip_unread_b", off, picked);
+    let mut window_a = Headless::sized(DEFAULT_PANE.x, 900.0);
+    let mut window_b = Headless::sized(DEFAULT_PANE.x, 900.0);
+    assert!(
+        view_b.session.as_ref().unwrap().is_dirty(),
+        "premise: the pick is unsaved"
+    );
+    click_team_row(&mut window_a, &mut view_a, 701);
+    let copied = copy(&mut window_a, &mut view_a);
+    click_team_row(&mut window_b, &mut view_b, 701);
+    ctrl_v(&mut window_b, &mut view_b, &copied);
+
+    let session = view_b.session.as_ref().unwrap();
+    assert!(!session.is_dirty(), "the save is as it was opened");
 }
 
 // SE-GUI-72
@@ -1599,6 +1627,7 @@ fn a_teams_gameplan_pastes_into_a_save_of_another_version() {
     // the PES 21 save's 702.
     let expected = stage(
         file(&view21),
+        file(&view21).team(702).unwrap(),
         file(&view21).team(702).unwrap(),
         &gameplan_document(&view17, 701),
         GAMEPLAN,
@@ -1911,6 +1940,7 @@ fn a_paste_leaving_a_value_changed_says_so_in_its_notice() {
         let document = TeamToml::parse(copied).expect("the copy is a Team TOML document");
         let expected = stage(
             file(view),
+            file(view).team(701).unwrap(),
             file(view).team(701).unwrap(),
             &document,
             GAMEPLAN,

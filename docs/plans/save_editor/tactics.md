@@ -641,12 +641,14 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
 - **A preset copy or swap moves the whole preset**, man marking included (4ccEditor's preset
   holds no man marking, so its copy leaves the target's): the game's own copy preset is how
   members bring a match's man marking into a team (DECISIONS 2026-10-12), so the copy carries
-  it. A copied instruction that has no target leaves out its target byte, which means nothing and
-  would be a change that no row can show. The byte of the one it replaces stays instead, if that
-  one had no target either. If it had one, the byte that the file held there when opened or last
-  saved comes back, provided the instruction it held then had no target. A formation copy or swap
-  moves the eleven slots' position, X and Y within the shown preset; the starting eleven is the
-  team's and stays.
+  it. A formation copy or swap moves the eleven slots' position, X and Y within the shown preset;
+  the starting eleven is the team's and stays.
+- **An unread target byte never changes**: however a preset comes to stand in another's place (a
+  copy, a swap, a paste, an import), an instruction with no target takes the byte that the save held
+  there when opened or last saved, if the instruction it held then had no target either. The game
+  doesn't read that byte, and another preset's would leave a change that no row can show. An
+  import does this before it is compared with the team, so the panel never announces a change that
+  Apply doesn't make.
 - **A pitch player dropped on another** swaps the two on the pitch: their two slots exchange
   position, X and Y in the shown formation of the shown preset alone, each player staying in
   his slot, as the game's drag does in Team Sheet/Edit Position (a save written after one

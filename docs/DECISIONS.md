@@ -23513,3 +23513,15 @@ Decision: Escape in a path or a text of the settings puts the stored text back. 
 wheel stops counting for a control once the pointer has left it, and one with Shift held is left to the pane, which scrolls sideways.
 Why: a half-typed folder was kept without a word. A wrong launch ended with nothing on screen, as if the program were broken. What was left of a fast turn changed the number when the pointer came back to it.
 Plan: `plans/core/architecture.md` "Windows subsystem", `plans/core/gui.md` "The notch", "The step" and the settings menu's "No Save or Apply"; ST-SET-07, and ST-BAR-05, ST-HELP-02, ST-REP-03 widened.
+
+## 2026-12-27 — save_editor — a target byte that the game does not read never changes, whatever brings the preset
+Decision: in the window, a preset's copy and swap, a paste and an import leave the target byte of an instruction that
+has no target as the save held it when opened or last saved, if the instruction held there then had none either.
+An import gets the rule when it is staged, before it is compared with the team: a file that differs from the team in
+such bytes alone turns Apply off, and the panel says that the team already holds every value.
+Why: the copy had the rule and its siblings did not, so a swap, a paste or an import still listed changes from
+"No target" to "No target". The copy also kept the byte of the preset it replaced before the save's own, so a
+preset copied over one that a swap had just brought listed the same. Ignoring the byte in the list instead would leave
+Save writing a change nobody was shown (2026-10-31, on the picked instruction). Applying the rule only where every
+edit is written would let the import panel announce a change that Apply then doesn't make.
+Plan: `docs/plans/save_editor/tactics.md`, "An unread target byte never changes".

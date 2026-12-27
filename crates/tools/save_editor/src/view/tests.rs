@@ -10,6 +10,7 @@ use egui::accesskit::{self, Role};
 use pes_savefile::interchange::team_toml::labels::{PLAYABLE_POSITIONS, POSITIONS};
 use pes_savefile::model::TeamEntry;
 use pes_savefile::model::ingame_face::IngameFace;
+use pes_savefile::model::instruction::Instruction;
 use pes_savefile::model::names::{display_name, name_spans};
 use pes_savefile::model::tactics::FormationSlot;
 use pes_savefile::schema::fields::PlayerField;
@@ -1722,6 +1723,31 @@ fn team_entry(view: &SaveView, team_id: u32) -> TeamEntry {
         .team(team_id)
         .unwrap()
         .clone()
+}
+
+/// A PES 21 save open whose team 701 has `opened` as preset 2's first
+/// Defence instruction and its target byte, then `held` in their place as
+/// an unsaved edit where the two differ.
+fn open_with_defence_1(test: &str, opened: (Instruction, u8), held: (Instruction, u8)) -> SaveView {
+    let set = |team: &mut TeamEntry, (instruction, player)| {
+        let encoded = pes_savefile::schema::instruction::encode(PesVersion::Pes21, instruction);
+        let entry = &mut team.tactics.presets[1]
+            .defence_instructions
+            .as_mut()
+            .expect("PES 21 stores instructions")[0];
+        entry.instruction = encoded.expect("PES 21 stores it");
+        entry.player = player;
+    };
+    let path = fixture(PesVersion::Pes21, test);
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    set(file.team_mut(701).unwrap(), opened);
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut team = team_entry(&view, 701);
+    set(&mut team, held);
+    view.session.as_mut().unwrap().edit_team(1, team);
+    view
 }
 
 /// Whether the nodes draw a Label with `value` as its text.

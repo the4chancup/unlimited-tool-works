@@ -205,7 +205,7 @@ SE-GUI-10  GIVEN the save open and a team's row clicked
                 typed in its R field THEN the stored red is 33, the other two unchanged; WHILE
                 a color is dragged in the picker THEN the numbers beside it are the color under
                 the pointer; GIVEN a name with a color code THEN its box shows the code as typed
-                text (`\x11c` and its digits), and a code typed there is stored as the game's
+                text (`\x11c` and its digits), and one typed there is stored as the game stores it
 SE-GUI-11  GIVEN a player without FPC, his Appearance section open, and the aesthetics
                 editable (the setting off, or on with "Edit aesthetics anyway" switched on)
            WHEN Ctrl+I, or Hide default body, is used
@@ -1025,8 +1025,8 @@ SE-GUI-25  GIVEN the team view's Tactics on preset 1
            WHEN the preset bar's Copy/swap, which lists Copy to 2, Copy to 3, Swap with 2 and
                 Swap with 3, runs Copy to 2, then the formation bar's, on Kick-off, runs Swap
                 with In-possession
-           THEN preset 2 equals preset 1 before the swap, the two formations are exchanged, each
-                as one undoable edit
+           THEN preset 2 shows all that preset 1 showed before the swap, the two formations are
+                exchanged, each as one undoable edit
 SE-GUI-90  GIVEN SE-GUI-26's three discovered saves, a PES 21 save in another folder opened in
                  an earlier run (the `recent_files` setting), and no save open
            WHEN the view is drawn

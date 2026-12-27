@@ -895,7 +895,7 @@ fn a_name_edit_is_a_team_row_plus_the_flags_report_row() {
             },
             TeamDiff::Text {
                 text: TeamText::Name,
-                old: "/3/".to_owned(),
+                old: "\u{11}cb7bec5ff/3/".to_owned(),
                 new: "/\u{11}cb7bec5ff3\u{11}d/".to_owned(),
             },
         ],
@@ -903,7 +903,12 @@ fn a_name_edit_is_a_team_row_plus_the_flags_report_row() {
     );
     assert_eq!(terms.len(), 2);
     assert_term(&terms[0].0, "Edited name", "off", "on");
-    assert_term(&terms[1].0, "Name", "/3/", "/\\x11cb7bec5ff3\\x11d/");
+    assert_term(
+        &terms[1].0,
+        "Name",
+        "\\x11cb7bec5ff/3/",
+        "/\\x11cb7bec5ff3\\x11d/",
+    );
 }
 
 /// A rival's row names the club, or Off; a banner's shows its text. The

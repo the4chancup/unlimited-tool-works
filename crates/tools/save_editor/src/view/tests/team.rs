@@ -498,8 +498,9 @@ fn a_team_names_colour_code_reads_and_edits_as_typed_text() {
         "the code shows as typed text"
     );
     click(&mut window, field, &mut view);
-    // As much more as the field stores, its two codes a byte each where
-    // the box spells them in four: the typed text is longer than the limit.
+    // The field filled to its last byte. The byte 0x11 that starts each
+    // code is four characters in the box, so the text there is longer than
+    // the limit.
     let limit = schema_for(PesVersion::Pes21)
         .team
         .texts

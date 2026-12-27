@@ -73,8 +73,8 @@ pub(super) const LABEL_GAP: f32 = 20.0;
 /// edge and the halves take what room is between them.
 const MIN_HALF_GAP: f32 = 18.0;
 
-/// A player's or a team's name as its box shows it: the byte 0x11 that
-/// starts each colour code spelled as the four characters `\x11` (the
+/// A player's or a team's name as its box shows it: each byte 0x11, which
+/// starts a colour code, spelled as the four characters `\x11` (the
 /// draft's `escName`), so a member can read a code and type one.
 /// `typed_name` is the way back.
 pub(super) fn shown_name(name: &str) -> String {
