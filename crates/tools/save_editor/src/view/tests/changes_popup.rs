@@ -413,6 +413,117 @@ fn a_rows_item_switches_to_its_player_or_team() {
     assert!(view.changes_list.is_some(), "the list stays open");
 }
 
+/// The cursor a frame asks for with the pointer at `at`: a widget senses the
+/// pointer from the frame after it moved there.
+fn cursor_at(window: &mut Headless, view: &mut SaveView, at: egui::Pos2) -> egui::CursorIcon {
+    let mut cursor = egui::CursorIcon::Default;
+    for _ in 0..2 {
+        cursor = window
+            .frame(vec![egui::Event::PointerMoved(at)], |ui| {
+                show(ui, view, &|| Vec::new());
+                ui.ctx().output(|output| output.cursor_icon)
+            })
+            .0;
+    }
+    cursor
+}
+
+// Each kind of row the list holds, on Gameplan: its item's cursor, its
+// tooltip and where its click goes. The number of an empty slot is its
+// team's row, and a player on no roster has a row that switches nowhere. The
+// close prompt's items take no click, so none shows the hand there.
+// SE-GUI-123
+#[test]
+fn each_kind_of_row_goes_where_its_tooltip_says() {
+    let mut view = told_apart("changes_list_every_kind");
+    let path = view.session.as_ref().unwrap().path().to_path_buf();
+    let mut file = EditFile::load(&path).unwrap();
+    // 70123, on his team's last filled slot, taken off it.
+    let last = &mut file.team_mut(701).unwrap().roster[22];
+    assert_eq!(last.player_id, 70123, "premise: his slot");
+    last.player_id = 0;
+    file.player_mut(70123).unwrap().name = "UNROSTERED".to_owned();
+    file.save(&path).unwrap();
+    view.open(&path);
+    view.selected = Some(Selection::Team(701));
+
+    let session = view.session.as_mut().unwrap();
+    for (key, id) in [(1, 70101), (2, 70123)] {
+        edit_player(session, id, key, |player| player.basic.height = 190);
+    }
+    session.move_player(701, 3, 4);
+    let mut team = session.file().team(701).unwrap().clone();
+    assert_ne!(team.roster[1].number, 77, "premise: a real change");
+    team.roster[1].number = 77;
+    assert_ne!(team.roster[22].number, 88, "premise: a real change");
+    team.roster[22].number = 88;
+    team.tactics.presets[0].sliders.support_range ^= 1;
+    session.edit_team(3, team);
+
+    let (player, team) = (
+        "Click to switch to this player",
+        "Click to switch to this team",
+    );
+    let cases = [
+        ("P01 · Height", Some((player, Selection::Player(701, 0)))),
+        (
+            "P02 · Shirt number",
+            Some((player, Selection::Player(701, 1))),
+        ),
+        (
+            "/3/ · Preset 1 · Support range",
+            Some((team, Selection::Team(701))),
+        ),
+        ("/3/ · Slot 23's number", Some((team, Selection::Team(701)))),
+        ("/3/ · Player order", Some((team, Selection::Team(701)))),
+        ("UNROSTERED · Height", None),
+    ];
+    let mut window = Headless::new();
+    click_label(&mut window, &mut view);
+    let mut listed: Vec<String> = list_rows(&mut window, &mut view)
+        .into_iter()
+        .map(|(item, _, _)| item)
+        .collect();
+    listed.sort_unstable();
+    let mut expected = cases.map(|(name, _)| name);
+    expected.sort_unstable();
+    assert_eq!(listed, expected, "premise: a row of each kind");
+
+    for (name, goes) in cases {
+        // Another team, so every click has somewhere to go.
+        view.selected = Some(Selection::Team(702));
+        let at = centre(&item(&mut window, &mut view, name));
+        let cursor = cursor_at(&mut window, &mut view, at);
+        let tip = tooltip_containing(&mut window, &mut view, at, "Click to switch");
+        press_release(&mut window, at, |ui| show(ui, &mut view, &|| Vec::new()));
+        let (expected_cursor, expected_tip, expected_selection) = match goes {
+            Some((tip, selection)) => (egui::CursorIcon::PointingHand, Some(tip), selection),
+            // Text that can be selected, as any label.
+            None => (egui::CursorIcon::Text, None, Selection::Team(702)),
+        };
+        assert_eq!(cursor, expected_cursor, "{name}: the cursor");
+        assert_eq!(tip.as_deref(), expected_tip, "{name}: the tooltip");
+        assert_eq!(view.selected, Some(expected_selection), "{name}: the click");
+        assert!(view.changes_list.is_some(), "{name}: the list stays open");
+    }
+
+    crate::view::prompt::open(&mut view, crate::view::prompt::Pending::Close);
+    draw(&mut window, &mut view);
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let at = centre(only(
+        super::prompt::dialog_nodes(&pairs, "Unsaved changes")
+            .into_iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some("P01 · Height"))
+            .collect(),
+        "the prompt's item",
+    ));
+    assert_ne!(
+        cursor_at(&mut window, &mut view, at),
+        egui::CursorIcon::PointingHand,
+        "the close prompt's item"
+    );
+}
+
 // A row's click under a category that leaves the team out widens it to
 // `All`, so the list still shows the row the click selected.
 // SE-GUI-83

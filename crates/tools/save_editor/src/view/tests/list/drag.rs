@@ -1444,6 +1444,52 @@ fn a_grouped_rows_float_is_painted_selected_as_its_row_is() {
     });
 }
 
+// The float keeps the colour its row has at rest, selected or not: a held
+// widget's own text colour is another one.
+// SE-GUI-69
+#[test]
+fn a_held_rows_float_has_the_colour_the_row_has_at_rest() {
+    let (_file, mut view, mut window, visuals) =
+        mark_scene("drag_float_colour", DEFAULT_PANE.y, |_| {});
+    assert_ne!(
+        visuals.widgets.inactive.fg_stroke.color, visuals.widgets.active.fg_stroke.color,
+        "premise: a held widget's text has another colour"
+    );
+    view.selected = Some(Selection::Player(701, 1));
+    let offset = egui::vec2(30.0, 40.0);
+    // The name of the selected player heads the view too: only the one in the
+    // list, and the float `offset` from it, are read.
+    let painted_in = |shapes: &[egui::epaint::ClippedShape], name: &str, area: egui::Rect| {
+        let painted: Vec<egui::Color32> = text_shapes(shapes, name)
+            .into_iter()
+            .filter(|shape| area.contains(shape.pos))
+            .map(|shape| shape.fallback_color)
+            .collect();
+        assert_eq!(painted.len(), 1, "{name} painted once in {area:?}");
+        painted[0]
+    };
+    for (label, name) in [("06 CB SIXTH", "SIXTH"), ("02 CB SECOND", "SECOND")] {
+        let (_, nodes, shapes) = window
+            .frame(vec![egui::Event::PointerMoved(egui::Pos2::ZERO)], |ui| {
+                show(ui, &mut view, &|| Vec::new())
+            });
+        let place = bounds(row(&nodes, label));
+        let rest = painted_in(&shapes, name, place);
+        let over = place.center() + offset;
+        let shapes = hold_from_to(&mut window, &mut view, place.center(), over);
+        let float = painted_in(&shapes, name, place.translate(offset));
+        assert_eq!(float, rest, "{name}'s float");
+        // Esc, so the release moves nobody.
+        window.frame(
+            vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
+            |ui| show(ui, &mut view, &|| Vec::new()),
+        );
+        window.frame(pointer_at(over, false), |ui| {
+            show(ui, &mut view, &|| Vec::new())
+        });
+    }
+}
+
 // A drop ends the group, as every other way of selecting does: the
 // member dragged onto the group's first row lands selected on it alone.
 #[test]

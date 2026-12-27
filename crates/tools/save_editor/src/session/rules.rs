@@ -6,14 +6,12 @@
 //! (`check_import`, `import`) and × (`remove`) change. `team_views`/
 //! `check_teams` are the check both the command line and Live AATF run.
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 use aatf::{LoadError, Rules, TeamView};
 use anyhow::anyhow;
 use pes_savefile::EditFile;
-use pes_savefile::model::PlayerEntry;
 use rayon::prelude::*;
 use studio_core::Recorder;
 use team_widgets::violations::ListedPlayer;
@@ -190,17 +188,18 @@ pub(crate) fn import(data_dir: &Path, import: &Import, recorder: &Recorder) -> s
 }
 
 /// The imported copy `file_name` deleted from `data_dir`'s `rules/`: a
-/// `removed` step, or `could not remove` when the delete fails.
+/// `removed` step, or `could not remove` when the delete fails. A copy that
+/// is already gone counts as deleted.
 pub(crate) fn remove(data_dir: &Path, file_name: &str, recorder: &Recorder) -> std::io::Result<()> {
     let copy = data_dir.join(RULES_FOLDER).join(file_name);
     match std::fs::remove_file(&copy) {
-        Ok(()) => {
-            journal::removed(&copy, recorder);
-            Ok(())
-        }
-        Err(error) => {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
             journal::remove_failed(&copy, recorder, &error);
             Err(error)
+        }
+        Ok(()) | Err(_) => {
+            journal::removed(&copy, recorder);
+            Ok(())
         }
     }
 }
@@ -300,12 +299,6 @@ pub(crate) fn team_views(file: &EditFile, ids: &[u32]) -> Vec<Result<TeamView, S
 /// list per id, in `ids`' order. A roster entry whose player the file does not hold is
 /// named `?`.
 pub(crate) fn listed_players<'a>(file: &'a EditFile, ids: &[u32]) -> Vec<Vec<ListedPlayer<'a>>> {
-    // `EditFile::player` scans every player: one map serves every team's roster.
-    let players: HashMap<u32, &PlayerEntry> = file
-        .players()
-        .iter()
-        .map(|player| (player.id, player))
-        .collect();
     ids.iter()
         .map(|&id| {
             let Some(team) = file.team(id) else {
@@ -316,7 +309,7 @@ pub(crate) fn listed_players<'a>(file: &'a EditFile, ids: &[u32]) -> Vec<Vec<Lis
                 .enumerate()
                 .filter(|(_, slot)| slot.player_id != 0)
                 .map(|(slot, roster)| {
-                    let player = players.get(&roster.player_id);
+                    let player = file.player(roster.player_id);
                     ListedPlayer {
                         slot: u8::try_from(slot).expect("a roster slot"),
                         id: roster.player_id,
@@ -794,16 +787,16 @@ mod tests {
         );
     }
 
-    /// The ×'s name `rules/` does not hold: the delete is `could not
-    /// remove`, no `removed` step.
+    /// A copy that is there and cannot be deleted, a folder of its name here:
+    /// the delete is `could not remove`, no `removed` step.
     #[test]
-    fn removing_a_name_the_rules_folder_lacks_records_could_not_remove() {
-        let dir = crate::test_support::scratch("import_remove_gone");
-        copy_in(&dir, "autumn25.4ccrules", "4cc Autumn 25");
-        let copy = dir.join(RULES_FOLDER).join("gone.4ccrules");
+    fn a_copy_that_cannot_be_deleted_records_could_not_remove() {
+        let dir = crate::test_support::scratch("import_remove_fails");
+        let copy = dir.join(RULES_FOLDER).join("folder.4ccrules");
+        std::fs::create_dir_all(&copy).unwrap();
         let recorder = Recorder::default();
 
-        remove(&dir, "gone.4ccrules", &recorder).expect_err("nothing to remove");
+        remove(&dir, "folder.4ccrules", &recorder).expect_err("a folder is no file");
 
         let lines = recorder.step_lines();
         one_step(&lines, "could not remove", &copy);

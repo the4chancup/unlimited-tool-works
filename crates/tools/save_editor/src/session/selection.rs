@@ -4,8 +4,6 @@
 //! competition's teams by the selector's category. A team outside the cup
 //! (`session::cup`) is never listed, nor are its players.
 
-use std::collections::HashMap;
-
 use pes_savefile::EditFile;
 use pes_savefile::model::names::display_name;
 use pes_savefile::model::{PlayerEntry, TeamEntry};
@@ -124,13 +122,6 @@ pub(crate) fn list(
 ) -> Vec<ListRow> {
     let query = filter.trim().to_lowercase();
     let filtering = !query.is_empty();
-    // Player ids are stable inside an open file: one map serves the whole
-    // scan instead of a `file.player()` linear scan per slot.
-    let players: HashMap<u32, &PlayerEntry> = file
-        .players()
-        .iter()
-        .map(|player| (player.id, player))
-        .collect();
     let mut rows = Vec::new();
     for team_entry in cup_teams(file) {
         if !category.contains(team_entry.id) {
@@ -148,7 +139,7 @@ pub(crate) fn list(
                 .contains(&query)
                 || team_entry.id.to_string().starts_with(&query));
         let player_query = if named { "" } else { query.as_str() };
-        let player_rows = team_rows(team_entry, &players, player_query);
+        let player_rows = team_rows(file, team_entry, player_query);
         if filtering && !named && player_rows.is_empty() {
             continue;
         }
@@ -177,15 +168,15 @@ pub(crate) fn rows(
 
 /// The rostered slots of `team`, in slot order; with `query` non-empty only
 /// the players matching it.
-fn team_rows(team: &TeamEntry, players: &HashMap<u32, &PlayerEntry>, query: &str) -> Vec<Row> {
+fn team_rows(file: &EditFile, team: &TeamEntry, query: &str) -> Vec<Row> {
     let mut rows = Vec::new();
     for (slot, roster_slot) in team.roster.iter().enumerate() {
         if roster_slot.player_id == 0 {
             continue;
         }
         if !query.is_empty()
-            && !players
-                .get(&roster_slot.player_id)
+            && !file
+                .player(roster_slot.player_id)
                 .is_some_and(|player| matches(player, query))
         {
             continue;
@@ -412,15 +403,10 @@ mod tests {
     fn list_filter_matches_a_capitalised_team_name_case_insensitively() {
         let file = open(PesVersion::Pes21);
         assert_eq!(file.team(827).unwrap().name, "/umaJP/", "premise");
-        let players: HashMap<u32, &PlayerEntry> = file
-            .players()
-            .iter()
-            .map(|player| (player.id, player))
-            .collect();
         // Premise: none of 827's rostered players matches `umajp`, so the
         // row is listed only by the team's own name.
         for row in rostered(&file, 827) {
-            let player = players[&row.player_id];
+            let player = file.player(row.player_id).unwrap();
             assert!(
                 !matches(player, "umajp"),
                 "premise: {} does not match umajp",

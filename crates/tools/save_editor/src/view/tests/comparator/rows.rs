@@ -416,6 +416,60 @@ fn a_cut_row_with_nothing_to_switch_to_hovers_the_name_alone() {
     );
 }
 
+// The outline under the pointer says that a click does something: a row that
+// selects a player is outlined, and a team's heading, `No team`'s, and the
+// head and row of a player on no roster are not.
+// SE-GUI-13
+#[test]
+fn only_a_line_that_selects_is_outlined_under_the_pointer() {
+    let dir = crate::test_support::scratch("comparator_outline");
+    let open_path = picked_save(&dir, "open", |file| {
+        // 73410's place on 734's roster given to 74301: no roster holds him.
+        file.team_mut(734).expect("team 734").roster[9].player_id = 74301;
+    });
+    let picked = picked_save(&dir, "picked", |file| {
+        for id in [73401, 73410] {
+            file.player_mut(id).expect("a player of 734").name = format!("N{id}");
+        }
+    });
+    let mut view = SaveView::new();
+    view.open(&open_path);
+    view.panel = Some(Panel::Comparator);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 800.0);
+    pick(&mut window, &mut view, picked);
+    compared(&mut window, &mut view);
+    for (text, outlined) in [
+        ("Team 734 /lit/", false),
+        ("Player 73401 - 49 - Muh Spooks", true),
+        ("Name N73401 \u{2192} Muh Spooks", true),
+        ("No team", false),
+        ("Player 73410 DFW", false),
+        ("Name N73410 \u{2192} DFW", false),
+    ] {
+        let pairs = scroll_to(&mut window, &mut view, text);
+        let line = only(
+            comparator_nodes(&pairs)
+                .into_iter()
+                .filter(|node| node.value() == Some(text) || node.label() == Some(text))
+                .collect(),
+            text,
+        );
+        let bounds = line.bounds().expect("drawn bounds");
+        let at = centre(line);
+        let mut shapes = Vec::new();
+        for _ in 0..2 {
+            (_, _, shapes) = window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
+                show(ui, &mut view, &|| Vec::new())
+            });
+        }
+        assert_eq!(
+            !strokes_over(&shapes, bounds).is_empty(),
+            outlined,
+            "{text:?} outlined"
+        );
+    }
+}
+
 // Dragged to its narrowest, the window keeps the three heads whole and
 // each column's cut value ends in the ellipsis: 73401 named long in both
 // saves, so the Picked save's 200-point column and the Open save's rest

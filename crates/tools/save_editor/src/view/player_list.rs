@@ -341,7 +341,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     let color = if is_selected {
                         ui.visuals().selection.stroke.color
                     } else {
-                        ui.visuals().widgets.active.fg_stroke.color
+                        ui.visuals().widgets.inactive.fg_stroke.color
                     };
                     let mark = held
                         .as_ref()
@@ -1194,7 +1194,7 @@ fn player_row(
 /// a plain selection again; the row that is the only selected one does
 /// nothing (one stays selected). With a team row selected the click
 /// selects the player alone, as a plain click does.
-pub(super) fn toggle_in_group(
+fn toggle_in_group(
     selected: &mut Option<Selection>,
     group: &mut Vec<(u32, u8)>,
     team_id: u32,

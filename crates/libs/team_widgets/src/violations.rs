@@ -791,11 +791,13 @@ fn row(
 
 /// The paint and click tail the violations list's rows and the Save
 /// editor's comparator lines share: `shapes` painted in order, a hovered
-/// row outlined in the hovered widget's stroke inside its rect and never
-/// filled — a fill under the row's coloured words, an error's red rule
-/// name, leaves them hard to read — `label` the AccessKit label under the
-/// `Button` role on a clickable row, `Label` on one that only reports,
-/// and `hover` the tooltip; a `select` row's click reports its player.
+/// `select` row outlined in the hovered widget's stroke inside its rect
+/// and never filled — a fill under the row's coloured words, an error's
+/// red rule name, leaves them hard to read — `label` the AccessKit label
+/// under the `Button` role on a clickable row, `Label` on one that only
+/// reports, and `hover` the tooltip; a `select` row's click reports its
+/// player. A row that only reports has no outline, which would promise a
+/// click.
 pub fn row_paint(
     ui: &egui::Ui,
     response: egui::Response,
@@ -806,7 +808,7 @@ pub fn row_paint(
 ) -> Option<SelectedPlayer> {
     let rect = response.rect;
     if ui.is_rect_visible(rect) {
-        if response.hovered() {
+        if select.is_some() && response.hovered() {
             ui.painter().rect_stroke(
                 rect,
                 ui.visuals().widgets.hovered.corner_radius,
@@ -4382,6 +4384,53 @@ mod tests {
             }),
             "the unhovered row paints neither fill nor outline"
         );
+    }
+
+    // The outline says that a click does something, so a team-wide row,
+    // which selects nobody, has none under the pointer.
+    #[test]
+    fn a_hovered_row_that_selects_nobody_has_no_outline() {
+        let file = short_734(&[73401, 73404]);
+        let players = listed_players(&file, 734);
+        let violations = check(&file, 734);
+        let team = file.team(734).expect("team 734");
+        let teams = [TeamViolations {
+            team_id: 734,
+            team_name: &team.name,
+            players: &players,
+            violations: &violations,
+            starting_eleven: &team.tactics.starting_eleven,
+        }];
+        let mut window = Headless::new();
+        let (nodes, _, _) = window.list(&teams, false, vec![]);
+        for (role, starts, outlined) in [
+            (Role::Label, "Tier count: 2 Gold players", false),
+            (Role::Button, "Height: height 183", true),
+        ] {
+            let row = nodes
+                .iter()
+                .filter(|node| node.role() == role)
+                .find(|node| {
+                    node.label()
+                        .or(node.value())
+                        .is_some_and(|text| text.starts_with(starts))
+                })
+                .and_then(accesskit::Node::bounds)
+                .unwrap_or_else(|| panic!("premise: a row starting {starts:?}"));
+            let at = egui::pos2(
+                ((row.x0 + row.x1) / 2.0) as f32,
+                ((row.y0 + row.y1) / 2.0) as f32,
+            );
+            let mut shapes = Vec::new();
+            for _ in 0..2 {
+                (_, shapes, _) = window.list(&teams, false, vec![egui::Event::PointerMoved(at)]);
+            }
+            let stroked = shapes.iter().any(|clipped| {
+                matches!(&clipped.shape, egui::Shape::Rect(shape)
+                    if paints_row(shape.rect, row) && !shape.stroke.is_empty())
+            });
+            assert_eq!(stroked, outlined, "{starts:?} outlined");
+        }
     }
 
     /// The suggestions part stands in the same two columns: 734's starters'

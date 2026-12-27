@@ -1002,6 +1002,134 @@ fn a_range_run_writes_one_picture_per_team_and_reports_it() {
     assert!(!label_value(&nodes, RANGE_TITLE), "Close closes the dialog");
 }
 
+/// The files the journal's bundle keeps as outputs.
+fn kept_outputs(scene: &Scene) -> usize {
+    let session = scene.tool.view.session.as_ref().expect("the save");
+    let bundle = crate::test_support::journal_bundle(session.recorder(), &scene.dir);
+    let journal = crate::test_support::zip_entry(&bundle, "journal.toml");
+    let doc: toml::Table = toml::from_str(&String::from_utf8(journal).unwrap()).unwrap();
+    doc["output"].as_array().expect("the output list").len()
+}
+
+/// The range run started on `folder` (`Scene::start_run`) drawn to its end.
+fn finish_run(scene: &mut Scene, folder: &Path) {
+    scene.start_run(folder, false);
+    for _ in 0..4 {
+        scene.draw();
+    }
+    let nodes = scene.range_nodes();
+    assert_folder_under(&nodes, "3 pictures written to:", folder);
+    scene.press("Close");
+}
+
+// A run records each picture it writes and keeps none for a problem report,
+// where a whole cup's would weigh hundreds of megabytes; the one-team
+// dialog's picture is kept.
+// SE-GUI-89
+#[test]
+fn a_run_keeps_no_picture_and_the_one_team_dialog_keeps_its_own() {
+    let mut scene = Scene::new("pictures_kept");
+    let folder = scene.dir.join("cup pictures");
+    let wrote = |scene: &Scene| {
+        let session = scene.tool.view.session.as_ref().expect("the save");
+        let lines = session.recorder().step_lines();
+        crate::test_support::steps_with(&lines, "wrote ").len()
+    };
+    finish_run(&mut scene, &folder);
+    assert_eq!((wrote(&scene), kept_outputs(&scene)), (3, 0), "the run's");
+
+    scene.open_dialog();
+    scene.press("Save");
+    assert_eq!((wrote(&scene), kept_outputs(&scene)), (4, 1), "and one's");
+}
+
+// Two teams of a range whose names differ in capitals alone get their ids in
+// their files' names, both of them, and the third team its plain name; each
+// file is its own team's picture. The file-name line names the first team's
+// file as the run writes it, and its plain name once the range leaves the
+// other one out.
+// SE-GUI-89
+#[test]
+fn two_teams_of_one_name_write_two_files_with_their_ids() {
+    let mut scene = Scene::new("pictures_one_name");
+    let session = scene.tool.view.session.as_mut().expect("the save");
+    let mut team = session.file().team(FIRST).expect("a cup team").clone();
+    team.name = "/F/".to_owned();
+    session.edit_team(1, team);
+    assert_eq!(
+        (scene.file_name(FIRST), scene.file_name(LAST)),
+        ("F.png".to_owned(), "f.png".to_owned()),
+        "premise: one name, capitals aside"
+    );
+    let middle = scene.file_name(MIDDLE);
+
+    scene.open_range();
+    let (first, last) = (scene.team_label(FIRST), scene.team_label(LAST));
+    scene.pick(0, &first);
+    for (picked, named) in [(&last, "F (716).png"), (&first, "F.png")] {
+        scene.pick(1, picked);
+        let line = line_starting(&scene.range_nodes(), "One picture per team");
+        assert_eq!(
+            line,
+            Some(format!(
+                "One picture per team, named after it ({named}), overwriting files with the \
+                 same names."
+            )),
+            "to {picked}"
+        );
+    }
+    scene.press("Cancel");
+
+    let folder = scene.dir.join("cup pictures");
+    finish_run(&mut scene, &folder);
+    let mut expected = vec![
+        "F (716).png".to_owned(),
+        middle.clone(),
+        "f (718).png".to_owned(),
+    ];
+    expected.sort_unstable();
+    assert_eq!(files_in(&folder), expected);
+
+    let view = &scene.tool.view;
+    let file = view.session.as_ref().expect("the save").file();
+    let options = PictureOptions {
+        portraits: view.tactics.portraits,
+        flat: view.formation_pictures_flat,
+        settings: view.formation_pictures_settings,
+    };
+    let visuals = scene
+        .window
+        .ctx
+        .style_of(scene.window.ctx.theme())
+        .visuals
+        .clone();
+    for (id, name) in [
+        (FIRST, "F (716).png"),
+        (MIDDLE, middle.as_str()),
+        (LAST, "f (718).png"),
+    ] {
+        let picture = PictureTeam {
+            file,
+            team: file.team(id).expect("a cup team"),
+            rules: view.rules.as_ref().map(|active| active.rules.as_ref()),
+            pes_folder: view.pes_folder.as_deref(),
+        };
+        let own = formations_picture(
+            &picture,
+            &visuals,
+            options,
+            &mut crate::view::portraits::GameReads::default(),
+        );
+        let written = image::load_from_memory_with_format(
+            &std::fs::read(folder.join(name)).unwrap(),
+            image::ImageFormat::Png,
+        )
+        .expect("the file is a PNG")
+        .to_rgba8();
+        assert!(written == own, "{name} is team {id}'s picture");
+    }
+}
+
 // The settings box is the one-team dialog's, and its tick reaches the
 // run's pictures the same way: /f/'s carries the settings column and
 // the Automatic settings line, as `a_ticked_settings_box`'s does.

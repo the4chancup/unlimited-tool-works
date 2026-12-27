@@ -36,7 +36,7 @@ use crate::view::file_menu::{Discover, folder_and_file};
 use crate::view::worker::{Pending, WorkerResult};
 use crate::view::{
     Panel, Refusal, SaveView, aatf_check, edit_settled, interchange, player_list,
-    refuse_save_being_read, surrender_focus, terms,
+    refuse_save_being_read, same_file, surrender_focus, terms,
 };
 
 /// The panels' first width in points, their whole frame included (the
@@ -162,13 +162,31 @@ impl Comparator {
         }
     }
 
+    /// The pick dropped, with what was compared and exported from it, when
+    /// it is the open save's own file, `open`: a save is not compared with
+    /// itself, and the file now changes with each Save, which the pick, read
+    /// once, would not show.
+    pub(super) fn drop_open_save(&mut self, open: &Path) {
+        if self
+            .picked
+            .as_ref()
+            .is_some_and(|(path, _)| same_file(path, open))
+        {
+            self.picked = None;
+            self.comparison.reset();
+            self.exported = None;
+        }
+    }
+
     /// Another save opened (`SaveView::open`): the pick stays — a member
-    /// compares several saves against one reference — unless the new save
-    /// is of another version, refused as any pick is, and the refusal
-    /// recorded as the pick's own would be; the result and the comparison
-    /// in flight go either way, and the team filter back to All (another
-    /// save's teams are not this one's) with the export's line.
-    pub(super) fn reset(&mut self, open_version: PesVersion, recorder: &Recorder) {
+    /// compares several saves against one reference — unless it is the new
+    /// save itself (`drop_open_save`), or one of another version, refused as
+    /// any pick is, and the refusal recorded as the pick's own would be;
+    /// the result and the comparison in flight go either way, and the team
+    /// filter back to All (another save's teams are not this one's) with
+    /// the export's line.
+    pub(super) fn reset(&mut self, open: &Path, open_version: PesVersion, recorder: &Recorder) {
+        self.drop_open_save(open);
         self.comparison.reset();
         self.refused = None;
         self.filter_team = TeamChoice::All;
@@ -660,8 +678,12 @@ fn write_report(
     (picked_path, picked): (&Path, &Session),
     scope: Option<DiffScope>,
 ) -> anyhow::Result<()> {
-    refuse_save_being_read(path, open.path(), "difference report", open.recorder())?;
-    refuse_save_being_read(path, picked_path, "difference report", open.recorder())?;
+    for (save, which) in [
+        (open.path(), "the open save"),
+        (picked_path, "the picked save"),
+    ] {
+        refuse_save_being_read(path, save, which, "difference report", open.recorder())?;
+    }
     let text: String = diff::report_lines(picked.file(), open.file(), scope)
         .expect("two saves of one version compare")
         .iter()

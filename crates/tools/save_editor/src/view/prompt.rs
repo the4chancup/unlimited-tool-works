@@ -182,7 +182,7 @@ pub(super) fn rows(session: &Session) -> anyhow::Result<Vec<UnsavedRow>> {
     let player_diffs: HashMap<u32, Vec<PlayerDiff>> = changes.players.into_iter().collect();
     let team_diffs: HashMap<u32, Vec<TeamDiff>> = changes.teams.into_iter().collect();
     // The All teams list runs to the thousands on a cup save: the id lookups
-    // go through indexes built once, never `EditFile`'s linear scans
+    // go through indexes built once, since `EditFile::team` scans its list
     // (`session`'s baseline lookups are already its own maps').
     let players: HashMap<u32, &PlayerEntry> = file
         .players()
@@ -664,8 +664,8 @@ fn galley_size(ui: &egui::Ui, text: impl Into<egui::WidgetText>) -> egui::Vec2 {
 /// row that many lines high, the Item on the first (the draft's cells sit
 /// on their baseline); every other row is one line. `switch` gives each
 /// row's Item cell its hover text: `None` makes none a click target (the
-/// prompt's items take no click), `Some(tips)` makes row `i`'s one where
-/// `tips[i]` is `Some`.
+/// prompt's items take no click), `Some(tips)` makes row `i`'s one, with
+/// the pointing hand, where `tips[i]` is `Some`.
 pub(super) fn changes_table<'a>(
     ui: &mut egui::Ui,
     rows: impl IntoIterator<Item = &'a ChangeRow>,
@@ -750,7 +750,10 @@ pub(super) fn changes_table<'a>(
             let response = put_cell(ui, rect, ("item", index), item);
             items.push((index, response.rect));
             if let Some(tip) = tip
-                && response.on_hover_text(tip).clicked()
+                && response
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(tip)
+                    .clicked()
             {
                 clicked = Some(index);
             }

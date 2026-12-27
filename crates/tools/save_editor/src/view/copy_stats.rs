@@ -8,12 +8,10 @@
 //! `Session::swap_stats` (the parity row's field set), each one sealed
 //! undo entry, neither closing the window.
 
-use std::collections::HashMap;
-
 use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
+use pes_savefile::model::TeamEntry;
 use pes_savefile::model::names::display_name;
-use pes_savefile::model::{PlayerEntry, TeamEntry};
 use pes_savefile::schema::fields::PlayerField;
 use pes_savefile::schema::first_version_with;
 use pes_version::PesVersion;
@@ -155,18 +153,14 @@ pub(crate) fn first_filled(file: &EditFile, team_id: u32) -> Option<u32> {
 /// filled roster slot's index and label in slot order, each labeled by
 /// its place in the roster (`01` to `23`, not the shirt number),
 /// registered position and display name, as the player list shows them.
-/// `player` finds a player by his id.
-fn roster_options<'a>(
-    team: &TeamEntry,
-    player: impl Fn(u32) -> Option<&'a PlayerEntry>,
-) -> Vec<(u8, String)> {
+fn roster_options(file: &EditFile, team: &TeamEntry) -> Vec<(u8, String)> {
     let mut options = Vec::new();
     for (index, slot) in team.roster.iter().enumerate() {
         if slot.player_id == 0 {
             continue;
         }
         let place = format!("{:02}", index + 1);
-        let label = match player(slot.player_id) {
+        let label = match file.player(slot.player_id) {
             Some(player) => {
                 let position = POSITIONS
                     .get(usize::from(player.positions.registered))
@@ -215,13 +209,6 @@ fn measure_widths(ui: &egui::Ui, file: &EditFile) -> (f32, f32) {
             .size()
             .x
     };
-    // One map for every team's players: this runs on each frame of an edit's
-    // drag, and `file.player` reads the save's list from its start.
-    let players: HashMap<u32, &PlayerEntry> = file
-        .players()
-        .iter()
-        .map(|player| (player.id, player))
-        .collect();
     let teams: Vec<&TeamEntry> = cup_teams(file).collect();
     let team = teams
         .iter()
@@ -229,7 +216,7 @@ fn measure_widths(ui: &egui::Ui, file: &EditFile) -> (f32, f32) {
         .fold(0.0_f32, f32::max);
     let player = teams
         .iter()
-        .flat_map(|entry| roster_options(entry, |id| players.get(&id).copied()))
+        .flat_map(|entry| roster_options(file, entry))
         .map(|(_, label)| text_width(&label))
         .fold(0.0_f32, f32::max);
     (team, player)
@@ -280,9 +267,9 @@ fn pick_row(
         // The new team's first filled slot is the new pick.
         pick.slot = first_filled_slot(file, team).unwrap_or(pick.slot);
     }
-    let options = file.team(pick.team_id).map_or_else(Vec::new, |entry| {
-        roster_options(entry, |id| file.player(id))
-    });
+    let options = file
+        .team(pick.team_id)
+        .map_or_else(Vec::new, |entry| roster_options(file, entry));
     let mut slot = pick.slot;
     let combo = egui::ComboBox::from_id_salt((salt, "player"))
         .selected_text(

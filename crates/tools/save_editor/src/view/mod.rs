@@ -156,8 +156,8 @@ pub(crate) struct SaveView {
     group: Vec<(u32, u8)>,
     /// The frame's members: `selected_members`' rows — the group's
     /// `(team id, roster slot, player id)`, or the selected player's
-    /// alone — `slot_player` being a linear scan a per-frame reader
-    /// cannot afford over the group. `refresh_members` resolves them
+    /// alone — looked up once for all who read them, since the group
+    /// can hold every cup player. `refresh_members` resolves them
     /// at `show`'s start, before the quick actions draw and again after
     /// the player list's draw, so the detail pane's fields name the
     /// members of the selection it shows.
@@ -177,8 +177,8 @@ pub(crate) struct SaveView {
     /// `revision()` they were computed at: `refresh_members` drops them
     /// whenever it resolves the members again — they hold only for the
     /// members they were computed on — and `abilities::show` recomputes
-    /// them when the revision moved, `GroupLocks::of`'s scan of the
-    /// save's player table not being paid every frame.
+    /// them when the revision moved, so that `GroupLocks::of` does not
+    /// read every member at every frame.
     group_locks: Option<(u64, group_locks::GroupLocks)>,
     /// The player screen the title's toggle shows on a player row
     /// (`Stats` on a save's open). The toggle's third segment,
@@ -786,7 +786,8 @@ impl SaveView {
                         }
                         selection::ListRow::Team(_) => None,
                     });
-                self.comparator.reset(session.version(), &self.recorder);
+                self.comparator
+                    .reset(path, session.version(), &self.recorder);
                 file_menu::push_recent(&mut self.recents, path, session.version());
                 self.last_folder = path.parent().map(Path::to_path_buf);
                 // A save holding no cup team (one made from the stock game)
@@ -1020,11 +1021,11 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
     let logo_rect = event_logo::rect(ui, view, view_rect);
     let band_end = logo_rect.map(|logo| logo.left() - event_logo::RIGHT);
     // The frame's members, resolved here so the readers under the
-    // toolbar (Ctrl+B included) never re-run `slot_player`'s scans over
-    // the group's rows; `refresh_members` resolves again for the quick
-    // actions (the selector's pick and the toolbar's keys may have moved
-    // the selection since) and after the player list's draw, where a
-    // row's click or Ctrl+click can have moved it.
+    // toolbar (Ctrl+B included) never look the group's rows up again;
+    // `refresh_members` resolves again for the quick actions (the
+    // selector's pick and the toolbar's keys may have moved the selection
+    // since) and after the player list's draw, where a row's click or
+    // Ctrl+click can have moved it.
     refresh_members(view);
     toolbar(ui, view, running, band_end, view_rect);
     // The panes under the toolbar end `PANE_BOTTOM_MARGIN` over the
@@ -1818,7 +1819,8 @@ pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
 }
 
 /// `write_now`'s and `reload_now`'s shared tail: a written file's recent
-/// entry and notice, a failure's refusal.
+/// entry and notice, and the Comparator's pick dropped when the save was
+/// written over it; a failure's refusal.
 /// - `target`: the file written, which the notice and the recent entry name.
 /// - `done`: what the write did, in the notice's words.
 fn write_settled(
@@ -1838,6 +1840,7 @@ fn write_settled(
                 .expect("the write ran on the open session")
                 .version();
             file_menu::push_recent(&mut view.recents, target, version);
+            view.comparator.drop_open_save(target);
             view.notice = Some(Notice {
                 text: if replaced {
                     format!("{file} {done} (the replaced file is kept once as {file}.bak)")
@@ -1859,25 +1862,31 @@ fn write_settled(
     }
 }
 
-/// Refuses an export's `destination` when it is `save`, a save being read,
-/// before the `what` (the export's name) is written over it: compared
-/// canonicalized, so one file under two names still matches, and a path
-/// that does not exist yet is no match. The refused write is a step —
-/// `could not write <path>`, the path already the step's subject so the
-/// reason alone follows it.
+/// Whether `a` and `b` name one file: compared canonicalized, so one file
+/// under two names still matches, and a path that does not exist matches
+/// none. It asks the file system, so no frame calls it.
+pub(super) fn same_file(a: &Path, b: &Path) -> bool {
+    matches!(
+        (std::fs::canonicalize(a), std::fs::canonicalize(b)),
+        (Ok(a), Ok(b)) if a == b
+    )
+}
+
+/// Refuses an export's `destination` when it is `save` (`same_file`), a save
+/// being read, before the `what` (the export's name) is written over it.
+/// `which` names the save in the refusal: `the open save`, `the picked save`.
+/// The refused write is a step — `could not write <path>`, the path already
+/// the step's subject so the reason alone follows it.
 pub(super) fn refuse_save_being_read(
     destination: &Path,
     save: &Path,
+    which: &str,
     what: &str,
     recorder: &Recorder,
 ) -> anyhow::Result<()> {
-    if let (Ok(destination_file), Ok(save_file)) = (
-        std::fs::canonicalize(destination),
-        std::fs::canonicalize(save),
-    ) && destination_file == save_file
-    {
+    if same_file(destination, save) {
         let reason =
-            format!("that is the open save, and writing the {what} over it would destroy the save");
+            format!("that is {which}, and writing the {what} over it would destroy the save");
         journal::write_failed(destination, recorder, &reason);
         anyhow::bail!("{}: {reason}", destination.display());
     }
@@ -2040,12 +2049,10 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
 /// The slot in `team_id`'s roster whose player holds `record`; `None`
 /// for a team the save lacks or a record no slot's player holds.
 fn slot_of_record(session: &Session, team_id: u32, record: u32) -> Option<u8> {
-    // The roster's ids are read directly, not through `slot_player`: its
-    // check that a player carries the id scans the save's player table,
-    // once per slot per group member on every undo (and once per member
-    // in `following_selection`'s `record_at`). Dropping it changes
-    // no answer: an id no player carries maps to itself, and since the
-    // editor never removes a player, it was never a player's record.
+    // The roster's ids are read directly, not through `slot_player`,
+    // whose check that a player carries the id changes no answer here: an
+    // id no player carries maps to itself, and since the editor never
+    // removes a player, it was never a player's record.
     let slot = session
         .file()
         .team(team_id)?
