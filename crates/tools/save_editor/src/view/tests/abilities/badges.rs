@@ -583,6 +583,48 @@ fn opening_another_save_keeps_no_cards_used_badge_from_the_previous_one() {
     );
 }
 
+// A cup names its ruleset's tiers itself, and the badge never wraps, so a long
+// name widens the Skills column. The frame that first draws it already has the
+// Ability stats out of its way. Under DBC7 the List positions are the tallest
+// column, so the badge's row, a line longer, moves no bottom and the width is
+// all that changes.
+#[test]
+fn a_long_tier_name_gets_its_room_on_the_frame_that_first_draws_it() {
+    let (mut view, mut window) = positions_view("cards_used_long_tier", DEFAULT_PANE.x);
+    view.aatf_ruleset = "dbc7".to_owned();
+    view.positions_layout = PositionsLayout::List;
+    let stats_left = |nodes: &[accesskit::Node]| label_bounds(nodes, "Ability stats").x0;
+    let short_left = stats_left(&badge_landed(&mut window, &mut view));
+
+    let mut ruleset = aatf::builtin("dbc7")
+        .expect("DBC7 is built in")
+        .ruleset()
+        .clone();
+    for tier in &mut ruleset.tiers {
+        tier.label = format!(
+            "{}, as the rules of this year's cup count its medals and goalkeepers",
+            tier.label
+        );
+    }
+    let long = aatf::assemble_file(&ruleset, None, None);
+    pick_imported(&mut view, "long.4ccrules", &long);
+    let nodes = badge_landed(&mut window, &mut view);
+    let [badge] = <[String; 1]>::try_from(cards_used_badges(&nodes)).expect("one badge");
+    let chip = label_bounds(&nodes, &badge);
+    let left = stats_left(&nodes);
+    assert!(
+        chip.x1 < left,
+        "{badge:?} ends at {}, the stats start at {left}",
+        chip.x1
+    );
+    assert_ne!(left, short_left, "premise: the name widened the column");
+    assert_eq!(
+        left,
+        stats_left(&draw(&mut window, &mut view)),
+        "the next frame's place"
+    );
+}
+
 // The badge keeps one run in flight: an edit while a run is up waits
 // for its reply, then starts the queued run — the frame the reply lands
 // on asks for the repaint that wakes the next, so no input is needed.

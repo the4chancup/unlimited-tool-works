@@ -3,29 +3,47 @@ use super::*;
 // SE-GUI-13
 #[test]
 fn a_refused_pick_clears_the_held_result() {
-    let (mut view, mut window, _) = compared_73401("comparator_refusal_clears");
-    let dir = scratch_of(&view);
-    let picked = picked_pes21(&dir);
-    pick(&mut window, &mut view, picked);
-    let lines = window_lines(&mut window, &mut view, "Comparator");
-    assert!(
-        lines
-            .iter()
-            .any(|line| line == "The picked save is a PES 2021 save: pick a PES 2017 one."),
-        "the refusal's literal: {lines:?}"
-    );
-    assert!(
-        !lines.iter().any(|line| line.starts_with("Pick a save")),
-        "the refusal says what to pick, so the prompt goes: {lines:?}"
-    );
-    assert!(
-        !lines.iter().any(|line| line == "Team 734 /lit/"),
-        "the landed result's rows are gone: {lines:?}"
-    );
-    assert!(
-        view.comparator.comparison.result.is_none() && view.comparator.comparison.pending.is_none(),
-        "the comparison reset"
-    );
+    // A save of another version, and a file that is no save.
+    for (test, other_version) in [
+        ("comparator_refusal_clears", true),
+        ("comparator_refusal_clears_unread", false),
+    ] {
+        let (mut view, mut window, _) = compared_73401(test);
+        let dir = scratch_of(&view);
+        let (picked, refusal) = if other_version {
+            let refusal = "The picked save is a PES 2021 save: pick a PES 2017 one.";
+            (picked_pes21(&dir), refusal.to_owned())
+        } else {
+            let path = dir.join("notes.txt");
+            std::fs::write(&path, "not a save").unwrap();
+            let refusal = format!("{}: cannot open the save", path.display());
+            (path, refusal)
+        };
+        pick(&mut window, &mut view, picked);
+        let lines = window_lines(&mut window, &mut view, "Comparator");
+        // The second's goes on with the reason.
+        let refused = |line: &String| match other_version {
+            true => *line == refusal,
+            false => line.starts_with(&refusal),
+        };
+        assert!(
+            lines.iter().any(refused),
+            "the refusal {refusal:?} in {lines:?}"
+        );
+        assert!(
+            !lines.iter().any(|line| line.starts_with("Pick a save")),
+            "the refusal says what to pick, so the prompt goes: {lines:?}"
+        );
+        assert!(
+            !lines.iter().any(|line| line == "Team 734 /lit/"),
+            "the landed result's rows are gone: {lines:?}"
+        );
+        let comparison = &view.comparator.comparison;
+        assert!(
+            comparison.result.is_none() && comparison.pending.is_none(),
+            "the comparison reset"
+        );
+    }
 }
 
 // SE-GUI-13

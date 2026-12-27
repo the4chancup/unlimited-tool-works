@@ -114,6 +114,20 @@ fn a_file_of_another_version_lists_its_notes_in_words() {
         "a heading in the warning colour"
     );
 
+    // A team key's line starts where a players' group's title does, past the
+    // triangle that opens the group.
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let title = note_headers(&mut window, &mut view)
+        .into_iter()
+        .next()
+        .expect("premise: a players' group");
+    let [key_left, title_left] =
+        ["Stadium edit flag", &title].map(|text| text_shape(&shapes, text).pos.x);
+    assert!(
+        (key_left - title_left).abs() <= 0.5,
+        "the team key starts at {key_left}, {title:?} at {title_left}"
+    );
+
     // One collapsed header per players' group, `<subject> · <n> players`,
     // its count the command line's notes of that key.
     let mut groups: Vec<(String, usize)> = Vec::new();
@@ -526,6 +540,15 @@ fn every_empty_place_a_file_names_is_one_group() {
         note_headers(&mut window, &mut view),
         ["Empty roster slot \u{b7} 2 players"]
     );
+
+    // Opened, it lists each place, and says that no player stands there.
+    open_note_groups(&mut window, &mut view);
+    for place in ["24", "25"] {
+        assert_eq!(
+            row_of(&mut window, &mut view, place),
+            [place, "(empty slot)"]
+        );
+    }
 }
 
 /// No line of `lines` holds the catalog's `when` text of each `code`.

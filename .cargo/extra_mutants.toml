@@ -793,3 +793,39 @@ path = "crates/tools/team_compiler/src/processing/texture.rs"
 kind = "bool"
 description = "in keep_made_size: dds_convert::vram_size arg 3: false becomes true | removed: false"
 why = "the made texture is a DDS or an FTEX, whose arms in vram_size measure the file as it is; only the picture formats' arms read the flag"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/abilities.rs"
+kind = "call"
+description = "in stat_label_width: the data_mut() statement is deleted | removed: ui.ctx().data_mut(|data| data.insert_temp(id, width));"
+why = "a cache: without it each frame measures the same names in the same font, a width the display scale does not change, and lays the column out on the same number"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/generate.rs"
+kind = "bool"
+description = "in new: failure_recorded: false becomes true | removed: false"
+why = "a new dialog has no preview, and dialog, the one reader, sets the flag false on a frame with none before it reads it"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/interchange.rs"
+kind = "bool"
+description = "in new: refusal_recorded: false becomes true | removed: false"
+why = "refresh, the one reader, returns first while no file is picked, and pick, the one way to pick one, sets the flag false"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/patch.rs"
+kind = "bool"
+description = "in new: refusal_recorded: false becomes true | removed: false"
+why = "refresh, the one reader, returns first while no patch is loaded, and load, the one way to load one, sets the flag false"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/pictures/range.rs"
+kind = "call"
+description = "in range_dialog: the request_repaint() statement is deleted | removed: ui.ctx().request_repaint();"
+why = "the press of Save pictures is an input, after which egui draws two more frames unasked: the run's first, which only draws, and the one that writes the first picture, and write_next asks for each one after"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/comparator.rs"
+kind = "call"
+description = "in show: the colored_label() statement is deleted | removed: ui.colored_label( ui.visuals().error_fg_color, format!(\"The comparison failed: {error}\"), );"
+why = "compare fails only on two versions, which the pick refuses first, or on a player never read from a save, which a loaded save has none of; an expect there would panic on the worker's thread and leave the window on Comparing"

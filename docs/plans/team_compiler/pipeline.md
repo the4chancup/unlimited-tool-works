@@ -113,8 +113,11 @@ their own beside the texture, where anyone copying the folder sees them:
   the unmultiplied chain, so level 3 is not made from level 2's halved alpha; a level an
   override file gives is taken as drawn. A value over 255 or a malformed list is `texture_mip_invalid`;
   a normal-role texture is `texture_mip_invalid` too, since DXT5nm's alpha holds a normal
-  component. We use a name, not a text file beside the texture, because a separate file is
-  one more thing a copy can lose, the failure these files exist to end.
+  component. The check goes by the name (`_nrm`), so a BC5 texture named otherwise is a normal
+  map to the conversion alone: its list does nothing, and no finding says so. We do not open
+  every listed file to tell, because a fade has no use on a normal map. We use a name, not a
+  text file beside the texture, because a separate file is one more thing a copy can lose, the
+  failure these files exist to end.
 - The override files and the alpha list are part of the conversion cache's key, so a
   `body.png` cached without them is not reused once they appear, and two folders with the
   same `body.png` and different levels get their own textures. BC1 eligibility reads every

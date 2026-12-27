@@ -222,6 +222,19 @@ fn the_groups_stand_in_the_drafts_order() {
         presentation.min.y > physique.max.y && presentation.min.y > flags.max.y,
         "Presentation below the row"
     );
+    // Each of the lower groups fills its room, however narrow its content.
+    for (title, frame) in [
+        ("Strip style", strip),
+        ("Motion", motion),
+        ("Edit flags", flags),
+        ("Presentation", presentation),
+    ] {
+        assert!(
+            (frame.max.x - PANE_RIGHT).abs() <= 1.0,
+            "{title} ends at {}, not at the pane's right edge, {PANE_RIGHT}",
+            frame.max.x
+        );
+    }
 
     // The Presentation group's rows: star then playing attitude, each
     // label, box, then the group's note at the box's right on the box's
