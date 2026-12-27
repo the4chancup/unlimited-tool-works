@@ -463,6 +463,106 @@ fn set_numbers_every_filled_slot_from_the_start_and_closes() {
     assert!(view.boglo.is_none(), "Set closes the dialog");
 }
 
+/// The boots and gloves IDs of the player on team 701's roster `slot`.
+fn worn(view: &SaveView, slot: usize) -> [u32; 2] {
+    let look = player_entry(view, rostered(view, 701)[slot].1).appearance;
+    [look.boots_id, look.gloves_id]
+}
+
+/// The dialog's Set clicked on its next frame.
+fn click_set(window: &mut Headless, view: &mut SaveView) {
+    let nodes = draw(window, view);
+    click(window, node_labeled(&nodes, Role::Button, "Set"), view);
+}
+
+/// One box of `BogloFields`, by its field.
+type BogloBox = fn(BogloFields<'_>) -> &accesskit::Node;
+
+/// The boots and gloves IDs Set writes on a player, `None` as it was.
+type Written = [Option<u32>; 2];
+
+/// The boxes a member types in, each with what Set writes on the first two
+/// players with 60 in it.
+const TYPED_BOXES: [(&str, BogloBox, [Written; 2]); 3] = [
+    (
+        "start",
+        |fields| fields.start,
+        [[Some(60), None], [Some(61), None]],
+    ),
+    (
+        "boots",
+        |fields| fields.boots,
+        [[Some(60), None], [Some(60), None]],
+    ),
+    (
+        "gloves",
+        |fields| fields.gloves,
+        [[None, Some(60)], [None, Some(60)]],
+    ),
+];
+
+// An ID changed in a box picks the option the box stands beside: typed,
+// stepped by an arrow key or by the wheel, then Set.
+// SE-GUI-23
+#[test]
+fn an_id_changed_in_a_box_picks_its_option() {
+    for (name, field, written) in TYPED_BOXES {
+        let (mut view, mut window, nodes) = open_boglo(&format!("boglo_typed_{name}"));
+        let before = [worn(&view, 0), worn(&view, 1)];
+        type_into(&mut window, &mut view, field(boglo_fields(&nodes)), "60");
+        click_set(&mut window, &mut view);
+        for (slot, ids) in written.iter().enumerate() {
+            let expected = [0, 1].map(|id| ids[id].unwrap_or(before[slot][id]));
+            assert_ne!(expected, before[slot], "premise: {name} changes him");
+            assert_eq!(worn(&view, slot), expected, "{name}, slot {}", slot + 1);
+        }
+    }
+
+    for by_wheel in [false, true] {
+        let (mut view, mut window, nodes) = open_boglo(&format!("boglo_stepped_{by_wheel}"));
+        let [boots, _] = worn(&view, 0);
+        let gloves = boglo_fields(&nodes).gloves;
+        let value: u32 = gloves.value().expect("its ID").parse().expect("a number");
+        if by_wheel {
+            notch(&mut window, &mut view, centre(gloves), true);
+        } else {
+            click(&mut window, gloves, &mut view);
+            window.frame(
+                vec![key(egui::Key::ArrowUp, egui::Modifiers::NONE, true)],
+                |ui| show(ui, &mut view, &|| Vec::new()),
+            );
+        }
+        click_set(&mut window, &mut view);
+        assert_eq!(
+            worn(&view, 0),
+            [boots, value + 1],
+            "one step, by the wheel: {by_wheel}"
+        );
+    }
+}
+
+// A box that only took the keyboard and gave it up picks nothing: Set
+// leaves every ID as it was.
+#[test]
+fn a_box_focused_and_left_picks_no_option() {
+    for (name, field, _) in TYPED_BOXES {
+        let (mut view, mut window, nodes) = open_boglo(&format!("boglo_left_{name}"));
+        click(&mut window, field(boglo_fields(&nodes)), &mut view);
+        assert!(
+            window.ctx.memory(|memory| memory.focused()).is_some(),
+            "premise: {name} took the keyboard"
+        );
+        window.frame(
+            vec![key(egui::Key::Enter, egui::Modifiers::NONE, true)],
+            |ui| show(ui, &mut view, &|| Vec::new()),
+        );
+        click_set(&mut window, &mut view);
+        assert!(view.boglo.is_none(), "premise: Set ran");
+        let session = view.session.as_ref().expect("an open save");
+        assert!(!session.can_undo(), "{name}: nothing written");
+    }
+}
+
 // A start past the boots ID's range: Set writes nothing and the error line
 // shows under the groups, the dialog staying open.
 #[test]

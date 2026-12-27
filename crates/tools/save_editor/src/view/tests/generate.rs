@@ -50,6 +50,15 @@ fn pick_folder(window: &mut Headless, view: &mut SaveView, dir: PathBuf) -> Vec<
     draw(window, view)
 }
 
+/// `text` typed into the folder field in place of what it holds: the next
+/// frame's nodes.
+fn type_folder(window: &mut Headless, view: &mut SaveView, text: &str) -> Vec<accesskit::Node> {
+    let nodes = draw(window, view);
+    let field = right_of_label(&nodes, "Folder", Role::TextInput)[0];
+    type_number(window, view, field, text);
+    draw(window, view)
+}
+
 /// `dir` picked through `pick_folder`, then Write clicked.
 fn pick_and_write(window: &mut Headless, view: &mut SaveView, dir: PathBuf) {
     let nodes = pick_folder(window, view, dir);
@@ -483,6 +492,83 @@ fn the_preview_is_not_selectable() {
         cursor,
         egui::CursorIcon::Text,
         "the preview's hover is not a text cursor"
+    );
+}
+
+// A write that fails keeps the dialog open with its reason and no notice.
+// The reason goes with the folder it was about: at another folder typed,
+// and at a pick, the same folder's too, which reads the folder again.
+// SE-GUI-33
+#[test]
+fn a_failed_writes_reason_goes_when_the_folder_is_chosen_again() {
+    let (mut view, mut window) = open_on(PesVersion::Pes21, "generate_write_fails", 701, 1);
+    let dir = crate::test_support::scratch("generate_write_fails");
+    let other = crate::test_support::scratch("generate_write_fails_other");
+    let file = dir.join("settings.toml");
+    let failed = format!("{}: ", file.display());
+    let reason = |nodes: &[accesskit::Node]| {
+        nodes.iter().any(|node| {
+            node.role() == Role::Label
+                && node.value().is_some_and(|value| value.starts_with(&failed))
+        })
+    };
+    // The folder is there at the pick and at the write, a folder of the
+    // file's name only at the write.
+    let fail = |window: &mut Headless, view: &mut SaveView| {
+        let nodes = pick_folder(window, view, dir.clone());
+        std::fs::create_dir(&file).unwrap();
+        click(window, node_labeled(&nodes, Role::Button, "Write"), view);
+        std::fs::remove_dir(&file).unwrap();
+        assert!(view.generate.is_some(), "the dialog stays open");
+        assert!(view.notice.is_none(), "no notice");
+        assert!(reason(&draw(window, view)), "the reason is drawn");
+    };
+    player_menu_item(&mut window, &mut view, "Generate settings.toml");
+
+    fail(&mut window, &mut view);
+    let nodes = type_folder(&mut window, &mut view, &other.display().to_string());
+    assert!(!reason(&nodes), "gone at another folder typed");
+
+    fail(&mut window, &mut view);
+    let nodes = pick_folder(&mut window, &mut view, other);
+    assert!(!reason(&nodes), "gone at another folder picked");
+
+    fail(&mut window, &mut view);
+    let nodes = pick_folder(&mut window, &mut view, dir.clone());
+    assert!(!reason(&nodes), "gone at the same folder picked again");
+}
+
+// Write while it is off says why on hover, and says nothing where the
+// text's own error stands in the text's place.
+// SE-GUI-33
+#[test]
+fn writes_hover_says_which_folder_it_waits_for() {
+    let (mut view, mut window) = open_on(PesVersion::Pes21, "generate_write_tip", 701, 1);
+    let dir = crate::test_support::scratch("generate_write_tip");
+    std::fs::write(dir.join("settings.toml"), "name = [\n").unwrap();
+    let tips = ["Choose a folder first", "This folder does not exist"];
+    let hover = |window: &mut Headless, view: &mut SaveView| {
+        let nodes = draw(window, view);
+        let write = node_labeled(&nodes, Role::Button, "Write");
+        assert!(write.is_disabled(), "premise: Write is off");
+        tips.map(|tip| tooltip_containing(window, view, centre(write), tip).is_some())
+    };
+    player_menu_item(&mut window, &mut view, "Generate settings.toml");
+    assert_eq!(hover(&mut window, &mut view), [true, false], "no folder");
+
+    let missing = dir.join("missing").display().to_string();
+    type_folder(&mut window, &mut view, &missing);
+    assert_eq!(
+        hover(&mut window, &mut view),
+        [false, true],
+        "a missing one"
+    );
+
+    pick_folder(&mut window, &mut view, dir);
+    assert_eq!(
+        hover(&mut window, &mut view),
+        [false, false],
+        "a file that does not parse"
     );
 }
 

@@ -565,10 +565,16 @@ fn the_quick_actions_follow_the_rulesets_tiers() {
         &["Make Regular", "Make Buffed", "Set stats"],
     );
 
-    // Make Silver gives him VTL11's Silver values.
+    // Make Silver gives him VTL11's Silver values, and the edited flag the
+    // game shows a coloured name under.
     let before = player_entry(&view, 70101);
-    let expected = tiered(&view, &rules, 701, 0, "silver");
+    let mut expected = tiered(&view, &rules, 701, 0, "silver");
     assert_ne!(expected, before, "premise: Silver changes him");
+    assert_ne!(
+        expected.name, before.name,
+        "premise: his name takes a colour"
+    );
+    expected.edit_flags.player = true;
     click(
         &mut window,
         node_labeled(&nodes, Role::Button, "Make Silver"),

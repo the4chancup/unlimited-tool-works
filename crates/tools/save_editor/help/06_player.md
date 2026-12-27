@@ -6,7 +6,7 @@ hidden by his model's own boots ID reads "The default body is currently shown",
 so for him the entry hides him again. **Show default body** on the Appearance
 screen does not show his default body either: it keeps a model's own boots ID.
 
-**Copy and Swap stats**
+**Copy/swap stats**
 
 Height, weight, every ability, form, injury, weak foot, positions, playing style,
 skills and COM styles, stronger foot (and hand, from PES 2020), and the gameplay edit flags move

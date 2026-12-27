@@ -1,4 +1,8 @@
+use std::cell::Cell;
+use std::rc::Rc;
+
 use super::*;
+use crate::view::ruleset_picker::RulesDialog;
 
 // SE-GUI-05's last clause (the Save editor becomes the active view on
 // the held close) is the shell's own:
@@ -167,6 +171,27 @@ fn opening_another_save_prompts_and_each_answer_does_what_it_says() {
     );
 }
 
+// Discard on the question of `Open…`, then the picker cancelled: nothing
+// opened, so the edited save is still open with its edit.
+// SE-GUI-05
+#[test]
+fn a_picker_cancelled_after_discard_keeps_the_edited_save() {
+    let path = fixture(PesVersion::Pes21, "prompt_open_cancelled");
+    let mut view = dirty_view(&path);
+    let asked = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&asked);
+    view.open_dialog = Box::new(move |_| {
+        counted.set(counted.get() + 1);
+        None
+    });
+    let mut window = Headless::new();
+    choose_file(&mut window, &mut view);
+    click_label(&mut window, &mut view, "Discard");
+    assert_eq!(asked.get(), 1, "premise: the picker opened");
+    assert!(view.prompt.is_none(), "the question is answered");
+    assert_edit_kept(&view, &path);
+}
+
 // SE-GUI-05
 #[test]
 fn the_prompts_save_runs_the_window_save_first() {
@@ -239,6 +264,44 @@ fn the_prompts_save_runs_the_window_save_first() {
     assert!(view.prompt.is_none(), "the prompt is done");
     assert!(view.session.is_none(), "the session dropped");
     assert!(view.request_close, "the close is asked");
+}
+
+// The window's close asked while a dialog of the rulesets is up: the
+// question stands over it, and its Cancel takes the click.
+// SE-GUI-05
+#[test]
+fn a_close_asked_over_a_rulesets_dialog_can_be_cancelled() {
+    let path = fixture(PesVersion::Pes21, "prompt_over_rules");
+    let mut view = dirty_view(&path);
+    view.rules_dialog = Some(RulesDialog::Remove {
+        file_name: "autumn25.4ccrules".to_owned(),
+        description: "4cc Autumn 25".to_owned(),
+    });
+    let mut window = Headless::new();
+    draw(&mut window, &mut view);
+    prompt::open(&mut view, Pending::Close);
+    draw(&mut window, &mut view);
+
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let layer = |id: &str| egui::LayerId::new(egui::Order::Foreground, egui::Id::unique(id));
+    let layers: Vec<egui::LayerId> = window
+        .ctx
+        .memory(|memory| memory.layer_ids().collect::<Vec<_>>());
+    let rank = |id: &str| {
+        layers
+            .iter()
+            .position(|held| *held == layer(id))
+            .unwrap_or_else(|| panic!("{id} is drawn in the foreground"))
+    };
+    assert!(
+        rank("save_editor_unsaved") > rank("save_editor_rules_remove"),
+        "the question over the rulesets' dialog"
+    );
+    let cancel = modal_button(&pairs, "Unsaved changes", "Cancel").clone();
+    click(&mut window, &cancel, &mut view);
+    assert!(view.prompt.is_none(), "Cancel answered the question");
+    assert!(view.rules_dialog.is_some(), "the dialog under it stays");
+    assert_edit_kept(&view, &path);
 }
 
 // SE-GUI-21's window rule: the running-game question says to leave the
