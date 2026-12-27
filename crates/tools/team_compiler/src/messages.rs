@@ -65,9 +65,8 @@ pub(crate) enum Code {
     /// (cut-out short sleeves, undershirt-only long sleeves, the tight fit on a model other than
     /// 144 or 160); the config is emitted as written, the game ignoring the option.
     KitConfigOptionIgnored,
-    /// The team's kit-FPC status is On and a kit config lacks the FPC values: a supplied one,
-    /// which they are written into as it is emitted, or the installed one of a kit the team's
-    /// `UniColor.bin` record holds that a `Midcup` export does not, patched in place.
+    /// The team's kit-FPC status is On and a kit config lacks the FPC values: one the export
+    /// supplies, or the installed one that a `Midcup` export supplies none for.
     KitConfigFpcAdjusted,
     /// The team's kit-FPC status is On and a kit its `UniColor.bin` record holds, which a
     /// `Midcup` export does not, has no installed config or one that does not decode: the slot
@@ -124,8 +123,7 @@ pub(crate) enum Code {
     /// the export is skipped, since the compiler cannot tell which one the manager means.
     PortraitConflict,
     /// A player's link makes the shared folder's models parts of his own package
-    /// (`roles::link_combines`): every face link, and a boots or gloves link when he has a model
-    /// of the same package.
+    /// (`roles::link_combines`).
     LinkCombined,
     /// A player's `settings.toml` that is not UTF-8 text or does not parse as the settings
     /// schema; the file is ignored and the folder's models still compile.

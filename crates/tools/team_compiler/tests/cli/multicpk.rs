@@ -656,9 +656,9 @@ fn a_kit_tasks_loose_config_is_not_carried_into_the_bins_cpk() {
     assert_not_reported(&run, "duplicate_path");
 }
 
-// Beside p1, which compiles, p2's task fails (its pixel data is cut short), so the run writes
-// no file at the path of p2's config either.
-// TC-BIN-16, TC-OUT-22
+// Beside p1, which compiles, p2's task fails (its pixel data is cut short) and writes no config
+// of its own.
+// TC-OUT-22
 #[test]
 fn a_full_export_s_dropped_kit_is_not_carried_and_a_midcup_s_absent_one_is() {
     for (number, coverage, p3_carried) in [

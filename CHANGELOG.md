@@ -175,7 +175,7 @@
   `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always
   packed under those names.
 - **Compiler**: on PES 2015 to 2017, a texture of `Common/` that a `.mtl` named by another
-  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game.
+  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game. It now does.
 - **Compiler**: on PES 2018 to 2021, a texture named `pants_kitN` beside `pants_kit1` stopped the
   whole compile. It now serves the kits that have no texture of their own.
 - **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
@@ -224,7 +224,7 @@
 - **Save editor**: with the 4cc Autumn 26, 4cc Spring 26 or /vg/ League 26 rules, a goalkeeper rated
   below his target was checked as an outfield player, with an outfield player's cards. He is now
   checked as a goalkeeper.
-- **Compiler**: a player with `fpc_on` whose boots or gloves models had an error still got his
+- **Compiler**: a player with `fpc_on` whose face, boots or gloves models had an error still got his
   look in the save, so the game hid his body and showed no model in its place. His look in the
   save now stays as it was.
 - **Compiler**: on PES 2019 to 2021, the thighs of a player made on PES 2015's body are no longer

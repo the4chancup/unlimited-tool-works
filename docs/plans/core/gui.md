@@ -1446,8 +1446,8 @@ click never starts. A texture task also checks the flag between its textures, si
 them one after another and a folder of large BC7 encodes can be one
 of a run's longest tasks. On a cancel the run's staging is discarded and the previous outputs
 stay as they were. In the grid, every cell returns to its check-phase state (the run put
-nothing in place, so nothing is "done"), and the log's last line says the run was cancelled, so
-a later reader of the log does not take a short run for a finished one.
+nothing in place, so nothing is "done"), and the log's last line says the run was cancelled, with
+no `Run finished` line above it, so a later reader of the log does not take a short run for a finished one.
 
 **Closing the window** asks every tool, not only the one in view, and so does every close the
 shell performs itself (the Compiler's quick-compile close on success included). Ctrl+Q closes

@@ -2741,7 +2741,7 @@ fn a_combined_copy_and_a_lower_package_s_link_at_one_path_conflict() {
 /// Writes into `export` a full body for the player folder `player` and his links to
 /// `Faces/Round` and `Gloves/Crocs`, whose `skin.dds` differ: his gloves combine only through
 /// the hands split from the body, so his textures task alone finds the conflict and nothing of
-/// his folder is written.
+/// his folder but a portrait is written.
 pub(crate) fn write_split_hands_conflict(sandbox: &Sandbox, export: &str, player: &str) {
     let player = format!("{export}/Players/{player}");
     sandbox.write(&format!("{player}/body.fmdl"), &full_body_model());

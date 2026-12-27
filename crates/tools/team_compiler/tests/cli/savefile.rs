@@ -21,7 +21,7 @@ use crate::compile::{
     cpk_entries, pes_settings, pes21_settings, stages, strip_events, tracer_player_file,
 };
 use crate::deploy::install_pes;
-use crate::models::conflicting_boots;
+use crate::models::{conflicting_boots, conflicting_parts};
 use crate::patch::{pes17_crocs_export, read_patch, write_names_export};
 use crate::textures::write_split_hands_conflict;
 use crate::{clean_model, patch_written};
@@ -151,7 +151,7 @@ fn a_deployed_run_applies_its_patch_to_the_savefile_and_keeps_a_bak() {
     let lines = run.messages();
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
     // The CPK carries no player table and none is reported missing: the patch holds
-    // every compiled player's look.
+    // the players' looks.
     assert!(
         lines
             .iter()
@@ -187,7 +187,7 @@ fn a_deployed_run_applies_its_patch_to_the_savefile_and_keeps_a_bak() {
     assert_eq!(
         team.players.keys().copied().collect::<Vec<_>>(),
         [5, 6, 7, 8],
-        "an entry for each compiled player and no other"
+        "an entry for each player of the export and no other"
     );
     let resolved05 = PlayerSettings::parse(toml05)
         .unwrap()
@@ -1054,8 +1054,8 @@ fn compile_looks(
     (lines, team)
 }
 
-// Slot 05 has a face model. Slot 06 hides his body for the one his folder holds, which is not
-// written because his textures conflict. Slot 07 has his settings alone.
+// Slot 05 has a face model. Nothing of slot 06's body is written, because his textures conflict.
+// Slot 07 has his settings alone.
 // TC-TEX-18
 #[test]
 fn a_player_of_whom_nothing_was_written_keeps_his_look_in_the_save() {
@@ -1065,7 +1065,6 @@ fn a_player_of_whom_nothing_was_written_keeps_his_look_in_the_save() {
         &format!("{export}/Players/05 - A/face_high.fmdl"),
         &clean_model(),
     );
-    sandbox.write(&format!("{export}/Players/06 - B/fpc_on"), b"");
     write_split_hands_conflict(&sandbox, export, "06 - B");
 
     let players = [
@@ -1121,6 +1120,43 @@ fn a_player_with_fpc_on_whose_body_fails_keeps_his_look_in_the_save() {
         .map(|player| player.boots_id)
         .collect();
     assert_eq!(boots, [None, None], "the save keeps their boots");
+}
+
+// Two folders alike but for the marker: the face's two models cannot be merged, and the boots
+// are written.
+// TC-BIN-50
+#[test]
+fn a_player_with_fpc_on_whose_face_fails_keeps_his_look_in_the_save() {
+    let sandbox = Sandbox::new("savefile_fpc_face_failed");
+    let export = "exports/co Full Bodies";
+    let players = [(5, "05 - A", false), (6, "06 - B", true)];
+    for (_, folder, _) in players {
+        let folder = format!("{export}/Players/{folder}");
+        conflicting_parts(&sandbox, &folder, ["body", "torso"]);
+        for name in ["boots.fmdl", "shirt.dds"] {
+            sandbox.write(&format!("{folder}/{name}"), &tracer_player_file(name));
+        }
+    }
+    sandbox.write(&format!("{export}/Players/05 - A/fpc_on"), b"");
+
+    let (lines, team) = compile_looks(&sandbox, export, &players);
+
+    for (_, folder, _) in players {
+        let failed = format!(
+            "Error skl_merge_conflict [DropPart] at Players/{folder} (skeleton=differs, \
+             parts=body.fmdl, torso.fmdl)"
+        );
+        assert!(
+            lines.iter().any(|line| line.contains(&failed)),
+            "the premise, {failed}: {lines:#?}"
+        );
+    }
+    let entries = cpk_entries(&sandbox.root.join("PES/download/4cc_99_test.cpk"));
+    for id in [625, 626] {
+        let boots = format!("Asset/model/character/boots/k0{id}/#Win/boots.fpk");
+        assert!(entries.contains_key(&boots), "the premise, {boots}");
+    }
+    assert_eq!(team.players[&6].boots_id, Some(626));
 }
 
 // The whole GIVEN beside a written CPK (`bins.rs`'s three tests of the scenario stop

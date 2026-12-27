@@ -59,7 +59,7 @@ fn a_refused_click_is_a_line_in_the_log_and_a_notice_and_the_log_stays_collapsed
                 let tag = RowAction::Tag(ExportCoverage::Full);
                 tool.act_on_export(ctx, "co Map", tag);
             },
-            "cannot rename ",
+            "cannot rename, because the new name is already taken: co Map to co Full Map",
         ),
         (
             "a finding's button",
@@ -73,7 +73,7 @@ fn a_refused_click_is_a_line_in_the_log_and_a_notice_and_the_log_stays_collapsed
                 };
                 tool.fix_finding(ctx, &click);
             },
-            "cannot rename ",
+            "cannot rename, because the new name is already taken: 15_Snuffy to 15 - Snuffy",
         ),
         (
             "Upgrade DpFileList",

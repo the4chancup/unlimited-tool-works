@@ -76,7 +76,8 @@ fn a_file_given_as_the_exports_folder_is_refused_saying_what_to_give() {
     let sandbox = Sandbox::new("exports_folder_is_a_file");
     sandbox.write("co Spring.zip", b"one export, not the folder of them");
     let archive = sandbox.arg("co Spring.zip");
-    let setting = format!("[common]\nexports_folder_path = '{archive}'\n");
+    sandbox.write("my_exports", b"a file, not the folder of the exports");
+    let plain = sandbox.arg("my_exports");
     for command in ["check", "compile"] {
         let run = sandbox.run("", &[command, &archive]);
         run.assert_refused(
@@ -86,15 +87,18 @@ fn a_file_given_as_the_exports_folder_is_refused_saying_what_to_give() {
                  export with --export"
             )],
         );
-        let run = sandbox.run(&setting, &[command]);
-        run.assert_refused(
-            2,
-            &[&format!(
-                "exports_folder_path in {} is {archive}, which is not a folder. Set it to the \
-                 folder that holds your exports",
-                sandbox.root.join("data").join("settings.toml").display()
-            )],
-        );
+        for (setting, path) in [(archive.as_str(), &archive), ("my_exports", &plain)] {
+            let settings = format!("[common]\nexports_folder_path = '{setting}'\n");
+            let run = sandbox.run(&settings, &[command]);
+            run.assert_refused(
+                2,
+                &[&format!(
+                    "exports_folder_path in {} is {path}, which is not a folder. Set it to the \
+                     folder that holds your exports",
+                    sandbox.root.join("data").join("settings.toml").display()
+                )],
+            );
+        }
     }
 }
 

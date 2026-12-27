@@ -130,7 +130,7 @@ enum FaceSource<'a> {
     CommonConversion,
     /// A hand-split `.model` (`ModelFolder::hand_split`): split and converted at packing
     /// (`split_face_model`), as a member's model is converted there, its parts named with the
-    /// member's own `.mtl`.
+    /// export's `.mtl`.
     SplitMember { material: &'a FileDescriptor },
     /// A hand-split FMDL, split and converted as it is read, where an unsplit FMDL's
     /// conversion findings keep their place before the packing loop's: the parts' union
@@ -1008,7 +1008,7 @@ fn face_contents(
             }
             FaceSource::SplitMember { material } => {
                 // A member's `.model`, split before it is conformed, its parts named with
-                // the member's own `.mtl`, packed below with the face's other `.mtl` files.
+                // the export's `.mtl`, packed below with the face's other `.mtl` files.
                 let source = take(files, model.file);
                 let mtl = files.get(&material.path).expect(
                     "the face task's files include every `.mtl` a member's model is paired \
