@@ -70,6 +70,34 @@ fn an_absolute_exports_folder_setting_naming_a_missing_folder_is_refused_in_plai
     }
 }
 
+// TC-CLI-08
+#[test]
+fn a_file_given_as_the_exports_folder_is_refused_saying_what_to_give() {
+    let sandbox = Sandbox::new("exports_folder_is_a_file");
+    sandbox.write("co Spring.zip", b"one export, not the folder of them");
+    let archive = sandbox.arg("co Spring.zip");
+    let setting = format!("[common]\nexports_folder_path = '{archive}'\n");
+    for command in ["check", "compile"] {
+        let run = sandbox.run("", &[command, &archive]);
+        run.assert_refused(
+            2,
+            &[&format!(
+                "{archive} is not a folder. Give the folder that holds your exports, or one \
+                 export with --export"
+            )],
+        );
+        let run = sandbox.run(&setting, &[command]);
+        run.assert_refused(
+            2,
+            &[&format!(
+                "exports_folder_path in {} is {archive}, which is not a folder. Set it to the \
+                 folder that holds your exports",
+                sandbox.root.join("data").join("settings.toml").display()
+            )],
+        );
+    }
+}
+
 // TC-CLI-09
 #[test]
 fn a_missing_default_exports_folder_is_created_and_reported_empty() {

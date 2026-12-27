@@ -2668,21 +2668,15 @@ fn a_combined_copy_and_a_lower_package_s_link_at_one_path_conflict() {
     );
 }
 
-// TC-TEX-18
-#[test]
-fn a_gloves_link_combining_only_with_split_hands_conflicts_at_the_compile_alone() {
-    // `Crocs.gloves` combines only through the hands `body.fmdl`'s weights give the deep
-    // pass, which reads the shared folders before it knows them: `check` sees `Round`'s
-    // `skin.dds` as the path's one claim and finds nothing, and the textures task refuses
-    // the gloves' differing copy at `compile`.
-    let sandbox = Sandbox::new("tex_gloves_link_conflict");
-    let export = "exports/co Midcup Skin";
-    sandbox.write(
-        &format!("{export}/Players/05 - A/body.fmdl"),
-        &full_body_model(),
-    );
-    sandbox.write(&format!("{export}/Players/05 - A/Round.face"), b"");
-    sandbox.write(&format!("{export}/Players/05 - A/Crocs.gloves"), b"");
+/// Writes into `export` a full body for the player folder `player` and his links to
+/// `Faces/Round` and `Gloves/Crocs`, whose `skin.dds` differ: his gloves combine only through
+/// the hands split from the body, so his textures task alone finds the conflict and nothing of
+/// his folder is written.
+pub(crate) fn write_split_hands_conflict(sandbox: &Sandbox, export: &str, player: &str) {
+    let player = format!("{export}/Players/{player}");
+    sandbox.write(&format!("{player}/body.fmdl"), &full_body_model());
+    sandbox.write(&format!("{player}/Round.face"), b"");
+    sandbox.write(&format!("{player}/Crocs.gloves"), b"");
     let round = format!("{export}/Faces/Round");
     sandbox.write(&format!("{round}/hair_high.fmdl"), &clean_model());
     sandbox.write(
@@ -2692,6 +2686,18 @@ fn a_gloves_link_combining_only_with_split_hands_conflicts_at_the_compile_alone(
     let crocs = format!("{export}/Gloves/Crocs");
     sandbox.write(&format!("{crocs}/glove_l.fmdl"), &clean_model());
     sandbox.write(&format!("{crocs}/skin.dds"), &small_dds());
+}
+
+// TC-TEX-18
+#[test]
+fn a_gloves_link_combining_only_with_split_hands_conflicts_at_the_compile_alone() {
+    // `Crocs.gloves` combines only through the hands `body.fmdl`'s weights give the deep
+    // pass, which reads the shared folders before it knows them: `check` sees `Round`'s
+    // `skin.dds` as the path's one claim and finds nothing, and the textures task refuses
+    // the gloves' differing copy at `compile`.
+    let sandbox = Sandbox::new("tex_gloves_link_conflict");
+    let export = "exports/co Midcup Skin";
+    write_split_hands_conflict(&sandbox, export, "05 - A");
     sandbox.complete(export);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);

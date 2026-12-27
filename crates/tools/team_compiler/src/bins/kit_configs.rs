@@ -57,7 +57,7 @@ pub(crate) fn kit_configs(
     for team in team_kits {
         match team.coverage {
             ExportCoverage::Full => {
-                changed |= remove_other_configs(bin, team.team_id, &team.slots);
+                changed |= remove_other_configs(bin, team);
             }
             ExportCoverage::Midcup => {
                 for (slot, kit) in patchable_slots(uni_color, team, configless)? {
@@ -111,11 +111,12 @@ pub(crate) fn kit_configs(
 /// installed ones, and the findings; a config the edit left as it was is not returned, the
 /// installed copy standing. In multi-CPK mode the writer carries the bins CPK's own copy of
 /// a config into its replacement unless the run writes a file at its path
-/// (`WorkingBins::carried_kit_configs`). A `Full` export
+/// (`WorkingBins::carried_kit_configs`) or a `Full` export dropped its kit
+/// (`is_of_dropped_kit`). A `Full` export
 /// gives nothing: its own kits' configs are its kit
-/// tasks' entries already, and it cannot remove the installed ones of kits it does not hold:
-/// compiled into a CPK above one holding the team's older content, a kit it no longer has
-/// still loads from below.
+/// tasks' entries already, and it cannot remove from a CPK below the configs of kits it does
+/// not hold: compiled into a CPK above one holding the team's older content, a kit it no longer
+/// has still loads from below.
 pub(crate) fn loose_kit_configs(
     installed: &BTreeMap<String, Vec<u8>>,
     uni_color: &UniColorBin,
@@ -290,7 +291,7 @@ fn edit_absent_slot(
 
 /// Edits `team`'s config of `kit.slot`, `kit` a committed `Midcup` kit that emitted no
 /// config, for `version`; `current` is the config as installed, `None` when the slot has
-/// none. One that decodes is edited in place as an unresent slot's is
+/// none. One that decodes is edited in place as that of a slot the export does not hold is
 /// (`edit_absent_slot`: the FPC values, then the team's collar, with the same findings);
 /// where there is none, or it does not decode, the template config is written instead —
 /// the FPC values it already carries, the team's collar worn — as a `Full` export's kit's
@@ -325,15 +326,28 @@ fn edit_configless_slot(
     edit_absent_slot(current, team, kit.slot, version, messages).map(|edited| (edited, false))
 }
 
-/// Removes from `bin` team `team_id`'s configs (the entries whose name starts with its
-/// three-digit ID and `_`) that none of `slots` names. Returns whether one was removed.
-fn remove_other_configs(bin: &mut UniformParameter, team_id: u16, slots: &[KitSlot]) -> bool {
-    let prefix = format!("{team_id:03}_");
-    let kept: Vec<String> = slots.iter().map(|slot| slot.config_name(team_id)).collect();
+/// Whether `name`, a kit config of `team`'s team, is of a kit its export dropped: a `Full`
+/// export holds every kit of its team, so a config that none of its slots names is of a kit the
+/// team no longer has. A kit whose task failed is still one of its slots.
+pub(crate) fn is_of_dropped_kit(team: &TeamKits, name: &str) -> bool {
+    match team.coverage {
+        ExportCoverage::Full => team
+            .slots
+            .iter()
+            .all(|slot| slot.config_name(team.team_id) != name),
+        ExportCoverage::Midcup => false,
+    }
+}
+
+/// Removes from `bin` the configs of `team`'s team (the entries whose name starts with its
+/// three-digit ID and `_`) whose kit its export dropped (`is_of_dropped_kit`). Returns whether
+/// one was removed.
+fn remove_other_configs(bin: &mut UniformParameter, team: &TeamKits) -> bool {
+    let prefix = format!("{:03}_", team.team_id);
     let removed: Vec<String> = bin
         .entries()
         .map(|(name, _)| name)
-        .filter(|name| name.starts_with(&prefix) && !kept.iter().any(|kept| kept == name))
+        .filter(|name| name.starts_with(&prefix) && is_of_dropped_kit(team, name))
         .map(str::to_owned)
         .collect();
     for name in &removed {
@@ -1164,11 +1178,12 @@ mod tests {
             (702, KitSlot::P1),
         ]);
 
-        assert!(remove_other_configs(
-            &mut bin,
-            714,
-            &[KitSlot::P1, KitSlot::G1]
-        ));
+        let team = team_714(
+            ExportCoverage::Full,
+            EffectiveTeamKitFpc::Unknown,
+            &[KitSlot::P1, KitSlot::G1],
+        );
+        assert!(remove_other_configs(&mut bin, &team));
 
         assert_eq!(
             names(&bin),
@@ -1188,7 +1203,12 @@ mod tests {
     #[test]
     fn removing_nothing_says_so() {
         let mut bin = installed(&[(714, KitSlot::P1), (702, KitSlot::P2)]);
-        assert!(!remove_other_configs(&mut bin, 714, &[KitSlot::P1]));
+        let team = team_714(
+            ExportCoverage::Full,
+            EffectiveTeamKitFpc::Unknown,
+            &[KitSlot::P1],
+        );
+        assert!(!remove_other_configs(&mut bin, &team));
         assert_eq!(
             names(&bin),
             ["702_DEF_2nd_realUni.bin", "714_DEF_1st_realUni.bin"]

@@ -181,9 +181,10 @@ impl CpkLayout {
 /// compiled exports' notes into `<output_folder>/teamnotes.txt`. Its resources are the
 /// embedded ones or the data directory's `templates/` files replacing them (`templates`), and
 /// its bins are built on those of the installed CPKs listed before its first, nearest first,
-/// passing over the refs CPK when the run holds a refs export that a `NO_USE` file does not
-/// disable, whether or not it writes one, and in multi-CPK mode on those of the bins CPK
-/// itself before them (`bins::installed`). Returns
+/// and in multi-CPK mode on those of the bins CPK itself before them (`bins::installed`). A
+/// normal run holding a refs export that a `NO_USE` file does not disable passes over the
+/// installed refs CPK, whether or not it writes one; in test and sideload mode that CPK stays
+/// installed, so it is read like the others. Returns
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
 /// installed `DpFileList.bin` that does not list the run's CPKs, a save that a deploying run
 /// would have to refuse (`savefile::check`), an output that cannot be written or put in place, a
@@ -808,9 +809,8 @@ fn build(
         &mut events,
     ) {
         Ok(published) => {
-            // The patch's provisional boots and gloves IDs settled against the
-            // committed batches: an ID whose row's task did not commit is removed,
-            // an entry left with nothing dropped, then a team left with no player.
+            // The patch settled against the committed batches: a player whose models were not
+            // written loses their IDs or is dropped, then a team left with no player is too.
             let patch_teams = plan_patch::settle(patch_teams, &committed);
             match write_patch(&mut events, output_folder, version, &patch_teams, &staged) {
                 Ok(patch) => {

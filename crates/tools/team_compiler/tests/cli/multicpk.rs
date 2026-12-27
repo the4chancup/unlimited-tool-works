@@ -21,7 +21,7 @@ use crate::clean_model;
 use crate::collars::P1_SHIRT_144_CONFIG_TOML;
 use crate::common::{Run, Sandbox};
 use crate::compile::{
-    cpk_counts, cpk_entries, kit_texture, pes_settings, pes21_settings, tracer_kit,
+    cpk_counts, cpk_entries, kit_texture, pes_settings, pes21_settings, pixels_cut_dds, tracer_kit,
     tracer_player_file,
 };
 use crate::compile_exports::{
@@ -654,6 +654,64 @@ fn a_kit_tasks_loose_config_is_not_carried_into_the_bins_cpk() {
         "team 730's config is carried unchanged"
     );
     assert_not_reported(&run, "duplicate_path");
+}
+
+// Beside p1, which compiles, p2's task fails (its pixel data is cut short), so the run writes
+// no file at the path of p2's config either.
+// TC-BIN-16, TC-OUT-22
+#[test]
+fn a_full_export_s_dropped_kit_is_not_carried_and_a_midcup_s_absent_one_is() {
+    for (number, coverage, p3_carried) in [
+        (21, "Full", false),
+        (21, "Midcup", true),
+        (17, "Full", false),
+        (17, "Midcup", true),
+    ] {
+        let version = PesVersion::from_number(number.into()).unwrap();
+        let case = format!("{coverage}, {version}");
+        let sandbox = Sandbox::new(&format!("multicpk_dropped_kit_{coverage}_{number}"));
+        let export = format!("exports/co {coverage} Kits");
+        sandbox.write(&format!("{export}/Kits/p1/kit.dds"), &tracer_kit());
+        sandbox.write(&format!("{export}/Kits/p2/kit.dds"), &pixels_cut_dds());
+        sandbox.complete_for(&export, version, &[]);
+        install_names(&sandbox, &bins_and_teams());
+        let installed = [
+            (714, KitSlot::P2, true),
+            (714, KitSlot::P3, p3_carried),
+            (730, KitSlot::P3, true),
+        ]
+        .map(|(team, slot, carried)| {
+            let config = shirt_144_config(version, team, slot, false);
+            (team_config_path(team, slot), config, carried)
+        });
+        let entries: Vec<(&str, &[u8])> = installed
+            .iter()
+            .map(|(path, config, _)| (path.as_str(), config.as_slice()))
+            .collect();
+        install_kit_bins(&sandbox, &entries);
+        let settings = format!(
+            "{}[compiler]\nmulticpk_mode = true\n",
+            pes_settings(&sandbox, number)
+        );
+
+        let run = compile(&sandbox, &settings);
+
+        let lines = run.messages();
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("folder_pack_failed [DropFolder] at Kits/p2")),
+            "{case}: the premise, p2 failed: {lines:#?}"
+        );
+        let bins = cpk_entries(&sandbox.root.join("output/4cc_08_bins.cpk"));
+        for (path, config, carried) in &installed {
+            assert_eq!(
+                bins.get(path),
+                carried.then_some(config),
+                "{case}: {path}, carried: {carried}"
+            );
+        }
+    }
 }
 
 /// Asserts `run` reported no line holding `code`.

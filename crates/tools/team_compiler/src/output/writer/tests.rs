@@ -1623,6 +1623,8 @@ fn a_run_that_commits_nothing_but_planned_a_patch_still_writes_the_cpk() {
             )]),
         },
         rows: Vec::new(),
+        own_tasks: BTreeMap::new(),
+        fpc_on: BTreeSet::new(),
     }];
     let (written, counts, messages, committed) = output
         .finish(

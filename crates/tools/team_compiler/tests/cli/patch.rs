@@ -56,25 +56,21 @@ fn a_run_holding_no_patch_moves_an_earlier_one_aside_to_bak() {
     );
 }
 
-// A run that emits no entry writes nothing and leaves the previous CPK
-// (`spec/team_compiler/pipeline.md` "Output"): a patch whose every entry held
-// only a task-gated ID whose task failed emits no entry either, so the
-// previous CPK and the previous patch stay, no `.bak` turning over.
-// TC-SAV-22, ST-CLI-03
-#[test]
-fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
-    let sandbox = Sandbox::new("patch_settles_nothing");
+/// Compiles a `Midcup` export whose only player has the `settings.toml` `settings` and a
+/// boots task that fails, and returns the run's lines: a run that emits no entry writes nothing
+/// (`spec/team_compiler/pipeline.md` "Output"), and a patch that settles to nothing emits none
+/// either, so the previous CPK and the previous patch stay, no `.bak` turning over.
+fn compile_a_player_whose_only_task_fails(name: &str, settings: &[u8]) -> Vec<String> {
+    let sandbox = Sandbox::new(name);
     let previous_cpk = b"the previous CPK";
     let previous_patch = b"the previous patch";
     sandbox.write("output/4cc_99_test.cpk", previous_cpk);
     sandbox.write("output/aesthetics_patch.toml", previous_patch);
     let folder = "exports/co Midcup Settle/Players/05 - A";
-    // All the patch has for him is his boots task's ID: a wrong-type key
-    // refuses his settings.toml, holding his whole look back, and his
-    // `ingame_face.toml` keeps the blank face out, so the failed task is the
+    // His `ingame_face.toml` keeps the blank face out, so the failed task is the
     // folder's whole work — two boots parts, one paired with a skeleton posing a
     // bone differently and one without, are `skl_merge_conflict`.
-    sandbox.write(&format!("{folder}/settings.toml"), b"name = 5\n");
+    sandbox.write(&format!("{folder}/settings.toml"), settings);
     sandbox.write(
         &format!("{folder}/ingame_face.toml"),
         b"iris_color = \"blue\"\n",
@@ -85,17 +81,12 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
 
     let lines = run.messages();
     assert_eq!(run.exit_code(), 1, "{lines:#?}");
-    for expected in [
-        "co Midcup Settle: Error settings_toml_invalid [DropFile] at \
-            Players/05 - A/settings.toml (file=settings.toml, error=name: expected true or a string)",
-        "co Midcup Settle: Error skl_merge_conflict [DropPart] at \
-            Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)",
-    ] {
-        assert!(
-            lines.iter().any(|line| line == expected),
-            "{expected}: {lines:#?}"
-        );
-    }
+    let failed = "co Midcup Settle: Error skl_merge_conflict [DropPart] at \
+            Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)";
+    assert!(
+        lines.iter().any(|line| line == failed),
+        "{failed}: {lines:#?}"
+    );
     assert!(
         lines.iter().all(|line| !line.contains("patch_written")),
         "{lines:#?}"
@@ -126,6 +117,29 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
         !output.join(".staging").exists(),
         "the staging went with the run"
     );
+    lines
+}
+
+// All the patch has for him is his boots task's ID: a wrong-type key refuses his
+// `settings.toml`, holding his whole look back.
+// TC-SAV-22, ST-CLI-03
+#[test]
+fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
+    let lines = compile_a_player_whose_only_task_fails("patch_settles_nothing", b"name = 5\n");
+    let expected = "co Midcup Settle: Error settings_toml_invalid [DropFile] at \
+        Players/05 - A/settings.toml (file=settings.toml, error=name: expected true or a string)";
+    assert!(
+        lines.iter().any(|line| line == expected),
+        "{expected}: {lines:#?}"
+    );
+}
+
+// The scenario's player with a `settings.toml` that is read.
+// TC-SAV-22
+#[test]
+fn a_run_whose_only_player_failed_writes_no_cpk_for_his_look() {
+    let settings = b"[appearance.motion]\nhunching_dribbling = 2\n";
+    compile_a_player_whose_only_task_fails("patch_only_player_failed", settings);
 }
 
 /// TC-SAV-19's PES 17 export, `co Full Old` (both halves', the patch's and the savefile's),

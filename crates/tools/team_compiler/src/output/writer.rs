@@ -19,7 +19,7 @@ use kit_config::{KitConfig, KitSlot};
 use pes_version::{Engine, PesVersion};
 use studio_core::{Disposition, Message, Scope};
 
-use crate::bins::kit_configs::{kit_configs, loose_kit_configs};
+use crate::bins::kit_configs::{is_of_dropped_kit, kit_configs, loose_kit_configs};
 use crate::bins::shared_ids::SharedIds;
 use crate::bins::{KitColorEntry, Rgb, WorkingBins, uni_color_kit_number};
 use crate::messages::{Code, tool_message};
@@ -109,8 +109,8 @@ pub(crate) struct CpkOutput {
     /// The loose kit config paths the committed tasks' entries took, in the sink or a teams
     /// part: `finish_team` carries no config of the bins CPK to one of them.
     kit_config_paths: BTreeSet<String>,
-    /// The manifest positions of the batches committed: a player's boots or gloves ID is
-    /// settled only when the task building them is among them.
+    /// The manifest positions of the batches committed, which the patch is settled against
+    /// (`plan_patch::settle`).
     committed: BTreeSet<usize>,
     /// What goes before each bin's game path in the sink: empty, or test mode's `_bins/`.
     bins_prefix: String,
@@ -377,7 +377,7 @@ impl CpkOutput {
     /// (`finish_referees`), then finishes the team side (`finish_team`). Returns which were
     /// written, the entries written across them and their bytes, the findings: the tree's,
     /// then the team side's, and the manifest positions of the batches committed, which the
-    /// patch's provisional IDs are settled against.
+    /// patch is settled against.
     pub(crate) fn finish(
         mut self,
         version: PesVersion,
@@ -479,8 +479,8 @@ impl CpkOutput {
 
     /// Writes the bins and closes the CPK, when a team's batch committed something, there is
     /// an override, the referee configs changed the bins on PES 18-21, team colors, a kit's
-    /// colors or any configless slot committed, or the patch holds an entry once its IDs
-    /// are settled (else no file exists, no bin is built and nothing is reported):
+    /// colors or any configless slot committed, or the patch holds an entry once it
+    /// is settled (else no file exists, no bin is built and nothing is reported):
     /// `UniformParameter.bin`, built on `bins`' by `kit_configs` from `team_kits` and the
     /// committed kit configs, when that changed it, and the loose kit configs `kit_configs`
     /// generates for the configless kits whether it changed or not; on PES 15-17, which have
@@ -488,8 +488,9 @@ impl CpkOutput {
     /// committed kit config there is an error), the installed loose kit configs that
     /// `loose_kit_configs` edits for `team_kits`, each at its loose path; then each loose kit
     /// config the bins CPK itself held (`WorkingBins::carried_kit_configs`, multi-CPK mode
-    /// alone), at its loose path, except one at a path the run wrote a file at: a committed
-    /// kit task's or the kit-config step's; then
+    /// alone), at its loose path, except one at a path the run wrote a file at, a committed
+    /// kit task's or the kit-config step's, and one of a kit its team's `Full` export dropped
+    /// (`is_of_dropped_kit`); then
     /// `TeamColor.bin`,
     /// built on `bins`' with every record's header set from its position and each of
     /// `team_colors` (team id, colors) set in its team's record; then `UniColor.bin`, built on
@@ -521,7 +522,7 @@ impl CpkOutput {
         // A run in which no team committed anything writes no file, so it adds no bin either,
         // unless the overrides go into the CPK: they are written whatever the exports bring;
         // or the referee configs changed the bins on PES 18-21: their entries need the bin;
-        // or the patch still holds an entry once its task-gated IDs are settled against the
+        // or the patch still holds an entry once it is settled against the
         // committed batches: the patch is the run's work as an override is, a settings-only
         // export's compile otherwise losing it with no error; or the
         // team colors, a kit's committed `UniColor.bin` entry or any configless slot
@@ -603,11 +604,15 @@ impl CpkOutput {
             }
         }
         // Each loose kit config the bins CPK itself held, carried into its replacement,
-        // except where the run wrote a file at the same path: a committed kit task's or
-        // the kit-config step's.
+        // except where the run wrote a file at the same path (a committed kit task's or
+        // the kit-config step's), and except a dropped kit's, which the run takes out of the
+        // bins too.
         for ((team_id, name), bytes) in carried_kit_configs {
             let path = paths::kit_config(team_id, &name);
-            if !written_configs.contains(&path) {
+            let dropped = team_kits
+                .iter()
+                .any(|team| team.team_id == team_id && is_of_dropped_kit(team, &name));
+            if !dropped && !written_configs.contains(&path) {
                 self.add_bin(&path, &bytes, &mut messages)?;
             }
         }

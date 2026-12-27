@@ -215,6 +215,9 @@
   Save editor no longer offers it on a PES 2021 save, and a `"white"` skin in `settings.toml` or
   in a Team TOML file from another version is now written there as `"light"`, with a warning.
 - **Compiler**: a damaged `.7z` export no longer takes minutes to be reported.
+- **Compiler**: a player with `fpc_on` whose boots or gloves models had an error still got his
+  look in the save, so the game hid his body and showed no model in its place. His look in the
+  save now stays as it was.
 - **Compiler**: on PES 2019 to 2021, the thighs of a player made on PES 2015's body are no longer
   pulled out of shape.
 - **All tools**: the window no longer flashes white as it closes.

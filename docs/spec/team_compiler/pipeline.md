@@ -1571,7 +1571,8 @@ not a serial scheduling requirement.
   into `teams2`, write that one CPK, so a compile replacing `4cc_08_bins.cpk` builds on what
   it holds, and the bins CPK it writes keeps what the run does not rebuild: each team's
   shared-IDs record the run plans none for, and each loose kit config the run writes no file
-  at, on every version. On PES 2018 to 2021 such a file sits beside its
+  at, on every version, but for a kit that a team's `Full` export no longer has. On PES 2018 to
+  2021 such a file sits beside its
   `UniformParameter.bin` entry, and the game needs both. A compiled team's colours, kits and
   record follow its export's coverage as in any other compile, so a `Midcup` export extends
   what the team has. The bins CPK's entries are not used for the texture and portrait
@@ -1586,9 +1587,9 @@ not a serial scheduling requirement.
   `DpFileList.bin` (`dpfilelist_missing`), or a list that does not name the run's CPK, so
   nothing is known to come before it (the rule the texture lookup of "Resolved decisions"
   follows). A listed CPK with no file in `download/` is passed over. The walk opens every CPK
-  listed before the run's, but the installed refs CPK when the run holds a refs export that
-  a `NO_USE` file does not disable (whether or not it ends up writing one), also once each
-  bin is found: the texture
+  listed before the run's, also once each bin is found. A normal run holding a refs export that
+  a `NO_USE` file does not disable passes over the installed refs CPK, whether or not it ends up
+  writing one; in test and sideload mode that CPK stays installed, so it is read. The texture
   lookup ("Resolved decisions", "A texture a model names must exist") needs every table of
   contents, and each is read once per run.
 
@@ -2011,8 +2012,7 @@ not a serial scheduling requirement.
     the official entries of its stem, trying in order:
     1. the same stem;
     2. the stem's alias (below), for a stem that another one took the place of;
-    3. the stem without trailing digits (`stadiums0` is `stadiums`);
-    4. the alias of that one.
+    3. the stem without trailing digits (`stadiums0` is `stadiums`).
 
     The aliases are fixed:
     - `faces` and `uniform` are `teams`, and `other_faces` and `other_uniform` are `teams2`;
@@ -2116,6 +2116,11 @@ not a serial scheduling requirement.
     coverage's default, or the auto-assigned ID of a package that was actually packed;
   - the ID of the player whose face he wears, from his `.copy` link;
   - from a `write_names` export, his name and shirt name.
+
+  A player is left out whole when his folder's models and textures were planned and none was
+  written, or when he has `fpc_on` and his boots or gloves were not written: his look may hide
+  his body for a model that is not there, and the game would then show him without one. The save
+  keeps what it held of him.
 
   It is written with the CPKs as one more file of the run's publication, test and sideload
   trees included (none when the run publishes nothing, the previous patch staying as it was; a
