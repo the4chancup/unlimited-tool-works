@@ -256,8 +256,10 @@ view, its logo, its kit's sock band and number glyphs ("Layout conversion" in th
 
 `Converter::convert_levels` gives a texture hand-made mip levels: other images in place of its
 smaller levels, or its levels faded by a list of alpha values, which makes the smaller levels
-first when the file holds none and the list has several values. A BC5 texture stays a normal map
-whatever role the target gives, and no normal map is faded.
+first when the file holds none and the list has several values. An image given for a level is
+resized by the same filter with each channel on its own, not on premultiplied colour, because a
+normal map's alpha can hold a direction, which must not weigh on the other channels. A BC5 texture
+stays a normal map whatever role the target gives, and no normal map is faded.
 
 `encode_png` is the one raster this crate writes: the game reads a team's logo as three PNGs
 ("Logo" in the pipeline spec), and it lives here for `resize_straight_alpha`'s reason.
@@ -341,6 +343,8 @@ pub struct LevelFile<'a> {
     pub bytes: &'a [u8],
     /// The format `bytes` is in.
     pub format: SourceFormat,
+    /// What the caller calls the file, to report it by when it can't be decoded.
+    pub name: &'a str,
 }
 
 /// The session cache: finished container bytes by (source hash, source format, target).

@@ -556,8 +556,8 @@ pub(crate) fn is_read_common_file(
 /// A link mirrors `Common/`'s tree (`spec/model_format.md` "Link files"). It reaches the file
 /// it names when it takes a role (`common_link_target`); on Fox, `player_file` gives a role
 /// only to a link to a model, a `.mtl` or a texture. When a texture link's `kitN` stem or
-/// directory names a set, it reaches every member of the set beside the file of its own name
-/// (`common_link_files`), and the directory of each then counts as linked.
+/// directory names a set, it reaches the file of its own name, if `Common/` holds one, and
+/// every member of the set (`common_link_files`). The directory of each then counts as linked.
 ///
 /// A link naming a model also reaches the files that travel with it in its directory: the
 /// models of its stem in any format (the target selects one, `selected_common_model`), the
@@ -617,8 +617,8 @@ fn linked_common_of(
         let Some(below) = common_link_target(&file.path, folder) else {
             continue;
         };
-        // Every `Common/` file the link reaches (`common_link_files`), each member's
-        // directory then counting as linked.
+        // Every `Common/` file the link reaches (`common_link_files`), the directory of
+        // each then counting as linked.
         for target in common_link_files(common, &below) {
             if is_direct_root_folder_file(&target.path) {
                 continue;

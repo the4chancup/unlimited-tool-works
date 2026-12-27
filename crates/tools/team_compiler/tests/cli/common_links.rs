@@ -1196,11 +1196,9 @@ fn a_shared_folder_s_kit_folder_of_links_finds_their_sets_in_common() {
     );
 }
 
-// TC-CMN-21
-#[test]
-fn a_common_kit_folder_set_completes_and_the_model_names_the_kitn_reference() {
-    let sandbox = Sandbox::new("cmn_kit_folder_set");
-    let export = "exports/co Midcup Kits";
+/// Writes the kits 1, 2 and 3 of `export`, and its slot 05, whose face names `armor_bsm` in
+/// `./kitN/`, where he holds a link to the set of that name in `Common/`.
+fn write_kits_and_player_linking_kit_folder_set(sandbox: &Sandbox, export: &str) {
     for slot in ["p1", "p2", "p3"] {
         sandbox.write(&format!("{export}/Kits/{slot}/kit.dds"), &tracer_kit());
     }
@@ -1210,6 +1208,14 @@ fn a_common_kit_folder_set_completes_and_the_model_names_the_kitn_reference() {
         &model_naming_in("armor_bsm.dds", "./kitN/"),
     );
     sandbox.write(&format!("{player}/kitN/armor_bsm.dds.common"), b"");
+}
+
+// TC-CMN-21
+#[test]
+fn a_common_kit_folder_set_completes_and_the_model_names_the_kitn_reference() {
+    let sandbox = Sandbox::new("cmn_kit_folder_set");
+    let export = "exports/co Midcup Kits";
+    write_kits_and_player_linking_kit_folder_set(&sandbox, export);
     // Different images: kit 1 the tracer's shirt, kit 2 its kit.
     sandbox.write(
         &format!("{export}/Common/kit1/armor_bsm.dds"),
@@ -1266,15 +1272,7 @@ fn a_common_kit_folder_set_completes_and_the_model_names_the_kitn_reference() {
 fn a_link_naming_a_common_kit_folder_set_brings_the_file_of_its_name_and_the_members() {
     let sandbox = Sandbox::new("cmn_kit_folder_own_reference");
     let export = "exports/co Midcup Kits";
-    for slot in ["p1", "p2"] {
-        sandbox.write(&format!("{export}/Kits/{slot}/kit.dds"), &tracer_kit());
-    }
-    let player = format!("{export}/Players/05 - A");
-    sandbox.write(
-        &format!("{player}/face_high.fmdl"),
-        &model_naming_in("armor_bsm.dds", "./kitN/"),
-    );
-    sandbox.write(&format!("{player}/kitN/armor_bsm.dds.common"), b"");
+    write_kits_and_player_linking_kit_folder_set(&sandbox, export);
     let (own, kit1) = (tracer_kit(), tracer_player_file("shirt.dds"));
     sandbox.write(&format!("{export}/Common/kitN/armor_bsm.dds"), &own);
     sandbox.write(&format!("{export}/Common/kit1/armor_bsm.dds"), &kit1);
@@ -1284,7 +1282,7 @@ fn a_link_naming_a_common_kit_folder_set_brings_the_file_of_its_name_and_the_mem
 
     let lines = run.messages();
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
-    // The file of the reference's name serves kit 2.
+    // The file of the reference's name serves kits 2 and 3.
     assert!(
         !lines
             .iter()

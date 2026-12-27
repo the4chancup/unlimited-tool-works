@@ -263,7 +263,8 @@ pub(crate) fn common_target_absent(
 
 /// Whether a `.common` link's target counts as dropped: every `Common/` file it
 /// reaches is ("Dropped link targets": a link naming a kit set falls only with
-/// its last member, a dropped member being a gap the set's completion fills).
+/// the last of them, the file of its own name included, since the set's
+/// completion fills the gap that a dropped one leaves).
 /// A link `common_link_files` finds nothing for is no link to a dropped file. A file
 /// counts as dropped by `common_file_dropped`: itself, or a `Common/` subfolder above it.
 fn common_link_dropped(
@@ -306,8 +307,8 @@ fn first_drop(issues: &[ValidationIssue], key: &str) -> &'static str {
 }
 
 /// The cascade: `link_target_dropped` for each surviving shared folder or player's link
-/// to a dropped target (a `.common` link's: every `Common/` file it reaches, a kit set
-/// falling only with its last member) — the shared folders' `.common` links first, so
+/// to a dropped target (a `.common` link's: every `Common/` file it reaches, as
+/// `common_link_dropped` says) — the shared folders' `.common` links first, so
 /// the players linking a folder one drops follow in the same pass — then
 /// `shared_folder_orphaned` for shared folders no surviving player links, unless the
 /// roster drops the export.

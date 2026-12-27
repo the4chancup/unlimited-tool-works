@@ -187,8 +187,8 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   target, so there is no `link_target_dropped`, and the folder holding the link stands with its
   other files.
 
-  A texture `.common` link naming a kit set (`kitN/armor_bsm.dds.common`) reaches every member
-  of the set, after the file of the link's own name when `Common/` holds one. A dropped file is
+  A texture `.common` link naming a kit set (`kitN/armor_bsm.dds.common`) reaches the file of its
+  own name first, when `Common/` holds one, then every member of the set. A dropped file is
   an absent one, a gap the set's completion fills as it fills any other. So the link's folder is
   dropped only when all of these files are, with `link_target_dropped` naming the first, not when
   one of several goes.

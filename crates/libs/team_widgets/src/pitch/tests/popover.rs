@@ -576,8 +576,7 @@ fn close_popover_closes_the_open_popover() {
         "premise: the popover is open"
     );
 
-    let open = view.popover.take();
-    view.popover.clone_from(&open);
+    let open = view.popover;
     view.close_popover();
     window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, vec![]);
     assert_eq!(view.popover, None, "closed by the host");

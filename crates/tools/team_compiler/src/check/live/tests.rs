@@ -79,6 +79,7 @@ fn a_step_and_the_end_of_a_check_each_settle_the_rows_entered_before() {
             check.poll(&ctx);
         }
         check.mark_entered("egg Midcup Tracer");
+        assert!(!check.entered.is_empty(), "premise: a row to settle");
         assert_eq!(check.poll(&ctx), settled_by);
         check.let_go();
         assert!(
@@ -97,9 +98,10 @@ fn a_check_that_crashes_leaves_no_watch() {
     let mut check = LiveCheck::new(watch_inputs);
     check.start(&ctx, Reach::Every);
     poll_until_done(|| !check.has_ended());
-    while check.is_running() {
+    poll_until_done(|| {
         check.poll(&ctx);
-    }
+        check.is_running()
+    });
     assert!(!check.watches.is_empty(), "premise: the folder is watched");
 
     let (_, steps) = unbounded();

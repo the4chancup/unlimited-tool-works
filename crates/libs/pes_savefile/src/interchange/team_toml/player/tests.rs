@@ -478,42 +478,46 @@ fn a_hair_key_of_the_other_layout_is_dropped_with_a_note() {
     );
 }
 
-/// A document of the target's own version naming a key of the other
-/// layout is an error, as `dribbling` is where the version lacks it: on
-/// PES 15, `style` (PES 16 to 21's hair) is `NotInThisVersion`, which
-/// names the player and the table too. The
-/// document sets nothing else, so no later key's write could hide a
-/// write of `style` into PES 15's bytes.
+/// A document of the target's own version naming a key which that version
+/// lacks is an error that names the player and the table too: PES 15 has
+/// no hair `style` (PES 16 to 21's), and PES 19 no `dribbling` motion
+/// (PES 20 and 21's).
 #[test]
 fn a_same_version_key_of_the_other_layout_is_an_error() {
-    let (file, _) = open(PesVersion::Pes15);
-    let team = file
-        .teams()
-        .iter()
-        .find(|team| team.roster.iter().any(|slot| slot.player_id != 0))
-        .expect("a team with players");
-    let slot = team
-        .roster
-        .iter()
-        .position(|slot| slot.player_id != 0)
-        .expect("a rostered slot");
-    let doc = TeamToml::parse(&format!(
-        "pes_version = 15\n\n[players.{:02}.appearance.hair]\nstyle = 4\n",
-        slot + 1
-    ))
-    .expect("parses");
-    let mut target_team = team.clone();
-    let mut players = file.players().to_vec();
-    let err = doc
-        .apply(PesVersion::Pes15, &mut target_team, &mut players)
-        .expect_err("a same-version key the version lacks");
-    let TeamTomlError::NotInThisVersion { path } = &err else {
-        panic!("{err:?}");
-    };
-    assert_eq!(
-        *path,
-        format!("players.{:02}.appearance.hair.style", slot + 1)
-    );
+    for (version, number, table, key) in [
+        (PesVersion::Pes15, 15, "hair", "style"),
+        (PesVersion::Pes19, 19, "motion", "dribbling"),
+    ] {
+        let (file, _) = open(version);
+        let team = file
+            .teams()
+            .iter()
+            .find(|team| team.roster.iter().any(|slot| slot.player_id != 0))
+            .expect("a team with players");
+        let slot = team
+            .roster
+            .iter()
+            .position(|slot| slot.player_id != 0)
+            .expect("a rostered slot");
+        let section = format!("players.{:02}.appearance.{table}", slot + 1);
+        let doc = TeamToml::parse(&format!(
+            "pes_version = {number}\n\n[{section}]\n{key} = 1\n"
+        ))
+        .expect("parses");
+        let mut target_team = team.clone();
+        let mut players = file.players().to_vec();
+        let err = doc
+            .apply(version, &mut target_team, &mut players)
+            .expect_err("a same-version key the version lacks");
+        let TeamTomlError::NotInThisVersion { path } = &err else {
+            panic!("{err:?}");
+        };
+        assert_eq!(*path, format!("{section}.{key}"));
+        assert_eq!(
+            err.to_string(),
+            format!("{section}.{key}: not in this version")
+        );
+    }
 }
 
 /// An import writes the keys it holds and nothing else: the run's
