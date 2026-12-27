@@ -104,6 +104,58 @@ fn a_missing_common_target_names_the_nearest_common_file_of_its_extension() {
     }
 }
 
+#[test]
+fn a_missing_common_texture_with_an_alpha_list_is_proposed_before_a_nearer_name() {
+    // The `Common/` textures, the link's path, and the name proposed.
+    for (common, link, closest) in [
+        // `body_mip1.png` is nearer by its letters, and `alex/` holds another texture.
+        (
+            &[
+                "alex/body_mips_alpha255-0.png",
+                "jessie/body_mip1.png",
+                "jessie/body_mips_alpha255-0.png",
+            ][..],
+            "jessie/body.png",
+            Some("jessie/body_mips_alpha255-0.png"),
+        ),
+        (
+            &["alex/body_mips_alpha255-0.png", "jessie/body_mip1.png"],
+            "jessie/body.png",
+            Some("jessie/body_mip1.png"),
+        ),
+        // A link names its file's extension too.
+        (
+            &["jessie/body_mip1.png", "jessie/body_mips_alpha255-0.dds"],
+            "jessie/body.png",
+            Some("jessie/body_mip1.png"),
+        ),
+        (
+            &["Jessie/Body_Mips_Alpha255-0.PNG", "Jessie/body_mip1.png"],
+            "jessie/body.png",
+            Some("Jessie/Body_Mips_Alpha255-0.PNG"),
+        ),
+        // No link names a `kitF` texture, with a list or without.
+        (&["pants_kitF_mips_alpha255-0.png"], "pants_kitF.png", None),
+    ] {
+        let common: Vec<String> = common.iter().map(|path| format!("Common/{path}")).collect();
+        let link = format!("Players/03 - A/{link}.common");
+        let mut files = vec![("Players/03 - A/face_high.fmdl", 10), (link.as_str(), 0)];
+        files.extend(common.iter().map(|path| (path.as_str(), 9)));
+        let report = report("egg Midcup", &files, &[], &[]);
+        assert_eq!(
+            issue_codes(&report),
+            [("common_link_missing", Disposition::DropFolder)]
+        );
+        let proposed = report.issues[0]
+            .context
+            .iter()
+            .find(|(key, _)| *key == "closest")
+            .map(|(_, name)| name.as_str());
+        let closest = closest.map(|path| format!("Common/{path}"));
+        assert_eq!(proposed, closest.as_deref(), "{common:?}");
+    }
+}
+
 /// The default context with the installed CPKs holding the team's Common textures `stems`,
 /// folded as the consumer folds them.
 fn installed(stems: &[&str]) -> ValidationContext {
@@ -478,6 +530,11 @@ fn common_link_files_orders_a_texture_set_s_members_representative_first() {
         ("Common/pants_kit1.dds", 9),
         ("Common/pants_kitF.png", 9),
         ("Common/pants_kit2.mtl", 10),
+        ("Common/kitF/c.dds", 9),
+        ("Common/kit2/c.dds", 9),
+        ("Common/kit1/c.dds", 9),
+        ("Common/kitN/c.dds", 9),
+        ("Common/socks_kitN.dds", 9),
     ];
     let draft = crate::testing::parsed("egg Midcup", &files, &[], &[]).draft;
     let reached = |below: &str| -> Vec<&str> {
@@ -503,6 +560,19 @@ fn common_link_files_orders_a_texture_set_s_members_representative_first() {
         reached("pants_kitN.dds"),
         ["Common/pants_kit1.dds", "Common/pants_kitF.png"]
     );
+    // A file of the set's own name comes before its members, and may stand alone.
+    assert_eq!(
+        reached("kitN/c.dds"),
+        [
+            "Common/kitN/c.dds",
+            "Common/kit1/c.dds",
+            "Common/kit2/c.dds",
+            "Common/kitF/c.dds"
+        ]
+    );
+    assert_eq!(reached("socks_kitN.dds"), ["Common/socks_kitN.dds"]);
+    // A path that names no set reaches its one file, whatever set that file is of.
+    assert_eq!(reached("kit1/c.dds"), ["Common/kit1/c.dds"]);
     // A path naming the fallback finds nothing.
     assert!(reached("kitF/a.dds").is_empty());
     // A link to a model or skeleton is a literal lookup: `boots_kitN.fmdl` matches

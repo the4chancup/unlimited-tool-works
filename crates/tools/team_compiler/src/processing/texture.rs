@@ -448,12 +448,7 @@ pub(super) fn common_textures(
     // A file carrying a `_mip` suffix beside a texture of its stem gives that texture's
     // hand-made levels (`mip_levels::level_files`), converted into them and never written
     // as a texture of its own; the pairing is per `Common/` texture directory.
-    let belows: Vec<String> = textures
-        .iter()
-        .map(|file| mip_levels::texture_stem(file_stem(&relative(&file.path, folder))).to_owned())
-        .collect();
-    let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
-    let paired = mip_levels::level_files(&below_refs);
+    let paired = mip_levels::level_files(&mip_levels::common_belows(folder, textures));
     let level_positions = mip_levels::valid_level_files(&paired);
     let mut converted = Vec::with_capacity(textures.len());
     for (index, file) in textures.iter().enumerate() {
@@ -567,7 +562,7 @@ pub(super) fn convert(
 /// which drops the texture's blocks, and its authored levels too when `files` is not
 /// empty. With files or alpha, the decode is charged as `decode_charge` of the texture
 /// and of each level file, plus the RGBA size of the texture's full chain, the most
-/// `with_levels` builds.
+/// levels the converter makes of it.
 pub(super) fn convert_levels(
     ctx: &CompileContext,
     format: SourceFormat,
@@ -716,8 +711,8 @@ fn alpha_of(name: &str) -> Vec<u8> {
 
 /// The charge of converting `bytes` with the level files `files`: the sum of
 /// `decode_charge` of the texture and of each level file, plus the RGBA size of the
-/// texture's full chain, which `with_levels` builds. The permits are held as long as the
-/// decoded images are.
+/// texture's full chain, the most levels the converter makes of it. The permits are held as
+/// long as the decoded images are.
 fn levels_charge(
     budget: &Arc<MemoryBudget>,
     bytes: &[u8],

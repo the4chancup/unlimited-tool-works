@@ -254,10 +254,10 @@ callers: the event logo's draw and the Ruleset editor's picked logo, the Compile
 view, its logo, its kit's sock band and number glyphs ("Layout conversion" in the
 [pipeline spec](../team_compiler/pipeline.md)), and the Export upgrader's logo comparison.
 
-`with_levels` gives a decoded texture hand-made mip levels: other images in place of its smaller
-levels, or its levels faded by a list of alpha values, which makes the smaller levels first when
-the file holds none and the list has several values. `Converter::convert_levels` caches a
-texture with its level files.
+`Converter::convert_levels` gives a texture hand-made mip levels: other images in place of its
+smaller levels, or its levels faded by a list of alpha values, which makes the smaller levels
+first when the file holds none and the list has several values. A BC5 texture stays a normal map
+whatever role the target gives, and no normal map is faded.
 
 `encode_png` is the one raster this crate writes: the game reads a team's logo as three PNGs
 ("Logo" in the pipeline spec), and it lives here for `resize_straight_alpha`'s reason.
@@ -348,9 +348,9 @@ pub struct Converter { /* Mutex<HashMap<CacheKey, Arc<[u8]>>> */ }
 impl Converter {
     pub fn new() -> Self;
     pub fn convert(&self, hash: SourceHash, bytes: &[u8], format: SourceFormat, target: Target, cache: CachePolicy) -> Result<Arc<[u8]>, ConvertError>;
-    /// `bytes` in `format` with the levels `files` give and `alpha`'s fade
-    /// (`with_levels`), converted for `target`, cached under a key covering the
-    /// texture's and every file's bytes, their levels and `alpha`.
+    /// `bytes` in `format` with the levels `files` give and `alpha`'s fade, converted for
+    /// `target`, cached under a key covering the texture's and every file's bytes, their
+    /// levels and `alpha`.
     pub fn convert_levels(&self, bytes: &[u8], format: SourceFormat, files: &[LevelFile], alpha: &[u8], target: Target, cache: CachePolicy) -> Result<Arc<[u8]>, ConvertError>;
     /// Bytes currently retained, for the pipeline's memory budget.
     pub fn retained_bytes(&self) -> usize;

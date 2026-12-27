@@ -2275,7 +2275,10 @@ TC-CMN-21  GIVEN Kits/p1, p2 and p3, Common/kit1/armor_bsm.dds and Common/kit2/a
                 /Assets/pes16/model/character/common/<team>/kitN/sourceimages/, the CPK
                 holds Asset/model/character/common/<team>/kit1/, kit2/ and kitN/
                 sourceimages/#windx11/armor_bsm.ftex, kitN's a copy of kit1's, and no
-                kit3/ one, and kit_variant_missing names kit 3
+                kit3/ one, and kit_variant_missing names kit 3; GIVEN instead
+                Common/kitN/armor_bsm.dds and Common/kit1/armor_bsm.dds, of other bytes, THEN
+                kitN/ and kit1/ each hold their own file's conversion, and no
+                kit_variant_missing is reported
 TC-CMN-22  GIVEN Common/jessie/hair.dds, and slot 05 holding face_high.fmdl, jessie/hair_high.fmdl
            naming hair, and jessie/hair.dds.common
            WHEN the export is compiled for PES 21, then for PES 17

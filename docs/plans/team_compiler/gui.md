@@ -270,7 +270,8 @@ whether the legend is folded or not:
   - a texture in a picture format (a PNG, a JPEG, or another the compile accepts) takes the
     DDS the compile makes of it, with its mips: always DXT5 for a normal map, a portrait or a
     texture with a `_mips_alpha` list; for any other, DXT1 when its header shows no alpha (no
-    alpha channel, nor a PNG's `tRNS`), else DXT5 until a compile;
+    alpha channel, nor a PNG's `tRNS`), else DXT5, which a compile corrects unless a `_mip` file
+    gives one of its levels;
   - a `_mip` file beside its texture takes nothing, since the game loads only the texture whose
     level it gives (`pipeline.md` "3. Per-model-folder parallel steps (rayon)"); one with no such texture
     beside it, or whose suffix is refused, counts as a texture. The level file's transparency is not read, so a picture
@@ -283,7 +284,8 @@ whether the legend is folded or not:
   it, and then takes the size of the texture made of it. The window remembers those sizes by
   each picture's content until the app closes, so a picture changed since counts as DXT5 again.
   It keeps none of a picture that has `_mip` files or a `_mips_alpha` list, since they can make a
-  DXT5 of a picture that is a DXT1 without them.
+  DXT5 of a picture that is a DXT1 without them. Nor does such a picture take the size kept of the
+  same picture without them.
   A `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
   serves both units, because today's exports ship DDS textures, whose VRAM size equals their
   payload on disk (the census: VRAM over disk 1.00 to 1.01 on 75 exports).
