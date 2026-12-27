@@ -23575,7 +23575,8 @@ Decision: discovery looks in the folder that Windows calls Documents, then in `D
 another one, and takes the save changed last.
 Why: a member with OneDrive reported that UTW goes to OneDrive's Documents and not to the PC's. Windows names OneDrive's folder
 once its backup is on, and the games ask Windows as UTW does, but the saves from before can stay in the user's own folder,
-where UTW never looked.
+where UTW never looked. A PC can therefore hold two saves of one version, the older one left behind; 2026-12-11 "A member's
+install holds one save per PES version" still holds for accounts.
 Plan: `spec/pes_savefile/codec.md` "Savefile discovery" edited.
 
 ## 2026-12-27 — studio_core — the status bar says when an open save's PES version is not officially supported

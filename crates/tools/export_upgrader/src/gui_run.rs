@@ -64,7 +64,8 @@ use crate::{Tool, upgrade};
 /// `cargo test`, which must never list the developer's saves).
 pub(crate) type Discover = Box<dyn Fn(PesVersion) -> Vec<SavefileCandidate>>;
 
-/// Discovery under the shell's Documents folder.
+/// Discovery in the Documents folders that can hold the games' saves
+/// (`pes_savefile::discovery::documents_folders`).
 #[cfg(not(test))]
 pub(crate) fn default_discover() -> Discover {
     Box::new(pes_savefile::discovery::discover_savefiles)

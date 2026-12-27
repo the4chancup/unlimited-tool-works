@@ -64,7 +64,8 @@ fn points() -> Vec<Point> {
             s.clearing = Some(number("clearing"));
             s.reflexes = Some(number("reflexes"));
             s.stamina = number("stamina");
-            // "-" where the version stores no such ability.
+            // "-" for the abilities PES 2017 does not store, and for its weak
+            // foot, which its overall does not count.
             let later = |name: &str| (cell(name) != "-").then(|| number(name));
             s.tight_possession = later("tight_possession");
             s.aggression = later("aggression");
@@ -110,25 +111,31 @@ fn overalls_read_in_game() {
 }
 
 // The weak foot counts from PES 2020 on, by how often he uses it and not by
-// how well.
+// how well, as stored: 0 adds nothing. With every ability at 80, a left back
+// sums 7535 there and each step of the usage adds 56, so 7535, 7591, 7647 and
+// 7703. On PES 2019 he sums 7645, and the weak foot adds 58 whatever it is.
 #[test]
 fn only_pes_20_and_later_count_the_weak_foots_usage() {
     let left_back = 2;
-    for (version, usage_counts) in [(PesVersion::Pes19, false), (PesVersion::Pes21, true)] {
+    for (version, by_usage) in [
+        (PesVersion::Pes19, [77, 77, 77, 77]),
+        (PesVersion::Pes21, [75, 76, 76, 77]),
+    ] {
         let mut player = PlayerEntry::bare(version);
         for index in 0..25 {
-            player.stats.set_ability(index, 60);
+            player.stats.set_ability(index, 80);
         }
-        let before = player.overall_at(left_back);
-        player.stats.weak_foot_accuracy = 3;
-        assert_eq!(
-            player.overall_at(left_back),
-            before,
-            "{version:?}: accuracy"
-        );
-        player.stats.weak_foot_usage = 3;
-        let moved = player.overall_at(left_back) != before;
-        assert_eq!(moved, usage_counts, "{version:?}: usage");
+        for (usage, overall) in (0..).zip(by_usage) {
+            for accuracy in [0, 3] {
+                player.stats.weak_foot_usage = usage;
+                player.stats.weak_foot_accuracy = accuracy;
+                assert_eq!(
+                    player.overall_at(left_back),
+                    Some(overall),
+                    "{version:?}: usage {usage}, accuracy {accuracy}"
+                );
+            }
+        }
     }
 }
 
@@ -174,9 +181,9 @@ fn a_rating_adds_its_bonus() {
     }
 }
 
-// A keeper term is the mean of the abilities the version stores: PES 2015's
-// record has no clearing, reflexes or coverage, and a keeper whose stored
-// ones equal the missing ones rates the same.
+// A keeper's term is the mean of the abilities the version stores: PES 2015's
+// record has no clearing, reflexes, coverage or physical contact, and a keeper
+// whose stored ones equal the missing ones rates the same.
 #[test]
 fn a_keeper_mean_counts_the_stored_abilities() {
     let keeper = points()
@@ -187,8 +194,10 @@ fn a_keeper_mean_counts_the_stored_abilities() {
     pes15.stats.coverage = None;
     pes15.stats.clearing = None;
     pes15.stats.reflexes = None;
+    pes15.stats.physical_contact = None;
     pes15.stats.catching = Some(pes15.stats.goalkeeping);
     let mut full = pes15.clone();
+    full.stats.physical_contact = Some(full.stats.body_control);
     full.stats.coverage = Some(full.stats.goalkeeping);
     full.stats.clearing = Some(full.stats.goalkeeping);
     full.stats.reflexes = Some(full.stats.goalkeeping);
@@ -237,6 +246,18 @@ fn a_player_at_the_lowest_abilities_overalls_40_everywhere() {
     for position in 0..13 {
         assert_eq!(player.overall_at(position), Some(40), "position {position}");
     }
+}
+
+// A save can hold abilities past the game's 99. The blend at the registered
+// position then reads its table's last entry, and the overall stops at 109.
+#[test]
+fn abilities_past_99_overall_109_at_the_registered_position() {
+    let mut player = PlayerEntry::bare(PesVersion::Pes21);
+    player.positions.registered = 12;
+    for index in 0..25 {
+        player.stats.set_ability(index, 120);
+    }
+    assert_eq!(player.overall_at(12), Some(109));
 }
 
 // A registered goalkeeper with every ability 60 but jump 0 and body

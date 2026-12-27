@@ -33,7 +33,8 @@ pub(crate) type OpenDialog = Box<dyn FnMut(Option<&Path>) -> Option<PathBuf>>;
 const OPEN_TIP: &str = "Pick a save file, starting in the folder of the last opened save (or else of the \
      newest save found)";
 
-/// Discovery under the shell's Documents folder.
+/// Discovery in the Documents folders that can hold the games' saves
+/// (`pes_savefile::discovery::documents_folders`).
 #[cfg(not(test))]
 pub(crate) fn default_discover() -> Discover {
     Box::new(pes_savefile::discovery::discover_savefiles)

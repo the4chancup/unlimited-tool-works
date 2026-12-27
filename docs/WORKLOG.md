@@ -46,14 +46,14 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - Release 0.0.3 (`REL003`), the next one: built, its free reviews queued or running.
-- What the first trial on the Autumn Cup's exports found (`cupexports`): the members' `face.xml` files on PES 18 to 21 (`cupxml1`).
-- The tests that the reviews of hand-made texture levels and of the Team TOML ask for (`a3mipsfix2`), on a branch.
+- What the first trial on the Autumn Cup's exports found (`cupexports`): the materials that no mesh in sight uses (`cupmats1`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
 
-- What the reviews of the libraries found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`): fixed on a branch, which waits for 0.0.3's cut.
+- What the reviews of the libraries and of hand-made texture levels found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`; `a3mipsfix2`): fixed on
+  two branches, which wait for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -4379,14 +4379,15 @@ and no phase closes with one outstanding.
         the hair of a player seen from afar, which those versions have no use for. The ruling is in the plan
         (`plans/team_compiler/pipeline.md`, "A member's `face.xml` on PES 18 to 21"). The same gap was found on the referees' exports ("a member's own
         `face.xml` is ignored")
-        - [~] **cupxml1** the pairing, the models no entry lists, and the distant hair: an Opus sidekick's (`4cc-studio-temp/sk_a3mipsfix`, `sk/cupxml1`),
-          its whole diff read by the lead on 2026-12-28, whose own run of the tests is under way. For PES 2019 the Autumn exports leave out 87 folders
-          and not 181 any more. Merged after `cut003`, with a changelog line
-        - [ ] **cupmerge** [after cupxml1] what `cupxml1` brings out: once each model takes its own `.mtl`, two `.mtl` files of a folder often define one
+        - [/] **cupxml1** the pairing, the models no entry lists, and the distant hair: an Opus sidekick's, reviewed whole by the lead and committed on
+          `sk/cupxml1` on 2026-12-28 (`8839004f9`). 2,349 tests and clippy pass (`.tmp/lead/cupxml1_checks.log`). For PES 2019 the Autumn exports leave
+          out 87 folders and not 181 any more. Merged after `cut003` and `cupfix1`, with a changelog line
+        - [ ] **cupmerge** [after cupmats/cupmats1] what `cupxml1` brings out: once each model takes its own `.mtl`, two `.mtl` files of a folder often define one
           name differently, and the merge for PES 18 to 21 refuses it (`merge_material_conflict`), so 13 players lose their face, /mlp/ 01 and 15 and
           /o/ 20 among them, who had one before, with one `.mtl` for all their models. PES 2017 loads each model with its own. So a converted model's material
           gets a name of its own at the merge when another part defines that name differently. Before 0.1.0, since it would be a step back for those three
-        - [ ] **S1cupxml1** [after cupxml1] the free round over it (Tier 1: the models in a CPK)
+        - [ ] **S1cupxml1** the free round over it (Tier 1: the models in a CPK), queued in five parts
+          (`4cc-studio-temp/review_cupxml1/.tmp/S1cupxml1_a.md` to `_e.md`; don't move that worktree)
         - [ ] **cupxml2** [after cupxml1] the models of `Common/` that an entry names with no link, and the types that a model's name does not say. Four of
           `/fit/`'s players have one entry each, at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw the model at every distance
         - [ ] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
@@ -4416,8 +4417,8 @@ and no phase closes with one outstanding.
         the player out: 73 folders of the Autumn Cup and its qualifiers. In 43 of them no such mesh can be seen (`.tmp/lead/undef17b.txt`, by
         `cupexports/undefined_meshes.py`): it is one triangle of half a millimetre or less, or has no face, or the name is used by no mesh. 20 are `/vrpg/`'s,
         whose stock head turned out to be four such triangles a kilometre under the pitch
-        - [ ] **cupmats1** [after cupxml/cupxml1] those 43: a material counts only on a mesh that can be seen (plan `plans/team_compiler/pipeline.md`, "A material
-          that no `.mtl` defines, on a mesh nobody can see"). It touches what `cupxml1` does. Merged after `cut003`, with a changelog line
+        - [~] **cupmats1** those 43: a material counts only on a mesh that can be seen. An Opus sidekick on it since 2026-12-28 00:25
+          (`4cc-studio-temp/sk_a3mipsfix`, `sk/cupmats1`, from `cupxml1`'s commit). Merged after `cut003`, with a changelog line
         - [ ] **S1cupmats1** [after cupmats1] the free round over it (Tier 1: the models in a CPK)
         - [ ] **cupmatslook** the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. Most are a part of the kit that the
           `face.xml` types `shirt` (ten of `/h/`'s players), `collar` (four of `/mlp/`'s) or `uniform`, which the game may draw with the kit's own material. One
@@ -6272,11 +6273,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         like a list, and tests. An Opus sidekick's, landed first time. The lead ran its checks again with main merged in (`.tmp/lead/a3mipsfix_checks.log`)
         - [x] **S1a3mipsfix** 2026-12-27, its SWE-2 round (Tier 1), in four parts: none accepted was on a real input whose outcome changes, so its loop
           ends (`.tmp/lead/lowswe_rulings/S1a3mipsfix_a_duck_rulings.md` to `_d_duck_rulings.md`)
-        - [~] **a3mipsfix2** what it asks for: a third kit in a test of TC-CMN-21, the scene that its two tests share in one helper, six
-          gaps in the tests that compile hand-made levels, and five texts; with what `S1li5fix` asks for. An Opus sidekick on it since
-          2026-12-27 23:39 (`4cc-studio-temp/sk_a3mipsfix2`, branch `sk/a3mipsfix2`, from `sk/libfixes`, so it merges after it). It read the brief before
-          items 5 and 6 were corrected, so its review compares those two tests with the brief as it stands, and has them reworked where they differ
-        - [ ] **A4mips** [after a3mipsfix2] Astra's next round, over those fixes
+        - [/] **a3mipsfix2** what it asks for: a third kit in a test of TC-CMN-21, the scene that its two tests share in one helper, six
+          gaps in the tests that compile hand-made levels, and five texts; with what `S1li5fix` asks for. An Opus sidekick's, reviewed whole by the
+          lead and committed on `sk/a3mipsfix2` on 2026-12-28 (`21e99d118`). Its wrong versions are red, but for one that two unit tests held
+          already; 3,601 tests and clippy pass (`.tmp/lead/a3mipsfix2_checks.log`). It closes loops that have ended, so it owes no free round. It merges after `libfixes`, whose branch it is on
+        - [ ] **A4mips** Astra's next round, over those fixes: ready, on the branch (`4cc-studio-temp/sk_a3mipsfix2`; don't move that worktree)
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
   teammate whose kit shows; `star_rating = -7` keeps the 7, "only for special occasions"
@@ -12543,14 +12544,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **S1cpkheld** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`; don't move that worktree)
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
-    - [ ] **foot21** [after S2ttc7, S1cpkheld, S1ovr21, S1pitchkeys, S1hidewin] a look in PES 2021 that settles which weak foot value the overall
-      counts: the usage is inferred, since every player read so far had his usage and accuracy equal. Ready
-      (`.tmp/lead/ingame_foot21/brief_foot21.md`): twelve left backs in Edit mode's list, which shows each one's overall. While no build runs on the PC
-    - [ ] **S1ovr21** the free round over it and `onedrive`, running in two parts: the overall, and where the saves are looked for
-      (`4cc-studio-temp/ovr21/.tmp/S1ovr21_a.md` and `_b.md`; don't move that worktree)
+    - [ ] **foot21** [after S2ttc7, S1cpkheld, S1pitchkeys, S1hidewin] a look in PES 2021 that settles two things the overall takes on trust, in Edit
+      mode's list, which shows each player's: which weak foot value counts (the usage is inferred, since every player read so far had his usage and
+      accuracy equal), by twelve left backs; and which ability each row of the table reads, by ten players of ten positions with their abilities far
+      apart. 46 of the 47 PES 2021 players read so far have all theirs equal. What the game shows goes in the test's list. Ready
+      (`.tmp/lead/ingame_foot21/brief_foot21.md`). While no build runs on the PC
+    - [x] **S1ovr21** 2026-12-28, the free round over it and `onedrive`, in two parts: 10 accepted over both, none on a real input, so the loops end
+      (`.tmp/lead/lowswe_rulings/S1ovr21_duck_rulings.md`)
+    - [x] **ovr21fix** 2026-12-28, what it asks for: the exact overalls for each weak foot value, a player past 99, the first run with two Documents
+      folders, and the texts that spoke of one formula, one folder or several accounts
   - [x] **onedrive** 2026-12-27 (in the same commit), a member's report that the maintainer passed on: UTW went to OneDrive's Documents folder and not to the
     PC's own, where the saves from before OneDrive can stay. Both are now looked in, and the save changed last is taken
-    - [ ] **N1onedrive** [after S1ovr21] the paid round over it, small (Tier 1: the lookup decides which save a compile writes to), with the next round of the
+    - [ ] **N1onedrive** the paid round over it, small (Tier 1: the lookup decides which save a compile writes to), with the next round of the
       savefile's
   - [x] **unofficial** 2026-12-27 (`3fe3f0d4e`, merge `8570e4cc5`), the maintainer's request: to the right of the version, the status bar says in amber that
     the open save's PES version is not officially supported. The official ones are PES 2017, 2019 and 2021. Its card: `unofficial-save-notice`.
@@ -12573,7 +12578,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
     maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
-  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S2ttc7, S1cpkheld, S1ovr21, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S2ttc7, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. `sk/libfixes` merges after it.
     - The cut waits for `foot21`, so that 0.0.3 doesn't ship an overall worked out on a guess. The look needs the free reviews stopped, as
       `cupmatslook` does, so both run once 0.0.3's rounds have ended

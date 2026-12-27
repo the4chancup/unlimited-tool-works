@@ -102,9 +102,9 @@ pub struct Tool {
     /// The PES version the Save field was last filled for, or left alone for
     /// when `save_edited`; `None` before the window's first frame.
     discovered_for: Option<PesVersion>,
-    /// Save discovery for the field and for the folder Browse starts in: the
-    /// shell's Documents folder in the window, a folder of the test's own under
-    /// `cargo test`.
+    /// Save discovery for the field and for the folder Browse starts in: in
+    /// the window, the Documents folders that can hold the games' saves; under
+    /// `cargo test`, a folder of the test's own.
     discover: Discover,
     /// `old_exports`'s listing, made on the window's first frame, again once
     /// the folder has changed or Move to exports has moved an export out of it,

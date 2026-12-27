@@ -879,7 +879,7 @@ const BUILD_HELP = {
           "code": "savefile_autodetected",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "The `savefile_path` setting at `auto` found your save under `Documents\\KONAMI`. When several accounts have one, the newest is used."
+          "when": "The `savefile_path` setting at `auto` found your save under `Documents\\KONAMI`. When it finds several, it takes the newest."
         },
         {
           "code": "savefile_missing",

@@ -717,9 +717,10 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   | Body control and physical contact | one term, their mean | a term each |
   | The weak foot | adds the same for every player | its usage counts, more for a player who uses it more |
 
-  PES 2015 stores no clearing, reflexes, coverage or physical contact, so its means take the
-  ones it stores rather than counting the missing ones as 0, which would sink every PES 2015
-  keeper (one keeper ability at 0 takes a 70 keeper to the floor of 40).
+  PES 2015 stores no clearing, reflexes or coverage, and neither PES 2015 nor PES 2016 stores
+  physical contact, so their means take the ones they store rather than counting the missing
+  ones as 0, which would sink every PES 2015 keeper (one keeper ability at 0 takes a 70 keeper
+  to the floor of 40).
 
   Its weights, bonuses and lookup are the executables' tables, copied by the lead. The
   executables read the abilities unnamed, so which one each weight reads is inferred from its

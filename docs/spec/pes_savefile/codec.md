@@ -381,8 +381,8 @@ pub fn discover_savefiles(version: PesVersion) -> Vec<SavefileCandidate>;
 
 The compiler's `savefile_path = auto` takes the newest candidate. A run that refuses it, or
 reaches the step that writes it, reports which one it chose (`savefile_autodetected`, Info, with
-the path and the candidate count) so a user with two accounts can pin `savefile_path` if the
-guess is wrong.
+the path and the candidate count) so a user with several saves of the version can pin
+`savefile_path` if the guess is wrong.
 
 The version is verified after discovery, not assumed from the folder: the candidate is loaded
 with the ordinary `EditFile::load` auto-detection and must match the requested version,

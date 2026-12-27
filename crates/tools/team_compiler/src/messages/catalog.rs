@@ -830,7 +830,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "savefile_autodetected",
         CatalogSeverity::Info,
-        r#"The `savefile_path` setting at `auto` found your save under `Documents\KONAMI`. When several accounts have one, the newest is used."#,
+        r#"The `savefile_path` setting at `auto` found your save under `Documents\KONAMI`. When it finds several, it takes the newest."#,
         r#"Nothing to do."#,
     ),
     (

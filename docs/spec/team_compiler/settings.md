@@ -112,7 +112,7 @@ is only ever paid on cup-DLC compiles, where a few seconds against a 48-team run
 | Relative `teams_list_path` | Selected data directory: the file is user data once the grid writes ID assignments into it, so it follows the settings file (see `pipeline.md` "Resolved decisions", "Teams list"); nothing is bundled beside the binary |
 | `templates/` override directory | Selected data directory; each file shadows the matching embedded template/fallback-bin resource (see `pipeline.md` "Resolved decisions") |
 | `pes_folder_path` | Absolute PES installation path (after expanding its documented `**` version placeholder) |
-| `savefile_path` | Absolute when explicitly set, a relative one beside the executable as `output_folder_path`; `auto` resolves under the shell's Documents folder → `KONAMI\{game folder}[\{account id}]\save\EDIT00000000` (`save\EDIT.bin` on PES 2015) per the Savefile spec's discovery table, independent of `pes_folder_path` |
+| `savefile_path` | Absolute when explicitly set, a relative one beside the executable as `output_folder_path`; `auto` takes the newest save found at `{Documents}\KONAMI\{game folder}[\{account id}]\save\EDIT00000000` (`save\EDIT.bin` on PES 2015), independent of `pes_folder_path`; which folders `{Documents}` stands for is in the Savefile spec's "Savefile discovery" (`pes_savefile/codec.md`) |
 | Generated CPKs, `test_output/`, `teamnotes.txt` | Resolved `output_folder_path` |
 | Installed CPKs | `{pes_folder_path}/download/` |
 | Sideload-mode output | `{pes_folder_path}/livecpk/`, the root the game-side runtime serves; no setting (`pipeline.md` "5. Writer", output modes) |

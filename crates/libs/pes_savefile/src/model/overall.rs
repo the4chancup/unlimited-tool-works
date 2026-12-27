@@ -1,6 +1,6 @@
 //! A player's overall rating at a position, by the games' own computation,
-//! read from their executables. There are two: PES 2016 to 2019 hold the
-//! same tables, and so do PES 2020 and 2021, which also weigh the two
+//! read from their executables. There are two: PES 2016 to 2019 hold one set
+//! of tables, and PES 2020 and 2021 another, which also weighs the two
 //! abilities they added and the weak foot. Every overall read in game, on
 //! PES 2017 and PES 2021, is the number they give. PES 2015's is not read,
 //! and takes PES 2016's.
@@ -13,16 +13,17 @@ use super::player::{PlayerEntry, PlayerStats};
 /// the rows it left open. In PES 2017, the row weighing DMF 12 reads swerve,
 /// not kicking power; the one weighing SS 6 reads kicking power; and the one
 /// weighing DMF 13 reads the mean of body control and physical contact, not
-/// body control alone. In PES 2021, the row weighing GK 11 beside jump's
-/// reads physical contact, not body control.
+/// body control alone. In PES 2021, two rows weigh GK 11: one reads jump,
+/// the other physical contact, not body control.
 #[derive(Clone, Copy)]
 enum Term {
     /// One ability.
     Ability(fn(&PlayerStats) -> u8),
     /// The mean, rounded down, of the abilities the save's version stores:
-    /// PES 2015 has no clearing, reflexes, coverage or physical contact, and
-    /// a mean over the ones it has keeps the term on the same scale. An
-    /// ability that only some versions store is a mean of one.
+    /// PES 2015 has no clearing, reflexes or coverage, PES 2015 and 2016 no
+    /// physical contact, and a mean over the ones they have keeps the term on
+    /// the same scale. An ability that only some versions store is a mean of
+    /// one.
     Mean(&'static [fn(&PlayerStats) -> Option<u8>]),
 }
 
@@ -37,10 +38,9 @@ impl Term {
                     .fold((0, 0), |(sum, count), value| {
                         (sum + u32::from(value), count + 1)
                     });
-                // Every version stores each mean's first ability
-                // (goalkeeping, catching as PES 15's Saving, body control);
-                // a bare record holding none counts 0 rather than dividing
-                // by zero.
+                // A formula's versions all store the first ability of each
+                // of its means (PES 2015's catching is its Saving). A record
+                // holding none counts 0 rather than dividing by zero.
                 sum / count.max(1)
             }
         }

@@ -162,9 +162,9 @@ pub fn discover_savefiles_among(
     found
 }
 
-/// The folders that can hold the games' saves (native only): the one Windows
-/// calls Documents, where the games write, then the `Documents` of the
-/// user's own folder when that is another one. OneDrive takes Documents over
+/// The folders that can hold the games' saves (native only): the system's
+/// Documents, where the games write, then the `Documents` of the user's own
+/// folder when that is another one. On Windows, OneDrive takes Documents over
 /// when its backup is turned on, and the saves from before can stay behind.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn documents_folders() -> Vec<PathBuf> {
