@@ -789,10 +789,10 @@ the patch, and the savefile builder applies the patch to the official save.
 The Compiler writes the file to the output folder with the CPKs a compile publishes, its
 header naming the CPKs (empty for a sideload tree, which publishes loose files).
 
-A compile with nothing to put in it (no player left with a key, once those whose files were not
-written are out) writes none and moves an earlier patch to `aesthetics_patch.toml.bak`, one
-backup replaced each time. The write happens once the run's outputs are in place, so a run that
-publishes nothing leaves the previous CPK and its patch alone.
+A compile with nothing to put in it (no player left with a key) writes none and moves an earlier
+patch to `aesthetics_patch.toml.bak`, one backup replaced each time. The write happens once the
+run's outputs are in place, so a run that publishes nothing leaves the previous CPK and its patch
+alone.
 
 The compiler's own savefile stage is "apply the patch just produced to the local save" (see
 "Savefile update" in the [Compiler spec](../team_compiler/pipeline.md)). It is one path,

@@ -1412,8 +1412,8 @@ check on record), or **Records disagree** (the repository states two different t
 
 - **Red:** never touched the savefile; members edited the records by hand.
 - **Ours:** a compile writes `aesthetics_patch.toml` to its output folder with the CPKs it
-  publishes (the look and IDs of each compiled player, except one whose files were not written, and
-  names on an export marked to write names) and applies it to the configured local save.
+  publishes (the players' looks and IDs, and names on an export marked to write names) and applies
+  it to the configured local save.
 - **Why:** the aesthetics settings that used to be edited in the savefile by hand now live
   in the export and reach the game at compile time; the DLC builder and the savefile
   builder are different roles, so the patch is a file that can be carried to another

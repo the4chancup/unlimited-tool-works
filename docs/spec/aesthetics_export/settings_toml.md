@@ -501,9 +501,9 @@ Compile-time flow:
    per category to the authored stock `boots_id`/`gloves_id`.
 2. Parse accepted TOML.
 3. Compile.
-4. Resolve the settings and the IDs of content that was actually written: each compiled player's
-   look, his resolved IDs and a `write_names` export's names go into the **aesthetics patch**
-   written with the CPKs (see "Post-processing" in the [Compiler
+4. Resolve the settings and the IDs of content that was actually written: the players' looks,
+   their resolved IDs and a `write_names` export's names go into the **aesthetics patch**
+   written with the CPKs (which players it leaves out is in "Post-processing" in the [Compiler
    spec](../team_compiler/pipeline.md)).
 
 If a local savefile is configured, the compiler applies that patch to it through `pes_savefile`

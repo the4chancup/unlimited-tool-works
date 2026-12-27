@@ -26,7 +26,7 @@ pub(super) struct SplitModel {
     /// The union of the parts' material sets, each material once by name, first seen
     /// (body, then `glove_l`, then `glove_r`): what an FMDL source's parts are packed
     /// under, as a whole conversion's set would be. A `.model` source's parts keep the
-    /// export's `.mtl`, which the face packs as it does for any model.
+    /// export's `.mtl`.
     pub(super) materials: MaterialSet,
 }
 

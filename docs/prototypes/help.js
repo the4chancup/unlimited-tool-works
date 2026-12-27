@@ -885,7 +885,7 @@ const BUILD_HELP = {
           "code": "savefile_missing",
           "effect": "The save step is skipped. To apply the patch to a save yourself, click Apply in Save editor at the end of the message in the window's log, or use `UTW save-editor apply-patch` from a terminal.",
           "severity": "Warning",
-          "when": "The run's patch holds entries (for each compiled player, except those whose files were not written: his look, his boots and gloves IDs and, in an export marked `write_names`, his name and shirt name) and no savefile is configured or found. A configured path naming a folder is `savefile_invalid` instead."
+          "when": "The run's patch holds entries (players' looks, their boots and gloves IDs and, from an export marked `write_names`, their names and shirt names) and no savefile is configured or found. A configured path naming a folder is `savefile_invalid` instead."
         },
         {
           "code": "savefile_skipped_pes_running",

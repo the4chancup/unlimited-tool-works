@@ -909,8 +909,8 @@ pub(super) fn portrait(
 }
 
 /// The role of a texture by its `stem`: a normal map when the stem ends in `_nrm` in any
-/// case, the suffix of the game's own normal maps (`skin_nrm`, `oral_nrm`), read without a
-/// kit token, which sits after the role suffix (`pants_nrm_kit1`). Color otherwise. Folders in
+/// case, the suffix of the game's own normal maps (`skin_nrm`, `oral_nrm`), read without its
+/// kit token (`pants_nrm_kit1`). Color otherwise. Folders in
 /// front of the name are left out: a kit token in one (`my_kit1_skins/`) is not the texture's.
 /// The deep pass decides a texture's role by the same function, so its checks and the
 /// conversion cannot disagree.

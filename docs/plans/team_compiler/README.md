@@ -337,10 +337,11 @@ TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/pla
                 comes back checked under the new name; GIVEN two such findings in one window THEN each
                 has its own button;
                 GIVEN the new name already taken THEN a click renames nothing and the log names it;
-                GIVEN the file deleted since the check THEN the log gives the system's reason; while the
-                row is being checked, or a compile runs, the buttons are greyed; GIVEN the same export as
-                an archive THEN no finding has a button; GIVEN a window not pinned, opened with a button
-                under the pointer, THEN a click pins its cell and renames nothing
+                GIVEN the file deleted since the check THEN the log says that it is no longer there, and
+                gives the system's reason; while the row is being checked, or a compile runs, the buttons
+                are greyed; GIVEN the same export as an archive THEN no finding has a button; GIVEN a
+                window not pinned, opened with a button under the pointer, THEN a click pins its cell
+                and renames nothing
 TC-GUI-49  GIVEN PES 2021 running, its own save found, and an export with a player
            WHEN Compile for sideloading reaches the savefile step
            THEN "Update PES 2021's save?" opens over the grid and the run waits, the save untouched, the

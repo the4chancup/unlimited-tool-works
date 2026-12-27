@@ -1,7 +1,7 @@
 //! `aesthetics_patch.toml`, written into the output folder once the run's outputs are in
-//! place: the resolved look and boots and gloves IDs of each compiled player, except one whose
-//! files were not written (`plan::patch::settle`), and a `write_names` export's names
-//! (`spec/pes_savefile/operations.md` "Aesthetics patch"). A run whose patch holds no
+//! place: the resolved looks and boots and gloves IDs of the players that `plan::patch::settle`
+//! keeps, and a `write_names` export's names (`spec/pes_savefile/operations.md`
+//! "Aesthetics patch"). A run whose patch holds no
 //! entry once it is settled moves an earlier file of the name aside to
 //! `.bak`, so a left-over patch does not speak for a run that wrote none.
 
