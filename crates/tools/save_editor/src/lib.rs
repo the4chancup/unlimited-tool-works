@@ -389,6 +389,10 @@ impl StudioTool for Tool {
         self.view.save_path().map(|path| path.display().to_string())
     }
 
+    fn open_save_version(&self) -> Option<pes_version::PesVersion> {
+        self.view.save_version()
+    }
+
     /// The open save as the repro bundle's state file: the save encoded as it
     /// would be saved now, named as its file; none with no save open.
     #[cfg(not(target_arch = "wasm32"))]

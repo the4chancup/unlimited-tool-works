@@ -783,6 +783,15 @@ More rules that keep it worth the row:
   editor no longer reads the selector, "Sidebar" item 2), and with it the `StudioTool`
   methods that polled for it and the notice action that switched the version. A state a
   member must see is drawn in the tool's own view, where it is true for as long as it shows.
+- **An open save of an unofficial PES version is named beside the version number.** While a tool
+  has a save open from a version that no release has promised, `(PES 2018 not officially
+  supported)` stands to the right of the version, in the same small text and the warning's amber.
+  It stays there in every tool's view until that save is closed or another takes its place. The
+  official versions are PES 2017, 2019 and 2021, and its tooltip names them.
+
+  We put it in the bar and not in the Save editor's view, though that view is where a state
+  otherwise belongs, because it says how far this version of UTW can be trusted with the save. A
+  screenshot sent with a report then shows both.
 - **Never modal, never a question.** Anything needing a decision (updater consent, the teams-list
   merge review) is a dialog. The bar announces; it does not ask.
 - **Empty state is static, not blank**: `v1.2.0` in small text, the one always-visible version
@@ -1796,7 +1805,7 @@ ST-SET-07   GIVEN the menu open and the Exports folder row's edit holding the ke
 **Status bar and window title**
 
 ```
-ST-BAR-01   GIVEN no condition, no background activity and no notice, the window maximized
+ST-BAR-01   GIVEN no condition, no background activity, no notice and no open save, the window maximized
             WHEN the status bar is drawn
             THEN it shows the version number in small text and the Reset window button and
                  nothing else, at its fixed height
@@ -1841,6 +1850,13 @@ ST-BAR-04   GIVEN four notices published in turn, one of each kind (Success, Inf
                  and a condition's text keep the body weight
 ST-BAR-07   withdrawn: no tool keeps a standing notice (0.0.2-sel)
 ST-BAR-08   withdrawn: no notice action switches the PES version (0.0.2-sel)
+ST-BAR-09   GIVEN a tool with a save open from PES 2015, 2016, 2018 or 2020, another tool's view
+                 shown
+            WHEN the status bar is drawn
+            THEN `(PES 2018 not officially supported)`, with that save's version, stands to the right
+                 of the version number in the warning amber, and its tooltip names the official
+                 versions; GIVEN the save closed, or one of PES 2017, 2019 or 2021 open, THEN it is
+                 not drawn
 ST-UPD-01   GIVEN `check_for_updates` on and a fake releases list holding `v0.0.1`, `v0.0.2`
                  (a pre-release) and `nightly`
             WHEN the shell starts

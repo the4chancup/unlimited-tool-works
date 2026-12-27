@@ -138,6 +138,12 @@ pub trait StudioTool {
         None
     }
 
+    /// The PES version of the save the tool has open: the status bar says so when that
+    /// version is not officially supported, whichever tool's view is shown. Default: none.
+    fn open_save_version(&self) -> Option<PesVersion> {
+        None
+    }
+
     /// The tool's current state written as its format, as `(name, bytes)`
     /// files for the "Report a problem" bundle: the platform puts each
     /// under `state/<tool id>/`, so `name` is the tool's own, bare. The
@@ -927,6 +933,7 @@ mod tests {
             "a tool with no form gets no section in the settings menu"
         );
         assert_eq!(Bare.title_detail(), None, "no brackets in the title");
+        assert_eq!(Bare.open_save_version(), None, "no save open");
         assert!(
             Bare.repro_state().is_empty(),
             "a tool gives no state files to the report by default"

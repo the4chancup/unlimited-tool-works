@@ -1029,6 +1029,7 @@ impl eframe::App for StudioApp {
         // The status bar claims its row first, so it spans the whole width under the sidebar
         // and the tool view.
         let activities = self.activities(false);
+        let save_version = self.tools.iter().find_map(|tool| tool.open_save_version());
         #[cfg(not(target_arch = "wasm32"))]
         let monitor_of = |viewport: &egui::ViewportInfo, zoom: f32| {
             window_size::monitor_under(viewport, zoom, &(self.monitors)(_frame))
@@ -1040,7 +1041,10 @@ impl eframe::App for StudioApp {
             .frame(
                 egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 0)),
             )
-            .show(ui, |ui| self.status_bar.show(ui, &activities, monitor_of))
+            .show(ui, |ui| {
+                self.status_bar
+                    .show(ui, save_version, &activities, monitor_of)
+            })
             .inner;
         if let Some(effect) = effect {
             self.apply_notice_effect(effect);

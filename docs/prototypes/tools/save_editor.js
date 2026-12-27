@@ -10797,6 +10797,7 @@ function linkOpen(scr, keys) {
 }
 registerTool({ id: "save-editor", css: SAVE_EDITOR_CSS, draw: renderView, firstShow, controls: draftControls, onKey, closeRequest, screen, linkKeys, linkOpen, openFile,
   titleDetail: () => S.path ? "[" + S.path + "]" : null,
+  saveVersion: () => S.save ? "20" + version() : null,
   // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
   shots: ["save_editor/player?save=none", "save_editor/player", "save_editor/team?selteam=718",
     "save_editor/player?save=pes21&player=701.1&pes=2021",
