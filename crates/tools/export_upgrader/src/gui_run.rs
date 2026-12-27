@@ -267,9 +267,10 @@ impl Tool {
 
     /// Looks whether the upgraded folder of each of `rows`, their places in the
     /// grid from the top, holds it back ([`Reads::look_at_output`]), and makes
-    /// the log's lines of the rows again. After a run, a row that is a message, or
-    /// was one, shows what the look left; the others keep their outcomes. The
-    /// exports folder is watched while a row says its folder exists.
+    /// the log's lines of the rows again. After a run, a row that is a message
+    /// after the look, or was one before it, is shown as the look left it; the
+    /// others keep their outcomes. The exports folder is watched while a row says
+    /// its folder exists.
     fn look_at_outputs(&mut self, ctx: &ToolContext, rows: Vec<usize>) {
         let folder = exports_folder(ctx);
         // Before the look, so that a folder removed during it is seen.

@@ -623,6 +623,11 @@ exclude_re = [
     # for a pointer exactly at egui's click distance within its double-click delay; egui's own
     # double-click test is strict there too.
     "export_grid/src/detail\\.rs:652:90: replace < with <=",
+    # export_grid: the findings' least height, its `start.y - shown.top` as a quotient. The least
+    # counts only in a window with less room below than it asks, which egui then moves up. One that
+    # ends lower than the screen's top has room for it both ways, and at the top the quotient is
+    # infinite, which leaves the room below, as the difference does.
+    "export_grid/src/detail\\.rs:921:63: replace - with /",
     # studio_core: `open_folder` and `show_in_folder` only start the OS file manager on the
     # command `folder_command` or `select_command` builds, which `files.rs`'s own tests check;
     # no test drives the OS, and under nextest both refuse to (`refuse_under_nextest`).

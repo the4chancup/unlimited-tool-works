@@ -1,12 +1,12 @@
-//! The window reads its exports again once `old_exports` has changed: the real watch over
-//! the test's own folder.
+//! The window reads its exports again once `old_exports` or the save's file has changed: the
+//! real watches over the test's own folders.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use pes_version::PesVersion;
-use pipeline::FolderChange;
+use pipeline::{FolderChange, FolderWatch};
 
 use super::save_args::save_with_trg;
 use super::{
@@ -18,7 +18,7 @@ use crate::gui_run::{Watched, start_watch};
 use crate::view::strip;
 
 // waitbound: a window in which a read nothing asked for must not start, never a bound on a wait.
-/// A little over the second after which a changed `old_exports` is read again.
+/// A little over the second after which a changed `old_exports` or save is read again.
 const PAST_THE_QUIET_SECOND: Duration = Duration::from_millis(1200);
 
 /// A window whose tool watches `old_exports`, as the program's does. `co Spring` is there
@@ -32,38 +32,49 @@ fn watching_window(test: &str) -> Window {
     w
 }
 
-/// What the tool's watch says at `now` of the folder since the last listing.
-fn change_at(w: &Window, now: Instant) -> FolderChange {
-    let watch = w.tool.watch.as_ref();
-    watch.map_or(FolderChange::None, |watch| watch.change(now))
+/// One of the tool's watches.
+type WatchOf = fn(&Window) -> Option<&FolderWatch>;
+
+/// The watch over `old_exports`, made at each listing.
+const OLD_EXPORTS: WatchOf = |w| w.tool.watch.as_ref();
+
+/// The watch over the save's file, made at each read of every export.
+const SAVE: WatchOf = |w| w.tool.save_watch.as_ref();
+
+/// What `watch` says at `now` of what it is over, since it was made.
+fn change_at(w: &Window, watch: WatchOf, now: Instant) -> FolderChange {
+    watch(w).map_or(FolderChange::None, |watch| watch.change(now))
 }
 
-/// Whether the tool's watch has seen a change since the last listing.
-fn sees_change(w: &Window) -> bool {
-    change_at(w, Instant::now()) != FolderChange::None
+/// Whether `watch` has seen a change since it was made.
+fn sees_change(w: &Window, watch: WatchOf) -> bool {
+    change_at(w, watch, Instant::now()) != FolderChange::None
 }
 
-/// Waits until the tool's watch has seen a change made before the call.
-fn change_seen(w: &Window) {
-    assert!(w.tool.watch.is_some(), "the last listing has a watch");
-    wait_until("the watch saw no change", || sees_change(w));
+/// Waits until `watch` has seen a change made before the call.
+fn change_seen(w: &Window, watch: WatchOf) {
+    assert!(watch(w).is_some(), "premise: watched");
+    wait_until("the watch saw no change", || sees_change(w, watch));
 }
 
-/// Draws until `change`, made in `old_exports` before the call, starts a read once the
-/// folder has settled, and leaves the read unpolled.
-fn changed_read_starts(w: &mut Window, change: &str) {
+/// Draws until `change`, made before the call to what `watch` is over, starts a read once it
+/// has settled, and leaves the read unpolled.
+fn changed_read_starts(w: &mut Window, watch: WatchOf, change: &str) {
     assert!(!w.tool.reads.is_running(), "premise: no read in flight");
-    change_seen(w);
+    change_seen(w, watch);
     let mut settles = Instant::now();
     wait_until("the change did not settle", || {
         let now = Instant::now();
-        if let FolderChange::Settling(left) = change_at(w, now) {
+        if let FolderChange::Settling(left) = change_at(w, watch, now) {
             settles = now + left;
         }
         draw_empty(w);
         let reading = w.tool.reads.is_running();
-        // A new listing's watch has seen no change.
-        assert!(reading || sees_change(w), "{change}: listed but not read");
+        // A watch made anew has seen no change.
+        assert!(
+            reading || sees_change(w, watch),
+            "{change}: taken but not read"
+        );
         assert!(
             !reading || Instant::now() >= settles,
             "{change}: read before it settled"
@@ -72,9 +83,10 @@ fn changed_read_starts(w: &mut Window, change: &str) {
     });
 }
 
-/// Draws and ticks until the read `change` starts has ended, then draws its rows.
+/// Draws and ticks until the read that `change`, made in `old_exports`, starts has ended, then
+/// draws its rows.
 fn changed_read(w: &mut Window, change: &str) {
-    changed_read_starts(w, change);
+    changed_read_starts(w, OLD_EXPORTS, change);
     read_to_end(w);
     draw_empty(w);
 }
@@ -177,14 +189,14 @@ fn a_changed_folder_is_read_once() {
 fn a_change_made_while_a_read_runs_is_read_after_it() {
     let mut w = watching_window("view_watch_during_read");
     minimal_old_export(&w, "a Winter", "/a/");
-    changed_read_starts(&mut w, "the first change");
+    changed_read_starts(&mut w, OLD_EXPORTS, "the first change");
     minimal_old_export(&w, "b Autumn", "/b/");
-    change_seen(&w);
+    change_seen(&w, OLD_EXPORTS);
     // The first read stays unpolled, so it still runs for the window once the
     // second change has settled and is listed, by a watch that has seen none.
     wait_until("the second change was not listed", || {
         draw_empty(&mut w);
-        !sees_change(&w)
+        !sees_change(&w, OLD_EXPORTS)
     });
     assert!(w.tool.reads.is_running(), "premise");
 
@@ -200,7 +212,7 @@ fn a_changed_folder_holds_upgrade_back_until_it_is_read() {
     assert!(!button(&nodes, "Upgrade").is_disabled(), "premise");
 
     minimal_old_export(&w, "a Winter", "/a/");
-    change_seen(&w);
+    change_seen(&w, OLD_EXPORTS);
     let nodes = draw_empty(&mut w);
     let upgrade = button(&nodes, "Upgrade");
     assert!(upgrade.is_disabled(), "an export is being copied in");
@@ -234,12 +246,10 @@ fn the_watch_begins_before_old_exports_is_listed() {
     assert_eq!(shown_exports(&w), ["a Winter", "co Spring"]);
 }
 
-/// Draws and ticks until a read has ended after a change made to the save before the call.
+/// Draws and ticks until the read that a change made to the save before the call starts has
+/// ended.
 fn read_again(w: &mut Window) {
-    wait_until("the change to the save started no read", || {
-        draw_empty(w);
-        w.tool.reads.is_running()
-    });
+    changed_read_starts(w, SAVE, "the save's change");
     read_to_end(w);
 }
 
@@ -283,6 +293,19 @@ fn a_save_replaced_on_the_disk_is_read_again_and_a_file_beside_it_is_not() {
     }
 }
 
+// The second read is made by a watch that began with no file there.
+// EU-GUI-25
+#[test]
+fn a_save_deleted_and_made_again_is_read_both_times() {
+    let (mut w, [found, with_trg]) = watched_save_window("view_watch_save_made_again");
+    fs::remove_file(&found).unwrap();
+    read_again(&mut w);
+    assert_eq!(w.tool.reads.ready(), [false], "no save to read it with");
+    fs::copy(with_trg, found).unwrap();
+    read_again(&mut w);
+    assert_eq!(w.tool.reads.ready(), [true]);
+}
+
 // EU-GUI-25
 #[test]
 fn the_watch_follows_the_save_that_the_exports_are_read_with() {
@@ -307,8 +330,8 @@ fn the_watch_follows_the_save_that_the_exports_are_read_with() {
     no_read_starts(&mut w, "a read for a save that is not used");
 }
 
-// The watch's maker mends the save here, and the read finds it mended: a watch begun any later
-// would miss what changes between the read and its start.
+// The watch's maker mends the save here, and the read finds it mended: a watch begun once the
+// read has ended would miss what changes during it.
 // EU-GUI-25
 #[test]
 fn the_watch_begins_before_the_save_is_read() {
@@ -327,7 +350,7 @@ fn the_watch_begins_before_the_save_is_read() {
     assert_eq!(w.tool.reads.ready(), [true]);
 }
 
-// EU-GUI-16, EU-GUI-25
+// EU-GUI-25
 #[test]
 fn a_run_holds_back_the_read_of_a_changed_save() {
     let (mut w, [found, with_trg]) = watched_save_window("view_watch_save_under_run");
@@ -367,7 +390,7 @@ fn a_run_holds_back_the_read_of_a_changed_folder() {
     let mut w = watching_window("view_watch_under_run");
     let release_run = released_run(&mut w);
     minimal_old_export(&w, "a Winter", "/a/");
-    change_seen(&w);
+    change_seen(&w, OLD_EXPORTS);
     no_read_starts(&mut w, "a read under the run");
     let listed = w.tool.exports.as_ref().unwrap().as_ref().unwrap().len();
     assert_eq!(listed, 1, "the listing waits too");

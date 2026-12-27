@@ -12,10 +12,10 @@ use studio_core::{PipelineEvent, Severity, StudioTool};
 use super::{
     Window, at_export, bad_note_export, button, clean_old_export, click, draw, draw_empty,
     game_save, grid_row, labeled, minimal_old_export, not_written, old_export, open, press,
-    read_to_end, release, replace_save, scripted_run, tick_until_done, upgrade_to_end,
+    read_to_end, release, replace_save, scripted_run, tick_until_done, upgrade_to_end, verdict,
     widget_bounds, written,
 };
-use crate::messages::INPUT;
+use crate::messages::{Code, INPUT};
 
 /// The strip's parts as the member reads them: the text runs painted on the
 /// run button's row left of it, left to right — read off the frame's
@@ -236,13 +236,20 @@ fn after_a_run_the_strip_gives_its_line_then_the_counts_it_leaves_out_until_the_
 fn a_run_counts_the_exports_it_is_done_with_written_or_not() {
     let mut w = open("strip_run_count", PesVersion::Pes21);
     clean_old_export(&w, "co Autumn");
+    // A row that is a message, and so in no run.
+    fs::create_dir_all(w.root.join("old_exports/co Junk")).unwrap();
     clean_old_export(&w, "co Summer");
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
-    for (verdict, done) in [(None, 0), (Some(written()), 1), (Some(not_written()), 1)] {
-        let processed = PipelineEvent::ExportProcessed { export_id: INPUT };
-        let events = std::iter::once(processed).chain(verdict);
+    assert_eq!(w.tool.reads.ready(), [true, false, true], "premise");
+    for (last, done) in [(None, 0), (Some(written()), 1), (Some(not_written()), 1)] {
+        // A finding that is no verdict comes first, as one does in a real export.
+        let events = [
+            verdict(Code::LeftoverDropped),
+            PipelineEvent::ExportProcessed { export_id: INPUT },
+        ];
+        let events = events.into_iter().chain(last);
         let events = events.map(|event| at_export(0, event)).collect();
         let keys = ["co Autumn", "co Summer"];
         let (release, _cancel) = scripted_run(&mut w, &keys, events, Vec::new());
@@ -256,6 +263,7 @@ fn a_run_counts_the_exports_it_is_done_with_written_or_not() {
     }
 }
 
+// EU-GUI-15
 #[test]
 fn during_a_run_the_strip_shows_the_live_line_alone_and_the_status_bar_the_run() {
     let mut w = open("strip_during_run", PesVersion::Pes21);

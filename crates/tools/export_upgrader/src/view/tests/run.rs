@@ -99,12 +99,13 @@ fn run_lines(w: &Window) -> Vec<String> {
     lines.map(|line| line.text()).collect()
 }
 
-/// Asserts that the run's end published the notice `text`.
+/// Asserts that the run's end published the notice `text`, and no other.
 fn assert_notice(w: &Window, text: &str) {
     match w.requests.try_recv() {
         Ok(ShellRequest::Notify(notice)) => assert_eq!(notice.text, text),
         other => panic!("the run's end sends a notice, not {other:?}"),
     }
+    assert_eq!(w.requests.try_recv().ok(), None, "one notice alone");
 }
 
 // EU-GUI-07
@@ -328,8 +329,14 @@ fn an_export_with_no_row_yet_leaves_the_next_one_its_own_outcome() {
     let nodes = draw_empty(&mut w);
     upgrade_to_end(&mut w, &nodes);
     assert!(w.root.join("exports/co Full Spring").is_dir());
-    let tally = "Info - Upgraded: 1. Not upgraded: 1.".to_owned();
-    assert!(run_lines(&w).contains(&tally), "premise: both in the run");
+    let mut codes = w.tool.lines[w.tool.read_len..]
+        .iter()
+        .filter_map(|line| line.code.as_ref());
+    assert!(
+        codes.any(|code| code.code.as_ref() == "migration_not_clean"),
+        "premise: the export with no row was read with the save, not refused"
+    );
+    assert_eq!(w.tool.run_progress(), (2, 2), "both are counted");
     let (done, ..) = colours(&w);
     assert_row(&mut w, "/co/", done);
 }
@@ -546,6 +553,7 @@ fn a_run_that_crashes_says_so_and_keeps_what_it_wrote() {
             }
             other => panic!("{test}: the run's end sends a notice, not {other:?}"),
         }
+        assert_eq!(w.requests.try_recv().ok(), None, "{test}: one notice alone");
         let line = w.tool.run_line.as_deref().expect("the run's line");
         let count = format!(" · {} written to exports", u8::from(is_written));
         assert!(
@@ -589,6 +597,9 @@ fn a_crash_after_a_cancel_keeps_its_line() {
             "Warning - The run was cancelled"
         ]
     );
+    let line = w.tool.run_line.as_deref().expect("the run's line");
+    assert!(line.starts_with("Cancelled after "), "{line}");
+    assert_eq!(w.requests.try_recv().ok(), None, "no notice");
 }
 
 // EU-GUI-08
@@ -922,6 +933,7 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
     assert_eq!(notice.text, "No export upgraded: check the log");
     assert_eq!(notice.kind, NoticeKind::Error);
     assert!(notice.action.is_none());
+    assert_eq!(w.requests.try_recv().ok(), None, "one notice alone");
     let after = widget_bounds(&mut w, "Switch to the Compiler");
     assert!(
         !fills_over(&w.window.shapes, after, blue),
@@ -1023,6 +1035,7 @@ fn the_notice_counts_only_the_exports_written() {
     assert_eq!(notice.text, "No export upgraded: check the log");
     assert_eq!(notice.kind, NoticeKind::Error);
     assert!(notice.action.is_none(), "the error notice has no action");
+    assert_eq!(w.requests.try_recv().ok(), None, "one notice alone");
     let nodes = draw_empty(&mut w);
     assert!(
         !toggled(button(&nodes, "Switch to the Compiler")),

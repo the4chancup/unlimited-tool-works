@@ -1453,7 +1453,6 @@ mod tests {
         for code in [
             Code::CustomModelHidden,
             Code::CustomModelNotWorn,
-            Code::CustomModelMissing,
             Code::CustomModelUnpaired,
             Code::SettingsValueRefused,
             Code::SettingsNotGenerated,
@@ -1461,6 +1460,9 @@ mod tests {
             assert!(matches!(lands(code, "05"), Place::Slot(5)), "{code:?}");
             assert!(matches!(lands(code, "06"), Place::Label), "{code:?}");
         }
+        // It comes for a player with no folder alone.
+        let missing = lands(Code::CustomModelMissing, "06");
+        assert!(matches!(missing, Place::Label));
         // A kit's slot is no player's.
         let of_a_kit = lands(Code::KitWithoutConfig, "p5");
         assert!(matches!(of_a_kit, Place::Kit(KitSlot::P5)));
