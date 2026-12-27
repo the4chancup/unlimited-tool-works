@@ -45,7 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's, one at a time (now `sh7`), over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- Release 0.0.3 (`REL003`), the next one: the ruleset of Tag Team Cup 7 (`ttc7`).
+- Release 0.0.3 (`REL003`), the next one: the ruleset of Tag Team Cup 7 (`ttc7`: `data`, `wire`) and the two windows hidden (`hidewin`).
+- What Neon's round over a team's TOML asked for (`li4fix`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1a3mipsfix`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -12133,7 +12134,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **N2li3** [after S1li3fix] Neon's second round, over the fixes
       - [x] **li4** 2026-12-27, a team's TOML: the team, its tactics, and the values between two versions. 4 of 7 concerns accepted, one of them on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li4.md`)
-        - [ ] **li4fix** what it asks for, by the lead: an instruction that the other version lacks becomes Off with no player beside it; rows for the keys
+        - [~] **li4fix** what it asks for, by the lead (`sk/li4fix`, in `sk_n1gameplan`): an instruction that the other version lacks becomes Off with no player beside it; rows for the keys
           that a version lacks and for the sliders' ranges; a wrong sentence cut from the plan
           - [ ] **S1li4fix** [after li4fix] the free round over it (Tier 1)
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
@@ -12422,14 +12423,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **ttc7** Tag Team Cup 7's ruleset (plan `aatf_rules.md` "Tag Team Cup 7" and its Coverage table; the pages as read, and the cup's
     logo, in `.tmp/lead/ttc7/`):
     - [x] **cmp** 2026-12-27, the page read rule by rule against the schema and the 4cc's rules page: the Coverage table. No new field is needed
-    - [ ] **data** `rulesets/ttc7.rhai`, by the lead, with the cup's logo
-    - [ ] **wire** [after data] the list of `templates.rs`, before DBC7; the drafts; the specification; the changelog; the tests that count the
-      built-in rulesets, and the summary's golden files
+    - [~] **data** `rulesets/ttc7.rhai`, by the lead, with the cup's logo (`sk/ttc7`, in `sk_mips`)
+    - [~] **wire** in the same slice: the list of `templates.rs`, before DBC7; the drafts; the specification; the changelog; the tests that count
+      the built-in rulesets, and the summary's golden files
     - [ ] **fixtures** [after data] a legal team, and a test on both sides of each row of the Coverage table
     - [ ] **S1ttc7** [after fixtures] the free round over it (Tier 2)
-    - [ ] **askorg** what the cup's organizer should confirm: six players at 185 cm and five at 180, as the page's table says and its list does not
-  - [ ] **hidewin** the two windows shown only in a `-dev` build: what `296b97406` opened is put back behind the version, with ST-SIDE-08 and
-    ST-SIDE-11, their settings, `--gui compiler compile`, the two launchers of 0.0.2 (without `--legacy-ids`, which is gone), the readme and the help
+    - [ ] **askorg** what the cup's organizer should confirm: six players at 185 cm and five at 180, as the page's table says and its list does not;
+      and that the cup plays the patched PES 2017 that keeps any formation, since the ruleset allows illegal ones (the card `ttc7-organizer`)
+  - [~] **hidewin** the two windows shown only in a `-dev` build: what `296b97406` opened is put back behind the version (ST-SIDE-12 and ST-SIDE-13),
+    with their settings, `--gui compiler compile`, the two launchers of 0.0.2 (without `--legacy-ids`, which is gone), the readme and the help.
+    An Opus sidekick's, running since 2026-12-27 (`sk/hidewin`, in `sk_seextras2c`)
   - [ ] **version** main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3 to the
     VTL12 organizer, who has to be told of it
   - [ ] **log003** [after hidewin] the changelog's `[Unreleased]` section cut in two: what 0.0.3 ships, approved by the maintainer, and the lines on the
