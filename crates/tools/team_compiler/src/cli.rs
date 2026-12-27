@@ -1382,6 +1382,14 @@ mod tests {
             prepare_exports_root(&source, &common, &app_paths(root, None)).unwrap(),
             ready
         );
+        // The rule is for any relative setting, not for the default alone.
+        let custom = CommonSettings {
+            exports_folder_path: "my_exports".into(),
+            ..CommonSettings::default()
+        };
+        let ready = prepare_exports_root(&source, &custom, &app_paths(root, None)).unwrap();
+        assert_eq!(ready, root.join("my_exports"));
+        assert!(ready.is_dir(), "created");
 
         // A file where the executable's folder should be: the folder cannot be created.
         let blocker = root.join("blocker");

@@ -794,8 +794,8 @@ or leave it out to use exports_folder_path`. A path that is there and is no fold
 `exports_folder_path in <settings file> is <path>, which is not a folder. Set it to the folder that
 holds your exports`, or, from the command line, `<path> is not a folder. Give the folder that holds
 your exports, or one export with --export`. Each is a configuration error (exit code 2). A run given
-`--export` uses no exports folder, so none of these is said. The relative default is created
-instead when it is missing (`settings.md` "Path resolution"); when it cannot be, the run is refused
-naming the path, as an unwritable output folder is (exit code 3).
+`--export` uses no exports folder, so none of these is said. When `exports_folder_path` is
+relative, a missing folder is created instead (`settings.md` "Path resolution"); when it cannot be,
+the run is refused naming the path, as an unwritable output folder is (exit code 3).
 
 ---
