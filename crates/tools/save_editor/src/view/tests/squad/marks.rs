@@ -131,15 +131,25 @@ fn the_official_rulesets_marks_on_gd() {
             on_pos[0].1
         );
         // The starters' fielded position has no column: the name carries it.
-        let on_name: Vec<&str> = column_marks(&shapes, &nodes, &name, "Name")
-            .into_iter()
-            .map(|(glyph, _)| glyph)
-            .collect();
+        let on_name = column_marks(&shapes, &nodes, &name, "Name");
+        let glyphs: Vec<&str> = on_name.iter().map(|(glyph, _)| *glyph).collect();
         let starter = (72201..=72211).contains(id);
         assert_eq!(
-            on_name,
+            glyphs,
             if starter { vec![ERROR] } else { Vec::new() },
             "{name}'s name cell"
+        );
+        for (_, centre) in &on_name {
+            let from_right = heading_bounds(&nodes, "Name").x1 - f64::from(centre.x);
+            assert!(
+                (0.0..20.0).contains(&from_right),
+                "{name}'s mark stands {from_right} from its cell's right end"
+            );
+        }
+        assert_eq!(
+            row_marks(&shapes, &nodes, &name).len(),
+            on_pos.len() + on_name.len(),
+            "no other cell of {name}'s row carries a mark"
         );
     }
     let line_y = |start: &str| {
