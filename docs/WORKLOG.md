@@ -43,7 +43,7 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `upgrader`, `saveeditor`,
+- The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1save`, `n1compiler`).
 - The checkpoint with the Export upgrader's and the Save editor's last changes in it (`ckahead`).
 - What the review of the Export upgrader's rows and windows asks for (`c79fixes`).
@@ -4272,6 +4272,9 @@ and no phase closes with one outstanding.
       it are broken by real files (95 chunked frames whose pieces miss their record, 23,194 with
       more than 7 bytes left past their chunks: `.tmp/lead/census_chunk_sums.txt`), so a comment
       at the branch names it
+    - [x] **N1panicfix** 2026-12-27, Neon's round ahead of it: 5 of 7 concerns accepted, `N2panicfix` follows the fixes
+      (`.tmp/lead/rulings_n1panicfix.md`); fixed in `n1panicfix`
+    - [ ] **N2panicfix** Neon's next round, over the fixes of `N1panicfix`
     - [ ] **A1panicfix** Astra's round over the three fix commits and that comment, with `pesfallback`'s change to the mesh split, after the
       queued ones (`.tmp/lead/astra_queue.md`); briefed anew 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1panicfix.md`)
 - [x] **PYLINT** 2026-12-23 (merge `168000fd3`), a Python analyzer, ruff, reads the scripts at each commit that changes one (the
@@ -4395,6 +4398,8 @@ and no phase closes with one outstanding.
     PES 2018's `DpFileListmax.bin`: `20_swipe`, `25_gametips`, `45_uniform`. The file is cut short, so it does not read as a list and nothing is renamed
   - [x] **S2dpflold** the second free round, over `dpflorder` and `base2misc`, ruled 2026-12-24: five causes accepted, all of them sentences, so the loop ends
     (`.tmp/lead/lowswe_rulings/S2dpflold_duck_rulings.md`). Their fixes are in `reviewwords`
+  - [x] **N1dpflold** 2026-12-27, Neon's round ahead of it: 3 of 7 concerns accepted, its loop ends
+    (`.tmp/lead/rulings_n1dpflold.md`); fixed in `n1pack`
   - [ ] **A1dpflold** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1dpflold.md`)
   - [x] **dpflold-pes21** 2026-12-24, the folder upgraded with it, line for line as the dry run said (`.tmp/lead/dpfl23/yes.txt`). A compile then took
     its colour files from a renamed midcup and installed its CPK (`.tmp/lead/dpfl23/look/compile.txt`). In the game, the players looked at
@@ -11744,6 +11749,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           exclusion for `CK1513`'s one missed mutant, the tests that `S1refusedrow` and `S1copycompile` asked for, and sentences of the
           spec that `S1copycompile` and `S2dpflold` found wrong. Its wrong versions are red (`.tmp/process/reviewfixes_perturb.log`,
           `reviewfixes_checks2.log`, `reviewfixes_checks3.log`)
+        - [x] **N1lookfixes** 2026-12-27, Neon's round ahead of it: 3 of 5 concerns accepted, its loop ends
+          (`.tmp/lead/rulings_n1lookfixes.md`); fixed in `n1shell`
         - [ ] **A1lookfixes** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1lookfixes.md`)
     - [x] **argspath** 2026-12-23 (merge `c6af9b874`), a long install path made the row over the grid wider than the window, which
       hid the path's end. It is now cut there, whole in its tooltip. By the lead, found by a mutation run (`CK0A38`), whose longer
@@ -11847,6 +11854,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1coveragepick** its free round (Tier 1: the choice decides what the upgrade writes), with `wrapperopen`, ruled 2026-12-24: seven
           accepted over its five parts, on tests and comments, none of reach (a), so the loop ends
           (`.tmp/lead/lowswe_rulings/S1coveragepick_duck_rulings.md`). Fixed in `nightfix`
+        - [x] **N1coveragepick** 2026-12-27, Neon's round ahead of it: none of 3 concerns accepted, its loop ends
+          (`.tmp/lead/rulings_n1coveragepick.md`); fixed in `n1upgrader`
         - [ ] **A1coveragepick** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1coveragepick.md`)
       - [x] **saveargs** 2026-12-23 (merge `ed597f633`), upgrading without the save, asked first in a dialog, the Save field's Browse button,
         and the field red while the save lacks a listed team (EU-GUI-05, a part of EU-GUI-04). An Opus sidekick's, landed first time; the
@@ -11889,6 +11898,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             parent is watched now. The two crates' tests pass here and on Linux (`.tmp/process/watchmissing_checks.log`,
             `watchmissing_linux.log`), and four wrong versions are red. The round also found a test of that watch too loose: it passed with
             the parent's whole tree watched, and fails now (`f858971fc`, `watchbeside_checks.log`)
+        - [x] **N1refusedrow** 2026-12-27, Neon's round ahead of it: 4 of 5 concerns accepted, its loop ends
+          (`.tmp/lead/rulings_n1refusedrow.md`); fixed in `n1upgrader`
         - [ ] **A1refusedrow** its paid round, briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1refusedrow.md`)
       - [x] **droplock** 2026-12-23, an export dropped on the window is no longer refused while an antivirus still reads a file just
         copied: the copy's last rename is tried again for two seconds, as the upgrade's own is (`pipeline`'s `retry_while_locked`). Seen
@@ -12045,6 +12056,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed
     - [~] **compwindow** the Compiler's window and the grid
     - [~] **compchecks** the Compiler's checks, messages and command line
+    - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
+      and none owes another round
     - [~] **upgrader** the Export upgrader's window, messages and command line
     - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them
     - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start
@@ -12058,8 +12071,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **n1compiler** the Compiler: a player without textures of his own whose one part fails counted as skipped though his face was packed
       (`N2fcompile-1`), a picture's size taken from a copy with hand-made levels (`N1mips-4`), the star rating of a player with a copied face
       (`N1star-1`), tests and texts; an Opus sidekick's, brief `.tmp/lead/brief_n1compiler.md`
+    - [x] **n1panicfix** 2026-12-27 a texture with one damaged byte in a chunk's size or count is refused, where it was filled up with zeros and
+      written (`N1panicfix-1`); none of 6,594 real textures is refused. The lead's own; its review is `N2panicfix`
+    - [ ] **n1pack** [after n1compiler] what a compile writes: a player whose files all failed still got his look in the save, his body hidden and
+      no model in its place (`N1cp3-1`), a kit that a team no longer has kept its settings in the CPK of the game's tables (`N1cp6-1`), a
+      cancelled compile logged as finished (`N1cc6-5`), an archive given as the exports folder said to be missing (`N1cc6-4`), tests and texts.
+      Briefed: `.tmp/lead/brief_n1pack.md`
+    - [ ] **n1models** [after n1compiler] the models, textures and messages of a compile: a texture of `Common/` named by its PNG name never found
+      by PES 15 to 17 (`N1cp4-1`), warnings about materials that nothing changed (`N1cp4-7`, `N1cp5-3`), a full game drive answered with "run as
+      administrator" (`N1cp6-4`), tests and texts. Beside `n1pack`, on other files. Briefed: `.tmp/lead/brief_n1models.md`
+    - [ ] **n1editor** [after n1save] the Save editor: players moved and then put back by an import still counted as moved (`N1se1-1`), a tier's
+      colour hidden on a player never named before, on PES 19 (`N1se2-1`), a test (`N1se2-10`)
+    - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), tests
     - [ ] **n1upgrader** [after c79fixes] the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
-      before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`)
+      before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`); what `N1refusedrow`,
+      `N1lookfixes` and the area's rounds ask for there, among them a Note with five team colours, whose fifth the Compiler warns about
+      (`N1up2-3`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow
