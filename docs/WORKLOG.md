@@ -45,8 +45,9 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- Release 0.0.3 (`REL003`), the next one: the look owed to the arrow keys and the shorter notice (`pitchkeys`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1a3mipsfix`) and those of the branches merged late
+- Release 0.0.3 (`REL003`), the next one: built, its free reviews queued or running.
+- What the reviews of the libraries found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`).
+- The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
@@ -6205,10 +6206,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         named `kitN`, a compressed normal map with a level of its own written as a color texture on PES 15 to 17, a fade list longer than the
         levels a file holds, the size of a texture with a level file in Sizes, a closest name that is the level file's, a folder whose name looks
         like a list, and tests. An Opus sidekick's, landed first time. The lead ran its checks again with main merged in (`.tmp/lead/a3mipsfix_checks.log`)
-        - [~] **S1a3mipsfix** its SWE-2 round (Tier 1), in four parts (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1a3mipsfix_a.md` to
-          `_d.md`; don't move that worktree)
-        - [ ] **a3mipsfix2** [after S1a3mipsfix] what its first two parts ask for: a third kit in a test of TC-CMN-21, the scene that its two tests share in one
-          helper, and four texts (the rulings are in `.tmp/lead/lowswe_rulings/`)
+        - [x] **S1a3mipsfix** 2026-12-27, its SWE-2 round (Tier 1), in four parts: none accepted was on a real input whose outcome changes, so its loop
+          ends (`.tmp/lead/lowswe_rulings/S1a3mipsfix_a_duck_rulings.md` to `_d_duck_rulings.md`)
+        - [ ] **a3mipsfix2** [after libfixes] what it asks for: a third kit in a test of TC-CMN-21, the scene that its two tests share in one helper, six
+          gaps in the tests that compile hand-made levels, and five texts
         - [ ] **A4mips** [after a3mipsfix2] Astra's next round, over those fixes
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
@@ -10982,10 +10983,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **A1fshirt** 2026-12-27, nine of eleven accepted, one of them (a), so the loop goes on (`.tmp/lead/rulings_a1fshirt.md`): the shirt number imported into the save (Tier 1), in one round with the preset switch, since
         both change what a Team TOML's import writes. The other three squad branches are Tier 2, read with their areas: the first run in
         `areas/shell`, the Ruleset editor's undo in `areas/rulesets`, the player that `check-aatf` names in `areas/saveeditor`
-        - [ ] **fshirtfix** what the round accepted: the Import window no longer says that the team holds every value when notes name some it
+        - [~] **fshirtfix** (in `libfixes`) what the round accepted: the Import window no longer says that the team holds every value when notes name some it
           could not take; four gaps in the tests; five sentences in docs and comments
-        - [ ] **S1fshirtfix** [after fshirtfix] the free round over those fixes (Tier 1)
-        - [ ] **A2fshirt** [after S1fshirtfix] Astra's second round over the same surface, owed by the round rule
+        - [ ] **A2fshirt** [after S1libfixes] Astra's second round over the same surface, owed by the round rule
       - [x] **A2fphrase** 2026-12-23, gone to `areas/compchecks`: a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs
     - [x] **N1ftextures** 2026-12-22 (Tier 1), the textures a Fox model names, found missing by `check` before a compile. Ten of
@@ -12152,8 +12152,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **S1li4fix** the free round over it (Tier 1): queued since 2026-12-27 (`4cc-studio-temp/review_a1dec/.tmp/S1li4fix.md`; don't move that worktree)
       - [x] **li6** 2026-12-27, the old editors' files, and the operations over a save (compare, apply, hide a body). 7 of 12 concerns accepted, none on
         a real input, so its loop ends (`.tmp/lead/rulings_n1li6.md`)
-        - [ ] **li6fix** what it asks for: a test over the seven versions that applies and reverses all that two entries differ in, three small tests, and the
-          texts that the code outgrew. After what 0.0.3 needs. Then a free round over it (Tier 1)
+        - [~] **li6fix** (with `li8fix` and `fshirtfix`, in `libfixes`) what it asks for: a test over the seven versions that applies and reverses all that two entries differ in, three small tests, and the
+          texts that the code outgrew
+          - [~] **libfixes** the three fix slices in one, an Opus sidekick's (`.tmp/lead/brief_libfixes.md`, `sk/libfixes` in `review_areas`)
+          - [ ] **S1libfixes** [after libfixes] the free round over it (Tier 1)
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
         input, so its loop ends (`.tmp/lead/rulings_n1li7.md`). Two are about a kind of model that none of the 7,922 at hand is
         (`.tmp/lead/li7_census.py`, `li7_thighs.py`)
@@ -12162,8 +12164,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **S1li7fix** [after li7fix] the free round over it (Tier 1): with the next slice over the same crate, since no behaviour changes
       - [x] **li8** 2026-12-27, textures read, resized, compressed and written, and the kit's own settings file. 4 of 8 concerns accepted, none on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li8.md`)
-        - [ ] **li8fix** what it asks for: two texts, the pictures of four tests given three different channels, and a rounding and the levels' other
-          channels tested. After what 0.0.3 needs. Then a free round over it (Tier 1)
+        - [~] **li8fix** (in `libfixes`) what it asks for: two texts, the pictures of four tests given three different channels, and a rounding and the
+          levels' other channels tested
       - [x] **li5** 2026-12-27, a player in a team's TOML, and the patch that a compile applies to the save. 7 of 8 concerns accepted, none a
         wrong value in a save, so its loop ends (`.tmp/lead/rulings_n1li5.md`)
         - [x] **li5fix** 2026-12-27 (`ca0ea78b3`, merge `60b4d5d89`), what it asks for, by the lead: a Team TOML refused for a look its version lacks
@@ -12480,7 +12482,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     as the arrow buttons of his popover do. 2,768 tests and clippy pass, ten wrong versions are red (`.tmp/lead/pitchkeys_checks.log`)
     - [ ] **S1pitchkeys** the free round over it and the notice's short form (Tier 2), queued among the first
       (`4cc-studio-temp/review_scripts/.tmp/S1pitchkeys.md`; don't move that worktree)
-    - [ ] **look** the keys and the shorter notice in the built window, and the picture of the card `unofficial-save-notice` made again
+    - [x] **look** 2026-12-27, in the built window (`.tmp/lead/look003/`): three presses right and two up moved a player of /3/ on PES 2021 from
+      30, 24 to 33, 26, and one Ctrl+Z took him back; Down held stops at Y 4, and his position follows; the player list stays where it was. Presses
+      more than a second apart are each a step of undo, as with the arrow buttons. The shorter notice shows in both themes, and its card has
+      the new picture
   - [x] **version** 2026-12-27, main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3
     to the VTL12 organizer, who has to be told of it (`cut003`)
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
