@@ -5,19 +5,19 @@
 //! tools' views share. The module tree is closed: format knowledge belongs in a lib crate, and a
 //! widget used by one tool in that tool's `view/`. This file only re-exports.
 
-pub mod command_run;
-pub mod events;
+mod command_run;
+mod events;
 pub mod files;
 pub mod help;
 pub mod icons;
-pub mod pes_process;
-pub mod redact;
+mod pes_process;
+mod redact;
 pub mod repro;
 pub mod settings;
 pub mod shell;
-pub mod status;
+mod status;
 pub mod theme;
-pub mod tool;
+mod tool;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod updater;
 pub mod widgets;
@@ -30,7 +30,7 @@ pub use help::{CatalogRow, HelpSection, HelpTarget, HelpTopic, run_help};
 pub use pes_process::{RunningPes, running_pes};
 pub use redact::redact_home;
 pub use repro::Recorder;
-pub use settings::{COMMON_KEY, CommonSettings, Settings, SettingsError, Theme};
+pub use settings::{CommonSettings, Settings, SettingsError, Theme};
 #[cfg(not(target_arch = "wasm32"))]
 pub use settings::{SETTINGS_FILE_NAME, resolve_data_dir, settings_file_writable, user_config_dir};
 pub(crate) use shell::APP_NAME;

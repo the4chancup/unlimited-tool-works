@@ -658,11 +658,12 @@ impl StudioApp {
     #[cfg(target_arch = "wasm32")]
     fn poll_update(&mut self, _egui_ctx: &egui::Context) {}
 
-    /// The first frame's record of the program's `version`: the `Updated to` notice
-    /// when the version whose window last started is older, then `version` stored in
-    /// `last_run_version` and saved as every settings change is, whatever the
-    /// comparison found, so the notice shows on one start only. The command line never
-    /// comes here: it reads and writes no `last_run_version`.
+    /// The first frame's record of the program's `version` in `last_run_version`, the
+    /// version whose window last started. When another is stored, or none, `version`
+    /// takes its place, saved as every settings change is, with the `Updated to` notice
+    /// when the one stored is older: so the notice shows on one start only. A start of
+    /// the version already stored writes nothing. The command line never comes here: it
+    /// reads and writes no `last_run_version`.
     #[cfg(not(target_arch = "wasm32"))]
     fn record_version(&mut self) {
         let own = self.version;
@@ -674,6 +675,9 @@ impl StudioApp {
             .common
             .last_run_version
             .replace(own.to_owned());
+        if last_run.as_deref() == Some(own) {
+            return;
+        }
         if let Some(notice) = updated_notice(last_run.as_deref(), own) {
             self.ctx.notify(notice);
         }
@@ -756,8 +760,13 @@ impl StudioApp {
         texts
     }
 
-    /// Whether one of the modals [`Self::open_help`] closes is open.
-    fn shell_dialog_open(&self) -> bool {
+    /// Whether a modal that F1 closes is open: one of those [`Self::open_help`] closes, but
+    /// for the update's while it downloads.
+    fn closes_for_f1(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.update_dialog.shows_download() {
+            return false;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if self.update_dialog.is_open() || self.report.is_open() {
             return true;
@@ -767,7 +776,8 @@ impl StudioApp {
 
     /// Opens the help window at `target`. A shell modal (the settings menu, the About
     /// popup, the update and report dialogs) closes first so it cannot cover the
-    /// non-modal window.
+    /// non-modal window. F1 does not come here while an update downloads, because a key
+    /// pressed in passing must not hide the download.
     fn open_help(&mut self, target: &HelpTarget) {
         self.settings_menu.close();
         self.sidebar.about_open = false;
@@ -787,9 +797,8 @@ impl StudioApp {
     /// already dismissed) or a left-slot entry's, which dismisses nothing. `SwitchTool` goes
     /// through the shell's own switch; `FixPesPath` points the settings at the running exe's
     /// folder, the main row or the version's own entry once any exists, then saves as any
-    /// change; `OpenSettings` opens the settings menu on the active tool's section;
-    /// `OpenHelp` opens the help window at the target; `OpenUpdateDetails` opens the update
-    /// offer's dialog; `OpenFolder` opens the folder in the system's file manager
+    /// change; `OpenHelp` opens the help window at the target; `OpenUpdateDetails` opens the
+    /// update offer's dialog; `OpenFolder` opens the folder in the system's file manager
     /// (`files::open_folder`).
     fn apply_notice_effect(&mut self, effect: ActionEffect) {
         match effect {
@@ -797,7 +806,6 @@ impl StudioApp {
             ActionEffect::FixPesPath { folder, version } => {
                 self.ctx.set_pes_folder_for(&folder, version);
             }
-            ActionEffect::OpenSettings => self.settings_menu.open(self.active, &self.ctx),
             ActionEffect::OpenHelp(target) => self.open_help(&target),
             #[cfg(not(target_arch = "wasm32"))]
             ActionEffect::OpenUpdateDetails => self.update_dialog.open(),
@@ -1092,11 +1100,12 @@ impl eframe::App for StudioApp {
                 .show(ui.ctx(), &mut self.ctx, &mut self.sidebar);
         } else {
             // F1 opens the help on the active tool's chapter, as the sidebar's `?` does. It
-            // closes a dialog of the shell's own first, but a tool's asks for an answer, and
-            // the help would open under it.
-            let tools_dialog =
-                !self.shell_dialog_open() && ui.memory(|memory| memory.top_modal_layer()).is_some();
-            if !tools_dialog && ui.input(|input| input.key_pressed(egui::Key::F1)) {
+            // closes a dialog of the shell's own first. It opens nothing under a dialog that
+            // stays, since the help would open beneath it: a tool's, which asks for an answer,
+            // and the update's while it downloads.
+            let dialog_stays =
+                !self.closes_for_f1() && ui.memory(|memory| memory.top_modal_layer()).is_some();
+            if !dialog_stays && ui.input(|input| input.key_pressed(egui::Key::F1)) {
                 let target = HelpTarget {
                     tool: self
                         .tools

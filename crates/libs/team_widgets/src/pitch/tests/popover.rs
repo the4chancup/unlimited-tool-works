@@ -583,6 +583,63 @@ fn close_popover_closes_the_open_popover() {
     assert_eq!(popover_rect(&window.ctx, &view), None, "nothing drawn");
 }
 
+// An armed pick is of the pitch it was armed on. The next pitch drawn
+// under another id (another team's) drops it, whichever pick it is. An
+// instruction's target is dropped with its preset too, where a role and
+// Join the attack are the team's and stay, and a change of formation
+// drops none of them.
+#[test]
+fn an_armed_pick_ends_with_the_pitch_it_was_armed_on() {
+    let target = Assign::Target {
+        side: InstructionSide::Attack,
+        index: 0,
+    };
+    let rows = fixture_rows(PesVersion::Pes21);
+    let roster = roster_rows(&rows);
+    for assign in [Assign::Role(6), Assign::Join, target] {
+        for (change, salt, preset, formation, stays) in [
+            ("nothing", "one team", 0, 0, true),
+            ("the team", "another team", 0, 0, false),
+            ("the preset", "one team", 1, 0, assign != target),
+            ("the formation", "one team", 0, 1, true),
+            ("the view", "no pitch", 0, 0, false),
+        ] {
+            let mut window = Headless::sized(600.0, 450.0);
+            let mut tactics = fixture_tactics(PesVersion::Pes21);
+            tactics.presets[0].style.fluid = Some(true);
+            let mut view = TacticsView::default();
+            let mut draw = |salt: &str, view: &mut TacticsView| {
+                window.frame(vec![], |ui| {
+                    pitch(
+                        ui,
+                        salt,
+                        PesVersion::Pes21,
+                        &mut tactics,
+                        view,
+                        &roster,
+                        false,
+                    );
+                });
+            };
+            draw("one team", &mut view);
+            view.assign = Some(assign);
+            draw("one team", &mut view);
+            assert_eq!(view.assign, Some(assign), "premise: armed");
+            (view.preset, view.formation) = (preset, formation);
+            if salt == "no pitch" {
+                view.leave_pitch();
+            } else {
+                draw(salt, &mut view);
+            }
+            assert_eq!(
+                view.assign,
+                stays.then_some(assign),
+                "{assign:?} after a change of {change}"
+            );
+        }
+    }
+}
+
 // The popover's Position combo lists the positions the slot's spot
 // offers and writes the picked position byte to the shown formation's
 // slot alone: the fixture's RB at (89, 12) is offered CB and RB, and
@@ -1405,7 +1462,7 @@ fn selected_arms(shapes: &[egui::epaint::ClippedShape]) -> Vec<[egui::Pos2; 2]> 
 /// centred at `centre`: eight arms — the upright ones 5 to fit the
 /// badge's height, the across ones 9 — each ending on a badge corner.
 #[track_caller]
-fn assert_badge_brackets(shapes: &[egui::epaint::ClippedShape], centre: egui::Pos2) {
+pub(super) fn assert_badge_brackets(shapes: &[egui::epaint::ClippedShape], centre: egui::Pos2) {
     let badge = egui::Rect::from_center_size(centre, egui::vec2(BADGE_W, BADGE_H));
     let arms = selected_arms(shapes);
     assert_eq!(arms.len(), 8, "the swap mark's eight corner arms");

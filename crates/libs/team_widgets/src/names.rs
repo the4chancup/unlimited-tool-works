@@ -1,6 +1,7 @@
 //! How the save editor and the widgets draw a savefile name: its colour
 //! codes applied as text colours, the in-game look. `append_name` is the
-//! draw, `plain_format` the run the codes leave plain.
+//! draw, `plain_format` the run the codes leave plain, `fill_plain` that
+//! run's colour where the widget's own is not the one wanted.
 
 use pes_savefile::model::names::name_spans;
 
@@ -25,6 +26,17 @@ pub fn append_name(job: &mut egui::text::LayoutJob, name: &str, font: &egui::Fon
             None => plain_format(font.clone()),
         };
         job.append(text, 0.0, format);
+    }
+}
+
+/// Recolours the plain runs `append_name` left in `job` (its
+/// `PLACEHOLDER` sections) `color`, for a job drawn in another colour
+/// than the widget's own text colour.
+pub fn fill_plain(job: &mut egui::text::LayoutJob, color: egui::Color32) {
+    for section in &mut job.sections {
+        if section.format.color == egui::Color32::PLACEHOLDER {
+            section.format.color = color;
+        }
     }
 }
 

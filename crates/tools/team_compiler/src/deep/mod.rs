@@ -79,8 +79,8 @@ use std::iter;
 
 use aesthetics_export::{
     ContentFinding, Disposition, FileDescriptor, FileKind, IssueScope, KitTextureSource, LogoFit,
-    ModelFormat, PlayerFolder, SharedKind, SharedModelFolder, ValidatedAestheticsExport,
-    common_link_target, legacy_kit_tokens,
+    ModelFormat, PlayerFolder, SharedKind, SharedModelFolder, TEAM_COLORS,
+    ValidatedAestheticsExport, common_link_target, legacy_kit_tokens,
 };
 use dds_convert::{SourceFormat, TextureRole, VramSize};
 use pes_savefile::settings_toml::PlayerSettings;
@@ -88,7 +88,7 @@ use pes_version::{Engine, PesVersion};
 use rayon::prelude::*;
 use vtree::ScopePath;
 
-use crate::bins::{KIT_COLORS, TEAM_COLORS};
+use crate::bins::KIT_COLORS;
 use crate::kit_variants::kit_lookup_keys;
 use crate::messages::Code;
 use crate::mip_levels;

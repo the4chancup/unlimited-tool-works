@@ -240,6 +240,37 @@ fn a_team_entry_holding_two_colors_keeps_the_first() {
     );
 }
 
+// EU-ROOT-11
+#[test]
+fn the_team_colors_past_the_fourth_are_leftovers() {
+    let sandbox = Sandbox::new("root_six_colors");
+    fs::create_dir_all(sandbox.path("co Spring")).unwrap();
+    fs::write(
+        sandbox.path("co Spring/co Note.txt"),
+        "Team: /co/\r\n\r\nTeam Colours:\r\n- 1st: 048 146 082\r\n- 2nd: 221 000 000\r\n- 3rd: 000 000 000\r\n- 4th: 255 255 255\r\n- 5th: #0070DD\r\n- 6th: #FFF468\r\n",
+    )
+    .unwrap();
+    sandbox.save("EDIT");
+    sandbox.complete_old("co Spring");
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT");
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    assert_eq!(
+        fs::read(sandbox.path("co Full Spring/colors.txt")).unwrap(),
+        b"048 146 082\n221 000 000\n000 000 000\n255 255 255\n"
+    );
+    let leftovers: Vec<String> = run
+        .stdout()
+        .lines()
+        .filter(|line| line.contains("leftover_dropped"))
+        .map(str::to_owned)
+        .collect();
+    let expected = ["- 5th: #0070DD", "- 6th: #FFF468"].map(|line| {
+        format!("- co Spring: Warning leftover_dropped at co Note.txt (line={line}): file left out")
+    });
+    assert_eq!(leftovers, expected, "{}", run.stdout());
+}
+
 // EU-ROOT-05
 #[test]
 fn a_shift_jis_notes_ascii_colors_read() {

@@ -291,11 +291,17 @@ fn a_crash_test_logs_the_unclean_notice_and_shows_no_dialog() {
     assert!(status.success(), "the session run exited with {status}");
 
     let log = fs::read_to_string(sandbox.root.join("data/utw.log")).unwrap();
+    let mut lines = log.lines();
+    let notice = lines.find(|line| {
+        line.starts_with("INFO ") && line.contains("The last session did not close normally")
+    });
     assert!(
-        log.lines().any(|line| line.starts_with("INFO ")
-            && line.contains("The last session did not close normally")
-            && line.contains("utw.old.log")),
-        "the notice the dialog would have shown is not in the log at INFO: {log}"
+        notice.is_some()
+            && lines
+                .next()
+                .is_some_and(|line| line.ends_with("utw.old.log")),
+        "the notice the dialog would have shown is not in the log at INFO, the old log's path \
+         on the next line: {log}"
     );
 }
 

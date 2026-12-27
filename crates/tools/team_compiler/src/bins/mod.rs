@@ -14,6 +14,7 @@ pub(crate) mod shared_ids;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
+use aesthetics_export::TEAM_COLORS;
 use anyhow::{Context, ensure};
 use color_tools::icon::ICONS;
 use kit_config::KitSlot;
@@ -28,9 +29,6 @@ pub(crate) type Rgb = [u8; 3];
 
 /// The colors a kit's `colors.txt` gives: the kit's two menu colors.
 pub(crate) const KIT_COLORS: usize = 2;
-
-/// The colors the root `colors.txt` gives: a `TeamColor.bin` record holds four.
-pub(crate) const TEAM_COLORS: usize = 4;
 
 /// The team of each bin's first record.
 const FIRST_TEAM: u16 = 100;

@@ -10,8 +10,8 @@ A dragged player takes the position the game's own editor would give him there,
 which can depend on his ratings: the spot offers up to two positions and he takes
 the one he rates higher at. The pitch stays lit only where he is rated A or B.
 
-Dropping him on another starter trades their places and positions in the formation
-on screen alone: the preset's other two formations and the other presets keep
+Dropping him on another starter, or right beside one, trades their places and
+positions in the formation on screen alone: the preset's other two formations and the other presets keep
 theirs. To swap two starters everywhere, drag one's row onto the other's in the list
 under the pitch instead.
 

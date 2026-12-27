@@ -23,10 +23,18 @@ fn a_window_centred_on_the_200_percent_monitor_stands_on_it() {
     let desk = mixed_desk(&eframe::Frame::_new_kittest());
     assert_eq!(
         monitor_under(&viewport, 0.75, &desk),
-        Some(egui::Rect::from_min_size(
-            egui::pos2(1280.0, -218.0),
-            egui::vec2(2560.0, 1440.0)
-        )),
-        "the second monitor's rectangle in the window's points at 1.5 pixels per point"
+        Some(FitMonitor {
+            points: egui::Rect::from_min_size(
+                egui::pos2(960.0, -163.5),
+                egui::vec2(1920.0, 1080.0)
+            ),
+            scale_ratio: 1.0,
+        }),
+        "the second monitor's pixels over its 200%"
+    );
+    assert_eq!(
+        monitor_under(&viewport, 0.75, &[]),
+        None,
+        "no window to ask"
     );
 }

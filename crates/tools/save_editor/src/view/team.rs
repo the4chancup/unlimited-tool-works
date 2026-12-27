@@ -121,11 +121,10 @@ pub(super) const KIT_NUMBER_LABEL: &str = "Number";
 pub(super) const BOUND_TEAM_LABEL: &str = "Bound team ID";
 
 /// The team view for the selected team: the title's row (the screens'
-/// toggle, then `<id> <name>`), one wrapped row holding the name, short name and
-/// colour pairs, the manager and stadium IDs and the `Kit slots…` button
-/// (whole units wrap to a second row where the view is narrower, a pair
-/// never splits), then the Tactics editor. Nothing when the selection
-/// names no team of the save.
+/// toggle, then `<id> <name>`), one row holding the name, short name and
+/// colour pairs, the manager and stadium IDs and the `Kit slots…` button,
+/// then the Tactics editor. Nothing when the selection names no team of
+/// the save.
 pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some((team_id, version, team)) = selected_team(view) else {
         return;
@@ -244,10 +243,11 @@ pub(crate) fn kit_slots_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     }
 }
 
-/// The name field's unit (the draft's `teamFields` pair). A keystroke
-/// `team_text_fits` refuses is not taken — the field shows the stored text
-/// again next frame, the info strip's Name field's rule. A changed name
-/// sets the name flag.
+/// The name field's unit (the draft's `teamFields` pair), its colour codes
+/// spelled as the info strip's Name field spells them. A keystroke
+/// `team_text_fits` refuses, measured on the name as stored, is not taken —
+/// the field shows the stored text again next frame, that field's rule. A
+/// changed name sets the name flag.
 fn name_pair(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -256,13 +256,14 @@ fn name_pair(
     team: &TeamEntry,
 ) {
     ui.label(TEAM_LABEL);
-    let mut name = team.name.clone();
+    let mut shown = info_strip::shown_name(&team.name);
     // `add_sized` allocates the width itself: the field keeps its own 140
     // (the draft's `#team-name`) whatever the wrapped row offers it.
     let response = ui.add_sized(
         [140.0, ui.spacing().interact_size.y],
-        text_box(egui::TextEdit::singleline(&mut name).desired_width(140.0)),
+        text_box(egui::TextEdit::singleline(&mut shown).desired_width(140.0)),
     );
+    let name = info_strip::typed_name(&shown);
     if response.changed() && team_text_fits(version, TeamText::Name, &name) {
         edit_team(session, team_id, response.id.value(), |team| {
             team.name = name;
@@ -313,7 +314,8 @@ fn short_pair(
 /// suggestions, the stored 6-bit channels shown as 8 bits and back
 /// (`channel_to_show`/`channel_to_store`), its R, G and B fields
 /// counting to 63 as the game's Create Colour editor shows them, and the
-/// stored channels beside it (`format_rgb`). On PES 15/16 the pair draws
+/// stored channels beside it (`format_rgb`), which follow a drag in the
+/// picker as the swatch does. On PES 15/16 the pair draws
 /// disabled with the `PES NN+` tooltip, in the same place.
 fn colour_unit(
     ui: &mut egui::Ui,
@@ -354,8 +356,10 @@ fn colour_unit(
                 });
             }
             // `colors` still holds the value from before this frame's
-            // edit, so the numbers come from `shown`, the pick narrowed
-            // to the channels the save stores.
+            // edit, so the numbers come from the picker: the colour under
+            // the pointer during a drag, else `shown`, either narrowed to
+            // the channels the save stores.
+            let shown = out.candidate.unwrap_or(shown);
             ui.label(
                 egui::RichText::new(format_rgb(shown.map(channel_to_store)))
                     .monospace()

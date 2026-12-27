@@ -56,8 +56,8 @@ Win32 original hurt the most):
   popover's top-right corner sits on the marker's bottom-left corner as it stood at the click,
   and there it stays while his X and Y change, so the fields' arrows stay under the pointer
   rather than moving off with the marker. A press outside the popover closes it, as Close
-  and Escape do. An Escape that closes the position list or gives up a number being typed
-  does that alone.
+  and Escape do. An Escape that closes the position list, or ends the typing in a number's
+  box, does that alone, and the number stays as typed.
 
   X (5 to 99) and Y (4 to 47: the game's movable range, `aatf_rules.md` "The illegal
   formation check", clause 2, which a drop's snap keeps to as well; 0 to 104 and 0 to 48, the
@@ -610,7 +610,8 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
     (255), so a byte the game never read as a target does not show up as one.
   - Picking between two of them keeps the target.
   - Picking an instruction that takes none puts back the target byte the file held when opened
-    or last saved (the unsaved-changes baseline), not 255. The game reads no target there and
+    or last saved (the unsaved-changes baseline), not 255, if the instruction it held then had no
+    target either (Tight Marking has one, an opponent); if it had one, the byte becomes 255. The game reads no target there and
     writes its own byte (0 under 2,303 of the 2,445 unassigned entries of the maintainer's PES
     2017 save, 255 under 123), so a fixed 255 left a change no row could show after a round
     trip back to the instruction as opened ("No target -> No target").
@@ -637,7 +638,8 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
 - **A preset copy or swap moves the whole preset**, man marking included (4ccEditor's preset
   holds no man marking, so its copy leaves the target's): the game's own copy preset is how
   members bring a match's man marking into a team (DECISIONS 2026-10-12), so the copy carries
-  it. A formation copy or swap moves the eleven slots' position, X and Y within the shown
+  it. A copied instruction that has no target leaves out its target byte, which means nothing: the
+  byte of the one it replaces stays, since another would be a change that no row can show. A formation copy or swap moves the eleven slots' position, X and Y within the shown
   preset; the starting eleven is the team's and stays.
 - **A pitch player dropped on another** swaps the two on the pitch: their two slots exchange
   position, X and Y in the shown formation of the shown preset alone, each player staying in

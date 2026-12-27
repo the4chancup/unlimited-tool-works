@@ -129,6 +129,11 @@ impl UpdateDialog {
         self.open
     }
 
+    /// Whether the dialog is up and shows an install that runs.
+    pub(super) fn shows_download(&self) -> bool {
+        self.open && matches!(self.stage, Stage::Downloading(_))
+    }
+
     /// Hides the dialog without an answer, as the shell closes its other
     /// modals (a held close, the help window opening). The stage stays, a
     /// running install too.

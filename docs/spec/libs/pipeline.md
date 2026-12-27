@@ -295,7 +295,8 @@ watched, so that a window whose folder was deleted lists it again once someone m
 
 A watch over one file is over its folder, which has to be there, and counts that file's name alone, whatever
 its case. We don't watch the file itself, because a program may save by renaming a new file onto the old one,
-and the watch would stay on the one replaced. The Compiler watches the teams list this way.
+and the watch would stay on the one replaced. The Compiler watches the teams list this way, and the Export
+upgrader its save.
 
 ## Tests
 

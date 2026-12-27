@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 
-use export_grid::{CellKey, ExportMap, Row, RowBody};
+use export_grid::{CellKey, CellState, ExportMap, Row, RowBody};
 use studio_core::LogLine;
 use teams_list::TeamName;
 
@@ -360,6 +360,14 @@ impl Reads {
     /// ([`Self::look_at_output`]).
     pub(crate) fn ready(&self) -> &[bool] {
         &self.ready
+    }
+
+    /// Whether an export has not been read: any before the first read ends, and a
+    /// team's while there is no save to read it with. One whose row is a message
+    /// has been.
+    pub(crate) fn any_unread(&self) -> bool {
+        let mut rows = self.rows.iter();
+        rows.any(|row| row.label.state == CellState::Unchecked)
     }
 
     /// Whether an export is ready to upgrade, as [`Self::ready`] says it.

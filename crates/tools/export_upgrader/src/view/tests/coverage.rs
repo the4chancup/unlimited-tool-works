@@ -422,6 +422,21 @@ fn a_finding_of_the_output_stands_on_the_cell_it_is_about() {
     );
 }
 
+// EU-GUI-21
+#[test]
+fn a_value_left_out_of_a_player_s_settings_stands_on_his_face_cell() {
+    let mut w = open("coverage_value_refused", PesVersion::Pes16);
+    // `/jp/`'s player 05 in the PES 16 fixture save has a goal celebration that no key can hold.
+    let face = w.root.join("old_exports/jp Spring/Faces/XXX05 - A");
+    fs::create_dir_all(&face).unwrap();
+    fs::write(face.join("oral_face_neck_win32.model"), b"model").unwrap();
+    complete_old_with_a_face(&w.root.join("old_exports/jp Spring"));
+    game_save(&w.documents, PesVersion::Pes16, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert_eq!(holders(&w, "jp Spring", "settings_value_refused"), ["05"]);
+}
+
 // EU-GUI-06
 #[test]
 fn an_export_left_unread_keeps_its_pick_until_a_save_is_given() {

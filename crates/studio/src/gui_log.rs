@@ -203,8 +203,8 @@ impl InstalledLog {
 /// sink at level `Info` and returns what it opened.
 /// `None` means no log this run: no data location yet (a first run, whose dialog has
 /// not chosen one — a log written elsewhere would leave a folder behind that the
-/// portable choice promised not to), or the file cannot be opened (a read-only location
-/// the status bar already reports) (ST-RUN-07).
+/// portable choice promised not to), or the file cannot be opened (a read-only location),
+/// which nothing tells the member (ST-RUN-07).
 pub(crate) fn install_gui_logger(data_dir: &Path, slot: u32) -> Option<InstalledLog> {
     let first_line = format!("{} {}", studio_core::app_name!(), version_label());
     let opened = open_log(data_dir, slot, &first_line).ok()?;
@@ -334,14 +334,14 @@ pub(crate) fn unclean_text(old_log: &Path, dump: Option<&Path>) -> String {
                 None => dump.display().to_string(),
             };
             format!(
-                "The last session did not close normally. If it crashed, please post these two files on the /aesco/ server or the divegrass thread: {} and {}. The log shows your home folder as ~, which keeps your user name out of it, but {} may still show your user name.",
+                "The last session did not close normally. If it crashed, please post these two files on the /aesco/ server or the divegrass thread:\n{}\n{}\nThe log shows your home folder as ~, which keeps your user name out of it, but {} may still show your user name.",
                 old_log.display(),
                 dump.display(),
                 dump_name
             )
         }
         None => format!(
-            "The last session did not close normally. If it crashed, please post this file on the /aesco/ server or the divegrass thread: {}. It shows your home folder as ~, which keeps your user name out of it.",
+            "The last session did not close normally. If it crashed, please post this file on the /aesco/ server or the divegrass thread:\n{}\nIt shows your home folder as ~, which keeps your user name out of it.",
             old_log.display()
         ),
     }
@@ -360,15 +360,28 @@ pub(crate) fn unclean_notice(installed: &InstalledLog) -> Option<String> {
     ))
 }
 
-/// One `session` line through `logger` at `Info`, the level `FileLog` keeps.
-fn session_line(logger: &dyn log::Log, line: &'static str) {
+/// One `session` line through `logger` at `level`.
+fn session_line(logger: &dyn log::Log, level: Level, line: &str) {
     logger.log(
         &Record::builder()
-            .level(Level::Info)
+            .level(level)
             .target("session")
             .args(format_args!("{line}"))
             .build(),
     );
+}
+
+/// Tells the member through `show` that the window could not be opened, and returns that
+/// run's exit code. `error` goes in the log first, so that `guard_gui`'s closing line comes
+/// after it.
+pub(crate) fn window_refused(
+    error: &anyhow::Error,
+    show: impl FnOnce(&str),
+    logger: &dyn log::Log,
+) -> ExitCode {
+    session_line(logger, Level::Error, &format!("{error:#}"));
+    show(&format!("error: {error:#}"));
+    ExitCode::from(3)
 }
 
 /// Runs the window inside a panic guard: a clean return is the window's own code, while
@@ -377,7 +390,7 @@ fn session_line(logger: &dyn log::Log, line: &'static str) {
 /// another thread is logged by the hook but raises no dialog here: the hook cannot tell
 /// a panic that will be recovered from one that ends the process. `logger` gets the
 /// session's closing line (ST-RUN-09): a clean return writes `CLOSING_LINE` (the
-/// window's own error exit included, that failure already told) and a reported panic
+/// window's own error exit included, `window_refused` having told it) and a reported panic
 /// writes `CRASH_REPORTED_LINE` once `show` has run. `close` is the session's teardown
 /// — the session link's — run with the code the run ended with just before the closing
 /// line: a line it logs (a monitor restarted over a broken pipe, a stalled sender's
@@ -393,14 +406,14 @@ pub(crate) fn guard_gui(
     let code = match panic::catch_unwind(AssertUnwindSafe(run)) {
         Ok(code) => {
             close(code);
-            session_line(logger, CLOSING_LINE);
+            session_line(logger, Level::Info, CLOSING_LINE);
             code
         }
         Err(payload) => {
             show(&crash_text(&panic_message(payload.as_ref()), log));
             let code = ExitCode::from(PANIC_EXIT);
             close(code);
-            session_line(logger, CRASH_REPORTED_LINE);
+            session_line(logger, Level::Info, CRASH_REPORTED_LINE);
             code
         }
     };
@@ -409,9 +422,9 @@ pub(crate) fn guard_gui(
 }
 
 /// The blocking dialog raised when a double-clicked window cannot print: `Error` for a
-/// startup error, a window that could not open or the panic that ended it; `Info` for
-/// the unclean-shutdown notice, whose session may have been ended by Windows rather
-/// than crashed, so its wording stays neutral. Titled with the suite's
+/// command line refused, a startup error, a window that could not open or the panic that
+/// ended it; `Info` for the unclean-shutdown notice, whose session may have been ended by
+/// Windows rather than crashed, so its wording stays neutral. Titled with the suite's
 /// name, one OK button.
 pub(crate) fn show_dialog(level: rfd::MessageLevel, text: &str) {
     rfd::MessageDialog::new()
@@ -670,6 +683,45 @@ mod tests {
     }
 
     #[test]
+    fn a_window_that_could_not_open_is_in_the_log_before_its_dialog_and_the_closing_line() {
+        let dir = TestDir::new("window_refused");
+        let logger = FileLog {
+            file: Mutex::new(open_log(dir.path(), 1, "v").unwrap().file),
+            home: None,
+        };
+        let written = || fs::read_to_string(dir.path().join(LOG_FILE_NAME)).unwrap();
+        let error = anyhow::anyhow!("cannot open the window (no graphics adapter)");
+        let mut shown = Vec::new();
+        let code = guard_gui(
+            || {
+                window_refused(
+                    &error,
+                    |text| shown.extend([text.to_owned(), written()]),
+                    &logger,
+                )
+            },
+            None,
+            |text| panic!("a window that did not open is no crash: {text}"),
+            |_| (),
+            &logger,
+        );
+        assert_eq!(format!("{code:?}"), format!("{:?}", ExitCode::from(3)));
+        let refused = "v\nERROR session: cannot open the window (no graphics adapter)\n";
+        assert_eq!(
+            written(),
+            format!("{refused}INFO  session: {CLOSING_LINE}\n")
+        );
+        assert_eq!(
+            shown,
+            [
+                "error: cannot open the window (no graphics adapter)",
+                refused
+            ],
+            "the dialog's text, and the log as it stood when the dialog came"
+        );
+    }
+
+    #[test]
     fn crash_text_asks_for_the_log_before_it_gives_the_error() {
         let text = crash_text("a field too wide", Some(Path::new(r"D:\UTW\data\utw.log")));
         assert_eq!(
@@ -814,24 +866,29 @@ mod tests {
     // ST-RUN-09
     #[test]
     fn unclean_text_names_the_old_log() {
-        let text = unclean_text(Path::new("C:\\data\\utw.old.log"), None);
-        assert!(text.contains("did not close normally"), "{text}");
-        assert!(text.contains("C:\\data\\utw.old.log"), "{text}");
+        assert_eq!(
+            unclean_text(Path::new("C:\\data\\utw.old.log"), None),
+            "The last session did not close normally. If it crashed, please post this file on \
+             the /aesco/ server or the divegrass thread:\n\
+             C:\\data\\utw.old.log\n\
+             It shows your home folder as ~, which keeps your user name out of it."
+        );
     }
 
     // ST-RUN-10
     #[test]
     fn unclean_text_with_a_dump_names_the_log_and_the_dump() {
-        let text = unclean_text(
-            Path::new("C:\\data\\utw.old.log"),
-            Some(Path::new("C:\\data\\utw.dmp")),
-        );
-        assert!(text.contains("did not close normally"), "{text}");
-        assert!(text.contains("C:\\data\\utw.old.log"), "{text}");
-        assert!(text.contains("C:\\data\\utw.dmp"), "{text}");
         assert_eq!(
-            unclean_text(Path::new("C:\\data\\utw.old.log"), None),
-            "The last session did not close normally. If it crashed, please post this file on the /aesco/ server or the divegrass thread: C:\\data\\utw.old.log. It shows your home folder as ~, which keeps your user name out of it."
+            unclean_text(
+                Path::new("C:\\data\\utw.old.log"),
+                Some(Path::new("C:\\data\\utw.dmp")),
+            ),
+            "The last session did not close normally. If it crashed, please post these two files \
+             on the /aesco/ server or the divegrass thread:\n\
+             C:\\data\\utw.old.log\n\
+             C:\\data\\utw.dmp\n\
+             The log shows your home folder as ~, which keeps your user name out of it, but \
+             utw.dmp may still show your user name."
         );
     }
 

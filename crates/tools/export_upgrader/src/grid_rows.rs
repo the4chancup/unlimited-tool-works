@@ -10,7 +10,6 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 use aesthetics_export::{DEFAULT_KIT_ICON, ExportCoverage, read_colors_txt, team_name};
-use anyhow::anyhow;
 use egui::Color32;
 use export_grid::{
     Cell, CellKey, CellState, GridButton, KitIcon, Line, Open, Outline, Position, Row, RowBody,
@@ -260,17 +259,8 @@ pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) ->
 /// The save `save_text` names, loaded once for the whole read; `None` when it
 /// names none: an empty text, or no text at all.
 fn load_save(save_text: Option<&str>) -> Result<Option<EditFile>, CliError> {
-    let Some(save_text) = save_text.filter(|text| !text.is_empty()) else {
-        return Ok(None);
-    };
-    upgrade::load_save(&UpgradeArgs {
-        exports: Vec::new(),
-        all: None,
-        savefile: Some(PathBuf::from(save_text)),
-        loose: false,
-        coverage: None,
-        output: None,
-    })
+    let path = save_text.filter(|text| !text.is_empty()).map(Path::new);
+    path.map(upgrade::load_savefile).transpose()
 }
 
 /// One export's row: read, its message when it cannot be, or its label and
@@ -299,18 +289,10 @@ fn read_row(
         coverage: export.pick,
         output: Some(output.to_path_buf()),
     };
-    let result = upgrade::check_export(path, &args).and_then(|invocation| {
-        let save = match save {
-            _ if referee => None,
-            Ok(save) => save.as_ref(),
-            Err(error) => return Err(CliError::new(error.exit_code, anyhow!("{error}"))),
-        };
-        upgrade::read_export(&invocation, &args, save)
-    });
-    match result {
+    match upgrade::read_with_save(path, &args, save) {
         Err(error) => refused_row(key, label, &error, path),
-        Ok(ReadOutcome::Stopped(finding)) => stopped_row(key, label, finding, catalog, path),
-        Ok(ReadOutcome::Read(read)) => {
+        Ok((_, ReadOutcome::Stopped(finding))) => stopped_row(key, label, finding, catalog, path),
+        Ok((_, ReadOutcome::Read(read))) => {
             read_outcome_row(key, label, &read, referee, path, output, choice)
         }
     }
@@ -589,9 +571,9 @@ const TEAM_FILES: [(&str, &str); 3] = [
 /// Where a finding lands: the first rule that matches wins.
 enum Place {
     /// The player slot (1-23) whose kept face folder, or whose player folder
-    /// in the output, the finding's path is or lies in, or a
-    /// `base_copy_of_save_player`'s `slot` context: the Face line's player
-    /// position.
+    /// in the output, the finding's path is or lies in, or the one that a
+    /// finding about the whole export names in its `slot` context: the Face
+    /// line's player position.
     Slot(u8),
     /// A path under `Portraits/`: the Face line's portraits cell.
     Portraits,
@@ -605,11 +587,12 @@ enum Place {
     /// `kit_without_config`'s `slot` context: that kit's cell on the Face line.
     Kit(KitSlot),
     /// A path that is or lies in a worn folder's input path: that folder's
-    /// cell under each of its wearers, on its kind's line.
+    /// cell on its kind's line, under the wearer that the finding's `slot`
+    /// context names, or under each of them.
     Worn {
         /// Boots or gloves.
         kind: ItemKind,
-        /// The folder's wearers' slots.
+        /// The slots of the wearers the finding is about.
         wearers: Vec<u8>,
     },
     /// Any other `leftover_dropped`: the Gloves line's left-out cell.
@@ -619,10 +602,11 @@ enum Place {
 }
 
 /// The cell a finding stands on, the first rule that matches winning: a
-/// `kit_without_config` on the kit its `slot` context names; a
-/// `base_copy_of_save_player` on the player its `slot` context names; a `logo_missing`
-/// on the Logo; a kept face folder's slot, or a player folder's; a worn folder's
-/// cell under each wearer; `Portraits/`; a kit config's or texture's slot, or a
+/// `kit_without_config` on the kit its `slot` context names; a finding about the
+/// whole export on the player its `slot` context names, when he has a player
+/// folder; a `logo_missing` on the Logo; a kept face folder's slot, or a player
+/// folder's; a worn folder's cell, under the one wearer its `slot` context names
+/// or under each; `Portraits/`; a kit config's or texture's slot, or a
 /// kit folder's; the Note's own path or the output's `notes.txt`; `Logo/`,
 /// `Common/` or `Collars/`; any other `leftover_dropped` on the left-out cell;
 /// every other finding on the label, and one on a team's file whose cell the
@@ -637,8 +621,10 @@ fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Pl
     {
         return Place::Kit(slot);
     }
-    if finding.code.code.as_ref() == messages::Code::BaseCopyOfSavePlayer.as_str()
-        && let Some(slot) = slot_context().and_then(|value| value.parse().ok())
+    let player: Option<u8> = slot_context().and_then(|value| value.parse().ok());
+    if let Scope::Export { .. } = finding.scope
+        && let Some(slot) = player
+        && read.folders.contains_key(&slot)
     {
         return Place::Slot(slot);
     }
@@ -655,9 +641,10 @@ fn place_of(finding: &Message, read: &ExportRead, note_path: Option<&str>) -> Pl
     }
     for folder in &read.worn {
         if within(path, &folder.folder) {
+            let named = player.filter(|slot| folder.wearers.contains(slot));
             return Place::Worn {
                 kind: folder.kind,
-                wearers: folder.wearers.clone(),
+                wearers: named.map_or_else(|| folder.wearers.clone(), |slot| vec![slot]),
             };
         }
     }
@@ -1415,6 +1402,99 @@ mod tests {
         ] {
             let cell = found_cell("05".to_owned(), order.map(warning).to_vec());
             assert_eq!(cell.outline, Some(Outline::Error), "{order:?}");
+        }
+    }
+
+    /// `co Spring` below `root`, holding `files`, read with the PES 21 fixture save edited by
+    /// `edit`.
+    fn read_co(root: &Path, files: &[&str], edit: impl FnOnce(&mut EditFile)) -> Box<ExportRead> {
+        let export = root.join("co Spring");
+        for path in files {
+            let path = export.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, b"model").unwrap();
+        }
+        complete_old(&export);
+        let mut save = EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21))
+            .expect("the fixture save loads");
+        edit(&mut save);
+        let args = UpgradeArgs {
+            exports: Vec::new(),
+            all: None,
+            savefile: Some(root.join("EDIT00000000")),
+            loose: false,
+            coverage: None,
+            output: Some(root.join("exports")),
+        };
+        let invocation = upgrade::check_export(&export, &args).unwrap();
+        match upgrade::read_export(&invocation, &args, Some(&save)).unwrap() {
+            ReadOutcome::Read(read) => read,
+            ReadOutcome::Stopped(finding) => panic!("the export reads through: {finding:?}"),
+        }
+    }
+
+    #[test]
+    fn a_finding_on_one_player_lands_on_his_cell_or_on_the_label_when_he_has_no_folder() {
+        use messages::Code;
+        let root = scratch("grid_player_findings");
+        let read = read_co(&root, &["Faces/XXX05 - A/face.fmdl"], |_| {});
+        assert!(read.folders.contains_key(&5) && !read.folders.contains_key(&6));
+        let lands = |code, slot: &str| {
+            let scope = Scope::Export {
+                export_id: messages::INPUT,
+            };
+            let context = vec![("slot", slot.to_owned())];
+            place_of(
+                &messages::tool_message(code, scope, Disposition::Keep, context),
+                &read,
+                None,
+            )
+        };
+        for code in [
+            Code::CustomModelHidden,
+            Code::CustomModelNotWorn,
+            Code::CustomModelMissing,
+            Code::CustomModelUnpaired,
+            Code::SettingsValueRefused,
+            Code::SettingsNotGenerated,
+        ] {
+            assert!(matches!(lands(code, "05"), Place::Slot(5)), "{code:?}");
+            assert!(matches!(lands(code, "06"), Place::Label), "{code:?}");
+        }
+        // A kit's slot is no player's.
+        let of_a_kit = lands(Code::KitWithoutConfig, "p5");
+        assert!(matches!(of_a_kit, Place::Kit(KitSlot::P5)));
+    }
+
+    #[test]
+    fn a_finding_on_a_worn_folder_lands_on_the_wearer_it_names_or_on_all() {
+        let root = scratch("grid_wearer_findings");
+        let read = read_co(&root, &["Gloves/g0432/glove_l.fmdl"], |save| {
+            for id in [71405, 71406] {
+                save.player_mut(id).unwrap().appearance.gloves_id = 432;
+            }
+        });
+        for (slot, expected) in [
+            (Some("05"), vec![5]),
+            (Some("06"), vec![6]),
+            (Some("07"), vec![5, 6]),
+            (None, vec![5, 6]),
+        ] {
+            let scope = Scope::Folder {
+                export_id: messages::INPUT,
+                path: vtree::ScopePath::new("Gloves/g0432").unwrap(),
+            };
+            let context = slot.map(|slot| ("slot", slot.to_owned()));
+            let finding = messages::tool_message(
+                messages::Code::WearerByName,
+                scope,
+                Disposition::Keep,
+                context.into_iter().collect(),
+            );
+            let Place::Worn { kind, wearers } = place_of(&finding, &read, None) else {
+                panic!("{slot:?}: the finding is the folder's")
+            };
+            assert_eq!((kind, wearers), (ItemKind::Gloves, expected), "{slot:?}");
         }
     }
 

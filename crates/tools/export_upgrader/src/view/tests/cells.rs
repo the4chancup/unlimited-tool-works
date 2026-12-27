@@ -367,6 +367,57 @@ fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
     );
 }
 
+// Two players wear gloves that no folder is numbered for, so the one folder nobody wears is
+// given to both, and each is told why he has it.
+// EU-GUI-13
+#[test]
+fn a_finding_that_names_a_wearer_of_a_folder_stands_on_his_cell_alone() {
+    let mut w = open("view_read_wearers", PesVersion::Pes21);
+    let files: [(&str, &[u8]); 2] = [
+        ("Gloves/g2799 - Mitts/glove_l.fmdl", b"glove_l"),
+        ("Gloves/g2799 - Mitts/glove_l - Copy.fmdl", b"copy"),
+    ];
+    fixture_export(&w, "co Spring", &files);
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    wear(&save, &[(71405, 0, 2500), (71406, 0, 2500)]);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+
+    let row = grid_row(&w, "co Spring");
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("a read export is lines: {:?}", row.body)
+    };
+    let gloves = &lines[2].groups[0];
+    for (index, slot) in [(4, "05"), (5, "06")] {
+        let Position::Cell(cell) = &gloves[index] else {
+            panic!("slot {slot} wears the folder: {:?}", gloves[index])
+        };
+        let messages = cell.messages.iter();
+        let named: Vec<_> = messages
+            .filter(|message| message.code.code.starts_with("wearer_by_"))
+            .flat_map(|message| &message.context)
+            .filter(|(key, _)| key == "slot")
+            .map(|(_, named)| named.as_str())
+            .collect();
+        assert_eq!(named, [slot], "his own alone");
+        let stray = "Gloves/g2799 - Mitts/glove_l - Copy.fmdl";
+        assert!(dropped_at(&cell.messages, stray), "{slot}: the folder's");
+    }
+    // Each one's line in the log acts for his own cell.
+    let lines = w.tool.lines.iter().zip(&w.tool.read_cells);
+    let of_wearers = lines.filter(|(line, _)| {
+        let code = line.code.as_ref();
+        code.is_some_and(|code| code.code.starts_with("wearer_by_"))
+    });
+    let places: Vec<_> = of_wearers.map(|(_, cell)| cell.place).collect();
+    let gloves_of = |index| export_grid::Place::Position {
+        line: 2,
+        group: 0,
+        index,
+    };
+    assert_eq!(places, [gloves_of(4), gloves_of(5)]);
+}
+
 #[test]
 fn the_ids_and_the_team_files_cells_take_the_drafts_text_sizes() {
     let mut w = open("view_read_text_sizes", PesVersion::Pes21);

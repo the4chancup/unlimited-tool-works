@@ -11,8 +11,8 @@ use super::coverage::pick;
 use super::referee::full_window;
 use super::{
     Window, all, bad_note_export, button, centre, clean_old_export, click, draw, draw_empty,
-    game_save, grid_row, labeled, minimal_old_export, open, painted, read_to_end, rest, toggled,
-    tooltip_shows, tree, upgrade_to_end, window_on,
+    game_save, grid_row, labeled, minimal_old_export, open, painted, read_to_end, replace_save,
+    rest, toggled, tooltip_shows, tree, upgrade_to_end, window_on,
 };
 use crate::cli::Coverage;
 
@@ -224,6 +224,43 @@ fn a_block_s_button_acts_for_its_export() {
     assert_eq!(tree(&w.root.join("exports/co Full Spring")), before);
 }
 
+// A referee export needs no save, so it is read while the teams' exports are not.
+// EU-GUI-22
+#[test]
+fn the_log_waits_open_until_every_export_has_been_read() {
+    for (test, count, picked) in [
+        ("look_log_waits_files", 1, super::Look::Files),
+        ("look_log_waits_grid", 4, super::Look::Grid),
+    ] {
+        let mut w = open_unpicked(test);
+        w.tool.look = Some(picked);
+        w.window.screen.y = 500.0;
+        for number in 1..=count {
+            clean_old_export(&w, &format!("co Spring {number}"));
+        }
+        let refs = w.root.join("old_exports/refs 2026");
+        fs::create_dir_all(&refs).unwrap();
+        crate::test_support::complete_old(&refs);
+        // Its row is a message once a save is picked, which leaves nothing to wait for.
+        minimal_old_export(&w, "trg Spring", "/trg/");
+        draw_empty(&mut w);
+        read_to_end(&mut w);
+        assert!(w.tool.reads.any_ready(), "premise: the referees' was read");
+        for _ in 0..3 {
+            draw_empty(&mut w);
+        }
+        assert!(w.tool.log_panel.is_expanded(), "{test}: teams unread");
+
+        let save = game_save(&w.documents, PesVersion::Pes21, None);
+        replace_save(&mut w, &save.display().to_string());
+        read_to_end(&mut w);
+        for _ in 0..3 {
+            draw_empty(&mut w);
+        }
+        assert!(!w.tool.log_panel.is_expanded(), "{test}: every one read");
+    }
+}
+
 // The log is drawn before the exports, so the frame that settles its start still has it open.
 // EU-GUI-22
 #[test]
@@ -239,7 +276,8 @@ fn the_log_starts_collapsed_when_open_it_would_hide_exports_in_either_look() {
             let export = w.root.join(format!("old_exports/co Midcup {number}"));
             fs::create_dir_all(export).unwrap();
         }
-        // No save: each export is left unread, whatever it holds, and the read still ends.
+        // Each folder holds no old export, so its row is a message, which counts as read.
+        game_save(&w.documents, PesVersion::Pes21, None);
         draw_empty(&mut w);
         assert!(
             w.tool.log_panel.is_expanded(),

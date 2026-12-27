@@ -146,11 +146,11 @@ pub(crate) fn slot_folders(list: &str, files: &[String]) -> BTreeMap<u8, Option<
     slots
 }
 
-/// The files of every referee folder no line of `list`, the text
-/// [`players_txt`] makes, names, each with its folder's input path. Nothing
-/// in them reached the game: the old compile read only the folders the list
-/// names. A line that has a slot names its folder whatever that slot is, and
-/// in any letter case, as the output's validation counts them.
+/// The files of every referee folder that `list` (the text [`players_txt`]
+/// makes) does not name, each with its folder's input path. Nothing in them
+/// reached the game: the old compile read only the folders the list names. A
+/// line that has a slot names its folder whatever that slot is, and in any
+/// letter case, as the output's validation counts them.
 pub(crate) fn unlisted_files(list: &str, files: &[String]) -> BTreeMap<String, String> {
     let listed: BTreeSet<String> = roster_entries(list)
         .into_iter()
@@ -586,9 +586,11 @@ mod tests {
     fn unlisted_files_are_those_of_the_folders_no_line_with_a_slot_names() {
         // Slot 40 is no referee's and slot 1 is taken, but both lines name their
         // folder; `x offside` has no slot. A file in `Players/` itself and the
-        // root's `Common/` are in no referee folder.
+        // root's `Common/` are in no referee folder, nor is another folder at the
+        // root beside `Players/`.
         let list = "01 ARBITER\n40 eiki\n01 komachi\nx offside\n";
         let files = [
+            "Backup/a.dds",
             "Common/a.dds",
             "Players/Arbiter/b.fmdl",
             "Players/eiki/b.fmdl",

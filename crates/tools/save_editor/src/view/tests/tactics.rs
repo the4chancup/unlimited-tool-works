@@ -2,6 +2,7 @@ use pes_savefile::model::instruction::Instruction;
 use pes_savefile::model::tactics::Formation;
 
 use super::*;
+use crate::view::prompt::{self, Pending};
 
 /// The open menu's items (labels starting "Copy " or "Swap "), in draw
 /// order.
@@ -2964,6 +2965,197 @@ fn a_keeper_made_after_the_pick_reads_unassigned_and_refuses_the_pick() {
         starter,
         "Defensive takes the keeper"
     );
+}
+
+/// Whether the assignments' chip under `label` is armed.
+fn role_armed(window: &mut Headless, view: &mut SaveView, label: &str) -> bool {
+    let nodes = draw(window, view);
+    chip(&nodes, label).toggled() == Some(accesskit::Toggled::True)
+}
+
+/// A click on the pitch marker of slot `index` of the formation `team_id`
+/// shows.
+fn click_marker(window: &mut Headless, view: &mut SaveView, team_id: u32, index: usize) {
+    let nodes = draw(window, view);
+    let preset = &team_entry(view, team_id).tactics.presets[view.tactics.preset];
+    let players = &preset.formations[view.tactics.formation].players;
+    let at = marker_point(canvas_of(&nodes), players, index).expect("a point on the marker");
+    click_at(window, at, view);
+}
+
+/// The PES 21 fixture open on team 701's Gameplan.
+fn gameplan_701(test: &str) -> (SaveView, Headless) {
+    let path = fixture(PesVersion::Pes21, test);
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
+    open_team_view(&mut window, &mut view, 701);
+    (view, window)
+}
+
+// The captain's chip clicked, then the pitch left: a marker clicked on
+// another team's pitch, or on the same one once back from a player or
+// from Squad, opens its popover and makes no captain.
+// SE-GUI-120
+#[test]
+fn a_role_armed_on_a_pitch_that_was_left_takes_no_click() {
+    type Leave = fn(&mut Headless, &mut SaveView);
+    let cases: [(&str, u32, Leave); 3] = [
+        ("team 718's row", 718, |window, view| {
+            pick_team(window, view, "/f/");
+            open_team_view(window, view, 718);
+        }),
+        ("a player's row and back", 701, |window, view| {
+            let nodes = draw(window, view);
+            let row = nodes.iter().find(|node| player_row(node));
+            click(window, row.expect("a player's row"), view);
+            assert!(
+                matches!(view.selected, Some(Selection::Player(701, _))),
+                "premise: a player of 701 is shown"
+            );
+            open_team_view(window, view, 701);
+        }),
+        ("Squad and back", 701, |window, view| {
+            press_segment(window, view, "Squad");
+            press_segment(window, view, "Gameplan");
+        }),
+    ];
+    for (name, team_id, leave) in cases {
+        let (mut view, mut window) = gameplan_701("tactics_role_left");
+        let nodes = draw(&mut window, &mut view);
+        click(&mut window, chip(&nodes, "Captain"), &mut view);
+        assert!(
+            role_armed(&mut window, &mut view, "Captain"),
+            "premise: armed"
+        );
+        // The medals' reply lands only while the pitch is drawn.
+        workers_replied(&mut window, &mut view);
+        leave(&mut window, &mut view);
+
+        let captain = team_entry(&view, team_id).tactics.set_pieces.captain;
+        let index = team_entry(&view, team_id)
+            .tactics
+            .starting_eleven
+            .iter()
+            .position(|&slot| slot != captain)
+            .expect("a starter who is not the captain");
+        click_marker(&mut window, &mut view, team_id, index);
+        assert!(
+            view.tactics.popover_area().is_some(),
+            "{name}: the click opens the popover"
+        );
+        assert!(!view.is_dirty(), "{name}: and changes no captain");
+    }
+}
+
+// An instruction's target is of the preset it was armed on: with another
+// one picked, a marker's click opens its popover and no target changes. A
+// role is the team's, so it stays armed.
+// SE-GUI-120
+#[test]
+fn a_target_ends_with_its_preset_and_a_role_does_not() {
+    let path = fixture(PesVersion::Pes21, "tactics_target_preset");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    let encoded =
+        pes_savefile::schema::instruction::encode(PesVersion::Pes21, Instruction::CounterTarget)
+            .expect("PES 21 stores it");
+    // Both presets hold a Counter Target, so a click would write either's.
+    for preset in &mut file.team_mut(701).unwrap().tactics.presets[..2] {
+        let entry = &mut preset.defence_instructions.as_mut().unwrap()[0];
+        (entry.instruction, entry.player) = (encoded, u8::MAX);
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
+    open_team_view(&mut window, &mut view, 701);
+    let press_button = |window: &mut Headless, view: &mut SaveView, label: &str| {
+        let nodes = draw(window, view);
+        click(window, node_labeled(&nodes, Role::Button, label), view);
+    };
+
+    let nodes = draw(&mut window, &mut view);
+    let target = chip_under(&nodes, instruction_combos(&nodes)[0][1]);
+    click(&mut window, target, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        chip_under(&nodes, instruction_combos(&nodes)[0][1]).toggled(),
+        Some(accesskit::Toggled::True),
+        "premise: armed"
+    );
+    press_button(&mut window, &mut view, "2");
+    click_marker(&mut window, &mut view, 701, 5);
+    assert!(view.tactics.popover_area().is_some(), "the popover opens");
+    assert!(!view.is_dirty(), "and no target changes");
+
+    press_button(&mut window, &mut view, "Close");
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, chip(&nodes, "Captain"), &mut view);
+    press_button(&mut window, &mut view, "1");
+    assert!(
+        role_armed(&mut window, &mut view, "Captain"),
+        "a role stays armed on another preset"
+    );
+}
+
+// Join the attack stays armed while its pitch stands: through a Ctrl+Z,
+// which takes back a wrong click, and under the unsaved-changes prompt.
+// SE-GUI-120
+#[test]
+fn join_the_attack_stays_armed_through_an_undo_and_the_prompt() {
+    let (mut view, mut window) = gameplan_701("tactics_join_undo");
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, chip(&nodes, "Join the attack"), &mut view);
+    let joined = |view: &SaveView| team_entry(view, 701).tactics.players_to_join_attack;
+    let before = joined(&view);
+    assert!(before.contains(&u8::MAX), "premise: the list has room");
+    click_marker(&mut window, &mut view, 701, 5);
+    assert_ne!(joined(&view), before, "premise: the click changed the list");
+    prompt::open(&mut view, Pending::Close);
+    view.prompt = None;
+    assert!(role_armed(&mut window, &mut view, "Join the attack"));
+
+    ctrl_z(&mut window, &mut view);
+    assert_eq!(joined(&view), before, "the click is undone");
+    assert!(role_armed(&mut window, &mut view, "Join the attack"));
+}
+
+// Escape closes a marker's popover, after the Position list open in it
+// or the number half typed in its X, which each take the first one.
+// SE-GUI-120
+#[test]
+fn escape_closes_the_slots_popover_last() {
+    let (mut view, mut window) = gameplan_701("tactics_popover_escape");
+    // An Escape: whether the popover is still open after it.
+    let escape = |window: &mut Headless, view: &mut SaveView| {
+        let press = key(egui::Key::Escape, egui::Modifiers::NONE, true);
+        window.frame(vec![press], |ui| show(ui, view, &|| Vec::new()));
+        view.tactics.popover_area().is_some()
+    };
+    click_marker(&mut window, &mut view, 701, 5);
+    assert!(view.tactics.popover_area().is_some(), "premise: open");
+    assert!(!escape(&mut window, &mut view), "Escape closes it");
+
+    click_marker(&mut window, &mut view, 701, 5);
+    let nodes = draw(&mut window, &mut view);
+    let list = node_labeled(&nodes, Role::ComboBox, "Position");
+    click(&mut window, list, &mut view);
+    assert!(egui::Popup::is_any_open(&window.ctx), "premise: list open");
+    assert!(escape(&mut window, &mut view), "the list's Escape");
+    assert!(!egui::Popup::is_any_open(&window.ctx), "the list closed");
+    assert!(!escape(&mut window, &mut view), "the next closes it");
+
+    click_marker(&mut window, &mut view, 701, 5);
+    let nodes = draw(&mut window, &mut view);
+    let x = right_of_label(&nodes, "X", Role::SpinButton)[0];
+    click(&mut window, x, &mut view);
+    window.frame(vec![egui::Event::Text("9".to_owned())], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let typing = || window.ctx.memory(|memory| memory.focused()).is_some();
+    assert!(typing(), "premise: a number half typed");
+    assert!(escape(&mut window, &mut view), "the number's Escape");
+    assert!(!escape(&mut window, &mut view), "the next closes it");
 }
 
 // A Defence combo's list follows the active ruleset: under DBC7,

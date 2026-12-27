@@ -148,8 +148,9 @@ fn share_text(differing: usize, total: usize) -> String {
 }
 
 /// What step 7 makes of `files`' `Portraits/`, `Collars/`, `Common/` and
-/// `Logo/` for a team export whose face folders' portraits are
-/// `face_portraits` (slot → input path).
+/// `Logo/`, in a team export or a referee one. `face_portraits` gives the
+/// portraits in the face folders (slot → input path), none in a referee
+/// export.
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn carried_files(
     files: &[String],

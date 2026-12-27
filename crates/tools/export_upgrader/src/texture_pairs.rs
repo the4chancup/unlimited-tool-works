@@ -4,9 +4,8 @@
 //! output is written: the `.ftex`
 //! drops first, so step 7's links are spelled after the kept `.dds` alone,
 //! and once `material_references`' `used` says which stems the export's
-//! models wear, an unused stem's `.dds` follows as a leftover; a `dummy_`
-//! stem counts as unused, the game substituting it. Any other pair of
-//! extensions stays the validation's Error.
+//! models wear, an unused stem's `.dds` follows as a leftover. Any other
+//! pair of extensions stays the validation's Error.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -102,8 +101,7 @@ pub(crate) fn stem_pairs<'a>(copies: impl Iterator<Item = &'a (String, String)>)
 /// reference lands), and the `.dds` input paths to drop beside the already
 /// dropped `.ftex`: a used pair drops its `.ftex` alone
 /// (`texture_duplicate_dropped`, `kept` the `.dds`'s output path); an
-/// unused pair's files are both leftovers, a `dummy_` stem counting as
-/// unused.
+/// unused pair's files are both leftovers.
 pub(crate) fn resolve(
     pairs: &[StemPair],
     used: &BTreeSet<(String, String)>,
@@ -115,8 +113,7 @@ pub(crate) fn resolve(
     let mut findings = Vec::new();
     let mut dds_dropped = BTreeSet::new();
     for pair in pairs {
-        if !pair.stem.starts_with("dummy_") && used.contains(&(pair.dir.clone(), pair.stem.clone()))
-        {
+        if used.contains(&(pair.dir.clone(), pair.stem.clone())) {
             findings.push(tool_message(
                 Code::TextureDuplicateDropped,
                 scope(&pair.ftex.0),
@@ -235,7 +232,7 @@ mod tests {
             dropped.context,
             [("kept".to_owned(), "Common/shiny.dds".to_owned())]
         );
-        // `dummy_srm` counts as unused; `quiet` is unused.
+        // No model names `quiet`, and `dummy_srm` is in no `used` set, whatever names it.
         assert_eq!(by_code("leftover_dropped"), 4, "{findings:?}");
         assert_eq!(
             dds_dropped,

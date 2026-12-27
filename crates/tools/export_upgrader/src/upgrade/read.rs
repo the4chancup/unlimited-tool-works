@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 use std::path::PathBuf;
 
-use aesthetics_export::read_colors_txt;
+use aesthetics_export::{TEAM_COLORS, read_colors_txt};
 use pes_savefile::EditFile;
 use pes_savefile::model::names::display_name;
 use pes_version::PesVersion;
@@ -436,9 +436,10 @@ struct RootFiles {
 /// `colors.txt`, its "Other Notes" section the root `notes.txt` (step 6; a
 /// referee export's Note gives neither). An entry whose colors do not read is
 /// unmigrated content naming the Note with its line — save one holding two
-/// colors, which keeps its first and reports the second a leftover; the kept
-/// entries are written as the Note spells them, one per line. The Note itself
-/// is never written.
+/// colors, which keeps its first and reports the second a leftover. The first
+/// [`TEAM_COLORS`] entries that read are written as the Note spells them, one
+/// per line, and each one past them is a leftover. The Note itself is never
+/// written.
 ///
 /// `note` is the Note's path and text, `refs_txt` the referee list's path and
 /// the `players.txt` text it gives.
@@ -456,32 +457,40 @@ fn root_files(
             path: path_scope(note_path),
         };
         let mut colors = String::new();
+        let mut written = 0;
         for entry in note::color_entries(note_text).team {
             let read = read_colors_txt(entry.colors.as_bytes(), 1);
-            if read.colors.len() == 1 && read.refused.is_empty() {
-                colors.push_str(&entry.colors);
-                colors.push('\n');
-                continue;
-            }
+            let one_color = read.colors.len() == 1 && read.refused.is_empty();
             // A team-color entry in a kit entry's spelling kept its first
             // color under the old compile: it is written, the second a
             // leftover (step 6). Any other entry that does not read is
             // unmigrated content.
-            if let Some(first) = first_of_two_colors(&entry.colors) {
-                colors.push_str(first);
-                colors.push('\n');
-                findings.push(tool_message(
-                    Code::LeftoverDropped,
-                    note_scope(),
-                    Disposition::DropFile,
-                    vec![("line", entry.line)],
-                ));
+            let color = if one_color {
+                Some(entry.colors.as_str())
             } else {
+                first_of_two_colors(&entry.colors)
+            };
+            let Some(color) = color else {
                 findings.push(unmigrated(
                     note_scope(),
                     Disposition::DropFile,
                     UnmigratedReason::ColorsUnreadable,
                     None,
+                    vec![("line", entry.line)],
+                ));
+                continue;
+            };
+            let fits = written < TEAM_COLORS;
+            if fits {
+                colors.push_str(color);
+                colors.push('\n');
+                written += 1;
+            }
+            if !fits || !one_color {
+                findings.push(tool_message(
+                    Code::LeftoverDropped,
+                    note_scope(),
+                    Disposition::DropFile,
                     vec![("line", entry.line)],
                 ));
             }
@@ -725,7 +734,7 @@ fn plan_steps(
         material_references(&all_copies, &common, identity, |path| export.read(path));
     // Now that `materials.used` says which stems the models wear: a used
     // pair keeps its `.dds` and names the dropped `.ftex`; an unused one
-    // drops both as leftovers, a `dummy_` stem counting as unused.
+    // drops both as leftovers.
     let (pair_findings, dds_dropped) = texture_pairs::resolve(&pairs, &materials.used);
     if !dds_dropped.is_empty() {
         plan.copies
