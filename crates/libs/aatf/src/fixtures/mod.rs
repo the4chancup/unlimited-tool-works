@@ -26,6 +26,7 @@ mod dbc7;
 mod interpreter;
 mod official;
 mod spring26;
+mod ttc7;
 mod vgl25;
 mod vgl26;
 mod vgl27;
@@ -248,6 +249,16 @@ fn set_tier(player: &mut PlayerView, rate: u8, form: u8, injury_resistance: u8) 
     }
     player.form = form;
     player.injury_resistance = injury_resistance;
+}
+
+/// `p` registered at `registered`, rated A there and at each of
+/// `others`, every other position C.
+fn rated_a_at(p: &mut PlayerView, registered: &str, others: &[&str]) {
+    p.position = Some(position(registered));
+    p.ratings = [0; 13];
+    for name in std::iter::once(&registered).chain(others) {
+        p.ratings[usize::from(position(name).0)] = 2;
+    }
 }
 
 /// The suggestions alone, for roster `slot`, as kinds.
