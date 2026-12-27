@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's, one at a time, over the libraries (now `li7`, of `libs`) and the areas (`areas`: `shell`, `compwindow`, `compchecks`,
-  `comppack`, `upgrader`, `saveeditor`, `squadtable`, `rulesets`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`, now `li5fix`).
+- The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`, now `N2up3`: `shell`, `compwindow`, `compchecks`,
+  `comppack`, `upgrader`, `saveeditor`, `squadtable`, `rulesets`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`, now `li7fix`), with its gates (`ckneon8`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1n1squad` and what it asks for, `squadfix2`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -10401,12 +10401,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
+                      - [~] **ckneon8** the gates over what was merged from `b11787ba2` to `60b4d5d89`: `a1fcompilefix`, `li1fix`, `ckneon7rest`, `li2fix`
+                        and `li5fix`; then the mutants since `0bbd7cd3b`
                       - [x] **ckneon7** 2026-12-27, the mutants from `f1c3355c0` to `0bbd7cd3b`, over all that `ckneon4`, `ckneon5` and `ckneon6` gated
                         (`.tmp/process/mutants_20261227e.log`). Five were missed, in `pes_savefile` and `save_editor`
                         - [x] **ckneon7rest** 2026-12-27 (merge `74dc3375e`), the tests that answer them, by the lead: a player found at the place
                           the load gave him, the gaps between a rules file's errors, and a failed check that must not read as a pass. Six wrong versions
                           are red (`.tmp/lead/ckneon7rest_checks.log`)
-                          - [ ] **S1ckneon7rest** its review: with the round over the next slice of those crates' tests
+                          - [ ] **S1ckneon7rest** its review: queued, in part b of `S1li5fix`
                       - [x] **ckneon6** 2026-12-27, the gates over what was merged from `c79e4e2b6` to `0bbd7cd3b`: `packfixes2`, `patchtidy`, `mutdialog`,
                         `bundletest`, `ckneon2rest` and `rulescroll`. Passed here and on the VPS (`.tmp/process/pipeline_20261227g.log`)
                       - [x] **ckneon5** 2026-12-27, the gates over what was merged from `8829d6dd1` to `c79e4e2b6`: `patchread`, `seextras2`, `starfix` and
@@ -10425,7 +10427,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         - [x] **ckneon2rest** 2026-12-27 (`ce9b2596a`, merge `d00934ace`), the 18 answered, by the lead: those that change nothing the program does are
                           left out with their reason, one line that did nothing is gone, and the others get an assertion each, seen red on its wrong version
                           (`.tmp/lead/ckneon2rest_checks2.log`)
-                          - [ ] **S1ckneon2rest** its review: with the round over the next slice of those crates' tests
+                          - [ ] **S1ckneon2rest** its review: queued, in part b of `S1li5fix`
                         - [x] **bundletest** 2026-12-27 (`2ee0eef38`, merge `44783ff25`), by the lead: two tests of `studio_core` failed wherever the source's
                           folder has a name ending in `.tmp`, as cargo-mutants gives its copies, so no mutant of the crate was tried. They pass from such a
                           folder now, and still fail on a message that names the temporary file (`.tmp/lead/bundletest_perturb.log`)
@@ -12117,12 +12119,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **sh7** the shared windows, modals, log, docks and strips: its brief is written, for Neon (`.tmp/lead/astra_queue.md`, 19)
     - [~] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
       models converted between the two families, textures. Their briefs are written for `0bbd7cd3b` (`4cc-studio-temp/review_areas/.tmp/`)
-      - [~] **li7** models converted between the two families: skeletons, materials, hands split. It runs since 2026-12-27 17:57
+      - [~] **li7** models converted between the two families: skeletons, materials, hands split. It ended on 2026-12-27 at 18:11; nine of its 11
+        concerns are ruled (`.tmp/lead/rulings_n1li7.md`), and two wait for a count of what real models hold
+        - [~] **li7fix** what it asks for, by the lead (`sk/li7fix`, in `sk_mips`): a PES 2019 model with no `.skl` can be bent out of shape for
+          PES 2019 itself when it uses a bone that only that version has, whose place is then taken to be the origin; with it tests, and sentences of
+          the specification
+          - [ ] **S1li7fix** [after li7fix] the free round over it (Tier 1)
       - [x] **li5** 2026-12-27, a player in a team's TOML, and the patch that a compile applies to the save. 7 of 8 concerns accepted, none a
         wrong value in a save, so its loop ends (`.tmp/lead/rulings_n1li5.md`)
-        - [~] **li5fix** what it asks for, by the lead (`sk/li5fix`, in `sk_n1checks`): a Team TOML refused for a look its version lacks names the
-          player, a skill listed twice is refused as that, and two tests that were missing
-          - [ ] **S1li5fix** [after li5fix] the free round over it (Tier 1), with the next slice of `pes_savefile`
+        - [x] **li5fix** 2026-12-27 (`ca0ea78b3`, merge `60b4d5d89`), what it asks for, by the lead: a Team TOML refused for a look its version lacks
+          names the player, a skill listed twice is refused as that, and two tests that were missing. 5,002 tests and clippy pass, four wrong
+          versions are red (`.tmp/lead/li5fix_checks.log`)
+          - [ ] **S1li5fix** the free round over it (Tier 1), with `S1ckneon7rest` and `S1ckneon2rest` as its second part, queued after `S1li2fix`
+            (`4cc-studio-temp/sk_n1checks/.tmp/S1li5fix_a.md` and `_b.md`; don't move that worktree)
       - [x] **li2** 2026-12-27, an export validated: what is reported, and what each finding drops. 8 of 11 concerns accepted, two of them on a
         real input, so a second round is owed (`.tmp/lead/rulings_n1li2.md`)
         - [x] **li2fix** 2026-12-27 (`f4ee74eb3`, merge `1e4be5bf9`), what it asks for, by the lead: no Error in a player folder that `players.txt` leaves
@@ -12144,7 +12153,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
     - [~] **upgrader** the Export upgrader's window, messages and command line. Ruled: `up1` to `up5`
-      - [ ] **N2up3** the next round over the fixes of `N1up3`, with `S1keptonce`
+      - [~] **N2up3** the next round over the fixes of `N1up3` and of its neighbours that change what an upgrade writes and says, with `S1keptonce`:
+        Neon's, since 2026-12-27 18:20 (`4cc-studio-temp/review_areas/.tmp/N2up3.md`)
     - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
       `se2` to `se10` and `tw1` to `tw3`
       - [ ] **N2se4** [after S1n1rules] the next round over the fixes of `N1se4` and `N1tw1`, in one brief
@@ -12358,7 +12368,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           that Page Down gives the player list the keys with Help in front and that Delete brings a typed cell back into view; and five texts put right
           (`dd038005c` on `sk/squadfix2`, in `sk_n1gameplan`; 2,445 tests and clippy pass, and its wrong versions are red,
           `.tmp/lead/squadfix2_checks.log`). Merged once the round's three runs have ended
-        - [ ] **S2n1squad** [after squadfix2] the second round, over what it changed: six concerns accepted so far, one of them on a real input
+          - More tests are written there, neither run nor committed: a press on the sidebar opened over a narrow window, a click on `#` with the table sorted, and
+            a premise that said nothing for a group of one column
+        - [ ] **S2n1squad** [after squadfix2] the second round, over what it changed: eight concerns accepted so far, one of them on a real input. Its brief
+          is drafted (`.tmp/lead/S2n1squad_brief_draft.md`)
       - [x] **squadlook** 2026-12-27, a look at both in the built window (`.tmp/lead/look18b/`, `.tmp/lead/look19/`): the headings keep in step with a sideways
         scroll, a key pressed over Help changes nothing behind it, and a click on a Live AATF line stays on Squad. A long name runs over its
         own cross, as the plan has it (a mark stands behind its value). The mark of a missing card stands on the panel that shows the card: Free cards for
