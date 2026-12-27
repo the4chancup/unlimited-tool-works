@@ -51,11 +51,6 @@ functions = ["folder_command", "select_command", "explorer_path", "quoted"]
 replaced = ["explorer_path", "quoted"]
 
 [[code]]
-file = "crates/studio/src/main.rs"
-functions = ["error_can_be_read"]
-replaced = ["error_can_be_read"]
-
-[[code]]
 file = "crates/dev/test_runner/src/job.rs"
 functions = ["create_port", "create_job", "assign_self_to_job", "hit_memory_limit", "failed"]
 whole = true
@@ -123,6 +118,14 @@ function = "main"
 why = """\
     its `replace main with ()` line is excluded by .cargo/mutants.toml; its one-line body holds \
     no other mutant\
+"""
+
+[[exempt]]
+file = "crates/studio/src/main.rs"
+function = "error_can_be_read"
+why = """\
+    every mutant of it is excluded by .cargo/mutants.toml, since a wrong answer opens a dialog on \
+    the screen\
 """
 
 [[exempt]]
@@ -306,7 +309,7 @@ catches = [
 [[test]]
 file = "crates/studio/src/tests.rs"
 name = "an_error_can_be_read_through_a_standard_error_handed_down"
-catches = ["crates/studio/src/main.rs: error_can_be_read"]
+why = "the mutants of `error_can_be_read` that it fails on are excluded by .cargo/mutants.toml"
 
 [[test]]
 file = "crates/studio_core/src/settings/common.rs"
