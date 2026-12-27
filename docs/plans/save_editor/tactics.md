@@ -440,8 +440,7 @@ Win32 original hurt the most):
 - **A starter's badge shows his overall and his medal tier**, as the game's shows the
   overall. The overall is his per-position overall at his slot's position (the formula the
   pitch drop's rule uses, below), so a position change on the popover or a swap redraws it;
-  it equals every PES 2017 overall read (162) and is within 2 of the game's on PES 2021 (108
-  of 201 read there equal), the precision the drop's paragraph states.
+  it equals every overall read in game, on PES 2017 and on PES 2021.
 
   A player the active ruleset recognizes as a medal tier (the tier ids `gold`, `silver`,
   `bronze` every ruleset shares) gets a 1.5-point outline inside the badge's edge in the
@@ -691,27 +690,31 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
   teammates' spots never enter it. A slot whose roster row has no overalls (an empty slot)
   keeps his position: no overall, no pick.
 
-  The overall is PES 2016's formula on every version, no other version's being read. PES
-  2021's differs from it by up to 2 (93 of 201 points read in game differ, 12 of them by 2),
-  so where the two candidates' overalls are within 2 the editor's pick can differ from the
-  game's.
+  The overall is the game's own formula, read from the executables. There are two: PES 2016
+  to 2019 hold the same tables, and PES 2020 and 2021 hold others, the same in both. PES
+  2015's is not read, and takes PES 2016's.
 
   The formula is `pes_savefile`'s, on its player model (a player's abilities and positions and
-  a position in, the overall out): twenty abilities weighted per position, the position's
-  bonus (registered, A, B; C none), and at the registered position, unless it is GK, a blend
-  with the first nineteen abilities' mean through a lookup table, clamped to 40-109. The two
-  keeper terms are each the mean of a few keeper abilities, and one term is the mean of body
-  control and physical contact. PES 2015 stores no clearing, reflexes, coverage or physical
-  contact, so its means take the ones it stores rather than counting the missing ones as 0,
-  which would sink every PES 2015 keeper (one keeper ability at 0 takes a 70 keeper to the
-  floor of 40).
+  a position in, the overall out): the abilities weighted per position, the position's bonus
+  (registered, A, B; C none), and at the registered position, unless it is GK, a blend with
+  the abilities' mean through a lookup table, clamped to 40-109. The two keeper terms are each
+  the mean of a few keeper abilities. The two formulas differ in this:
 
-  Its weights, bonuses and lookup are PES 2016's tables, a measurement hand-written by the
-  lead. Which ability each weight reads is inferred from its profile (the code reads them
-  unnamed), except for three rows the profile left open, which in-game checks settled
-  (below). One function serves the drop's rule and the badge's number; the host hands
-  `team_widgets` each starter's thirteen per-position overalls in his `RosterRow`, since the
-  widgets read no player record.
+  | | PES 2016 to 2019 | PES 2020 and 2021 |
+  |---|---|---|
+  | Tight possession and aggression | not stored | each has its weights |
+  | Body control and physical contact | one term, their mean | a term each |
+  | The weak foot | adds the same for every player | its usage counts, more for a player who uses it more |
+
+  PES 2015 stores no clearing, reflexes, coverage or physical contact, so its means take the
+  ones it stores rather than counting the missing ones as 0, which would sink every PES 2015
+  keeper (one keeper ability at 0 takes a 70 keeper to the floor of 40).
+
+  Its weights, bonuses and lookup are the executables' tables, copied by the lead. The
+  executables read the abilities unnamed, so which one each weight reads is inferred from its
+  profile, and in-game readings settled those that the profile left open (below). One function
+  serves the drop's rule and the badge's number; the host hands `team_widgets` each starter's
+  thirteen per-position overalls in his `RosterRow`, since the widgets read no player record.
 
   PES 2017, the game DBC7 plays, follows both exactly: ten rectangle edges crossed by six
   players dragged in its Lineup/Edit Position (CF's y 40 among them) fall where PES 2016's
@@ -727,6 +730,13 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
     down, not body control alone.
 
   The profile's first reading missed those twelve by up to 7.
+
+  On PES 2021 the formula gives every one of 202 overalls read there. One of them, a VTL12
+  Friendlies keeper with physical contact 72 and body control 77, says which of the two the
+  keepers' term reads: physical contact gives the 66 that the game shows, body control 67.
+  Every player read had his weak foot's usage and accuracy equal, so that the term reads the
+  usage is inferred (the game asks for the same value when a player kicks with his weaker
+  foot), and is still to be checked in game.
 
   A dragged lineup row is drawn with the point first pressed under the pointer, as the browser
   draws the draft's (egui alone would centre it on the pointer; SE-GUI-65). A lineup row

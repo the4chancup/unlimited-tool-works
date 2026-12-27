@@ -1,38 +1,36 @@
 //! The PES version a first run starts on, from the savefiles and the games found.
 
-use std::path::Path;
+use std::path::PathBuf;
 
 use pes_version::PesVersion;
 use studio_core::{ExeCheck, ToolContext};
 
 /// The version a first run starts on (`played_version`): one counts as installed when the
 /// folder `ctx`'s settings give it holds its exe.
-pub(crate) fn first_run_version(documents: Option<&Path>, ctx: &ToolContext) -> Option<PesVersion> {
+pub(crate) fn first_run_version(documents: &[PathBuf], ctx: &ToolContext) -> Option<PesVersion> {
     played_version(documents, |version| {
         ctx.pes_exe_check_for(version) == ExeCheck::Found
     })
 }
 
-/// The version whose savefile under `documents` was changed last, else the newest version
-/// `installed` reports, else `None`. `documents` `None` counts as no savefile; `installed`
-/// is asked only when no savefile was found.
+/// The version whose savefile under any of `documents` was changed last, else the newest
+/// version `installed` reports, else `None`. `installed` is asked only when no savefile was
+/// found.
 fn played_version(
-    documents: Option<&Path>,
+    documents: &[PathBuf],
     installed: impl Fn(PesVersion) -> bool,
 ) -> Option<PesVersion> {
-    if let Some(documents) = documents {
-        let latest = PesVersion::ALL
-            .into_iter()
-            .filter_map(|version| {
-                pes_savefile::discovery::discover_savefiles_in(documents, version)
-                    .into_iter()
-                    .next()
-                    .map(|candidate| (candidate.modified, version))
-            })
-            .max();
-        if let Some((_, version)) = latest {
-            return Some(version);
-        }
+    let latest = PesVersion::ALL
+        .into_iter()
+        .filter_map(|version| {
+            pes_savefile::discovery::discover_savefiles_among(documents, version)
+                .into_iter()
+                .next()
+                .map(|candidate| (candidate.modified, version))
+        })
+        .max();
+    if let Some((_, version)) = latest {
+        return Some(version);
     }
     PesVersion::ALL
         .into_iter()
@@ -92,13 +90,17 @@ mod tests {
         set_modified(&pes21, 100);
 
         assert_eq!(
-            played_version(Some(documents), |_| panic!("installed is not asked")),
+            played_version(&[documents.to_path_buf()], |_| panic!(
+                "installed is not asked"
+            )),
             Some(PesVersion::Pes17)
         );
 
         set_modified(&pes21, 300);
         assert_eq!(
-            played_version(Some(documents), |_| panic!("installed is not asked")),
+            played_version(&[documents.to_path_buf()], |_| panic!(
+                "installed is not asked"
+            )),
             Some(PesVersion::Pes21)
         );
     }
@@ -108,7 +110,7 @@ mod tests {
     fn with_no_savefile_the_newest_installed_version_wins() {
         let guard = TestDir::new("played_version_installed");
         assert_eq!(
-            played_version(Some(guard.path()), |version| {
+            played_version(&[guard.path().to_path_buf()], |version| {
                 matches!(version, PesVersion::Pes18 | PesVersion::Pes19)
             }),
             Some(PesVersion::Pes19)
@@ -143,7 +145,7 @@ mod tests {
         );
 
         assert_eq!(
-            first_run_version(Some(&guard.path().join("documents")), &ctx),
+            first_run_version(&[guard.path().join("documents")], &ctx),
             Some(PesVersion::Pes19)
         );
     }
@@ -162,7 +164,7 @@ mod tests {
         };
 
         assert_eq!(
-            played_version(Some(documents), installed),
+            played_version(&[documents.to_path_buf()], installed),
             Some(PesVersion::Pes17)
         );
         assert_eq!(
@@ -175,14 +177,17 @@ mod tests {
     #[test]
     fn with_no_savefile_and_no_install_there_is_no_pick() {
         let guard = TestDir::new("played_version_none");
-        assert_eq!(played_version(Some(guard.path()), |_| false), None);
+        assert_eq!(
+            played_version(&[guard.path().to_path_buf()], |_| false),
+            None
+        );
     }
 
     // ST-RUN-14
     #[test]
     fn no_documents_folder_still_uses_the_installed_versions() {
         assert_eq!(
-            played_version(None, |version| {
+            played_version(&[], |version| {
                 matches!(version, PesVersion::Pes18 | PesVersion::Pes19)
             }),
             Some(PesVersion::Pes19)

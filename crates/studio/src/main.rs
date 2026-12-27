@@ -535,9 +535,8 @@ fn run_gui_mode(
     // version the member played last, or the newest one in its default folder. Nothing is
     // written until the dialog's location choice saves the settings.
     if ctx.paths().data_dir.is_none() {
-        let documents = directories::UserDirs::new()
-            .and_then(|dirs| dirs.document_dir().map(Path::to_path_buf));
-        if let Some(version) = first_run_version(documents.as_deref(), &ctx) {
+        let documents = pes_savefile::discovery::documents_folders();
+        if let Some(version) = first_run_version(&documents, &ctx) {
             settings.lock().unwrap().common.pes_version = version;
         }
     }

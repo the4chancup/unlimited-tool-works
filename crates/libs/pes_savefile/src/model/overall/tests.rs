@@ -7,14 +7,13 @@ use crate::interchange::team_toml::labels::{PLAYABLE_POSITIONS, POSITIONS};
 /// (`tests/fixtures/README.md` "The overall formula's fixture").
 const POINTS: &str = include_str!("../../../tests/fixtures/overall_points.tsv");
 
-/// One fixture row: its version, the player, the position byte, the overall
-/// the game showed and the one PES 2016's formula gives.
+/// One fixture row: its version, the player, the position byte and the
+/// overall the game showed.
 struct Point {
     version: String,
     player: PlayerEntry,
     position: u8,
     shown: u8,
-    computed: u8,
 }
 
 fn position_byte(name: &str) -> u8 {
@@ -65,6 +64,12 @@ fn points() -> Vec<Point> {
             s.clearing = Some(number("clearing"));
             s.reflexes = Some(number("reflexes"));
             s.stamina = number("stamina");
+            // "-" where the version stores no such ability.
+            let later = |name: &str| (cell(name) != "-").then(|| number(name));
+            s.tight_possession = later("tight_possession");
+            s.aggression = later("aggression");
+            s.weak_foot_usage = later("weak_foot_usage").unwrap_or_default();
+            s.weak_foot_accuracy = later("weak_foot_accuracy").unwrap_or_default();
             player.positions.registered = position_byte(cell("registered"));
             // The fixture's letters run in the position byte's order;
             // `playable` runs CF first.
@@ -82,34 +87,48 @@ fn points() -> Vec<Point> {
                 player,
                 position: position_byte(cell("position")),
                 shown: number("shown"),
-                computed: number("computed"),
             }
         })
         .collect()
 }
 
-// Every overall read in game: PES 2017 shows exactly what the formula gives,
-// PES 2021 within 2 of it.
 #[test]
 fn overalls_read_in_game() {
     let points = points();
     let count = |version: &str| points.iter().filter(|p| p.version == version).count();
-    assert_eq!((count("pes17"), count("pes21")), (162, 201));
+    assert_eq!((count("pes17"), count("pes21")), (162, 202));
     for p in &points {
-        let got = p.player.overall_at(p.position);
         assert_eq!(
-            got,
-            Some(p.computed),
+            p.player.overall_at(p.position),
+            Some(p.shown),
             "{} at {}: registered {}",
             p.version,
             POSITIONS[usize::from(p.position)],
             POSITIONS[usize::from(p.player.positions.registered)]
         );
-        if p.version == "pes17" {
-            assert_eq!(p.computed, p.shown, "PES 2017 shows the formula's number");
-        } else {
-            assert!(p.computed.abs_diff(p.shown) <= 2, "PES 2021 within 2");
+    }
+}
+
+// The weak foot counts from PES 2020 on, by how often he uses it and not by
+// how well.
+#[test]
+fn only_pes_20_and_later_count_the_weak_foots_usage() {
+    let left_back = 2;
+    for (version, usage_counts) in [(PesVersion::Pes19, false), (PesVersion::Pes21, true)] {
+        let mut player = PlayerEntry::bare(version);
+        for index in 0..25 {
+            player.stats.set_ability(index, 60);
         }
+        let before = player.overall_at(left_back);
+        player.stats.weak_foot_accuracy = 3;
+        assert_eq!(
+            player.overall_at(left_back),
+            before,
+            "{version:?}: accuracy"
+        );
+        player.stats.weak_foot_usage = 3;
+        let moved = player.overall_at(left_back) != before;
+        assert_eq!(moved, usage_counts, "{version:?}: usage");
     }
 }
 
@@ -228,7 +247,7 @@ fn a_player_at_the_lowest_abilities_overalls_40_everywhere() {
 // and 4630, each reading one overall lower.
 #[test]
 fn a_keeper_with_no_jump_overalls_45_at_full_back() {
-    let mut player = PlayerEntry::bare(PesVersion::Pes21);
+    let mut player = PlayerEntry::bare(PesVersion::Pes19);
     player.positions.registered = 0;
     for index in 0..25 {
         player.stats.set_ability(index, 60);
@@ -241,9 +260,8 @@ fn a_keeper_with_no_jump_overalls_45_at_full_back() {
 }
 
 // The abilities the weights read, `PlayerStats`' field names in
-// `abilities()`' order; `tight_possession` and `aggression` are the two it
-// does not read.
-const READ: [(&str, usize); 23] = [
+// `abilities()`' order; the last two, which PES 2020 added, only from there.
+const READ: [(&str, usize); 25] = [
     ("attacking_prowess", 0),
     ("ball_control", 1),
     ("dribbling", 2),
@@ -267,6 +285,8 @@ const READ: [(&str, usize); 23] = [
     ("reflexes", 20),
     ("coverage", 21),
     ("stamina", 22),
+    ("tight_possession", 23),
+    ("aggression", 24),
 ];
 
 // Each ability raised alone from a common base moves the overall of at
@@ -279,20 +299,23 @@ const READ: [(&str, usize); 23] = [
 // the hand list must equal it.
 #[test]
 fn each_ability_the_weights_read_moves_some_positions_overall() {
-    let mut base = PlayerEntry::bare(PesVersion::Pes21);
-    base.positions.registered = 12;
-    for index in 0..25 {
-        base.stats.set_ability(index, 60);
-    }
-    let mut movers = Vec::new();
-    for index in 0..25 {
-        let mut player = base.clone();
-        player.stats.set_ability(index, 99);
-        let moved =
-            (0..13).any(|position| player.overall_at(position) != base.overall_at(position));
-        if moved {
-            movers.push(index);
+    for (version, read) in [(PesVersion::Pes19, 23), (PesVersion::Pes21, 25)] {
+        let mut base = PlayerEntry::bare(version);
+        base.positions.registered = 12;
+        for index in 0..25 {
+            base.stats.set_ability(index, 60);
         }
+        let mut movers = Vec::new();
+        for index in 0..25 {
+            let mut player = base.clone();
+            player.stats.set_ability(index, 99);
+            let moved =
+                (0..13).any(|position| player.overall_at(position) != base.overall_at(position));
+            if moved {
+                movers.push(index);
+            }
+        }
+        let expected: Vec<usize> = READ[..read].iter().map(|(_, index)| *index).collect();
+        assert_eq!(movers, expected, "{version:?}");
     }
-    assert_eq!(movers, READ.map(|(_, index)| index));
 }

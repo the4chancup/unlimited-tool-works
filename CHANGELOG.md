@@ -214,6 +214,9 @@
   at once, where it could stay out of sight until you scrolled down.
 - **Export upgrader**: a referee export is no longer refused because some of its folders are not
   in its referee list. Those folders are left out with a warning.
+- **All tools**: on a PC where OneDrive holds the Documents folder, UTW now also finds the PES saves
+  in the PC's own Documents folder. It looked only in OneDrive's. Where both hold a save, it takes
+  the one changed last.
 
 ### Minor fixes
 

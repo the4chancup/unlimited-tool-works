@@ -340,11 +340,15 @@ Two layouts exist, verified on a live machine with PES 15, 16, 17, 18, 19 and 21
 
 Rules:
 
-- **`{Documents}` is the shell's known folder, never `%USERPROFILE%\Documents`.** Documents is
-  frequently relocated (the reference machine has it at `C:\Data\Documents`) or redirected by
-  OneDrive; resolve it via `directories::UserDirs::document_dir()` (which wraps
-  `SHGetKnownFolderPath(FOLDERID_Documents)`). On Linux/Wine the same relative layout applies under
-  the Wine prefix's Documents; the KONAMI folder name is the anchor either way.
+- **`{Documents}` is the shell's known folder, then `%USERPROFILE%\Documents` when that is another
+  one.** The games save in the known folder, which is frequently relocated (the reference machine
+  has it at `C:\Data\Documents`) or taken over by OneDrive's backup;
+  `directories::UserDirs::document_dir()` resolves it (it wraps
+  `SHGetKnownFolderPath(FOLDERID_Documents)`). We do not look there alone, because the saves from
+  before OneDrive took over can stay in the user's own folder. The candidates of both are one
+  list, newest first, so the save that the game wrote last is taken wherever it is. On Linux/Wine
+  the same relative layout applies under the Wine prefix's Documents; the KONAMI folder name is
+  the anchor either way.
 - **Account folders**: with exactly one `{account id}` folder containing a `save\EDIT00000000`, that
   is the result. With several, all are returned as candidates ordered by the savefile's modification
   time, newest first. Folders without a savefile are ignored, not errors.
@@ -365,9 +369,13 @@ pub struct SavefileCandidate {
 /// The game folder name and layout for `version`.
 pub fn save_layout(version: PesVersion) -> SaveLayout;   // { game_folder: &'static str, account_folders: bool, file_name: &'static str }
 /// The candidates under `documents/KONAMI/...` for `version`, newest first. Pure over the
-/// given root so tests build a temp tree; the native caller passes `UserDirs::document_dir()`.
+/// given root so tests build a temp tree; the native callers pass each of `documents_folders`.
 pub fn discover_savefiles_in(documents: &Path, version: PesVersion) -> Vec<SavefileCandidate>;
-/// `discover_savefiles_in` under the shell's Documents folder (native only).
+/// `discover_savefiles_in` under each of `folders`, the newest of them all first.
+pub fn discover_savefiles_among(folders: &[PathBuf], version: PesVersion) -> Vec<SavefileCandidate>;
+/// The folders `{Documents}` stands for above (native only).
+pub fn documents_folders() -> Vec<PathBuf>;
+/// `discover_savefiles_among` the `documents_folders` (native only).
 pub fn discover_savefiles(version: PesVersion) -> Vec<SavefileCandidate>;
 ```
 
