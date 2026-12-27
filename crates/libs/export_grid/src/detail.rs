@@ -1,6 +1,6 @@
 //! The detail window (the draft's `.tc-detail`): what one cell stands for, opened by resting
-//! the pointer on the cell, kept open by a click that pins it. It shows the cell's folder,
-//! its state, in the Sizes colouring its sizes, and its findings with the catalog's texts,
+//! the pointer on the cell, kept open by a click that pins it. It shows the cell's state, where
+//! its files are, in the Sizes colouring its sizes, and its findings with the catalog's texts,
 //! each with the button that fixes it when the tool gives one ([`FixButton`]). It offers the
 //! grid's open button ([`OpenButton`]) and, on the label of a row with log lines, Copy messages.
 
@@ -17,8 +17,8 @@ use crate::cells::{
     Cell, CellState, Colouring, Open, Outline, Painting, PictureFile, Position, RADIUS, TopBox,
     state_name,
 };
-use crate::grid::{button_or_why, in_flight};
-use crate::rows::{Columns, FixButton, OpenButton, Row, RowBody, WindowLook};
+use crate::grid::{button_or_why, in_flight, tone_colour};
+use crate::rows::{Columns, FixButton, OpenButton, Row, RowBody, Tone, WindowLook};
 
 /// How long the pointer rests on a cell before its window opens. It is longer than the
 /// sidebar's 0.1 s, so a pointer crossing the grid does not flash a window this big over
@@ -832,11 +832,12 @@ struct Shown<'a> {
 /// The window's body above its buttons: the top box with the cell's pictures when the look has one,
 /// the place when the cell has one, the state's name, with the codes that skip the export under it
 /// when the state shown is Blocked and the row holds any, so never in a row being checked (the
-/// draft's `cellNotes`). A row that is off has its own word there, and no codes. Then come, in the
-/// Sizes colouring, its sizes (`sizes::block`), the cell's `From` and `To` paths and notes, and
-/// the findings worst first, or "No findings.". What stands under the sizes scrolls when it would
-/// push the buttons off the screen, each cell's window keeping its own scroll offset. A finding's
-/// code clicked lands in `response`, and so does the button under it.
+/// draft's `cellNotes`). A row that is off has its own word there, and no codes. A row that is a
+/// message in the error colour has it there too, unless its label has a finding, which then says
+/// why. Then come, in the Sizes colouring, its sizes (`sizes::block`), the cell's `From` and `To`
+/// paths and notes, and the findings worst first, or "No findings.". What stands under the sizes
+/// scrolls when it would push the buttons off the screen, each cell's window keeping its own
+/// scroll offset. A finding's code clicked lands in `response`, and so does the button under it.
 fn body(
     ui: &mut egui::Ui,
     key: &CellKey,
@@ -878,6 +879,13 @@ fn body(
                 RichText::new(format!("{blocked_by} ({})", causes.join(", ")))
                     .color(visuals.weak_text_color()),
             );
+        }
+    }
+    if cell.messages.is_empty()
+        && let RowBody::Messages(messages) = &row.body
+    {
+        for message in messages.iter().filter(|m| m.tone == Tone::Error) {
+            ui.label(RichText::new(&message.text).color(tone_colour(message.tone, &visuals)));
         }
     }
     if shown.colouring == Colouring::Sizes {

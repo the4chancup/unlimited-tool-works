@@ -192,8 +192,8 @@ pub struct KitIcon {
     pub colors: [Color32; 2],
 }
 
-/// One cell: its text, its state, its ring, the findings it stands for, and the folder its
-/// detail window names and opens.
+/// One cell: its text, its state, its ring, the findings it stands for, and what its detail
+/// window shows and opens.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cell {
     /// What the cell shows: a slot number, a kit's name, a count or a word.
@@ -394,7 +394,7 @@ impl StateWords {
 }
 
 /// The name the detail window gives a cell drawn in `state` with `outline`, in
-/// `words`' language: a check's ring names its severity, else the state is named
+/// `words`' language: a ring names its severity, else the state is named
 /// as the legend names it.
 pub(crate) fn state_name(
     state: CellState,

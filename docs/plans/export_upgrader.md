@@ -672,7 +672,9 @@ EU-GUI-11  GIVEN EU-GUI-03's exports, one with an Error on its Note
                 and To the player folder, and paints no top box; the label's
                 window's From is the old export and its To the output's
                 folder; GIVEN an export not yet read THEN its label's window
-                says `Not read yet`, never `Unchecked`; GIVEN the export
+                says `Not read yet`, never `Unchecked`; GIVEN an export that
+                cannot be read THEN its label's window gives the row's message
+                in the error colour, under `Error`; GIVEN the export
                 with the Error THEN the window of each of its cells but the
                 label's says `An export with an Error is not written: fix
                 the red cell first`, and neither the label's window nor a
