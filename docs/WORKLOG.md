@@ -45,8 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- Release 0.0.3 (`REL003`), the next one: the two windows hidden (`hidewin`), the overalls of PES 2021 (`ovr21`), the saves of a PC with
-  OneDrive (`onedrive`) and the notice for a save of an unofficial PES version (`unofficial`).
+- Release 0.0.3 (`REL003`), the next one: the two windows hidden (`hidewin`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1a3mipsfix`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -6208,7 +6207,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         like a list, and tests. An Opus sidekick's, landed first time. The lead ran its checks again with main merged in (`.tmp/lead/a3mipsfix_checks.log`)
         - [~] **S1a3mipsfix** its SWE-2 round (Tier 1), in four parts (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1a3mipsfix_a.md` to
           `_d.md`; don't move that worktree)
-        - [ ] **A4mips** [after S1a3mipsfix] Astra's next round, over those fixes
+        - [ ] **a3mipsfix2** [after S1a3mipsfix] what its first two parts ask for: a third kit in a test of TC-CMN-21, the scene that its two tests share in one
+          helper, and four texts (the rulings are in `.tmp/lead/lowswe_rulings/`)
+        - [ ] **A4mips** [after a3mipsfix2] Astra's next round, over those fixes
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
   teammate whose kit shows; `star_rating = -7` keeps the 7, "only for special occasions"
@@ -12451,25 +12452,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
     only while something is read from it
     - [ ] **S1cpkheld** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`; don't move that worktree)
-  - [~] **ovr21** the maintainer's report on 0.1.0-test.3 (2026-12-27): a VTL12 Friendlies goalkeeper at 67 on PES 2021, where the game shows 66. The
-    editor used PES 2016's formula on every version. PES 2021's own is now read from its executable: it gives all 202 overalls read in that
-    game. PES 2020 holds the same tables, and PES 2017 to 2019 PES 2016's (`.tmp/lead/ovr21/`). By the lead (`sk/ovr21`, in `ovr21`)
+  - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
+    where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
     - [ ] **foot21** a look in PES 2021 at two players whose weak foot usage and accuracy differ: that the formula counts the usage and not the
       accuracy is inferred, since every player read so far had the two equal. While no build runs on the PC
-    - [ ] **S1ovr21** [after ovr21, onedrive] the free round over both (Tier 2)
-  - [~] **onedrive** a member's report that the maintainer passed on (2026-12-27): UTW goes to OneDrive's Documents folder and not to the PC's own. Windows names
-    OneDrive's once its backup is on, and the games save where Windows says, but the saves from before can stay in the other. Both are now looked in,
-    and the save changed last is taken. By the lead, on the same branch
-  - [~] **unofficial** the maintainer's request (2026-12-27): to the right of the version, the status bar says in amber that the open save's PES version is
-    not officially supported ("something like (PES xx not officially supported)"). The official versions are the ones a release has promised: PES 2017
-    and PES 2019, and PES 2021 from 0.0.3 on. Drafted and built by the lead (`sk/unofficial`, in `held_music`)
-    - [ ] **S1unofficial** [after unofficial] the free round over it (Tier 2)
+    - [ ] **S1ovr21** the free round over it and `onedrive`, queued among the first (`4cc-studio-temp/ovr21/.tmp/S1ovr21.md`; don't move that worktree)
+  - [x] **onedrive** 2026-12-27 (in the same commit), a member's report that the maintainer passed on: UTW went to OneDrive's Documents folder and not to the
+    PC's own, where the saves from before OneDrive can stay. Both are now looked in, and the save changed last is taken
+    - [ ] **N1onedrive** [after S1ovr21] the paid round over it, small (Tier 1: the lookup decides which save a compile writes to), with the next round of the
+      savefile's
+  - [x] **unofficial** 2026-12-27 (`3fe3f0d4e`, merge `8570e4cc5`), the maintainer's request: to the right of the version, the status bar says in amber that
+    the open save's PES version is not officially supported. The official ones are PES 2017, 2019 and 2021. Its card: `unofficial-save-notice`
+    - [ ] **S1unofficial** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/held_music/.tmp/S1unofficial.md`; don't move that worktree)
   - [ ] **version** main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3 to the
     VTL12 organizer, who has to be told of it
   - [ ] **log003** [after hidewin] the changelog's `[Unreleased]` section cut in two: what 0.0.3 ships, approved by the maintainer, and the lines on the
     two windows, kept for 0.1.0. The fixes for a PES version that no release had made official go out (the maintainer, 2026-12-27): PES 2021's
     White skin and PES 2015's Motion flag are two of them
-  - [ ] **cut003** [after ttc7, hidewin, cpkheld, ovr21, onedrive, unofficial, version, log003] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+  - [ ] **cut003** [after hidewin, version, log003, S1ttc7, S1cpkheld, S1unofficial, S1ovr21, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished

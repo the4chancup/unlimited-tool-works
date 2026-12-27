@@ -23577,3 +23577,12 @@ Why: a member with OneDrive reported that UTW goes to OneDrive's Documents and n
 once its backup is on, and the games ask Windows as UTW does, but the saves from before can stay in the user's own folder,
 where UTW never looked.
 Plan: `spec/pes_savefile/codec.md` "Savefile discovery" edited.
+
+## 2026-12-27 — studio_core — the status bar says when an open save's PES version is not officially supported
+Decision: `(PES 2018 not officially supported)` stands in the warning's amber to the right of the version number, in every tool's
+view, while a save of such a version is open (the maintainer asked for it). The official versions are PES 2017, 2019 and 2021, the
+ones that a release has promised, and the text's tooltip names them.
+Why: a fault on another version is no fault of a release, and a member can't know which versions those are. The plan keeps a tool's
+state in the tool's own view, but this one says how far the program itself can be trusted with the save, so it stands beside the
+program's version, where a screenshot shows both.
+Plan: `plans/core/gui.md` "Status bar" and ST-BAR-09 added.
