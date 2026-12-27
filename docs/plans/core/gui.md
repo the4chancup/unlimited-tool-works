@@ -696,10 +696,10 @@ Like the settings menu it is **assembled from the tools**, not written centrally
 - **Auto-scroll with interruption**: sticks to the bottom until the user scrolls up, which pauses
   auto-scroll and shows a "↓ N new" jump-back indicator.
 
-  While paused, the panel draws the lines it held when the pause began, and the arrivals are
-  counted, not drawn, until the jump back or a scroll to the bottom: past the cap, a window
-  sliding with each arrival would move the text under the reader at an unchanged scroll
-  offset.
+  While paused, the panel draws the lines it held when the pause began. The arrivals wait, and the
+  indicator counts those that the chosen filter shows, until the jump back or a scroll to the
+  bottom: past the cap, a window sliding with each arrival would move the text under the reader at
+  an unchanged scroll offset.
 - **Wrapping with a hanging indent**: a line longer than the panel wraps, and its continuation
   starts under the text that follows its `Severity - source - ` head (`Error - /aco/ - `; a
   line with no source, under the text after `Severity - `), so the left edge shows only each
@@ -2071,8 +2071,9 @@ ST-LOG-01   GIVEN a log holding more lines than the display cap
             THEN only the last lines up to the cap are drawn, the newest at the bottom
 ST-LOG-02   GIVEN the panel scrolled up by the user
             WHEN new lines arrive
-            THEN the view does not move and a "↓ N new" indicator counts them; clicking it
-                 returns to the bottom and auto-scroll resumes
+            THEN the view does not move and a "↓ N new" indicator counts those that the chosen
+                 filter shows, and does not appear while there are none; clicking it, or scrolling
+                 back to the bottom, shows them, and auto-scroll resumes
 ST-LOG-03   GIVEN a log holding info, warning, error and fatal lines
             WHEN the Warnings filter is chosen
             THEN the warning, error and fatal lines are drawn and the info lines are not; Errors,
