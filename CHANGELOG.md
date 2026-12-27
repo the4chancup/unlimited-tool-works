@@ -238,6 +238,9 @@
   save now stays as it was.
 - **Compiler**: on PES 2019 to 2021, the thighs of a player made on PES 2015's body are no longer
   pulled out of shape.
+- **Save editor**: Live AATF's mark for a card that the rules require, or for an unused free card, now
+  stands on the panel that shows the card. It could stand on Skills or Tricks instead.
+- **All tools**: picking an entry of a dropdown with the keyboard now closes the dropdown.
 - **All tools**: the window no longer flashes white as it closes.
 - **All tools**: a button that opens a folder no longer opens Documents instead when the folder's
   path holds a comma or `..`, was typed with `/`, or is not a full path.

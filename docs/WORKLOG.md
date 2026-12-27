@@ -45,8 +45,7 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`),
-  now the Squad table (`n1squad`), the rules' sentences and marks (`n1rules`) and the hand-made mip levels whose check and
-  compile differ (`a3mipsfix`).
+  now the Save editor's lists (`n1lists`) and the hand-made mip levels whose check and compile differ (`a3mipsfix`).
 - The checkpoints over what those rounds changed (`ckneon2`, `ckneon3`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -4365,8 +4364,9 @@ and no phase closes with one outstanding.
       system file and the test slot are back, their hashes read again by the lead
     - [ ] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. It waits for the files. The Autumn Cup's are the git
-      repository that its DLC was made in, which the maintainer is cloning (2026-12-27): its history holds each export as it was first sent, often broken,
-      then as it was corrected, then with its Midcup additions. The Winter Cup's come once members have sent them
+      repository that its DLC was made in: its history holds each export as it was first sent, often broken, then as it was corrected, then with its
+      Midcup additions. The maintainer's clone broke off on 2026-12-27, and the card `autumn-exports-clone` asks how to get it. The Winter Cup's come once
+      members have sent them
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -12100,11 +12100,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **N2up3** [after S1n1upgrader and S1n1uptexts] the next round over the fixes of `N1up3`
     - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
       `se2` to `se10` and `tw1` to `tw3`
-      - [ ] **N2se4** [after n1rules] the next round over the fixes of `N1se4` and `N1tw1`, in one brief
+      - [ ] **N2se4** [after S1n1rules] the next round over the fixes of `N1se4` and `N1tw1`, in one brief
       - [ ] **N2se6** the next round over the fixes of `N1se6`, which are merged (`n1editor`)
       - [ ] **N2tw3** [after S1n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
     - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
-      - [ ] **N2sq2** [after n1squad] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
+      - [ ] **N2sq2** [after S1n1squad] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
     - [~] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
       helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1` and `ru2`; and `ru3` and `ru4`, whose fixes wait for
       Phase 20 (`ru3fixes`)
@@ -12206,12 +12206,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **helpcopy** 2026-12-27 (`b173c3ac8`) in Help, the copy button of a code block covers the end of a line as wide as the block, as in
         `[--coverage full|midcup]` (`.tmp/lead/pendlook/d_help.png`). Such a line is broken by hand before the button: three, the last ones that
         `.tmp/lead/long_help_code.py` finds
-    - [ ] **n1lists** the Save editor's lists: a comparison with a save as it was before the editor itself wrote it (`N1se7-3`),
+    - [~] **n1lists** the Save editor's lists: a comparison with a save as it was before the editor itself wrote it (`N1se7-3`),
       similar players selected out of sight and edited (`N1se7-10`), players looked up from the start of the save's list at each frame, once a timing bears it out (`N1se7-11`, `N1se8-9`,
       `N1se8-11`, `N1se6-13`), two windows that a long text pushes past their edge, tests and texts; and in the formation pictures, every
       picture of a whole cup's run kept in memory and copied beside it (`N1se5-2`), one team's picture written over another's of the same
-      name (`N1se5-6`), and a test of a player's own portrait in one (`N1se5-14`). Briefed 2026-12-27 (`.tmp/lead/brief_n1lists.md`); it
-      starts once `n1squad` and `n1rules` are merged, since it touches the same files
+      name (`N1se5-6`), and a test of a player's own portrait in one (`N1se5-14`). An Opus sidekick's since 2026-12-27, brief
+      `.tmp/lead/brief_n1lists.md`
       - [ ] **N2se7** [after n1lists] the next round over the fixes of `N1se7` and `N1se8`, in one brief
     - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
@@ -12242,16 +12242,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/rulesets_green2.log`)
       - [ ] **S1n1rulesets** its SWE-2 round, tier 2, queued 2026-12-27. The lead's seven wrong versions of the new tests fail
         (`.tmp/lead/perturb_rulesets2.log`)
-    - [~] **n1squad** the Squad table: a key pressed over Help that changes the save behind it (`N1sq1-1`), a list that lets Tab press a
-      control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`), and what a scroll draws wrong or
-      loses sight of (`N1sq1`). SE-GUI-121 and SE-GUI-122 are its scenarios
-      - [ ] **squadlook** [after n1squad and n1rules] a look at both in the built window, on the same test build as `shelllook` and `noticecut`
-    - [~] **n1rules** the rules' sentences with a count of one, tests, code that nothing reads (`N1ru1`); Live AATF's marks on the panel
-      that lacks the card (`N1se4-1`, `N1se4-2`); and the list of
-      what a team breaks: a click on `Fielded position` that stays on Squad (`N1tw1-1`, `N1se8-1`), and lines that say something else than the rule
-      (`N1tw1-4` to `N1tw1-7`). The draft of the sentences is done
-      - [ ] **rulescard** [after n1rules] a card on `ui_decisions.html` with its three reworded sentences (Form, the limit below zero, the
-        forbidden shape), before and after
+    - [x] **n1squad** 2026-12-27 (`5928a5ab4`, merge `442d003e4`), the Squad table: a key pressed over Help that changes the save behind it
+      (`N1sq1-1`), a list that lets Tab press a control behind it, a heading over its neighbour's (`N1sq2`), and what a scroll draws wrong or
+      loses sight of (`N1sq1`). An Opus sidekick's, one rework. Tested together with `n1rules` (`.tmp/lead/squadrules_checks.log`)
+      - [ ] **S1n1squad** its SWE-2 round (Tier 1: it writes a member's save), queued in four parts
+        (`4cc-studio-temp/sk_n1squad/.tmp/S1n1squad_a.md` to `_d.md`; don't move that worktree)
+      - [ ] **squadlook** a look at both in the built window, on the same test build as `shelllook` and `noticecut`
+    - [x] **n1rules** 2026-12-27 (`3cd80d957`, merge `442d003e4`), the rules' sentences with a count of one, tests, code that nothing reads
+      (`N1ru1`); Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`); a click on `Fielded position` that stays on Squad
+      (`N1tw1-1`, `N1se8-1`), and lines that say something else than the rule (`N1tw1-4` to `N1tw1-7`). An Opus sidekick's, one rework
+      - [ ] **S1n1rules** its SWE-2 round (Tier 2), queued in six parts (`4cc-studio-temp/sk_n1rules/.tmp/S1n1rules_a.md` to `_f.md`; don't
+        move that worktree)
+      - [ ] **rulescard** a card on `ui_decisions.html` with its three reworded sentences (Form, the limit below zero, the forbidden
+        shape), before and after
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow
