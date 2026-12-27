@@ -51,11 +51,11 @@ impl XmlEntry {
 /// with (`ends_with_name`); else `parts`. A packed name's `oral_` prefix needs no stripping: a
 /// suffix and a native name are read at the stem's end and `model_type_` anywhere in it, and
 /// `oral_` alone is the `oral` suffix, typed `parts` as an empty stem is. The stem is read
-/// without its kit token (`without_kit_token`), so a per-kit model is typed as its set is:
-/// `cape_model_type_cape_kit2` is a `cape`.
+/// without its kit token first (`without_kit_token`), so a per-kit model is typed as its set
+/// is: `cape_model_type_cape_kit2` is a `cape`.
 pub(crate) fn xml_type(stem: &str) -> String {
-    let stem = without_kit_token(without_platform(stem));
-    let stem = stem.as_ref();
+    let stem = without_kit_token(stem);
+    let stem = without_platform(&stem);
     // ASCII lower case keeps every byte offset, so the offset found indexes `stem`. An empty
     // name after the marker types nothing: the table's type is taken instead.
     if let Some(at) = stem.to_ascii_lowercase().find(MODEL_TYPE_MARKER) {
@@ -328,6 +328,9 @@ mod tests {
     #[test]
     fn a_per_kit_model_is_typed_as_its_set_is() {
         for (stem, expected) in [
+            ("face_high_win32_kit1", "face_neck"),
+            ("face_high_kit1_win32", "face_neck"),
+            ("cape_model_type_cape_win32_kit2", "cape"),
             ("body_uniform_kit1", "uniform"),
             ("cape_model_type_cape_kit2", "cape"),
             ("pants_kit1", "parts"),

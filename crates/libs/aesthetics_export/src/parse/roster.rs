@@ -19,13 +19,9 @@ fn read_bytes<'a>(
     issues: &mut Vec<crate::validate::ValidationIssue>,
 ) -> Option<&'a [u8]> {
     let file = tree.files.get(path)?;
-    match metadata.files.get(&file.raw) {
-        Some(Ok(bytes)) => Some(bytes.as_slice()),
-        other => {
-            let reason = match other {
-                Some(Err(reason)) => reason.clone(),
-                _ => "not read".to_owned(),
-            };
+    match metadata.bytes_for(&file.source) {
+        Ok(bytes) => Some(bytes),
+        Err(reason) => {
             issues.push(issue(
                 "source_read_failed",
                 IssueScope::File(path.clone()),

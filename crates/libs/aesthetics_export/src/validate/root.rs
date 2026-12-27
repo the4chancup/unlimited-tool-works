@@ -306,7 +306,7 @@ fn check_notes(
     issues: &mut Vec<ValidationIssue>,
 ) {
     let scope = IssueScope::File(file.path.clone());
-    let bytes = match metadata.bytes_for(file) {
+    let bytes = match metadata.bytes_for(&file.source) {
         Ok(bytes) => bytes,
         Err(reason) => {
             issues.push(issue_in(
