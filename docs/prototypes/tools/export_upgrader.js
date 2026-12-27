@@ -825,7 +825,11 @@ const LOOSE_TIP = "Each boots or gloves folder goes to the player at its ID's po
 function argsRow() {
   const missing = !S.loose && rows().filter(x => x.special === "noTeam").map(x => x.name);
   const input = h("input", { type: "text", class: "mono", value: savefile(), disabled: S.loose || !!S.run,
-    oninput: e => { S.savefile = e.target.value; S.savefileEdited = true; } });
+    // The path counts once Enter is pressed or the field is left: until then nothing is read with it, and
+    // Upgrade is off. The toolbar alone is drawn again, so that the field keeps the keyboard.
+    oninput: e => { S.savefile = e.target.value; S.savefileEdited = true; S.saveTyping = true; drawToolbar(); },
+    onkeydown: e => { if (e.key === "Enter") e.target.blur(); },
+    onblur: () => { S.saveTyping = false; drawToolbar(); } });
   return h("div", { class: "eu-args top", "data-panel": "arguments" },
     h("span", {}, "Save"),
     h("span", { class: "fld" + (missing && missing.length ? " bad" : ""),
@@ -869,6 +873,7 @@ function summary() {
     .filter(Boolean);
   return parts.flatMap((p, i) => i ? [" · ", p] : [p]);
 }
+const drawToolbar = () => document.querySelector(".tc-bar").replaceWith(toolbar());
 function toolbar() {
   const run = S.run, all = rows(), sum = summary();
   // Why Upgrade is off, which its tooltip says. sample: while any export is being
@@ -876,8 +881,9 @@ function toolbar() {
   // half read, to show that state, so Upgrade ignores it.
   const off = run ? null : all.some(x => !x.refs) && !S.loose && !savefile() ? "Fill in the Save field first"
     : all.some(x => x.reading) ? "Waiting for the old exports to be read"
+    : S.saveTyping && !S.loose ? "Press Enter in the Save field first"
     : all.some(eligible) ? null : "No old export is ready to upgrade";
-  const strip = run ? `Upgrading · ${mmss(run.elapsed)} · ${run.done} of ${run.tasks.length} folders written`
+  const strip = run ? `Upgrading · ${mmss(run.elapsed)} · ${passed(run)} of ${run.of.length} ${run.of.length === 1 ? "export" : "exports"}`
     : S.copying.length ? `Copying ${S.copying[0]}…`
     : S.last && sum.length ? [S.last, " · ", ...sum] : S.last || sum;
   const main = button(run ? "Cancel" : "Upgrade", run ? cancelRun : askRun,
@@ -928,6 +934,11 @@ function askRun() {
 // written, so a longer one ends after some started later (the lengths vary,
 // the same every run). An export with an Error is not written at all.
 const BUSY = 6;
+// How many exports the run is done with: those from the first down to the one it is at.
+const passed = run => {
+  const at = run.of.findIndex(x => !x.failed && !everyCell(x).every(c => c.out));
+  return at < 0 ? run.of.length : at;
+};
 function startRun() {
   if (S.run) return;
   clearOutcomes();
@@ -939,7 +950,8 @@ function startRun() {
     .map((t, i) => ({ ...t, ticks: 3 + (i * 7919) % 7 }));
   const start = Date.now();
   S.finished = false; S.wrote = false; S.last = null;
-  S.run = { tasks, at: 0, done: 0, tick: 0, inFlight: [], elapsed: 0, exports: ready.length };
+  S.run = { tasks, of: rows().filter(x => x.failed || ready.includes(x)), at: 0, tick: 0, inFlight: [], elapsed: 0,
+    exports: ready.length };
   appendLog([{ severity: "Info", code: null, scope: null, text: `Info - Upgrade: ${ready.length} exports` }, ...lines], L);
   S.run.timer = setInterval(() => {
     const run = S.run;
@@ -948,7 +960,7 @@ function startRun() {
     run.tick++;
     run.inFlight = run.inFlight.filter(task => {
       if (task.endsAt > run.tick) return true;
-      delete task.c.busy; task.c.out = OUTCOME[task.c.status]; run.done++;
+      delete task.c.busy; task.c.out = OUTCOME[task.c.status];
       return false;
     });
     while (run.inFlight.length < BUSY && run.at < run.tasks.length) {
@@ -957,7 +969,7 @@ function startRun() {
       run.inFlight.push(next);
     }
     if (!run.inFlight.length) return endRun();
-    toolActivity("export-upgrader", { done: run.done, total: run.tasks.length, elapsed: run.elapsed });
+    toolActivity("export-upgrader", { done: passed(run), total: run.of.length, elapsed: run.elapsed });
     render();
   }, 40);
   render();

@@ -11,27 +11,20 @@ use studio_core::{LogFilter, Severity, elapsed_text};
 use crate::Tool;
 use crate::reads::Reads;
 
-/// `elapsed`'s line while a run goes: `Upgrading · mm:ss`.
-fn live_line(elapsed: Duration) -> String {
-    format!("Upgrading · {}", elapsed_text(elapsed))
+/// `elapsed`'s line while a run goes: `Upgrading · mm:ss · n of N exports`,
+/// `done` of the run's `total`.
+fn live_line(elapsed: Duration, (done, total): (usize, usize)) -> String {
+    let noun = if total == 1 { "export" } else { "exports" };
+    let elapsed = elapsed_text(elapsed);
+    format!("Upgrading · {elapsed} · {done} of {total} {noun}")
 }
 
-/// The run's line once it ends: `Upgrade finished in mm:ss · N written to
-/// exports`, `written` the exports the run wrote, `0` included.
-pub(crate) fn run_line(elapsed: Duration, written: usize) -> String {
-    format!(
-        "Upgrade finished in {} · {written} written to exports",
-        elapsed_text(elapsed)
-    )
-}
-
-/// The run's line once Cancel stopped it: `Cancelled after mm:ss · N written
-/// to exports`, `written` the exports the run wrote, `0` included.
-pub(crate) fn cancelled_line(elapsed: Duration, written: usize) -> String {
-    format!(
-        "Cancelled after {} · {written} written to exports",
-        elapsed_text(elapsed)
-    )
+/// The run's line once it has ended: `Upgrade finished in mm:ss · N written to
+/// exports`, `ended` being its first words, up to the time, and `written` the
+/// exports the run wrote, `0` included.
+pub(crate) fn run_line(ended: &str, elapsed: Duration, written: usize) -> String {
+    let elapsed = elapsed_text(elapsed);
+    format!("{ended} {elapsed} · {written} written to exports")
 }
 
 /// `cell`'s worst finding's severity: its most severe message's.
@@ -121,7 +114,8 @@ fn counts(reads: &Reads) -> Vec<StripCount> {
 /// - before any run, the counts alone.
 pub(crate) fn parts(tool: &Tool) -> Vec<StripPart> {
     if tool.run.is_some() {
-        return vec![StripPart::plain(live_line(tool.run_started.elapsed()))];
+        let line = live_line(tool.run_started.elapsed(), tool.run_progress());
+        return vec![StripPart::plain(line)];
     }
     if let Some(line) = tool.exports_drop.strip_line() {
         return vec![StripPart::plain(line)];
@@ -144,25 +138,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_live_line_and_the_run_s_line_read_the_time_and_the_exports_written() {
-        assert_eq!(live_line(Duration::from_secs(75)), "Upgrading · 01:15");
-        assert_eq!(
-            run_line(Duration::from_secs(75), 2),
-            "Upgrade finished in 01:15 · 2 written to exports"
-        );
-        assert!(
-            run_line(Duration::from_secs(3), 0).ends_with("· 0 written to exports"),
-            "{}",
-            run_line(Duration::from_secs(3), 0)
-        );
-        assert_eq!(
-            cancelled_line(Duration::from_secs(75), 2),
-            "Cancelled after 01:15 · 2 written to exports"
-        );
-        assert!(
-            cancelled_line(Duration::from_secs(3), 0).ends_with("· 0 written to exports"),
-            "{}",
-            cancelled_line(Duration::from_secs(3), 0)
-        );
+    fn the_live_line_and_the_run_s_line_read_the_time_and_the_exports() {
+        for (progress, line) in [
+            ((0, 1), "Upgrading · 01:15 · 0 of 1 export"),
+            ((1, 2), "Upgrading · 01:15 · 1 of 2 exports"),
+        ] {
+            assert_eq!(live_line(Duration::from_secs(75), progress), line);
+        }
+        for (written, line) in [
+            (0, "Cancelled after 01:15 · 0 written to exports"),
+            (2, "Cancelled after 01:15 · 2 written to exports"),
+        ] {
+            let elapsed = Duration::from_secs(75);
+            assert_eq!(run_line("Cancelled after", elapsed, written), line);
+        }
     }
 }

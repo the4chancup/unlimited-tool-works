@@ -481,7 +481,8 @@ The settings menu is assembled from injected sections:
   view: the per-version folders and an open section can make it taller than the smallest window.
 - **No Save or Apply**: a change applies as it is made and saves at the end of the frame. A text
   row (a path, a name) commits when it loses focus or Enter is pressed, not per keystroke: a
-  half-typed folder path would otherwise reach every tool reading it.
+  half-typed folder path would otherwise reach every tool reading it. Escape gives the edit up,
+  and the setting stays as it was.
 
   A path row (the common folders, a tool's file) is that text edit and a Browse button opening
   `rfd`'s native picker of its kind (a folder, or a file filtered to the type the tool reads;
@@ -1049,7 +1050,8 @@ pointer.
 **The notch.** A notch is one line (or page) of a mouse wheel's events, and 50 points of a
 touchpad's. A touchpad's events come as a stream of small deltas added up, so a touchpad steps
 once per notch's worth. A mouse line is not counted in points, because egui's line is 40 points
-on the desktop, so counted in points it would not step until the second notch.
+on the desktop, so counted in points it would not step until the second notch. A wheel turned
+with Shift held scrolls sideways and is no notch.
 
 The wheel steps once a frame at most, the rest of a fast turn stepping on the next frames, so
 each notch is its own undo step in an editor, which seals its entry between frames.
@@ -1071,7 +1073,9 @@ list. The step goes through the control's own change path (a combo's selection, 
 value's commit), so it is the edit a click or a typed value makes: the same validation, one
 undo step per notch in an editor, or one per run of notches in one that merges a run of steps
 to one value (`plans/save_editor/editing_ui.md`, the undo bullet). The step takes the wheel's delta, so
-the scroll area around the control does not scroll too.
+the scroll area around the control does not scroll too. A pointer that leaves the control ends
+the turn there: the notches not stepped yet are dropped, and the rest of the last one, which egui
+spreads over a quarter of a second, scrolls nothing.
 
 **The rest rule.** A wheel that began by scrolling a pane keeps scrolling it while the pointer
 sweeps over such controls, until the wheel has rested 500 ms: a control sees the wheel only by
@@ -1782,6 +1786,10 @@ ST-SET-06   manual  GIVEN the built window on Windows, the selector at PES 2019 
             WHEN `D:\Games\Pro Evolution Soccer 2019` is picked in the system's folder dialog
                  through the PES folder row's Browse
             THEN the row's edit shows `D:\Games\Pro Evolution Soccer 20**`, the value stored
+ST-SET-07   GIVEN the menu open and the Exports folder row's edit holding the keyboard
+            WHEN letters are typed and Escape is pressed
+            THEN exports_folder_path is what it was, in the session and in the file, and the
+                 row shows it
 ```
 
 **Status bar and window title**
@@ -1804,7 +1812,9 @@ ST-BAR-05   GIVEN a main tool active, the window maximized on a 1920 × 1080 mon
             WHEN Reset window is clicked
             THEN the window is restored and asked for 1280 × 780, centered on that monitor;
                  GIVEN a special tool declaring 480 × 640 active and its window moved and
-                 resized THEN it is asked for 480 × 640, centered
+                 resized THEN it is asked for 480 × 640, centered; GIVEN a primary monitor of
+                 1920 × 1080 at 100% beside one at 200%, and a window scaled for the second whose
+                 centre lies on neither THEN it is asked for 1280 × 780, centered on the primary
 ST-BAR-02   GIVEN the first tool active and the second reporting a ToolActivity
             WHEN the status bar is drawn
             THEN its right slot shows the second tool's activity, centred in the bar's height;
@@ -1941,7 +1951,8 @@ ST-HELP-02  GIVEN the help window open
             THEN the results list its catalog row as "Chapter › Topic › line", and clicking the
                  result shows that topic with the line highlighted; WHEN a word of a topic's
                  body is typed, in another letter case, THEN that topic's line is listed the same
-                 way
+                 way; GIVEN a topic scrolled halfway down WHEN a search is typed THEN the results
+                 start at their top, and WHEN the box is emptied THEN the topic stands where it was
 ST-HELP-03  GIVEN a tool's log panel showing a finding line
             WHEN its message code is clicked
             THEN the help window opens at that code's catalog row; GIVEN a topic holding an
@@ -1983,7 +1994,9 @@ ST-REP-02   GIVEN ST-REP-01's dialog with words typed
 ST-REP-03   GIVEN the dialog open
             WHEN the save dialog is cancelled THEN nothing is written and the dialog is as
                  it was; WHEN it answers a path that cannot be written THEN the dialog shows
-                 the error, keeps Save…, and leaves no file at the path
+                 the error, which names that path, keeps Save…, and leaves no file at the path;
+                 GIVEN the window at its minimum, five earlier sessions and 40 lines typed in the
+                 box THEN Save… and Cancel are in view
 ST-REP-04   GIVEN the real Save editor with a save opened and one player's field edited
             WHEN its `repro_state` is taken
             THEN it is one file named as the save, which opens as a save holding the edited

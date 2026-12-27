@@ -198,8 +198,11 @@ the bundle's folders already say where old and new exports live.
   - **Save**, prefilled with the newest save `pes_savefile::discovery` finds for the
     selected PES version (empty when it finds none), with a Browse button, whose file picker
     opens in that save's folder (in the system's own choice when there is none). Every export is
-    read again with the save picked, even when it is the one already in the field, because PES
-    writes a changed save over the old one. The field follows the
+    read again with the save picked, even when it is the one already in the field. A path typed in the field
+    counts once Enter is pressed or the field is left, because reading at each letter would try a path that is not
+    finished. The save's file is watched too, and a second after it changes every export is read again: PES and the
+    Save editor write a changed save over the old one, which is how a member adds the team that a row says is
+    missing. The field follows the
     selected version's discovered save until the member edits or picks one; a version selected
     during a run is followed once the run has ended. One save serves
     every export, since a cup's teams come from one save. The field turns red while any
@@ -231,7 +234,9 @@ the bundle's folders already say where old and new exports live.
     `Common` and `Collar` on the Boots line; on the Gloves line one cell counting what the
     upgrade leaves out (`3 out`), in place of a list. A file left out of a folder that has a
     cell of its own (a backup file in a face folder) is reported on that cell, not in the
-    count: each finding stands on one cell, the one its log line acts for.
+    count: each finding stands on one cell, the one its log line acts for. One about a single player, such as a
+    value of his settings that is left out, stands on his cell and not on the label, and the one that says why he
+    was given a boots or gloves folder stands on his cell of that folder alone, though others wear it too.
   - The team's label cell, at the row's left, carries the export's own state; its detail
     window gives the old name and the upgraded one (`exports\<name>`, EU-ROOT's naming).
   - **Files**, the default under five: the explanatory page's map (`docs/web/
@@ -310,9 +315,9 @@ the bundle's folders already say where old and new exports live.
     view until it ends.
   - It is greyed too while its export is read and during a run. Picks last the session.
   - The read and the run pass `--coverage` for an export only when the combo differs from the
-    guess, so the report's `source` stays the name's whenever the member left it alone.
+    guess, so the report's `source` stays the guess's whenever the member left it alone.
 
-  A referee export has no combo, and neither has one that cannot be read. An export whose upgraded
+  A referee export has no combo, and neither has one whose read was refused or stopped. An export whose upgraded
   folder is already in `exports`, or is also another export's, keeps its combo, because the other choice gives another folder
   name: a member who picked it by mistake can then pick the first again. The grid's column for it
   is titled **Export type** in the title row like the others, so it does not read as unused
@@ -347,12 +352,14 @@ the bundle's folders already say where old and new exports live.
     (`Upgrade finished in 00:18 · 7 written to exports · 2 with errors · 3 cannot be read ·
     2 with warnings`): the exports written are the ones that were ready, and those with
     errors are the ones not written, so naming both would say each twice. During a run it
-    reads `Upgrading · mm:ss · n of N folders written`. As in the Compiler,
+    reads `Upgrading · mm:ss · n of N exports`, n being the exports the run is done with, written or not; the status
+    bar shows the same count. As in the Compiler,
     a click on `with errors` or `cannot be read` sets the log to Errors and one on
     `with warnings` sets it to Warnings. They are in the link blue only while the log is
     collapsed.
   - **The log** starts collapsed when, open, it would push some cells or boxes out of view,
-    as the Compiler's does.
+    as the Compiler's does. This is decided once every export has been read: with no save found, a team export's
+    row is one line until a save is picked, so deciding then would leave the log open over the full rows.
   - **Switch to the Compiler** stands left of Upgrade, always enabled but during a run. Once an
     upgrade has written an export it takes the accent colour, the view's one blue button, until the
     next run starts, because the upgraded exports are already in the Compiler's folder and
@@ -377,13 +384,16 @@ the bundle's folders already say where old and new exports live.
     still being copied in would land in `exports`, and that folder would then block the upgrade
     of the whole one. An export dropped on the window disables it until its copy ends, since the folder shows no
     change while a large archive is copied. While it is disabled its tooltip says why: the exports are still to be read,
-    the Save field is empty and a team export is listed, or none is ready. A ready referee export needs
+    the Save field is empty and a team export is listed, a path is being typed in it, or none is ready. A ready referee export needs
     no save, yet beside a team export it waits for the field too, because the run would leave the
     team's out.
 - **The run** upgrades every ready export through the command's own code, so the view
   upgrades nothing the command line would refuse. An export with an Error goes through it too, for the verdict that
-  turns its cells `Not written`. One whose row is a message stays out: the run would read it whole again only to refuse
-  it, and its row and the log already say why. The run takes the exports in the grid's order
+  turns its cells `Not written`. One whose row is a message stays out: the run would read it again only to refuse
+  it, and its row and the log already say why. The click first looks for every export's upgraded folder, so the
+  exports an earlier run wrote say that it exists and stay out: a second click would otherwise show them as `Not
+  written`, as if the first had failed. When none is left to upgrade, no run starts, and with the switch ticked no
+  dialog opens. The run takes the exports in the grid's order
   and writes them one at a time ("CLI", Several exports at once), so the cells change down
   the grid as each export is written. It ends with the notice `Upgraded N exports`, carrying Open exports
   folder. A run that writes none ends with `No export upgraded: check the log`, in the
@@ -397,6 +407,10 @@ the bundle's folders already say where old and new exports live.
     reached show as read again, since nothing of them reached `exports`. The log ends with
     `The run was cancelled`, without the line that gives a finished run's exit code, and no notice is
     published: the member chose the stop.
+  - **A run that crashes** leaves the view as Cancel does, but the strip reads `Stopped after 00:12 · 2 written to
+    exports`, the log ends with `Run stopped because it crashed`, and the notice, in the error colour with no
+    action, is `The upgrade crashed: check the log`. `Upgraded 2 exports` would tell a member who is in another
+    program that all is done.
   - The window's close during a run asks: `An upgrade is running`, with Cancel and close and
     Keep upgrading. After a Cancel it asks nothing and waits for the run to end.
 - **Upgrading without the save asks first.** With the loose switch ticked, Upgrade opens a
@@ -573,7 +587,9 @@ EU-GUI-21  GIVEN two team exports with no tag in their names, one with no Logo f
                 it has been read again, it has no such finding and Upgrade writes it; GIVEN an export
                 whose player 05 has a file no player folder may hold THEN file_type_disallowed stands
                 on that player's cell; GIVEN a texture that two of its kits share THEN kit_textures_inherited
-                stands on the cell of each; GIVEN a Note with other notes THEN notes_found stands on the Note's cell
+                stands on the cell of each; GIVEN a Note with other notes THEN notes_found stands on the Note's cell;
+                GIVEN a player whose settings leave a value out THEN settings_value_refused stands on his face
+                cell, the label holding none
 EU-GUI-05  GIVEN EU-GUI-01's folder, the loose switch ticked
            WHEN Upgrade is clicked
            THEN the loose dialog opens, saying what the players lose and how to keep it, and no
@@ -589,7 +605,7 @@ EU-GUI-06  GIVEN EU-GUI-01's folder, its name carrying no tag, and a second expo
                 its cells show what `upgrade --coverage midcup` reports, and whether Upgrade is
                 enabled follows from that; WHEN Upgrade is clicked THEN the output is that
                 command's and the report's source is `flag`; GIVEN the combo left alone, or Full
-                picked again after Midcup, THEN no --coverage is passed and the source is the name's;
+                picked again after Midcup, THEN no --coverage is passed and the source is `default`;
                 GIVEN an export whose name carries Midcup THEN its combo is greyed on Midcup; GIVEN
                 one whose name says Additions THEN its combo starts on Midcup, and its tooltip says
                 that word decided it; GIVEN Midcup picked for a second export while the first is
@@ -705,7 +721,8 @@ EU-GUI-13  GIVEN a /co/ export in old_exports holding kits, boots and gloves fol
                  holding /co/
            WHEN its read ends THEN a boots or gloves folder has a cell with its four-digit
                 ID under each player who wears it, a finding on the folder marks each of
-                those cells, and a folder nobody wears counts in the left-out cell; WHEN
+                those cells, one that names a wearer (wearer_by_name) marks his alone,
+                and a folder nobody wears counts in the left-out cell; WHEN
                 a kit cell's window is opened THEN its From lists that kit's own inputs
                 and no other kit's: a texture two of its fields name shows once,
                 and one moved to Kits/all/ because every kit shares it still shows, with
@@ -748,8 +765,9 @@ EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
 EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
            WHEN the run has written the first, the second still being read
            THEN the first one's label shows Upgraded while the run still goes, and the
-                second's keeps Ready; GIVEN another tool's view active THEN the upgrade's
-                elapsed time in the status bar and the window title still moves every second
+                second's keeps Ready, and the strip and the status bar count 1 of 2 exports; GIVEN another
+                tool's view active THEN the upgrade's elapsed time in the status bar and the window title still
+                moves every second
 EU-GUI-16  GIVEN the view open on old_exports holding one export, read
            WHEN an export is copied in and the folder has then been quiet for a second
            THEN every export is read again and the new one has its row, Upgrade disabled from the
@@ -766,6 +784,24 @@ EU-GUI-16  GIVEN the view open on old_exports holding one export, read
                 WHEN the folder changes
                 THEN the read waits for the upgrade's end; WHEN another PES version is selected
                 THEN the Save field keeps the upgrade's save and no read starts until its end
+EU-GUI-24  GIVEN two old exports, both ready
+           WHEN Upgrade is clicked, and clicked again once both have been written
+           THEN no second run starts, each row says that its upgraded folder exists, and Upgrade is
+                disabled; GIVEN a first run cancelled after the first export WHEN Upgrade is clicked again THEN
+                the run takes the second alone, and the first's row says that its folder exists; GIVEN the switch
+                ticked and both written WHEN Upgrade is clicked THEN no dialog opens
+EU-GUI-25  GIVEN a team export read with the save in the Save field
+           WHEN another path is typed in the field
+           THEN nothing is read while it is typed, and Upgrade is disabled, its tooltip saying to press Enter
+                in the Save field first; WHEN Enter is pressed, or the field is left, THEN every export is read
+                with that path; GIVEN a team that the field's save does not hold WHEN that file is replaced by
+                a save that holds it THEN a second later the exports are read again and its row is no longer
+                refused; WHEN another file beside the save changes THEN nothing is read
+EU-GUI-26  GIVEN a run of two exports that crashes once the first is written
+           THEN the notice is `The upgrade crashed: check the log` in the error colour, with no action; the strip
+                reads `Stopped after` with the time and `1 written to exports`, the log ends with `Run stopped
+                because it crashed`, the first export shows Upgraded and the second Ready, and Switch to the
+                Compiler takes the accent
 EU-GUI-20  GIVEN neither old_exports nor the exports folder there
            WHEN the arrow of the Upgrade button is clicked
            THEN a menu opens above it with Open old_exports folder, Open exports folder and Copy
@@ -780,7 +816,9 @@ EU-GUI-20  GIVEN neither old_exports nor the exports folder there
 EU-GUI-22  GIVEN more old exports than the window shows with the log open, in either look
            WHEN their first read ends
            THEN the log is collapsed; WHEN the member opens it THEN it stays open; GIVEN exports
-                that all fit with the log open THEN it is never collapsed by itself
+                that all fit with the log open THEN it is never collapsed by itself; GIVEN no save found, so
+                that their rows are one line each and all fit, WHEN a save is picked and they have been read
+                THEN the log is collapsed
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's

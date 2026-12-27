@@ -111,9 +111,9 @@ pub(crate) struct OutputFolder {
     /// (step 3): step 8 keeps an unclaimed category's stored 0 explicit.
     pub(crate) fpc_on: bool,
     /// The folder got the in-game face (never beside a `.copy` link): it holds
-    /// `ingame_face.toml`, which
-    /// step 8 fills from the player's record (the empty marker file where
-    /// the generation fails or there is no record).
+    /// `ingame_face.toml`, which step 8 fills from the player's record. It
+    /// stays empty for a player with no record: in loose mode, or in a slot
+    /// the save's roster leaves empty.
     pub(crate) ingame_face: bool,
 }
 

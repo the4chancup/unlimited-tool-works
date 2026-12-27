@@ -849,8 +849,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     the flag, and so does a Make button whose tier recolours the name. The Team menu's Set edited
     flag covers a team, which is what a member sets it for.
 - **Contents 1:1 with 4ccEditor's tabs**, which are the parity contract, but for stronger
-  hand. 4ccEditor draws it on its Appearance tab; the player view draws it in General info,
-  beside the gameplay values it is one of. Star rating and playing attitude, which affect no play,
+  hand. 4ccEditor draws it on its Appearance tab; the player view draws it in Main stats,
+  beside the stronger foot. Star rating and playing attitude, which affect no play,
   stand on the Appearance screen, in its Presentation group.
   - **The numbers** are the game's, in 4ccEditor's ranges: abilities 40 to 99, form 1 to 8,
     injury resistance 1 to 3, weak foot usage and accuracy 1 to 4 (these four stored one

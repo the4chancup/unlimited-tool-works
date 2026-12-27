@@ -1,8 +1,9 @@
 //! The Export upgrader's window, render-only: it reads the tool's state — the
 //! `old_exports` listing, the read's rows, the run's log — and reports the
 //! clicks and picks that ask for work (`Intent`). What asks for none it sets
-//! itself: the Save field's text, Upgrade without the save, and the dialog that
-//! asks before such an upgrade (`loose_question`), whose Upgrade is an `Intent`.
+//! itself: the Save field's text and path, and Upgrade without the save. It
+//! draws the dialog that asks before such an upgrade (`loose_question`) while
+//! the tool holds one: whether Upgrade's click opens it is the tool's to say.
 //! `gui_run` holds the listing and save discovery the window reads, the member's
 //! pick for each listed export, what a row's button does, and the run a click
 //! starts; `reads` holds the read of each export.
@@ -20,7 +21,6 @@ use studio_core::widgets::{
 };
 use studio_core::{HelpTarget, LogLine, Severity, ToolContext};
 
-use self::loose_question::LooseQuestion;
 use crate::Tool;
 use crate::grid_rows::{BROWSE, MOVE_TO_EXPORTS, OPEN_EXISTING};
 use crate::gui_run::{exports_folder, old_exports};
@@ -36,9 +36,12 @@ const SAVE_UNREAD: &str = "Untick Upgrade without the save to use a save";
 /// What the member asks of the tool, reported for it to act on: the view is
 /// render-only, so it never starts a run or a read itself.
 pub(crate) enum Intent {
-    /// Upgrade, the dialog's when the switch is ticked: a run over the exports
-    /// in `old_exports` starts.
+    /// Upgrade: a run over the exports in `old_exports` whose row is no message
+    /// starts, or with the switch ticked the dialog opens, when one of them is
+    /// ready.
     Upgrade,
+    /// The dialog's Upgrade: the run starts.
+    UpgradeWithoutSave,
     /// Browse, beside the Save field or on the row of an export whose team the
     /// save does not hold: the file picker opens for another save.
     Browse,
@@ -133,8 +136,8 @@ const WORDS: StateWords = StateWords {
 
 /// The grid's columns: no ID column, the lines' names, the groups, and under
 /// Export type each team export's Full or Midcup combo. A referee export's row
-/// has none, and neither has one whose export cannot be read: the title says what
-/// the empty space there is for. The grid's detail windows take no top box — the
+/// has none, and neither has one whose read was refused or stopped: the title
+/// says what the empty space there is for. The grid's detail windows take no top box — the
 /// upgrader has no preview — name the states in `WORDS`, and their open button
 /// opens the row label's folder.
 const COLUMNS: Columns = Columns {
@@ -239,7 +242,7 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
     if let Some(mut question) = tool.loose_question.take() {
         match question.show(ui, tool.upgrade_off()) {
             None => tool.loose_question = Some(question),
-            Some(true) => intent = Some(Intent::Upgrade),
+            Some(true) => intent = Some(Intent::UpgradeWithoutSave),
             Some(false) => {}
         }
     }
@@ -259,8 +262,9 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
 
 /// The arguments row, left to right:
 /// - `Save` and its field: the discovered save until the member edits it or
-///   picks one. It is red while a shown row's team is missing from the save,
-///   its tooltip naming those teams;
+///   picks one. The path typed in it is taken in each frame in which it does not
+///   hold the keyboard. It is red while a shown row's team is missing from the
+///   save, its tooltip naming those teams;
 /// - `Browse…`, which picks another save;
 /// - `Upgrade without the save`, the switch. Ticked, it greys the field and
 ///   Browse, and the field, its text kept, is not red;
@@ -318,7 +322,7 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
                 .map(|(_, name, _)| width(name, button.clone()) + 2.0 * spacing.button_padding.x)
                 .sum::<f32>();
         let field = (ui.available_width() - fixed).max(120.0);
-        let edit = egui::TextEdit::singleline(&mut tool.save_text)
+        let edit = egui::TextEdit::singleline(&mut tool.save_field)
             .font(egui::TextStyle::Monospace)
             .desired_width(field);
         let save_on = !running && !tool.loose;
@@ -332,6 +336,13 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
             .on_disabled_hover_text(&save_tip);
         if response.changed() {
             tool.save_edited = true;
+        }
+        // Not `lost_focus`, which is missed when the field loses the keyboard in a frame
+        // that does not draw it.
+        if !response.has_focus() && tool.save_text != tool.save_field {
+            tool.save_text.clone_from(&tool.save_field);
+            // The exports are read with it from the next frame on.
+            ui.ctx().request_repaint();
         }
         let mut browse = add_enabled(ui, save_on, egui::Button::new(BROWSE));
         if tool.loose {
@@ -382,7 +393,7 @@ fn look(tool: &Tool) -> Look {
 /// The list: while `exports_in`'s listing holds an export, the legend and the
 /// exports in the look [`look`] gives: a map or a row for each as the read left
 /// it, or saying what holds it back, drawn as a row being checked
-/// ([`Checking`]) while a read that gives it runs or is queued. Once the first read has ended,
+/// ([`Checking`]) while a read that gives it runs or is queued. Once every one has been read,
 /// the log is collapsed when it leaves some of them out of view. A missing or empty folder instead
 /// centres `No old exports found`, the folder's path and the drop's invitation
 /// in a frame with a dashed edge; any other listing error gives `Old export`,
@@ -468,7 +479,7 @@ fn list(
                     &mut sources,
                 ),
             };
-            if !tool.log_start_decided && !tool.reads.is_running() {
+            if !tool.log_start_decided && !tool.reads.any_unread() {
                 tool.log_start_decided = true;
                 if shown.overflows {
                     tool.log_panel.collapse();
@@ -542,8 +553,7 @@ fn more_menu(ui: &mut egui::Ui, lines: &[LogLine]) -> Option<Intent> {
 ///   disabled while a run goes;
 /// - `Upgrade`, disabled with its reason as the tip while something holds it
 ///   back (`Tool::upgrade_off`); while a run goes it reads `Cancel`, enabled,
-///   with no tip. With `Upgrade without the save` ticked its click opens the
-///   dialog, and asks for no run;
+///   with no tip;
 /// - `Switch to the Compiler`, enabled whenever no run goes, and drawn in the
 ///   accent once a run has written an export, until the next run starts;
 /// - the strip (`strip::parts`).
@@ -597,9 +607,6 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool)
                     None
                 } else if running {
                     Some(Intent::Cancel)
-                } else if tool.loose {
-                    tool.loose_question = Some(LooseQuestion::default());
-                    None
                 } else {
                     Some(Intent::Upgrade)
                 };

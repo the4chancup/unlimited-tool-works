@@ -142,7 +142,7 @@ SE-GUI-43  GIVEN the save open with a player's Height and Speed edited and team 
                 sideways
 SE-GUI-06  GIVEN a PES 17 save
            WHEN the player view is drawn, its Appearance section open
-           THEN the stronger hand control (General info) and the star and playing attitude
+           THEN the stronger hand control (Main stats) and the star and playing attitude
                 controls (Appearance's Presentation group) are disabled with a tooltip naming the
                 first version that has them, in the same place as on a PES 21 save, where they
                 are enabled; GIVEN a save of any version, the aesthetics editable THEN an edit

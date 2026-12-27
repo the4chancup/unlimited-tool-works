@@ -10,6 +10,8 @@ mod tests;
 mod to_file;
 mod validate;
 
+pub use from_file::has_antiblur_copies;
+
 use crate::format::MeshVertices;
 
 /// A parsed FMDL at the semantic level: bones, materials, meshes, groups

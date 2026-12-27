@@ -23499,3 +23499,17 @@ the exports folder missing, the grid is left with no row. The teams list's file 
 Why: the log starts collapsed when the grid is long, so a refused click seemed to do nothing. The rows of a missing folder kept their buttons, which acted in a folder that the settings no longer named. A check refused for the teams list
 sends the member to that file, and correcting it changed nothing on screen.
 Plan: `plans/team_compiler/gui.md` "GUI: the live-validating team grid", "Row actions", "Live validation"; TC-GUI-05, -08, -47.
+
+## 2026-12-27 — Export upgrader — A typed save path counts at Enter, a second click skips what is written, a crash says so
+Decision: a path typed in the Save field is read once Enter is pressed or the field is left, and until then Upgrade is off and its tooltip says to press
+Enter. The save's file is watched, and a change to it reads the exports again. Upgrade's click first looks for every export's upgraded folder, so the exports
+that an earlier run wrote say that it exists and stay out. A run that crashes ends with an error notice and `Stopped after`, never with `Upgraded N exports`.
+Why: reading at each letter tried paths that were not finished and turned every row red. A row says when the save lacks its team, and a member who then added the team
+to that save saw no change. A second click showed the exports of a finished run as `Not written`.
+Plan: `plans/export_upgrader.md` "GUI" (Save, The run), EU-GUI-24, EU-GUI-25, EU-GUI-26.
+
+## 2026-12-27 — main window — Escape gives a setting's edit up, a wrong launch says why, and a turn of the wheel ends where the pointer leaves
+Decision: Escape in a path or a text of the settings puts the stored text back. A file dropped on the program's icon, or a shortcut with a wrong argument, gets the command line's error in a dialog when there is no console to print it to. A turn of the
+wheel stops counting for a control once the pointer has left it, and one with Shift held is left to the pane, which scrolls sideways.
+Why: a half-typed folder was kept without a word. A wrong launch ended with nothing on screen, as if the program were broken. What was left of a fast turn changed the number when the pointer came back to it.
+Plan: `plans/core/architecture.md` "Windows subsystem", `plans/core/gui.md` "The notch", "The step" and the settings menu's "No Save or Apply"; ST-SET-07, and ST-BAR-05, ST-HELP-02, ST-REP-03 widened.

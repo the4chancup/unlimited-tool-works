@@ -675,7 +675,7 @@ A height row's players are lines under its sentence (`violationDetail`):
 - a bracket's by the height read, tallest first, a player whose own height differs with it
   after his name (`At 185: Stack Bros. (189), HELLOHELL`);
 - the pool's draws by bracket and centimetres, most first (`6 in Tall slots, 10 cm each (60):
-  …`);
+  …`, and for one player `1 in the Tall slots, 10 cm: …`);
 - `NearestSystem` names the system and its brackets off (`fits no quota system; the nearest is
   Height, with Mid 6 of 5 and Tall 5 of 6`).
 

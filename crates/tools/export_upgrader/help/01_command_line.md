@@ -3,7 +3,8 @@ format the Compiler reads. Its command runs from a terminal opened in the
 folder that holds `UTW.exe`.
 
 ```text
-UTW export-upgrader upgrade [<export>...] [--all <DIR>] [--savefile <EDIT> | --loose] [--coverage full|midcup] [-o <dir>]
+UTW export-upgrader upgrade [<export>...] [--all <DIR>] [--savefile <EDIT> | --loose]
+    [--coverage full|midcup] [-o <dir>]
 ```
 
 `upgrade` takes one or more old exports, each a folder, a `.zip` or a `.7z`.
@@ -25,10 +26,11 @@ Without a save no look is written.
 **Full or Midcup**
 
 The output is a new folder beside the input, or inside the folder `-o` names. Its
-name is the team's key with the coverage tag inserted: `co - Spring` becomes `co Full -
-Spring`. An export whose name holds `midcup` or `additions` gets `Midcup` instead.
+name is the team's name without its slashes (`co` for `/co/`), then the coverage tag,
+then the rest of the old name: `co - Spring` becomes `co Full - Spring`. An export
+whose name holds `midcup` or `additions` gets `Midcup` instead.
 `--coverage full` or `--coverage midcup` sets the tag, unless the name already has
-the other one after the team's key.
+the other one after the team's name.
 
 Check the tag (`coverage_tag_chosen` reports it): an export that was only a mid-cup
 update gets `Full` when its name says neither, and a `Full` export without kits
@@ -40,6 +42,6 @@ compiles placeholder ones in place of the team's installed kits.
 - 1 when the migration is not clean;
 - 2 when the command, or one of its exports, was refused: nothing is written for it (a bad argument, an export that does not
   exist, a savefile that does not read as a save or does not hold the team);
-- 3 when the output could not be written.
+- 3 when the output folder already exists, or the output could not be written.
 
 With several exports, the exit code is the highest any of them gave.

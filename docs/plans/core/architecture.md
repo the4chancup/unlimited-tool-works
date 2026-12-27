@@ -139,6 +139,11 @@ output reaches the terminal it was started from. A window attaches to none, a `-
 included: an attached console stays open while the window runs, which would keep
 `quick_compile.bat`'s console on screen, and closing it would end the window mid-compile.
 
+A file dropped on the exe, or a shortcut with a wrong argument, has no terminal to print to. When
+there is no console to attach to and no error output was handed down by whoever started it, a
+command-line error and a refused `--gui` launch are shown in the dialog of a failed start, with the
+same text and exit code.
+
 Known caveat of this standard arrangement: an *interactive* `cmd.exe` prompt does not wait for
 GUI-subsystem processes, so output can interleave with the returned prompt (batch files,
 `start /wait`, and PowerShell pipelines are unaffected). The caveat is accepted rather than
@@ -199,7 +204,7 @@ That is the full registry; the tools registered today are listed in `spec/core/a
 
 **The PES folder's check and setting.** `ctx.pes_exe_check_for(version)` says whether the
 folder the settings resolve for `version` (`CommonSettings::pes_folder_for`) holds that
-version's game (`ExeCheck`: `Found`, `OtherVersion(version)`, `NoExe`, `NoFolder`; `gui.md`
+version's game (`ExeCheck`: `Found`, `OtherVersion(version)`, `NoExe`, `NoFolder`, `NotFolder`; `gui.md`
 "Live exe check"). It is one listing (`pes_process::check_pes_folder`) kept per version, and
 listed again when that folder changes, when `ctx.set_pes_folder_for` stores a folder for the
 version, and when the window regains focus. The sidebar colours its selector from the same
@@ -474,7 +479,7 @@ What exists of this is in `spec/core/architecture.md` "Diagnostic logging".
 
   **The link** is a socket file named after the window's process id in the system's temp
   folder, its path passed in the hidden argument after the data location's
-  (`--crash-monitor <data location> <socket>`).
+  (`--crash-monitor <data location> <socket> <slot>`).
 
   - It is not in the data location, because a Windows socket path holds at most 107 bytes,
     which a data location deep in folders can pass.
