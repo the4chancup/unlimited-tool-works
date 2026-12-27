@@ -51,6 +51,8 @@ pub(super) struct Calls {
     /// What `title_detail()` reports: the open file's path, `None` while the stub has
     /// none (the default).
     pub(super) title_detail: Mutex<Option<String>>,
+    /// What `open_save_version()` reports: `None` while the stub has no save open.
+    pub(super) open_save_version: Mutex<Option<PesVersion>>,
     /// A run's event receiver: `tick` drains it and any envelope ends the activity, as a
     /// run's last event does.
     pub(super) events: Mutex<Option<Receiver<PipelineEventEnvelope>>>,
@@ -313,6 +315,9 @@ impl StudioTool for StubTool {
     }
     fn title_detail(&self) -> Option<String> {
         self.calls.title_detail.lock().unwrap().clone()
+    }
+    fn open_save_version(&self) -> Option<PesVersion> {
+        *self.calls.open_save_version.lock().unwrap()
     }
     fn repro_state(&self) -> Vec<(String, Vec<u8>)> {
         self.calls.repro_state.lock().unwrap().clone()

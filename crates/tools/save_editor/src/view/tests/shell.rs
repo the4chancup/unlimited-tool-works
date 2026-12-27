@@ -671,7 +671,9 @@ fn the_save_path_rides_the_window_title_not_the_view() {
     let (ctx, _events_rx, _requests_rx) = tool_context(&dir, studio_core::Settings::default());
     let mut tool = crate::Tool::new();
     assert_eq!(tool.title_detail(), None, "no save open");
+    assert_eq!(tool.open_save_version(), None, "no save open");
     tool.view.open(&path);
+    assert_eq!(tool.open_save_version(), Some(PesVersion::Pes21));
     assert_eq!(
         tool.title_detail(),
         Some(path.display().to_string()),

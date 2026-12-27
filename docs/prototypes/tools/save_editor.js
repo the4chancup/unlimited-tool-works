@@ -3141,6 +3141,26 @@ const RULESETS = {
       { card: "weighted_pass", tiers: ["regular", "buffed"] },
       { card: "pinpoint_crossing", tiers: ["regular", "buffed"] },
       { card: "captaincy", captain: true }, { card: "long_ranger" } ] },
+  ttc7: { label: "Tag Team Cup 7", logo: "assets/logos/ttc7.png", illegal_formations: true,
+    page: "https://implyingrigged.info/wiki/Tag_Team_Cup_7", fielded_at_a: [1], tiers: [
+    { id: "gold", label: "Gold", rate: 99, form: 8, injury_resistance: 3, weak_foot: { usage: 4, accuracy: 4 },
+      cards: 6, a_positions: 2, free: { com: 2 } },
+    { id: "silver", label: "Silver", rate: 89, form: 8, injury_resistance: 2, weak_foot: { usage: 4, accuracy: 4 },
+      cards: 5, a_positions: 2, free: { com: 1 } },
+    { id: "goalkeeper", label: "Goalkeeper", rate: 77, form: 4, injury_resistance: 1, weak_foot: { usage: 2, accuracy: 2 },
+      when: { positions: ["GK"] },
+      cards: 3, a_positions: 1, free: {} },
+    { id: "regular", label: "Regular", rate: 77, form: 4, injury_resistance: 1, weak_foot: { usage: 2, accuracy: 2 },
+      when: { not_positions: ["GK"] }, cards: 4, a_positions: 2, free: {} },
+  ],
+    free_specials: [
+      { card: "scissors_feint" }, { card: "flip_flap" }, { card: "marseille_turn" }, { card: "sombrero" },
+      { card: "cut_behind_and_turn" }, { card: "scotch_move" }, { card: "rabona" }, { card: "malicia" },
+      { card: "captaincy", captain: true } ],
+    heights: { brackets: [{ id: "manlet", up_to: 175 }, { id: "mid", exactly: 180 },
+        { id: "tall", exactly: 185 }, { id: "giant", exactly: 194 }],
+      systems: [{ id: "red", quotas: { giant: 6, tall: 6, mid: 5, manlet: 6 } }],
+      allowance: p => p.height === 189 && p.positions.registered === "GK" ? 4 : 0 } },
   dbc7: { label: "Divegrass Before Christmas 7", logo: "assets/logos/dbc7.png",
     page: "https://implyingrigged.info/wiki/Divegrass_Before_Christmas_7:_Melty_Under_The_Christmas_Tree",
     illegal_formations: true, labels: { giga: "GigaHeight" }, tiers: [
@@ -3266,7 +3286,7 @@ const RULESETS = {
     free_specials: [ { card: "captaincy", captain: true } ] },
 };
 // The rulesets built into the binary, in the dropdown's order.
-const EMBEDDED = ["official", "spring26", "vgl27", "vgl26", "vtl12f", "vtl11", "dbc7"];
+const EMBEDDED = ["official", "spring26", "vgl27", "vgl26", "vtl12f", "vtl11", "ttc7", "dbc7"];
 // What the draft's stand-in for the file picker offers to Import rules file:
 // a clean file, one named like a built-in ruleset, and two the loader refuses
 // (8.5's broken samples, their findings as Rules::load reports them).
@@ -4221,10 +4241,13 @@ function onKey(e) {
   }
   // Up and Down walk the list's rows as shown, team rows included, while no
   // control holds the keyboard (a focused number steps with them instead)
-  // and no dialog or popup is open; the first and last rows stop it.
-  if ((e.key === "ArrowUp" || e.key === "ArrowDown") && S.save && !e.ctrlKey && !e.metaKey
-      && !e.altKey && !document.activeElement.matches("input, select, textarea")
+  // and no dialog or popup is open; the first and last rows stop it. With a
+  // pitch player's popover open, the four arrow keys move him instead.
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key) && S.save && !e.ctrlKey
+      && !e.metaKey && !e.altKey && !document.activeElement.matches("input, select, textarea")
       && !document.querySelector(".modal-bg") && !S.picker && !S.changesPop) {
+    if (S.slotPop) { e.preventDefault(); stepOpenSlot(e.key); return; }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") return;
     const rows = [...document.querySelectorAll(".plist .rows .prow")];
     const at = rows.findIndex(r => r.classList.contains("on"));
     const next = at < 0 ? null : rows[at + (e.key === "ArrowDown" ? 1 : -1)];
@@ -7890,6 +7913,19 @@ function popoverChoices(f, i) {
   const s = f.players[i], choices = spotChoices(f, i, s.x, s.y);
   return choices.includes(s.position) ? choices : [s.position, ...choices];
 }
+// An arrow key's step of the open popover's player, the way it points on the pitch: what a
+// click on that way's arrow beside X or Y does.
+function stepOpenSlot(key) {
+  const t = selTeam(), f = tacFormation(t), i = S.slotPop.i, s = f.players[i];
+  const [axis, by] = { ArrowLeft: ["x", -1], ArrowRight: ["x", 1],
+    ArrowDown: ["y", -1], ArrowUp: ["y", 1] }[key];
+  const [min, max] = outfieldRange()[axis];
+  if (s.position === "GK" || (by < 0 ? s[axis] <= min : s[axis] >= max)) return;
+  edit("formation " + axis.toUpperCase(), () => {
+    s[axis] = within([min, max], s[axis] + by);
+    s.position = ruledPosition(t, f, i, s.x, s.y, s.position); });
+  render();
+}
 function slotPopover(t) {
   const pop = S.slotPop; if (!pop) return null;
   const i = pop.i, f = tacFormation(t), s = f.players[i];
@@ -9120,6 +9156,7 @@ function recognizedTier(p, rs) {
 // output - the CLI never prints them). Only the allowances the ruleset's
 // `suggestions` list names, and only where the faked arithmetic reads them.
 RULESETS.official.suggestions = ["cards", "tricks", "com", "weak_foot", "injury_resistance"];
+RULESETS.ttc7.suggestions = ["cards", "com", "a_positions", "weak_foot", "injury_resistance"];
 RULESETS.dbc7.suggestions = [];
 RULESETS.vtl12f.suggestions = [];
 RULESETS.vtl11.suggestions = [];
@@ -10776,6 +10813,7 @@ function linkOpen(scr, keys) {
 }
 registerTool({ id: "save-editor", css: SAVE_EDITOR_CSS, draw: renderView, firstShow, controls: draftControls, onKey, closeRequest, screen, linkKeys, linkOpen, openFile,
   titleDetail: () => S.path ? "[" + S.path + "]" : null,
+  saveVersion: () => S.save ? "20" + version() : null,
   // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
   shots: ["save_editor/player?save=none", "save_editor/player", "save_editor/team?selteam=718",
     "save_editor/player?save=pes21&player=701.1&pes=2021",

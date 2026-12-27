@@ -160,9 +160,10 @@ impl LogFilter {
 
 /// The body's auto-scroll state (the draft's `logStick`/`logNew`): whether the view
 /// follows its newest line, the line count when it left the bottom (the `↓ N new`
-/// button's base), the count last seen (a shorter one is a new run's cleared log),
-/// and the pending snap the jump button asked for: `stick_to_bottom` only holds a
-/// bottom the view never left, it cannot pull back to one.
+/// button counts the lines past it that the filter shows), the count last seen (a
+/// shorter one is a new run's cleared log), and the pending snap the jump button
+/// asked for: `stick_to_bottom` only holds a bottom the view never left, it cannot
+/// pull back to one.
 struct Follow {
     stick: bool,
     left_at: usize,
@@ -371,7 +372,10 @@ fn body(
         follow.left_at = lines.len();
     }
     follow.stick = at_bottom;
-    let new = lines.len().saturating_sub(follow.left_at);
+    let new = lines[follow.left_at..]
+        .iter()
+        .filter(|line| filter.shows(line.severity))
+        .count();
     if !follow.stick && new > 0 {
         // A bottom-up, right-aligned child over the body's bottom-right sizes and
         // places the button itself.

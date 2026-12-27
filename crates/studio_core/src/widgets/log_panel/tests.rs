@@ -658,6 +658,72 @@ fn scrolling_back_to_the_bottom_by_wheel_resumes_the_follow() {
     assert!(!has_jump(&nodes));
 }
 
+/// The panel's frames for as long as it asks for one more, as the window draws
+/// them while the member touches nothing; the last one's nodes.
+fn settle(window: &mut Headless, panel: &mut LogPanel, lines: &[LogLine]) -> Vec<accesskit::Node> {
+    for _ in 0..200 {
+        let nodes = window.idle(panel, lines);
+        if !window.ctx.has_requested_repaint() {
+            return nodes;
+        }
+    }
+    panic!("the panel never stops asking for frames");
+}
+
+// ST-LOG-02
+#[test]
+fn a_wheel_back_to_the_bottom_shows_the_lines_that_waited() {
+    let mut lines = plain_lines(200);
+    let (mut panel, mut window) = test_log();
+    let at = egui::pos2(400.0, 500.0);
+    settle(&mut window, &mut panel, &lines);
+    window.show(&mut panel, &lines, wheel_at(at, 200.0));
+    settle(&mut window, &mut panel, &lines);
+    lines.extend((201..=203).map(|n| LogLine::plain(Severity::Info, format!("log line {n}"))));
+    let nodes = settle(&mut window, &mut panel, &lines);
+    let button = entry(&nodes, "↓ 3 new").bounds().expect("it is drawn");
+
+    window.show(&mut panel, &lines, wheel_at(at, -800.0));
+    let nodes = settle(&mut window, &mut panel, &lines);
+    assert!(!has_jump(&nodes), "nothing waits any more");
+    let last = bounds(&nodes, "log line 203");
+    let bottom = button.y1 + JUMP_MARGIN as f64;
+    assert!(
+        last.y1 >= bottom - 2.0 && last.y1 <= bottom + 1.0,
+        "the newest line stands at the body's bottom: {} vs {bottom}",
+        last.y1
+    );
+}
+
+// ST-LOG-02, ST-LOG-03
+#[test]
+fn the_jump_button_counts_the_lines_the_filter_shows() {
+    let error = |n: usize| LogLine::plain(Severity::Error, format!("error {n}"));
+    let info = |n: usize| LogLine::plain(Severity::Info, format!("info {n}"));
+    let mut lines: Vec<LogLine> = (1..=200).map(error).collect();
+    let (mut panel, mut window) = test_log();
+    panel.show_only(LogFilter::Errors);
+    settle(&mut window, &mut panel, &lines);
+    window.show(
+        &mut panel,
+        &lines,
+        wheel_at(egui::pos2(400.0, 500.0), 200.0),
+    );
+    settle(&mut window, &mut panel, &lines);
+
+    lines.extend((1..=5).map(info));
+    let nodes = settle(&mut window, &mut panel, &lines);
+    assert!(!has_jump(&nodes), "no error arrived");
+
+    lines.extend([error(201), info(6), error(202)]);
+    let nodes = settle(&mut window, &mut panel, &lines);
+    entry(&nodes, "↓ 2 new");
+
+    panel.show_only(LogFilter::All);
+    let nodes = settle(&mut window, &mut panel, &lines);
+    entry(&nodes, "↓ 8 new");
+}
+
 // ST-LOG-03
 #[test]
 fn the_filter_chips_hide_lines_without_dropping_them() {

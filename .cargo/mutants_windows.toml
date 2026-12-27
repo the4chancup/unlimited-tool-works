@@ -178,6 +178,13 @@ why = """\
 """
 
 [[test]]
+file = "crates/tools/save_editor/src/view/portraits.rs"
+name = "a_cpk_is_not_held_once_its_portraits_are_shown"
+why = """\
+    it fails when the worker keeps the CPKs open between two requests, which no mutant makes it do\
+"""
+
+[[test]]
 file = "crates/studio/src/tests.rs"
 name = "the_draft_help_file_is_the_builds_help"
 why = """\

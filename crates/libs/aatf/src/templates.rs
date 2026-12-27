@@ -1,8 +1,8 @@
 //! The embedded rulesets: every cup's current ones, the latest two of the
-//! 4cc, VGL and VTL, Autumn 26 first, then DBC7. The Ruleset editor's
-//! start page offers them as templates; the Save editor's ruleset
-//! dropdown lists them (`builtin_descriptions`) and loads the one picked
-//! (`builtin`).
+//! 4cc, VGL and VTL, Autumn 26 first, then the invitationals', newest
+//! first. The Ruleset editor's start page offers them as templates; the
+//! Save editor's ruleset dropdown lists them (`builtin_descriptions`) and
+//! loads the one picked (`builtin`).
 
 use crate::file::file_sections;
 use crate::rules::Rules;
@@ -17,7 +17,7 @@ pub struct Template {
     /// The template's ruleset.
     pub ruleset: Ruleset,
     /// Its CUSTOM CHECKS section as the embedded file carries it, `None`
-    /// when it has none (the VTL ones alone carry checks).
+    /// when it has none (the VTL ones and TTC7 alone carry checks).
     pub custom_checks: Option<String>,
 }
 
@@ -54,6 +54,11 @@ const BLOCKS: &[(&str, &str, &str)] = &[
         include_str!("../rulesets/vtl11.rhai"),
     ),
     (
+        "ttc7",
+        "Tag Team Cup 7",
+        include_str!("../rulesets/ttc7.rhai"),
+    ),
+    (
         "dbc7",
         "Divegrass Before Christmas 7",
         include_str!("../rulesets/dbc7.rhai"),
@@ -61,7 +66,7 @@ const BLOCKS: &[(&str, &str, &str)] = &[
 ];
 
 /// The start page's templates, in its order: Autumn 26, Spring 26, VGL27,
-/// VGL26, VTL12 Friendlies, VTL11, DBC7.
+/// VGL26, VTL12 Friendlies, VTL11, TTC7, DBC7.
 ///
 /// Panics only if an embedded file does not load, which a test rules out.
 pub fn templates() -> Vec<Template> {
@@ -98,8 +103,8 @@ pub fn builtin(stem: &str) -> Option<Rules> {
 mod tests {
     use super::*;
 
-    /// All seven templates load, in the start page's order; only the VTL
-    /// ones carry custom checks.
+    /// All eight templates load, in the start page's order; only the VTL
+    /// ones and TTC7 carry custom checks.
     #[test]
     fn the_templates_load_in_the_start_pages_order() {
         let templates = templates();
@@ -116,6 +121,7 @@ mod tests {
                 "/vg/ League 26",
                 "/vt/ League 12 Friendlies",
                 "/vt/ League 11",
+                "Tag Team Cup 7",
                 "Divegrass Before Christmas 7"
             ]
         );
@@ -123,7 +129,10 @@ mod tests {
             .iter()
             .map(|template| template.custom_checks.is_some())
             .collect();
-        assert_eq!(checks, [false, false, false, false, true, true, false]);
+        assert_eq!(
+            checks,
+            [false, false, false, false, true, true, true, false]
+        );
     }
 
     /// Every template's stem loads as a built-in ruleset carrying the
@@ -135,7 +144,7 @@ mod tests {
         assert_eq!(
             stems,
             [
-                "autumn26", "spring26", "vgl27", "vgl26", "vtl12f", "vtl11", "dbc7"
+                "autumn26", "spring26", "vgl27", "vgl26", "vtl12f", "vtl11", "ttc7", "dbc7"
             ]
         );
         for template in templates() {
@@ -155,16 +164,16 @@ mod tests {
         assert!(builtin("cup.4ccrules").is_none());
     }
 
-    /// Autumn 26 and DBC7, whose cups play a game that keeps any
-    /// formation, allow illegal formations; every other built-in keeps
-    /// the game's rule.
+    /// The cups on PES 2017 (Autumn 26, TTC7 and DBC7) play a game that
+    /// keeps any formation, and allow illegal formations; every other
+    /// built-in keeps the game's rule.
     #[test]
-    fn only_autumn26_and_dbc7_allow_illegal_formations() {
+    fn only_the_pes_2017_cups_allow_illegal_formations() {
         for &(stem, ..) in BLOCKS {
             let rules = builtin(stem).unwrap_or_else(|| panic!("{stem} is built in"));
             assert_eq!(
                 rules.ruleset().universal.illegal_formations,
-                matches!(stem, "autumn26" | "dbc7"),
+                matches!(stem, "autumn26" | "ttc7" | "dbc7"),
                 "{stem}"
             );
         }

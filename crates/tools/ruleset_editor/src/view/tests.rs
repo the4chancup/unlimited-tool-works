@@ -633,7 +633,7 @@ fn edit_ruleset(view: &mut RulesetView, edit: impl FnOnce(&mut aatf::Ruleset)) {
 }
 
 /// The start page's embedded template named `name` (its ruleset's
-/// `name`): `start`'s `templates` parses the seven once, where
+/// `name`): `start`'s `templates` parses them all once, where
 /// `aatf::templates` would compile them again on every call.
 fn template_named(name: &str) -> &'static aatf::Template {
     super::start::templates()

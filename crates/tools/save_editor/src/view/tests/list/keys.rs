@@ -1248,7 +1248,46 @@ fn the_arrows_wait_while_the_slot_popover_is_open() {
     assert_eq!(
         view.selected,
         Some(Selection::Team(701)),
-        "Down with the slot popover open moved nothing"
+        "Down with the slot popover open moved no selection"
+    );
+}
+
+// The arrow keys then move the popover's player on the pitch, and a run of
+// presses is one undo step.
+// SE-GUI-126
+#[test]
+fn a_run_of_arrow_keys_on_the_pitch_is_one_undo_step() {
+    let mut view = SaveView::new();
+    view.open(&fixture(PesVersion::Pes21, "arrow_keys_pitch"));
+    view.team = TeamChoice::Team(701);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 624.0);
+    open_team_view(&mut window, &mut view, 701);
+    open_slot_popover(&mut window, &mut view);
+    let players = |view: &SaveView| team_entry(view, 701).tactics.presets[0].formations[0].players;
+    let before = players(&view);
+
+    for _ in 0..3 {
+        window.frame(
+            vec![key(egui::Key::ArrowRight, egui::Modifiers::NONE, true)],
+            |ui| show(ui, &mut view, &|| Vec::new()),
+        );
+        draw(&mut window, &mut view);
+    }
+    let moved: Vec<(u8, u8)> = before
+        .iter()
+        .zip(&players(&view))
+        .filter(|(was, is)| was != is)
+        .map(|(was, is)| (is.x - was.x, is.y - was.y))
+        .collect();
+    assert_eq!(moved, [(3, 0)], "one player, three steps to the right");
+
+    window.frame(vec![key(egui::Key::Z, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert_eq!(players(&view), before, "one undo takes the run back");
+    assert!(
+        !view.session.as_ref().unwrap().can_undo(),
+        "exactly one entry"
     );
 }
 

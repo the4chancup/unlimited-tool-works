@@ -43,9 +43,9 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's, one at a time (now `sh7`), over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
+- The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- Release 0.0.3 (`REL003`), the next one: the ruleset of Tag Team Cup 7 (`ttc7`).
+- Release 0.0.3 (`REL003`), the next one: the two windows hidden (`hidewin`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1a3mipsfix`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -54,6 +54,7 @@ below, and only there: a copy kept here fell behind.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
+- The ruleset of Tag Team Cup 7 (`ttc7`), merged: it waits on its free review and on the cup's organizer.
 - The Compiler: what a member does from an export's row (`rows`), its exports checked again when their folder changes (`watcher`)
   and Sizes (`sizes`), all built and waiting on reviews; its cells during a run (`run`), built and waiting on the maintainer's
   look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the suite's own collars (`collarids`).
@@ -4364,7 +4365,8 @@ and no phase closes with one outstanding.
     - [ ] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
       repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
-      each Midcup; the repository of its DLC holds none. The Winter Cup's come once members have sent them
+      each Midcup; the repository of its DLC holds none. The first is cloned and checked out, but for two players' folders of `AN`, whose names Windows can't
+      hold (one has a `?`, one ends in a space): see too what the upgrader does with such a name in a zip. The second is cloned, not checked out yet. The Winter Cup's come once members have sent them
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -6205,7 +6207,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         like a list, and tests. An Opus sidekick's, landed first time. The lead ran its checks again with main merged in (`.tmp/lead/a3mipsfix_checks.log`)
         - [~] **S1a3mipsfix** its SWE-2 round (Tier 1), in four parts (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1a3mipsfix_a.md` to
           `_d.md`; don't move that worktree)
-        - [ ] **A4mips** [after S1a3mipsfix] Astra's next round, over those fixes
+        - [ ] **a3mipsfix2** [after S1a3mipsfix] what its first two parts ask for: a third kit in a test of TC-CMN-21, the scene that its two tests share in one
+          helper, and four texts (the rulings are in `.tmp/lead/lowswe_rulings/`)
+        - [ ] **A4mips** [after a3mipsfix2] Astra's next round, over those fixes
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
   teammate whose kit shows; `star_rating = -7` keeps the 7, "only for special occasions"
@@ -6295,7 +6299,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   Prerequisites: 8.36c and 8.36d (the full-look aesthetics patch, checked in game on PES
   2019), before the PES 2019 rehearsal; the readme's VGL section gains the patch's place in
   the organizer's order and the AATF check of the official save (the plan's paragraph)
-  - [ ] 0.0.2-pes19 the Save editor's writes on PES 2019 checked in game before the readme
+  - [x] 0.0.2-pes19 2026-12-27 (closed: each check below had been done by 2026-12-05) the Save editor's writes on PES 2019 checked in game before the readme
     calls PES 2019 supported (the maintainer, 2026-11-16: VGL 27's managers use it there).
     Already seen on PES 2019: an unchanged import leaves the save byte for byte, and the
     edited-player flag gates a name (0.0.2-se19; `spec/pes_savefile/model.md` "What the
@@ -6324,7 +6328,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       import writes the DLC bin's team name (k5g). Files made in the built window on 2026-12-04 (`.tmp/pes19ted`).
       - [x] 2026-12-05 the save with the editor's import loads, and shows every field captured as written (`.tmp/0_0_2/pes19/ted/findings.md`)
       - [x] 2026-12-05 the game refused the editor's `.ted` ("Rigging failed."): its key must be the body's SHA-256, which the editor
-        did not write. Fixed, merged `6b86d7a52` (S1ted, A1ted); `eyebrow_thickness` takes 0 to 2 there too. Re-keyed, the same file reached the target picker
+        did not write. Fixed, merged `6b86d7a52` (S1ted, A1ted); `eyebrow_thickness` takes 0 to 2 there too. Re-keyed, the same file reached the target picker.
+        A member's report on 0.0.2 (passed on 2026-12-27) is this fault: each `.ted` in it that the game wrote has the right key, and each one of the editor's a wrong one. The
+        member asks that their tactics stay private: nothing of the report is committed or given to a reviewer
       - [x] 2026-12-05 the target picker did nothing on another team (701), and the game's own `.ted` does the same: PES 2019, like PES 2017,
         imports a Texport onto its own team only; onto it, our file imports (`.tmp/0_0_2/pes19/ted3/findings.md`)
       - [x] 2026-12-05 the import writes the file's player data (its goalkeeper renamed) but not its team name (`/z/` left the team `/a/`);
@@ -12120,7 +12126,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
       - [ ] **N2sh** [after S1n1shell and S1n1forms] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
-      - [~] **sh7** the shared windows, modals, log, docks and strips: Neon reads them since 2026-12-27 (`4cc-studio-temp/review_areas/.tmp/sh7.md`)
+      - [x] **sh7** 2026-12-27, the shared windows, modals, log, docks and strips. 2 of 8 concerns accepted, so its loop ends
+        (`.tmp/lead/rulings_n1sh7.md`)
+        - [x] **sh7fix** 2026-12-27 (`14fbd55e2`, merge `fe7944ef4`), what it asks for: the log's `↓ N new` counts only the lines that the filter
+          shows, and a test of the wheel back to the bottom. Its free round is `N2sh`'s
     - [~] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
       models converted between the two families, textures. Their briefs are written for `0bbd7cd3b` (`4cc-studio-temp/review_areas/.tmp/`)
       - [x] **li3** 2026-12-27, a player's `settings.toml`, read, checked and written with its comments. 7 of 9 concerns accepted, one of them on a
@@ -12133,15 +12142,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **N2li3** [after S1li3fix] Neon's second round, over the fixes
       - [x] **li4** 2026-12-27, a team's TOML: the team, its tactics, and the values between two versions. 4 of 7 concerns accepted, one of them on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li4.md`)
-        - [ ] **li4fix** what it asks for, by the lead: an instruction that the other version lacks becomes Off with no player beside it; rows for the keys
-          that a version lacks and for the sliders' ranges; a wrong sentence cut from the plan
-          - [ ] **S1li4fix** [after li4fix] the free round over it (Tier 1)
+        - [x] **li4fix** 2026-12-27 (`397541375`, merge `aa01ed09d`), what it asks for, by the lead: an instruction that the other version lacks becomes Off with no player beside it;
+          rows for the keys that a version lacks and for the sliders' ranges; a wrong sentence cut from the plan. The crate's 530 tests and clippy pass, 13 wrong versions
+          are red (`.tmp/lead/li4fix_perturb.log`)
+          - [ ] **S1li4fix** the free round over it (Tier 1): queued since 2026-12-27 (`4cc-studio-temp/review_a1dec/.tmp/S1li4fix.md`; don't move that worktree)
+      - [x] **li6** 2026-12-27, the old editors' files, and the operations over a save (compare, apply, hide a body). 7 of 12 concerns accepted, none on
+        a real input, so its loop ends (`.tmp/lead/rulings_n1li6.md`)
+        - [ ] **li6fix** what it asks for: a test over the seven versions that applies and reverses all that two entries differ in, three small tests, and the
+          texts that the code outgrew. After what 0.0.3 needs. Then a free round over it (Tier 1)
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
         input, so its loop ends (`.tmp/lead/rulings_n1li7.md`). Two are about a kind of model that none of the 7,922 at hand is
         (`.tmp/lead/li7_census.py`, `li7_thighs.py`)
         - [x] **li7fix** 2026-12-27 (`c91bdbd0f`, merge `b822794f7`), what it asks for, by the lead: a test that a damaged bone matrix is refused, and
           sentences of the specification. 2,544 tests and clippy pass, two wrong versions are red (`.tmp/lead/li7fix_checks.log`)
           - [ ] **S1li7fix** [after li7fix] the free round over it (Tier 1): with the next slice over the same crate, since no behaviour changes
+      - [x] **li8** 2026-12-27, textures read, resized, compressed and written, and the kit's own settings file. 4 of 8 concerns accepted, none on a
+        real input, so its loop ends (`.tmp/lead/rulings_n1li8.md`)
+        - [ ] **li8fix** what it asks for: two texts, the pictures of four tests given three different channels, and a rounding and the levels' other
+          channels tested. After what 0.0.3 needs. Then a free round over it (Tier 1)
       - [x] **li5** 2026-12-27, a player in a team's TOML, and the patch that a compile applies to the save. 7 of 8 concerns accepted, none a
         wrong value in a save, so its loop ends (`.tmp/lead/rulings_n1li5.md`)
         - [x] **li5fix** 2026-12-27 (`ca0ea78b3`, merge `60b4d5d89`), what it asks for, by the lead: a Team TOML refused for a look its version lacks
@@ -12419,22 +12437,48 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   rulesets of the VTL12 Friendlies (`VTL12F`) and of Tag Team Cup 7, PES 2021 supported (`PES21GAME`, whose checks in the game are all done), and
   the windows of the Compiler and of the Export upgrader hidden. It was skipped from 2026-12-12 to 2026-12-27. Tag Team Cup 7's exports are due
   2027-01-03 at 15:59 UTC, so it is cut as early before that as its reviews allow. What it needs now:
-  - [~] **ttc7** Tag Team Cup 7's ruleset (plan `aatf_rules.md` "Tag Team Cup 7" and its Coverage table; the pages as read, and the cup's
+  - [/] **ttc7** Tag Team Cup 7's ruleset (plan `aatf_rules.md` "Tag Team Cup 7" and its Coverage table; the pages as read, and the cup's
     logo, in `.tmp/lead/ttc7/`):
     - [x] **cmp** 2026-12-27, the page read rule by rule against the schema and the 4cc's rules page: the Coverage table. No new field is needed
-    - [ ] **data** `rulesets/ttc7.rhai`, by the lead, with the cup's logo
-    - [ ] **wire** [after data] the list of `templates.rs`, before DBC7; the drafts; the specification; the changelog; the tests that count the
-      built-in rulesets, and the summary's golden files
-    - [ ] **fixtures** [after data] a legal team, and a test on both sides of each row of the Coverage table
-    - [ ] **S1ttc7** [after fixtures] the free round over it (Tier 2)
-    - [ ] **askorg** what the cup's organizer should confirm: six players at 185 cm and five at 180, as the page's table says and its list does not
-  - [ ] **hidewin** the two windows shown only in a `-dev` build: what `296b97406` opened is put back behind the version, with ST-SIDE-08 and
-    ST-SIDE-11, their settings, `--gui compiler compile`, the two launchers of 0.0.2 (without `--legacy-ids`, which is gone), the readme and the help
+    - [x] **data** 2026-12-27, `rulesets/ttc7.rhai`, by the lead, with the cup's logo (`199547ebb`). Tried on two real
+      PES 2017 saves: next to Autumn 26's rules, the findings differ only where the two rulesets do (`.tmp/lead/ttc7/try/`)
+    - [x] **wire** 2026-12-27, in the same commit: the list of `templates.rs`, before DBC7; the drafts; the specification; the changelog; the tests that count
+      the built-in rulesets, and the summary's golden files
+    - [x] **fixtures** 2026-12-27 (`21794a8dd`, merge `260c50592`), a legal team, and a test on both sides of each row of the Coverage table. An Opus
+      sidekick's, landed the first time
+    - [ ] **S1ttc7** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_mips/.tmp/S1ttc7.md`; don't move that worktree)
+    - [ ] **askorg** what the cup's organizer should confirm: six players at 185 cm and five at 180, as the page's table says and its list does not;
+      that the cup plays the patched PES 2017 that keeps any formation, since the ruleset allows illegal ones; and that the +6 of a player at
+      175 cm is for every stat or none (the card `ttc7-organizer`)
+  - [~] **hidewin** the two windows shown only in a `-dev` build: what `296b97406` opened is put back behind the version (ST-SIDE-12 and ST-SIDE-13),
+    with their settings, `--gui compiler compile`, the two launchers of 0.0.2 (without `--legacy-ids`, which is gone), the readme and the help.
+    An Opus sidekick's, running since 2026-12-27 (`sk/hidewin`, in `sk_seextras2c`)
+  - [x] **cpkheld** 2026-12-27 (`5275b9261`, merge `95dc31cc1`), a bug that a member reported on 0.0.2, which the maintainer passed on: with a save open, a CPK
+    couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
+    only while something is read from it
+    - [ ] **S1cpkheld** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`; don't move that worktree)
+  - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
+    where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
+    - [ ] **foot21** a look in PES 2021 at two players whose weak foot usage and accuracy differ: that the formula counts the usage and not the
+      accuracy is inferred, since every player read so far had the two equal. While no build runs on the PC
+    - [ ] **S1ovr21** the free round over it and `onedrive`, queued among the first (`4cc-studio-temp/ovr21/.tmp/S1ovr21.md`; don't move that worktree)
+  - [x] **onedrive** 2026-12-27 (in the same commit), a member's report that the maintainer passed on: UTW went to OneDrive's Documents folder and not to the
+    PC's own, where the saves from before OneDrive can stay. Both are now looked in, and the save changed last is taken
+    - [ ] **N1onedrive** [after S1ovr21] the paid round over it, small (Tier 1: the lookup decides which save a compile writes to), with the next round of the
+      savefile's
+  - [x] **unofficial** 2026-12-27 (`3fe3f0d4e`, merge `8570e4cc5`), the maintainer's request: to the right of the version, the status bar says in amber that
+    the open save's PES version is not officially supported. The official ones are PES 2017, 2019 and 2021. Its card: `unofficial-save-notice`.
+    The version in its short form, `PES18`, since the maintainer's answer that day
+    - [ ] **S1unofficial** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/held_music/.tmp/S1unofficial.md`; don't move that worktree)
+  - [x] **pitchkeys** 2026-12-27, the maintainer's request for 0.0.3: after a click on a player of the Gameplan pitch, the arrow keys move him by steps
+    as the arrow buttons of his popover do. 2,768 tests and clippy pass, ten wrong versions are red (`.tmp/lead/pitchkeys_checks.log`)
+    - [ ] **S1pitchkeys** the free round over it and the notice's short form (Tier 2)
   - [ ] **version** main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3 to the
     VTL12 organizer, who has to be told of it
   - [ ] **log003** [after hidewin] the changelog's `[Unreleased]` section cut in two: what 0.0.3 ships, approved by the maintainer, and the lines on the
-    two windows, kept for 0.1.0
-  - [ ] **cut003** [after ttc7, hidewin, version, log003] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+    two windows, kept for 0.1.0. The fixes for a PES version that no release had made official go out (the maintainer, 2026-12-27): PES 2021's
+    White skin and PES 2015's Motion flag are two of them
+  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1ttc7, S1cpkheld, S1unofficial, S1ovr21, S1pitchkeys, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished

@@ -23554,3 +23554,46 @@ Why: the page is mostly the 4cc's text, and two readings of one sentence would r
 other. The table's total of 4224 cm fits its own counts alone, which are the 4cc's Green heights. Four silvers are in the squad and
 three may play, which no field of the schema says.
 Plan: `plans/aatf_rules.md` "Tag Team Cup 7" and "Coverage of the Tag Team Cup 7 rules" added.
+
+## 2026-12-27 — ruleset_editor — Divegrass Before Christmas 7's ruleset stays in the list as an example of a complex one
+Decision: DBC7 stays among the built-in rulesets, in the Save editor's list and as a Ruleset editor template (the maintainer).
+Why: its cup is over, so nobody needs it for a check, but it shows how far a ruleset can go. The plan had it leave the list
+when the cup ended.
+Plan: `plans/ruleset_editor.md` "The editor" (the start page's templates) edited.
+
+## 2026-12-27 — pes_savefile — PES 2020 and 2021 get their own overall formula, read from the executables
+Decision: a player's overall is worked out by the tables of his save's version: PES 2016 to 2019 share one set, PES 2020 and
+2021 another, which weighs Tight Possession, Aggression and the weak foot too. Supersedes 2026-10-27 "The drag rule's overall is
+PES 2016's formula until a version's own is measured".
+Why: the VTL12 Friendlies are played on PES 2021, where the maintainer saw a goalkeeper at 67 instead of the game's 66. The formula
+read from PES 2021's executable gives all 202 overalls read in that game. In the other executables, PES 2017, 2018 and 2019 hold
+PES 2016's tables, and PES 2020 holds PES 2021's.
+Plan: `plans/save_editor/tactics.md` "Tactics editor", the starter's badge and the drop's rule, edited.
+
+## 2026-12-27 — pes_savefile — saves are looked for in the user's own Documents folder too
+Decision: discovery looks in the folder that Windows calls Documents, then in `Documents` of the user's own folder when that is
+another one, and takes the save changed last.
+Why: a member with OneDrive reported that UTW goes to OneDrive's Documents and not to the PC's. Windows names OneDrive's folder
+once its backup is on, and the games ask Windows as UTW does, but the saves from before can stay in the user's own folder,
+where UTW never looked.
+Plan: `spec/pes_savefile/codec.md` "Savefile discovery" edited.
+
+## 2026-12-27 — studio_core — the status bar says when an open save's PES version is not officially supported
+Decision: `(PES 2018 not officially supported)` stands in the warning's amber to the right of the version number, in every tool's
+view, while a save of such a version is open (the maintainer asked for it). The official versions are PES 2017, 2019 and 2021, the
+ones that a release has promised, and the text's tooltip names them.
+Why: a fault on another version is no fault of a release, and a member can't know which versions those are. The plan keeps a tool's
+state in the tool's own view, but this one says how far the program itself can be trusted with the save, so it stands beside the
+program's version, where a screenshot shows both.
+Plan: `plans/core/gui.md` "Status bar" and ST-BAR-09 added.
+
+## 2026-12-27 — studio_core — the notice of an unofficial PES version names it in its short form
+Decision: the status bar's text is `(PES18 not officially supported)`, in place of "PES 2018" (the maintainer, who found it way too
+long). PES 2019 stays among the official versions: its in-game checks are done, as the maintainer asked before counting it.
+Plan: `plans/core/gui.md` "Status bar" and ST-BAR-09 edited.
+
+## 2026-12-27 — team_widgets — the arrow keys move the pitch player whose popover is open
+Decision: after a click on a starter, the four arrow keys step his X and Y by one, as the popover's arrow buttons do (the maintainer
+asked for it, for 0.0.3). Each key moves him the way it points on the pitch. Only the open popover gives him the keys: a dragged
+player has none, since the drag opens no popover and Up and Down would then stop walking the player list with nothing showing why.
+Plan: `plans/save_editor/tactics.md` "Tactics editor" and SE-GUI-126 added.

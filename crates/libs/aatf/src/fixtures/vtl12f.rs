@@ -143,16 +143,6 @@ fn at_card_limit(p: &mut PlayerView) {
         .collect();
 }
 
-/// `p` registered at `registered`, rated A there and at each of
-/// `others`, every other position C.
-fn rated_a_at(p: &mut PlayerView, registered: &str, others: &[&str]) {
-    p.position = Some(position(registered));
-    p.ratings = [0; 13];
-    for name in std::iter::once(&registered).chain(others) {
-        p.ratings[usize::from(position(name).0)] = 2;
-    }
-}
-
 /// The fourteen trick cards the special "The trick cards are free"
 /// lists, in its order.
 const TRICK_CARDS: [&str; 14] = [

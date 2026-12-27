@@ -696,10 +696,10 @@ Like the settings menu it is **assembled from the tools**, not written centrally
 - **Auto-scroll with interruption**: sticks to the bottom until the user scrolls up, which pauses
   auto-scroll and shows a "↓ N new" jump-back indicator.
 
-  While paused, the panel draws the lines it held when the pause began, and the arrivals are
-  counted, not drawn, until the jump back or a scroll to the bottom: past the cap, a window
-  sliding with each arrival would move the text under the reader at an unchanged scroll
-  offset.
+  While paused, the panel draws the lines it held when the pause began. The arrivals wait, and the
+  indicator counts those that the chosen filter shows, until the jump back or a scroll to the
+  bottom: past the cap, a window sliding with each arrival would move the text under the reader at
+  an unchanged scroll offset.
 - **Wrapping with a hanging indent**: a line longer than the panel wraps, and its continuation
   starts under the text that follows its `Severity - source - ` head (`Error - /aco/ - `; a
   line with no source, under the text after `Severity - `), so the left edge shows only each
@@ -783,6 +783,15 @@ More rules that keep it worth the row:
   editor no longer reads the selector, "Sidebar" item 2), and with it the `StudioTool`
   methods that polled for it and the notice action that switched the version. A state a
   member must see is drawn in the tool's own view, where it is true for as long as it shows.
+- **An open save of an unofficial PES version is named beside the version number.** While a tool
+  has a save open from a version that no release has promised, `(PES18 not officially
+  supported)` stands to the right of the version, in the same small text and the warning's amber.
+  It stays there in every tool's view until that save is closed or another takes its place. The
+  official versions are PES 2017, 2019 and 2021, and its tooltip names them.
+
+  We put it in the bar and not in the Save editor's view, though that view is where a state
+  otherwise belongs, because it says how far this version of UTW can be trusted with the save. A
+  screenshot sent with a report then shows both.
 - **Never modal, never a question.** Anything needing a decision (updater consent, the teams-list
   merge review) is a dialog. The bar announces; it does not ask.
 - **Empty state is static, not blank**: `v1.2.0` in small text, the one always-visible version
@@ -1808,7 +1817,7 @@ ST-SET-07   GIVEN the menu open and the Exports folder row's edit holding the ke
 **Status bar and window title**
 
 ```
-ST-BAR-01   GIVEN no condition, no background activity and no notice, the window maximized
+ST-BAR-01   GIVEN no condition, no background activity, no notice and no open save, the window maximized
             WHEN the status bar is drawn
             THEN it shows the version number in small text and the Reset window button and
                  nothing else, at its fixed height
@@ -1853,6 +1862,13 @@ ST-BAR-04   GIVEN four notices published in turn, one of each kind (Success, Inf
                  and a condition's text keep the body weight
 ST-BAR-07   withdrawn: no tool keeps a standing notice (0.0.2-sel)
 ST-BAR-08   withdrawn: no notice action switches the PES version (0.0.2-sel)
+ST-BAR-09   GIVEN a tool with a save open from PES 2015, 2016, 2018 or 2020, another tool's view
+                 shown
+            WHEN the status bar is drawn
+            THEN `(PES18 not officially supported)`, with that save's version, stands to the right
+                 of the version number in the warning amber, and its tooltip names the official
+                 versions; GIVEN the save closed, or one of PES 2017, 2019 or 2021 open, THEN it is
+                 not drawn
 ST-UPD-01   GIVEN `check_for_updates` on and a fake releases list holding `v0.0.1`, `v0.0.2`
                  (a pre-release) and `nightly`
             WHEN the shell starts
@@ -2083,8 +2099,9 @@ ST-LOG-01   GIVEN a log holding more lines than the display cap
             THEN only the last lines up to the cap are drawn, the newest at the bottom
 ST-LOG-02   GIVEN the panel scrolled up by the user
             WHEN new lines arrive
-            THEN the view does not move and a "↓ N new" indicator counts them; clicking it
-                 returns to the bottom and auto-scroll resumes
+            THEN the view does not move and a "↓ N new" indicator counts those that the chosen
+                 filter shows, and does not appear while there are none; clicking it, or scrolling
+                 back to the bottom, shows them, and auto-scroll resumes
 ST-LOG-03   GIVEN a log holding info, warning, error and fatal lines
             WHEN the Warnings filter is chosen
             THEN the warning, error and fatal lines are drawn and the info lines are not; Errors,

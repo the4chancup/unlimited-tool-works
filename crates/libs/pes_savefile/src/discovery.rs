@@ -1,5 +1,5 @@
-//! Savefile discovery: the save always lives under the user's **Documents**
-//! folder in a per-game KONAMI subfolder, never in the install folder. The
+//! Savefile discovery: the save always lives under a **Documents** folder of
+//! the user's, in a per-game KONAMI subfolder, never in the install folder. The
 //! per-version layout is data (`save_layout`); `discover_savefiles_in` is pure
 //! over a given root so tests build a temp tree.
 
@@ -104,8 +104,8 @@ pub fn is_game_save(path: &Path, version: PesVersion) -> bool {
 }
 
 /// The candidates under `documents/KONAMI/...` for `version`, newest first.
-/// Pure over the given root so tests build a temp tree; the native caller
-/// passes `UserDirs::document_dir()`. Missing folders are an empty list, not
+/// Pure over the given root so tests build a temp tree; the native callers
+/// pass each of `documents_folders`. Missing folders are an empty list, not
 /// an error; discovery never creates folders or opens the saves.
 pub fn discover_savefiles_in(documents: &Path, version: PesVersion) -> Vec<SavefileCandidate> {
     let layout = save_layout(version);
@@ -148,14 +148,49 @@ pub fn discover_savefiles_in(documents: &Path, version: PesVersion) -> Vec<Savef
     found
 }
 
-/// `discover_savefiles_in` under the shell's Documents folder (native only).
-/// An unknown Documents folder is an empty list.
+/// `discover_savefiles_in` under each of `folders`, the newest of them all
+/// first.
+pub fn discover_savefiles_among(
+    folders: &[PathBuf],
+    version: PesVersion,
+) -> Vec<SavefileCandidate> {
+    let mut found: Vec<_> = folders
+        .iter()
+        .flat_map(|documents| discover_savefiles_in(documents, version))
+        .collect();
+    found.sort_by_key(|c| std::cmp::Reverse(c.modified));
+    found
+}
+
+/// The folders that can hold the games' saves (native only): the one Windows
+/// calls Documents, where the games write, then the `Documents` of the
+/// user's own folder when that is another one. OneDrive takes Documents over
+/// when its backup is turned on, and the saves from before can stay behind.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn documents_folders() -> Vec<PathBuf> {
+    directories::UserDirs::new()
+        .map(|dirs| both_documents(dirs.document_dir(), dirs.home_dir()))
+        .unwrap_or_default()
+}
+
+/// `documents`, then `home`'s own `Documents` when it exists and is another
+/// folder, whatever way either is spelled.
+#[cfg(not(target_arch = "wasm32"))]
+fn both_documents(documents: Option<&Path>, home: &Path) -> Vec<PathBuf> {
+    let mut folders: Vec<PathBuf> = documents.map(Path::to_path_buf).into_iter().collect();
+    let own = home.join("Documents");
+    if let Ok(real) = own.canonicalize()
+        && documents.and_then(|documents| documents.canonicalize().ok()) != Some(real)
+    {
+        folders.push(own);
+    }
+    folders
+}
+
+/// `discover_savefiles_among` the `documents_folders` (native only).
 #[cfg(not(target_arch = "wasm32"))]
 pub fn discover_savefiles(version: PesVersion) -> Vec<SavefileCandidate> {
-    directories::UserDirs::new()
-        .and_then(|dirs| dirs.document_dir().map(Path::to_path_buf))
-        .map(|documents| discover_savefiles_in(&documents, version))
-        .unwrap_or_default()
+    discover_savefiles_among(&documents_folders(), version)
 }
 
 #[cfg(test)]
@@ -172,8 +207,8 @@ mod tests {
         )
     }
 
-    /// The native entry point is `discover_savefiles_in` over the shell's
-    /// Documents folder — on a machine with saves, a no-discovery mutant
+    /// The native entry point is `discover_savefiles_among` over the folders
+    /// this machine has — on a machine with saves, a no-discovery mutant
     /// would return an empty list where the walk finds them.
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
@@ -181,16 +216,64 @@ mod tests {
         let Some(dirs) = directories::UserDirs::new() else {
             return;
         };
-        let Some(documents) = dirs.document_dir() else {
-            return;
-        };
+        let folders = both_documents(dirs.document_dir(), dirs.home_dir());
         for version in PesVersion::ALL {
             assert_eq!(
                 discover_savefiles(version),
-                discover_savefiles_in(documents, version),
+                discover_savefiles_among(&folders, version),
                 "{version:?}"
             );
         }
+    }
+
+    /// OneDrive holds Documents and the user's own folder still has one: both
+    /// are looked in, and the save changed last comes first, wherever it is.
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn the_newest_save_of_onedrives_documents_and_the_users_own_comes_first() {
+        let home = temp_dir("onedrive");
+        let onedrive = home.join("OneDrive").join("Documents");
+        let own = home.join("Documents");
+        let save = |documents: &Path, seconds: u64| {
+            let path = documents
+                .join("KONAMI")
+                .join("Pro Evolution Soccer 2017")
+                .join("save")
+                .join("EDIT00000000");
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, b"save").unwrap();
+            let modified = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(seconds);
+            let file = std::fs::File::options().write(true).open(&path).unwrap();
+            file.set_modified(modified).unwrap();
+            path
+        };
+        let in_onedrive = save(&onedrive, 200);
+        assert_eq!(
+            both_documents(Some(&onedrive), &home),
+            std::slice::from_ref(&onedrive),
+            "no Documents of the user's own yet"
+        );
+        let in_own = save(&own, 100);
+
+        let folders = both_documents(Some(&onedrive), &home);
+        assert_eq!(folders, [onedrive.clone(), own.clone()]);
+        let found = |folders: &[PathBuf]| -> Vec<PathBuf> {
+            discover_savefiles_among(folders, PesVersion::Pes17)
+                .into_iter()
+                .map(|candidate| candidate.path)
+                .collect()
+        };
+        assert_eq!(found(&folders), [in_onedrive.clone(), in_own.clone()]);
+        save(&own, 300);
+        assert_eq!(found(&folders), [in_own, in_onedrive]);
+
+        let spelled = home.join("OneDrive").join("..").join("Documents");
+        assert_eq!(
+            both_documents(Some(&spelled), &home),
+            [spelled],
+            "one folder, spelled in two ways, is looked in once"
+        );
+        assert_eq!(both_documents(None, &home), [own]);
     }
 
     #[test]

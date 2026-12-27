@@ -679,6 +679,14 @@ SE-GUI-111 GIVEN a team's Tactics page showing a starter's portrait, then a CPK 
            WHEN UTW's window comes back into focus, or the Save editor is shown again after
                 another tool
            THEN the new portrait replaces the old one, which stays shown until the new one is read
+SE-GUI-126 GIVEN the PES 21 save's team 701 (/3/) on Tactics, an outfield starter clicked on the
+                pitch
+           WHEN Right is pressed three times
+           THEN his X is three more, nothing else of the formation changes and his popover stays
+                open; WHEN Ctrl+Z is then pressed once THEN he is back where he stood
+SE-GUI-125 GIVEN a team's portraits shown on the Tactics pitch
+           WHEN another CPK is moved in Explorer over one of the PES folder's download/
+           THEN Windows moves it there: UTW has none of them open
 SE-GUI-82  GIVEN the save open on team 718's player 05
            WHEN the detail is drawn
            THEN its title row starts at the pane's left with a three-way toggle, Stats on,

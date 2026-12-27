@@ -25,6 +25,25 @@ pub struct CpkEntry {
     pub modified: Option<CpkTimestamp>,
 }
 
+impl CpkEntry {
+    /// Reads the entry's content from `cpk`, the archive it was listed by:
+    /// CRILAYLA-decompressed when `packed_size` differs from `size` and the
+    /// data starts with the CRILAYLA magic, the raw stored bytes otherwise.
+    pub fn read<R: Read + Seek>(&self, cpk: &mut R) -> Result<Vec<u8>, CpkError> {
+        let end = self.offset.checked_add(u64::from(self.packed_size));
+        if end.ok_or(CpkError::Truncated)? > cpk.seek(SeekFrom::End(0))? {
+            return Err(CpkError::Truncated);
+        }
+        cpk.seek(SeekFrom::Start(self.offset))?;
+        let mut content = vec![0u8; self.packed_size as usize];
+        read_exact(cpk, &mut content)?;
+        if self.size != self.packed_size && content.starts_with(b"CRILAYLA") {
+            return crilayla::decompress(&content, self.size as usize);
+        }
+        Ok(content)
+    }
+}
+
 /// A file modification time from an `ETOC` `UpdateDateTime` field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CpkTimestamp {
@@ -71,7 +90,6 @@ impl CpkTimestamp {
 #[derive(Debug)]
 pub struct CpkArchive<R: Read + Seek> {
     reader: R,
-    file_len: u64,
     entries: Vec<CpkEntry>,
 }
 
@@ -94,7 +112,6 @@ impl<R: Read + Seek> CpkArchive<R> {
             None if as_u64(header.get(0, "ItocOffset")).is_some() => {
                 return Ok(CpkArchive {
                     reader,
-                    file_len,
                     entries: Vec::new(),
                 });
             }
@@ -149,11 +166,7 @@ impl<R: Read + Seek> CpkArchive<R> {
             });
         }
 
-        Ok(CpkArchive {
-            reader,
-            file_len,
-            entries,
-        })
+        Ok(CpkArchive { reader, entries })
     }
 
     /// The file entries in `TOC ` order.
@@ -161,25 +174,9 @@ impl<R: Read + Seek> CpkArchive<R> {
         &self.entries
     }
 
-    /// Reads one entry's content: CRILAYLA-decompressed when `packed_size`
-    /// differs from `size` and the data starts with the CRILAYLA magic, the
-    /// raw stored bytes otherwise.
+    /// Reads one entry's content ([`CpkEntry::read`]).
     pub fn read(&mut self, entry: &CpkEntry) -> Result<Vec<u8>, CpkError> {
-        let content = self.read_at(entry.offset, entry.packed_size as usize)?;
-        if entry.size != entry.packed_size && content.starts_with(b"CRILAYLA") {
-            return crilayla::decompress(&content, entry.size as usize);
-        }
-        Ok(content)
-    }
-
-    fn read_at(&mut self, offset: u64, len: usize) -> Result<Vec<u8>, CpkError> {
-        if offset.checked_add(len as u64).ok_or(CpkError::Truncated)? > self.file_len {
-            return Err(CpkError::Truncated);
-        }
-        self.reader.seek(SeekFrom::Start(offset))?;
-        let mut buffer = vec![0u8; len];
-        read_exact(&mut self.reader, &mut buffer)?;
-        Ok(buffer)
+        entry.read(&mut self.reader)
     }
 }
 

@@ -2,13 +2,15 @@
 //! panel — the starter's name and roster number, the Position combo
 //! beside Make GK and the X and Y fields.
 
+use std::ops::RangeInclusive;
+
 use pes_savefile::model::tactics::TeamTactics;
 use studio_core::widgets::{
     add_enabled, add_enabled_ui, combo_item, number_arrows, number_box, number_wheel_steps,
-    step_choice, step_number, wheel_steps,
+    step_choice, step_number, wheel_steps, window_has_keys,
 };
 
-use super::{drop_rule, outfield_range, overalls_of, position_label};
+use super::{OutfieldRange, drop_rule, outfield_range, overalls_of, position_label};
 use crate::names::{append_name, fill_plain};
 use crate::tactics::{RosterRow, TacticsView, raw_name};
 
@@ -71,11 +73,12 @@ pub(super) fn close_on_outside_press(ui: &egui::Ui, view: &mut TacticsView) {
 /// them; his own first when the spot offers neither) with Make GK beside
 /// it at its own width, the two filling the popover's width, and the X
 /// and Y steppers (`stepper`) of the game's movable range — X 5 to 99,
-/// Y 4 to 47 — and Close. A change of X or Y, typed or
-/// stepped, sets his position by the drop rule at the new spot, as a
-/// release there does. Under a ruleset that allows illegal formations
-/// (`illegal_formations`) the combo lists the twelve outfield positions
-/// whatever his spot, the steppers span the whole stored grid — X 0 to
+/// Y 4 to 47 — and Close. The arrow keys step them too (`step_by_keys`).
+/// A change of X or Y, typed or stepped, sets his position by the drop
+/// rule at the new spot, as a release there does. Under a ruleset that
+/// allows illegal formations (`illegal_formations`) the combo lists the
+/// twelve outfield positions whatever his spot, the steppers span the
+/// whole stored grid — X 0 to
 /// 104, Y 0 to 48 — and an X or Y change keeps his
 /// position. The keeper's slot shows a
 /// disabled "GK", the two steppers disabled under "The goalkeeper's spot
@@ -110,6 +113,11 @@ pub(super) fn slot_popover(
     // began, so the last frame's focus says whether one was typed in.
     let list_open = egui::Popup::is_any_open(ui.ctx());
     let mut was_typing = false;
+    let range = outfield_range(illegal_formations);
+    if !keeper && !list_open {
+        let moving = &mut formation.players[index];
+        step_by_keys(ui, &mut moving.x, &mut moving.y, &range);
+    }
     // `pitch` has closed it unless `open.scope` is this widget's scope,
     // so the id is keyed to this pitch.
     let shown = egui::Popup::new(
@@ -216,7 +224,6 @@ pub(super) fn slot_popover(
         ui.horizontal(|ui| {
             // A step needs no `mark_changed`: the move below compares the
             // spot with the slot's.
-            let range = outfield_range(illegal_formations);
             ui.label("X");
             let x = stepper(
                 ui,
@@ -251,6 +258,39 @@ pub(super) fn slot_popover(
     if !ends_inside && shown.is_some_and(|shown| shown.response.should_close()) {
         view.popover = None;
     }
+}
+
+/// Moves the spot `x`, `y` one step in `range` for each press of an arrow
+/// key, the way the arrow points on the pitch: Right raises X, and Up,
+/// towards the opponents' goal, raises Y. The keys wait while a widget has
+/// the keyboard, since a number being typed takes them itself, and while a
+/// dialog or a floating window does. A key does nothing where the
+/// stepper's button for that way is disabled.
+fn step_by_keys(ui: &egui::Ui, x: &mut u8, y: &mut u8, range: &OutfieldRange) {
+    if ui.memory(|memory| memory.focused().is_some() || memory.top_modal_layer().is_some())
+        || window_has_keys(ui.ctx())
+    {
+        return;
+    }
+    let step = |value: &mut u8, back: egui::Key, forth: egui::Key, range: &RangeInclusive<u8>| {
+        let steps = ui.input_mut(|input| {
+            let mut presses = |key| {
+                i32::try_from(input.count_and_consume_key(egui::Modifiers::NONE, key))
+                    .expect("a frame's key presses fit an i32")
+            };
+            presses(forth) - presses(back)
+        });
+        let room = if steps < 0 {
+            *value > *range.start()
+        } else {
+            *value < *range.end()
+        };
+        if room {
+            step_number(value, steps, range.clone());
+        }
+    };
+    step(x, egui::Key::ArrowLeft, egui::Key::ArrowRight, &range.x);
+    step(y, egui::Key::ArrowDown, egui::Key::ArrowUp, &range.y);
 }
 
 /// The hover of the keeper's X and Y fields and their arrows.
@@ -368,6 +408,7 @@ fn cell<R>(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) 
 mod tests {
     use egui::accesskit::{self, Role};
     use pes_savefile::model::formation_rule::{MOVABLE_X, MOVABLE_Y};
+    use pes_savefile::model::tactics::FormationSlot;
     use pes_version::PesVersion;
 
     use super::*;
@@ -784,6 +825,17 @@ mod tests {
             .1
     }
 
+    /// A press of `key` alone.
+    fn press(key: egui::Key) -> egui::Event {
+        egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+            repeat: false,
+        }
+    }
+
     /// An Escape pressed over the pitch.
     fn escape(
         window: &mut Headless,
@@ -791,14 +843,199 @@ mod tests {
         view: &mut TacticsView,
         roster: &[RosterRow<'_>],
     ) {
-        let press = egui::Event::Key {
-            key: egui::Key::Escape,
-            physical_key: None,
-            pressed: true,
-            modifiers: egui::Modifiers::NONE,
-            repeat: false,
-        };
+        let press = press(egui::Key::Escape);
         window.pitch(PesVersion::Pes21, tactics, view, roster, vec![press]);
+    }
+
+    // With his popover open, each arrow key moves him one step the way it
+    // points on the pitch, and nothing else changes.
+    #[test]
+    fn the_arrow_keys_move_him_the_way_they_point() {
+        let rows = fixture_rows(PesVersion::Pes21);
+        let roster = roster_rows(&rows);
+        let mut window = Headless::sized(600.0, 450.0);
+        let mut tactics = fixture_tactics(PesVersion::Pes21);
+        let mut view = TacticsView::default();
+        let index = 4;
+        open(&mut window, &mut tactics, &mut view, &roster, index);
+        let before = tactics.clone();
+        let slot = before.presets[0].formations[0].players[index];
+        for (key, x, y) in [
+            (egui::Key::ArrowRight, slot.x + 1, slot.y),
+            (egui::Key::ArrowLeft, slot.x - 1, slot.y),
+            (egui::Key::ArrowUp, slot.x, slot.y + 1),
+            (egui::Key::ArrowDown, slot.x, slot.y - 1),
+        ] {
+            tactics = before.clone();
+            let (_, changed) = window.pitch(
+                PesVersion::Pes21,
+                &mut tactics,
+                &mut view,
+                &roster,
+                vec![press(key)],
+            );
+            let mut expect = before.clone();
+            expect.presets[0].formations[0].players[index] = FormationSlot { x, y, ..slot };
+            assert_eq!(tactics, expect, "{key:?} moves him one step, alone");
+            assert!(changed, "{key:?} is an edit");
+            assert!(view.popover.is_some(), "{key:?}: his popover stays open");
+        }
+    }
+
+    // A key does what the stepper's button for that way does: nothing at
+    // the range's end or past it, back to the end from past it, and
+    // nothing for the keeper.
+    #[test]
+    fn the_arrow_keys_keep_to_the_steppers_range() {
+        use egui::Key::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp};
+        let rows = fixture_rows(PesVersion::Pes21);
+        let roster = roster_rows(&rows);
+        let mut tactics = fixture_tactics(PesVersion::Pes21);
+        let keeper = tactics.presets[0].formations[0]
+            .players
+            .iter()
+            .position(|slot| slot.position == 0)
+            .expect("the fixture has a keeper slot");
+        for (index, illegal_formations, stored, key, landed) in [
+            (4, false, (99, 47), ArrowRight, (99, 47)),
+            (4, false, (99, 47), ArrowUp, (99, 47)),
+            (4, false, (5, 4), ArrowLeft, (5, 4)),
+            (4, false, (5, 4), ArrowDown, (5, 4)),
+            (4, false, (110, 20), ArrowRight, (110, 20)),
+            (4, false, (110, 20), ArrowLeft, (99, 20)),
+            (4, false, (50, 2), ArrowDown, (50, 2)),
+            (4, false, (50, 2), ArrowUp, (50, 4)),
+            (4, true, (99, 4), ArrowRight, (100, 4)),
+            (4, true, (99, 4), ArrowDown, (99, 3)),
+            (keeper, false, (50, 20), ArrowRight, (50, 20)),
+            (keeper, false, (50, 20), ArrowUp, (50, 20)),
+        ] {
+            let mut window = Headless::sized(600.0, 450.0);
+            window.illegal_formations = illegal_formations;
+            let mut view = TacticsView::default();
+            open(&mut window, &mut tactics, &mut view, &roster, index);
+            let slot = &mut tactics.presets[0].formations[0].players[index];
+            (slot.x, slot.y) = stored;
+            let (_, changed) = window.pitch(
+                PesVersion::Pes21,
+                &mut tactics,
+                &mut view,
+                &roster,
+                vec![press(key)],
+            );
+            let slot = tactics.presets[0].formations[0].players[index];
+            assert_eq!(
+                (slot.x, slot.y),
+                landed,
+                "slot {index} at {stored:?} on {key:?}"
+            );
+            assert_eq!(changed, stored != landed, "slot {index} on {key:?}");
+        }
+    }
+
+    // A step by key applies the drop rule: PARTY HARD, an LMF at (20, 34),
+    // is an LWF one Up later.
+    #[test]
+    fn an_arrow_key_into_the_forwards_band_makes_party_hard_an_lwf() {
+        let rows = fixture_rows(PesVersion::Pes21);
+        let mut roster = roster_rows(&rows);
+        let mut tactics = fixture_tactics(PesVersion::Pes21);
+        party_hard(&mut tactics, &mut roster);
+        let mut window = Headless::sized(600.0, 450.0);
+        let mut view = TacticsView::default();
+        let index = 8;
+        open(&mut window, &mut tactics, &mut view, &roster, index);
+        tactics.presets[0].formations[0].players[index].y = 34;
+        for (key, spot) in [
+            (egui::Key::ArrowUp, ("LWF", 20, 35)),
+            (egui::Key::ArrowDown, ("LMF", 20, 34)),
+        ] {
+            window.pitch(
+                PesVersion::Pes21,
+                &mut tactics,
+                &mut view,
+                &roster,
+                vec![press(key)],
+            );
+            let slot = tactics.presets[0].formations[0].players[index];
+            assert_eq!(
+                (position_label(slot.position), slot.x, slot.y),
+                spot,
+                "{key:?}"
+            );
+        }
+    }
+
+    // The arrow keys leave him alone with his popover closed, and while
+    // something else has the keyboard: the Position list, a number being
+    // typed, a dialog, a floating window such as Help.
+    #[test]
+    fn the_arrow_keys_wait_while_something_else_has_the_keyboard() {
+        let rows = fixture_rows(PesVersion::Pes21);
+        let roster = roster_rows(&rows);
+        for (held, moves) in [
+            ("nothing", true),
+            ("his popover closed", false),
+            ("the Position list", false),
+            ("a number being typed", false),
+            ("a dialog", false),
+            ("a floating window", false),
+        ] {
+            let mut window = Headless::sized(600.0, 450.0);
+            let mut tactics = fixture_tactics(PesVersion::Pes21);
+            let mut view = TacticsView::default();
+            open(&mut window, &mut tactics, &mut view, &roster, 4);
+            let (nodes, _) =
+                window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, vec![]);
+            let clicked = match held {
+                "his popover closed" => Some(entry(&nodes, Role::Button, "Close")),
+                "the Position list" => Some(entry(&nodes, Role::ComboBox, "Position")),
+                "a number being typed" => Some(control_right_of(&nodes, "X", Role::SpinButton)),
+                _ => None,
+            };
+            if let Some(widget) = clicked {
+                window.click_pitch(
+                    centre(widget),
+                    PesVersion::Pes21,
+                    &mut tactics,
+                    &mut view,
+                    &roster,
+                );
+            }
+            let before = tactics.clone();
+            // Drawn once without the key: what is in front is known from
+            // the frame before.
+            for events in [vec![], vec![press(egui::Key::ArrowRight)]] {
+                window.frame(events, |ui| {
+                    crate::pitch::pitch(
+                        ui,
+                        "pitch",
+                        PesVersion::Pes21,
+                        &mut tactics,
+                        &mut view,
+                        &roster,
+                        false,
+                    );
+                    if held == "a dialog" {
+                        egui::Modal::new(egui::Id::unique("dialog"))
+                            .show(ui.ctx(), |ui| ui.label("Reload the save?"));
+                    }
+                    if held == "a floating window" {
+                        studio_core::widgets::show_window(
+                            ui.ctx(),
+                            egui::Window::new("Help"),
+                            |ui| ui.label("Contents"),
+                        );
+                    }
+                });
+            }
+            assert_eq!(
+                view.popover.is_some(),
+                held != "his popover closed",
+                "premise: {held}"
+            );
+            assert_eq!(tactics != before, moves, "{held}");
+        }
     }
 
     // Escape closes the popover, as it closes every other popup. While
