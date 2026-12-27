@@ -101,10 +101,10 @@ pub(crate) struct TeamKits {
     /// The slots of its kit tasks, failed or not, ascending.
     pub(crate) slots: Vec<KitSlot>,
     /// Its `Midcup` export's kits holding no `config.toml`, ascending: each emits no
-    /// config of its own — its slot's installed config is edited in place as an
-    /// unresent slot's is (`kit_configs`), or the template written where none is
-    /// installed. Empty for a `Full` export, whose kits without one get the template
-    /// as part of their task.
+    /// config of its own — its slot's installed config is edited in place as that
+    /// of a slot the export does not hold is (`kit_configs`), or the template
+    /// written where none is installed. Empty for a `Full` export, whose kits
+    /// without one get the template as part of their task.
     pub(crate) configless: Vec<ConfiglessKit>,
 }
 
@@ -1373,6 +1373,7 @@ pub(crate) fn plan_run(
         // building their boots and gloves.
         let first_task = tasks.len();
         let mut row_players = Vec::new();
+        let mut own_tasks = BTreeMap::new();
         let mapped = mapped_folders(players, &export.roster, team);
         for MappedFolder {
             folder,
@@ -1473,6 +1474,7 @@ pub(crate) fn plan_run(
             // split as boots, that brings his head, and his folder gets the blank face as a
             // team player's does.
             let blank_face = !model_folder.ingame_face;
+            let folder_first = tasks.len();
             folder_tasks(
                 export_id,
                 team_id,
@@ -1482,6 +1484,8 @@ pub(crate) fn plan_run(
                 &kits,
                 &mut tasks,
             );
+            let planned = folder_first..tasks.len();
+            own_tasks.extend(player_ids.into_iter().map(|id| (id, planned.clone())));
         }
         for (folder, package, shared_id) in shared {
             folder_tasks(
@@ -1510,7 +1514,17 @@ pub(crate) fn plan_run(
                 version,
                 &shows_kit,
             ) {
-                patch_teams.push(patch::PlannedPatchTeam { team, rows });
+                let fpc_on = row_players
+                    .iter()
+                    .filter(|player| player.fpc == Some(FpcDirective::On))
+                    .flat_map(|player| player.player_ids.iter().copied())
+                    .collect();
+                patch_teams.push(patch::PlannedPatchTeam {
+                    team,
+                    rows,
+                    own_tasks,
+                    fpc_on,
+                });
             }
         }
         // A Common textures task per texture directory of `Common/` a target packs — a

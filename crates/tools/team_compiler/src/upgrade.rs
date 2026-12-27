@@ -19,7 +19,7 @@ use studio_core::{Disposition, Message, Scope, Severity, ToolContext};
 use crate::events::RunEvents;
 use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::{DPFILELIST, UPGRADE_COMMAND};
-use crate::paths::{rename_entry, rename_over, replace_file};
+use crate::paths::{rename_entry, rename_over, replace_file, temporary_beside};
 use crate::templates::{self, Templates};
 
 /// The file the replaced list is kept as, beside it in `download/`.
@@ -82,9 +82,10 @@ fn plan(
             .filter(|(from, to)| from != to)
             .collect();
         // A file moves off a name before another takes it: first to last towards lower names,
-        // last to first towards higher ones. So the files stay in their order at each step, and
-        // a run cut short is finished by the next, which reads the installed list again (but
-        // skips a group left with official names alone). A name that list lacks is taken last
+        // last to first towards higher ones, and the files moving to lower names go before the
+        // others. So the files stay in their order at each step, and a run cut short is
+        // finished by the next, which reads the installed list again (but skips a group left
+        // with official names alone). A name that list lacks is taken last
         // to first either way: a file already there is in no group of the next run, whose
         // other files take the names before it.
         let (lower, others): (Vec<_>, Vec<_>) = moves
@@ -143,17 +144,12 @@ fn stem_groups<'a>(
 
 /// The stem of the `official` list whose names the CPK `entry` takes: its own stem when an
 /// official entry has it (always, for an official entry), else its [`alias`], else its stem
-/// without trailing digits (`stadiums0` is `stadiums`), else that stem's alias; `None` when
-/// none is official or `entry` has no stem. `db_listed` is `alias`'s.
+/// without trailing digits (`stadiums0` is `stadiums`); `None` when none is official or `entry`
+/// has no stem. `db_listed` is `alias`'s.
 fn official_stem<'a>(entry: &str, official: &'a [String], db_listed: bool) -> Option<&'a str> {
     let own = stem(entry)?;
     let without_digits = own.trim_end_matches(|character: char| character.is_ascii_digit());
-    let candidates = [
-        Some(own),
-        alias(own, db_listed),
-        Some(without_digits),
-        alias(without_digits, db_listed),
-    ];
+    let candidates = [Some(own), alias(own, db_listed), Some(without_digits)];
     candidates.into_iter().flatten().find_map(|candidate| {
         official
             .iter()
@@ -291,7 +287,8 @@ pub(crate) fn preview(download: &Path, ctx: &ToolContext) -> anyhow::Result<Prev
 /// there is nothing to do. Returns the worst severity reported. A file that cannot be read
 /// or written is the error, naming it — a failed delete aside — and what was done before
 /// stays done: the list is replaced before the deletions, so a run stopped earlier leaves
-/// the old one in place and a second run finishes the work.
+/// the old one in place. What a second run then does is in
+/// `spec/team_compiler/pipeline.md` "DpFileList upgrade".
 pub(crate) fn run(
     download: &Path,
     apply: bool,
@@ -450,14 +447,15 @@ fn placeholders_among(
 /// A rename rather than a hard link, which is atomic and refuses a taken name by itself:
 /// FAT32 and exFAT, where a game folder may sit, have no hard links.
 fn write_new(download: &Path, name: &str, bytes: &[u8]) -> anyhow::Result<()> {
-    let temporary = format!(".{name}-{}.tmp", std::process::id());
-    let written = fs::write(download.join(&temporary), bytes)
-        .with_context(|| format!("cannot write {}", download.join(name).display()))
-        .and_then(|()| rename_entry(&download.join(&temporary), &download.join(name)));
+    let path = download.join(name);
+    let temporary = temporary_beside(&path);
+    let written = fs::write(&temporary, bytes)
+        .with_context(|| format!("cannot write {}", path.display()))
+        .and_then(|()| rename_entry(&temporary, &path));
     if written.is_err()
-        && let Err(removal) = fs::remove_file(download.join(&temporary))
+        && let Err(removal) = fs::remove_file(&temporary)
     {
-        log::debug!("{temporary}: kept: {removal}");
+        log::debug!("{}: kept: {removal}", temporary.display());
     }
     written
 }
@@ -649,10 +647,22 @@ mod tests {
                 let present = files.keys().chain(empty).cloned().collect();
                 plan(&installed, &official, &present, empty)
             };
+            let without_file = |files: &BTreeMap<String, String>, empty: &BTreeSet<String>| {
+                official
+                    .iter()
+                    .filter(|name| !files.contains_key(*name) && !empty.contains(*name))
+                    .cloned()
+                    .collect::<Vec<String>>()
+            };
             let (mut files, mut empty) = before();
             let whole = planned(&files, &empty);
             assert_eq!(whole.dropped, strings(&[]), "{numbers:?}");
             rename(&mut files, &mut empty, &whole.renames);
+            assert_eq!(
+                whole.placeholders,
+                without_file(&files, &empty),
+                "{numbers:?}"
+            );
             for (name, old) in run_of("midcup", 61..=75).iter().zip(numbers) {
                 assert_eq!(files[name], format!("4cc_{old}_midcup.cpk"), "{numbers:?}");
             }
@@ -663,6 +673,11 @@ mod tests {
                 let rest = planned(&cut, &empty);
                 rename(&mut cut, &mut empty, &rest.renames);
                 assert_eq!(cut, files, "{numbers:?}, cut after {done} renames");
+                assert_eq!(
+                    rest.placeholders,
+                    without_file(&cut, &empty),
+                    "{numbers:?}, cut after {done} renames"
+                );
             }
         }
     }

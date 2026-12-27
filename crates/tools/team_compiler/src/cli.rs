@@ -756,7 +756,8 @@ pub(crate) fn exports_root(
 /// The exports root, ready for the run's scan. The relative setting's folder is created when
 /// missing, so a fresh install has one to put exports in. A folder named any other way (an
 /// absolute setting, the command line's root) is never created, and a missing one is a
-/// configuration error naming the path and what to do. With `--export` paths the root is not
+/// configuration error naming the path and what to do. So is a path that is there and is not a
+/// folder, however it was named. With `--export` paths the root is not
 /// scanned, so it is neither created nor checked.
 fn prepare_exports_root(
     source: &SourceArgs,
@@ -767,20 +768,35 @@ fn prepare_exports_root(
     if !source.exports.is_empty() || root.is_dir() {
         return Ok(root);
     }
+    let not_a_folder = root.exists();
     if source.exports_root.is_some() {
+        if not_a_folder {
+            return Err(invalid(anyhow!(
+                "{} is not a folder. Give the folder that holds your exports, or one export \
+                 with --export",
+                root.display()
+            )));
+        }
         return Err(invalid(anyhow!(
             "the exports folder {} given on the command line does not exist. Check the path, \
              or leave it out to use exports_folder_path",
             root.display()
         )));
     }
+    // With no data directory there is no settings file, so the setting is the built-in
+    // relative default.
+    let settings_file = match &paths.data_dir {
+        Some(data_dir) => data_dir.join(SETTINGS_FILE_NAME).display().to_string(),
+        None => "the settings file".to_owned(),
+    };
+    if not_a_folder {
+        return Err(invalid(anyhow!(
+            "exports_folder_path in {settings_file} is {}, which is not a folder. Set it to the \
+             folder that holds your exports",
+            root.display()
+        )));
+    }
     if common.exports_folder_path.is_absolute() {
-        // With no data directory there is no settings file, so the setting is the built-in
-        // relative default and this arm is not reached in practice.
-        let settings_file = match &paths.data_dir {
-            Some(data_dir) => data_dir.join(SETTINGS_FILE_NAME).display().to_string(),
-            None => "the settings file".to_owned(),
-        };
         return Err(invalid(anyhow!(
             "the exports folder {} does not exist. Create it and put your exports inside, or \
              set exports_folder_path in {settings_file} to the folder that holds them",

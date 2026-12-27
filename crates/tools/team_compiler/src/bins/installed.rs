@@ -9,8 +9,8 @@
 //! first and which supplies the working bins as the CPKs below it do, since both cups
 //! played on one install write that one CPK. The output replacing it carries each
 //! shared-IDs record the run plans none for (`WorkingBins::shared_ids`) and each loose kit
-//! config the run writes no file at (`WorkingBins::carried_kit_configs`). The walk
-//! passes over the installed refs CPK when the run holds a refs export that is not
+//! config the run neither replaces nor drops (`WorkingBins::carried_kit_configs`). In a normal
+//! run the walk passes over the installed refs CPK when the run holds a refs export that is not
 //! disabled, since the run replaces it. The same walk keeps every entry path of the
 //! CPKs below the boundary, for the lookups of installed textures and portraits; the
 //! bins CPK's own paths are not among them. `check` makes the same walk for the paths
@@ -224,8 +224,8 @@ struct Wanted {
 /// `dpfilelist_missing` when the folder has no list (an Error when the run `deploys`, a
 /// Warning when not). `multicpk` is the run writing the parts layout: `cpk_stem` is then
 /// the bins CPK's stem and the walk starts at the installed CPK of its name itself, so the
-/// bins, each team's shared-IDs record and each loose kit config it holds at a path the
-/// run writes no file at come through to the output replacing it
+/// bins, each team's shared-IDs record and each loose kit config it holds that the run
+/// neither replaces nor drops come through to the output replacing it
 /// (`WorkingBins::shared_ids`, `WorkingBins::carried_kit_configs`), and, on PES 15-17, its
 /// loose kit configs are the ones a `Midcup` export's edits start from. A list, a CPK or a
 /// bin that cannot be read is the error: the run stops rather than build on an older copy.
@@ -1467,6 +1467,24 @@ mod tests {
                 "check, multicpk {multicpk}"
             );
         }
+
+        // Single-CPK mode with the run's own CPK listed above both: the nearer one's record.
+        let stem = CpkStem::new("4cc_41_teams").unwrap();
+        let (_, installed, _) = working_bins(
+            pes,
+            &stem,
+            None,
+            false,
+            PesVersion::Pes21,
+            true,
+            &Templates::embedded(),
+        )
+        .unwrap();
+        assert_eq!(
+            installed.shared_ids(714),
+            Some(&boundary_record),
+            "the nearer of two CPKs below the run's own"
+        );
     }
 
     #[test]

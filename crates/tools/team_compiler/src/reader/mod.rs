@@ -371,8 +371,7 @@ fn is_disabled(listing: &CanonicalListing) -> bool {
 /// the nested root's content, not the export's, and is reported as an unexpected root file
 /// instead.
 pub(crate) fn is_marker(path: &str) -> bool {
-    let markers = [vtree::fold_name(NO_USE), vtree::fold_name("NO_USE.txt")];
-    !path.contains('/') && markers.contains(&vtree::fold_name(path))
+    !path.contains('/') && matches!(vtree::fold_name(path).as_str(), "no_use" | "no_use.txt")
 }
 
 #[cfg(test)]

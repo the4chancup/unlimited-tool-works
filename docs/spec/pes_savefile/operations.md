@@ -789,8 +789,8 @@ the patch, and the savefile builder applies the patch to the official save.
 The Compiler writes the file to the output folder with the CPKs a compile publishes, its
 header naming the CPKs (empty for a sideload tree, which publishes loose files).
 
-A compile with nothing to put in it (no player holding a key once the IDs of tasks that did not
-commit are dropped) writes none and moves an earlier patch to `aesthetics_patch.toml.bak`, one
+A compile with nothing to put in it (no player holding a key once the players and the IDs whose
+tasks did not commit are dropped) writes none and moves an earlier patch to `aesthetics_patch.toml.bak`, one
 backup replaced each time. The write happens once the run's outputs are in place, so a run that
 publishes nothing leaves the previous CPK and its patch alone.
 
@@ -818,7 +818,9 @@ entry holds:
   settings in exports" reaches (a committed custom output's assigned ID, else the authored
   stock ID 0 to 100, else the FPC marker's default). A category whose requested output
   failed, or a `Midcup` export's markerless default, carries no key, so the save keeps its
-  current ID (but for the 0 of a player given a base copy, below).
+  current ID (but for the 0 of a player given a base copy, below). A player with `fpc_on` whose
+  boots or gloves failed has no entry at all, nor has one of whose folder nothing was written
+  ("Aesthetics patch" in the [Compiler spec](../team_compiler/pipeline.md)).
 
   The compiler plans the patch before its tasks run and fills these two keys once each task's
   outcome is known, then writes the file once: the file never holds an ID conditioned on a

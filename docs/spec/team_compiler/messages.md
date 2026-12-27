@@ -778,8 +778,11 @@ to do, never a bare OS error (`The system cannot find the path specified. (os er
 missing exports folder printed in Phase 3's shell slice). A missing exports folder reads
 `the exports folder <path> does not exist. Create it and put your exports inside, or set
 exports_folder_path in <settings file> to the folder that holds them`; when the path came from the
-command line, `the exports folder <path> given on the command line does not exist`. It is a
-configuration error (exit code 2). The relative default is created instead (`settings.md` "Path
+command line, `the exports folder <path> given on the command line does not exist`. A path that
+is there and is no folder reads `exports_folder_path in <settings file> is <path>, which is not a
+folder. Set it to the folder that holds your exports`, or, from the command line, `<path> is not
+a folder. Give the folder that holds your exports, or one export with --export`. Each is a
+configuration error (exit code 2). The relative default is created instead when it is missing (`settings.md` "Path
 resolution"); when it cannot be, the run is refused naming the path, as an unwritable output folder
 is (exit code 3).
 

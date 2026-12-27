@@ -235,6 +235,43 @@ mod tests {
     }
 
     #[test]
+    fn an_export_whose_first_collar_is_taken_keeps_its_next_one() {
+        let report = planned(
+            PesVersion::Pes21,
+            &[
+                (
+                    "a Midcup Collars",
+                    &["Collars/collar_12.fmdl", "Kits/p1/kit.dds"],
+                ),
+                (
+                    "co Midcup Collars",
+                    &[
+                        "Collars/collar_12.fmdl",
+                        "Collars/collar_13.fmdl",
+                        "Kits/p1/kit.dds",
+                    ],
+                ),
+            ],
+        );
+
+        assert_eq!(
+            collar_tasks(&report),
+            [
+                (0, "Collars/collar_12.fmdl", 12),
+                (1, "Collars/collar_13.fmdl", 13),
+            ]
+        );
+        assert_eq!(
+            dropped_files(&report, "collar_id_conflict"),
+            ["1 Collars/collar_12.fmdl file=collar_12.fmdl claimant=a Midcup Collars"]
+        );
+        assert_eq!(
+            kit_collars(&report),
+            [(0, "p1", Some(12)), (1, "p1", Some(13))]
+        );
+    }
+
+    #[test]
     fn on_pes_17_a_model_collar_is_claimed_and_a_second_claimant_s_is_a_conflict() {
         let report = planned(
             PesVersion::Pes17,
