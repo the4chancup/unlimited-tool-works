@@ -532,9 +532,10 @@ mod tests {
     #[test]
     fn auto_values_are_unit_where_the_version_lacks_them() {
         let (engine, mut scope, mut file) = with_team(PesVersion::Pes15);
-        let auto = &team_mut(&mut file).tactics.auto;
-        assert_eq!(auto.attack_defence_levels, None);
-        assert_eq!(auto.substitution, Some(0));
+        let tactics = &team_mut(&mut file).tactics;
+        assert_eq!(tactics.auto.attack_defence_levels, None);
+        assert_eq!(tactics.auto_lineup, None);
+        assert_eq!(tactics.auto.substitution, Some(0));
         for script in ["team.auto_attack_defence_levels", "team.auto_lineup"] {
             assert!(
                 engine

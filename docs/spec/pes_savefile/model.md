@@ -89,7 +89,7 @@ pub struct TeamTactics {
     pub auto: TeamAutoFlags,              // auto sub, offside trap, preset change (15+);
                                           // attack/defence levels (17+)
     pub switch_presets: Option<bool>,     // Switch Preset Tactics (19+)
-    pub auto_lineup: Option<bool>,        // Auto Lineup Select: By Ability or Unedited (17+)
+    pub auto_lineup: Option<bool>,        // Auto Lineup Select: on for By Ability (17+)
 }
 
 pub struct TacticsPreset {
@@ -746,8 +746,8 @@ The tables cover most of the record. On 15 and 16 no bit they leave out is set i
 
 **Auto Lineup Select** is bit 1 of byte 539 from PES 19 on, and of byte 530 on 17 and 18:
 
-- It was measured on 21: the byte is 0 for "Unedited" and 2 for "By Ability", the game's only two
-  choices. On "By Ability" the game picks the lineup again at once.
+- It was measured on 21: the byte is 0 for "Unedited" and 2 for "By Ability", the only two choices
+  outside a match. On "By Ability" the game picks the lineup again at once.
 - No PES 19 to 21 save read holds another value there. On 17 and 18 the byte is 2 in 288 records and
   3 in 25.
 - The 4cc wiki's page on the PES 2017 save gives two more choices, which the game offers before a match

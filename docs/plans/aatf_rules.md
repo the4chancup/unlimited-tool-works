@@ -624,7 +624,7 @@ six and five. The ruleset follows the table: its total of 4224 cm is right for i
 | Regulars at 175 cm or below may have 6 more on every stat | a one-option `choice`, for goalkeepers too |
 | In the first preset, every starter stands at one of his A positions | `fielded_at_a: [1]` |
 | Every support setting off but "switch preset tactic" | `team_settings`: automatic substitution, offside trap, preset change, attack and defence levels, and Auto Lineup Select off |
-| Playing styles count toward no card limit | nothing to check: a playing style is no card |
+| A player's one Playing Style counts toward no card limit | nothing to check: unlike a COM Playing Style, it is no card |
 
 The page's "switch preset tactic" is not the automatic change of preset, which the ruleset wants off. It is the
 tactics menu's option offering all three presets instead of one, and a save holds it from PES 2019 on alone

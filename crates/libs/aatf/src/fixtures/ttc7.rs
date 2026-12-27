@@ -435,8 +435,8 @@ fn each_tier_over_175_cm_is_held_to_its_cards() {
 }
 
 /// The eight trick cards cost nothing together, on a regular at his limit:
-/// twelve skill cards, over the ten the 4cc's own cup allows. No other card
-/// is free, whatever the player's tier.
+/// twelve skill cards, over the ten the 4cc's own cup allows. No tier makes
+/// another card free.
 #[test]
 fn the_eight_trick_cards_are_free_and_no_other_card_is() {
     let rules = rules();
@@ -446,6 +446,7 @@ fn the_eight_trick_cards_are_free_and_no_other_card_is() {
         p.cards.extend(TRICK_CARDS.map(card));
     });
     assert_eq!(problems(&rules, &team), vec![]);
+    let legal_reading = reading(&rules, &legal);
     for (slot, tier) in [
         (2, "gold"),
         (5, "silver"),
@@ -453,7 +454,7 @@ fn the_eight_trick_cards_are_free_and_no_other_card_is() {
         (12, "regular"),
     ] {
         let free: BTreeSet<Card> = rules
-            .card_limits(&reading(&rules, &legal), player(&legal, slot), tier)
+            .card_limits(&legal_reading, player(&legal, slot), tier)
             .expect("limits")
             .free_cards
             .into_iter()
@@ -828,7 +829,13 @@ fn a_fourth_silver_in_the_starting_eleven_is_refused() {
     let prowess = usize::from(stat("attacking_prowess").0);
     let mut at_his_extra_a = edited(&team, 16, |p| rated_a_at(p, "CMF", &["DMF"]));
     let index = eleven_index(&team, 16);
-    let place = &mut at_his_extra_a.tactics.presets[0].formations[0].players[index];
+    let preset = &mut at_his_extra_a.tactics.presets[0];
+    assert_eq!(
+        preset.style.fluid,
+        Some(false),
+        "premise: he is fielded in one formation"
+    );
+    let place = &mut preset.formations[0].players[index];
     assert_eq!(place.position, position("CMF").0);
     place.position = position("DMF").0;
     for (case, team) in [

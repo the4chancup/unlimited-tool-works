@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
-  `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
+- The paid rounds: Neon's, one at a time, over the libraries (`libs`), the areas (`areas`: `shell`, `compwindow`, `comppack`,
+  `saveeditor`, `squadtable`) and where saves are looked for (`N1onedrive`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - Release 0.0.3 (`REL003`), the next one: built, its free reviews queued or running.
 - What the first trial on the Autumn Cup's exports found (`cupexports`): the materials that no mesh in sight uses (`cupmats1`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
@@ -57,7 +57,7 @@ below, and only there: a copy kept here fell behind.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
-- The ruleset of Tag Team Cup 7 (`ttc7`), merged: it waits on its second free review and on the cup's organizer.
+- The ruleset of Tag Team Cup 7 (`ttc7`), merged and reviewed: it waits on the cup's organizer.
 - The Compiler: what a member does from an export's row (`rows`), its exports checked again when their folder changes (`watcher`)
   and Sizes (`sizes`), all built and waiting on reviews; its cells during a run (`run`), built and waiting on the maintainer's
   look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the suite's own collars (`collarids`).
@@ -12529,7 +12529,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **ttc7lineup** 2026-12-27, what it asked for, by the lead: the ruleset also checks that Auto Lineup Select is off, which the game keeps among
       its support settings and 45 of 798 real PES 2017 teams have on. The tests now hold the list of free cards whole, the heights on both sides
       of each bracket, a stat bonus taken in part, and a fourth silver who starts away from his registered position
-    - [ ] **S2ttc7** the free round over that fix (Tier 2)
+    - [x] **S2ttc7** 2026-12-28, the free round over that fix (Tier 2): 1 of 11 accepted, a sentence of the specification, so the loop ends
+      (`.tmp/lead/lowswe_rulings/S2ttc7_duck_rulings.md`)
+    - [x] **ttc7texts** 2026-12-28, what it asks for: that sentence, four comments and three details of the tests
     - [ ] **askorg** what the cup's organizer should confirm: six players at 185 cm and five at 180, as the page's table says and its list does not;
       that the cup plays the patched PES 2017 that keeps any formation, since the ruleset allows illegal ones; and that the +6 of a player at
       175 cm is for every stat or none (the card `ttc7-organizer`)
@@ -12544,7 +12546,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **S1cpkheld** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`; don't move that worktree)
   - [x] **ovr21** 2026-12-27 (`c095a189e`, merge `678ee506c`), the maintainer's report on 0.1.0-test.3: a VTL12 Friendlies goalkeeper at 67 on PES 2021,
     where the game shows 66. PES 2020 and 2021 now have their own formula, read from the executables; PES 2017 to 2019 keep PES 2016's
-    - [ ] **foot21** [after S2ttc7, S1cpkheld, S1pitchkeys, S1hidewin] a look in PES 2021 that settles two things the overall takes on trust, in Edit
+    - [ ] **foot21** [after S1cpkheld, S1pitchkeys, S1hidewin] a look in PES 2021 that settles two things the overall takes on trust, in Edit
       mode's list, which shows each player's: which weak foot value counts (the usage is inferred, since every player read so far had his usage and
       accuracy equal), by twelve left backs; and which ability each row of the table reads, by ten players of ten positions with their abilities far
       apart. 46 of the 47 PES 2021 players read so far have all theirs equal. What the game shows goes in the test's list. Ready
@@ -12555,8 +12557,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       folders, and the texts that spoke of one formula, one folder or several accounts
   - [x] **onedrive** 2026-12-27 (in the same commit), a member's report that the maintainer passed on: UTW went to OneDrive's Documents folder and not to the
     PC's own, where the saves from before OneDrive can stay. Both are now looked in, and the save changed last is taken
-    - [ ] **N1onedrive** the paid round over it, small (Tier 1: the lookup decides which save a compile writes to), with the next round of the
-      savefile's
+    - [~] **N1onedrive** the paid round over it, small (Tier 1: the lookup decides which save a compile writes to), running since 2026-12-28 00:49
+      (`4cc-studio-temp/ovr21/.tmp/N1onedrive.md`; don't move that worktree)
   - [x] **unofficial** 2026-12-27 (`3fe3f0d4e`, merge `8570e4cc5`), the maintainer's request: to the right of the version, the status bar says in amber that
     the open save's PES version is not officially supported. The official ones are PES 2017, 2019 and 2021. Its card: `unofficial-save-notice`.
     The version in its short form, `PES18`, since the maintainer's answer that day
@@ -12578,7 +12580,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
     maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
-  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S2ttc7, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1cpkheld, S1pitchkeys, S1hidewin, N1onedrive, foot21] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes. `sk/libfixes` merges after it.
     - The cut waits for `foot21`, so that 0.0.3 doesn't ship an overall worked out on a guess. The look needs the free reviews stopped, as
       `cupmatslook` does, so both run once 0.0.3's rounds have ended

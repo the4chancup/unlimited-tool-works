@@ -401,7 +401,7 @@ pub struct TeamSettings {
     pub auto_offside_trap: Option<bool>,
     pub auto_preset_change: Option<bool>,
     pub auto_attack_defence_levels: Option<bool>,
-    /// Auto Lineup Select: any setting but Unedited (PES 17 to 21).
+    /// Auto Lineup Select: By Ability or No Preference (PES 17 to 21).
     pub auto_lineup: Option<bool>,
     /// Banned formation shapes, as defender, midfielder and forward counts (`[3, 4, 3]`), in
     /// every formation the game can field from any preset. Defenders are CB, LB and RB;
