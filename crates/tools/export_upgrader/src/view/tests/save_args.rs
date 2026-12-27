@@ -1,7 +1,7 @@
 //! The save the exports are read with: the teams it lacks, named at their rows and at the red
-//! Save field, Browse beside the field and on such a row, and Upgrade without the save with the
-//! dialog it asks in. A read stays in flight for the window until the test ticks, so a test that
-//! ticks nothing holds it.
+//! Save field, Browse beside the field and on such a row, a path typed in the field, and Upgrade
+//! without the save with the dialog it asks in. A read stays in flight for the window until the
+//! test ticks, so a test that ticks nothing holds it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -16,10 +16,10 @@ use pes_version::PesVersion;
 use super::coverage::pick;
 use super::{
     Window, assert_upgrade_tip, button, centre, clean_old_export, click, click_cell, draw,
-    draw_empty, fixture_export, focus_save, game_save, grid_row, labeled, minimal_old_export, open,
-    painted, plain_key, pointer_button, press, read_to_end, released_run, replace_save, save_field,
-    scripted_run, strokes_over, tick, tick_until_done, toggled, tooltip_shows, tree,
-    upgrade_to_end, wait_until, wear, written_alone,
+    draw_empty, fixture_export, focus_save, game_save, grid_row, key_down, labeled,
+    minimal_old_export, open, painted, plain_key, pointer_button, press, read_to_end, released_run,
+    replace_save, save_field, scripted_run, strokes_over, tick, tick_until_done, toggled,
+    tooltip_shows, tree, upgrade_to_end, wait_until, wear, written_alone,
 };
 use crate::cli::Coverage;
 use crate::grid_rows::{ListedExport, read_rows};
@@ -111,7 +111,7 @@ fn field_is_red(w: &mut Window) -> bool {
     let strokes = strokes_over(&w.window.shapes, field.bounds().expect("drawn"));
     let border = strokes.iter().any(|stroke| stroke.color == red);
     let text = w.window.shapes.iter().any(|clipped| match &clipped.shape {
-        egui::Shape::Text(shape) if shape.galley.text() == w.tool.save_text => {
+        egui::Shape::Text(shape) if shape.galley.text() == w.tool.save_field => {
             shape.galley.job.sections[0].format.color == red
         }
         _ => false,
@@ -485,10 +485,21 @@ fn a_path_typed_and_put_back_holds_nothing_back_and_reads_nothing() {
 fn a_typed_path_holds_upgrade_back_after_the_empty_field_and_not_under_the_switch() {
     let mut w = open("save_args_typed_reasons", PesVersion::Pes21);
     clean_old_export(&w, "co Spring");
+    game_save(&w.documents, PesVersion::Pes21, None);
     first_read(&mut w);
+    // The found path deleted without Enter: the field is empty, and it differs from the path in
+    // use.
     let fill = "Fill in the Save field first";
-    assert_upgrade_tip(&mut w, fill);
     focus_save(&mut w);
+    draw(
+        &mut w,
+        vec![
+            key_down(egui::Key::A, egui::Modifiers::COMMAND),
+            plain_key(egui::Key::Backspace),
+        ],
+    );
+    assert!(w.tool.save_text != w.tool.save_field, "premise");
+    assert_upgrade_tip(&mut w, fill);
     type_letters(&mut w, "x");
     assert_upgrade_tip(&mut w, PRESS_ENTER);
     draw(&mut w, vec![plain_key(egui::Key::Backspace)]);

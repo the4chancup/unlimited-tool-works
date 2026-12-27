@@ -603,6 +603,7 @@ fn an_upgrade_writes_the_folder_and_leaves_the_archive_out() {
     let run = &log(&w)[w.tool.read_len..];
     let of_the_archive = run.iter().any(|line| line.contains("co Spring.zip"));
     assert!(!of_the_archive, "no line of the archive: {run:?}");
+    assert_eq!(w.tool.run_progress(), (1, 1), "the archive is not counted");
     let end = [
         "Info - Upgraded: 1. Not upgraded: 0.",
         "Info - Run finished with exit code 0",

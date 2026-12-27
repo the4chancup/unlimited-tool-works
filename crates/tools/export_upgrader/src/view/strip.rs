@@ -19,9 +19,9 @@ fn live_line(elapsed: Duration, (done, total): (usize, usize)) -> String {
     format!("Upgrading · {elapsed} · {done} of {total} {noun}")
 }
 
-/// The run's line once it has ended: `Upgrade finished in mm:ss · N written to
-/// exports`, `ended` being its first words, up to the time, and `written` the
-/// exports the run wrote, `0` included.
+/// The run's line once it has ended: `<ended> mm:ss · N written to exports`.
+/// `ended` is `Upgrade finished in`, `Cancelled after` or `Stopped after`, and
+/// `written` the exports the run wrote, `0` included.
 pub(crate) fn run_line(ended: &str, elapsed: Duration, written: usize) -> String {
     let elapsed = elapsed_text(elapsed);
     format!("{ended} {elapsed} · {written} written to exports")
