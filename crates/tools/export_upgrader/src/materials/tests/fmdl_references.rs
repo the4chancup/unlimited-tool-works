@@ -523,14 +523,24 @@ fn an_fmdl_that_does_not_read_is_copied_as_it_is() {
 
 #[test]
 fn an_fmdl_the_lift_refuses_keeps_its_rewrite_and_finding() {
-    // Mesh 0's material index dangling: `FmdlFile::read` accepts the
-    // file, `Model::from_file` refuses it.
-    let mut file = FmdlFile::read(&fmdl(&[(
+    // A file with anti-blur copies, since one without is never lifted.
+    let file = FmdlFile::read(&fmdl(&[(
         "/Assets/pes16/model/character/common/000/sourceimages/",
         "hair.dds",
     )]))
     .unwrap();
+    let mut model = fmdl::Model::from_file(&file).unwrap();
+    model.extensions.antiblur = false;
+    for mesh in &mut model.meshes {
+        mesh.has_antiblur_meshes = true;
+    }
+    fmdl::ops::antiblur::encode(&mut model).unwrap();
+    let mut file = model.to_file().unwrap();
+    // Mesh 0's material index dangling: `FmdlFile::read` accepts the
+    // file, `Model::from_file` refuses it.
     file.meshes[0].material_instance_id = u16::try_from(file.material_instances.len()).unwrap();
+    assert!(fmdl::has_antiblur_copies(&file));
+    assert!(fmdl::Model::from_file(&file).is_err());
     let face = file.write();
     let rewrites = plan(
         &[(
@@ -541,7 +551,8 @@ fn an_fmdl_the_lift_refuses_keeps_its_rewrite_and_finding() {
         &[("Faces/XXX07 - A/face_high.fmdl", &face)],
     );
     // The lift failed after the texture rewrite: the file is written
-    // with it, and the finding the rewrite made is reported.
+    // with it, and the finding the rewrite made is reported, once though
+    // the copy's material names the texture too.
     assert_eq!(
         fmdl_paths(&rewrites, "Players/07 - A/face_high.fmdl")[0],
         ("team_common_folder/".to_owned(), "hair.dds".to_owned())

@@ -266,6 +266,8 @@
   moment as it opens, which moved its shortcuts to the right.
 - **Save editor**: the Player menu's help no longer says **Show default body** shows a player
   his own model hides: that control keeps the model's boots ID too.
+- **Export upgrader**: a `.fmdl` model's warning about a texture of the team's `Common/` folder
+  (`common_reference_kept`) now comes once, no longer once for each material that uses the texture.
 
 ### Other stuff
 

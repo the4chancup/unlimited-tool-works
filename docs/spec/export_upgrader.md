@@ -296,9 +296,9 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    understand how many kits you have"). The folder holds its `colors.txt` and the slot's
    `Kit Textures` files, if there are any. In a `Full` export the compiler adds the template
    config, and a placeholder texture where the kit has no main one. In a `Midcup` one the
-   installed config stays, and only those colors and textures change. It is reported
-   (`kit_without_config`, W, naming the slot), since the page also tells authors to delete lines
-   of kits they lack.
+   installed config stays, and only the kit's colors, its icon and those textures change. It is
+   reported (`kit_without_config`, W, naming the slot), since the page also tells authors to
+   delete lines of kits they lack.
 
    The other way round, a config whose slot no Note entry gives (a `XXX_DEF_4th_realUni.bin`
    beside three player entries) still becomes its kit folder, reported
@@ -1400,7 +1400,7 @@ validation's findings on what was written.
 | `save_team_name_repeated` | W | step 6: a later team of the save folds to the export's team name; the first in record order is the export's, the later left out | `team` (the later team's ID), `kept` (the first's) |
 | `unmigrated_content` | E | an entry inside the old format's folders that reached the game and that no step migrates, or that step 10's boundary keeps an Error (two candidates for one place, a misnamed whole folder), entry by entry; a Note entry whose colors do not read is one, its line in the context, and so is a kit config that does not decode (step 5), its error in the context | `reason` (the cause), `other` (the other candidate's input path, where two claim one place), then `line` (a Note entry) or `error` (a kit config, a texture, an `.mtl`) |
 | `migration_clean` | I | last line: no Error finding, and nothing dropped but what a clean upgrade may ("Verification"); exit 0 | - |
-| `migration_not_clean` | I | last line otherwise: nothing is written ("Verification"); exit 1 after any finding that drops anything else | - |
+| `migration_not_clean` | I | last line otherwise: nothing is written ("Verification"); exit 1 after any finding that drops anything else. An export that its first Error stops (`no_old_export`, `team_name_unknown`) reports that Error alone, with exit 1 too | - |
 | `leftover_dropped` | W | step 10: content that never reached a player in game, outside the old format's layout or inside it (a refused portrait, a stray file, a second goalkeeper kit, a referee folder the list does not name, a team color past the fourth, ...), not written; a color dropped from the Note names its line; the run stays clean | `line` (a Note entry) |
 | `mtl_stray_text_dropped` | I | step 7: an old `.mtl` held text between its elements, dropped as the file is written back | - |
 | `coverage_tag_chosen` | I | `upgrade` of a team export: the coverage tag the output's name took ("CLI") | `tag`, `source` |
@@ -1615,8 +1615,9 @@ EU-ROOT-10 GIVEN EU-ROOT-08's "co Spring 26" and a save holding /co/ as team 750
            WHEN it is upgraded with that save
            THEN save_team_name_repeated names 714 and 750, once, the output holds Players/05 -
                 Bob/, and the exit code is 0; WHEN instead the run is refused (the output
-                folder already there, exit code 3, or `--coverage midcup` on a Full export,
-                exit code 2) THEN save_team_name_repeated is not reported
+                folder already there, exit code 3, or `--coverage midcup` on the same export
+                named "co Full Spring 26", exit code 2) THEN save_team_name_repeated is not
+                reported
 EU-ROOT-11 GIVEN a Note with six team-color entries, each of one color
            WHEN the export is upgraded
            THEN the root colors.txt holds the first four, leftover_dropped is reported at the Note

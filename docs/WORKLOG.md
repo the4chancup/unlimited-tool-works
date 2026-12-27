@@ -12097,7 +12097,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
     - [~] **upgrader** the Export upgrader's window, messages and command line. Ruled: `up1` to `up5`
-      - [ ] **N2up3** [after S1n1upgrader and S1n1uptexts] the next round over the fixes of `N1up3`
+      - [ ] **N2up3** [after S1n1upgrader] the next round over the fixes of `N1up3`, with `S1keptonce`
     - [~] **saveeditor** the Save editor's screens, the shared widgets and the tests of both, with the parts of `unread` over them. Ruled: `se1`,
       `se2` to `se10` and `tw1` to `tw3`
       - [ ] **N2se4** [after S1n1rules] the next round over the fixes of `N1se4` and `N1tw1`, in one brief
@@ -12202,7 +12202,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       that decodes a whole model to find nothing to do (`N1up2-8`), messages that name an option the window does not have or send the member after
       a file that is there (`N1up5`), code that decides nothing (`N1up3-10`, `N1up4-8`), tests (`N1up3-11`, `N1lookfixes-3`). The tests and
       clippy of its four crates pass (`.tmp/lead/n1uptexts_verify.log`), and the lead's four wrong versions are red (`n1uptexts_checks2.log`)
-      - [ ] **S1n1uptexts** its SWE-2 round (Tier 1), queued in two parts
+      - [x] **S1n1uptexts** 2026-12-27, its SWE-2 round (Tier 1), ruled in `.tmp/lead/lowswe_rulings/S1n1uptexts_duck_rulings.md`: seven accepted for six causes,
+        none that changes what an upgrade writes, so the loop ends. Two messages, the help and the specification left a case out, and a test
+        no longer reached what it is named after
+      - [x] **keptonce** 2026-12-27, by the lead, met while that test was mended: `common_reference_kept` came once for each material of an FMDL that names the
+        texture (124 repeated lines over the reports of 54 real exports), and now comes once
+        - [ ] **S1keptonce** its review: with the round over the next slice of the upgrader, `N2up3` at the latest
       - [x] **helpcopy** 2026-12-27 (`b173c3ac8`) in Help, the copy button of a code block covers the end of a line as wide as the block, as in
         `[--coverage full|midcup]` (`.tmp/lead/pendlook/d_help.png`). Such a line is broken by hand before the button: three, the last ones that
         `.tmp/lead/long_help_code.py` finds
@@ -13337,6 +13342,9 @@ points there.
     excluded. elevation's six are in code that Windows does not compile, where this PC ran them: the Linux tests compare the same two functions
     with the system's own answers. All ten are recorded (`.tmp/lead/untriaged10_checks.log`)
     - [ ] **S1untriaged10** the review of that assertion and of that exclusion: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
+  - [x] **untriaged11** 2026-12-27, by the lead: aesthetics_export, run again since. No test was missing. It left six timeouts: four are loops
+    that never end under the wrong version, and two, in `copy_links`, ran while the lead's own checks held this PC up. Planted by hand, both
+    fail their tests (`.tmp/lead/copylinks735.log`). The run is recorded
   - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
     (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
     (`4cc-studio-temp/review_rowupgrade/.tmp/S1untriaged_i.md` to `_l.md`), which hold `S1lineleft`, `S1oneline` and `S1listsettle` too.
