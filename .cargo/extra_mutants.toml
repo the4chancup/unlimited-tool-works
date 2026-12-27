@@ -288,6 +288,42 @@ description = "in new: formation_pictures_flat: false becomes true | removed: fa
 why = "Tool::view, the one caller of show, sets the field from the formation_pictures_flat setting before each draw, and nothing reads it between new and that"
 
 [[exclude]]
+path = "crates/tools/save_editor/src/view/mod.rs"
+kind = "bool"
+description = "in new: formation_pictures_settings: false becomes true | removed: false"
+why = "as formation_pictures_flat's: Tool::view, the one caller of show, sets the field from its setting before each draw, and nothing reads it between new and that"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/mod.rs"
+kind = "bool"
+description = "in new: squad_all: false becomes true | removed: false"
+why = "only leave_squad reads it, called only while Squad shows, and page_toggle, the one place that shows Squad, sets it just before"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/info_strip.rs"
+kind = "call"
+description = "in page_toggle: the clear() statement is deleted | removed: view.group.clear();"
+why = "both of them: with a team's row selected the group is off (group_on), and show empties it before the next list draws, which has also happened before a player's screen is picked from a team's row"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/info_strip.rs"
+kind = "bool"
+description = "in nation_row: ui.data(|data| data.get_temp(open)).unwrap_or arg 1: false becomes true | removed: false"
+why = "the flag is stored each time a player's row is drawn, so it is missing only on his first draw, and only an open list reads it: his list, whose id is his own, cannot be open before it was ever drawn"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/info_strip.rs"
+kind = "bool"
+description = "in side_row: segment_row arg 4: false becomes true | removed: false"
+why = "add_sized makes each side interact_size.y tall, more than a small or a plain button of one line asks for: the frames are the same with either, at rest, hovered and disabled; re-check if the text or the row's height changes"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/player_list.rs"
+kind = "call"
+description = "in show: the clear() statement is deleted | removed: view.group.clear();"
+why = "a double click is also a click, so team_row emptied the group earlier in the same frame"
+
+[[exclude]]
 path = "crates/tools/save_editor/src/view/player_list.rs"
 kind = "call"
 description = "in step_selection: the clear() statement is deleted | removed: view.group.clear();"
@@ -304,6 +340,12 @@ path = "crates/tools/save_editor/src/view/player_list.rs"
 kind = "call"
 description = "in team_row: the clear() statement is deleted | removed: selection.group.clear();"
 why = "with a team's row selected every reader takes the group as off (group_on), and the next frame's show empties it; the arrow and page keys, which run before that, empty it themselves"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/portraits.rs"
+kind = "call"
+description = "in restart: the clear() statement is deleted | removed: self.images.clear();"
+why = "a cfg(test) field: no program code has it, and the tests read an image only once its new answer has replaced it"
 
 [[exclude]]
 path = "crates/tools/save_editor/src/view/portraits.rs"
@@ -745,3 +787,39 @@ path = "crates/tools/team_compiler/src/processing/texture.rs"
 kind = "bool"
 description = "in keep_made_size: dds_convert::vram_size arg 3: false becomes true | removed: false"
 why = "the made texture is a DDS or an FTEX, whose arms in vram_size measure the file as it is; only the picture formats' arms read the flag"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/abilities.rs"
+kind = "call"
+description = "in stat_label_width: the data_mut() statement is deleted | removed: ui.ctx().data_mut(|data| data.insert_temp(id, width));"
+why = "a cache: without it each frame measures the same names in the same font, a width the display scale does not change, and lays the column out on the same number"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/generate.rs"
+kind = "bool"
+description = "in new: failure_recorded: false becomes true | removed: false"
+why = "a new dialog has no preview, and dialog, the one reader, sets the flag false on a frame with none before it reads it"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/interchange.rs"
+kind = "bool"
+description = "in new: refusal_recorded: false becomes true | removed: false"
+why = "refresh, the one reader, returns first while no file is picked, and pick, the one way to pick one, sets the flag false"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/patch.rs"
+kind = "bool"
+description = "in new: refusal_recorded: false becomes true | removed: false"
+why = "refresh, the one reader, returns first while no patch is loaded, and load, the one way to load one, sets the flag false"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/pictures/range.rs"
+kind = "call"
+description = "in range_dialog: the request_repaint() statement is deleted | removed: ui.ctx().request_repaint();"
+why = "the press of Save pictures is an input, after which egui draws two more frames unasked: the run's first, which only draws, and the one that writes the first picture, and write_next asks for each one after"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/comparator.rs"
+kind = "call"
+description = "in show: the colored_label() statement is deleted | removed: ui.colored_label( ui.visuals().error_fg_color, format!(\"The comparison failed: {error}\"), );"
+why = "compare fails only on two versions, which the pick refuses first, or on a player never read from a save, which a loaded save has none of; an expect there would panic on the worker's thread and leave the window on Comparing"

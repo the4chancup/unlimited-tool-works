@@ -795,13 +795,14 @@ TC-TEX-29  GIVEN a player whose `.common` link names Common/jessie/body.png, wit
 (`plans/aesthetics_export/settings_toml.md`, "From 0.1.0, a pre-match screen that shows the kit").
 
 ```
-TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating = 7: slots 05 to 08
-                with fpc_on, their models using skin.dds alone (05), kitN/shirt.dds (06), team_kit
-                (07) and skin.dds alone beside a linked boots folder whose model uses kitN/sock.dds
-                (08); slot 09 with fpc_on, skin.dds alone and star_rating = -7; slots 10 without an
-                FPC marker and 11 with fpc_off, skin.dds alone
+TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating = 7, but -7 for slot 09:
+                slots 05 to 08 with fpc_on, their models using skin.dds alone (05), kitN/shirt.dds
+                (06), team_kit (07) and skin.dds alone beside a linked boots folder whose model uses
+                kitN/sock.dds (08); slot 09 with fpc_on and skin.dds alone; slots 10 without an FPC
+                marker and 11 with fpc_off, skin.dds alone; slot 12 as 08, his linked boots using no
+                kit texture
            WHEN it is compiled for PES 21
-           THEN the aesthetics patch gives 71405 the star rating 0 and the other six 7;
+           THEN the aesthetics patch gives 71405 and 71412 the star rating 0 and the other six 7;
            GIVEN instead slot 05's model a .model whose .mtl uses kitN/shirt.dds, or a Common/ model
                 that uses it, linked from his folder, THEN his star rating is 7 too
 ```

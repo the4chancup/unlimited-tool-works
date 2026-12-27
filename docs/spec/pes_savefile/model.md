@@ -216,8 +216,9 @@ pub enum NameSetting { FromFolder, Explicit(String) }
 pub enum SettingKey { BootsId, GlovesId, SkinColor, IrisColor, NeckLength,
                       /* … every key of the two files' blocks */ }
 
-/// Every leaf is `Option`; the struct mirrors the TOML tables (top level, `appearance`,
-/// `appearance.physique`, `.strip`, `.motion`, `.presentation`, `.face`, `.hair`) with the model's
+/// Every key is an `Option`; beside them, `star_rating_kept` says whether the star rating has a
+/// minus. The struct mirrors the TOML tables (top level, `appearance`, `appearance.physique`, `.strip`,
+/// `.motion`, `.presentation`, `.face`, `.hair`) with the model's
 /// storage types (`u8`/`bool`): the string labels and the signed physique numbers exist
 /// only at the parse/emit boundary. A `None` appearance key applies its `KeySpec` default
 /// (the template's shown value), so a compiled player's look is his two files and nothing else;

@@ -1256,7 +1256,8 @@ fn the_short_name_upper_cases_caps_at_three_and_sets_the_flags() {
 }
 
 // A stadium ID edit sets the version's stadium flag (PES 20/21 store
-// it), the way a name edit sets the name flag.
+// it), the way a name edit sets the name flag. A wheel notch over the box
+// edits it as typing does.
 #[test]
 fn a_stadium_id_edit_sets_the_stadium_flag() {
     let path = fixture(PesVersion::Pes21, "stadium_id_flag");
@@ -1298,6 +1299,13 @@ fn a_stadium_id_edit_sets_the_stadium_flag() {
         team.edit_flags.stadium,
         Some(true),
         "the edit sets the stadium flag"
+    );
+
+    notch(&mut window, &mut view, centre(control), true);
+    assert_eq!(
+        team_entry(&view, 701).stadium_id.map(|id| id.to_string()),
+        Some((typed.parse::<u16>().expect("a digit") + 1).to_string()),
+        "a notch up over the box"
     );
 }
 

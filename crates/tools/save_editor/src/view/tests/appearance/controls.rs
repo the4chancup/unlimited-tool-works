@@ -884,6 +884,37 @@ fn a_palette_shows_a_value_it_does_not_draw_as_its_number() {
     assert_eq!(palette(PesVersion::Pes20).shown(0), "White");
 }
 
+// The Full Player Customization group says that nothing interferes with
+// what the player wears, and says it only then: a finding stands in the
+// line's place.
+#[test]
+fn the_fpc_group_says_no_interference_only_without_a_finding() {
+    for (gloves, finds) in [(0, false), (1, true)] {
+        let path = fixture_player(PesVersion::Pes21, "fpc_no_interference", |player| {
+            player.appearance.gloves_id = 0;
+            let face = &mut player.appearance.ingame_face;
+            face.set(IngameFaceField::PlayerGloves, gloves).unwrap();
+        });
+        let (mut view, mut window) = unlocked_appearance(&path);
+        let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let group = group_frame(&window, &nodes, &shapes, "Full Player Customization");
+        let says = |text: &str| {
+            nodes.iter().any(|node| {
+                node.value().is_some_and(|value| value.contains(text))
+                    && group.contains(centre(node))
+            })
+        };
+        assert_eq!(
+            [
+                says("Outfielder gloves is Worn in winter"),
+                says("No interference found.")
+            ],
+            [finds, !finds],
+            "the finding and the line, Outfielder gloves at {gloves}"
+        );
+    }
+}
+
 // The strip and motion grids break a row after the draft's cells (three
 // for the strip, two for the motion): the first row's controls share one
 // top, the next cell starts the row below.

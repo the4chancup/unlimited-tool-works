@@ -463,6 +463,7 @@ fn an_fpc_player_whose_models_show_no_kit_gets_star_0() {
         (9, "skin.dds", "./", Some("fpc_on"), "-7", 7),
         (10, "skin.dds", "./", None, "7", 7),
         (11, "skin.dds", "./", Some("fpc_off"), "7", 7),
+        (12, "skin.dds", "./", Some("fpc_on"), "7", 0),
     ] {
         let player = format!("{export}/Players/{slot:02} - A");
         write_rated_player(&sandbox, &player, rating, fpc);
@@ -473,14 +474,22 @@ fn an_fpc_player_whose_models_show_no_kit_gets_star_0() {
         );
         expected.insert(slot, Some(star));
     }
-    // What slot 08's own model lacks, his linked boots have.
-    sandbox.write(&format!("{export}/Players/08 - A/Socks.boots"), b"");
-    let socks = format!("{export}/Boots/Socks");
-    sandbox.write(
-        &format!("{socks}/boots.fmdl"),
-        &clean_model_naming_in("team_kit.dds", "sock.dds", "./kitN/"),
-    );
-    sandbox.write(&format!("{socks}/kit1/sock.dds"), &small_dds());
+    // What slot 08's own model lacks, his linked boots have, and slot 12's have not.
+    for (slot, boots, directory, held) in [
+        (8, "Socks", "./kitN/", "kit1/sock.dds"),
+        (12, "Plain", "./", "sock.dds"),
+    ] {
+        sandbox.write(
+            &format!("{export}/Players/{slot:02} - A/{boots}.boots"),
+            b"",
+        );
+        let folder = format!("{export}/Boots/{boots}");
+        sandbox.write(
+            &format!("{folder}/boots.fmdl"),
+            &clean_model_naming_in("team_kit.dds", "sock.dds", directory),
+        );
+        sandbox.write(&format!("{folder}/{held}"), &small_dds());
+    }
 
     assert_eq!(patched_stars(&sandbox, export), expected);
 }

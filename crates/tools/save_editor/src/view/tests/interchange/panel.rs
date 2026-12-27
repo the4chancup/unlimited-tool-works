@@ -157,6 +157,20 @@ fn the_panel_without_a_team_row_asks_for_one() {
     );
 }
 
+// The import row says that no file is picked until one is, then names it,
+// one that does not read included.
+#[test]
+fn the_import_row_names_the_picked_file_or_none() {
+    let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_none_picked", CO);
+    let row = "Import into /co/ (714) ";
+    open_panel(&mut window, &mut view);
+    assert_eq!(row_of(&mut window, &mut view, row), [row, "(none)"]);
+
+    let path = beside_save(&view, "broken.toml", b"name = [");
+    pick(&mut window, &mut view, path);
+    assert_eq!(row_of(&mut window, &mut view, row), [row, "broken.toml"]);
+}
+
 #[test]
 fn a_player_row_selected_makes_his_team_the_target() {
     let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_player_row", CO);

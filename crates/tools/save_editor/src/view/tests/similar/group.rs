@@ -509,6 +509,32 @@ fn a_category_pick_keeps_or_ends_the_group() {
     });
     assert!(expected.is_some(), "premise: the VGL list has a player row");
     assert_eq!(view.selected, expected, "the list's first player row");
+
+    // The same pick under a filter that leaves the VGL list empty: the
+    // selection has no row to move to and stays on 10, alone.
+    let (mut view, mut window) = gd_view("similar_category_end_filtered", 9);
+    form_group(&mut window, &mut view);
+    view.filter = "/gd/".to_owned();
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(heading(&nodes), Some("2 players"), "premise: the group on");
+    click(&mut window, selector_combo(nodes.iter()), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::RadioButton, "VGL"),
+        &mut view,
+    );
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        row_labels(&nodes),
+        Vec::<String>::new(),
+        "premise: no row listed"
+    );
+    assert_eq!(
+        heading(&nodes),
+        Some(own_heading(&view, 9).as_str()),
+        "10 alone"
+    );
 }
 
 // An undo keeps the group: the selected players stand through it, so

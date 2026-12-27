@@ -678,12 +678,11 @@ exclude_re = [
     "save_editor/src/view/squad/block\\.rs:340:26: replace && with \\|\\|",
     # save_editor: the Squad table's edges, where equality draws nothing more to see: a column, a
     # group's name or the `Cards held` heading that starts exactly where the view ends, or a name
-    # that ends exactly at the frozen columns', is cut away whole; a row's line on the headings'
-    # own is painted over it in the same colour. Pinned by column.
+    # that ends exactly at the frozen columns', is cut away whole. A screen reader alone would find
+    # it, on a column out of view. Pinned by column.
     "save_editor/src/view/squad/grid\\.rs:\\d+:55: replace < with <= in Placed<'_>::in_view",
     "save_editor/src/view/squad/headings\\.rs:\\d+:(24|26): replace > with >= in column_headings",
     "save_editor/src/view/squad/headings\\.rs:\\d+:44: replace < with <= in column_headings",
-    "save_editor/src/view/squad/bands\\.rs:\\d+:14: replace > with >= in paint_lines",
     # save_editor: a held card's text neither wraps nor is cut (`TextWrapMode::Extend`), so the
     # right edge of its room changes nothing.
     "save_editor/src/view/squad/grid\\.rs:\\d+:59: replace - with [+/] in cells",

@@ -408,6 +408,9 @@ impl KeyTable {
     }
 }
 
+/// The greatest `star_rating` number, whatever its sign.
+pub(super) const STAR_TOP: u8 = 7;
+
 /// The columns of one key-table row.
 #[derive(Debug, Clone, Copy)]
 pub struct KeySpec {
@@ -418,8 +421,9 @@ pub struct KeySpec {
     /// How the TOML value maps to the stored `u8`.
     pub kind: Kind,
     /// The range comment the template emits after the key, verbatim from the
-    /// spec block. `star_rating` alone has another in a `settings.toml`
-    /// (`document::SETTINGS_STAR_COMMENT`), and this one in a Team TOML.
+    /// spec block. `star_rating` alone has another in a `settings.toml`, which
+    /// takes a minus too (`document::SETTINGS_STAR_COMMENT`), and this one in a
+    /// Team TOML.
     pub(crate) comment: &'static str,
     /// The stored value an absent key applies: the template's shown value (a
     /// physique `0` stores 7, a 1-based motion `1` stores 0, a label its
@@ -836,7 +840,10 @@ impl SettingKey {
             SettingKey::Star => KeySpec {
                 table: KeyTable::Presentation,
                 name: "star_rating",
-                kind: Kind::Number { min: 0, max: 7 },
+                kind: Kind::Number {
+                    min: 0,
+                    max: STAR_TOP,
+                },
                 comment: "0 to 7 (PES 19 and later): how likely the player is to show up as the team's featured player in the pre-match screen",
                 default: Some(0),
             },

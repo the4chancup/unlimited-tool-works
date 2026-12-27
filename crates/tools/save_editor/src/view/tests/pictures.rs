@@ -871,7 +871,8 @@ fn the_range_count_ends_the_teams_row_where_browse_ends() {
 
 /// Asserts that the run's progress bar is painted full up to `share` of
 /// its width: from the bar's left end and as high, its corners round where
-/// it meets the bar's and square at its right end.
+/// it meets the bar's and square at its right end, with the bar's edge
+/// painted over it.
 fn assert_bar_filled(scene: &Scene, shapes: &[egui::epaint::ClippedShape], share: f32) {
     let visuals = scene.window.ctx.global_style().visuals.clone();
     // The bar is 14 points high, as no other rect of these colours is.
@@ -916,6 +917,18 @@ fn assert_bar_filled(scene: &Scene, shapes: &[egui::epaint::ClippedShape], share
             se: 0,
         },
         "the fill's corners"
+    );
+    let edge = egui::Stroke::new(1.0, visuals.widgets.noninteractive.bg_stroke.color);
+    let painted_at = |wanted: &dyn Fn(&egui::epaint::RectShape) -> bool| {
+        shapes
+            .iter()
+            .position(|clipped| matches!(&clipped.shape, egui::Shape::Rect(rect) if wanted(rect)))
+    };
+    let edge_at = painted_at(&|rect| rect.rect == bar.rect && rect.stroke == edge)
+        .expect("the bar's edge is painted");
+    assert!(
+        Some(edge_at) > painted_at(&|rect| rect == filled),
+        "the edge is painted over the fill, which would hide its left end"
     );
 }
 

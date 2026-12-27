@@ -1779,6 +1779,36 @@ fn a_cell_keeps_its_node_when_a_column_leaves_the_view() {
     assert_eq!(after, before);
 }
 
+// Scrolled by exactly the first column's width, the table hides that column
+// whole behind the frozen ones, and a screen reader finds neither its heading
+// nor its cells.
+#[test]
+fn a_column_that_ends_at_the_frozen_ones_is_not_drawn() {
+    let (mut view, mut window) = squad_selection_window("squad_hidden_column", 1282.0, 500.0);
+    let nodes = draw(&mut window, &mut view);
+    let headings = column_headings(&nodes);
+    let [_, _, (_, pos), (hidden, first), (next, _), ..] = &headings[..] else {
+        panic!("two columns after Pos");
+    };
+    let nodes = wheel_by(
+        &mut window,
+        &mut view,
+        egui::vec2((first.x1 - pos.x1) as f32, 0.0),
+    );
+    assert_eq!(
+        heading_bounds(&nodes, next).x0,
+        pos.x1,
+        "premise: {next} starts where {hidden} ends, at the frozen columns"
+    );
+    assert!(!has_heading(&nodes, hidden), "{hidden}'s heading");
+    let cells = row_cells(&nodes, "P72203");
+    let after_pos = cells[3].bounds().expect("the first scrolled cell's bounds");
+    assert_eq!(
+        after_pos.x0, pos.x1,
+        "{next}'s cell comes right after Pos's"
+    );
+}
+
 // The frozen cells and the groups' names are the same nodes too: a row's `#`,
 // name and Pos once a row above it left the view, and a group's name once the
 // group before it did.
@@ -2650,6 +2680,58 @@ fn a_headings_tooltip_opens_at_once() {
             "{heading}'s tooltip {text:?} opens as soon as the pointer lands on it"
         );
     }
+}
+
+// A tooltip open on a heading fits the name it shows: with the pointer at rest
+// there, a screen reader's press on a group's box puts another column under it,
+// and that one's longer name stays on one line.
+#[test]
+fn a_headings_open_tooltip_fits_the_name_that_replaces_its_own() {
+    let (mut view, mut window) = squad_selection_window("squad_tip_width", 1600.0, DEFAULT_PANE.y);
+    view.squad_groups = vec!["main".to_owned(), "abilities".to_owned()];
+    let (short, long) = ("Captain", stat_name(PesVersion::Pes21, ABILITY_STATS[0]));
+    let nodes = draw(&mut window, &mut view);
+    let cell = heading_bounds(&nodes, short);
+    let at = egui::pos2(cell.x0 as f32 + 5.0, cell.y0 as f32 + 5.0);
+    window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    // How many lines the tooltip gives `name`. The tooltip's text reads across,
+    // and the two headings upwards.
+    let tip_lines = |window: &mut Headless, view: &mut SaveView, name: &str| -> Vec<usize> {
+        idle_frames(window, view, 5);
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        let lines = |clipped: &egui::epaint::ClippedShape| match &clipped.shape {
+            egui::Shape::Text(text) if text.angle == 0.0 && text.galley.job.text == name => {
+                Some(text.galley.rows.len())
+            }
+            _ => None,
+        };
+        shapes.iter().filter_map(lines).collect()
+    };
+    assert_eq!(
+        tip_lines(&mut window, &mut view, short),
+        [1],
+        "premise: {short}'s tooltip is open"
+    );
+
+    let (_, ids, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (id, _) = ids
+        .iter()
+        .find(|(_, node)| node.role() == Role::CheckBox && node.label() == Some("Main stats"))
+        .expect("Main stats' box");
+    action_click(&mut window, &mut view, *id);
+    let nodes = draw(&mut window, &mut view);
+    let cell = heading_bounds(&nodes, &long);
+    assert!(
+        !has_heading(&nodes, short) && (cell.x0..cell.x1).contains(&f64::from(at.x)),
+        "premise: the pointer is on {long}'s heading now"
+    );
+    assert_eq!(
+        tip_lines(&mut window, &mut view, &long),
+        [1],
+        "{long} on one line"
+    );
 }
 
 /// Squad open on /gd/ in a window `width` by `height`, its players named

@@ -33,11 +33,18 @@ fn multi_team_aatf_checks_and_lists_every_team_of_the_range() {
         middle(combos[1]),
         "the combos share a row"
     );
-    let ends: Vec<Option<&str>> = combos.iter().map(|combo| combo.value()).collect();
+    let mut row: Vec<(f64, &str)> = prompt::dialog_nodes(&pairs, MULTI_TITLE)
+        .into_iter()
+        .filter(|node| matches!(node.role(), Role::Label | Role::ComboBox))
+        .filter(|node| (middle(node) - middle(combos[0])).abs() <= 2.0)
+        .filter_map(|node| Some((node.bounds()?.x0, node.value()?)))
+        .collect();
+    row.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let row: Vec<&str> = row.into_iter().map(|(_, text)| text).collect();
     assert_eq!(
-        ends,
-        [Some(first.as_str()), Some(first.as_str())],
-        "both ends on the save's first team"
+        row,
+        ["Teams", first.as_str(), "to", first.as_str()],
+        "the range's row, both ends on the save's first team"
     );
     let summary = lines
         .iter()

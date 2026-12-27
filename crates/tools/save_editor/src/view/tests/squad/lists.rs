@@ -281,6 +281,32 @@ fn list_focus(window: &mut Headless, view: &mut SaveView) -> Option<String> {
     node.label().map(str::to_owned)
 }
 
+/// Whether the open list's `entry` stands whole in the part of the list that
+/// shows, once its scroll has ended.
+fn list_shows(window: &mut Headless, view: &mut SaveView, entry: &str) -> bool {
+    for _ in 0..5 {
+        drain_frame(window, view);
+    }
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+    let row = node_labeled(&nodes, Role::Button, entry).bounds();
+    let row = row.expect("the entry's bounds");
+    let row = egui::Rect::from_min_max(
+        egui::pos2(row.x0 as f32, row.y0 as f32),
+        egui::pos2(row.x1 as f32, row.y1 as f32),
+    );
+    // The list is painted over the table, whose cells hold the same codes.
+    let painted = shapes.iter().rfind(|clipped| match &clipped.shape {
+        egui::Shape::Text(text) => {
+            text.galley.job.text == entry && row.contains(text.visual_bounding_rect().center())
+        }
+        _ => false,
+    });
+    painted.is_some_and(|text| {
+        let shown = text.clip_rect.y_range();
+        shown.min <= row.min.y + 0.5 && row.max.y <= shown.max + 0.5
+    })
+}
+
 // The keyboard rests on the marked entry until an arrow moves it by one, and
 // stays on the list's first and last entries when an arrow points past them.
 #[test]
@@ -314,6 +340,35 @@ fn the_arrows_stay_inside_the_open_list() {
         }
         press(&mut window, &mut view, egui::Key::Escape);
     }
+}
+
+// Playing style's list is longer than what shows of it: it opens scrolled to
+// the marked entry, and an arrow onto an entry out of view scrolls to that one.
+#[test]
+fn the_open_list_scrolls_to_the_entry_the_keyboard_is_on() {
+    let (mut view, mut window) = squad("squad_lists_scroll");
+    let styles = playing_styles(PesVersion::Pes21);
+    let [.., (stored, marked), (_, last)] = &styles[..] else {
+        panic!("two styles or more");
+    };
+    let mut entry = player(&view, 72203).clone();
+    entry.positions.playing_style = *stored;
+    view.session.as_mut().unwrap().edit_players(vec![entry]);
+    pick(&mut window, &mut view, "P72203", "Playing style");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert!(
+        list_shows(&mut window, &mut view, marked),
+        "{marked}, on which the list opened"
+    );
+    assert!(
+        !list_shows(&mut window, &mut view, last),
+        "premise: {last}, the entry after it, is out of view"
+    );
+    press(&mut window, &mut view, egui::Key::ArrowDown);
+    assert!(
+        list_shows(&mut window, &mut view, last),
+        "{last}, reached by Down"
+    );
 }
 
 // Pressed on the frame after the list opens or once it has rested, Tab and the
