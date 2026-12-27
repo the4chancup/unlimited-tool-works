@@ -584,6 +584,43 @@ fn an_id_changed_in_a_box_picks_its_option() {
     }
 }
 
+// The last act counts: an ID typed picks its option over another picked by
+// hand, and a click on `Unchanged` after it stands, so Set writes nothing.
+// SE-GUI-23
+#[test]
+fn an_id_typed_and_a_click_each_pick_over_the_other() {
+    let (mut view, mut window, nodes) = open_boglo("boglo_typed_and_clicked");
+    let before = [worn(&view, 0), worn(&view, 1)];
+    let title = "Boot IDs";
+    let [start, same] = ["Set values starting from:", "Set all to the same ID:"];
+    click(&mut window, group_radio(&nodes, title, start), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_picked(&nodes, title, start, true, "premise: clicked");
+
+    let field = boglo_fields(&nodes).boots;
+    let nodes = type_into(&mut window, &mut view, field, "60");
+    assert_picked(&nodes, title, same, true, "typed");
+
+    click(
+        &mut window,
+        group_radio(&nodes, title, "Unchanged"),
+        &mut view,
+    );
+    draw(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_picked(&nodes, title, same, false, "clicked again");
+    click_set(&mut window, &mut view);
+    assert!(
+        before.iter().all(|[boots, _]| *boots != 60),
+        "premise: 60 would show"
+    );
+    assert_eq!(
+        [worn(&view, 0), worn(&view, 1)],
+        before,
+        "nothing is written"
+    );
+}
+
 // A box that only took the keyboard and gave it up picks nothing: Set
 // leaves every ID as it was. One player's IDs differ from those the boxes
 // show, which the rest of the team wears: an option picked would write over
