@@ -22,16 +22,16 @@ use super::{
     released_run, shown_exports, tick, tick_until_done, tooltip_shows, tree, upgrade_to_end,
     wait_until, write_zip, written_alone,
 };
-use crate::gui_run::watch_folder;
+use crate::gui_run::start_watch;
 use crate::test_support::complete_old_with_a_face;
 
 const MOVE: &str = "Move to exports";
-const OPEN: &str = "Open the existing folder";
+pub(super) const OPEN: &str = "Open the existing folder";
 const ALREADY: &str = "The export is already in the UTW format.";
 
 /// The one message `name`'s row shows, with its buttons' labels; `None` for a row of cells.
 /// Asserts that it is in the error colour, the row's label outlined Error.
-fn message<'a>(w: &'a Window, name: &str) -> Option<(&'a str, Vec<&'static str>)> {
+pub(super) fn message<'a>(w: &'a Window, name: &str) -> Option<(&'a str, Vec<&'static str>)> {
     let row = grid_row(w, name);
     let RowBody::Messages(messages) = &row.body else {
         return None;
@@ -94,10 +94,11 @@ fn an_export_already_upgraded_moves_to_exports_at_its_button() {
         let mut w = open(test, PesVersion::Pes21);
         let name = upgraded_export(&w, zipped);
         let export = tree(&w.root.join("old_exports"));
+        clean_old_export(&w, "co Autumn");
         clean_old_export(&w, "co Winter");
         read_with_a_save(&mut w);
         assert_eq!(message(&w, &name), Some((ALREADY, vec![MOVE])), "{test}");
-        assert_eq!(w.tool.reads.ready(), [false, true], "{test}");
+        assert_eq!(w.tool.reads.ready(), [true, false, true], "{test}");
         let line = "Error - /co/ - already_upgraded";
         let lines = log(&w);
         let its_lines = lines.iter().filter(|text| text.starts_with(line));
@@ -115,7 +116,7 @@ fn an_export_already_upgraded_moves_to_exports_at_its_button() {
         assert_eq!(notices(&w), [(NoticeKind::Success, text)], "{test}");
         assert!(w.tool.reads.is_running(), "{test}: read again");
         read_to_end(&mut w);
-        assert_eq!(shown_exports(&w), ["co Winter"], "{test}");
+        assert_eq!(shown_exports(&w), ["co Autumn", "co Winter"], "{test}");
         let lines = log(&w);
         let mut about_it = lines
             .iter()
@@ -138,6 +139,7 @@ fn an_export_whose_name_exports_holds_is_not_moved() {
             fs::create_dir(&taken).unwrap();
             fs::write(taken.join("colors.txt"), "another export").unwrap();
         }
+        clean_old_export(&w, "co Autumn");
         read_with_a_save(&mut w);
         let trees = |w: &Window| ["old_exports", "exports"].map(|name| tree(&w.root.join(name)));
         let before = trees(&w);
@@ -165,6 +167,7 @@ fn a_move_the_system_refuses_says_its_error() {
         if blocked {
             w.settings.lock().unwrap().common.exports_folder_path = PathBuf::from(folder);
         }
+        clean_old_export(&w, "co Autumn");
         read_with_a_save(&mut w);
         let error = if blocked {
             fs::create_dir_all(w.root.join(folder)).unwrap_err()
@@ -337,7 +340,7 @@ fn looked_again(w: &mut Window) {
 #[test]
 fn a_row_is_back_once_its_upgraded_folder_is_gone() {
     let mut w = open("refused_removed", PesVersion::Pes21);
-    w.tool.make_watch = watch_folder;
+    w.tool.make_watch = start_watch;
     for name in ["co Autumn", "co Spring", "co Winter"] {
         clean_old_export(&w, name);
     }
@@ -384,7 +387,7 @@ fn a_row_is_back_once_its_upgraded_folder_is_gone() {
 #[test]
 fn a_row_back_while_its_pick_is_read_shows_the_pick() {
     let mut w = open("refused_removed_pick", PesVersion::Pes21);
-    w.tool.make_watch = watch_folder;
+    w.tool.make_watch = start_watch;
     clean_old_export(&w, "co Spring");
     let folder = existing(&w, "co Full Spring");
     read_with_a_save(&mut w);
@@ -405,7 +408,7 @@ fn a_row_back_while_its_pick_is_read_shows_the_pick() {
 #[test]
 fn a_run_s_own_writes_leave_its_outcomes_on_the_grid() {
     let mut w = open("refused_run_writes", PesVersion::Pes21);
-    w.tool.make_watch = watch_folder;
+    w.tool.make_watch = start_watch;
     clean_old_export(&w, "co Spring");
     clean_old_export(&w, "co Winter");
     let folder = existing(&w, "co Full Spring");
@@ -557,7 +560,7 @@ fn an_export_with_an_error_takes_no_other_s_folder() {
 #[test]
 fn the_archive_is_skipped_again_once_the_upgraded_folder_is_gone() {
     let mut w = open("refused_same_folder_removed", PesVersion::Pes21);
-    w.tool.make_watch = watch_folder;
+    w.tool.make_watch = start_watch;
     folder_and_archive(&w);
     let folder = existing(&w, "co Full Spring");
     read_with_a_save(&mut w);

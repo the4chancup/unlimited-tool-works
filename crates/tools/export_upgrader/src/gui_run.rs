@@ -5,6 +5,10 @@
 //! upgrade reads it up to the write, and shown as grid rows. Save discovery
 //! fills the Save field until the member edits it or picks a save with Browse.
 //!
+//! A path typed in the Save field counts once Enter is pressed or the field is
+//! left: the reads and the run take the one last taken from it. The save's file is
+//! watched too, and a second after it changes every export is read again.
+//!
 //! With Upgrade without the save ticked, the reads and the run take no save
 //! (`--loose`), and the Save field's text waits for the switch to be unticked.
 //!
@@ -21,10 +25,11 @@
 //! exports folder is watched, and a second after the last change in it the rows
 //! that say that are looked at again, with nothing read.
 //!
-//! The Upgrade button upgrades the exports `old_exports` then holds, on a
-//! thread of its own: each has its own `upgrade` command, parsed by the command
-//! line's own parser, and `upgrade::run_each` runs them. Its events are drained
-//! into the log each frame.
+//! The Upgrade button first looks for every upgraded folder again, then upgrades
+//! the exports `old_exports` holds, on a thread of its own. Each export whose row
+//! is no message has its own `upgrade` command, parsed by the command line's own
+//! parser, and `upgrade::run_each` runs them. Its events are drained into the log
+//! each frame.
 
 use std::ffi::OsStr;
 use std::fs;
@@ -41,7 +46,7 @@ use studio_core::{
     PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext, until_next_second,
 };
 
-use export_grid::{CellKey, Open, RowPick};
+use export_grid::{CellKey, Open, Row, RowBody, RowPick};
 
 use crate::cancel::RunCancel;
 use crate::cli::{UpgradeArgs, upgrade_args};
@@ -49,6 +54,8 @@ use crate::grid_rows::{self, ListedExport};
 use crate::messages::Code;
 use crate::reads::ReadPoll;
 use crate::source::{is_archive, source_name};
+use crate::view::loose_question::LooseQuestion;
+use crate::view::strip;
 use crate::{Tool, upgrade};
 
 /// Save discovery for the window's Save field and for the folder Browse starts
@@ -95,15 +102,24 @@ pub(crate) fn default_pick_save() -> PickSave {
     Box::new(|_| panic!("a test reached the system's file picker: set the tool's pick_save"))
 }
 
-/// What makes the watch over `old_exports` just before it is listed, and over the
-/// exports folder just before the upgraded folders are looked for; `None` when
-/// the folder is not watched.
-pub(crate) type MakeWatch = fn(&Path, &ToolContext) -> Option<FolderWatch>;
+/// What the window watches for changes.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Watched<'a> {
+    /// A folder and everything under it: `old_exports` or the exports folder.
+    Folder(&'a Path),
+    /// The save's file, there or not.
+    Save(&'a Path),
+}
+
+/// What makes the watch over `old_exports` just before it is listed, over the
+/// exports folder just before the upgraded folders are looked for, and over the
+/// save just before every export is read with it; `None` when it is not watched.
+pub(crate) type MakeWatch = fn(Watched<'_>, &ToolContext) -> Option<FolderWatch>;
 
 /// The system's watch.
 #[cfg(not(test))]
 pub(crate) fn default_watch() -> MakeWatch {
-    watch_folder
+    start_watch
 }
 
 /// `default_watch` under `cargo test`: no watch, or a test that writes an export
@@ -114,24 +130,26 @@ pub(crate) fn default_watch() -> MakeWatch {
     |_, _| None
 }
 
-/// The watch over `folder`, `old_exports` or the exports folder, in the window.
-/// Each change asks `ctx` for a frame, so a window at rest looks at the watch
-/// again. A folder that cannot be watched is a line in the diagnostic log, and
-/// its changes do not show.
-pub(crate) fn watch_folder(folder: &Path, ctx: &ToolContext) -> Option<FolderWatch> {
+/// The watch over `watched` in the window. Each change asks `ctx` for a frame, so
+/// a window at rest looks at the watch again. What cannot be watched is a line in
+/// the diagnostic log, and its changes do not show.
+pub(crate) fn start_watch(watched: Watched<'_>, ctx: &ToolContext) -> Option<FolderWatch> {
     let wake = ctx.clone();
-    match FolderWatch::new(folder, move || {
-        wake.request_repaint_after(Duration::ZERO);
-    }) {
+    let wake = move || wake.request_repaint_after(Duration::ZERO);
+    let watch = match watched {
+        Watched::Folder(folder) => FolderWatch::new(folder, wake),
+        Watched::Save(file) => FolderWatch::of_file(file, wake),
+    };
+    match watch {
         Ok(watch) => Some(watch),
         Err(error) => {
-            log::warn!("the folder's changes do not show in the window: {error}");
+            log::warn!("what changes there does not show in the window: {error}");
             None
         }
     }
 }
 
-/// Whether the folder `watch` is over has changed since the watch began and then
+/// Whether what `watch` is over has changed since the watch began and then
 /// been quiet for a second; never without a watch. Until that second is over, a
 /// frame is asked for at its end.
 fn settled(watch: Option<&FolderWatch>, ctx: &ToolContext) -> bool {
@@ -175,14 +193,14 @@ impl Tool {
     ///
     /// A changed folder's listing always starts a read, an empty one or one that
     /// failed too: a read of no export ends with no rows, which clears the last
-    /// read's. Otherwise a read starts when the listing holds an export and what
-    /// the last start was made with differs: the exports folder, the switch, or
-    /// the Save text while the switch is off.
+    /// read's. Otherwise a read starts when the listing holds an export and the
+    /// save's file has changed, or what the last start was made with differs: the
+    /// exports folder, the switch, or the save's path while the switch is off.
     ///
     /// During a run nothing is looked up, because a read's end takes the run's
-    /// outcomes off the grid. What changes meanwhile (`old_exports`, the exports
-    /// folder, what it holds or the selected version) waits for the first frame
-    /// after the run's end.
+    /// outcomes off the grid. What changes meanwhile (`old_exports`, the save's
+    /// file, the exports folder, what it holds or the selected version) waits for
+    /// the first frame after the run's end.
     pub(crate) fn refresh(&mut self, ctx: &ToolContext) {
         if self.run.is_some() {
             return;
@@ -200,18 +218,24 @@ impl Tool {
         if self.discovered_for != Some(version) {
             self.discovered_for = Some(version);
             if !self.save_edited {
-                self.save_text = self
-                    .newest_save(version)
-                    .map(|path| path.display().to_string())
-                    .unwrap_or_default();
+                let newest = self.newest_save(version);
+                self.set_save(newest.map(|path| path.display().to_string()));
             }
         }
         let save_text = self.save_to_read();
         let output = exports_folder(ctx);
         let outdated = !self.reads.started_with(save_text.as_deref(), &output);
-        if changed || (outdated && !self.listed().is_empty()) {
+        let save_changed = settled(self.save_watch.as_ref(), ctx);
+        if changed || ((outdated || save_changed) && !self.listed().is_empty()) {
             self.read_every(ctx);
         }
+    }
+
+    /// Fills the Save field with `path`, found or picked, which counts at once;
+    /// empties it when there is none.
+    pub(crate) fn set_save(&mut self, path: Option<String>) {
+        self.save_field = path.unwrap_or_default();
+        self.save_text.clone_from(&self.save_field);
     }
 
     /// The exports `old_exports`' last listing holds; none before the first and
@@ -223,29 +247,34 @@ impl Tool {
         }
     }
 
-    /// The Save field's text, for a read; `None` with the switch ticked.
+    /// The save's path, for a read; `None` with the switch ticked.
     fn save_to_read(&self) -> Option<String> {
         (!self.loose).then(|| self.save_text.clone())
     }
 
-    /// Asks for a read of every listed export.
+    /// Asks for a read of every listed export, under a new watch of the save it
+    /// is made with, when it is made with one.
     fn read_every(&mut self, ctx: &ToolContext) {
+        let save_text = self.save_to_read();
+        let save = save_text.as_deref().filter(|text| !text.is_empty());
+        // Before the read, so that a change made during it is seen.
+        self.save_watch =
+            save.and_then(|save| (self.make_watch)(Watched::Save(Path::new(save)), ctx));
         let listed = self.listed().iter();
         let exports = listed.map(|path| self.with_pick(path)).collect();
-        self.reads
-            .start(exports, self.save_to_read(), exports_folder(ctx));
+        self.reads.start(exports, save_text, exports_folder(ctx));
     }
 
     /// Looks whether the upgraded folder of each of `rows`, their places in the
     /// grid from the top, holds it back ([`Reads::look_at_output`]), and makes
-    /// the log's lines of the rows again. After a run, a row looked at shows no outcome; the others
-    /// keep theirs. The exports folder is watched while a row says its folder
-    /// exists.
+    /// the log's lines of the rows again. After a run, a row that is a message, or
+    /// was one, shows what the look left; the others keep their outcomes. The
+    /// exports folder is watched while a row says its folder exists.
     fn look_at_outputs(&mut self, ctx: &ToolContext, rows: Vec<usize>) {
         let folder = exports_folder(ctx);
         // Before the look, so that a folder removed during it is seen.
         let watch = if folder.is_dir() {
-            (self.make_watch)(&folder, ctx)
+            (self.make_watch)(Watched::Folder(&folder), ctx)
         } else {
             None
         };
@@ -259,8 +288,12 @@ impl Tool {
         self.read_len = read_len;
         self.read_cells = cells;
         if let Some(outcomes) = &mut self.outcome_rows {
+            let is_message = |row: &Row| matches!(row.body, RowBody::Messages(_));
             for at in rows {
-                outcomes[at] = self.reads.rows()[at].clone();
+                let looked_at = &self.reads.rows()[at];
+                if is_message(looked_at) || is_message(&outcomes[at]) {
+                    outcomes[at] = looked_at.clone();
+                }
             }
         }
     }
@@ -280,7 +313,7 @@ impl Tool {
         let newest = self.newest_save(ctx.common().pes_version);
         let start = newest.as_deref().and_then(Path::parent);
         if let Some(picked) = (self.pick_save)(start) {
-            self.save_text = picked.display().to_string();
+            self.set_save(Some(picked.display().to_string()));
             self.save_edited = true;
             self.read_every(ctx);
         }
@@ -323,7 +356,7 @@ impl Tool {
     fn list_old_exports(&mut self, ctx: &ToolContext) {
         let folder = old_exports(ctx);
         // Before the listing, so that a change made during it is seen.
-        self.watch = (self.make_watch)(&folder, ctx);
+        self.watch = (self.make_watch)(Watched::Folder(&folder), ctx);
         self.exports = Some(upgrade::exports_in(&folder));
     }
 
@@ -438,7 +471,8 @@ impl Tool {
     /// the run would leave the export out. An empty Save field holds it back
     /// when a team export is listed, even beside a ready referee export: the
     /// run would leave the team's out. It does not with the switch ticked, when
-    /// no export needs the save.
+    /// no export needs the save. A path still being typed in the field holds it
+    /// back too, since the run would take the one before it.
     pub(crate) fn upgrade_off(&self) -> Option<&'static str> {
         let changing = self
             .watch
@@ -451,8 +485,11 @@ impl Tool {
         };
         if self.exports_drop.is_copying() || changing || self.reads.is_running() {
             Some("Waiting for the old exports to be read")
-        } else if !self.loose && self.save_text.is_empty() && lists_team() {
+        } else if !self.loose && self.save_field.is_empty() && lists_team() {
             Some("Fill in the Save field first")
+        } else if self.save_field != self.save_text {
+            // Never with the switch ticked: ticking it leaves the field.
+            Some("Press Enter in the Save field first")
         } else if !self.reads.any_ready() {
             Some("No old export is ready to upgrade")
         } else {
@@ -460,13 +497,26 @@ impl Tool {
         }
     }
 
-    /// Upgrade's click, the dialog's when the switch is ticked: runs the
-    /// command of each export that has one ([`Self::commands`]), so the button
-    /// cannot upgrade anything the command line would refuse. When
+    /// Upgrade's click, or the dialog's when `confirmed`. It first looks at the
+    /// upgraded folder of every row, so that an export written since the read
+    /// says that its folder exists and stays out of the run. When none is ready
+    /// after that, nothing else happens. With the switch ticked, a click not yet
+    /// `confirmed` opens the dialog.
+    ///
+    /// The run is the command of each export that has one ([`Self::commands`]),
+    /// so the button cannot upgrade anything the command line would refuse. When
     /// `old_exports` cannot be listed or the parser refuses a command, no run
     /// starts and the log gets one `Error` line after what it holds; an earlier
     /// run's lines go only when a run starts (`start_run`).
-    pub(crate) fn upgrade(&mut self, ctx: &ToolContext) {
+    pub(crate) fn upgrade(&mut self, ctx: &ToolContext, confirmed: bool) {
+        self.look_at_outputs(ctx, (0..self.reads.rows().len()).collect());
+        if !self.reads.any_ready() {
+            return;
+        }
+        if self.loose && !confirmed {
+            self.loose_question = Some(LooseQuestion::default());
+            return;
+        }
         let commands = match self.commands(ctx) {
             Ok(commands) => commands,
             Err(error) => {
@@ -495,9 +545,10 @@ impl Tool {
 
     /// Each export in `old_exports` whose row is no message, in the listing's
     /// order, with its command: `upgrade <the export> -o <the exports folder>`,
-    /// for a team export `--savefile` with the Save field's text, or `--loose`
-    /// with the switch ticked, and for one with a pick its `--coverage`. The
-    /// others would be read whole again, only for the run to refuse them.
+    /// for a team export `--savefile` with the save's path, or `--loose`
+    /// with the switch ticked, and for one with a pick its `--coverage`. One whose
+    /// row is a message would be read again, only for the run to refuse it. One
+    /// added since the last read has no row yet, and gets a command.
     fn commands(&self, ctx: &ToolContext) -> anyhow::Result<Vec<(PathBuf, UpgradeArgs)>> {
         let output = exports_folder(ctx);
         let mut commands = Vec::new();
@@ -584,7 +635,7 @@ impl Tool {
                 if crashed || !self.cancel.stopped_run() {
                     self.lines.extend(lines);
                 }
-                self.finish_run(ctx);
+                self.finish_run(ctx, crashed);
                 self.run_close.run_ended(ctx);
             }
         }
@@ -635,6 +686,11 @@ impl Tool {
         self.read_cells.get(line)
     }
 
+    /// How many exports the run has passed, written or not, of how many it takes.
+    pub(crate) fn run_progress(&self) -> (usize, usize) {
+        (self.passed, self.run_keys.len())
+    }
+
     /// Once the run has passed its first `count` exports, their written marks
     /// are final, so the grid's rows take their outcomes.
     fn pass_exports(&mut self, count: usize) {
@@ -653,8 +709,8 @@ impl Tool {
     /// run written. An export is passed at its verdict or its refusal, the last
     /// the upgrade says of it, not at `ExportProcessed`, which comes before its
     /// folder is in place. One whose read stopped on a finding has neither: an
-    /// event of a later export passes every export before that one, and a
-    /// cancelled run's end those that `ended` counts.
+    /// event of a later export passes every export before that one, and the end
+    /// of a run cut short those that `ended` counts.
     fn append_event(&mut self, envelope: &PipelineEventEnvelope) {
         let is_finding = |code: Code| {
             matches!(
@@ -693,41 +749,49 @@ impl Tool {
         }
     }
 
-    /// The run's end. A run that stopped for its Cancel gives the exports it
-    /// ended their outcomes and logs that it was cancelled, with no notice.
-    /// Any other gives every export it has not passed its outcome, then
+    /// The run's end. A run cut short, by its Cancel or because it `crashed`,
+    /// gives the exports it ended their outcomes, and the others keep their
+    /// read's. A Cancel is logged, with no notice. A crash, whose line the log
+    /// already has, publishes an error notice with no action.
+    ///
+    /// Any other run gives every export it has not passed its outcome, then
     /// publishes a notice, the exports it wrote counted from its
     /// `migration_clean` findings: `Upgraded N export(s)` with Open exports
     /// folder when at least one was written, `No export upgraded: check the
-    /// log` in the error colour with no action when none was. After either,
-    /// Switch to the Compiler takes the accent until the next run starts when
-    /// at least one export was written.
-    fn finish_run(&mut self, ctx: &ToolContext) {
-        if self.cancel.stopped_run() {
+    /// log` in the error colour with no action when none was. After each of the
+    /// three, Switch to the Compiler takes the accent until the next run starts
+    /// when at least one export was written.
+    fn finish_run(&mut self, ctx: &ToolContext, crashed: bool) {
+        let cancelled = self.cancel.stopped_run();
+        let (passed, ended) = if cancelled {
+            (self.ended, "Cancelled after")
+        } else if crashed {
+            (self.ended, "Stopped after")
+        } else {
+            (self.run_keys.len(), "Upgrade finished in")
+        };
+        self.pass_exports(passed);
+        let elapsed = self.run_started.elapsed();
+        self.run_line = Some(strip::run_line(ended, elapsed, self.upgraded));
+        self.written = self.upgraded > 0;
+        if cancelled {
             self.lines
                 .push(LogLine::plain(Severity::Warning, "The run was cancelled"));
-            self.pass_exports(self.ended);
-            self.run_line = Some(crate::view::strip::cancelled_line(
-                self.run_started.elapsed(),
-                self.upgraded,
-            ));
-            self.written = self.upgraded > 0;
             return;
         }
-        self.pass_exports(self.run_keys.len());
-        self.run_line = Some(crate::view::strip::run_line(
-            self.run_started.elapsed(),
-            self.upgraded,
-        ));
-        if self.upgraded == 0 {
+        if crashed || !self.written {
+            let text = if crashed {
+                "The upgrade crashed: check the log"
+            } else {
+                "No export upgraded: check the log"
+            };
             ctx.notify(Notice {
-                text: "No export upgraded: check the log".to_owned(),
+                text: text.to_owned(),
                 kind: NoticeKind::Error,
                 action: None,
             });
             return;
         }
-        self.written = true;
         let exports = self.upgraded;
         let noun = if exports == 1 { "export" } else { "exports" };
         ctx.notify(Notice {

@@ -7,13 +7,15 @@ use std::time::Instant;
 use egui::accesskit;
 use export_grid::{Outline, cell_places};
 use pes_version::PesVersion;
-use studio_core::{Severity, StudioTool};
+use studio_core::{PipelineEvent, Severity, StudioTool};
 
 use super::{
-    Window, bad_note_export, button, clean_old_export, click, draw, draw_empty, game_save,
-    grid_row, labeled, minimal_old_export, old_export, open, press, read_to_end, release,
-    released_run, replace_save, tick_until_done, upgrade_to_end, widget_bounds,
+    Window, at_export, bad_note_export, button, clean_old_export, click, draw, draw_empty,
+    game_save, grid_row, labeled, minimal_old_export, not_written, old_export, open, press,
+    read_to_end, release, replace_save, scripted_run, tick_until_done, upgrade_to_end,
+    widget_bounds, written,
 };
+use crate::messages::INPUT;
 
 /// The strip's parts as the member reads them: the text runs painted on the
 /// run button's row left of it, left to right — read off the frame's
@@ -229,6 +231,31 @@ fn after_a_run_the_strip_gives_its_line_then_the_counts_it_leaves_out_until_the_
     assert_eq!(strip_parts(&w, &nodes).concat(), "4 old exports");
 }
 
+// EU-GUI-15
+#[test]
+fn a_run_counts_the_exports_it_is_done_with_written_or_not() {
+    let mut w = open("strip_run_count", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    clean_old_export(&w, "co Summer");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    for (verdict, done) in [(None, 0), (Some(written()), 1), (Some(not_written()), 1)] {
+        let processed = PipelineEvent::ExportProcessed { export_id: INPUT };
+        let events = std::iter::once(processed).chain(verdict);
+        let events = events.map(|event| at_export(0, event)).collect();
+        let keys = ["co Autumn", "co Summer"];
+        let (release, _cancel) = scripted_run(&mut w, &keys, events, Vec::new());
+        let nodes = draw_empty(&mut w);
+        let live = strip_parts(&w, &nodes).concat();
+        assert!(live.ends_with(&format!(" · {done} of 2 exports")), "{live}");
+        let activity = w.tool.activity().expect("a run in flight");
+        assert_eq!(activity.progress, Some((done, 2)));
+        release.send(()).unwrap();
+        tick_until_done(&mut w);
+    }
+}
+
 #[test]
 fn during_a_run_the_strip_shows_the_live_line_alone_and_the_status_bar_the_run() {
     let mut w = open("strip_during_run", PesVersion::Pes21);
@@ -239,7 +266,7 @@ fn during_a_run_the_strip_shows_the_live_line_alone_and_the_status_bar_the_run()
     assert_eq!(w.tool.activity(), None, "premise: no run yet");
 
     let before_the_run = Instant::now();
-    let release = released_run(&mut w);
+    let (release, _cancel) = scripted_run(&mut w, &["co Summer"], Vec::new(), Vec::new());
     assert!(
         w.tool.run_started >= before_the_run,
         "the run's time counts from its own start"
@@ -250,11 +277,12 @@ fn during_a_run_the_strip_shows_the_live_line_alone_and_the_status_bar_the_run()
         panic!("one part: {parts:?}");
     };
     assert!(live.starts_with("Upgrading · "), "{live}");
+    assert!(live.ends_with(" · 0 of 1 export"), "{live}");
     let activity = w.tool.activity().expect("a run in flight");
     assert_eq!(
         (activity.tool_label, activity.progress, activity.waiting),
-        ("Export upgrader", None, false),
-        "the run counts nothing and asks nothing"
+        ("Export upgrader", Some((0, 1)), false),
+        "the run counts its export and asks nothing"
     );
 
     release.send(()).unwrap();
