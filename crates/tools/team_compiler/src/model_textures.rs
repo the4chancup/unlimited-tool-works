@@ -445,6 +445,21 @@ mod tests {
     }
 
     #[test]
+    fn a_shared_face_s_model_is_warned_about_on_each_player_who_lacks_its_texture() {
+        let round = "Faces/Round/hair_high.fmdl";
+        let used = [(round, ("./", "skin.dds"))];
+        let links = ["Players/05 - A/Round.face", "Players/06 - B/Round.face"];
+        let skins = ["Players/05 - A/skin.dds", "Players/06 - B/skin.dds"];
+        let both = [&links[..], &skins, &[round]].concat();
+        assert_eq!(found_in(&both, &used), []);
+        let sixth = [&links[..], &skins[1..], &[round]].concat();
+        assert_eq!(
+            found_in(&sixth, &used),
+            [on_05("fmdl_texture_not_found", round, "./skin.dds")]
+        );
+    }
+
+    #[test]
     fn a_common_model_finds_common_s_textures_and_not_the_player_s() {
         let model = "Common/legs_boots.fmdl";
         let link = "Players/05 - A/legs_boots.fmdl.common";
@@ -462,14 +477,41 @@ mod tests {
         let model = "Players/05 - A/face_high.fmdl";
         let jessie = "/Assets/pes16/model/character/common/team_folder/jessie/sourceimages/";
         for (directory, held, supplied) in [
-            (COMMON_TEAM_FOLDER, "Common/skin.dds", true),
+            (COMMON_TEAM_FOLDER, &["Common/skin.dds"][..], true),
             // Not a texture, though of its stem.
-            (COMMON_TEAM_FOLDER, "Common/skin.fmdl", false),
+            (COMMON_TEAM_FOLDER, &["Common/skin.fmdl"], false),
             // No link reaches the subfolder, so nothing of it is packed.
-            (jessie, "Common/jessie/skin.dds", false),
+            (jessie, &["Common/jessie/skin.dds"], false),
+            // Another player's link reaches it, so it is packed for the whole team.
+            (
+                jessie,
+                &[
+                    "Common/jessie/skin.dds",
+                    "Players/06 - B/jessie/skin.dds.common",
+                ],
+                true,
+            ),
+            // The short forms: the team's Common, a subfolder of it, and the game's own.
+            ("team_common_folder/", &["Common/skin.dds"], true),
+            ("team_common_folder/", &["Common/hair.dds"], false),
+            (
+                "team_common_folder/jessie/",
+                &[
+                    "Common/jessie/skin.dds",
+                    "Players/06 - B/jessie/skin.dds.common",
+                ],
+                true,
+            ),
+            ("team_common_folder/jessie/", &["Common/skin.dds"], false),
+            ("common_folder/", &[], true),
         ] {
-            let warned = found_in(&[model, held], &[(model, (directory, "skin.dds"))]);
-            assert_eq!(warned.is_empty(), supplied, "{held}: {warned:?}");
+            let files = [&[model], held].concat();
+            let warned = found_in(&files, &[(model, (directory, "skin.dds"))]);
+            assert_eq!(
+                warned.is_empty(),
+                supplied,
+                "{directory} {held:?}: {warned:?}"
+            );
         }
     }
 

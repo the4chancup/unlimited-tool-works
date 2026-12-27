@@ -283,7 +283,9 @@ pub(super) fn folder_textures(
 /// lacks: on PES 15-17 it is emitted under each missing number's spelling, and on PES 18-21
 /// it is written once under the reference's spelling (`pants_kitN`, `kitN/armor_bsm`),
 /// whatever `kits` holds, which FoxDen's kit swapper loads for a kit without a variant, with
-/// no per-number copies. A variant of a number `kits` does not hold stays as it is. The
+/// no per-number copies. A texture of the member's own at the reference's path (compared
+/// case-folded) serves there in the fallback's place, since a path is written once. A variant
+/// of a number `kits` does not hold stays as it is. The
 /// `kit_variant_missing` each gap reports is validation's
 /// (`kit_variants::texture_variant_messages`), decided once for `check` and `compile`.
 fn complete_kit_variants(textures: &mut Vec<(String, Vec<u8>)>, kits: &[u8], engine: Engine) {
@@ -297,7 +299,13 @@ fn complete_kit_variants(textures: &mut Vec<(String, Vec<u8>)>, kits: &[u8], eng
         let bytes = || textures[set.fallback].1.clone();
         match engine {
             Engine::Fox => {
-                added.push((set.reference.clone(), bytes()));
+                let reference = vtree::fold_name(&set.reference);
+                if textures
+                    .iter()
+                    .all(|(below, _)| vtree::fold_name(below) != reference)
+                {
+                    added.push((set.reference.clone(), bytes()));
+                }
             }
             Engine::PreFox => {
                 for &kit in kits {
@@ -1626,6 +1634,32 @@ mod tests {
                 ("kitN/a".to_owned(), b"one".to_vec()),
                 ("kitN/b".to_owned(), b"other".to_vec()),
             ]
+        );
+    }
+
+    #[test]
+    fn a_member_s_own_kit_n_texture_serves_its_set_and_no_reference_is_added() {
+        let own = |reference: &str| (reference.to_owned(), b"own".to_vec());
+        let one = |variant: &str| (variant.to_owned(), b"one".to_vec());
+        for (variant, reference) in [
+            ("pants_kit1", "pants_kitN"),
+            ("pants_kit1", "pants_KITN"),
+            ("kit1/armor_bsm", "kitN/armor_bsm"),
+        ] {
+            let mut textures = vec![one(variant), own(reference)];
+            complete_kit_variants(&mut textures, &[1, 2], Engine::Fox);
+            assert_eq!(textures, [one(variant), own(reference)], "{reference}");
+        }
+        // A `kitF` file beside it is still written nowhere.
+        let mut textures = vec![one("pants_kit1"), one("pants_kitF"), own("pants_kitN")];
+        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox);
+        assert_eq!(textures, [one("pants_kit1"), own("pants_kitN")]);
+        // Another set's file is not this one's.
+        let mut textures = vec![one("pants_kit1"), own("socks_kitN")];
+        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox);
+        assert_eq!(
+            textures,
+            [one("pants_kit1"), own("socks_kitN"), one("pants_kitN")]
         );
     }
 

@@ -9,6 +9,7 @@ use ftex::FtexError;
 use pes_version::{Engine, PesVersion};
 
 use crate::messages::Code;
+use crate::mip_levels;
 use crate::processing::texture_role;
 
 /// The size rule a texture is held to past the smallest side.
@@ -20,9 +21,9 @@ pub(super) enum SizeRule {
     /// Any other texture on a Fox target, a kit's main texture included: `texture_not_pow2`
     /// when it carries a mip chain and neither side is a power of two.
     FoxMipmapped,
-    /// `FoxMipmapped` for a texture whose level files give it a chain its source does not
-    /// carry: the compile writes the full chain, so the source's own level count is not
-    /// asked.
+    /// `FoxMipmapped` for a texture whose level files, or whose `_mips_alpha` list of several
+    /// values, give it a chain its source may not carry: the compile writes one, so the
+    /// source's own level count is not asked.
     FoxChain,
     /// Any other texture on a pre-Fox target: `texture_not_div4` on a side that is not a
     /// multiple of 4, the size a block-compressed texture cannot have there; a
@@ -44,6 +45,22 @@ impl SizeRule {
         match version.engine() {
             Engine::Fox => SizeRule::FoxMipmapped,
             Engine::PreFox => SizeRule::PreFox,
+        }
+    }
+
+    /// This rule, `of`'s, for a model folder's or `Common/`'s texture file of stem `stem`:
+    /// `MipLevel` for a `level_file`, and on Fox `FoxChain` for a texture the compile gives a
+    /// chain, by a level file (`has_level_file`) or by its list
+    /// (`mip_levels::alpha_makes_levels`).
+    pub(super) fn for_levels(self, stem: &str, level_file: bool, has_level_file: bool) -> SizeRule {
+        if level_file {
+            SizeRule::MipLevel
+        } else if self == SizeRule::FoxMipmapped
+            && (has_level_file || mip_levels::alpha_makes_levels(stem))
+        {
+            SizeRule::FoxChain
+        } else {
+            self
         }
     }
 }
@@ -160,11 +177,11 @@ fn probe_failure(error: &ConvertError) -> Code {
 
 #[cfg(test)]
 mod tests {
-    use aesthetics_export::Disposition;
+    use aesthetics_export::{Disposition, IssueScope};
 
     use super::*;
     use crate::deep::tests::{
-        bc1_dds, bc1_dds_levels, findings_for, findings_of, fixture, folder, texture,
+        bc1_dds, bc1_dds_levels, findings_for, findings_of, fixture, folder, path, texture,
         texture_finding_on, texture_mismatch_on,
     };
     use crate::testing::scratch;
@@ -297,6 +314,36 @@ mod tests {
             &[],
         );
         assert_eq!(findings, []);
+    }
+
+    #[test]
+    fn a_list_that_makes_a_chain_holds_a_one_level_dds_to_the_chain_rule() {
+        let temp = scratch("deep_texture_alpha_chain");
+        let list = "skin_mips_alpha255-127-0.dds";
+        let findings = findings_of(
+            temp.path(),
+            &[
+                (&format!("Players/03 - A/{list}"), bc1_dds(24, 20)),
+                ("Players/04 - B/skin.dds", bc1_dds(24, 20)),
+                // One value makes no level.
+                ("Players/05 - C/skin_mips_alpha127.dds", bc1_dds(24, 20)),
+                (&format!("Common/{list}"), bc1_dds(24, 20)),
+            ],
+            &[],
+        );
+        let not_pow2 = |scope: &IssueScope, disposition| {
+            texture_finding_on("texture_not_pow2", scope, list, disposition, true)
+        };
+        assert_eq!(
+            findings,
+            [
+                not_pow2(&folder("Players/03 - A"), Disposition::DropFolder),
+                not_pow2(
+                    &IssueScope::File(path(&format!("Common/{list}"))),
+                    Disposition::DropFile
+                ),
+            ]
+        );
     }
 
     #[test]

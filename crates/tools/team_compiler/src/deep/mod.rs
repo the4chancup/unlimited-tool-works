@@ -104,6 +104,7 @@ use crate::plan::roles::{
 use crate::processing::{MAIN_LARGEST, SMALL_SIDE, texture_role};
 use crate::reader::ContentSource;
 use crate::templates;
+use crate::texture_lookup::TexturePlace;
 use crate::user_face_xml::{
     self, Child, FaceFiles, HAIR_MATERIAL, HAIR_MODELS, UserFaceXml, XmlError, XmlFinding,
     hair_file, loaded_by_name, names_file, reference, resolve,
@@ -112,8 +113,8 @@ use collar::collar_findings;
 use documents::{
     colors_findings, face_diff_findings, kit_config_findings, player_ingame_face, player_settings,
 };
+use materials::{HeldTextures, held_common, names_export_file, texture_findings};
 pub(crate) use materials::{Supply, TextureSources, held_textures, supply};
-use materials::{held_common, names_export_file, texture_findings};
 use model::{MaterialRead, ModelKind, fired};
 use pairings::{Pairing, material_finding, pairings, searched_common_mtls, used_names};
 use portrait::{folder_portrait, portrait_conflict, portrait_findings};
@@ -293,7 +294,8 @@ impl KeptCommon {
 /// keeping what holds the `.mtl`: a folder's against the
 /// textures the folder holds, `Common/`'s and `installed`, the stems the installed CPKs loaded
 /// before the run's hold in the team's Common output (`None` when that lookup cannot be made or
-/// the export has no team ID); a kept `Common/` `.mtl`'s against `Common/`'s textures and
+/// the export has no team ID); a shared face folder's against those of each player linking it,
+/// who must all hold it; a kept `Common/` `.mtl`'s against `Common/`'s textures and
 /// `installed`, its mesh-used materials being those the kept `Common/` models bind.
 ///
 /// The player folders, the shared folders, the files of each folder and `Common/`'s files are
@@ -363,8 +365,7 @@ pub(crate) fn content_findings(
     // its stem in its directory. A file the kit-token refusal drops pairs with nothing.
     let mut common_levels_of: mip_levels::LevelFiles = BTreeMap::new();
     let mut common_level_positions: BTreeSet<usize> = BTreeSet::new();
-    // The textures a valid level file gives a chain: the compile writes their full chain
-    // even when the source carries one level, so they are held to the Fox chain rule.
+    // The textures a valid level file gives a chain.
     let mut common_chain: BTreeSet<usize> = BTreeSet::new();
     {
         let index_of: BTreeMap<&ScopePath, usize> = export
@@ -425,13 +426,11 @@ pub(crate) fn content_findings(
                     && searched_mtls
                         .as_ref()
                         .is_some_and(|searched| !searched.contains(&file.path)));
-            let rule = if common_level_positions.contains(&index) {
-                SizeRule::MipLevel
-            } else if size_rule == SizeRule::FoxMipmapped && common_chain.contains(&index) {
-                SizeRule::FoxChain
-            } else {
-                size_rule
-            };
+            let rule = size_rule.for_levels(
+                file_stem(file.path.name()),
+                common_level_positions.contains(&index),
+                common_chain.contains(&index),
+            );
             let Some(checked) = checked_as(file, rule).filter(|_| !unread) else {
                 return ContentPass::default();
             };
@@ -582,6 +581,7 @@ pub(crate) fn content_findings(
                 models,
                 combined,
                 hidden_common: &hidden_common,
+                linked_by: &[],
             };
             let (mut pass, xml_dif) = folder_findings(content, &read, &kept_common, version, face);
             let findings = &mut pass.findings;
@@ -651,12 +651,33 @@ pub(crate) fn content_findings(
         })
         .collect();
     // A shared face folder is part of the face of each player linking it, so its face diff is
-    // checked as a player folder's is, against its own models as planning resolves it.
+    // checked as a player folder's is, against its own models as planning resolves it, and its
+    // `.mtl` paths against the textures of each of those players.
     let faces: Vec<ContentPass> = export
         .faces
         .par_iter()
         .map(|face| {
             let models = FolderModels::of_shared(&face.path, &face.files, SharedKind::Face, engine);
+            let linked_by: Vec<MtlTextures> = export
+                .players
+                .iter()
+                .zip(&player_sources)
+                .filter_map(|(player, (combined, models))| {
+                    let linked = FaceUse::of_player(player, combined).linked_face()?;
+                    (linked.path == face.path).then(|| {
+                        MtlTextures::of(
+                            &player.path,
+                            &player.files,
+                            models,
+                            combined,
+                            Some(linked),
+                            &kept_common,
+                            engine,
+                        )
+                        .for_source(&face.path)
+                    })
+                })
+                .collect();
             // A shared face links no other shared folder.
             let read = ReadFolder {
                 path: &face.path,
@@ -664,6 +685,7 @@ pub(crate) fn content_findings(
                 models: &models,
                 combined: &[],
                 hidden_common: &[],
+                linked_by: &linked_by,
             };
             let (mut pass, xml_dif) = folder_findings(
                 content,
@@ -699,6 +721,7 @@ pub(crate) fn content_findings(
                 models: &FolderModels::of_shared(&shared.path, &shared.files, kind, engine),
                 combined: &[],
                 hidden_common: &[],
+                linked_by: &[],
             };
             // A boots or gloves folder has no face, so no xml.
             let (pass, _) = folder_findings(content, &read, &kept_common, version, FaceUse::Unused);
@@ -1036,7 +1059,8 @@ fn common_mtl_findings(common: &[FileDescriptor], passes: &mut [ContentPass], ke
             file.path.name(),
             read,
             &used,
-            &sources,
+            &file.path,
+            &[sources],
             &IssueScope::File(file.path.clone()),
         ));
     }
@@ -1070,6 +1094,110 @@ impl<'a> FaceUse<'a> {
             .find(|(kind, _)| matches!(kind, SharedKind::Face))
             .map(|(_, face)| *face);
         FaceUse::Used { linked_face }
+    }
+
+    /// The shared face folder the folder links; `None` when its face files are not used.
+    fn linked_face(&self) -> Option<&'a SharedModelFolder> {
+        match self {
+            FaceUse::Used { linked_face } => *linked_face,
+            FaceUse::Unused => None,
+        }
+    }
+}
+
+/// The textures one compile of a model folder finds for the `.mtl` files it converts or packs:
+/// a player's, for his own folder's files and for a shared face folder's he links.
+struct MtlTextures {
+    /// Those a `.mtl` of the folder's own names, and those of the shared folders it is built
+    /// from.
+    held: HeldTextures,
+    /// Those a Common part's `.mtl` names (`processing::model`), as a `Common/` `.mtl`'s do
+    /// (`common_mtl_findings`): the kept Common textures, `Common/` the model folder, a name
+    /// nearest first from the `.mtl`'s own directory up to it, a path below that directory at
+    /// that path alone. A texture link of the folder or of a shared one stands for the
+    /// `Common/` texture it names here too, one the export lacks being an installed CPK's.
+    common: HeldTextures,
+    /// The kept Common textures and those links by their paths below `Common/` without their
+    /// extensions, which a Common path into a `Common/` subfolder resolves at on both engines.
+    common_below: BTreeSet<String>,
+}
+
+impl MtlTextures {
+    /// Those of the folder at `folder`, holding `files` whose models are `models`, built with
+    /// the `combined` shared folders for a target of `engine`: the face among them counts only
+    /// as `linked_face`, when the folder's face files are used.
+    fn of(
+        folder: &ScopePath,
+        files: &[FileDescriptor],
+        models: &FolderModels,
+        combined: &[(SharedKind, &SharedModelFolder)],
+        linked_face: Option<&SharedModelFolder>,
+        kept: &KeptCommon,
+        engine: Engine,
+    ) -> MtlTextures {
+        let shared: Vec<(SharedKind, &SharedModelFolder)> = linked_face
+            .map(|face| (SharedKind::Face, face))
+            .into_iter()
+            .chain(combined.iter().copied().filter(|(kind, _)| match kind {
+                SharedKind::Face => false,
+                SharedKind::Boots | SharedKind::Gloves => true,
+            }))
+            .collect();
+        let mut textures = MtlTextures {
+            held: held_textures(folder, files, models, &shared, engine),
+            common: held_common(&kept.files),
+            common_below: kept.texture_belows.clone(),
+        };
+        textures.insert_links(folder, files, models);
+        for (kind, source) in combined {
+            let source_models = FolderModels::of_shared(&source.path, &source.files, *kind, engine);
+            textures.insert_links(&source.path, &source.files, &source_models);
+        }
+        textures
+    }
+
+    /// Adds the texture links among `files`, those of the folder at `folder` whose models are
+    /// `models`, to the Common textures.
+    fn insert_links(
+        &mut self,
+        folder: &ScopePath,
+        files: &[FileDescriptor],
+        models: &FolderModels,
+    ) {
+        for file in files {
+            if let Some(PlayerFile::CommonTexture(below)) = player_file(folder, file, models) {
+                self.common.insert_link(&below);
+                self.common_below.extend(kit_lookup_keys(&below));
+            }
+        }
+    }
+
+    /// These textures for the files of the shared folder at `source`, one of those the folder
+    /// is built from.
+    fn for_source(self, source: &ScopePath) -> MtlTextures {
+        MtlTextures {
+            held: self.held.for_source(source),
+            ..self
+        }
+    }
+
+    /// What `supply` looks for the paths of the `.mtl` at `mtl` in: `held`, `self.held` or
+    /// `self.common`, with `places` its places nearest first.
+    fn sources<'a>(
+        &'a self,
+        held: &'a HeldTextures,
+        places: &'a [&'a TexturePlace],
+        mtl: &'a ScopePath,
+        kept: &'a KeptCommon,
+    ) -> TextureSources<'a> {
+        let (folders, folder) = held.folders();
+        TextureSources {
+            held: places,
+            below: (folders, folder, mtl),
+            common: &kept.texture_stems,
+            common_below: &self.common_below,
+            installed: kept.installed.as_ref(),
+        }
     }
 }
 
@@ -1199,6 +1327,10 @@ struct ReadFolder<'a> {
     /// naming one is dropped with (`hidden_link_finding`); empty for a shared folder: the
     /// drop is a pre-Fox one, where its links have no role.
     hidden_common: &'a [FileDescriptor],
+    /// For a shared face folder, what the compile of each player linking it finds for its
+    /// `.mtl` files; empty for any other folder, and for one no player links, whose own
+    /// textures are then looked in.
+    linked_by: &'a [MtlTextures],
 }
 
 /// The findings of the files of the model folder `read`: first `kit_token_old` for each name
@@ -1233,7 +1365,9 @@ struct ReadFolder<'a> {
 /// shared folders the folder's packages are built from count for the folder's `.mtl` paths, as
 /// they do for the task building them: the linked face's when the face files are used, and the
 /// boots and gloves folders among its `combined` whether or not they are: a player with no
-/// face folder still has the parts his boots and gloves are built from.
+/// face folder still has the parts his boots and gloves are built from. A shared face
+/// folder's `.mtl` paths are looked up in the compile of each player linking it (`linked_by`),
+/// and one is missing when any of them lacks it.
 /// Returned with whether such an xml holds a `<dif>`, which the face writes in place of the
 /// folder's `face_diff.bin` (`face_diff_findings`).
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
@@ -1250,6 +1384,7 @@ fn folder_findings(
         models,
         combined,
         hidden_common,
+        linked_by,
     } = *read;
     let engine = version.engine();
     let size_rule = SizeRule::of(version);
@@ -1331,8 +1466,7 @@ fn folder_findings(
         .collect();
     let paired = mip_levels::level_files(&belows);
     // Each texture file's level files and each level file's place, by file index, and the
-    // textures a valid level file gives a chain, held to the Fox chain rule as `Common/`'s
-    // are.
+    // textures a valid level file gives a chain.
     let mut levels_of: mip_levels::LevelFiles = BTreeMap::new();
     let mut level_positions: BTreeSet<usize> = BTreeSet::new();
     let mut chain: BTreeSet<usize> = BTreeSet::new();
@@ -1357,13 +1491,11 @@ fn folder_findings(
         .par_iter()
         .enumerate()
         .map(|(index, file)| {
-            let rule = if level_positions.contains(&index) {
-                SizeRule::MipLevel
-            } else if size_rule == SizeRule::FoxMipmapped && chain.contains(&index) {
-                SizeRule::FoxChain
-            } else {
-                size_rule
-            };
+            let rule = size_rule.for_levels(
+                file_stem(file.path.name()),
+                level_positions.contains(&index),
+                chain.contains(&index),
+            );
             match checked_as(file, rule) {
                 Some(checked) if !unread(file) => file_outcome(
                     content,
@@ -1402,58 +1534,30 @@ fn folder_findings(
     for found in &mut per_file {
         materials.append(&mut found.materials);
     }
-    let linked_face = match &face {
-        FaceUse::Used { linked_face } => *linked_face,
-        FaceUse::Unused => None,
-    };
-    // A face link is in `combined` too; it counts only through `linked_face`, when the face
-    // files are used.
-    let shared: Vec<(SharedKind, &SharedModelFolder)> = linked_face
-        .map(|face| (SharedKind::Face, face))
-        .into_iter()
-        .chain(combined.iter().copied().filter(|(kind, _)| match kind {
-            SharedKind::Face => false,
-            SharedKind::Boots | SharedKind::Gloves => true,
-        }))
-        .collect();
-    let held = match engine {
+    let looks_up_textures = match engine {
         // A folder an xml Error drops gets no texture finding: the member fixes the xml first,
         // and its entries may name other `.mtl` files.
-        Engine::PreFox if xml_drops_folder => None,
+        Engine::PreFox => !xml_drops_folder,
         // The `.mtl` checked is the member's source, the same whatever the target, so on Fox
         // the one a selected `.model` pairs with, the only one the pass reads there, is looked
         // up as on pre-Fox.
-        Engine::Fox | Engine::PreFox => Some(held_textures(folder, files, models, &shared, engine)),
+        Engine::Fox => true,
     };
-    // A Common part's texture paths resolve in `Common/` (`processing::model`), as a
-    // `Common/` `.mtl`'s do (`common_mtl_findings`): the kept Common textures, `Common/` the
-    // model folder, a name nearest first from the `.mtl`'s own directory up to it, a path
-    // below that directory at that path alone. The folder's texture links stand for the
-    // `Common/` textures they name in both places, as the Models task's `common_folders`
-    // reads them (`processing::model`), one the export lacks being an installed CPK's.
-    let mut common_held = held_common(&common.files);
-    // The kept Common textures by their paths below `Common/` without their extensions,
-    // which a Common path into a `Common/` subfolder resolves at on both engines.
-    let mut common_below = common.texture_belows.clone();
-    for file in files {
-        if let Some(PlayerFile::CommonTexture(below)) = player_file(folder, file, models) {
-            common_held.insert_link(&below);
-            common_below.extend(kit_lookup_keys(&below));
-        }
-    }
-    // The combined folders' texture links too, standing at their paths as the Models
-    // task's `linked_stems` reads every source's (`processing::model`).
-    for (kind, source) in combined {
-        let source_models = FolderModels::of_shared(&source.path, &source.files, *kind, engine);
-        for file in &source.files {
-            if let Some(PlayerFile::CommonTexture(below)) =
-                player_file(&source.path, file, &source_models)
-            {
-                common_held.insert_link(&below);
-                common_below.extend(kit_lookup_keys(&below));
-            }
-        }
-    }
+    let own_textures;
+    let textures = if linked_by.is_empty() {
+        own_textures = [MtlTextures::of(
+            folder,
+            files,
+            models,
+            combined,
+            face.linked_face(),
+            common,
+            engine,
+        )];
+        &own_textures[..]
+    } else {
+        linked_by
+    };
     // The Common `.mtl` files looked up for this folder so far: two links finding one are one
     // lookup.
     let mut looked_up: BTreeSet<&ScopePath> = BTreeSet::new();
@@ -1462,7 +1566,7 @@ fn folder_findings(
         pass.append(found);
         pass.findings
             .extend(hidden_link_finding(folder, file, hidden_common));
-        if let Some(held) = &held
+        if looks_up_textures
             && file.kind == FileKind::Mtl
             && let Some(read) = materials.get(&file.path)
         {
@@ -1487,22 +1591,28 @@ fn folder_findings(
                 }
                 Engine::PreFox => None,
             };
-            let mut places = held.of(&file.path);
-            if let Some(model) = common_model {
-                places.extend(common_held.of(model));
-            }
-            let (folders, held_folder) = held.folders();
-            let sources = TextureSources {
-                held: &places,
-                below: (folders, held_folder, &file.path),
-                common: &common.texture_stems,
-                common_below: &common_below,
-                installed: common.installed.as_ref(),
-            };
+            let places: Vec<Vec<&TexturePlace>> = textures
+                .iter()
+                .map(|textures| {
+                    let mut places = textures.held.of(&file.path);
+                    if let Some(model) = common_model {
+                        places.extend(textures.common.of(model));
+                    }
+                    places
+                })
+                .collect();
+            let sources: Vec<TextureSources> = textures
+                .iter()
+                .zip(&places)
+                .map(|(textures, places)| {
+                    textures.sources(&textures.held, places, &file.path, common)
+                })
+                .collect();
             pass.findings.extend(texture_findings(
                 &relative(&file.path, folder),
                 read,
                 &used,
+                &file.path,
                 &sources,
                 &scope,
             ));
@@ -1531,19 +1641,22 @@ fn folder_findings(
                 && let Some(read) = common.materials.get(&mtl.path)
             {
                 let used = used_names(&pairings, &mtl.path, &materials, common);
-                let places = common_held.of(&mtl.path);
-                let (folders, common_folder) = common_held.folders();
-                let sources = TextureSources {
-                    held: &places,
-                    below: (folders, common_folder, &mtl.path),
-                    common: &common.texture_stems,
-                    common_below: &common_below,
-                    installed: common.installed.as_ref(),
-                };
+                let places: Vec<Vec<&TexturePlace>> = textures
+                    .iter()
+                    .map(|textures| textures.common.of(&mtl.path))
+                    .collect();
+                let sources: Vec<TextureSources> = textures
+                    .iter()
+                    .zip(&places)
+                    .map(|(textures, places)| {
+                        textures.sources(&textures.common, places, &mtl.path, common)
+                    })
+                    .collect();
                 pass.findings.extend(texture_findings(
                     mtl.path.as_str(),
                     read,
                     &used,
+                    &mtl.path,
                     &sources,
                     &scope,
                 ));
@@ -1968,9 +2081,9 @@ fn read(
 /// checks exactly these files: refusing a token anywhere else would send the member to an
 /// upgrade that leaves it as written. The upgrader's half of this rule is its
 /// `respell_outputs`. Of the paths a file names, the upgrader respells a model's and a
-/// `.mtl`'s in these folders, and a `face.xml`'s only in a player folder's own `face.xml`,
-/// the one place the compiler reads one. The root folders are matched in any letter case, as
-/// the export's content folders are.
+/// `.mtl`'s in these folders, and a `face.xml`'s only in a player folder's own: a shared face
+/// folder's, which the compiler reads too, it leaves as written. The root folders are matched
+/// in any letter case, as the export's content folders are.
 fn kit_token_checked(path: &ScopePath) -> bool {
     let mut segments = path.segments();
     let root = segments.next().unwrap_or_default();
@@ -3078,18 +3191,28 @@ mod tests {
     #[test]
     fn a_common_file_named_with_a_legacy_kit_token_is_refused_and_not_checked_the_others_are() {
         let temp = scratch("deep_texture_common_token");
-        // Both textures are too small: only the one with no token is checked.
-        let findings = findings_of(
+        // Every texture is too small: only the one with no token in its path is checked. For
+        // PES 17, which reads every subfolder of `Common/`.
+        let findings = findings_for(
+            PesVersion::Pes17,
             temp.path(),
             &[
+                ("Common/u0XXXp1/jessie/tiny.png", texture("tiny.png")),
+                ("Common/u0XXXp1/tiny.png", texture("tiny.png")),
                 ("Common/u0XXXp1_tiny.png", texture("tiny.png")),
                 ("Common/tiny.png", texture("tiny.png")),
             ],
+            &[],
             &[],
         );
         assert_eq!(
             findings,
             [
+                kit_token_name_finding(
+                    IssueScope::Folder(path("Common/u0XXXp1")),
+                    Disposition::DropFolder,
+                    "Common/u0XXXp1"
+                ),
                 kit_token_name_finding(
                     IssueScope::File(path("Common/u0XXXp1_tiny.png")),
                     Disposition::DropFile,
@@ -3894,16 +4017,135 @@ mod tests {
             &[],
             &[],
         );
-        // A shared face is complete by itself: the player's `skin.dds` does not count for it.
+        // The one player linking the shared face brings the `skin.dds` it names.
+        assert_eq!(findings, []);
+    }
+
+    /// The findings, for PES `version`, on `Faces/Round`, which holds `hair_high.model`,
+    /// `round.dds` and a `hair_high.mtl` whose `card`, the material the model's mesh binds,
+    /// names `./round.dds`, and whose `material` names `texture`. `held` are the files of
+    /// slots 05 and 06, which both link it, and of `Common/`; without `linked`, the pass is
+    /// given the export with no player.
+    fn shared_face_findings(
+        version: PesVersion,
+        (material, texture): (&str, &str),
+        held: &[&str],
+        linked: bool,
+    ) -> Vec<ContentFinding> {
+        let temp = scratch("deep_mtl_shared_face_players");
+        let mtl = if material == "card" {
+            materials_naming(&[("card", &["./round.dds", texture])])
+        } else {
+            materials_naming(&[("card", &["./round.dds"]), (material, &[texture])])
+        };
+        let mut files = vec![
+            ("Players/05 - A/Round.face", Vec::new()),
+            ("Players/06 - B/Round.face", Vec::new()),
+            ("Faces/Round/hair_high.model", card()),
+            ("Faces/Round/hair_high.mtl", mtl),
+            ("Faces/Round/round.dds", bc1_dds(4, 4)),
+        ];
+        files.extend(held.iter().map(|path| {
+            let link = Path::new(path)
+                .extension()
+                .is_some_and(|extension| extension == "common");
+            (*path, if link { Vec::new() } else { bc1_dds(4, 4) })
+        }));
+        let name = "co Midcup Deep";
+        let (mut resolved, codes) =
+            resolved_export(&written(name, None, temp.path(), &files, &[]), true);
         assert_eq!(
-            findings,
-            [mtl_texture(
-                "mtl_texture_not_found",
+            codes,
+            <[&str; 0]>::default(),
+            "the structure pass's findings"
+        );
+        if !linked {
+            resolved.export.players.clear();
+        }
+        pass_over(name, temp.path(), &resolved.export, version).findings
+    }
+
+    #[test]
+    fn a_shared_face_s_mtl_finds_only_a_texture_every_player_linking_it_brings() {
+        let skin = ("card", "./skin.dds");
+        let below = ("card", "./sub/skin.dds");
+        let spare = ("spare", "./skin.dds");
+        for (named, held, supplied) in [
+            (
+                skin,
+                &["Players/05 - A/skin.dds", "Players/06 - B/skin.dds"][..],
+                true,
+            ),
+            (skin, &["Players/05 - A/skin.dds"], false),
+            (skin, &["Players/06 - B/skin.dds"], false),
+            (skin, &[], false),
+            // A texture link counts as the texture.
+            (
+                skin,
+                &[
+                    "Players/05 - A/skin.dds.common",
+                    "Players/06 - B/skin.dds",
+                    "Common/skin.dds",
+                ],
+                true,
+            ),
+            (
+                skin,
+                &["Players/05 - A/skin.dds.common", "Common/skin.dds"],
+                false,
+            ),
+            // A path below the `.mtl`'s folder is looked for at that path in each player's.
+            (
+                below,
+                &["Players/05 - A/sub/skin.dds", "Players/06 - B/sub/skin.dds"],
+                true,
+            ),
+            (
+                below,
+                &["Players/05 - A/sub/skin.dds", "Players/06 - B/skin.dds"],
+                false,
+            ),
+            // On a material no mesh binds too.
+            (
+                spare,
+                &["Players/05 - A/skin.dds", "Players/06 - B/skin.dds"],
+                true,
+            ),
+            (spare, &["Players/06 - B/skin.dds"], false),
+        ] {
+            let (material, texture) = named;
+            let code = match material {
+                "card" => "mtl_texture_not_found",
+                _ => "mtl_texture_unused_missing",
+            };
+            let missing = mtl_texture(
+                code,
                 folder("Faces/Round"),
                 "hair_high.mtl",
-                "./skin.dds",
-                "card"
-            )]
+                texture,
+                material,
+            );
+            let expected: Vec<ContentFinding> =
+                (!supplied).then_some(missing).into_iter().collect();
+            for version in [PesVersion::Pes17, PesVersion::Pes21] {
+                assert_eq!(
+                    shared_face_findings(version, named, held, true),
+                    expected,
+                    "{version:?}: {material} names {texture}, {held:?}"
+                );
+            }
+        }
+        // With no player to look at, the folder's own textures alone count.
+        let missing = mtl_texture(
+            "mtl_texture_not_found",
+            folder("Faces/Round"),
+            "hair_high.mtl",
+            "./skin.dds",
+            "card",
+        );
+        assert_eq!(
+            shared_face_findings(PesVersion::Pes17, skin, &[], false),
+            [missing]
         );
     }
 

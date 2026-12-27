@@ -86,8 +86,9 @@ pub(crate) enum Code {
     /// `kit_mask` on a Fox target, a `kit_srm` on a pre-Fox one) or a `kit_*` file no version
     /// has (`kit_spec`). The file is not emitted.
     KitTextureNotUsed,
-    /// A kit whose `colors.txt` is missing or gives fewer than two valid colors: its menu
-    /// colors are taken from its main texture.
+    /// A `Full` export's kit whose `colors.txt` is missing or gives fewer than two valid
+    /// colors: its menu colors are taken from its main texture. A `Midcup` one keeps the
+    /// installed `UniColor.bin` entry.
     KitColorsDerived,
     /// A `Full` export's kit with neither two valid colors in its `colors.txt` nor a main
     /// texture to take them from: it has no main texture (a placeholder kit), or the shirt on
@@ -194,9 +195,11 @@ pub(crate) enum Code {
     /// slot on Fox; the file is ignored. The skeleton a conversion writes for a model of such a
     /// role, or of a glove, is dropped with no finding: the member authored no file.
     SklNoSlot,
-    /// A `face_diff.bin`, `face_diff.xml` or `fcl_hair_sim.fclo` in a player folder with no
-    /// face model (with or without `ingame_face`): there is no face for it to shape, so the
-    /// file is not read.
+    /// A face file in a folder that gives no face, so there is none for it to shape and it is
+    /// not read: a `face_diff.bin` or `face_diff.xml`, on PES 18-21 a `fcl_hair_sim.fclo`, and
+    /// on PES 15-17 a `face.xml`. The folder is a player's with no face model, or with
+    /// `ingame_face.toml` or a `.copy` link, a shared face folder with no face model, or a
+    /// shared boots or gloves folder.
     FaceFileNotUsed,
     /// A file a model folder admits that no package reads, planning giving it no role (a
     /// `.skl` pairing no model, a `.common` link to a kind
@@ -228,9 +231,10 @@ pub(crate) enum Code {
     /// PES 2015: a `face.xml` entry of type `uniform`, generated or in a member's own xml,
     /// written `uniform_sub` instead (`face_xml::version_type`).
     XmlUniformPes15,
-    /// A face's `face_diff.xml` that is not base64 text or a `<dif>` holding it, or a face
-    /// diff (decoded, or a `face_diff.bin`) without the magic `FACE` or shorter than its
-    /// header gives; the folder holding it is left out.
+    /// A face's `face_diff.xml` that is not base64 text or a `<dif>` holding it, a `<dif>` of a
+    /// member's own `face.xml` that holds no base64 text, or a face diff (decoded, or a
+    /// `face_diff.bin`) without the magic `FACE` or shorter than its header gives; the folder
+    /// holding it is left out.
     FaceDiffInvalid,
     /// A folder gives its face diff twice: it holds both `face_diff.bin` and `face_diff.xml`,
     /// or its own `face.xml` holds a `<dif>` beside a `face_diff.xml` (a `<dif>` beside a
@@ -415,8 +419,8 @@ pub(crate) enum Code {
     /// Every mesh of a Fox model converted for PES 15-17 is hidden (`invisible`), so the game
     /// drew nothing of it on Fox and the output holds nothing of it: no `.model`, no `.mtl`,
     /// nothing naming it, the folder's other models standing (a blank head's `oral.fmdl`, a
-    /// one-sided gloves folder's other side). Context: `model`, as `model_conversion_failed`
-    /// names it.
+    /// one-sided gloves folder's other side). Context: `file`, the model, or the `.common` link
+    /// naming it, with `model` the link's Common model.
     ModelHiddenDropped,
     /// An unskinned mesh was weighted to the `static` bone an FMDL needs.
     StaticBoneAdded,
@@ -1320,7 +1324,7 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_pack_is_fatal_only_when_it_aborts_the_run() {
+    fn an_invalid_savefile_is_fatal_only_when_it_aborts_the_run() {
         for disposition in [
             Disposition::Keep,
             Disposition::PassedThrough,
@@ -1330,11 +1334,11 @@ mod tests {
             Disposition::DropFolder,
             Disposition::DropExport,
         ] {
-            let message = tool_message(Code::FolderPackFailed, Scope::Run, disposition, vec![]);
+            let message = tool_message(Code::SavefileInvalid, Scope::Run, disposition, vec![]);
             assert_eq!(message.severity, Severity::Error, "{disposition:?}");
         }
         let message = tool_message(
-            Code::FolderPackFailed,
+            Code::SavefileInvalid,
             Scope::Run,
             Disposition::AbortRun,
             vec![],
@@ -1633,7 +1637,7 @@ mod tests {
         assert_eq!(severity("file_type_disallowed"), "Error or Info");
         assert_eq!(severity("dpfilelist_missing"), "Error or Warning");
         assert_eq!(severity("fmdl_texture_not_found"), "Warning");
-        assert_eq!(severity("source_read_failed"), "Error or Fatal");
+        assert_eq!(severity("savefile_invalid"), "Error or Fatal");
     }
 
     // The window and the log print the `closest` field as it is, so the text says what it is.

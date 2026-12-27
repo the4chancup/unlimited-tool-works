@@ -249,6 +249,15 @@ mod tests {
             .as_deref(),
             Some("hat.mtl")
         );
+        // A folder between the two is not searched.
+        assert_eq!(
+            found(
+                "a/b/hat.model",
+                &["a/b/hat.model", "a/hat.mtl", "materials.mtl"]
+            )
+            .as_deref(),
+            Some("materials.mtl")
+        );
     }
 
     #[test]
@@ -501,6 +510,26 @@ mod tests {
             )
             .as_deref(),
             Some("legs.mtl")
+        );
+        // Through a link of its own.
+        assert_eq!(
+            found_with(
+                "legs.model.common",
+                &["legs.model.common", "legs.mtl.common"],
+                &["legs.model", "cloth.mtl", "legs.mtl"]
+            )
+            .as_deref(),
+            Some("Common/legs.mtl")
+        );
+        // `boots.mtl` matches the model's name too, and comes first in `Common/`.
+        assert_eq!(
+            found_with(
+                "legs_boots.model.common",
+                &["legs_boots.model.common", "legs.mtl.common"],
+                &["legs_boots.model", "boots.mtl", "legs.mtl"]
+            )
+            .as_deref(),
+            Some("Common/legs.mtl")
         );
     }
 

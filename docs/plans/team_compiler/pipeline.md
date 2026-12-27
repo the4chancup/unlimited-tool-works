@@ -92,7 +92,8 @@ their own beside the texture, where anyone copying the folder sees them:
   are `body.png` at a half, an eighth and a sixteenth of its size. This holds whatever the
   texture's format: a DDS or FTEX texture's own lower levels are dropped once it has an
   override, so every hand-made level is one a member can see. A DDS or FTEX override gives
-  its top level. A texture with no override keeps its levels as today.
+  its top level. A texture with no override keeps its levels as today, but for a list of alpha
+  values on a file with one level (below).
 - An override of any size is resized to each level it gives (a file already at the level's size
   is taken as it is). The member can draw it at full size, and the levels keep working when the
   texture is later swapped for a larger or smaller one. The resize does not weigh colors by
@@ -104,7 +105,9 @@ their own beside the texture, where anyone copying the folder sees them:
 - `_mips_alpha<a0>-<a1>-...` on the texture's own name multiplies
   each level's alpha by its value over 255, from level 0, the last value repeating for every
   smaller level: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, halves level 2's
-  alpha and makes level 3 and below transparent, the usual fade. Materials still name it
+  alpha and makes level 3 and below transparent, the usual fade. A DDS or FTEX texture that
+  holds one level gets the others made when the list has several values, since an image editor
+  often saves one level and the fade would otherwise be lost with no word. Materials still name it
   `body` (a `body.png` beside it is `texture_stem_conflict`). Each level is generated from
   the unmultiplied chain, so level 3 is not made from level 2's halved alpha; a level an
   override file gives is taken as drawn. Values past the smallest level are

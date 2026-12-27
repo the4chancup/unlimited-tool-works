@@ -1973,6 +1973,29 @@ fn a_reference_starting_common_is_refused_as_the_archive_s_root_folder() {
         .unwrap()
         .replace("./texture.dds", "common_folder/team_folder/hair.dds");
     sandbox.write(&format!("{player}/face_high.mtl"), mtl.as_bytes());
+    // `Common/`, the folder's own spelling in the export, is the same prefix: slot 09's
+    // `face.xml` and slot 10's `.mtl`. Slot 11's only begins alike.
+    write_folder(
+        &sandbox,
+        export,
+        "09 - E",
+        "face_high",
+        &face_xml(&[
+            FACE_HIGH,
+            r#"type="parts" path="./face_high.model" material="Common/hair.dds""#,
+        ]),
+    );
+    for (folder, path) in [
+        ("10 - F", "Common/hair.dds"),
+        ("11 - G", "commonwealth/x.dds"),
+    ] {
+        let player = format!("exports/{export}/Players/{folder}");
+        sandbox.write(&format!("{player}/face_high.model"), &card_model());
+        let mtl = String::from_utf8(pre_fox_fixture("cardhead_materials.mtl"))
+            .unwrap()
+            .replace("./texture.dds", path);
+        sandbox.write(&format!("{player}/face_high.mtl"), mtl.as_bytes());
+    }
     let common = format!("exports/{export}/Common");
     sandbox.write(&format!("{common}/legs.model"), &card_model());
     sandbox.write(&format!("{common}/hair.dds"), &small_dds());
@@ -1987,22 +2010,26 @@ fn a_reference_starting_common_is_refused_as_the_archive_s_root_folder() {
             "Error mtl_common_path_invalid [DropFolder] at Players/06 - B (file=face_high.mtl, attribute=path, value=common/team_folder/hair.dds)",
             "Error mtl_common_path_invalid [DropFolder] at Players/07 - C (file=face_high.mtl, attribute=path, value=common/uni_pattern_nrm00.dds)",
             "Error mtl_common_path_invalid [DropFolder] at Players/08 - D (file=face_high.mtl, attribute=path, value=common_folder/team_folder/hair.dds)",
+            "Error xml_common_path_invalid [DropFolder] at Players/09 - E (attribute=material, value=Common/hair.dds)",
+            "Error mtl_common_path_invalid [DropFolder] at Players/10 - F (file=face_high.mtl, attribute=path, value=Common/hair.dds)",
             IDENTIFIED,
         ],
         "{lines:#?}"
     );
     assert_eq!(run.exit_code(), 1);
 
-    // On PES 21 the `face.xml` is ignored and only slot 06's `.mtl`, his `.model`'s, is
-    // read: the rule judges it all the same.
+    // On PES 21 the `face.xml` is ignored and only slot 06's and slot 10's `.mtl`, their
+    // `.model`'s, are read: the rule judges them all the same.
     let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
     let lines = run.messages();
     assert_eq!(
         findings_of(&lines, export),
         [
             "Error mtl_common_path_invalid [DropFolder] at Players/06 - B (file=face_high.mtl, attribute=path, value=common/team_folder/hair.dds)",
+            "Error mtl_common_path_invalid [DropFolder] at Players/10 - F (file=face_high.mtl, attribute=path, value=Common/hair.dds)",
             IDENTIFIED,
             "Info xml_ignored_fox [Keep] at Players/05 - A (file=face.xml)",
+            "Info xml_ignored_fox [Keep] at Players/09 - E (file=face.xml)",
         ],
         "{lines:#?}"
     );

@@ -910,6 +910,43 @@ fn an_alpha_named_texture_fades_a_pre_fox_dds() {
 
 // TC-TEX-28
 #[test]
+fn an_alpha_list_makes_the_levels_a_one_level_dds_lacks() {
+    // GIVEN an opaque 16x16 body_mips_alpha255-127-0.dds holding one level: the texture
+    // written holds the full chain, each level faded by its value.
+    let solid = Decoded {
+        width: 16,
+        height: 16,
+        mips: vec![[200, 30, 30, 255].repeat(16 * 16)],
+        blocks: None,
+        authored_mips: true,
+        uncompressed: false,
+    };
+    let one_level = encode_dds(&solid, BlockCodec::Bc1).unwrap();
+    let export = "co Midcup Mips Alpha One Level";
+    for (version, path) in [(21, PLAYER_BODY), (17, PLAYER_BODY_DDS)] {
+        let sandbox = Sandbox::new(&format!("mip_levels_alpha_one_level_{version}"));
+        write_body_player(
+            &sandbox,
+            export,
+            "05",
+            &[("body_mips_alpha255-127-0.dds", one_level.clone())],
+        );
+        let entries = compile_entries(&sandbox, export, version);
+        let dds = match version {
+            21 => ftex::ftex_to_dds(&entries[path]).unwrap(),
+            _ => entries[path].clone(),
+        };
+        let levels = decode(&dds, SourceFormat::Dds).unwrap().mips.len();
+        assert_eq!(levels, 5, "PES {version}: 16, 8, 4, 2 and 1");
+        for (level, expected) in [255, 127, 0, 0, 0].into_iter().enumerate() {
+            let label = format!("PES {version}");
+            assert_level_alpha(level_color(&dds, level), level, expected, 1, &label);
+        }
+    }
+}
+
+// TC-TEX-28
+#[test]
 fn a_common_alpha_named_texture_fades_its_levels() {
     // GIVEN Common/body_mips_alpha255-0.png: the Common `body` texture's level 1
     // alpha 0.
