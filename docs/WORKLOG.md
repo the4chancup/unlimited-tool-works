@@ -13145,6 +13145,8 @@ points there.
     found by the morning of 2026-12-26 are (`gridtests`, `sewholerest`, `seextras`)
     - [~] **seextras2** the rest, 108 (`.tmp/lead/sewhole_open.txt`), most of them statements and flags taken out or flipped: tests, in three parts by the files they are in,
       each an Opus sidekick's (brief `.tmp/lead/brief_seextras2.md`; `a` the session, the lists and the Team and Gameplan screens, `b` the panels and dialogs, `c` the Squad table).
+      Parts `b` and `c` are merged, 69 of them (`f2c1af708`): 52 by a test, the others by taking out code that did nothing, or by a reason
+      why no test can see them. The crate's tests and clippy pass on both together (`.tmp/lead/seextras2bc_checks.log`).
       Then the crate is recorded (`tend mutants_diff --checked save_editor`)
     - [x] **seextras** 2026-12-26 (merge `d56fd5aae`), the 42 statements and flags that the run's extra mutants took out or flipped with no test failing, a
       sidekick's, landed first time: 34 have a test, four are left out with their reason (`.cargo/extra_mutants.toml`), and four did nothing and are
