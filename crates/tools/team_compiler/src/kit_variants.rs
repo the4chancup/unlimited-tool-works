@@ -18,7 +18,6 @@ use pes_version::{Engine, PesVersion};
 use studio_core::{Disposition, ExportId, Message, Scope};
 use vtree::ScopePath;
 
-use crate::deep::relative;
 use crate::messages::{Code, tool_message};
 use crate::mip_levels;
 use crate::plan::ids::shared_folders_taking_ids;
@@ -391,15 +390,9 @@ pub(crate) fn texture_variant_messages(
     for (directory, textures) in
         common_texture_directories(&export.common, engine, &linked_common).into_values()
     {
-        let belows: Vec<String> = textures
-            .iter()
-            .map(|file| {
-                mip_levels::texture_stem(file_stem(&relative(&file.path, &directory))).to_owned()
-            })
-            .collect();
+        let belows = mip_levels::common_belows(&directory, &textures);
         // A level file is written into its texture, so it is no member of a set.
-        let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
-        let level_files = mip_levels::valid_level_files(&mip_levels::level_files(&below_refs));
+        let level_files = mip_levels::valid_level_files(&mip_levels::level_files(&belows));
         let paths: Vec<String> = belows
             .into_iter()
             .enumerate()
@@ -932,24 +925,41 @@ mod tests {
 
     #[test]
     fn a_member_s_own_kit_n_texture_serves_its_set_s_gaps_on_fox_alone() {
-        // Kits 1 and 2: `pants` lacks kit 2, and so does `socks`, which has no such file.
+        // Kits 1 and 2: `pants` lacks kit 2, and so does `socks`, which has no such file. The
+        // same goes for `armor_bsm` and `cape_bsm`, whose sets are spelled by kit folders.
         let files = [
             ("Players/05 - A/face_high.fmdl", 1),
             ("Players/05 - A/pants_kit1.dds", 1),
             ("Players/05 - A/pants_KITN.dds", 1),
             ("Players/05 - A/socks_kit1.dds", 1),
+            ("Players/05 - A/kit1/armor_bsm.dds", 1),
+            ("Players/05 - A/kitN/armor_bsm.dds", 1),
+            ("Players/05 - A/kit1/cape_bsm.dds", 1),
         ];
-        let gap = |stem: &str| {
+        let gap = |reference: &str| {
             (
                 "Players/05 - A".to_owned(),
-                format!("{stem}_kitN"),
+                reference.to_owned(),
                 "2".to_owned(),
-                format!("{stem}_kit1"),
+                reference.replace("kitN", "kit1"),
             )
         };
         for (version, gaps) in [
-            (PesVersion::Pes21, vec![gap("socks")]),
-            (PesVersion::Pes17, vec![gap("pants"), gap("socks")]),
+            (
+                PesVersion::Pes21,
+                ["kitN/cape_bsm", "socks_kitN"].map(gap).to_vec(),
+            ),
+            (
+                PesVersion::Pes17,
+                [
+                    "kitN/armor_bsm",
+                    "kitN/cape_bsm",
+                    "pants_kitN",
+                    "socks_kitN",
+                ]
+                .map(gap)
+                .to_vec(),
+            ),
         ] {
             let kits = ["Kits/p1", "Kits/p2"];
             let export = resolved_for("co Midcup Kits", version, &files, &kits, None);
@@ -1017,8 +1027,8 @@ mod tests {
 
     #[test]
     fn a_member_s_level_files_are_no_set_and_its_alpha_list_no_part_of_its_name() {
-        // In each folder, kit 1's texture alone has hand-made levels, kit 2's alone an alpha
-        // list. Two files are textures of their own, whose sets lack kit 2: `_mip0` names no level,
+        // In each folder both kits' textures have a hand-made level, and kit 2's an alpha list
+        // too. Two files are textures of their own, whose sets lack kit 2: `_mip0` names no level,
         // and there is no `skirt_kit1` for the last to give one to.
         let files = |folder: &str| {
             [
@@ -1026,6 +1036,7 @@ mod tests {
                 "pants_kit1_mip2.dds",
                 "pants_kit1_mip0.dds",
                 "pants_kit2_mips_alpha255-0.dds",
+                "pants_kit2_mip1.png",
                 "skirt_kit1_mip2.dds",
             ]
             .map(|file| format!("{folder}/{file}"))

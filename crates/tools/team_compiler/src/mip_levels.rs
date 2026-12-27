@@ -5,9 +5,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use aesthetics_export::mips_alpha;
+use aesthetics_export::{FileDescriptor, mips_alpha};
 use dds_convert::TextureRole;
+use vtree::ScopePath;
 
+use crate::deep::relative;
+use crate::plan::roles::file_stem;
 use crate::processing::texture_role;
 
 /// The levels a `<stem>_mip` name gives: `first` and, for `_mipN-M`, `last`; `None` for
@@ -80,7 +83,7 @@ pub(crate) fn alpha_name(stem: &str) -> Option<(&str, Vec<u8>)> {
 
 /// Whether `stem` carries a `_mips_alpha` list (`alpha_name`) of several values, which gives
 /// the texture the full chain even when its file holds the top level alone
-/// (`dds_convert::with_levels`).
+/// (`dds_convert::Converter::convert_levels`).
 pub(crate) fn alpha_makes_levels(stem: &str) -> bool {
     alpha_name(stem).is_some_and(|(_, values)| values.len() > 1)
 }
@@ -89,6 +92,19 @@ pub(crate) fn alpha_makes_levels(stem: &str) -> bool {
 /// (`alpha_name`), else `stem` itself.
 pub(crate) fn texture_stem(stem: &str) -> &str {
     alpha_name(stem).map_or(stem, |(base, _)| base)
+}
+
+/// The path of each of `textures`, files of the `Common/` texture directory `directory`, as
+/// `level_files` pairs it: below the directory, without its extension and its alpha list
+/// (`texture_stem`).
+pub(crate) fn common_belows<'a>(
+    directory: &ScopePath,
+    textures: impl IntoIterator<Item = &'a FileDescriptor>,
+) -> Vec<String> {
+    textures
+        .into_iter()
+        .map(|file| texture_stem(file_stem(&relative(&file.path, directory))).to_owned())
+        .collect()
 }
 
 /// Each texture's level files of one folder's pairing: the texture's index into the belows,
@@ -100,18 +116,21 @@ pub(crate) type LevelFiles = BTreeMap<usize, Vec<(usize, Result<Levels, ()>)>>;
 /// beside it, compared on the whole below path case-folded (`vtree::fold_name`), so
 /// `jessie/body_mip2` pairs with `jessie/body` and never with the root's `body`. A suffixed
 /// file with no such texture is no level file, invalid suffix or not.
-pub(crate) fn level_files(belows: &[&str]) -> LevelFiles {
+pub(crate) fn level_files(belows: &[impl AsRef<str>]) -> LevelFiles {
     // Each below's folded path to its first index: two belows folding equal are one
     // texture's conflict, which the structure pass reports; the first is the one paired.
     let mut textures: BTreeMap<String, usize> = BTreeMap::new();
     for (index, below) in belows.iter().enumerate() {
-        textures.entry(vtree::fold_name(below)).or_insert(index);
+        textures
+            .entry(vtree::fold_name(below.as_ref()))
+            .or_insert(index);
     }
     let mut paired: LevelFiles = BTreeMap::new();
     for (index, below) in belows.iter().enumerate() {
+        let below = below.as_ref();
         let (parent, name) = match below.rsplit_once('/') {
             Some((parent, name)) => (Some(parent), name),
-            None => (None, *below),
+            None => (None, below),
         };
         let Some((base, levels)) = level_suffix(name) else {
             continue;

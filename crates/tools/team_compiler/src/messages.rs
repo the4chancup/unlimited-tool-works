@@ -361,8 +361,8 @@ pub(crate) enum Code {
     /// `texture_too_small`.
     TextureMipOverlap,
     /// A file gives mip levels past a texture's smallest one, or a `_mips_alpha` list holds
-    /// more values than the texture has levels; those levels or values are ignored, and the
-    /// rest are used.
+    /// more values than the levels the texture is written with; those levels or values are
+    /// ignored, and the rest are used.
     TextureMipLevelMissing,
     /// A DDS portrait under a DX10 extension header went out under the header
     /// `ftex::dds::header_bytes` writes for its format (the legacy one for BC1, BC2, BC3 and

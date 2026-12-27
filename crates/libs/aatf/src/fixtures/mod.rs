@@ -398,24 +398,27 @@ fn assert_economy(rules: &Rules, team: &TeamView, rows: &[Economy]) {
     }
 }
 
+/// Every embedded data block, by its file's name.
+pub(crate) const DATA_BLOCKS: [(&str, &str); 10] = [
+    ("autumn26", include_str!("../../rulesets/autumn26.rhai")),
+    ("autumn25", include_str!("../../rulesets/autumn25.rhai")),
+    ("spring26", include_str!("../../rulesets/spring26.rhai")),
+    ("vgl25", include_str!("../../rulesets/vgl25.rhai")),
+    ("vgl26", include_str!("../../rulesets/vgl26.rhai")),
+    ("vgl27", include_str!("../../rulesets/vgl27.rhai")),
+    ("vtl10", include_str!("../../rulesets/vtl10.rhai")),
+    ("vtl11", include_str!("../../rulesets/vtl11.rhai")),
+    ("vtl12f", include_str!("../../rulesets/vtl12f.rhai")),
+    ("dbc7", include_str!("../../rulesets/dbc7.rhai")),
+];
+
 /// `player_tier` answers `None` on exactly the slots `check_team`
 /// reports `NoTier` for: every embedded data block, the sample team on
 /// three versions, every slot.
 #[test]
 fn player_tier_is_none_exactly_where_check_team_reports_no_tier() {
     let (mut none, mut some) = (0usize, 0usize);
-    for (name, block) in [
-        ("autumn26", include_str!("../../rulesets/autumn26.rhai")),
-        ("autumn25", include_str!("../../rulesets/autumn25.rhai")),
-        ("spring26", include_str!("../../rulesets/spring26.rhai")),
-        ("vgl25", include_str!("../../rulesets/vgl25.rhai")),
-        ("vgl26", include_str!("../../rulesets/vgl26.rhai")),
-        ("vgl27", include_str!("../../rulesets/vgl27.rhai")),
-        ("vtl10", include_str!("../../rulesets/vtl10.rhai")),
-        ("vtl11", include_str!("../../rulesets/vtl11.rhai")),
-        ("vtl12f", include_str!("../../rulesets/vtl12f.rhai")),
-        ("dbc7", include_str!("../../rulesets/dbc7.rhai")),
-    ] {
+    for (name, block) in DATA_BLOCKS {
         let rules = Rules::from_data_block(block).unwrap_or_else(|e| panic!("{name}: {e}"));
         for version in [PesVersion::Pes15, PesVersion::Pes17, PesVersion::Pes21] {
             let team = Records::sample_on(version).view();
@@ -454,16 +457,12 @@ fn player_tier_is_none_exactly_where_check_team_reports_no_tier() {
 /// regular at, and on either side of it.
 #[test]
 fn a_goalkeeper_under_every_target_is_read_as_one() {
-    for (name, block) in [
-        ("autumn26", include_str!("../../rulesets/autumn26.rhai")),
-        ("autumn25", include_str!("../../rulesets/autumn25.rhai")),
-        ("spring26", include_str!("../../rulesets/spring26.rhai")),
-        ("vgl26", include_str!("../../rulesets/vgl26.rhai")),
-        ("vgl27", include_str!("../../rulesets/vgl27.rhai")),
-    ] {
+    let sample = TeamView::sample_team();
+    for name in ["autumn26", "autumn25", "spring26", "vgl26", "vgl27"] {
+        let (_, block) = DATA_BLOCKS.iter().find(|(stem, _)| *stem == name).unwrap();
         let rules = Rules::from_data_block(block).unwrap_or_else(|e| panic!("{name}: {e}"));
         for height in [175, 180, 185] {
-            let mut team = TeamView::sample_team();
+            let mut team = sample.clone();
             let goalkeeper = player_mut(&mut team, 0);
             assert_eq!(goalkeeper.position, Some(position("GK")));
             goalkeeper.height = height;
@@ -482,18 +481,7 @@ fn a_goalkeeper_under_every_target_is_read_as_one() {
 #[test]
 fn team_reading_names_the_system_check_team_reads_the_team_under() {
     let mut systems = BTreeSet::new();
-    for (name, block) in [
-        ("autumn26", include_str!("../../rulesets/autumn26.rhai")),
-        ("autumn25", include_str!("../../rulesets/autumn25.rhai")),
-        ("spring26", include_str!("../../rulesets/spring26.rhai")),
-        ("vgl25", include_str!("../../rulesets/vgl25.rhai")),
-        ("vgl26", include_str!("../../rulesets/vgl26.rhai")),
-        ("vgl27", include_str!("../../rulesets/vgl27.rhai")),
-        ("vtl10", include_str!("../../rulesets/vtl10.rhai")),
-        ("vtl11", include_str!("../../rulesets/vtl11.rhai")),
-        ("vtl12f", include_str!("../../rulesets/vtl12f.rhai")),
-        ("dbc7", include_str!("../../rulesets/dbc7.rhai")),
-    ] {
+    for (name, block) in DATA_BLOCKS {
         let rules = Rules::from_data_block(block).unwrap_or_else(|e| panic!("{name}: {e}"));
         for version in [PesVersion::Pes15, PesVersion::Pes17, PesVersion::Pes21] {
             let team = Records::sample_on(version).view();

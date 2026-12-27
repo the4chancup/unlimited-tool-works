@@ -301,6 +301,43 @@ fn a_common_kit_set_link_falls_only_with_its_last_member() {
 }
 
 #[test]
+fn a_common_kit_set_link_with_a_file_of_its_name_falls_only_with_every_file() {
+    let (own, member) = ("Common/kitN/armor_bsm.dds", "Common/kit1/armor_bsm.dds");
+    let files = &[
+        (own, 9),
+        (member, 9),
+        ("Players/03 - A/kitN/armor_bsm.dds.common", 0),
+    ];
+    for (dropped, link_dropped) in [
+        (&[own][..], false),
+        (&[member], false),
+        (&[own, member], true),
+    ] {
+        let report = with_findings(
+            files,
+            dropped
+                .iter()
+                .map(|path| far_vertex(file_scope(path), Disposition::DropFile))
+                .collect(),
+        );
+        let mut expected: Vec<ValidationIssue> = dropped
+            .iter()
+            .map(|path| far_vertex_issue(file_scope(path), Disposition::DropFile))
+            .collect();
+        // The finding names the file of the link's own name.
+        expected.extend(link_dropped.then(|| {
+            dropped_link(
+                "Players/03 - A",
+                "armor_bsm.dds.common",
+                own,
+                "vertex_too_far_from_origin",
+            )
+        }));
+        assert_eq!(report.issues, expected, "{dropped:?} dropped");
+    }
+}
+
+#[test]
 fn a_content_finding_dropping_a_common_file_cascades_through_a_shared_folder() {
     // The dropped `Common/` file takes the shared folder's `.common` link down with it,
     // and the players linking that folder follow in the same pass.

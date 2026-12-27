@@ -8,9 +8,11 @@ use std::sync::{Arc, Mutex};
 
 use sha2::{Digest, Sha256};
 
+use crate::encode::is_bc5_source;
+use crate::levels::{LevelSource, with_levels};
 use crate::{
-    BlockCodec, CachePolicy, ConvertError, Decoded, LevelSource, SourceFormat, SourceHash, Target,
-    TextureRole, dds, source_hash, with_levels,
+    BlockCodec, CachePolicy, ConvertError, Decoded, SourceFormat, SourceHash, Target, TextureRole,
+    dds, source_hash,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -66,12 +68,19 @@ impl Converter {
         })
     }
 
-    /// `bytes` in `format` with the levels `files` give and `alpha`'s fade
-    /// ([`crate::with_levels`]), converted for `target`, cached under a key covering
-    /// the texture's and every file's bytes, their levels and `alpha`. Unlike
-    /// [`Converter::convert`] there is no pass-through: the texture's own blocks are
-    /// dropped, and its authored levels too when `files` is not empty. A level file that
-    /// cannot be decoded fails as [`ConvertError::LevelFile`], naming its place in `files`.
+    /// `bytes` in `format` with hand-made levels, converted for `target`, cached under a key
+    /// covering the texture's and every file's bytes, their levels and `alpha`.
+    ///
+    /// With `files`, each level that one names is that file's image, resized, and every other
+    /// level is made from the texture's top one. With none, a DDS or FTEX keeps its own levels,
+    /// unless it holds one level and `alpha` several values: it then gets the full chain, as a
+    /// picture does. `alpha` multiplies the alpha of each level that no file gives by its value
+    /// over 255, from level 0 on, the last value standing for every smaller level.
+    ///
+    /// Unlike [`Converter::convert`] there is no pass-through: the texture's own blocks are
+    /// dropped. A BC5 texture is written as a normal map whatever role `target` gives, and
+    /// `alpha` fades no normal map, whose alpha holds the normal's X. A level file that cannot
+    /// be decoded fails as [`ConvertError::LevelFile`], naming its place in `files`.
     pub fn convert_levels(
         &self,
         bytes: &[u8],
@@ -182,15 +191,19 @@ fn decode_and_convert(
 }
 
 /// `decode` of the texture and of each level file, [`with_levels`] with `alpha`,
-/// then `convert`.
+/// then `convert`, in the normal-map role for a BC5 texture whatever `target`'s.
 fn decode_levels_and_convert(
     bytes: &[u8],
     format: SourceFormat,
     files: &[LevelFile],
     alpha: &[u8],
-    target: Target,
+    mut target: Target,
 ) -> Result<Vec<u8>, ConvertError> {
     let mut texture = crate::decode(bytes, format)?;
+    // `convert` tells a BC5 source by its blocks, which `with_levels` drops.
+    if is_bc5_source(&texture) {
+        target.role = TextureRole::Normal;
+    }
     let mut images = files
         .iter()
         .enumerate()
@@ -301,11 +314,16 @@ mod tests {
         let out = Converter::new()
             .convert_levels(bytes, format, files, &[], target, CachePolicy::Use)
             .unwrap();
-        let out_format = match target.version.engine() {
+        decoded_for(&out, target.version)
+    }
+
+    /// `made`, a texture converted for `version`, decoded.
+    fn decoded_for(made: &[u8], version: PesVersion) -> Decoded {
+        let format = match version.engine() {
             Engine::PreFox => SourceFormat::Dds,
             Engine::Fox => SourceFormat::Ftex,
         };
-        crate::decode(&out, out_format).unwrap()
+        crate::decode(made, format).unwrap()
     }
 
     /// Every texel's `channel` of `mip` within `BC3_TOLERANCE` of `expected`.
@@ -378,6 +396,49 @@ mod tests {
         assert_channel(&decoded.mips[0], 3, 40);
         assert_channel(&decoded.mips[2], 3, 90);
         assert_channel(&decoded.mips[2], 1, 160);
+    }
+
+    #[test]
+    fn a_bc5_texture_with_a_level_file_stays_a_normal_map_in_the_color_role() {
+        let texture = include_bytes!("../tests/fixtures/bc5.dds");
+        let read = crate::decode(texture, SourceFormat::Dds).unwrap();
+        assert_eq!(read.blocks.unwrap().codec, BlockCodec::Bc5, "premise");
+        let level_png = png([90, 160, 0, 255], 8);
+        // One drawn as a picture, X in red, and one stored as the game's own normal maps are,
+        // X in alpha.
+        let level_dds = bc3_dds([160, 160, 160, 90], 8);
+        // PES 21 reads BC5, so it keeps the blocks of the texture without the file. PES 18, of
+        // the same engine, does not: it gets the texture that this crate makes of them.
+        for (version, without_file, blue) in [
+            (PesVersion::Pes17, PesVersion::Pes17, 160),
+            (PesVersion::Pes21, PesVersion::Pes18, 0),
+        ] {
+            let without_file = target(without_file, TextureRole::Color);
+            let plain = crate::convert(
+                &crate::decode(texture, SourceFormat::Dds).unwrap(),
+                without_file,
+            )
+            .unwrap();
+            let plain = decoded_for(&plain, version);
+            for file in [
+                level_file(&level_png, SourceFormat::Png),
+                level_file(&level_dds, SourceFormat::Dds),
+            ] {
+                let format = file.format;
+                let made = convert_levels(
+                    texture,
+                    SourceFormat::Dds,
+                    &[file],
+                    target(version, TextureRole::Color),
+                );
+                let codec = |image: &Decoded| image.blocks.as_ref().unwrap().codec;
+                assert_eq!(codec(&made), codec(&plain), "{version}, {format:?}");
+                assert_eq!(made.mips[0], plain.mips[0], "{version}, {format:?}");
+                assert_channel(&made.mips[2], 3, 90);
+                assert_channel(&made.mips[2], 1, 160);
+                assert_channel(&made.mips[2], 2, blue);
+            }
+        }
     }
 
     #[test]

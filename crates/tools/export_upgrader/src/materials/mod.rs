@@ -313,10 +313,11 @@ fn respell_marker(directory: &mut String, folder: &str, rest: &str) {
     *directory = format!("{folder}{rest}");
 }
 
-/// The `common_reference_kept` on a `.mtl`/FMDL file (`written` the
-/// reference as written): the file the export ships without.
-fn kept(written: &str, input: &str) -> Message {
-    tool_message(
+/// Adds to `findings`, a `.mtl`/FMDL file's, its `common_reference_kept`
+/// (`written` the reference as written): the file the export ships without.
+/// Once for each reference, though every material that names it gives it again.
+fn report_kept(findings: &mut Vec<Message>, written: &str, input: &str) {
+    let kept = tool_message(
         Code::CommonReferenceKept,
         Scope::File {
             export_id: INPUT,
@@ -324,7 +325,10 @@ fn kept(written: &str, input: &str) -> Message {
         },
         Disposition::Keep,
         vec![("reference", written.to_owned())],
-    )
+    );
+    if !findings.contains(&kept) {
+        findings.push(kept);
+    }
 }
 
 /// The values one file's references share: the model folder it sits in
@@ -631,7 +635,7 @@ fn common_decision(
         // A shared folder's or `Common/` file's Common reference is
         // respelled, no link — reported when `Common/` lacks it.
         if matching.is_empty() {
-            pass.findings.push(kept(written, ctx.input));
+            report_kept(pass.findings, written, ctx.input);
         }
         return None;
     }
@@ -651,14 +655,14 @@ fn common_decision(
     };
     let Some(common_rest) = common_rest else {
         if !game_dir {
-            pass.findings.push(kept(written, ctx.input));
+            report_kept(pass.findings, written, ctx.input);
         }
         return None;
     };
     // A `.mtl`/`.fmdl` in a subfolder naming a Common subfolder: the path
     // below it and the link mirroring `Common/` cannot agree.
     if !game_dir && !sub.is_empty() && ctx.rest.contains('/') {
-        pass.findings.push(kept(written, ctx.input));
+        report_kept(pass.findings, written, ctx.input);
         return None;
     }
     // The clash check: the folders a bare name looks in, nearest first
@@ -676,7 +680,7 @@ fn common_decision(
         )
     }) {
         if !game_dir {
-            pass.findings.push(kept(written, ctx.input));
+            report_kept(pass.findings, written, ctx.input);
         }
         return None;
     }

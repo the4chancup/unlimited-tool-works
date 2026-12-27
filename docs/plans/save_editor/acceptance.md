@@ -937,7 +937,8 @@ SE-GUI-18  GIVEN an aesthetics patch of the save's version
                 the pointer held, THEN the preview drawn stays, and Apply recomputes it first,
                 the edit kept and the patch's values on it; GIVEN a patch of 50 teams, 10 of
                 them missing from the save, in the shortest window THEN `Open patch…` and
-                `Apply` are in view
+                `Apply` are in view; GIVEN a warning wider than the panel THEN it wraps inside it, and
+                WHEN Apply is clicked THEN the `Applied` line is in view under the list
 SE-GUI-19  GIVEN a player with name color codes
            WHEN settings.toml generation runs on his folder from the view
            THEN the file holds the explicit name string with its codes (never `name = true`,
@@ -1054,7 +1055,9 @@ SE-GUI-91  GIVEN the PES 2021 save on /gd/ (722), its player 10 selected (LB; 12
                 enough to show row 10, which stands at the list's bottom edge; GIVEN the Team
                 selector on /3/ and `72210` typed in the filter WHEN row 10 is clicked, the window
                 opened and Select clicked with /gd/ chosen THEN the selector reads /gd/, the filter
-                is empty and rows 10 and 19 are both in the list
+                is empty and rows 10 and 19 are both in the list; GIVEN the start of player 10's name
+                typed in the filter WHEN Select is clicked with /gd/ chosen THEN the selector, the
+                filter and the category stay as they are
 SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
            WHEN the view is drawn
            THEN it is titled `4 players`, the toggle's Appearance disabled; Height reads 175
@@ -1407,17 +1410,16 @@ SE-GUI-106 GIVEN the PES 2021 save open, a player holding nation 135 selected
                 STATES` on the PES 2017 save; a held 100, which PES 2021 lacks, reads `100 -
                 ?`); WHEN the list is opened THEN it lists the version's nations by ID, the
                 held row in view on the first frame it draws; WHEN 231 is typed in the open
-                list THEN `231 - SAN MARINO` is picked and scrolled into view, and one Undo puts
-                135 back; WHEN `san` is typed instead THEN 231 is picked the same; WHEN `South
+                list THEN `231 - SAN MARINO` is picked, its row alone marked, and scrolled into
+                view, and one Undo puts 135 back; WHEN `san` is typed instead THEN 231 is picked the same; WHEN `South
                 S` is typed THEN 312 is picked; WHEN a pause of over a second parts two digits
                 THEN the second starts a new ID, and one Undo after the list closes still puts
                 135 back; WHEN `23 1` is typed THEN 231 is picked, a space ignored in an ID;
                 WHEN `-ital` is typed THEN 215 is picked, a character that is no letter,
                 digit or space ignored; WHEN Down is pressed in the open list, then 231 typed
                 and Enter pressed THEN 231 stays picked and the list closes; WHEN 231 is typed
-                and Escape pressed, at once or
-                over a second later THEN the list closes, the player holds 135 and Undo has
-                nothing new to take back
+                and Escape pressed, at once, over a second later or after Down, THEN the list
+                closes, the player holds 135 and Undo has nothing new to take back
 SE-GUI-107 GIVEN SE-TOML-11's save
            WHEN it is opened
            THEN the status bar's warning reads `This save holds no cup team (ids 701 to
@@ -1462,8 +1464,8 @@ SE-GUI-30  GIVEN the PES 17 save open on a team with violations under the active
                 to this player`, a `FieldedNotA` row's `Click to show him on the team's pitch` and a
                 team-wide row's none, and clicking a row
                 selects that player (a `FieldedNotA` row his team's row, the named preset
-                shown on a formation carrying the cross), a click on a team-wide row
-                selecting nothing; GIVEN Squad shown and 8 typed over a cell WHEN a `FieldedNotA` row is
+                shown on a formation carrying the cross) and scrolls the player list to the row
+                selected, a click on a team-wide row selecting nothing; GIVEN Squad shown and 8 typed over a cell WHEN a `FieldedNotA` row is
                 clicked THEN the typed value is written, Gameplan shows his team's pitch, and the
                 Team selector reads All teams again if it did before Squad; WHEN an edit fixes one of them THEN the list stays,
                 marked `checking…`, until the check returns, its row then gone and N one less,

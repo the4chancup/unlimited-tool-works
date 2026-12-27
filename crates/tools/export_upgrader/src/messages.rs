@@ -555,7 +555,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "kit_without_config",
         Severity::Warning,
         r#"A Team Note kit entry gives a slot no `Kit Configs` config does."#,
-        r#"The kit still gets its folder, with its colors and any textures `Kit Textures/` has for it. In a `Full` export the compiler adds the template config, and a placeholder texture if the kit has no main one (`u0XXXp1.dds` for the first kit). In a `Midcup` export the installed kit keeps its config, and only those colors and textures change."#,
+        r#"The kit still gets its folder, with its colors and any textures `Kit Textures/` has for it. In a `Full` export the compiler adds the template config, and a placeholder texture if the kit has no main one (`u0XXXp1.dds` for the first kit). In a `Midcup` export the installed kit keeps its config, and only its colors, its icon in the menus and those textures change."#,
     ),
     (
         "config_without_kit_entry",
@@ -603,7 +603,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "common_reference_kept",
         Severity::Warning,
         r#"An `.mtl` or `.fmdl` reference into the team's `Common/` that names a file the input's `Common/` does not hold, or that a `.common` link cannot stand for (the model's folder already holds a texture or link of that name, or a `.mtl` or `.fmdl` in a subfolder names a Common subfolder)."#,
-        r#"It stays a path into the team's Common, in the new spelling `team_common_folder/`. If the folder of the `.mtl` or `.fmdl`, or one above it in the model's folder, holds a texture or link of that name, the model wears that one. Otherwise it wears the one in the export's `Common/`. If that has none either, only an installed CPK can still supply it."#,
+        r#"It stays a path into the team's Common, in the new spelling `team_common_folder/`. If the folder of the `.mtl` or `.fmdl`, or one above it in the model's folder, holds a texture or link of that name, the model wears that one. Otherwise it wears the one in the export's `Common/`. If that has none either, only an installed CPK can still supply it or, in a referee export for PES 2015 to 2017, the compiler's own referee files."#,
     ),
     (
         "model_far_dropped",

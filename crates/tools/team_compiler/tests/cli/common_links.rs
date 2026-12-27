@@ -1261,6 +1261,49 @@ fn a_common_kit_folder_set_completes_and_the_model_names_the_kitn_reference() {
     );
 }
 
+// TC-CMN-21
+#[test]
+fn a_link_naming_a_common_kit_folder_set_brings_the_file_of_its_name_and_the_members() {
+    let sandbox = Sandbox::new("cmn_kit_folder_own_reference");
+    let export = "exports/co Midcup Kits";
+    for slot in ["p1", "p2"] {
+        sandbox.write(&format!("{export}/Kits/{slot}/kit.dds"), &tracer_kit());
+    }
+    let player = format!("{export}/Players/05 - A");
+    sandbox.write(
+        &format!("{player}/face_high.fmdl"),
+        &model_naming_in("armor_bsm.dds", "./kitN/"),
+    );
+    sandbox.write(&format!("{player}/kitN/armor_bsm.dds.common"), b"");
+    let (own, kit1) = (tracer_kit(), tracer_player_file("shirt.dds"));
+    sandbox.write(&format!("{export}/Common/kitN/armor_bsm.dds"), &own);
+    sandbox.write(&format!("{export}/Common/kit1/armor_bsm.dds"), &kit1);
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+    // The file of the reference's name serves kit 2.
+    assert!(
+        !lines
+            .iter()
+            .any(|line| line.contains("kit_variant_missing")),
+        "{lines:#?}"
+    );
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    for (folder, source) in [("kitN", &own), ("kit1", &kit1)] {
+        let path = format!(
+            "Asset/model/character/common/714/{folder}/sourceimages/#windx11/armor_bsm.ftex"
+        );
+        let written = entries
+            .get(&path)
+            .unwrap_or_else(|| panic!("{path} is not among {:#?}", entries.keys()));
+        let converted = ftex::dds_to_ftex(source, ftex::ColorSpace::Normal).unwrap();
+        assert_eq!(*written, converted, "{folder}");
+    }
+}
+
 // TC-CMN-26
 #[test]
 fn a_texture_link_naming_a_kit_stem_finds_its_members_in_common() {

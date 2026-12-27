@@ -63,7 +63,6 @@ use pes_version::PesVersion;
 use sha2::{Digest, Sha256};
 
 pub use cache::{Converter, LevelFile};
-pub use levels::{LevelSource, with_levels};
 pub use mips::chain_len;
 pub use raster::encode_png;
 pub use resample::resize_straight_alpha;

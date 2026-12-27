@@ -50,10 +50,19 @@ const PLAYER_MIP0: &str =
 /// The `Common/` texture home on Fox.
 const COMMON_BODY: &str = "Asset/model/character/common/714/sourceimages/#windx11/body.ftex";
 
-/// The mean color of mip `level` of the DDS `bytes` decodes to, as `[r, g, b, a]`.
-fn level_color(bytes: &[u8], level: usize) -> [u32; 4] {
-    let decoded = decode(bytes, SourceFormat::Dds).unwrap();
-    let pixels = &decoded.mips[level];
+/// The texture `bytes`, a CPK's `.ftex` or `.dds`, decoded.
+fn decoded(bytes: &[u8]) -> Decoded {
+    let format = if bytes.starts_with(b"FTEX") {
+        SourceFormat::Ftex
+    } else {
+        SourceFormat::Dds
+    };
+    decode(bytes, format).unwrap()
+}
+
+/// The mean color of mip `level` of `texture`, as `[r, g, b, a]`.
+fn level_color(texture: &Decoded, level: usize) -> [u32; 4] {
+    let pixels = &texture.mips[level];
     let mut sum = [0u64; 4];
     for px in pixels.as_chunks::<4>().0 {
         for (s, &v) in sum.iter_mut().zip(px) {
@@ -62,11 +71,6 @@ fn level_color(bytes: &[u8], level: usize) -> [u32; 4] {
     }
     let n = (pixels.len() / 4) as u64;
     std::array::from_fn(|c| ((sum[c] + n / 2) / n) as u32)
-}
-
-/// The mean color of mip `level` of the FTEX `bytes`, converted back to a DDS first.
-fn ftex_level_color(bytes: &[u8], level: usize) -> [u32; 4] {
-    level_color(&ftex::ftex_to_dds(bytes).unwrap(), level)
 }
 
 /// Asserts mip `level`'s mean color is `expected` within block compression's error.
@@ -141,14 +145,14 @@ fn hand_made_mip_levels_reach_the_written_texture() {
         ],
     );
     let entries = compile_entries(&sandbox, export, 21);
-    let body = &entries[PLAYER_BODY];
+    let body = decoded(&entries[PLAYER_BODY]);
     for level in 0..11 {
         let expected = match level {
             2 => green,
             5..=10 => blue,
             _ => red,
         };
-        assert_level_color(ftex_level_color(body, level), level, expected, "png");
+        assert_level_color(level_color(&body, level), level, expected, "png");
     }
     assert!(
         entries.keys().all(|path| !path.contains("_mip")),
@@ -175,14 +179,14 @@ fn hand_made_mip_levels_reach_the_written_texture() {
         ],
     );
     let entries = compile_entries(&sandbox, export, 21);
-    let body = &entries[PLAYER_BODY];
+    let body = decoded(&entries[PLAYER_BODY]);
     for level in 0..11 {
         let expected = match level {
             2 => green,
             5..=10 => blue,
             _ => [top[0], top[1], top[2]],
         };
-        assert_level_color(ftex_level_color(body, level), level, expected, "dds");
+        assert_level_color(level_color(&body, level), level, expected, "dds");
     }
 }
 
@@ -202,9 +206,8 @@ fn hand_made_mip_levels_reach_a_pre_fox_dds() {
         ],
     );
     let entries = compile_entries(&sandbox, export, 17);
-    let body = &entries[PLAYER_BODY_DDS];
-    let plain = wezlib::decompress_if_wrapped(body).unwrap();
-    assert_level_color(level_color(&plain, 2), 2, [30, 200, 30], "pes17 level 2");
+    let body = decoded(&entries[PLAYER_BODY_DDS]);
+    assert_level_color(level_color(&body, 2), 2, [30, 200, 30], "pes17 level 2");
     assert!(
         entries.keys().all(|path| !path.contains("_mip")),
         "a level file is never written as a texture of its own: {:?}",
@@ -226,13 +229,8 @@ fn common_mip_levels_pair_inside_their_directory() {
         &solid_png(256, 256, [30, 200, 30, 255]),
     );
     let entries = compile_entries(&sandbox, export, 21);
-    let body = &entries[COMMON_BODY];
-    assert_level_color(
-        ftex_level_color(body, 2),
-        2,
-        [30, 200, 30],
-        "common level 2",
-    );
+    let body = decoded(&entries[COMMON_BODY]);
+    assert_level_color(level_color(&body, 2), 2, [30, 200, 30], "common level 2");
     assert!(
         entries.keys().all(|path| !path.contains("_mip")),
         "a level file is never written as a texture of its own: {:?}",
@@ -243,56 +241,56 @@ fn common_mip_levels_pair_inside_their_directory() {
 // TC-TEX-26
 #[test]
 fn a_level_file_is_held_to_no_size_rule() {
-    // GIVEN a 1024x1024 body.png beside a 2x2 body_mip2.png on PES 21: no size finding
-    // for the level file, and level 2 is the file's, resized; GIVEN the same 100x60
-    // file alone as skin.png it still reports texture_not_pow2.
-    let sandbox = Sandbox::new("mip_levels_size");
+    // GIVEN a 256x256 body.png beside a 2x2 body_mip2.png and a 102x60 body_mip3.png: no size
+    // finding for either level file, and their levels are theirs, resized; GIVEN the same
+    // 102x60 file alone as skin.png it reports its engine's size finding.
     let export = "co Midcup Mip Size";
-    write_body_player(
-        &sandbox,
-        export,
-        "05",
-        &[
-            ("body.png", solid_png(1024, 1024, [200, 30, 30, 255])),
-            ("body_mip2.png", solid_png(2, 2, [30, 200, 30, 255])),
-        ],
-    );
-    write_skin_player(
-        &sandbox,
-        export,
-        "06",
-        "skin.png",
-        &solid_png(100, 60, [30, 30, 200, 255]),
-    );
-    let pes = PesVersion::from_number(21).unwrap();
-    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-    let messages = run.messages();
-    let findings = findings_of(&messages, export);
-    let pow2: Vec<&str> = findings
-        .iter()
-        .copied()
-        .filter(|line| line.contains("texture_not_pow2"))
-        .collect();
-    assert_eq!(
-        pow2,
-        ["Error texture_not_pow2 [DropFolder] at Players/06 - A (file=skin.png)"],
-        "only the lone 100x60 texture reports the size rule"
-    );
-    assert!(
-        findings
-            .iter()
-            .all(|line| !line.contains("texture_too_small")),
-        "a 2x2 level file is held to no size rule: {findings:?}"
-    );
-    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    let body = &entries[PLAYER_BODY];
-    assert_level_color(
-        ftex_level_color(body, 2),
-        2,
-        [30, 200, 30],
-        "resized level file",
-    );
+    let blue = solid_png(102, 60, [30, 30, 200, 255]);
+    for (version, body, code) in [
+        (21, PLAYER_BODY, "texture_not_pow2"),
+        (17, PLAYER_BODY_DDS, "texture_not_div4"),
+    ] {
+        let sandbox = Sandbox::new(&format!("mip_levels_size_{version}"));
+        write_body_player(
+            &sandbox,
+            export,
+            "05",
+            &[
+                ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+                ("body_mip2.png", solid_png(2, 2, [30, 200, 30, 255])),
+                ("body_mip3.png", blue.clone()),
+            ],
+        );
+        write_skin_player(&sandbox, export, "06", "skin.png", &blue);
+        let pes = PesVersion::from_number(version.into()).unwrap();
+        sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+        let run = sandbox.run(
+            &pes_settings(&sandbox, version),
+            &["compile", "--no-deploy"],
+        );
+        let messages = run.messages();
+        let sizes: Vec<&str> = findings_of(&messages, export)
+            .into_iter()
+            .filter(|line| {
+                ["texture_not_pow2", "texture_not_div4", "texture_too_small"]
+                    .iter()
+                    .any(|code| line.contains(code))
+            })
+            .collect();
+        assert_eq!(
+            sizes,
+            [format!(
+                "Error {code} [DropFolder] at Players/06 - A (file=skin.png)"
+            )],
+            "PES {version}: only the lone texture is held to a size rule"
+        );
+        let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+        let body = decoded(&entries[body]);
+        for (level, color) in [(2, [30, 200, 30]), (3, [30, 30, 200])] {
+            let label = format!("PES {version}, resized level file");
+            assert_level_color(level_color(&body, level), level, color, &label);
+        }
+    }
 }
 
 // TC-TEX-27
@@ -470,15 +468,34 @@ fn mip_level_findings_and_their_dispositions() {
         compile.messages()
     );
     let entries = cpk_entries(&cpk);
-    let body = &entries[PLAYER_BODY];
+    let body = decoded(&entries[PLAYER_BODY]);
     for level in [7, 8] {
-        assert_level_color(
-            ftex_level_color(body, level),
-            level,
-            [30, 200, 30],
-            "missing case",
-        );
+        let color = level_color(&body, level);
+        assert_level_color(color, level, [30, 200, 30], "missing case");
     }
+}
+
+// TC-TEX-27
+#[test]
+fn a_lone_level_file_is_written_under_its_whole_name() {
+    let sandbox = Sandbox::new("mip_level_lone");
+    let export = "co Midcup Mips Lone";
+    write_skin_player(
+        &sandbox,
+        export,
+        "05",
+        "skin.png",
+        &solid_png(64, 64, [200, 30, 30, 255]),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Players/05 - A/body_mip2.png"),
+        &solid_png(64, 64, [30, 200, 30, 255]),
+    );
+
+    let entries = compile_entries(&sandbox, export, 21);
+
+    let lone = decoded(&entries[&PLAYER_BODY.replace("body", "body_mip2")]);
+    assert_level_color(level_color(&lone, 0), 0, [30, 200, 30], "lone");
 }
 
 // An invalid level file is no level file anywhere but its finding: under `pass_through`
@@ -532,8 +549,8 @@ fn an_invalid_level_file_is_an_ordinary_texture_under_pass_through() {
     );
     // Neither `body` takes the invalid file's levels: level 2 is the texture's own red.
     for path in [PLAYER_BODY, COMMON_BODY] {
-        let body = &entries[path];
-        assert_level_color(ftex_level_color(body, 2), 2, [200, 30, 30], path);
+        let body = decoded(&entries[path]);
+        assert_level_color(level_color(&body, 2), 2, [200, 30, 30], path);
     }
 }
 
@@ -715,13 +732,8 @@ fn a_texture_link_brings_the_mip_files_beside_its_target() {
         ],
     );
     let entries = compile_entries(&sandbox, export, 21);
-    let body = &entries[COMMON_JESSIE_BODY];
-    assert_level_color(
-        ftex_level_color(body, 2),
-        2,
-        [30, 200, 30],
-        "linked level 2",
-    );
+    let body = decoded(&entries[COMMON_JESSIE_BODY]);
+    assert_level_color(level_color(&body, 2), 2, [30, 200, 30], "linked level 2");
     assert!(
         entries.keys().all(|path| !path.contains("_mip")),
         "a level file is never written as a texture of its own: {:?}",
@@ -802,15 +814,10 @@ fn a_texture_link_brings_the_mip_files_of_an_alpha_named_target() {
         ],
     );
     let entries = compile_entries(&sandbox, export, 21);
-    let body = &entries[COMMON_JESSIE_BODY];
-    assert_level_color(
-        ftex_level_color(body, 1),
-        1,
-        [30, 200, 30],
-        "linked level 1",
-    );
-    assert_level_alpha(ftex_level_color(body, 1), 1, 255, 0, "linked level 1");
-    assert_level_alpha(ftex_level_color(body, 2), 2, 0, 0, "linked level 2");
+    let body = decoded(&entries[COMMON_JESSIE_BODY]);
+    assert_level_color(level_color(&body, 1), 1, [30, 200, 30], "linked level 1");
+    assert_level_alpha(level_color(&body, 1), 1, 255, 0, "linked level 1");
+    assert_level_alpha(level_color(&body, 2), 2, 0, 0, "linked level 2");
     assert!(
         entries
             .keys()
@@ -833,86 +840,146 @@ fn assert_level_alpha(color: [u32; 4], level: usize, expected: u32, tolerance: u
 #[test]
 fn an_alpha_named_texture_is_its_base_with_faded_levels() {
     // GIVEN an opaque 256x256 body_mips_alpha255-255-127-0.png: the player's `body`
-    // texture, BC3, levels 0 and 1 opaque, level 2 at half alpha, levels 3 and 8
+    // texture, BC3, levels 0 and 1 opaque, level 2 at half alpha, levels 3 to 8
     // transparent; no entry's path holds `mips_alpha`.
-    let sandbox = Sandbox::new("mip_levels_alpha");
     let export = "co Midcup Mips Alpha";
-    write_body_player(
-        &sandbox,
-        export,
-        "05",
-        &[(
-            "body_mips_alpha255-255-127-0.png",
-            solid_png(256, 256, [200, 30, 30, 255]),
-        )],
-    );
-    let pes = PesVersion::from_number(21).unwrap();
-    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-    let lines = run.messages();
-    let findings = findings_of(&lines, export);
-    assert!(
-        findings
-            .iter()
-            .all(|line| !line.contains("texture_not_found")),
-        "the model still names `body`: {findings:?}"
-    );
-    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    let body = &entries[PLAYER_BODY];
-    let dds = ftex::ftex_to_dds(body).unwrap();
-    let decoded = decode(&dds, SourceFormat::Dds).unwrap();
-    assert_eq!(
-        decoded.blocks.as_ref().map(|blocks| blocks.codec),
-        Some(BlockCodec::Bc3),
-        "the written texture is BC3"
-    );
-    for level in 0..9 {
-        let color = ftex_level_color(body, level);
-        let (expected, tolerance) = match level {
-            0 | 1 => (255, 0),
-            2 => (127, 1),
-            _ => (0, 0),
-        };
-        assert_level_alpha(color, level, expected, tolerance, "alpha");
+    for (version, path) in [(21, PLAYER_BODY), (17, PLAYER_BODY_DDS)] {
+        let sandbox = Sandbox::new(&format!("mip_levels_alpha_{version}"));
+        write_body_player(
+            &sandbox,
+            export,
+            "05",
+            &[(
+                "body_mips_alpha255-255-127-0.png",
+                solid_png(256, 256, [200, 30, 30, 255]),
+            )],
+        );
+        let pes = PesVersion::from_number(version.into()).unwrap();
+        sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+        let run = sandbox.run(
+            &pes_settings(&sandbox, version),
+            &["compile", "--no-deploy"],
+        );
+        let lines = run.messages();
+        let findings = findings_of(&lines, export);
+        assert!(
+            findings
+                .iter()
+                .all(|line| !line.contains("texture_not_found")),
+            "PES {version}: the model still names `body`: {findings:?}"
+        );
+        let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+        let body = decoded(&entries[path]);
+        assert_eq!(
+            body.blocks.as_ref().map(|blocks| blocks.codec),
+            Some(BlockCodec::Bc3),
+            "PES {version}: the written texture is BC3"
+        );
+        assert_eq!(body.mips.len(), 9, "PES {version}");
+        for level in 0..9 {
+            let (expected, tolerance) = match level {
+                0 | 1 => (255, 0),
+                2 => (127, 1),
+                _ => (0, 0),
+            };
+            let label = format!("PES {version}");
+            let color = level_color(&body, level);
+            assert_level_alpha(color, level, expected, tolerance, &label);
+        }
+        assert!(
+            entries.keys().all(|path| !path.contains("mips_alpha")),
+            "PES {version}: the alpha name is never written as a texture of its own: {:?}",
+            entries.keys().collect::<Vec<_>>()
+        );
     }
-    assert!(
-        entries.keys().all(|path| !path.contains("mips_alpha")),
-        "the alpha name is never written as a texture of its own: {:?}",
-        entries.keys().collect::<Vec<_>>()
-    );
 }
 
 // TC-TEX-28
 #[test]
-fn an_alpha_named_texture_fades_a_pre_fox_dds() {
-    // GIVEN the same file on PES 17: the `.dds` written as `body`, level 2's alpha
-    // 127 or 128.
-    let sandbox = Sandbox::new("mip_levels_alpha_prefox");
-    let export = "co Midcup Mips Alpha PreFox";
+fn an_alpha_list_is_held_to_the_two_levels_a_file_keeps() {
+    let red = [200, 30, 30, 255];
+    let two_levels = Decoded {
+        width: 16,
+        height: 16,
+        mips: vec![red.repeat(16 * 16), red.repeat(8 * 8)],
+        blocks: None,
+        authored_mips: true,
+        uncompressed: false,
+    };
+    let dds = encode_dds(&two_levels, BlockCodec::Bc1).unwrap();
+    let ftex = ftex::dds_to_ftex(&dds, ftex::ColorSpace::Normal).unwrap();
+    let export = "co Midcup Mips Alpha Two Levels";
+    for (version, path) in [(21, PLAYER_BODY), (17, PLAYER_BODY_DDS)] {
+        for (name, bytes) in [
+            ("body_mips_alpha255-127-0.dds", &dds),
+            ("body_mips_alpha255-127-0.ftex", &ftex),
+        ] {
+            let extension = name.rsplit_once('.').unwrap().1;
+            let sandbox = Sandbox::new(&format!("mip_levels_alpha_two_{version}_{extension}"));
+            write_body_player(&sandbox, export, "05", &[(name, bytes.clone())]);
+            let pes = PesVersion::from_number(version.into()).unwrap();
+            sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+            let run = sandbox.run(
+                &pes_settings(&sandbox, version),
+                &["compile", "--no-deploy"],
+            );
+            let lines = run.messages();
+            let missing: Vec<&str> = findings_of(&lines, export)
+                .into_iter()
+                .filter(|line| line.contains("texture_mip"))
+                .collect();
+            // `smallest` is the last of the levels written, 0 and 1.
+            let expected = format!(
+                "Warning texture_mip_level_missing [Keep] at Players/05 - A (file={name}, smallest=1)"
+            );
+            assert_eq!(missing, [expected], "PES {version}");
+            let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+            let body = decoded(&entries[path]);
+            assert_eq!(body.mips.len(), 2, "PES {version}, {name}");
+            assert_level_alpha(level_color(&body, 1), 1, 127, 1, name);
+        }
+    }
+}
+
+// TC-TEX-28
+#[test]
+fn a_subfolder_named_as_an_alpha_list_gives_its_textures_none() {
+    let sandbox = Sandbox::new("mip_levels_alpha_subfolder");
+    let export = "co Midcup Mips Alpha Subfolder";
     write_body_player(
         &sandbox,
         export,
         "05",
-        &[(
-            "body_mips_alpha255-255-127-0.png",
-            solid_png(256, 256, [200, 30, 30, 255]),
-        )],
+        &[
+            ("body.png", solid_png(64, 64, [200, 30, 30, 255])),
+            (
+                "body_mips_alpha255-0/skin.png",
+                solid_png(64, 64, [30, 200, 30, 255]),
+            ),
+        ],
     );
-    let entries = compile_entries(&sandbox, export, 17);
-    let body = &entries[PLAYER_BODY_DDS];
-    let color = level_color(body, 2);
-    assert!(
-        (127..=128).contains(&color[3]),
-        "pre-Fox level 2 alpha: got {}, want 127 or 128",
-        color[3]
-    );
+    sandbox.complete_for(&format!("exports/{export}"), PesVersion::Pes21, &[]);
+    for command in [&["check"][..], &["compile", "--no-deploy"]] {
+        let run = sandbox.run(&pes21_settings(&sandbox), command);
+        let lines = run.messages();
+        let findings = findings_of(&lines, export);
+        assert!(
+            findings.iter().all(|line| !line.contains("skin.png")),
+            "{command:?}: {findings:?}"
+        );
+    }
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    let path = "Asset/model/character/common/714/05 - A/body_mips_alpha255-0/sourceimages/\
+                #windx11/skin.ftex";
+    let skin = decoded(&entries[path]);
+    assert_level_alpha(level_color(&skin, 1), 1, 255, 0, "not faded");
 }
 
 // TC-TEX-28
 #[test]
 fn an_alpha_list_makes_the_levels_a_one_level_dds_lacks() {
-    // GIVEN an opaque 16x16 body_mips_alpha255-127-0.dds holding one level: the texture
-    // written holds the full chain, each level faded by its value.
+    // GIVEN an opaque 16x16 body_mips_alpha255-127-0.dds holding one level, or the same as an
+    // .ftex: the texture written holds the full chain, each level faded by its value.
     let solid = Decoded {
         width: 16,
         height: 16,
@@ -921,26 +988,28 @@ fn an_alpha_list_makes_the_levels_a_one_level_dds_lacks() {
         authored_mips: true,
         uncompressed: false,
     };
-    let one_level = encode_dds(&solid, BlockCodec::Bc1).unwrap();
+    let dds = encode_dds(&solid, BlockCodec::Bc1).unwrap();
+    let ftex = ftex::dds_to_ftex(&dds, ftex::ColorSpace::Normal).unwrap();
     let export = "co Midcup Mips Alpha One Level";
     for (version, path) in [(21, PLAYER_BODY), (17, PLAYER_BODY_DDS)] {
-        let sandbox = Sandbox::new(&format!("mip_levels_alpha_one_level_{version}"));
-        write_body_player(
-            &sandbox,
-            export,
-            "05",
-            &[("body_mips_alpha255-127-0.dds", one_level.clone())],
-        );
-        let entries = compile_entries(&sandbox, export, version);
-        let dds = match version {
-            21 => ftex::ftex_to_dds(&entries[path]).unwrap(),
-            _ => entries[path].clone(),
-        };
-        let levels = decode(&dds, SourceFormat::Dds).unwrap().mips.len();
-        assert_eq!(levels, 5, "PES {version}: 16, 8, 4, 2 and 1");
-        for (level, expected) in [255, 127, 0, 0, 0].into_iter().enumerate() {
-            let label = format!("PES {version}");
-            assert_level_alpha(level_color(&dds, level), level, expected, 1, &label);
+        for (extension, bytes) in [("dds", &dds), ("ftex", &ftex)] {
+            assert_eq!(
+                decoded(bytes).mips.len(),
+                1,
+                "premise: one {extension} level"
+            );
+            let label = format!("PES {version}, .{extension}");
+            let sandbox = Sandbox::new(&format!("mip_levels_alpha_one_{version}_{extension}"));
+            let name = format!("body_mips_alpha255-127-0.{extension}");
+            write_body_player(&sandbox, export, "05", &[(&name, bytes.clone())]);
+            let entries = compile_entries(&sandbox, export, version);
+            let body = decoded(&entries[path]);
+            assert_eq!(body.mips.len(), 5, "{label}: 16, 8, 4, 2 and 1");
+            for (level, expected) in [255, 127, 0, 0, 0].into_iter().enumerate() {
+                assert_level_alpha(level_color(&body, level), level, expected, 1, &label);
+            }
+            // Only the alpha fades.
+            assert_level_color(level_color(&body, 1), 1, [200, 30, 30], &label);
         }
     }
 }
@@ -957,8 +1026,8 @@ fn a_common_alpha_named_texture_fades_its_levels() {
         &solid_png(256, 256, [200, 30, 30, 255]),
     );
     let entries = compile_entries(&sandbox, export, 21);
-    let body = &entries[COMMON_BODY];
-    assert_level_alpha(ftex_level_color(body, 1), 1, 0, 0, "common level 1");
+    let body = decoded(&entries[COMMON_BODY]);
+    assert_level_alpha(level_color(&body, 1), 1, 0, 0, "common level 1");
 }
 
 // TC-TEX-28
@@ -1006,6 +1075,7 @@ fn a_linked_common_model_finds_the_alpha_named_textures_base() {
         .expect("the face package holds the linked model")
         .to_owned();
     let directories = texture_directories(package.get(&fmdl).unwrap(), "body.dds");
+    assert!(!directories.is_empty());
     assert!(
         directories.iter().all(|directory| directory
             == "/Assets/pes16/model/character/common/714/jessie/sourceimages/"),
@@ -1038,9 +1108,8 @@ fn an_alpha_fade_multiplies_each_texels_own_alpha() {
         )],
     );
     let entries = compile_entries(&sandbox, export, 21);
-    let body = &entries[PLAYER_BODY];
-    let decoded = decode(&ftex::ftex_to_dds(body).unwrap(), SourceFormat::Dds).unwrap();
-    let level1 = &decoded.mips[1];
+    let body = decoded(&entries[PLAYER_BODY]);
+    let level1 = &body.mips[1];
     let (mut left, mut right) = (0u64, 0u64);
     for (index, px) in level1.as_chunks::<4>().0.iter().enumerate() {
         if index % 128 < 64 {
@@ -1083,10 +1152,10 @@ fn a_level_file_wins_over_the_alpha_fade() {
         ],
     );
     let entries = compile_entries(&sandbox, export, 21);
-    let body = &entries[PLAYER_BODY];
-    assert_level_color(ftex_level_color(body, 1), 1, [30, 200, 30], "level 1");
-    assert_level_alpha(ftex_level_color(body, 1), 1, 255, 0, "level 1");
-    assert_level_alpha(ftex_level_color(body, 2), 2, 0, 0, "level 2");
+    let body = decoded(&entries[PLAYER_BODY]);
+    assert_level_color(level_color(&body, 1), 1, [30, 200, 30], "level 1");
+    assert_level_alpha(level_color(&body, 1), 1, 255, 0, "level 1");
+    assert_level_alpha(level_color(&body, 2), 2, 0, 0, "level 2");
 }
 
 // TC-TEX-28
