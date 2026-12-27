@@ -2305,7 +2305,9 @@ ST-COMBO-01 GIVEN a combo of five items open
             THEN each row is 21 points high and starts where the row above it ends; WHEN a
                  click lands on the line where the second and third rows meet THEN one of
                  the two is picked and the list closes; the same in the Save editor's team
-                 dropdown over the player list
+                 dropdown over the player list; WHEN Down moves the keyboard to a row and Enter is
+                 pressed THEN that row is picked and the list closes, the current row's Enter closing it
+                 too
 ST-CORNER-01 GIVEN the dark theme, then the light one
             WHEN a toolbar menu, a combo's list, a dialog, a tooltip, a button at rest,
                  hovered and pressed, and a text field are drawn

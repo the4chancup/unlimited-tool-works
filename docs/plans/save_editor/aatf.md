@@ -226,7 +226,8 @@ What this editor adds on top of the lib:
     - the playing style for `PlayingStyleRange`;
     - the skills for `SkillCardCap`;
     - the COM styles for `ComStyleCap`;
-    - the skills or the COM styles for `RequiredCard` by its card's kind;
+    - for `RequiredCard`, the panel that shows its card: COM playing styles, Skills, or the Tricks or
+      Free cards panel where the ruleset has one and the card is in it;
     - the Skills header for `Cards` and `MinCards` (the Cards used badge's), which no one
       field causes: `Cards`' budget counts every card kind and the extra A positions,
       `MinCards`' count the non-free skills and the extra A positions;

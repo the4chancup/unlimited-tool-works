@@ -1378,8 +1378,8 @@ SE-GUI-106 GIVEN the PES 2021 save open, a player holding nation 135 selected
                 135 back; WHEN `23 1` is typed THEN 231 is picked, a space ignored in an ID;
                 WHEN `-ital` is typed THEN 215 is picked, a character that is no letter,
                 digit or space ignored; WHEN Down is pressed in the open list, then 231 typed
-                and Enter
-                pressed THEN 231 stays picked; WHEN 231 is typed and Escape pressed, at once or
+                and Enter pressed THEN 231 stays picked and the list closes; WHEN 231 is typed
+                and Escape pressed, at once or
                 over a second later THEN the list closes, the player holds 135 and Undo has
                 nothing new to take back
 SE-GUI-107 GIVEN SE-TOML-11's save
@@ -1427,7 +1427,9 @@ SE-GUI-30  GIVEN the PES 17 save open on a team with violations under the active
                 team-wide row's none, and clicking a row
                 selects that player (a `FieldedNotA` row his team's row, the named preset
                 shown on a formation carrying the cross), a click on a team-wide row
-                selecting nothing; WHEN an edit fixes one of them THEN the list stays,
+                selecting nothing; GIVEN Squad shown and 8 typed over a cell WHEN a `FieldedNotA` row is
+                clicked THEN the typed value is written, Gameplan shows his team's pitch, and the
+                Team selector reads All teams again if it did before Squad; WHEN an edit fixes one of them THEN the list stays,
                 marked `checking…`, until the check returns, its row then gone and N one less,
                 and an undo brings it back; WHEN another team is opened, or another ruleset
                 picked in the toolbar's dropdown, THEN the list and N are that team's, or that
@@ -1491,7 +1493,11 @@ SE-GUI-36  GIVEN SE-GUI-30's save and team, Live AATF on and its first check ret
                 height and the check returns THEN both marks are a check mark and the cross
                 beside the box is gone; WHEN Live AATF is switched off THEN no mark is drawn;
                 WHEN another ruleset is picked THEN the old ruleset's result marks no row and
-                crosses no field, and once the new one's check returns its marks are drawn
+                crosses no field, and once the new one's check returns its marks are drawn; GIVEN VTL12
+                Friendlies picked and a player without Malicia selected THEN the cross stands beside
+                the Free cards header, not beside Skills; GIVEN VGL26 picked, Show suggestions on and a
+                player without the Heading card selected THEN the suggestion's mark stands beside the
+                Skills header, not beside Tricks
 SE-GUI-37  GIVEN the PES 17 save open on team 701
            WHEN the list is drawn
            THEN a team row heads the team's players, naming 701 and the team with its colours
