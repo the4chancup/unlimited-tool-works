@@ -157,7 +157,7 @@ armatures).
 | PES16 | 70 | identical bone set and transforms to PES17 |
 | PES17 | 70 | `dsk_deltoid_*` rest pose differs (0.25) |
 | PES18 | 76 | PES17 + `dsk_belly_{f,o,ba}_{l,r}` (as roots; PES21 hangs them under `dsk_pos_belly_*`) |
-| PES19 | 116 | adds `dsk_pos_*` helpers, `dsk_hip/leg/pants/thigh_*`, `dsk_upperarm_skin_*`; **8 bones PES21 lacks**: `dsk_pos_{1,2,3}_wrist_*`, `dsk_pos_clavicle_*`, `dsk_pos_trapezius_*` |
+| PES19 | 116 | adds `dsk_pos_*` helpers, `dsk_hip/leg/pants/thigh_*`, `dsk_upperarm_skin_*`; **10 bones PES21 lacks**: `dsk_pos_{1,2,3}_wrist_*`, `dsk_pos_clavicle_*`, `dsk_pos_trapezius_*` |
 | PES21 | 175 | adds sleeves, sternum, underarm, kneeback, thighmain, hem fakes, `pos_arm_target_*`; not a superset of PES19 |
 
 Consequences: PES21 is the right *Fox injection template* (Red's practice; older Fox games tolerate
@@ -203,7 +203,9 @@ importers put it there); the pass rewrites the bones and vertices in place:
 1. **Source bind pose.** `.model`: the inline matrices, inverted. glTF: `skin.inverseBindMatrices`.
    FMDL: the companion `.skl`; without one, the source is assumed to be **PES21**'s skeleton (the
    only Fox versions in 4cc use are 18/19/21 and their shared bones differ by ≤0.25 on `dsk_deltoid`
-   and the toe tips; FMDL files do not record their game version).
+   and the toe tips; FMDL files do not record their game version). For a bone that only PES19 has, no
+   pose is known then (`bone_matrix_unknown`). We do not look for it in PES19's tables, because we
+   found no model that holds one.
 2. **Fold bones the target lacks** (problem A). For each used bone absent from the target's body
    table, transfer its weight to the bone named by the **fold table** for that bone: one table for
    every version, name → name, in `skeletons/fold.rs`. It holds:

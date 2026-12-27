@@ -339,7 +339,7 @@ Ordinary authoring never needs them.
 |---|---|---|---|
 | `family` | string | `"shaded"` | Shader family; selects both engines' shader and defaults. One of `shaded`, `shadeless`, `metal`, `glass`. |
 | `two_sided` | bool | `false` | Render both faces. Fox: alpha flag bit 32. Pre-Fox: state `twosided`. |
-| `transparent` | bool | `false` | Alpha-blended (semi-transparent) rendering. Fox: alpha flag bit 128 on top of the family's default bits. Pre-Fox: the transparent state set (`zwrite 0`, `alphatest 0`, `alphablend 1`). Omitted = off (no texture inspection: deciding transparency from texture alpha, as the 19to16 converter does, is expensive and surprising). |
+| `transparent` | bool | the family's | Alpha-blended (semi-transparent) rendering. Fox: `true` sets alpha flag bit 128 and `false` clears it. Pre-Fox: the transparent state set (`zwrite 0`, `alphatest 0`, `alphablend 1`), or the opaque one. Omitted = the family's own flags and state set, whatever the texture holds (deciding transparency from texture alpha, as the 19to16 converter does, is expensive and surprising); `shaded` and `metal` have bit 128 there and draw opaque all the same ([the canonical model](model_conversion/ir.md), what the native importers derive). |
 | `textures` | table | see "Textures" | Canonical role → stem. |
 | `parameters` | table | family default | Shader parameter name → `[x, y, z, w]` (four numbers). Passed to whichever engine defines the name (Fox material parameters, pre-Fox `<vector>` elements); names the target engine's shader doesn't know are dropped. |
 
@@ -356,10 +356,11 @@ There is deliberately no family for the rare shaders (the pre-Fox `Overlay` deca
 `3ddc`/`eyeocclusion`/`translucent`): in a decade of exports they have not been used by members,
 so they stay reachable through the engine tables only (see the advanced example). A native import
 of one keeps its shader verbatim there with the family that best approximates it for the other
-engine. That inference is always marked approximate (`material_family_approximated`), even where
-a family substring also matches, as `3ddf` does in `pes_3ddf_basic_color_translucent` and
+engine. A Fox one's inference is always marked approximate (`material_family_approximated`), even
+where a family substring also matches, as `3ddf` does in `pes_3ddf_basic_color_translucent` and
 `lambert` does in `eyeocclusion_lambert`: shader names containing `translucent`, `3ddc` or
-`eyeocclusion` are checked first.
+`eyeocclusion` are checked first. `Overlay` is not marked, since `shadeless` is its family by a rule
+of its own (the table's right-hand column).
 
 | Family | Use | Fox shader / technique | Fox defaults | Pre-Fox shader | Pre-Fox defaults | Inferred from |
 |---|---|---|---|---|---|---|

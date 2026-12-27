@@ -211,6 +211,40 @@ fn a_bone_the_fox_target_lacks_needs_conversion() {
 }
 
 #[test]
+fn a_bone_matrix_with_no_inverse_goes_to_the_conversion_that_refuses_it() {
+    let head = skeletons(PesVersion::Pes17)
+        .body
+        .bone("sk_head")
+        .expect("sk_head")
+        .matrix;
+    let rows = [([0, 0, 0, 0], [1.0, 0.0, 0.0, 0.0])];
+    let mut prefox = prefox_skinned(&[("sk_head", head)], &rows);
+    assert!(!needs_conversion(&prefox, PesVersion::Pes17));
+    if let NativeModelBundle::PreFox { model, .. } = &mut prefox {
+        model.bones[0].matrix = [0.0; 12];
+    }
+
+    let mut fox = fox_with_skl(BOOTS21_F, BOOTS21_S);
+    assert!(!needs_conversion(&fox, PesVersion::Pes21));
+    if let NativeModelBundle::Fox { skl: Some(skl), .. } = &mut fox {
+        for bone in &mut skl.bones {
+            bone.rotation = [[0.0; 3]; 3];
+        }
+    }
+
+    for (bundle, target) in [(prefox, PesVersion::Pes17), (fox, PesVersion::Pes21)] {
+        assert!(needs_conversion(&bundle, target), "{target:?}");
+        assert!(
+            matches!(
+                convert(bundle, target),
+                Err(ConvertError::SingularBoneMatrix(_))
+            ),
+            "{target:?}"
+        );
+    }
+}
+
+#[test]
 fn a_bone_group_entry_past_the_bone_table_needs_conversion() {
     let NativeModelBundle::Fox { mut model, skl } = fox(ORAL) else {
         unreachable!()

@@ -33,6 +33,7 @@ struct, and IR operations never touch a format**) and keeps the format crates (`
 crates/libs/model_convert/src/
 ├── lib.rs              # re-exports
 ├── convert/            # NativeModelBundle, Converted, convert, needs_conversion (mod.rs; tests.rs + tests/)
+├── split_convert.rs    # convert_hand_split: a model split at the wrists first, each part then converted
 ├── affine.rs           # Affine: 3×4 row-major bone transform (multiply, invert, apply)
 ├── ir/                 # the canonical model — a data structure, not a behavior
 │   ├── mod.rs          #   CanonicalModel, Mesh, Vertices, Bone, MeshGroup, Texture

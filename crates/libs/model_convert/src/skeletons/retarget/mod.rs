@@ -64,7 +64,7 @@ fn normalized(v: [f32; 3]) -> Option<[f32; 3]> {
 /// the model by value, so an error can never leave a half-retargeted model behind;
 /// returns it with the losses.
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
-pub fn retarget(
+pub(crate) fn retarget(
     mut ir: CanonicalModel,
     target: PesVersion,
 ) -> Result<(CanonicalModel, Vec<Finding>), ConvertError> {
