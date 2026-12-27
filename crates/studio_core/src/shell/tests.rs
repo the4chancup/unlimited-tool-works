@@ -95,6 +95,41 @@ fn a_file_opened_in_a_tool_shows_that_tool_and_reaches_it_alone() {
     assert!(calls[0].opened().is_empty());
 }
 
+/// A shell over `a` and `b`, the second marked CLI-only, with `data_dir` under `dir`.
+fn shell_with_b_cli_only(dir: &Path) -> Shell {
+    let (a, calls_a) = stub("a", "A", None);
+    let (b, calls_b) = stub("b", "B", None);
+    shell_in(
+        test_settings(dir),
+        vec![a, b],
+        &[],
+        &["b"],
+        crate::tool::AppPaths {
+            exe_dir: "exe".into(),
+            data_dir: Some(dir.to_path_buf()),
+        },
+        None,
+        vec![calls_a, calls_b],
+    )
+}
+
+// ST-SIDE-12
+#[test]
+fn a_file_for_a_cli_only_tool_reaches_no_tool() {
+    let dir = TestDir::new("shell_file_cli_only");
+    let Shell {
+        mut app,
+        ctx,
+        calls,
+        ..
+    } = shell_with_b_cli_only(dir.path());
+    ctx.open_in_tool("b", Path::new("out/patch.toml"));
+    apply_requests(&mut app);
+    assert_eq!(app.active, 0, "the tool on screen stays");
+    assert!(calls[1].opened().is_empty(), "B gets no file");
+    assert!(calls[0].opened().is_empty(), "nor does A in its place");
+}
+
 #[test]
 fn notices_and_settings_changes_are_drained() {
     let Shell {
@@ -816,6 +851,29 @@ fn a_tool_that_would_hold_the_close_keeps_the_app_from_restarting() {
             "{label}: no prompt is drawn"
         );
     }
+
+    // The same with B a CLI-only tool: the window's close never asks one, so it holds no
+    // restart either.
+    let dir = TestDir::new("restart_held_cli_only");
+    let Shell {
+        mut app,
+        ctx,
+        calls,
+        ..
+    } = shell_with_b_cli_only(dir.path());
+    *calls[1].unsaved.lock().unwrap() = true;
+    app.start_elevated = Box::new(|_| Ok(()));
+    ctx.restart_elevated("a", Vec::new());
+    let egui_ctx = test_context();
+    let out = frame(&egui_ctx, &mut app, Vec::new(), true);
+    assert_eq!(calls[0].refusals(), [], "a CLI-only tool holds nothing");
+    assert_eq!(closes(&out), 1, "the restart goes through");
+    let out = frame_closing(&egui_ctx, &mut app);
+    assert!(
+        !out.commands.contains(&egui::ViewportCommand::CancelClose),
+        "and so does the close it asks for"
+    );
+    assert_eq!(calls[1].holds(), 0, "which never asks it");
 }
 
 /// Frames until a started check's reply is drained: the poll was seen

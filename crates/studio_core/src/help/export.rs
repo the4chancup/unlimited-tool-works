@@ -50,17 +50,19 @@ fn table(rows: &[CatalogRow]) -> String {
 
 /// `UTW help`: prints the chapter list, one chapter or one topic to `out`, or with
 /// `export` writes each chapter under the folder (created as needed) as a Markdown file named
-/// by the chapter's id, printing nothing. An unknown chapter or topic id is a refusal (exit 2)
-/// naming the ones that exist; a folder or file that cannot be written is a failure (exit 3)
-/// naming the path.
+/// by the chapter's id, printing nothing. `cli_only` is the ids of the tools whose topic on
+/// the window is left out, as the help window leaves it out. An unknown chapter or topic id
+/// is a refusal (exit 2) naming the ones that exist; a folder or file that cannot be written
+/// is a failure (exit 3) naming the path.
 pub fn run_help(
     tools: &[Box<dyn StudioTool>],
+    cli_only: &[&str],
     chapter: Option<&str>,
     topic: Option<&str>,
     export: Option<&Path>,
     out: &mut dyn Write,
 ) -> Result<(), CliError> {
-    let chapters = chapters(tools.iter().map(Box::as_ref));
+    let chapters = chapters(tools.iter().map(Box::as_ref), cli_only);
     let out_error = |error: std::io::Error| {
         CliError::new(
             3,
@@ -128,7 +130,8 @@ pub fn run_help(
 
 /// `docs/prototypes/help.js`, the file the drafts draw their help window and their log
 /// lines' texts from: two comment lines naming it, then the help the build assembles as one
-/// `const BUILD_HELP` of JSON, every chapter's topics and catalog rows. A test in `studio`
+/// `const BUILD_HELP` of JSON, every chapter's topics and catalog rows, no tool taken as
+/// CLI-only, so that the file is the same in every build. A test in `studio`
 /// fails while the file differs from this text, so a changed topic or catalog row rewrites it
 /// rather than letting a hand-made copy drift. The
 /// What's new chapter keeps its place but not its topic: its body is the changelog, which
@@ -136,7 +139,7 @@ pub fn run_help(
 /// changelog in its place. Native only: `serde_json` is not built for wasm32.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn draft_script(tools: &[Box<dyn StudioTool>]) -> String {
-    let chapters: Vec<serde_json::Value> = chapters(tools.iter().map(Box::as_ref))
+    let chapters: Vec<serde_json::Value> = chapters(tools.iter().map(Box::as_ref), &[])
         .into_iter()
         .map(|(id, section)| {
             let topics = if id == crate::help::WHATS_NEW_ID {
@@ -408,7 +411,7 @@ mod tests {
 
     #[test]
     fn the_core_chapters_come_first_then_the_tools_in_registry_order() {
-        let chapters = chapters(stub_tools().iter().map(Box::as_ref));
+        let chapters = chapters(stub_tools().iter().map(Box::as_ref), &[]);
         let ids: Vec<&str> = chapters.iter().map(|(id, _)| *id).collect();
         assert_eq!(
             ids,
@@ -449,7 +452,7 @@ mod tests {
     // through the chapter's own embedding.
     #[test]
     fn the_whats_new_chapter_is_the_changelog_after_its_title_line() {
-        let chapters = chapters(stub_tools().iter().map(Box::as_ref));
+        let chapters = chapters(stub_tools().iter().map(Box::as_ref), &[]);
         let (_, whats_new) = chapters
             .iter()
             .find(|(id, _)| *id == "whats-new")
@@ -474,7 +477,7 @@ mod tests {
     #[test]
     fn help_with_no_argument_lists_one_line_per_chapter() {
         let mut out = Vec::new();
-        run_help(&stub_tools(), None, None, None, &mut out).unwrap();
+        run_help(&stub_tools(), &[], None, None, None, &mut out).unwrap();
         assert_eq!(
             text(out),
             "setting-up  Setting up (install)\n\
@@ -491,15 +494,15 @@ mod tests {
     fn a_chapter_a_topic_and_the_messages_slug_print_their_markdown() {
         let tools = stub_tools();
         let mut out = Vec::new();
-        run_help(&tools, Some("alpha"), None, None, &mut out).unwrap();
+        run_help(&tools, &[], Some("alpha"), None, None, &mut out).unwrap();
         assert_eq!(text(out), chapter_markdown(&tools[0].help()));
 
         let mut out = Vec::new();
-        run_help(&tools, Some("alpha"), Some("topic-a"), None, &mut out).unwrap();
+        run_help(&tools, &[], Some("alpha"), Some("topic-a"), None, &mut out).unwrap();
         assert_eq!(text(out), "## Topic A\n\nAlpha's topic.\n");
 
         let mut out = Vec::new();
-        run_help(&tools, Some("alpha"), Some("messages"), None, &mut out).unwrap();
+        run_help(&tools, &[], Some("alpha"), Some("messages"), None, &mut out).unwrap();
         assert_eq!(
             text(out),
             "## Messages\n\n| Code | Severity | When | Effect |\n|---|---|---|---|\n| `a_code` | Error | a trigger | an effect |\n"
@@ -510,20 +513,21 @@ mod tests {
     fn an_unknown_chapter_or_topic_is_refused_naming_the_ones_that_exist() {
         let tools = stub_tools();
         let mut out = Vec::new();
-        let error = run_help(&tools, Some("nope"), None, None, &mut out).unwrap_err();
+        let error = run_help(&tools, &[], Some("nope"), None, None, &mut out).unwrap_err();
         assert_eq!(error.exit_code, 2);
         assert_eq!(
             error.to_string(),
             "there is no help chapter `nope` (the chapters are setting-up, first-run, updates, \
              reporting, whats-new, alpha, beta)"
         );
-        let error = run_help(&tools, Some("alpha"), Some("nope"), None, &mut out).unwrap_err();
+        let error = run_help(&tools, &[], Some("alpha"), Some("nope"), None, &mut out).unwrap_err();
         assert_eq!(error.exit_code, 2);
         assert_eq!(
             error.to_string(),
             "the chapter has no help topic `nope` (its topics are topic-a, messages)"
         );
-        let error = run_help(&tools, Some("beta"), Some("messages"), None, &mut out).unwrap_err();
+        let error =
+            run_help(&tools, &[], Some("beta"), Some("messages"), None, &mut out).unwrap_err();
         assert_eq!(error.exit_code, 2);
         assert_eq!(
             error.to_string(),
@@ -536,7 +540,7 @@ mod tests {
         let dir = test_dir("help_export").join("out");
         let tools = stub_tools();
         let mut out = Vec::new();
-        run_help(&tools, None, None, Some(dir.as_path()), &mut out).unwrap();
+        run_help(&tools, &[], None, None, Some(dir.as_path()), &mut out).unwrap();
         assert!(out.is_empty());
         let mut files: Vec<String> = std::fs::read_dir(&dir)
             .unwrap()
@@ -555,7 +559,7 @@ mod tests {
                 "whats-new.md"
             ]
         );
-        for (id, section) in chapters(tools.iter().map(Box::as_ref)) {
+        for (id, section) in chapters(tools.iter().map(Box::as_ref), &[]) {
             assert_eq!(
                 std::fs::read_to_string(dir.join(format!("{id}.md"))).unwrap(),
                 chapter_markdown(&section),
@@ -569,8 +573,15 @@ mod tests {
         let file = test_dir("help_export_file").join("file");
         std::fs::write(&file, "").unwrap();
         let mut out = Vec::new();
-        let error =
-            run_help(&stub_tools(), None, None, Some(file.as_path()), &mut out).unwrap_err();
+        let error = run_help(
+            &stub_tools(),
+            &[],
+            None,
+            None,
+            Some(file.as_path()),
+            &mut out,
+        )
+        .unwrap_err();
         assert_eq!(error.exit_code, 3);
         assert!(
             error.to_string().contains(&file.display().to_string()),

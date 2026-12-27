@@ -89,7 +89,74 @@ fn every_registered_tool_has_a_matching_planned_entry() {
     }
 }
 
-// The sidebar draws each registered tool as a clickable entry, in the order `tools` gives.
+// ST-SIDE-13
+#[test]
+fn the_compiler_and_the_export_upgrader_are_cli_only_but_in_a_dev_build() {
+    let dir = TestDir::new("cli_only_autorun");
+    let later = format!(
+        "`--gui` comes in a later version. Run the command without it, or run `{EXE_NAME}` \
+         alone to open the window."
+    );
+    let no_command = |tool| Err(format!("error: {tool} has no GUI-runnable commands"));
+    // `0.0.3-dev.1` does not end in `-dev`.
+    for (version, windows_shown) in [
+        ("0.0.3", false),
+        ("0.0.3-test.1", false),
+        ("0.0.3-dev", true),
+        ("0.0.3-dev.1", false),
+        ("0.1.0-test.17-dev", true),
+    ] {
+        let marked = cli_only(version);
+        let expected: &[&str] = if windows_shown {
+            &[]
+        } else {
+            &["compiler", "export-upgrader"]
+        };
+        assert_eq!(marked, expected, "{version}");
+
+        // What each tool's own `gui_run` answers, where it is asked: the Compiler takes its
+        // `compile`, the other two run no command in their windows.
+        for (command, own_answer) in [
+            (&["compiler", "compile"][..], Ok(())),
+            (
+                &["export-upgrader", "upgrade", "old"],
+                no_command("export-upgrader"),
+            ),
+            (
+                &["save-editor", "diff", "a.bin", "b.bin"],
+                no_command("save-editor"),
+            ),
+        ] {
+            let args = ["utw", "--gui"].iter().chain(command).map(OsString::from);
+            let mut tools = tools();
+            let launch = parse_launch(&tools, args).unwrap();
+            let LaunchMode::GuiAutorun { tool, matches } = launch.mode else {
+                panic!("the premise: a `--gui` launch")
+            };
+            let (events_tx, _) = unbounded();
+            let (requests_tx, _) = unbounded();
+            let ctx = ToolContext::new(
+                Arc::new(Mutex::new(Settings::default())),
+                AppPaths {
+                    exe_dir: dir.path().to_path_buf(),
+                    data_dir: None,
+                },
+                events_tx,
+                requests_tx,
+            );
+            let answer = start_autorun(&mut tools, marked, &tool, &matches, &ctx);
+            let expected = if expected.contains(&command[0]) {
+                Err(later.clone())
+            } else {
+                own_answer
+            };
+            assert_eq!(answer, expected, "{version}: {command:?}");
+        }
+    }
+}
+
+// A `-dev` build's sidebar, which draws each registered tool as a clickable entry, in the
+// order `tools` gives.
 #[test]
 fn the_sidebar_s_four_clickable_entries_are_in_this_order() {
     let labels: Vec<&str> = tools().iter().map(|tool| tool.label()).collect();

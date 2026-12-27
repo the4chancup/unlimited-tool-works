@@ -2,9 +2,10 @@
 //! the sidebar's gear opens. It holds the common grid every tool shares — one row
 //! per `CommonSettings` field a member edits, in the draft's order and wording — then
 //! one `CollapsingHeader` per registered tool that has a settings form, its body the
-//! tool's `settings_view`. A section is drawn when the tool's `has_settings_view()` is true.
-//! `last_tool`, `last_run_version` and `skipped_version`, the state the shell writes itself,
-//! have no row.
+//! tool's `settings_view`. A section is drawn when the tool's `has_settings_view()` is true
+//! and the build does not mark it CLI-only, a tool whose keys are edited in the settings
+//! file. `last_tool`, `last_run_version` and `skipped_version`, the state the shell writes
+//! itself, have no row.
 //!
 //! There is no Save or Apply: a widget's change writes the setting under the settings
 //! lock and asks the shell to save at the end of the frame. A text row commits when its
@@ -104,13 +105,14 @@ impl SettingsMenu {
     }
 
     /// Draws the modal while open: the common grid, then one `CollapsingHeader` per tool
-    /// with a settings form in sidebar order. `sidebar` is the PES version row's: a pick goes
-    /// through the selector's one function, and the row's tooltips are the selector's blocker
-    /// reason and exe check.
+    /// with a settings form in sidebar order, none for the tools `cli_only` names. `sidebar` is
+    /// the PES version row's: a pick goes through the selector's one function, and the
+    /// row's tooltips are the selector's blocker reason and exe check.
     pub(super) fn show(
         &mut self,
         egui_ctx: &egui::Context,
         tools: &mut [Box<dyn StudioTool>],
+        cli_only: &[&str],
         ctx: &ToolContext,
         sidebar: &mut Sidebar,
     ) {
@@ -131,7 +133,7 @@ impl SettingsMenu {
                     self.common_grid(ui, tools, ctx, sidebar);
                     let pending = self.pending.take();
                     for (index, tool) in tools.iter_mut().enumerate() {
-                        if !tool.has_settings_view() {
+                        if !tool.has_settings_view() || cli_only.contains(&tool.id()) {
                             continue;
                         }
                         let mut header = crate::widgets::collapsing_header(tool.label())

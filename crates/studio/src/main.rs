@@ -127,6 +127,23 @@ const PLANNED: [PlannedTool; 14] = [
     },
 ];
 
+/// The registered tools whose windows are not ready for members, by id. `StudioApp::new`
+/// says what becomes of a tool marked CLI-only.
+const CLI_ONLY: [&str; 2] = ["compiler", "export-upgrader"];
+
+/// The tools a build of `version` marks CLI-only: none in a build of our own, whose version
+/// ends in `-dev`, so that work on the two windows goes on, and `CLI_ONLY` in any other. The
+/// version decides, not a setting or a flag, so a member cannot open the windows. The
+/// two windows open in every build once this function, its list and each `cli_only`
+/// parameter are gone.
+fn cli_only(version: &str) -> &'static [&'static str] {
+    if version.ends_with("-dev") {
+        &[]
+    } else {
+        &CLI_ONLY
+    }
+}
+
 /// The text a fresh settings file is written from, comments included. A release ships no
 /// settings file: the first-run dialog's choice writes it.
 const SETTINGS_TEMPLATE: &str = include_str!("../../../resources/settings.toml");
@@ -448,12 +465,14 @@ fn report_update(
 #[expect(clippy::print_stderr, reason = "CLI result output is the binary's job")]
 fn run_help_mode(
     tools: &[Box<dyn StudioTool>],
+    cli_only: &[&str],
     chapter: Option<String>,
     topic: Option<String>,
     export: Option<PathBuf>,
 ) -> ExitCode {
     match run_help(
         tools,
+        cli_only,
         chapter.as_deref(),
         topic.as_deref(),
         export.as_deref(),
@@ -514,6 +533,7 @@ fn tell_refused_launch(
 #[expect(clippy::print_stderr, reason = "CLI result output is the binary's job")]
 fn run_gui_mode(
     mut tools: Vec<Box<dyn StudioTool>>,
+    cli_only: &'static [&'static str],
     test: Option<CrashTest>,
     autorun: Option<(&str, &ArgMatches)>,
 ) -> ExitCode {
@@ -543,7 +563,7 @@ fn run_gui_mode(
     // A refused launch comes before the log, the monitor and the session start, so it
     // leaves none of them behind in the data folder.
     if let Some((tool, matches)) = autorun
-        && let Err(text) = start_autorun(&mut tools, tool, matches, &ctx)
+        && let Err(text) = start_autorun(&mut tools, cli_only, tool, matches, &ctx)
     {
         tell_refused_launch(
             error_can_be_read(),
@@ -644,15 +664,22 @@ fn run_gui_mode(
     let mut restart = None;
     let code = guard_gui(
         || match run_gui(
-            StudioApp::new(tools, &PLANNED, ctx, requests_rx, user_config_dir())
-                .with_log_file(
-                    installed_log
-                        .as_ref()
-                        .map(|installed| installed.path.clone()),
-                )
-                .with_session_folder(session_folder)
-                .with_session_start(session_start)
-                .with_active_tool(autorun.map(|(tool, _)| tool)),
+            StudioApp::new(
+                tools,
+                &PLANNED,
+                cli_only,
+                ctx,
+                requests_rx,
+                user_config_dir(),
+            )
+            .with_log_file(
+                installed_log
+                    .as_ref()
+                    .map(|installed| installed.path.clone()),
+            )
+            .with_session_folder(session_folder)
+            .with_session_start(session_start)
+            .with_active_tool(autorun.map(|(tool, _)| tool)),
         ) {
             Ok(program) => {
                 restart = program;
@@ -701,14 +728,21 @@ fn run_gui_mode(
 }
 
 /// Hands a `--gui <tool> <command>` launch's command to `tool` (`StudioTool::gui_run`).
-/// `Err` holds the line to print when `gui_run` refuses the launch: `error: ` and the
-/// refusal's text.
+/// `Err` holds the line to print when the launch is refused: for a tool `cli_only` names,
+/// that `--gui` comes in a later version, the command not handed over; for a tool whose
+/// `gui_run` refuses, `error: ` and the refusal's text.
 fn start_autorun(
     tools: &mut [Box<dyn StudioTool>],
+    cli_only: &[&str],
     tool: &str,
     matches: &ArgMatches,
     ctx: &ToolContext,
 ) -> Result<(), String> {
+    if cli_only.contains(&tool) {
+        return Err(format!(
+            "`--gui` comes in a later version. Run the command without it, or run `{EXE_NAME}` alone to open the window."
+        ));
+    }
     tools
         .iter_mut()
         .find(|registered| registered.id() == tool)
@@ -790,6 +824,7 @@ fn error_can_be_read() -> bool {
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().collect();
+    let cli_only = cli_only(env!("CARGO_PKG_VERSION"));
     // The monitor and the crash test are read before the command line is parsed:
     // neither is a command a member types, so neither is in `--help`.
     match hidden_launch(&args) {
@@ -800,12 +835,14 @@ fn main() -> ExitCode {
         }) => {
             return run_monitor(&data_dir, &socket, slot, &mut std::io::stdin());
         }
-        Some(HiddenLaunch::CrashTest(test)) => return run_gui_mode(tools(), Some(test), None),
+        Some(HiddenLaunch::CrashTest(test)) => {
+            return run_gui_mode(tools(), cli_only, Some(test), None);
+        }
         None => {}
     }
     // Only a launch that prints attaches to a console: a CLI run, help, a clap error, or a
     // refused `--gui` launch (`run_gui_mode`). A window left attached keeps its launcher's
-    // console open while it runs (`quick_compile.bat`'s `start` would leave it), and
+    // console open while it runs (a batch file's `start` would leave it), and
     // closing that console ends the window mid-compile, past its close prompt.
     let tools = tools();
     let launch = match parse_launch(&tools, args) {
@@ -829,9 +866,9 @@ fn main() -> ExitCode {
         install_cli_logger(launch.verbosity);
     }
     match launch.mode {
-        LaunchMode::Gui => run_gui_mode(tools, None, None),
+        LaunchMode::Gui => run_gui_mode(tools, cli_only, None, None),
         LaunchMode::GuiAutorun { tool, matches } => {
-            run_gui_mode(tools, None, Some((&tool, &matches)))
+            run_gui_mode(tools, cli_only, None, Some((&tool, &matches)))
         }
         LaunchMode::Cli { tool, matches } => {
             run_cli_mode(&tools, &tool, &matches, launch.log_file.as_deref())
@@ -840,7 +877,7 @@ fn main() -> ExitCode {
             chapter,
             topic,
             export,
-        } => run_help_mode(&tools, chapter, topic, export),
+        } => run_help_mode(&tools, cli_only, chapter, topic, export),
     }
 }
 

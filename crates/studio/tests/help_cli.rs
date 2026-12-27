@@ -53,6 +53,27 @@ fn a_chapter_prints_its_markdown_ending_with_the_messages_table() {
     );
 }
 
+// ST-SIDE-13
+#[test]
+fn a_tools_topic_on_its_window_is_in_the_help_where_the_window_is_shown() {
+    let output = studio(&["help"]);
+    assert_eq!(output.status.code(), Some(0), "stderr: {}", stderr(&output));
+    let stdout = stdout(&output);
+    let dev = env!("CARGO_PKG_VERSION").ends_with("-dev");
+    for (id, shown) in [
+        ("compiler", dev),
+        ("export-upgrader", dev),
+        ("save-editor", true),
+    ] {
+        let line = stdout
+            .lines()
+            .find(|line| line.starts_with(&format!("{id}  ")))
+            .unwrap_or_else(|| panic!("no chapter {id}: {stdout}"));
+        assert!(line.contains("command-line"), "the chapter stays: {line}");
+        assert_eq!(line.contains("window"), shown, "{line}");
+    }
+}
+
 // ST-HELP-04
 #[test]
 fn the_export_writes_one_markdown_file_per_chapter() {

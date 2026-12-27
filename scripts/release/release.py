@@ -5,7 +5,7 @@ The recipe builds `studio` with `--locked`, the build machine's home folder, car
 homes, repository and target directory remapped out of the binary's paths (`remap_flags`), reads the executable's name from the built binary's
 `--help` usage line (the name lives in `studio_core`'s `EXE_NAME`, not in this script),
 stages `unlimited-tool-works-<version>/` — the binary as `<name>.exe` (`<name>` on Linux), the launchers it ships
-(`LAUNCHERS`, `quick_compile.bat`, on Windows; none on Linux), the readme, the license files (`LICENSES`) and the generated
+(`LAUNCHERS`, the two `quick_*.bat`, on Windows; none on Linux), the readme, the license files (`LICENSES`) and the generated
 third-party notices in `licenses/`,
 and the empty folders it ships (`EMPTY_FOLDERS`, `exports/` and `old_exports/`) — under a temporary folder in
 cargo's target directory (asked of `cargo metadata`, since a developer may have moved it),
@@ -57,9 +57,10 @@ PDB_NAME = "utw.pdb"
 # The bundle's top folder and its archives' name. No built file states it, so it is the
 # recipe's own; the exe's name, which does live in the code, comes from its usage line.
 PACKAGE = "unlimited-tool-works"
-# `quick_compile.bat` opens the window and compiles what `exports/` holds; the Export
-# upgrader's window reads `old_exports/`.
-LAUNCHERS: tuple[str, ...] = ("quick_compile.bat",)
+# The two run the Compiler and the Export upgrader in a console, since a release hides their
+# windows (`cli_only` in `crates/studio/src/main.rs`), over the empty `exports/` and
+# `old_exports/`.
+LAUNCHERS: tuple[str, ...] = ("quick_compile.bat", "quick_upgrade.bat")
 EMPTY_FOLDERS: tuple[str, ...] = ("exports", "old_exports")
 # The license files the bundle's `licenses/` folder ships, each staged under its file name:
 # members open the exe and the readme, so the top folder keeps to those. The last two cover
@@ -90,7 +91,7 @@ class Platform:
 
 
 # The two platforms a release packs for, keyed by `platform_name`'s results. Linux ships
-# no launcher: it is a batch file, and its members start the program from a terminal.
+# no launcher: the two are batch files, and its members start the program from a terminal.
 PLATFORMS = {
     "windows": Platform(
         "x86_64-pc-windows-msvc", "release/utw.exe", ".exe", "windows.7z", LAUNCHERS
