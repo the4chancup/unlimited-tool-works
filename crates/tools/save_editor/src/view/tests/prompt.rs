@@ -50,6 +50,14 @@ fn dirty_view(path: &Path) -> SaveView {
     view
 }
 
+/// `dirty_view`'s save at `path` is still open with its edit unsaved.
+fn assert_edit_kept(view: &SaveView, path: &Path) {
+    let session = view.session.as_ref().expect("the save is still open");
+    assert_eq!(session.path(), path, "the same save");
+    assert!(session.is_dirty(), "still unsaved");
+    assert_eq!(player_entry(view, 70101).basic.height, 170, "the edit");
+}
+
 /// A click on the node `nodes` holds labeled `label`, on `tool`'s view.
 fn click_labeled_tool(
     window: &mut Headless,

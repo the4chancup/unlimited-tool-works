@@ -194,9 +194,9 @@ fn dotted_join(root: &str, name: &str) -> String {
 
 /// The key's dotted path under `root` (`root` = the appearance table's own
 /// path: "appearance" in settings.toml, "players.03.appearance" in team.toml,
-/// "" in ingame_face.toml); a `Top` key never reaches it — its callers
-/// filter `Top` first.
-pub(crate) fn leaf_path(root: &str, spec: &keys::KeySpec) -> String {
+/// "" in ingame_face.toml). A `Top` key sits outside that table, so the path
+/// it gets here is no key's.
+pub fn leaf_path(root: &str, spec: &keys::KeySpec) -> String {
     dotted_join(&absolute(root, spec.table), spec.name)
 }
 

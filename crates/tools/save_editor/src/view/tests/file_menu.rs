@@ -2195,8 +2195,20 @@ fn close_save_drops_the_save_for_the_welcome_panel_and_exit_requests_the_close()
     );
     assert!(view.session.is_some(), "nothing closed yet");
 
+    // Cancel keeps the save open with its edit.
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Cancel"),
+        &mut view,
+    );
+    assert!(view.prompt.is_none(), "Cancel answered the question");
+    assert!(view.is_dirty(), "the save is still open, unsaved");
+    assert_eq!(player_entry(&view, 70101).basic.height, 170, "the edit");
+
     // Discard closes the save: the welcome panel shows, and Undo has
     // nothing.
+    choose(&mut window, &mut view, "File", "Close save");
+    let nodes = draw(&mut window, &mut view);
     click(
         &mut window,
         node_labeled(&nodes, Role::Button, "Discard"),

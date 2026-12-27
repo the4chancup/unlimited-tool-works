@@ -387,7 +387,8 @@ fn two_moves_are_two_undo_steps() {
 }
 
 /// `version`'s fixture with team 701's first eight players told apart
-/// (slot `i` holds 70101 + `i`, named `P01` to `P08`, 171 to 178 cm
+/// (slot `i` holds 70101 + `i`, named `P01` to `P08` with the edited flag
+/// a name shows under, 171 to 178 cm
 /// tall), saved so the file holds them: the fixture's placeholders are
 /// identical records, which a move would trade without a trace.
 fn told_apart(test: &str) -> Session {
@@ -402,10 +403,23 @@ fn told_apart(test: &str) -> Session {
         );
         let player = session.file.player_mut(id).unwrap();
         player.name = format!("P{n:02}");
+        player.edit_flags.player = true;
         player.basic.height = 170 + n;
     }
     save_in_place(&mut session);
     session
+}
+
+/// The Team TOML `text` imported onto team 701 as the window's Apply does:
+/// onto copies of the save's entries, written as one undoable edit.
+fn import_onto_701(session: &mut Session, text: &str) {
+    let document = TeamToml::parse(text).unwrap();
+    let mut team = session.file().team(701).unwrap().clone();
+    let mut players = session.file().players().to_vec();
+    document
+        .apply(session.version(), &mut team, &mut players)
+        .unwrap();
+    session.edit_entries(players, vec![team]);
 }
 
 /// A `MovedPlace` of `slot`, its `id` and the `origin` whose record it holds.
@@ -570,6 +584,64 @@ fn separate_swaps_are_separate_groups() {
             ),
         ]
     );
+}
+
+// Two players moved, then their team imported from the file exported
+// before the move: both hold their own records again, so nothing is
+// unsaved. The import undone brings the trade back, the move undone ends
+// it.
+#[test]
+fn a_move_that_an_import_puts_back_leaves_nothing_unsaved() {
+    let mut session = told_apart("move_then_import");
+    let exported = session.export_team(701).unwrap();
+    session.move_player(701, 0, 1);
+    let traded = [(701, vec![place(0, 70101, 70102), place(1, 70102, 70101)])];
+    assert_eq!(
+        session.unsaved_changes().unwrap().moves,
+        traded,
+        "premise: the two traded"
+    );
+
+    import_onto_701(&mut session, &exported);
+
+    assert!(!session.is_dirty(), "premise: the file's records are back");
+    let changes = session.unsaved_changes().unwrap();
+    assert!(changes.players.is_empty(), "rows: {:?}", changes.players);
+    assert!(changes.moves.is_empty(), "groups: {:?}", changes.moves);
+
+    assert!(session.undo(), "the import undone");
+    let changes = session.unsaved_changes().unwrap();
+    assert!(changes.players.is_empty(), "rows: {:?}", changes.players);
+    assert_eq!(changes.moves, traded, "the trade is back");
+    assert!(session.undo(), "the move undone");
+    assert!(!session.is_dirty(), "everything is taken back");
+    assert!(session.unsaved_changes().unwrap().moves.is_empty());
+}
+
+// One player of a trade of three holds his own record again, the other two
+// do not: the trade stands whole, his record an edit on the one he took.
+#[test]
+fn a_trade_stands_while_one_of_its_players_holds_anothers_record() {
+    let mut session = told_apart("move_one_back");
+    session.move_player(701, 0, 2);
+    let own = session.baseline_player(70101).unwrap().clone();
+    session.edit_player(1, own);
+
+    let changes = session.unsaved_changes().unwrap();
+
+    assert_eq!(
+        changes.moves,
+        [(
+            701,
+            vec![
+                place(0, 70101, 70102),
+                place(1, 70102, 70103),
+                place(2, 70103, 70101)
+            ]
+        )]
+    );
+    let rows: Vec<u32> = changes.players.iter().map(|(id, _)| *id).collect();
+    assert_eq!(rows, [70101], "his record against P02's");
 }
 
 // A save makes the moved order the file's: no group, and a later move is
@@ -1035,8 +1107,8 @@ fn the_dirty_flag_and_the_redo_stack_track_edits_undos_redos_and_save() {
 }
 
 // The mutators keep `dirty` beside `revision`: an import that changes a
-// player marks the save too (the window's unsaved-changes marker reads
-// `is_dirty`, and the interchange commands are the view's write paths).
+// player marks the save too. Only the command line imports through
+// `import_team`: the window writes an import as an edit of its own.
 #[test]
 fn an_import_marks_the_save_dirty() {
     let dir = crate::test_support::scratch("import_dirty");

@@ -3,7 +3,7 @@
 use pes_savefile::interchange::team_toml::{
     EditFlagsSection, PlayerSection, TeamEditFlagsSection, TeamSection, TeamToml,
 };
-use pes_savefile::settings_toml::{AppearanceSettings, MotionSettings};
+use pes_savefile::settings_toml::AppearanceSettings;
 
 /// The import's three section choices: which parts of a team file it writes.
 /// Stats is the team's name, short name, manager and stadium, with their edit
@@ -148,18 +148,6 @@ fn kept_player(player: PlayerSection, sections: Sections) -> PlayerSection {
         face,
         hair,
     } = appearance;
-    let MotionSettings {
-        hunching_dribbling,
-        hunching_running,
-        arm_movement_dribbling,
-        arm_movement_running,
-        corner_kick,
-        free_kick,
-        penalty_kick,
-        dribbling,
-        goal_celebration_1,
-        goal_celebration_2,
-    } = motion;
     PlayerSection {
         name: kept(aesthetics, name),
         shirt_name: kept(aesthetics, shirt_name),
@@ -195,18 +183,7 @@ fn kept_player(player: PlayerSection, sections: Sections) -> PlayerSection {
             iris_color: kept(aesthetics, iris_color),
             physique: kept(aesthetics, physique),
             strip: kept(aesthetics, strip),
-            motion: MotionSettings {
-                hunching_dribbling: kept(aesthetics, hunching_dribbling),
-                hunching_running: kept(aesthetics, hunching_running),
-                arm_movement_dribbling: kept(aesthetics, arm_movement_dribbling),
-                arm_movement_running: kept(aesthetics, arm_movement_running),
-                corner_kick: kept(aesthetics, corner_kick),
-                free_kick: kept(aesthetics, free_kick),
-                penalty_kick: kept(aesthetics, penalty_kick),
-                dribbling: kept(aesthetics, dribbling),
-                goal_celebration_1: kept(aesthetics, goal_celebration_1),
-                goal_celebration_2: kept(aesthetics, goal_celebration_2),
-            },
+            motion: kept(aesthetics, motion),
             presentation: kept(aesthetics, presentation),
             face: kept(aesthetics, face),
             hair: kept(aesthetics, hair),
@@ -958,7 +935,8 @@ mod tests {
         );
     }
 
-    /// /co/'s document with stats alone, applied onto /3/ as `Session::import_team` does:
+    /// /co/'s document with stats alone, applied onto /3/ as the window does, the file's own
+    /// team ID left in it:
     /// every one of the 23 roster slots compared, 701's slot `i` against 714's slot `i`.
     #[test]
     fn stats_alone_onto_another_team_writes_its_abilities_and_keeps_its_names_and_looks() {
@@ -968,8 +946,12 @@ mod tests {
             file.player(id).unwrap()
         };
         let mut document = export(&file, CO);
+        assert_eq!(
+            document.team.manager_id,
+            Some(CO),
+            "premise: /co/'s manager is its own"
+        );
         keep_sections(&mut document, ONLY_STATS);
-        document.team.id = Some(THREE);
         let before = file.team(THREE).unwrap().clone();
         let mut team = before.clone();
         let mut players = file.players().to_vec();
@@ -1020,6 +1002,7 @@ mod tests {
 
         assert_eq!(team.tactics, before.tactics, "/3/'s tactics are unchanged");
         assert_eq!(team.name, "/co/", "the team's name is the file's");
+        assert_eq!(team.manager_id, Some(THREE), "the manager is /3/'s own");
         assert_eq!(team.colors, before.colors, "/3/'s colours are unchanged");
         for slot in 0..23 {
             let three = player_at(THREE, slot);
@@ -1055,5 +1038,25 @@ mod tests {
                 "slot {slot}: /3/'s motions, the free kick's with them"
             );
         }
+    }
+
+    /// The looks alone onto another team, the file's own team ID left in it: a player of /co/
+    /// whose look is his own (his base copy ID is his) leaves the player of /3/ on his place
+    /// with a look of his own too, not with a copy of the /co/ player's.
+    #[test]
+    fn looks_alone_onto_another_team_keep_an_own_look_the_targets_own() {
+        let mut file = fixture();
+        let (source, target) = (CO * 100 + 1, THREE * 100 + 1);
+        file.player_mut(source).unwrap().appearance.base_copy_id = source;
+        file.player_mut(target).unwrap().appearance.base_copy_id = 0;
+        let mut document = export(&file, CO);
+        keep_sections(&mut document, ONLY_AESTHETICS);
+        let mut team = file.team(THREE).unwrap().clone();
+        let mut players = file.players().to_vec();
+
+        document.apply(VERSION, &mut team, &mut players).unwrap();
+
+        let imported = players.iter().find(|player| player.id == target).unwrap();
+        assert_eq!(imported.appearance.base_copy_id, target);
     }
 }

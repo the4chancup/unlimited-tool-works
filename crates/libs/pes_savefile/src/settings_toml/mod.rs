@@ -26,6 +26,7 @@ use crate::schema::fields::{PlayerField, PlayerText};
 use crate::schema::ingame_face::{FaceLayout, IngameFaceField};
 use crate::schema::schema_for;
 
+pub use document::leaf_path;
 pub(crate) use keys::KeyTable;
 pub use keys::{KeySpec, Kind, SettingKey};
 

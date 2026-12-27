@@ -187,7 +187,8 @@ pub(crate) struct Session {
     /// Every team by id, as opened or last saved.
     baseline_teams: HashMap<u32, TeamEntry>,
     /// Whose record of the baseline each player id holds, after the moves
-    /// since the open or the last save.
+    /// since the open or the last save. A trade whose records an import put
+    /// back stays in it, for the undo: `standing_trades` leaves it out.
     origins: Origins,
     /// Whether the model differs from the baseline, recomputed by each
     /// mutating call (the toolbar's marker reads the flag, not a rescan).
@@ -783,6 +784,7 @@ impl Session {
     /// an entry never read from this save).
     pub(crate) fn unsaved_changes(&self) -> anyhow::Result<UnsavedChanges> {
         let schema = schema_for(self.version());
+        let trades = self.standing_trades();
         let mut players = Vec::new();
         for player in self.file.players() {
             let Some(own) = self.baseline_players.get(&player.id) else {
@@ -791,7 +793,7 @@ impl Session {
             // What the file would hold on his id had the moves been made
             // in it: the record he came from, with his slot's own part.
             let moved;
-            let baseline = match self.origins.get(&player.id) {
+            let baseline = match trades.get(&player.id) {
                 Some(from) => {
                     let source = self
                         .baseline_players
@@ -824,12 +826,26 @@ impl Session {
         Ok(UnsavedChanges {
             players,
             teams,
-            moves: self.moves(),
+            moves: self.moves(&trades),
         })
     }
 
+    /// The trades of `origins` that still stand. A cycle whose every player
+    /// holds his own record of the baseline again is none: the records came
+    /// back by another way than the moves' undo (the team imported from its
+    /// file). `origins` keeps it, for that undo to apply backwards.
+    fn standing_trades(&self) -> Origins {
+        let mut standing = self.origins.clone();
+        standing.retain(|&id, _| {
+            cycle_of(&self.origins, id)
+                .iter()
+                .any(|member| self.file.player(*member) != self.baseline_players.get(member))
+        });
+        standing
+    }
+
     /// The groups of roster places whose players traded records, one per
-    /// cycle of `origins` (each id holds its origin's record, the origin
+    /// cycle of `trades` (each id holds its origin's record, the origin
     /// holds its own origin's, and so on back to the first), teams in
     /// record order, each team's groups in the order of their first place.
     /// A cycle is grouped under the first team, in record order, whose
@@ -838,19 +854,19 @@ impl Session {
     /// holding the whole trade, and a trade no single roster holds whole
     /// keeps the places of the team its first player was found on (its
     /// Put back still takes back the whole trade).
-    fn moves(&self) -> Vec<(u32, Vec<MovedPlace>)> {
+    fn moves(&self, trades: &Origins) -> Vec<(u32, Vec<MovedPlace>)> {
         let mut grouped: HashSet<u32> = HashSet::new();
         let mut moves = Vec::new();
         for team in self.file.teams() {
             for slot in &team.roster {
                 let start = slot.player_id;
-                if !self.origins.contains_key(&start) || grouped.contains(&start) {
+                if !trades.contains_key(&start) || grouped.contains(&start) {
                     continue;
                 }
                 // The whole cycle `start` sits in, walked before any
                 // team claims it: the places come from the roster that
                 // holds them all, not from the one `start` was found on.
-                let cycle = cycle_of(&self.origins, start);
+                let cycle = cycle_of(trades, start);
                 for &member in &cycle {
                     grouped.insert(member);
                 }
@@ -877,7 +893,7 @@ impl Session {
                         Some(MovedPlace {
                             slot: u8::try_from(slot).ok()?,
                             id: member,
-                            origin: origin(&self.origins, member),
+                            origin: origin(trades, member),
                         })
                     })
                     .collect();
@@ -995,13 +1011,12 @@ impl Session {
         // The file as read again, before the merge writes onto `reread`:
         // the journal rows' old values below.
         let as_read_again = reread.clone();
-        // The moved records are computed before any is written, from
-        // `origins` — every id holding another's record — not from the
+        // The moved records are computed before any is written, from the
+        // standing trades — every id holding another's record — not from the
         // unsaved changes' groups: a traded pair reads each other's file
         // records, and a written place would otherwise stand in for its
         // origin's. Each lookup names the id the file read again lacks.
-        let mut traded: Vec<(u32, u32)> =
-            self.origins.iter().map(|(&id, &from)| (id, from)).collect();
+        let mut traded: Vec<(u32, u32)> = self.standing_trades().into_iter().collect();
         traded.sort_unstable();
         let mut moved = Vec::new();
         for (id, from) in traded {
