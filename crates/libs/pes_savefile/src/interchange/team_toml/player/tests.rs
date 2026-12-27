@@ -480,7 +480,8 @@ fn a_hair_key_of_the_other_layout_is_dropped_with_a_note() {
 
 /// A document of the target's own version naming a key of the other
 /// layout is an error, as `dribbling` is where the version lacks it: on
-/// PES 15, `style` (PES 16 to 21's hair) is `NotInThisVersion`. The
+/// PES 15, `style` (PES 16 to 21's hair) is `NotInThisVersion`, which
+/// names the player and the table too. The
 /// document sets nothing else, so no later key's write could hide a
 /// write of `style` into PES 15's bytes.
 #[test]
@@ -506,14 +507,12 @@ fn a_same_version_key_of_the_other_layout_is_an_error() {
     let err = doc
         .apply(PesVersion::Pes15, &mut target_team, &mut players)
         .expect_err("a same-version key the version lacks");
-    assert!(
-        matches!(
-            err,
-            TeamTomlError::Settings(
-                crate::settings_toml::SettingsError::NotInThisVersion { ref key }
-            ) if key == "style"
-        ),
-        "{err:?}"
+    let TeamTomlError::NotInThisVersion { path } = &err else {
+        panic!("{err:?}");
+    };
+    assert_eq!(
+        *path,
+        format!("players.{:02}.appearance.hair.style", slot + 1)
     );
 }
 
@@ -710,14 +709,10 @@ fn malformed_player_keys_are_errors() {
     ));
     let err = TeamToml::parse("[players.01.skills]\nskills = [\"heading\", \"heading\"]\n")
         .expect_err("a duplicate skill");
-    assert!(matches!(
-        err,
-        TeamTomlError::UnknownLabel {
-            ref key,
-            ref label,
-            ..
-        } if key == "players.01.skills.skills" && label == "heading"
-    ));
+    assert_eq!(
+        err.to_string(),
+        "players.01.skills.skills: \"heading\" is listed twice"
+    );
     let err = TeamToml::parse("[players.01.positions]\nplayable = { CF = \"A\" }\n")
         .expect_err("a missing position");
     assert!(matches!(

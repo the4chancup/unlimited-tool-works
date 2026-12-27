@@ -557,33 +557,22 @@ fn build(
 /// face's document (`face.…`, `hair.…`, `iris_color`) gains the
 /// `appearance` root the patch keeps it under.
 fn at_player(path: &str, err: SettingsError) -> SettingsError {
-    let reroot = |key: String| {
-        if key.starts_with("appearance.") {
-            format!("{path}.{key}")
-        } else {
-            format!("{path}.appearance.{key}")
-        }
-    };
     match err {
         SettingsError::OutOfRange { key, value, range } => SettingsError::OutOfRange {
-            key: reroot(key),
+            key: if key.starts_with("appearance.") {
+                format!("{path}.{key}")
+            } else {
+                format!("{path}.appearance.{key}")
+            },
             value,
             range,
         },
-        SettingsError::NotInThisVersion { key } => {
-            SettingsError::NotInThisVersion { key: reroot(key) }
-        }
-        SettingsError::WrongType { key, expected } => SettingsError::WrongType {
-            key: reroot(key),
-            expected,
-        },
-        SettingsError::TextTooLong { key, max } => SettingsError::TextTooLong {
-            key: reroot(key),
-            max,
-        },
-        // Parsing raises the first two, and the patch's own parse names its keys itself;
-        // the last two name no key.
-        SettingsError::UnknownKey { .. }
+        // None of the others reaches this from a look checked against its version: they
+        // are of a parse, of a name or of a key the version lacks, or name no key.
+        SettingsError::NotInThisVersion { .. }
+        | SettingsError::WrongType { .. }
+        | SettingsError::TextTooLong { .. }
+        | SettingsError::UnknownKey { .. }
         | SettingsError::UnknownLabel { .. }
         | SettingsError::Codec(_)
         | SettingsError::Toml(_) => err,

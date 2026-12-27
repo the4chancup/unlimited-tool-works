@@ -540,7 +540,7 @@ fn play_style(item: &Item, key: &str) -> Result<PlayStyle, TeamTomlError> {
 }
 
 /// An array of unique label names → the flag array with those slots set. A
-/// duplicate or a name the list lacks is `UnknownLabel`.
+/// duplicate is `DuplicateLabel`, a name the list lacks `UnknownLabel`.
 fn flag_array<const N: usize>(
     item: &Item,
     key: &str,
@@ -560,14 +560,9 @@ fn flag_array<const N: usize>(
             .get_mut(index)
             .expect("the label table and the flag array share a length");
         if *slot {
-            return Err(TeamTomlError::UnknownLabel {
+            return Err(TeamTomlError::DuplicateLabel {
                 key: key.to_string(),
                 label: labels[index].to_string(),
-                allowed: labels
-                    .iter()
-                    .map(|label| format!("\"{label}\""))
-                    .collect::<Vec<_>>()
-                    .join(", "),
             });
         }
         *slot = true;
@@ -578,10 +573,6 @@ fn flag_array<const N: usize>(
 // ---------------------------------------------------------------------------
 // Apply
 
-/// Applies every `[players.NN]`: `NN` addresses `team`'s roster slot; an
-/// empty slot is an `EmptySlot` note, a slot past the roster's width is
-/// `NoSuchSlot`, a rostered id missing from `players` is `PlayerMissing`.
-/// `team_id` is `[team] id` for the base-copy own-id rule.
 /// One `apply` call's immutable context: the target version, whether the
 /// document is foreign, its schema, and `[team] id`.
 struct Context {
@@ -603,6 +594,10 @@ struct Target<'a> {
     notes: &'a mut Vec<ImportNote>,
 }
 
+/// Applies every `[players.NN]`: `NN` addresses `team`'s roster slot; an
+/// empty slot is an `EmptySlot` note, a slot past the roster's width is
+/// `NoSuchSlot`, a rostered id missing from `players` is `PlayerMissing`.
+/// `team_id` is `[team] id` for the base-copy own-id rule.
 pub(super) fn apply_players(
     sections: &BTreeMap<u8, PlayerSection>,
     team_id: Option<u32>,
@@ -855,12 +850,13 @@ fn apply_text(
 /// The `[players.NN.appearance]` keys onto `player`. A foreign document's
 /// keys the target cannot hold are pre-adjusted on a clone: a `PlayerField`
 /// the version lacks, or a face or hair key of the other layout (`held_on`),
-/// is dropped with a `NotInThisVersion` note, a face type
-/// over `face_type_cap` resets to 0 with a `Capped` note, and a skin colour
-/// the target lacks becomes `light`. A `Capped` note carries the
-/// two values as the document writes them.
-/// Same-version documents write the values as stored (a
-/// `SettingsError` — a `Some` the version lacks — propagates).
+/// is dropped with a `NotInThisVersion` note, a motion over `motion_top`
+/// takes the target's last, a face type
+/// over `face_type_cap` resets to 0, and a skin colour
+/// the target lacks becomes `light`, each with a `Capped` note, which carries
+/// the two values as the document writes them.
+/// Same-version documents write the values as stored, and a key the version
+/// lacks is the error `NotInThisVersion`.
 fn apply_appearance_table(
     section: &AppearanceSettings,
     player: &mut PlayerEntry,
@@ -930,12 +926,17 @@ fn apply_appearance_table(
             });
         }
     }
-    // The same width check on the post-adjustment values: a value the
-    // target's field cannot hold is refused before any write.
+    // The same check on the post-adjustment values: a key the target lacks,
+    // or a value its field cannot hold, is refused before any write.
     for key in SettingKey::ALL {
         let Some(value) = get_appearance(&appearance, key) else {
             continue;
         };
+        if !held_on(key, context.to) {
+            return Err(TeamTomlError::NotInThisVersion {
+                path: leaf_path(&format!("{path}.appearance"), &key.spec()),
+            });
+        }
         let width = match key.source() {
             Source::Player(field) => bit_width(context.to, field),
             Source::Face(field) => INGAME_FACE_FIELDS
