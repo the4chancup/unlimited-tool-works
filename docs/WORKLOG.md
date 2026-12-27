@@ -45,8 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`),
-  now the window that freezes on a whole cup's patch (`patchfreeze`, `genwrap`, `ckneon2surv`), the Squad table (`n1squad`) and
-  the rules' sentences and marks (`n1rules`).
+  now the window that freezes on a whole cup's patch (`patchfreeze`, `genwrap`, `ckneon2surv`), the Squad table (`n1squad`),
+  the rules' sentences and marks (`n1rules`) and the moves that an import puts back (`n1editorfix`).
 - The checkpoints over what those rounds changed (`ckneon2`, `ckneon3`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -10397,7 +10397,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [~] **ckneon3** the gates over what was merged since `e8b9b250b`: `n1uptexts`, `n1upgrader`, `n1gameplan`, `n1shell`, `packfixes` and
                         `n1forms`. Its mutants wait for `patchfreeze`, which answers the last run's. The gates passed on Windows, on `9fce54ca5`; on Linux
                         one test failed, a crash message's, whose paths were spelled with `\` (`.tmp/process/pipeline_20261227c.log`). The test's
-                        paths are respelled, to be run on both; then the Linux gates again
+                        paths are respelled: it passes on Windows (`.tmp/lead/unclean_text.log`), and its run on Linux waits for the VPS
+                        (`.tmp/lead/unclean_text_linux.log`). The Linux gates run whole again with the next pipeline
                       - [~] **ckneon2** the checkpoint from `524359b45` to `e8b9b250b`: `n1pack`, `n1models`, `n1editor`, `c79fixes` and `n1checks`
                         (`.tmp/process/pipeline_20261227b.log`), then its mutants (`.tmp/process/mutants_20261227b.log`): twelve missed, all in `save_editor`
                         - [~] **ckneon2surv** (with `patchfreeze`) the tests that catch them: a row for each subject of an import's note (`note_subject`), and the
@@ -12142,11 +12143,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **S1n1editor** 2026-12-27, its SWE-2 round (Tier 1: it writes a member's save), in four parts: thirteen accepted, three of
         them on what a member meets (`.tmp/lead/lowswe_rulings/S1n1editor_a_duck_rulings.md`, `_b_`, `_c_` and `_d_`), so another round is owed
       - [ ] **S2n1editor** [after n1editorfix] the next round, over the fixes of `patchfreeze` and `n1editorfix`
-      - [ ] **n1editorfix** [after patchfreeze] what that round asks for. From part a: two players moved and put back by an import
+      - [~] **n1editorfix** what that round asks for. From part a: two players moved and put back by an import
         count as moved again once one of them is edited, and Reload and Save then gives each the other's new look, so the import itself
         is to end the trade; and a tier given again to a name that has its colour already leaves it hidden in the game. From part d: two tests of
-        the boots and gloves dialog. From part c: two rows in the test of an import's notes, and one function for the split of a player's path. Part
-        b's go to `patchfreeze`'s sidekick: a second patch that opens part-way down its list
+        the boots and gloves dialog. An Opus sidekick's, brief `.tmp/lead/brief_n1editorfix.md`. Parts b and c go to `patchfreeze`'s sidekick,
+        who has their files: a second patch that opens part-way down its list; two rows in the test of an import's notes, and one function for the
+        split of a player's path
       - [x] **n1editorlook** 2026-12-27, a look in the built window at its three dialogs, beside their draft (`.tmp/lead/n1editorlook/`): the boots and
         gloves IDs are as drafted, and a typed ID picks its option; the aesthetics patch keeps its buttons in view with 50 teams. It found the two below
       - [~] **patchfreeze** a whole cup's patch freezes the window for some 8 seconds as it opens, on the maintainer's PC: the preview's table
@@ -13304,6 +13306,9 @@ points there.
   - [x] **untriaged8** 2026-12-27, by the lead: fox2, music_export, pes_model and pipeline, run again since. No test was missing. fox2 left nothing; the
     others left timeouts, each a test that hangs or fails under the wrong version (a counter that never advances, an item never taken off the list whose emptying ends
     the loop, a wait that nothing ends), and `available_memory`'s arms for other systems, accepted in `.cargo/mutants.toml`. All four are recorded
+  - [x] **untriaged9** 2026-12-27, by the lead: apk and epaint_raster, run again since. epaint_raster left nothing. apk left 19 timeouts, all in
+    `lzss.rs`: 18 that `untriaged5` answered, on code unchanged since, and a new one, a loop in `encode` that never ends
+    (`taken < len` turned round, so nothing shortens what is left to encode). Both are recorded
   - [ ] **S1untriaged** the SWE-2 loop over these answers, in twelve parts, briefed, in the `LOWSWE` queue: the other crates' eight
     (`4cc-studio-temp/review_pickrow/.tmp/S1untriaged_a.md` to `_h.md`) and `save_editor`'s four
     (`4cc-studio-temp/review_rowupgrade/.tmp/S1untriaged_i.md` to `_l.md`), which hold `S1lineleft`, `S1oneline` and `S1listsettle` too.

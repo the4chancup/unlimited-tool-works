@@ -103,7 +103,12 @@ SE-GUI-73  GIVEN the save open and team 701's player on slot 04 dragged onto slo
                 alone, under the player it was edited on;
                 GIVEN a second, separate pair of the team swapped THEN the list holds two
                 `Player order` rows; GIVEN the save written THEN the list is empty and a
-                later move's row compares against the written order
+                later move's row compares against the written order;
+                GIVEN the team's Team TOML exported, three of its players then moved round and the
+                file imported THEN the list is empty, a Height edited on one of the three
+                lists that row alone, and boots that a compile then gives each of them stay
+                his own after Reload and Save; GIVEN the edit and the import undone THEN the
+                `Player order` row is back
 SE-GUI-74  GIVEN the unsaved changes list open with a player's Height row, a team's Support
            range row and a `Player order` row
            WHEN the X at the end of the Height row is clicked
@@ -174,8 +179,10 @@ SE-GUI-09  GIVEN the official ruleset active
            WHEN Make Gold is clicked on a player
            THEN his fields hold the Gold tier's values as `aatf::apply_tier` sets them
                 (`spec/aatf_rules.md`), as one undoable edit, and check-aatf then reports no
-                violation of the Gold tier's targets for him; GIVEN a tier that gives his name
-                a colour THEN his edited flag is set too; GIVEN one that leaves his name as it
+                violation of the Gold tier's targets for him; GIVEN a tier with a name
+                colour THEN his edited flag is set too, also when his name has that colour
+                already; GIVEN a tier with none, which takes another tier's colour off his
+                name, THEN the flag is set; GIVEN a tier with none and a name it leaves as it
                 was THEN the flag stays as it was; GIVEN the VTL11 ruleset active
                 (bundled, `aatf/rulesets/vtl11.rhai`) THEN the quick actions are Make Gold,
                 Silver, Regular and Buffed in that order, no Bronze or Goalkeeper, and Make
