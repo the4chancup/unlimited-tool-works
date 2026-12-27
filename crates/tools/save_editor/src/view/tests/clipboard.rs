@@ -1548,11 +1548,27 @@ fn a_players_stats_copied_in_one_window_paste_into_a_save_of_another_version() {
 // SE-GUI-72
 #[test]
 fn a_teams_gameplan_copied_in_one_window_pastes_into_another() {
+    // 701 and 702 hold the same preset switch and automatic lineup, so
+    // 702's are flipped first: a copy that leaves one out then shows.
+    let path_b = fixture(PesVersion::Pes21, "clip_cross_gameplan_b");
+    let mut save_b = EditFile::from_bytes(&std::fs::read(&path_b).unwrap()).unwrap();
+    let flipped = &mut save_b.team_mut(702).unwrap().tactics;
+    flipped.switch_presets = flipped.switch_presets.map(|on| !on);
+    flipped.auto_lineup = flipped.auto_lineup.map(|on| !on);
+    save_b.save(&path_b).unwrap();
     let (mut window_a, mut view_a) =
-        open_window(&fixture(PesVersion::Pes17, "clip_cross_gameplan_a"));
-    let (mut window_b, mut view_b) =
-        open_window(&fixture(PesVersion::Pes17, "clip_cross_gameplan_b"));
+        open_window(&fixture(PesVersion::Pes21, "clip_cross_gameplan_a"));
+    let (mut window_b, mut view_b) = open_window(&path_b);
+    let source = team_entry(&view_a, 701).tactics;
     let target = file(&view_b).team(702).unwrap();
+    assert_ne!(
+        target.tactics.switch_presets, source.switch_presets,
+        "premise: the preset switches differ"
+    );
+    assert_ne!(
+        target.tactics.auto_lineup, source.auto_lineup,
+        "premise: the automatic lineups differ"
+    );
     let expected = stage(
         file(&view_b),
         target,
@@ -1577,6 +1593,9 @@ fn a_teams_gameplan_copied_in_one_window_pastes_into_another() {
     let before = team_entry(&view_b, 702);
     ctrl_v(&mut window_b, &mut view_b, &copied);
 
+    let pasted = team_entry(&view_b, 702).tactics;
+    assert_eq!(pasted.switch_presets, source.switch_presets);
+    assert_eq!(pasted.auto_lineup, source.auto_lineup);
     assert_gameplan_import(&mut window_b, &mut view_b, &expected, &before);
 }
 

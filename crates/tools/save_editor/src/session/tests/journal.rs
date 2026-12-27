@@ -343,10 +343,10 @@ fn open_and_write_keep_their_bytes_in_the_bundle() {
 }
 
 // A document's `[players.NN]` names a roster slot, resolved against the
-// roster as opened, and the import never writes the roster itself
-// (`team_toml`'s `apply`): a field of a player the roster does not name
-// cannot change, so the journal holds no line for him. An entry on an
-// empty slot is noted and writes nothing.
+// roster as opened, and the import writes a slot's shirt number but never
+// which player fills it (`team_toml`'s `apply`): a field of a player the
+// roster does not name cannot change, so the journal holds no line for
+// him. An entry on an empty slot is noted and writes nothing.
 #[test]
 fn an_import_writes_only_the_players_the_roster_names() {
     let dir = crate::test_support::scratch("journal_import_roster");

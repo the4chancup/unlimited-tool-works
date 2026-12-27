@@ -874,7 +874,12 @@ SE-GUI-16  GIVEN the save open on a team
                 the lib's refusal is drawn under the choices Stats, Aesthetics and Gameplan,
                 in the error colour, Apply disabled, until Stats is unticked; GIVEN the
                 exported file picked as `CO.TOML` THEN the dialog reads it as a Team TOML; GIVEN a
-                file that holds one section alone THEN that section is the only choice offered
+                file that holds one section alone THEN that section is the only choice offered;
+                GIVEN the team's own file THEN Apply is disabled under `The team already holds
+                every value of the chosen sections.`; GIVEN on a PES 17 save a file holding
+                Switch Preset Tactics alone, which PES 17 lacks, THEN Apply is disabled and the
+                line, under the note on it, reads `The team already holds every value it can take
+                from the chosen sections.`
 SE-GUI-104 GIVEN a PES 19 save open on team 701 (/3/) and team 714's (/co/) Team TOML picked in
                 the interchange dialog
            WHEN `Select the team with this file's ID (714 /co/)` under the `Import into` line

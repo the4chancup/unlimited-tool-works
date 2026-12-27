@@ -1132,6 +1132,7 @@ fn contents(
     // one applied already): Apply is disabled and says so rather than
     // record an edit that changes nothing.
     let unchanged = any_chosen && matches!(&staged.import, Ok(import) if !import.changes);
+    let notes_follow = matches!(&staged.import, Ok(import) if !import.notes.is_empty());
     // The line under the lists, worked out once before the rooms below
     // reserve its height and drawn from this same string at the end.
     let under = if unsaved.is_some_and(|revision| interchange.applied == Some((revision, team.id)))
@@ -1140,13 +1141,15 @@ fn contents(
             "Applied {}. The changes stay unsaved until you click Save.",
             file_name(&picked.path)
         ))
+    } else if unchanged && notes_follow {
+        // The notes name values of the file that the team does not hold.
+        Some("The team already holds every value it can take from the chosen sections.".to_owned())
     } else if unchanged {
         Some("The team already holds every value of the chosen sections.".to_owned())
     } else {
         None
     };
     let under_room = under_room(ui, under.as_deref());
-    let notes_follow = matches!(&staged.import, Ok(import) if !import.notes.is_empty());
     if !staged.pairing.is_empty() {
         ui.label("Who gets which record");
         // Under the pairing: the section choices (Apply ends their row),
@@ -1660,8 +1663,8 @@ mod tests {
         let file = EditFile::from_bytes(&fixture_save(PesVersion::Pes16)).expect("fixture");
         let team = file.team(701).expect("team 701");
         let document = TeamToml::parse(
-            "pes_version = 21\n\n[tactics]\nswitch_preset_tactics = true\n\
-             auto_lineup_select = true\n",
+            "pes_version = 21\n\n[team]\ncolor_1 = [31, 58, 15]\n\n\
+             [tactics]\nswitch_preset_tactics = true\nauto_lineup_select = true\n",
         )
         .expect("the document parses");
 
@@ -1672,15 +1675,10 @@ mod tests {
             .iter()
             .map(|group| group.subject.as_str())
             .collect();
-        assert_eq!(subjects, ["Switch Preset Tactics", "Auto Lineup Select"]);
-
-        // Any other key beside them is spelled out.
-        let note = ImportNote::NotInThisVersion {
-            path: "tactics.players_to_join_attack".to_owned(),
-        };
+        // The colour's key has no name of its own, so it is spelled out.
         assert_eq!(
-            note_subject(PesVersion::Pes16, &note),
-            "Players to join attack"
+            subjects,
+            ["Color 1", "Switch Preset Tactics", "Auto Lineup Select"]
         );
     }
 
