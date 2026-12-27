@@ -10,10 +10,11 @@
 //! There is no Save or Apply: a widget's change writes the setting under the settings
 //! lock and asks the shell to save at the end of the frame. A text row commits when its
 //! edit loses focus or Enter is pressed, not per keystroke: a half-typed path would
-//! otherwise reach every tool reading it.
+//! otherwise reach every tool reading it. Escape gives the edit up as it closes the menu.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 use std::thread::available_parallelism;
 
 use pes_version::PesVersion;
@@ -38,6 +39,11 @@ const WIDTH: f32 = 676.0;
 /// What the menu's title, button row and frame margins take of a screen too short for
 /// the body, so the scroll area leaves them inside it.
 const BODY_MARGIN: f32 = 110.0;
+
+/// The most threads a member can ask for: the PC's logical processors, or 1 when the
+/// system does not tell. Kept, because asking the system is no work for each frame.
+static MAX_THREADS: LazyLock<usize> =
+    LazyLock::new(|| available_parallelism().map_or(1, |count| count.get()));
 
 /// The menu's state across frames: whether it is open, the tool the next drawn frame
 /// expands, the "A folder per version" toggle's member-set half, and the path rows'
@@ -251,9 +257,7 @@ impl SettingsMenu {
                     "thread_count",
                     "How many processor threads a compile uses. 0 means all of them but one.",
                 );
-                let max = available_parallelism()
-                    .map(|count| count.get())
-                    .unwrap_or(1);
+                let max = *MAX_THREADS;
                 let mut thread_count = common.thread_count;
                 // Every `DragValue` here clamps only what the member enters: egui's default
                 // clamps the stored value on sight and reports it changed, so merely opening

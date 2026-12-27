@@ -84,19 +84,26 @@ fn open_menu(
     (shell, egui_ctx, nodes)
 }
 
-/// Clicks the "PES folder" row's edit and types `text` into it, select-all
-/// first: the sequence the path-row tests share.
+/// `type_into_path_row` on the "PES folder" row.
 fn type_pes_folder(
     egui_ctx: &egui::Context,
     app: &mut StudioApp,
     nodes: &[accesskit::Node],
     text: &str,
 ) {
-    click(
-        egui_ctx,
-        app,
-        widget_on_row(nodes, "PES folder", Role::TextInput),
-    );
+    type_into_path_row(egui_ctx, app, nodes, "PES folder", text);
+}
+
+/// Clicks `label`'s path edit and types `text` into it, select-all first: the
+/// sequence the path-row tests share.
+fn type_into_path_row(
+    egui_ctx: &egui::Context,
+    app: &mut StudioApp,
+    nodes: &[accesskit::Node],
+    label: &str,
+    text: &str,
+) {
+    click(egui_ctx, app, widget_on_row(nodes, label, Role::TextInput));
     frame(
         egui_ctx,
         app,
@@ -642,6 +649,59 @@ fn a_path_row_commits_on_enter_not_per_keystroke() {
     assert_eq!(
         written.common.pes_folder_path,
         dir.join("PES2019").display().to_string()
+    );
+}
+
+// Escape closes the menu and gives the edit up: the half-typed folder reaches
+// neither the setting nor the file, and the menu opened again shows the old one.
+// ST-SET-07
+#[test]
+fn escape_in_a_path_row_keeps_the_setting() {
+    let (shell, egui_ctx, nodes) = open_menu(test_settings);
+    let Shell {
+        mut app, ctx, _dir, ..
+    } = shell;
+    let dir = _dir.as_ref().expect("open_menu keeps its folder").path();
+    let exports = dir.join("exports").display().to_string();
+    type_into_path_row(&egui_ctx, &mut app, &nodes, "Exports folder", &exports);
+    frame(&egui_ctx, &mut app, vec![key(egui::Key::Enter, true)], true);
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    let file = dir.join(crate::settings::SETTINGS_FILE_NAME);
+    let stored = |file: &Path| Settings::load(file).unwrap().common.exports_folder_path;
+    assert_eq!(
+        stored(&file),
+        Path::new(&exports),
+        "premise: the file holds the folder"
+    );
+
+    let half_typed = dir.join("exp").display().to_string();
+    type_into_path_row(&egui_ctx, &mut app, &nodes, "Exports folder", &half_typed);
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    assert_eq!(
+        widget_on_row(&nodes, "Exports folder", Role::TextInput).value(),
+        Some(half_typed.as_str()),
+        "premise: the edit holds the letters typed"
+    );
+    frame(
+        &egui_ctx,
+        &mut app,
+        vec![key(egui::Key::Escape, true)],
+        true,
+    );
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    assert_eq!(ctx.common().exports_folder_path, Path::new(&exports));
+    assert_eq!(stored(&file), Path::new(&exports));
+
+    assert!(
+        !has_label(&nodes, "Close"),
+        "the same press closes the menu"
+    );
+    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
+    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+    assert_eq!(
+        widget_on_row(&nodes, "Exports folder", Role::TextInput).value(),
+        Some(exports.as_str()),
+        "the row shows the setting"
     );
 }
 

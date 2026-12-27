@@ -21,7 +21,9 @@ use crate::repro::{
     EarlierSession, Recorder, SessionEnd, ToolSummary, earlier_sessions, session_bundle,
 };
 use crate::tool::{ExeCheck, StudioTool, ToolContext};
-use crate::widgets::{checkbox, modal, modal_buttons, modal_sentence_gap, text_box};
+use crate::widgets::{
+    checkbox, modal, modal_buttons, modal_sentence_gap, text_box, text_box_border,
+};
 
 /// The body's width, the draft's `.window div` 540 points.
 const WIDTH: f32 = 540.0;
@@ -185,20 +187,12 @@ impl Report {
                         "Saves what UTW did since it opened, so the problem can be reproduced.",
                     );
                     ui.label(
-                        "The file is not sent automatically, please post it wherever you usually \
-                         report problems.",
+                        "The file is not sent automatically. Post it wherever you usually report \
+                         problems.",
                     );
                     modal_sentence_gap(ui);
                     ui.label("What happened?");
-                    ui.add(text_box(
-                        egui::TextEdit::multiline(&mut self.words)
-                            .hint_text(
-                                "What you did, what you expected and what you got; also anything \
-                                 done outside UTW, in the game or another tool",
-                            )
-                            .desired_width(f32::INFINITY)
-                            .min_size(egui::vec2(0.0, WORDS_HEIGHT)),
-                    ));
+                    draw_words(ui, &mut self.words);
                     modal_sentence_gap(ui);
                     ui.label("The file holds:");
                     // The draft's `ul` keeps its first line 4 under the
@@ -291,6 +285,45 @@ impl Report {
             }
             Err(error) => self.error = Some(format!("{error:#}")),
         }
+    }
+}
+
+/// The `What happened?` box on `words`, `WORDS_HEIGHT` tall however long the
+/// text, which scrolls inside it and keeps the place being typed in view.
+fn draw_words(ui: &mut egui::Ui, words: &mut String) {
+    let shown = egui::ScrollArea::vertical()
+        .id_salt("report-words")
+        .max_height(WORDS_HEIGHT)
+        // egui brings the cursor into view as the text changes, but not after
+        // a paste into the empty box: that frame still lays out the hint. An
+        // animated scroll to the cursor would take the box off its bottom.
+        .stick_to_bottom(true)
+        .animated(false)
+        .show(ui, |ui| {
+            ui.add(text_box(
+                egui::TextEdit::multiline(words)
+                    .hint_text(
+                        "What you did, what you expected and what you got; also anything \
+                         done outside UTW, in the game or another tool",
+                    )
+                    .desired_width(f32::INFINITY)
+                    .min_size(egui::vec2(0.0, WORDS_HEIGHT)),
+            ))
+        });
+    // A longer text's own border scrolls with it, so the box's is drawn over
+    // the part in view, as the text box draws it in each state.
+    if shown.content_size.y > shown.inner_rect.height() {
+        let visuals = ui.visuals();
+        let (resting, corners) = text_box_border(visuals);
+        let border = if shown.inner.has_focus() {
+            visuals.selection.stroke
+        } else if shown.inner.hovered() {
+            visuals.widgets.hovered.bg_stroke
+        } else {
+            resting
+        };
+        ui.painter()
+            .rect_stroke(shown.inner_rect, corners, border, egui::StrokeKind::Inside);
     }
 }
 

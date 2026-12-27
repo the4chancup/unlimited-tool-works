@@ -260,6 +260,28 @@ mod tests {
         }
     }
 
+    // A save can hold a value past the slider's range: drawing it neither
+    // changes it nor reports a change, and the box shows it.
+    #[test]
+    fn a_value_past_the_range_is_drawn_as_it_is_stored() {
+        let ctx = context(egui::Theme::Light);
+        let mut value = 15u8;
+        let mut draw = |ui: &mut egui::Ui| {
+            let response = slider(ui, &mut value, 0..=10, 100.0, ui.scope_id().with("s"));
+            (response.changed(), value)
+        };
+        for drawn in ["the first frame", "the second"] {
+            let (shapes, (changed, held)) = frame(&ctx, Vec::new(), &mut draw);
+            assert_eq!(held, 15, "{drawn}: the value");
+            assert!(!changed, "{drawn}: no change reported");
+            assert!(
+                shapes.iter().any(|shape| matches!(shape,
+                    egui::epaint::Shape::Text(text) if text.galley.text() == "15")),
+                "{drawn}: the box shows it"
+            );
+        }
+    }
+
     // On the light theme the value box draws as a number box: the text
     // edit's fill and the text box's border, where a control's resting
     // fill is the widgets' grey. The rail keeps the resting fill.

@@ -49,6 +49,11 @@ pub(super) struct HelpWindow {
     /// scrolled near the match. `open` and `jump` clear it with the highlight.
     highlight_needle: Option<String>,
     search: String,
+    /// What the search found for `results_for`. Kept, because searching every topic,
+    /// the changelog included, is no work for each frame.
+    results: Vec<SearchResult>,
+    /// The text `results` answer, trimmed; empty while the box holds none.
+    results_for: String,
     /// The chapter whose tree header the next drawn frame opens (the settings menu's
     /// `pending` pattern).
     pending_open: Option<usize>,
@@ -80,6 +85,8 @@ impl HelpWindow {
             highlight_code: None,
             highlight_needle: None,
             search: String::new(),
+            results: Vec::new(),
+            results_for: String::new(),
             pending_open: None,
             scroll_pending: false,
             cache,
@@ -195,9 +202,11 @@ impl HelpWindow {
 
     /// The window's body (the draft's `drawHelp`): the search box above, then the
     /// chapter tree in a left column and the right pane — the current topic, or the
-    /// search results while the box holds non-blank text. The columns are `Panel`s,
-    /// as the shell's own layout is: a `ui.horizontal` row would cap the scroll areas
-    /// at one widget height and clip their interact rects out of the hit test.
+    /// search results while the box holds non-blank text. Each of the two has a scroll
+    /// place of its own: the results of a new text start at their top, and the topic
+    /// stands where it was once the box is emptied. The columns are `Panel`s, as the
+    /// shell's own layout is: a `ui.horizontal` row would cap the scroll areas at one
+    /// widget height and clip their interact rects out of the hit test.
     fn contents(&mut self, ui: &mut egui::Ui) {
         ui.add(text_box(
             egui::TextEdit::singleline(&mut self.search)
@@ -217,14 +226,27 @@ impl HelpWindow {
                     .show(ui, |ui| self.draw_tree(ui));
             });
         egui::CentralPanel::default().show(ui, |ui| {
-            let searching = !self.search.trim().is_empty();
+            let query = self.search.trim();
+            let searching = !query.is_empty();
+            let new_search = self.results_for != query;
+            if new_search {
+                self.results_for = query.to_owned();
+                if searching {
+                    self.results = search(&self.chapters, query);
+                }
+            }
+            // A jump with no highlight scrolls the topic to its top (the draft's
+            // `helpScroll.topic = 0`); while the results are up the flag stays for
+            // the topic pane's return.
+            let (id_salt, to_top) = if searching {
+                ("help-results", new_search)
+            } else {
+                ("help-topic", self.scroll_pending)
+            };
             let mut area = egui::ScrollArea::vertical()
-                .id_salt("help-topic")
+                .id_salt(id_salt)
                 .auto_shrink(false);
-            if !searching && self.scroll_pending {
-                // A jump with no highlight scrolls the topic to its top (the draft's
-                // `helpScroll.topic = 0`); while the results are up the flag stays for
-                // the topic pane's return.
+            if to_top {
                 area = area.scroll_offset(egui::Vec2::ZERO);
             }
             area.show(ui, |ui| {
@@ -391,8 +413,7 @@ impl HelpWindow {
     /// A click clears the box and jumps to the hit with the paragraph or row
     /// highlighted.
     fn draw_results(&mut self, ui: &mut egui::Ui) {
-        let results = search(&self.chapters, &self.search);
-        if results.is_empty() {
+        if self.results.is_empty() {
             ui.weak("Nothing matches.");
             return;
         }
@@ -400,7 +421,7 @@ impl HelpWindow {
         // overflow: hidden; text-overflow: ellipsis }`: a result is the pane's
         // whole width on one line, cut with an ellipsis.
         let width = ui.available_width();
-        for result in results {
+        for result in &self.results {
             if ui
                 .add(
                     egui::Button::selectable(false, &result.label)

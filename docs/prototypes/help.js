@@ -44,7 +44,7 @@ const BUILD_HELP = {
       "title": "Reporting a problem",
       "topics": [
         {
-          "body": "For now **Report a problem** records what you do in the Save editor alone; the other tools\njoin as they are built.\n\nUTW also keeps a record of the five sessions before the current one, with the saves opened\nand written in them, in its data location; no setting turns this off. They leave your PC only when you post\na report saved with **Include earlier sessions** ticked.\n",
+          "body": "For now **Report a problem** records what you do in the Save editor alone.\n\nUTW also keeps a record of the five sessions before the current one, with the saves opened\nand written in them, in its data location; no setting turns this off. They leave your PC only when you post\na report saved with **Include earlier sessions** ticked.\n",
           "slug": "report",
           "title": "Report a problem"
         }

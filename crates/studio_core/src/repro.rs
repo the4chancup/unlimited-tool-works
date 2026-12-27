@@ -685,13 +685,17 @@ mod bundle {
         let written = crate::files::replace_file(out, |tmp| {
             let wrote = write_zip(tmp, &doc, journal, words, files, state, home);
             zipped = wrote.is_ok();
-            wrote.map_err(io::Error::other)
+            // `out` is named, not `tmp`, which the member never made and
+            // which is gone by the time they read this.
+            wrote
+                .with_context(|| format!("{}: cannot write the bundle", out.display()))
+                .map_err(io::Error::other)
         });
         if let Err(error) = written {
             return if zipped {
                 // The zip was written whole; the move onto `out` is what failed.
                 Err(error).with_context(|| {
-                    format!("{}.tmp: cannot move the bundle into place", out.display())
+                    format!("{}: cannot move the bundle into place", out.display())
                 })
             } else {
                 Err(error.into())
@@ -713,8 +717,7 @@ mod bundle {
         state: &[(&str, &[u8])],
         home: Option<&str>,
     ) -> anyhow::Result<()> {
-        let file = fs::File::create(tmp)
-            .with_context(|| format!("{}: cannot write the bundle", tmp.display()))?;
+        let file = fs::File::create(tmp)?;
         let mut writer = zip::ZipWriter::new(file);
         let options = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated);
@@ -743,9 +746,7 @@ mod bundle {
         for (name, bytes) in state {
             put(&format!("state/{name}"), &redacted(bytes, home))?;
         }
-        writer
-            .finish()
-            .with_context(|| format!("{}: cannot finish the bundle", tmp.display()))?;
+        writer.finish()?;
         Ok(())
     }
 }
@@ -1167,6 +1168,17 @@ pub(crate) mod tests {
             text.ends_with(&os_error),
             "ending with the OS error: {text}"
         );
+        assert_names_only(&text, &out);
+    }
+
+    /// Asserts that a failed write's `message` names the file asked for, `out`,
+    /// and not the temporary file beside it, which the member never made.
+    fn assert_names_only(message: &str, out: &Path) {
+        assert!(
+            message.starts_with(&format!("{}: ", out.display())),
+            "the message names the file asked for: {message}"
+        );
+        assert!(!message.contains(".tmp"), "and no other: {message}");
     }
 
     // `out` a directory: the write is an error and the temp sibling is
@@ -1184,6 +1196,7 @@ pub(crate) mod tests {
             format!("{error:#}").contains("cannot move the bundle into place"),
             "{error:#}"
         );
+        assert_names_only(&format!("{error:#}"), &dir);
         let tmp = dir.with_file_name(format!(
             "{}.tmp",
             dir.file_name().unwrap().to_string_lossy()

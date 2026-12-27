@@ -2257,7 +2257,10 @@ ST-WHEEL-01 GIVEN a scroll area taller than its view holding a drag value at 180
                  THEN the first item is selected (one step, then clamped, no wrap); GIVEN the
                  value at 180 WHEN two notches down come in one frame THEN it is 179 on that
                  frame and 178 on the next, one step a frame, and stays 178, the offset
-                 unchanged
+                 unchanged; GIVEN notches of such a turn not stepped yet WHEN the pointer leaves
+                 the drag value and comes back THEN it steps no more, and the area has not
+                 scrolled; WHEN a notch turns over it with Shift held THEN it steps nothing and
+                 the area scrolls sideways
 ST-WHEEL-02 GIVEN ST-WHEEL-01's scroll area
             WHEN the wheel turns over the area's empty space and, under 500 ms later, again with
                  the pointer over the drag value

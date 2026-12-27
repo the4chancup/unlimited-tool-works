@@ -3,8 +3,8 @@
 //! every section's path setting draws, the common grid's and a tool's alike, and
 //! `text_row` the one a tool's other text settings draw. Both commit through one helper,
 //! so no tool's text commits differently from the common paths: on Enter or focus loss,
-//! never per keystroke. A path row's Browse button opens `rfd`'s native folder or file
-//! picker, a pick committing at once.
+//! never per keystroke, and never on Escape, which gives the edit up. A path row's Browse
+//! button opens `rfd`'s native folder or file picker, a pick committing at once.
 
 use std::path::PathBuf;
 
@@ -42,11 +42,11 @@ pub enum PathKind {
 }
 
 /// A path row: the edit binds `buffer` and commits it to `current` when it loses focus
-/// or Enter is pressed, returning whether the commit changed the setting; the Browse
-/// button after the edit opens the native picker for `kind`, and a pick sets the buffer
-/// and the setting at once (a commit). While the row has no focus the buffer follows
-/// `current`, so a change made outside the menu (the notice's "Fix PES path") still
-/// shows.
+/// or Enter is pressed, returning whether the commit changed the setting; Escape puts
+/// `current` back in the edit. The Browse button after the edit opens the native picker
+/// for `kind`, and a pick sets the buffer and the setting at once (a commit). While the
+/// row has no focus the buffer follows `current`, so a change made outside the menu (the
+/// notice's "Fix PES path") still shows.
 pub fn path_row(
     ui: &mut egui::Ui,
     label: &str,
@@ -62,8 +62,9 @@ pub fn path_row(
 /// A text row: a path row without Browse, its edit `PATH_EDIT_WIDTH` wide
 /// as a path row's is, so the menu's fields are one width. The edit
 /// binds `buffer` and commits it to `current` when it loses focus or Enter is
-/// pressed, returning whether the commit changed the setting; while the row has no
-/// focus the buffer follows `current`.
+/// pressed, returning whether the commit changed the setting; Escape puts
+/// `current` back in the edit; while the row has no focus the buffer follows
+/// `current`.
 pub fn text_row(
     ui: &mut egui::Ui,
     label: &str,
@@ -134,13 +135,14 @@ pub(crate) fn path_row_commit(
 /// The commit of a text or path row's edit, given the edit's `response`: once the
 /// edit loses focus (Enter included), `buffer` is stored in `current`, returning
 /// whether that changed it; while the edit has no focus, `buffer` follows `current`.
+/// An edit that loses focus to Escape is given up: `buffer` goes back to `current`.
 fn commit_edit(
     ui: &egui::Ui,
     response: &egui::Response,
     buffer: &mut String,
     current: &mut String,
 ) -> bool {
-    if response.lost_focus() {
+    if response.lost_focus() && !ui.input(|input| input.key_pressed(egui::Key::Escape)) {
         if buffer == current {
             return false;
         }
@@ -215,55 +217,88 @@ mod tests {
     use super::*;
     use crate::widgets::test_support::{click_at, context, frame};
 
-    // A text row's edit starts with the setting, takes typing without storing it,
-    // and stores it on Enter, reporting the commit on that frame alone.
-    #[test]
-    fn a_text_row_commits_on_enter_not_per_keystroke() {
-        let ctx = context(egui::Theme::Dark);
-        let mut buffer = String::new();
-        let mut current = "4cc_99_test".to_owned();
-        let mut draw = |ui: &mut egui::Ui| {
-            let grid = egui::Grid::new("row").show(ui, |ui| {
-                text_row(ui, "Name", "name", "", &mut buffer, &mut current)
-            });
-            (
-                grid.response.rect,
-                grid.inner,
-                buffer.clone(),
-                current.clone(),
-            )
-        };
-        let (_, (rect, _, shown, _)) = frame(&ctx, Vec::new(), &mut draw);
-        assert_eq!(shown, "4cc_99_test", "the edit follows the setting");
-        // The edit is the grid's right-hand cell.
-        let at = egui::pos2(rect.right() - 4.0, rect.center().y);
-        for events in click_at(at) {
-            frame(&ctx, events, &mut draw);
+    /// A text row and the setting it edits, `4cc_99_test` at the start.
+    struct TextRow {
+        ctx: egui::Context,
+        buffer: String,
+        current: String,
+    }
+
+    impl TextRow {
+        /// The row, `4cc_75_midcup` typed over its text and not committed.
+        fn typed_in() -> TextRow {
+            let mut row = TextRow {
+                ctx: context(egui::Theme::Dark),
+                buffer: String::new(),
+                current: "4cc_99_test".to_owned(),
+            };
+            let (rect, _) = row.frame(Vec::new());
+            assert_eq!(row.buffer, "4cc_99_test", "the edit follows the setting");
+            // The edit is the grid's right-hand cell.
+            for events in click_at(egui::pos2(rect.right() - 4.0, rect.center().y)) {
+                row.frame(events);
+            }
+            let (_, committed) = row.frame(vec![
+                key(egui::Key::A, egui::Modifiers::COMMAND),
+                egui::Event::Text("4cc_75_midcup".to_owned()),
+            ]);
+            assert_eq!(
+                row.buffer, "4cc_75_midcup",
+                "premise: the typing reached the edit"
+            );
+            assert!(!committed, "no commit while typing");
+            assert_eq!(row.current, "4cc_99_test", "the setting holds the old text");
+            row
         }
-        let key = |key, modifiers| egui::Event::Key {
+
+        /// One frame of the row with `events` as its input: its rect, and
+        /// whether it committed.
+        fn frame(&mut self, events: Vec<egui::Event>) -> (egui::Rect, bool) {
+            let (buffer, current) = (&mut self.buffer, &mut self.current);
+            let mut draw = |ui: &mut egui::Ui| {
+                let grid = egui::Grid::new("row")
+                    .show(ui, |ui| text_row(ui, "Name", "name", "", buffer, current));
+                (grid.response.rect, grid.inner)
+            };
+            frame(&self.ctx, events, &mut draw).1
+        }
+    }
+
+    /// `key` pressed with `modifiers` held.
+    fn key(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
+        egui::Event::Key {
             key,
             physical_key: None,
             pressed: true,
             repeat: false,
             modifiers,
-        };
-        let typing = vec![
-            key(egui::Key::A, egui::Modifiers::COMMAND),
-            egui::Event::Text("4cc_75_midcup".to_owned()),
-        ];
-        let (_, (_, committed, shown, stored)) = frame(&ctx, typing, &mut draw);
-        assert_eq!(
-            shown, "4cc_75_midcup",
-            "premise: the typing reached the edit"
-        );
-        assert!(!committed, "no commit while typing");
-        assert_eq!(stored, "4cc_99_test", "the setting holds the old text");
-        let enter = key(egui::Key::Enter, egui::Modifiers::NONE);
-        let (_, (_, committed, _, stored)) = frame(&ctx, vec![enter], &mut draw);
+        }
+    }
+
+    // A text row's edit starts with the setting, takes typing without storing it,
+    // and stores it on Enter, reporting the commit on that frame alone.
+    #[test]
+    fn a_text_row_commits_on_enter_not_per_keystroke() {
+        let mut row = TextRow::typed_in();
+        let (_, committed) = row.frame(vec![key(egui::Key::Enter, egui::Modifiers::NONE)]);
         assert!(committed, "Enter commits");
-        assert_eq!(stored, "4cc_75_midcup");
-        let (_, (_, committed, _, _)) = frame(&ctx, Vec::new(), &mut draw);
+        assert_eq!(row.current, "4cc_75_midcup");
+        let (_, committed) = row.frame(Vec::new());
         assert!(!committed, "the next frame commits nothing more");
+    }
+
+    // Escape gives the edit up: on that very frame the setting and the edit
+    // are what they were before the typing, and nothing is reported.
+    #[test]
+    fn escape_puts_the_settings_own_text_back() {
+        let mut row = TextRow::typed_in();
+        let (_, committed) = row.frame(vec![key(egui::Key::Escape, egui::Modifiers::NONE)]);
+        assert!(!committed, "Escape commits nothing");
+        assert_eq!(row.current, "4cc_99_test", "the setting stays");
+        assert_eq!(row.buffer, "4cc_99_test", "the edit shows it again");
+        let (_, committed) = row.frame(Vec::new());
+        assert!(!committed, "nor does the next frame");
+        assert_eq!(row.current, "4cc_99_test");
     }
 
     // The menu's text fields and path fields are one width, as the draft's
