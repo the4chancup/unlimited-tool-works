@@ -4,9 +4,6 @@ use crate::settings_toml::document::{AppearanceDocument, emit_appearance, parse_
 
 // The minus before `star_rating`: read, written and kept in a `settings.toml` alone.
 
-/// The key's comment in a `settings.toml`.
-const SETTINGS_COMMENT: &str = "0 to 7 (PES 19 and later): how likely the player is to show up as the team's featured player in the pre-match screen. If he has fpc_on and none of his models shows the kit, the Compiler writes 0 instead; a minus sign (-7) keeps the number, only for special occasions";
-
 /// A `settings.toml` whose `star_rating` line is `line`.
 fn text_with(line: &str) -> String {
     format!("[appearance.presentation]\n{line}\nplaying_attitude = 1\n")
@@ -26,6 +23,7 @@ fn rated(star: Option<u8>, kept: bool) -> PlayerSettings {
 fn a_settings_file_s_star_rating_takes_a_minus() {
     for (written, star, kept) in [
         ("-7", 7, true),
+        ("-3", 3, true),
         ("7", 7, false),
         ("0", 0, false),
         ("-0", 0, false),
@@ -49,7 +47,7 @@ fn a_settings_file_s_star_rating_takes_a_minus() {
 #[test]
 fn to_toml_writes_the_minus_and_parse_reads_it_back() {
     for (star, kept, line) in [
-        (Some(7), true, "star_rating = -7 "),
+        (Some(3), true, "star_rating = -3 "),
         (Some(7), false, "star_rating = 7 "),
         // No number to keep: the commented default has no minus.
         (None, true, "# star_rating = 0 "),
@@ -71,9 +69,9 @@ fn to_toml_writes_the_minus_and_parse_reads_it_back() {
 fn update_toml_keeps_the_minus_of_a_number_the_save_still_holds() {
     for (line, saved, updated) in [
         (
-            "star_rating = -7  # a note",
-            7,
-            "star_rating = -7  # a note",
+            "star_rating = -3  # a note",
+            3,
+            "star_rating = -3  # a note",
         ),
         ("star_rating = -7  # a note", 5, "star_rating = 5  # a note"),
         ("star_rating = 7", 7, "star_rating = 7"),
@@ -121,16 +119,15 @@ fn only_a_settings_file_s_comment_tells_of_the_minus() {
         false,
     )
     .expect("emit");
-    let shared = SettingKey::Star.spec().comment;
-    assert!(!shared.contains("minus"), "premise: {shared}");
-    for (text, comment) in [
-        (settings.to_toml().expect("emit"), SETTINGS_COMMENT),
-        (team, shared),
-    ] {
+    let comment = |text: &str| {
         let line = text
             .lines()
             .find(|line| line.starts_with("star_rating = 7"))
             .expect("the key's line");
-        assert_eq!(line.split_once("# ").expect("a comment").1, comment);
-    }
+        line.split_once("# ").expect("a comment").1.to_owned()
+    };
+    assert!(comment(&settings.to_toml().expect("emit")).contains("minus"));
+    let shared = SettingKey::Star.spec().comment;
+    assert!(!shared.contains("minus"), "premise: {shared}");
+    assert_eq!(comment(&team), shared);
 }

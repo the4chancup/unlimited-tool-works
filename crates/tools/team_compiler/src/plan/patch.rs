@@ -257,10 +257,10 @@ pub(super) fn patch_team(
     })
 }
 
-/// Whether `player`'s star rating is written as 0, so that the pre-match screen, where members
-/// look at a kit, features a teammate who shows it: his body is hidden (`fpc_on`), neither his
-/// folder nor a shared folder he links is among `shows_kit`, the model folders showing the kit,
-/// and his `settings.toml` does not keep the rating (`PlayerSettings::star_rating_kept`). A
+/// Whether `player`'s star rating is written as 0, which makes the pre-match screen, where members
+/// look at a kit, more likely to feature a teammate who shows it: his body is hidden (`fpc_on`),
+/// neither his folder nor a shared folder he links is among `shows_kit`, the model folders showing
+/// the kit, and his `settings.toml` does not keep the rating (`PlayerSettings::star_rating_kept`). A
 /// player with a `.copy` link keeps his: he wears the face of the player he copies, who can be
 /// the game's own or another export's, so whether it shows the kit is not known.
 fn loses_star_rating(player: &RowPlayer, shows_kit: &BTreeSet<ScopePath>) -> bool {
@@ -491,6 +491,7 @@ mod tests {
     fn a_player_showing_no_kit_gets_star_0_where_the_version_stores_one() {
         for (version, refused, base_copy, star) in [
             (PesVersion::Pes21, false, None, Some(Some(0))),
+            (PesVersion::Pes19, false, None, Some(Some(0))),
             (PesVersion::Pes18, false, None, Some(None)),
             (PesVersion::Pes21, true, None, None),
             // The player he copies may show it.

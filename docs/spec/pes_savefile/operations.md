@@ -850,9 +850,9 @@ The file stays readable as the export's own files are. It uses the same key name
 values as `settings.toml` and `ingame_face.toml` (`sleeves = "short"`, a motion as the game
 shows it), with the face, hair and iris under the player's `appearance` as the joined schema
 holds them, so a reader compares a patch with a player's files key by key. What differs is
-that every value is resolved (no `""` default, no `name = true`, the FPC preset applied, a star
-rating of 0 for a player with `fpc_on` and no `.copy` link whose kit does not show) and that there
-are no per-key range comments: the templates carry those.
+that every value is resolved (no `""` default, no `name = true`, the FPC preset applied, the star
+rating as `plans/aesthetics_export/settings_toml.md` "From 0.1.0, a pre-match screen that shows the
+kit" settles it) and that there are no per-key range comments: the templates carry those.
 
 An `[appearance]` is a whole look or absent: reading a patch refuses one missing a key the
 version holds, since a missing key means a broken patch whose apply would reset the player's
