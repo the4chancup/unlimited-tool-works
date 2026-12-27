@@ -51,6 +51,141 @@ fn a_padded_query_finds_what_the_bare_one_does() {
     }
 }
 
+/// The first result of a search for the text that all of [`rows_section`]'s rows hold.
+const FIRST_RESULT: &str = "Beta › Messages › row_00: when it happens";
+
+/// Scrolls the right pane down by `points` with the pointer over it, and waits
+/// the scroll out. Returns the settled frame's nodes.
+fn scroll_pane(
+    egui_ctx: &egui::Context,
+    app: &mut StudioApp,
+    nodes: &[accesskit::Node],
+    points: f32,
+) -> Vec<accesskit::Node> {
+    let scroll = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -points),
+        phase: egui::TouchPhase::Move,
+        modifiers: egui::Modifiers::NONE,
+        source: egui::MouseWheelSource::Wheel,
+    };
+    let window = help_window_node(nodes).expect("the help window is drawn");
+    let over = egui::Event::PointerMoved(centre(window));
+    frame(egui_ctx, app, vec![over, scroll], true);
+    clock_settled(egui_ctx, app, 0.5).nodes
+}
+
+/// `text` typed in the search box over what it holds, or nothing left in it
+/// when `text` is empty. Returns the settled frame's nodes.
+fn type_over(egui_ctx: &egui::Context, app: &mut StudioApp, text: &str) -> Vec<accesskit::Node> {
+    let select_all = egui::Event::Key {
+        key: egui::Key::A,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::COMMAND,
+    };
+    let typed = if text.is_empty() {
+        key(egui::Key::Backspace, true)
+    } else {
+        egui::Event::Text(text.to_owned())
+    };
+    frame(egui_ctx, app, vec![select_all, typed], true);
+    clock_settled(egui_ctx, app, 0.5).nodes
+}
+
+/// The top of the first result.
+fn first_result_y(nodes: &[accesskit::Node]) -> f64 {
+    entry(nodes, FIRST_RESULT)
+        .bounds()
+        .expect("a result has bounds")
+        .y0
+}
+
+// The results scroll on their own: each new search starts at its top wherever
+// the topic or the last results stood, its place then holds while nothing is
+// typed, and the emptied box brings the topic back where it was.
+// ST-HELP-02
+#[test]
+fn a_search_starts_at_its_top_and_leaves_the_topic_where_it_stood() {
+    let dir = TestDir::new("help_results_place");
+    let Shell { mut app, .. } = stub_shell(dir.path(), "b", "Beta", rows_section());
+    let egui_ctx = test_context();
+    let app = &mut app;
+    frame(&egui_ctx, app, vec![key(egui::Key::F1, true)], true);
+    let nodes = clock_settled(&egui_ctx, app, 0.5).nodes;
+    click(&egui_ctx, app, entry(&nodes, "Messages"));
+    let nodes = clock_settled(&egui_ctx, app, 0.5).nodes;
+    let row_y = |nodes: &[accesskit::Node]| {
+        let row = label_bounds(nodes, "row_30").expect("the catalog's row");
+        row.bounds().expect("a label has bounds").y0
+    };
+    let unscrolled = row_y(&nodes);
+    let nodes = scroll_pane(&egui_ctx, app, &nodes, 300.0);
+    let topic_place = row_y(&nodes);
+    assert!(
+        (unscrolled - topic_place - 300.0).abs() < 0.5,
+        "premise: the topic is scrolled halfway: {unscrolled} to {topic_place}"
+    );
+
+    click(&egui_ctx, app, search_box(&nodes));
+    let nodes = type_over(&egui_ctx, app, "happens");
+    let top = first_result_y(&nodes);
+    assert!(
+        top >= pane_top(&nodes),
+        "the results start at their top: {top}"
+    );
+
+    let nodes = scroll_pane(&egui_ctx, app, &nodes, 200.0);
+    assert!(
+        (top - first_result_y(&nodes) - 200.0).abs() < 0.5,
+        "the results scroll, and keep their place"
+    );
+    let nodes = type_over(&egui_ctx, app, "happen");
+    assert_eq!(first_result_y(&nodes), top, "another search, at its top");
+
+    scroll_pane(&egui_ctx, app, &nodes, 200.0);
+    let nodes = type_over(&egui_ctx, app, "");
+    assert!(
+        (row_y(&nodes) - topic_place).abs() < 0.5,
+        "the topic stands where it was"
+    );
+    let nodes = type_over(&egui_ctx, app, "happen");
+    assert_eq!(
+        first_result_y(&nodes),
+        top,
+        "the same text typed again is a new search"
+    );
+}
+
+// The help is searched when the box's text changes, not at every frame: a
+// result struck from the kept list stays away while the pointer moves over the
+// others, and one more letter lists it again.
+#[test]
+fn the_search_runs_once_per_text() {
+    let dir = TestDir::new("help_search_once");
+    let Shell { mut app, .. } = stub_shell(dir.path(), "b", "Beta", rows_section());
+    let egui_ctx = test_context();
+    let app = &mut app;
+    let mut nodes = search_for(&egui_ctx, app, "happen").nodes;
+    let over = centre(entry(&nodes, "Beta › Messages › row_05: when it happens"));
+    for text in ["happen", "happens"] {
+        assert_eq!(app.help_window.search_text(), text);
+        assert!(has_label(&nodes, FIRST_RESULT), "{text:?} is searched");
+        app.help_window.results.remove(0);
+        for step in 0..10 {
+            let at = over + egui::vec2(0.0, step as f32);
+            let moved = vec![egui::Event::PointerMoved(at)];
+            nodes = frame(&egui_ctx, app, moved, true).nodes;
+            assert!(
+                !has_label(&nodes, FIRST_RESULT),
+                "{text:?} is searched again at frame {step}"
+            );
+        }
+        nodes = type_over(&egui_ctx, app, "happens");
+    }
+}
+
 // A code cell matches whatever its letter case: a row coded `Foo_Bar` answers
 // a query for `foo_bar`, and only through its code, never through its text.
 #[test]

@@ -394,8 +394,8 @@ pub fn notice_color(kind: NoticeKind, visuals: &egui::Visuals) -> egui::Color32 
 /// channel's linear-light value scaled by one factor toward black,
 /// which keeps the hue, and the factor is the largest that passes.
 /// Meant for a light `background`, where a colour drawn as it is can
-/// vanish (a white name code on the light theme's panel).
-pub fn darkened_to_read(colour: egui::Color32, background: egui::Color32) -> egui::Color32 {
+/// vanish.
+pub(crate) fn darkened_to_read(colour: egui::Color32, background: egui::Color32) -> egui::Color32 {
     if contrast(colour, background) >= 4.5 {
         return colour;
     }

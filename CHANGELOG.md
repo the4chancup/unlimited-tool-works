@@ -239,6 +239,14 @@
 - **All tools**: the window no longer flashes white as it closes.
 - **All tools**: a button that opens a folder no longer opens Documents instead when the folder's
   path holds a comma or `..`, was typed with `/`, or is not a full path.
+- **All tools**: Escape in a setting's text box now puts the old text back as it closes the settings,
+  where it kept the half-typed one.
+- **All tools**: after a fast turn of the mouse wheel over a box, moving the pointer away and back no
+  longer changes its value again. A turn with Shift held, which scrolls sideways, no longer changes it
+  either.
+- **All tools**: a long text in **Report a problem** now scrolls inside its box, where it pushed
+  **Save…** out of the window.
+- **Help**: a search now starts at the top of its results, where it could open halfway down them.
 - **Help**: a table wider than the Help window now wraps its cells, where its last column ran
   past the window's edge and was cut off.
 - **Help**: pressing F1 while a dialog waits for an answer no longer opens the Help window

@@ -16,7 +16,9 @@ use crate::repro::{
 use crate::settings::SETTINGS_FILE_NAME;
 use crate::shell::sidebar::REPORT_LABEL;
 use crate::shell::test_harness::*;
+use crate::shell::window_size::MIN_SIZE;
 use crate::tool::ToolContext;
+use crate::widgets::test_support::click_at;
 
 /// Records `tool`'s three steps, one kept input and one kept output through
 /// `ctx`'s shared journal, as the stub tools' session work would.
@@ -71,8 +73,7 @@ fn assert_dialog_open(nodes: &[accesskit::Node]) {
     assert!(
         has_text(
             nodes,
-            "The file is not sent automatically, please post it wherever you usually report \
-             problems."
+            "The file is not sent automatically. Post it wherever you usually report problems."
         ),
         "the second line"
     );
@@ -733,6 +734,137 @@ fn the_rows_and_the_box_stand_as_the_draft_spaces_them() {
     );
 }
 
+// However long the text, the box keeps its 84 points and scrolls inside them,
+// so the buttons stay in the smallest window, and what is being typed stays in
+// view: the end of a text pasted into the empty box, then its first line.
+// ST-REP-03
+#[test]
+fn a_long_text_scrolls_in_its_box_and_keeps_the_buttons_in_view() {
+    let mut shell = shell();
+    let egui_ctx = test_context();
+    for earlier in 0..5 {
+        session_folder(
+            &sessions_root(&shell),
+            4242 + earlier,
+            30 + i8::try_from(earlier).unwrap(),
+            15,
+            vec![step("a step")],
+            Some(SessionEnd::Closed),
+        );
+    }
+    let mut draw = |events: Vec<egui::Event>| {
+        let mut input = window_input(&egui_ctx, MIN_SIZE, 1.0);
+        input.events = events;
+        run_frame(&egui_ctx, &mut shell.app, input)
+    };
+    // The window's scale takes a frame to settle.
+    draw(Vec::new());
+    let nodes = draw(Vec::new()).nodes;
+    for pressed in [true, false] {
+        draw(pointer(entry(&nodes, REPORT_LABEL), pressed));
+    }
+    let nodes = draw(Vec::new()).nodes;
+    assert_eq!(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label
+                && node.value().is_some_and(|text| text.starts_with("21 Nov")))
+            .count(),
+        5,
+        "premise: the five sessions are listed"
+    );
+    for pressed in [true, false] {
+        draw(pointer(words_box(&nodes), pressed));
+    }
+    let lines: Vec<String> = (1..=40).map(|line| format!("line {line:02}")).collect();
+    draw(vec![egui::Event::Paste(lines.join("\n"))]);
+
+    let start = [
+        egui::Event::Key {
+            key: egui::Key::Home,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::CTRL,
+        },
+        egui::Event::Text(">".to_owned()),
+    ];
+    for (events, typed) in [(Vec::new(), "line 40"), (start.to_vec(), ">line 01")] {
+        draw(events);
+        // The scroll after a paste is set at the end of the frame that first
+        // lays the text out, and seen on the one after.
+        draw(Vec::new());
+        let nodes = draw(Vec::new()).nodes;
+        let screen = egui_ctx.content_rect();
+        for button in ["Save…", "Cancel"] {
+            let bounds = entry(&nodes, button).bounds().expect("a button has bounds");
+            assert!(
+                bounds.y1 <= f64::from(screen.bottom()),
+                "{button} at {bounds:?} is inside {screen:?}"
+            );
+        }
+        let top = line_bounds(&nodes, "What happened?").y1;
+        let below = line_bounds(&nodes, "The file holds:").y0;
+        assert!(
+            (below - top - f64::from(WORDS_HEIGHT) - 8.0).abs() < 0.5,
+            "the box is {WORDS_HEIGHT} points high, 8 over the list: {top} to {below}"
+        );
+        let run = nodes
+            .iter()
+            .find(|node| {
+                node.role() == Role::TextRun
+                    && node.value().is_some_and(|text| text.trim_end() == typed)
+            })
+            .and_then(accesskit::Node::bounds)
+            .unwrap_or_else(|| panic!("no line {typed:?}"));
+        assert!(
+            run.y0 >= top && run.y1 <= top + f64::from(WORDS_HEIGHT),
+            "{typed:?} at {run:?} is in view in the box, from {top}"
+        );
+    }
+
+    // The box keeps its border round the part in view, in each state's stroke.
+    let visuals = egui_ctx.global_style().visuals.clone();
+    let nodes = draw(Vec::new()).nodes;
+    let below = line_bounds(&nodes, "The file holds:");
+    let away = egui::pos2(below.x0 as f32, below.y0 as f32 + 5.0);
+    let over = away - egui::vec2(-20.0, 40.0);
+    for (state, events, stroke) in [
+        ("focused", Vec::new(), visuals.selection.stroke),
+        (
+            "resting",
+            click_at(away).concat(),
+            text_box_border(&visuals).0,
+        ),
+        (
+            "hovered",
+            vec![egui::Event::PointerMoved(over)],
+            visuals.widgets.hovered.bg_stroke,
+        ),
+    ] {
+        draw(events);
+        // egui styles a widget from its state on the frame before.
+        let out = draw(Vec::new());
+        let top = line_bounds(&out.nodes, "What happened?").y1 as f32;
+        assert!(
+            out.shapes.iter().any(|clipped| matches!(&clipped.shape,
+                egui::Shape::Rect(shape) if shape.stroke == stroke
+                    && (shape.rect.top() - top).abs() < 0.5
+                    && (shape.rect.height() - WORDS_HEIGHT).abs() < 0.5
+                    && (shape.rect.width() - WIDTH).abs() < 0.5)),
+            "the {state} box's border"
+        );
+    }
+}
+
+/// The folder `shell` keeps its earlier sessions in.
+fn sessions_root(shell: &Shell) -> PathBuf {
+    let data_dir = shell.ctx.paths().data_dir.as_ref();
+    data_dir
+        .expect("the shell has a data folder")
+        .join("sessions")
+}
+
 /// The "Include earlier sessions" box's node.
 fn earlier_box(nodes: &[accesskit::Node]) -> &accesskit::Node {
     nodes
@@ -808,13 +940,7 @@ fn session_folder(
 fn two_session_report() -> (Shell, egui::Context) {
     let mut shell = shell();
     let egui_ctx = test_context();
-    let sessions_root = shell
-        .ctx
-        .paths()
-        .data_dir
-        .as_ref()
-        .unwrap()
-        .join("sessions");
+    let sessions_root = sessions_root(&shell);
     session_folder(&sessions_root, 4242, 30, 15, vec![step("a step")], None);
     session_folder(
         &sessions_root,

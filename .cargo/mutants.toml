@@ -723,13 +723,13 @@ exclude_re = [
     # at the one window height that makes the pane exactly as tall as the paragraph (egui rounds
     # both to 1/32 of a point). The search then centres the match instead of putting the
     # paragraph's top first, and the match is on screen either way.
-    "studio_core/src/shell/help_window\\.rs:358:55: replace > with >= in HelpWindow::draw_topic",
+    "studio_core/src/shell/help_window\\.rs:380:55: replace > with >= in HelpWindow::draw_topic",
     # studio_core: `messages`' `scroll && !ui.is_sizing_pass()` -> `||` differs only when no scroll
     # is pending, where clearing it changes nothing, and on a jump's sizing pass. There the table is
     # laid out at the widths fixed before the grid, as a drawn pass lays it out, and the scroll area
     # keeps the target asked on that pass and moves to it over the next frames, so the row lands
     # where a drawn pass's request would have taken it.
-    "studio_core/src/shell/help_window\\.rs:676:23: replace && with \\|\\|",
+    "studio_core/src/shell/help_window\\.rs:697:23: replace && with \\|\\|",
     # studio_core: the `probe` of `pes_process.rs` for a system that is neither Windows nor
     # Linux is compiled on no tested OS, and one of its two mutants, `vec![]`, is the
     # `Vec::new()` it returns. Pinned to that arm: the other two stay measured.
@@ -746,11 +746,10 @@ exclude_re = [
     # studio_core: the browser build's `browse` (`settings_row.rs`, under
     # `cfg(target_arch = "wasm32")`) is compiled on no tested OS. Pinned to it: the native
     # `browse` stays measured.
-    "studio_core/src/widgets/settings_row\\.rs:210:5: replace browse ->",
+    "studio_core/src/widgets/settings_row\\.rs:212:5: replace browse ->",
     # studio_core: the wheel's three `> 0` -> `>=`, each its function's only `>`. In
     # `Gesture::steps`, `pending` is never 0 there: a turn under one notch returned above. In
-    # `step_choice`, `steps` is never 0 there: the function returned on it. In `cycle_choice`,
-    # 0 steps is a distance of 0, and both arms then give the place the choice is at.
+    # `step_choice` and `cycle_choice`, `steps` is never 0 there: the function returned on it.
     "studio_core/src/widgets/wheel\\.rs:\\d+:\\d+: replace > with >= in (Gesture::steps|step_choice|cycle_choice)",
     # studio_core: `size_text`'s `size < MEGABYTE / 10.0` -> `<=`: the threshold is 104857.6,
     # and a size is a whole number of bytes.
