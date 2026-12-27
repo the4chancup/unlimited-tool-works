@@ -21,8 +21,9 @@ pub(crate) struct Sections {
 /// `document` reduced to the chosen sections' keys: every key of an unchosen section set
 /// absent, so `TeamToml::apply` leaves it as the save holds it.
 pub(crate) fn keep_sections(document: &mut TeamToml, sections: Sections) {
-    // Every struct is taken apart field by field, never with `..`: a key the format adds
-    // later is then a compile error here until someone gives it a section.
+    // Every struct whose keys go to more than one section is taken apart field by field,
+    // never with `..`: a key the format adds later is then a compile error here until
+    // someone gives it a section.
     let TeamToml {
         pes_version: _,
         team,
@@ -952,7 +953,9 @@ mod tests {
             "premise: /co/'s manager is its own"
         );
         keep_sections(&mut document, ONLY_STATS);
-        let before = file.team(THREE).unwrap().clone();
+        // /cm/'s manager on /3/, so that the import has one to change.
+        let mut before = file.team(THREE).unwrap().clone();
+        before.manager_id = Some(713);
         let mut team = before.clone();
         let mut players = file.players().to_vec();
         for slot in 0..23 {

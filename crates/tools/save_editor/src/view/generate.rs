@@ -233,10 +233,10 @@ fn text(
 
 /// The Generate dialog while `view.generate` holds one (the draft's
 /// `dlgSettings`/`dlgIngameFace` over one body): the folder field with its
-/// Pick button, the file's text in a monospace scroll area (the read or
-/// parse error, or the file's refused value, in its place), Write —
-/// enabled only for an existing directory and a text that built, its hover
-/// saying which folder it waits for — and
+/// Pick button, the file's text in a monospace scroll area, each line whole
+/// (the read or parse error, or the file's refused value, wraps in its
+/// place), Write — enabled only for an existing directory and a text that
+/// built, its hover saying which folder it waits for — and
 /// Cancel. Write puts down exactly the previewed text and raises the shell
 /// notice; a failed write keeps the dialog open with the error under the
 /// buttons until the folder is typed or picked again.
@@ -327,6 +327,7 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                 Ok(text) => {
                     ui.add(
                         egui::Label::new(egui::RichText::new(text.as_str()).monospace())
+                            .extend()
                             .selectable(false),
                     );
                 }

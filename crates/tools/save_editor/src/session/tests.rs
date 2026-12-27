@@ -2,9 +2,11 @@ mod journal;
 mod reload;
 
 use pes_savefile::model::ingame_face::IngameFace;
-use pes_savefile::schema::fields::{PlayerField, TeamField};
+use pes_savefile::ops::apply::apply_player;
+use pes_savefile::schema::fields::{PlayerField, PlayerText, TeamField};
 use pes_savefile::schema::ingame_face::IngameFaceField;
 
+use super::import_sections::{Sections, keep_sections};
 use super::*;
 
 /// Writes `version`'s fixture save under the test's scratch folder and
@@ -410,16 +412,34 @@ fn told_apart(test: &str) -> Session {
     session
 }
 
-/// The Team TOML `text` imported onto team 701 as the window's Apply does:
-/// onto copies of the save's entries, written as one undoable edit.
+/// The Team TOML `text` imported onto team 701 (`import_document`).
 fn import_onto_701(session: &mut Session, text: &str) {
-    let document = TeamToml::parse(text).unwrap();
+    import_document(session, &TeamToml::parse(text).unwrap());
+}
+
+/// `document` imported onto team 701 as the window's Apply does: onto copies
+/// of the team and its players, written as one undoable edit.
+fn import_document(session: &mut Session, document: &TeamToml) {
     let mut team = session.file().team(701).unwrap().clone();
-    let mut players = session.file().players().to_vec();
+    let mut players: Vec<PlayerEntry> = team
+        .roster
+        .iter()
+        .filter(|slot| slot.player_id != 0)
+        .filter_map(|slot| session.file().player(slot.player_id))
+        .cloned()
+        .collect();
     document
         .apply(session.version(), &mut team, &mut players)
         .unwrap();
-    session.edit_entries(players, vec![team]);
+    session.import_entries(players, vec![team]);
+}
+
+/// Team 701's Team TOML with the players on `places` (1-based) alone.
+fn exported_places(session: &Session, places: &[u8]) -> TeamToml {
+    let mut document = TeamToml::parse(&session.export_team(701).unwrap()).unwrap();
+    document.players.retain(|place, _| places.contains(place));
+    assert_eq!(document.players.len(), places.len(), "premise: the places");
+    document
 }
 
 /// A `MovedPlace` of `slot`, its `id` and the `origin` whose record it holds.
@@ -441,6 +461,68 @@ fn drag_04_to_07() -> (u32, Vec<MovedPlace>) {
     )
 }
 
+/// One of `UnsavedChanges::moves`: a team and the places of one of its groups.
+type Group = (u32, Vec<MovedPlace>);
+
+/// A move that trades two of `told_apart`'s players and one that moves three
+/// round: the slot `move_player` drags slot 0 onto, and the group it makes.
+/// The three are there because a trade of two is the same in both directions.
+fn moves_of_two_and_three() -> [(u8, Vec<Group>); 2] {
+    [
+        (
+            1,
+            vec![(701, vec![place(0, 70101, 70102), place(1, 70102, 70101)])],
+        ),
+        (
+            2,
+            vec![(
+                701,
+                vec![
+                    place(0, 70101, 70102),
+                    place(1, 70102, 70103),
+                    place(2, 70103, 70101),
+                ],
+            )],
+        ),
+    ]
+}
+
+/// `told_apart` with team 701 exported, slot 0's player dragged onto slot
+/// `to`, and the export imported.
+fn moved_then_imported(test: &str, to: u8) -> Session {
+    let mut session = told_apart(test);
+    let exported = session.export_team(701).unwrap();
+    session.move_player(701, 0, to);
+    import_onto_701(&mut session, &exported);
+    session
+}
+
+/// The player `id`'s height set to 190, as a widget's edit.
+fn raise(session: &mut Session, id: u32) {
+    let mut edited = session.file().player(id).unwrap().clone();
+    assert_ne!(edited.basic.height, 190, "premise: a real change");
+    edited.basic.height = 190;
+    session.edit_player(1, edited);
+}
+
+/// The unsaved changes hold `players`' rows, the groups `moves` and no
+/// team's row.
+fn assert_unsaved(
+    session: &Session,
+    players: &[(u32, Vec<PlayerDiff>)],
+    moves: &[Group],
+    when: &str,
+) {
+    let changes = session.unsaved_changes().unwrap();
+    assert_eq!(changes.players, players, "{when}: the players' rows");
+    assert!(
+        changes.teams.is_empty(),
+        "{when}: team rows {:?}",
+        changes.teams
+    );
+    assert_eq!(changes.moves, moves, "{when}: the groups");
+}
+
 // A drag is one group of the places it shifted, and no player lists a
 // diff: each is compared with the record he came from.
 #[test]
@@ -459,6 +541,20 @@ fn a_move_is_one_group_and_no_players_diffs() {
     );
     assert!(changes.teams.is_empty(), "the roster is not written");
     assert_eq!(changes.moves, [drag_04_to_07()]);
+}
+
+// Two players of equal records traded: nothing is written, so there is no
+// undo step and no group.
+#[test]
+fn a_move_of_equal_records_leaves_no_group() {
+    let mut session = open(PesVersion::Pes21, "move_equal_records");
+    let held = |id| record(session.file().player(id).unwrap());
+    assert_eq!(held(70101), held(70102), "premise: equal records");
+
+    session.move_player(701, 0, 1);
+
+    assert_unsaved(&session, &[], &[], "moved");
+    assert!(!session.can_undo(), "no undo step");
 }
 
 // An edit after the move lists that edit alone, its old value the
@@ -586,36 +682,281 @@ fn separate_swaps_are_separate_groups() {
     );
 }
 
-// Two players moved, then their team imported from the file exported
-// before the move: both hold their own records again, so nothing is
-// unsaved. The import undone brings the trade back, the move undone ends
-// it.
+// Players moved, then their team imported from the file exported before the
+// move: each holds his own record again, so nothing is unsaved. The import
+// undone brings the trade back, the move undone ends it.
 #[test]
 fn a_move_that_an_import_puts_back_leaves_nothing_unsaved() {
-    let mut session = told_apart("move_then_import");
-    let exported = session.export_team(701).unwrap();
+    for (to, group) in moves_of_two_and_three() {
+        let mut session = moved_then_imported(&format!("move_then_import_{to}"), to);
+
+        assert!(!session.is_dirty(), "the file's records are back");
+        assert_unsaved(&session, &[], &[], "imported");
+
+        assert!(session.undo());
+        assert_unsaved(&session, &[], &group, "the import undone");
+        assert!(session.undo());
+        assert!(!session.is_dirty(), "everything is taken back");
+        assert_unsaved(&session, &[], &[], "the move undone");
+    }
+}
+
+// The import ended the move, so an edit made after it is its player's one
+// row. The trade ends and comes back with the import's own undo entry.
+#[test]
+fn an_edit_after_an_import_that_ended_a_move_is_one_row() {
+    for (to, group) in moves_of_two_and_three() {
+        let mut session = moved_then_imported(&format!("import_then_edit_{to}"), to);
+        raise(&mut session, 70101);
+        let row = [(70101, vec![height_diff(171, 190)])];
+        assert_unsaved(&session, &row, &[], "edited");
+
+        assert!(session.undo());
+        assert_unsaved(&session, &[], &[], "the edit undone");
+        assert!(session.undo());
+        assert_unsaved(&session, &[], &group, "the import undone");
+        assert!(session.redo());
+        assert!(!session.is_dirty(), "the file's records are back again");
+        assert_unsaved(&session, &[], &[], "the import redone");
+
+        assert!(session.undo());
+        assert!(session.undo());
+        assert!(!session.is_dirty(), "everything is taken back");
+        assert_unsaved(&session, &[], &[], "the move undone");
+    }
+}
+
+// An edit made before the export is in the file imported: each player holds
+// his own values again, the edited one an unsaved one, his one row. With all
+// of them edited alike, the players differ from the file as opened in as many
+// fields as from each other.
+#[test]
+fn an_edit_exported_before_the_move_is_one_row_after_the_import() {
+    for (to, group) in moves_of_two_and_three() {
+        for edited in [1, 3u8] {
+            let mut session = told_apart(&format!("edit_then_import_{to}_{edited}"));
+            let rows: Vec<(u32, Vec<PlayerDiff>)> = (1..=edited)
+                .map(|n| {
+                    let id = 70100 + u32::from(n);
+                    raise(&mut session, id);
+                    (id, vec![height_diff(170 + u32::from(n), 190)])
+                })
+                .collect();
+            let exported = session.export_team(701).unwrap();
+            session.move_player(701, 0, to);
+            assert_eq!(
+                session.unsaved_changes().unwrap().moves,
+                group,
+                "premise: moved"
+            );
+
+            import_onto_701(&mut session, &exported);
+
+            assert_unsaved(&session, &rows, &[], &format!("{edited} edited"));
+        }
+    }
+}
+
+// The file imported gives one player a value of its own: the move ends all
+// the same, and that value is the one row.
+#[test]
+fn an_import_that_changes_a_value_ends_the_move_all_the_same() {
+    for (to, _) in moves_of_two_and_three() {
+        let mut session = told_apart(&format!("import_with_a_change_{to}"));
+        let mut document = TeamToml::parse(&session.export_team(701).unwrap()).unwrap();
+        document.players.get_mut(&1).unwrap().height = Some(190);
+        session.move_player(701, 0, to);
+
+        import_document(&mut session, &document);
+
+        let row = [(70101, vec![height_diff(171, 190)])];
+        assert_unsaved(&session, &row, &[], "imported");
+    }
+}
+
+// A move made after the import is a trade of its own, with nothing of the
+// one the import ended.
+#[test]
+fn a_move_after_an_import_that_ended_one_is_its_own_group() {
+    for (to, _) in moves_of_two_and_three() {
+        let mut session = moved_then_imported(&format!("import_then_move_{to}"), to);
+        session.move_player(701, 0, 1);
+        let [(_, pair), _] = moves_of_two_and_three();
+        assert_unsaved(&session, &[], &pair, "moved again");
+    }
+}
+
+// The save after the import wrote P01, P02 and so on back on their own ids.
+// The import undone gives each id what the move gave it: on the move of
+// three, P02 on 70101, P03 on 70102 and P01 on 70103. Each is the written
+// file's record of another id and nothing else, so the rows are the move's
+// group alone. The move undone puts the written records back.
+#[test]
+fn an_import_undone_after_a_save_is_the_move_against_the_written_file() {
+    for (to, group) in moves_of_two_and_three() {
+        let mut session = moved_then_imported(&format!("import_save_undo_{to}"), to);
+        save_in_place(&mut session);
+
+        assert!(session.undo());
+        assert_unsaved(&session, &[], &group, "the import undone");
+        assert!(session.undo());
+        assert!(!session.is_dirty(), "the written records are back");
+        assert_unsaved(&session, &[], &[], "the move undone");
+    }
+}
+
+/// The rows of a player of the file named `P<old>` who holds `P<new>`'s
+/// record: `told_apart`'s players differ in height and name.
+fn record_diffs(old: u8, new: u8) -> Vec<PlayerDiff> {
+    vec![
+        height_diff(u32::from(170 + old), u32::from(170 + new)),
+        PlayerDiff::Text {
+            text: PlayerText::Name,
+            old: format!("P{old:02}"),
+            new: format!("P{new:02}"),
+        },
+    ]
+}
+
+// A file that names one player of a traded pair gives him his own values and
+// leaves the other with the record he took: as many fields differ with the
+// trade kept as with it taken back, so it stands, and the first player's
+// values are listed against the record the trade gave him.
+#[test]
+fn a_file_that_names_one_of_a_pair_leaves_the_move() {
+    let mut session = told_apart("import_one_of_two");
+    let [(to, group), _] = moves_of_two_and_three();
+    let documents = [1, 2].map(|named| (named, exported_places(&session, &[named])));
+    session.move_player(701, 0, to);
+    for (named, document) in documents {
+        import_document(&mut session, &document);
+
+        let row = [(70100 + u32::from(named), record_diffs(3 - named, named))];
+        assert_unsaved(&session, &row, &group, &format!("P{named:02} named"));
+        assert!(session.undo(), "the import undone for the next");
+    }
+}
+
+// A file that names two players of a trade of three gives back more fields
+// than it leaves, whichever the two are: the trade ends, and the third
+// player's rows are the record he still holds against his own.
+#[test]
+fn a_file_that_names_two_of_three_ends_the_move() {
+    let mut session = told_apart("import_two_of_three");
+    let [_, (to, _)] = moves_of_two_and_three();
+    let documents = [([2, 3], 1), ([1, 3], 2), ([1, 2], 3)]
+        .map(|(named, left)| (left, exported_places(&session, &named)));
+    session.move_player(701, 0, to);
+    for (left, document) in documents {
+        import_document(&mut session, &document);
+
+        // Each id took the next one's record, the last the first's.
+        let row = [(70100 + u32::from(left), record_diffs(left, left % 3 + 1))];
+        assert_unsaved(&session, &row, &[], &format!("P{left:02} left out"));
+        assert!(session.undo(), "the import undone for the next");
+    }
+}
+
+// Two separate pairs moved, and a file with the players of one: that pair's
+// trade ends and the other's stands.
+#[test]
+fn an_import_ends_only_the_move_it_puts_back() {
+    let mut session = told_apart("import_one_of_two_moves");
+    let first = (701, vec![place(0, 70101, 70102), place(1, 70102, 70101)]);
+    let second = (701, vec![place(3, 70104, 70105), place(4, 70105, 70104)]);
+    let documents = [([1, 2], second), ([4, 5], first)]
+        .map(|(named, left)| (exported_places(&session, &named), left));
     session.move_player(701, 0, 1);
-    let traded = [(701, vec![place(0, 70101, 70102), place(1, 70102, 70101)])];
-    assert_eq!(
-        session.unsaved_changes().unwrap().moves,
-        traded,
-        "premise: the two traded"
-    );
+    session.move_player(701, 3, 4);
+    for (document, left) in documents {
+        import_document(&mut session, &document);
+
+        assert_unsaved(&session, &[], &[left], "imported");
+        assert!(session.undo(), "the import undone for the next");
+    }
+}
+
+// A player on two rosters traded with one of the other team's: an import of
+// the first team cannot name that one, who keeps the record he took, so the
+// trade stands as it does for a file that leaves him out.
+#[test]
+fn an_import_leaves_a_move_with_a_player_of_another_team() {
+    let (mut session, other) = a_player_on_two_rosters("import_two_rosters");
+    let exported = session.export_team(701).unwrap();
+    session.move_player(702, 0, 1);
 
     import_onto_701(&mut session, &exported);
 
-    assert!(!session.is_dirty(), "premise: the file's records are back");
     let changes = session.unsaved_changes().unwrap();
-    assert!(changes.players.is_empty(), "rows: {:?}", changes.players);
-    assert!(changes.moves.is_empty(), "groups: {:?}", changes.moves);
+    assert_eq!(
+        changes.moves,
+        [(702, vec![place(0, 70101, other), place(1, other, 70101)])]
+    );
+    let rows: Vec<u32> = changes.players.iter().map(|(id, _)| *id).collect();
+    assert_eq!(rows, [70101], "his own record against the other's");
+}
 
-    assert!(session.undo(), "the import undone");
+/// The unsaved changes, written onto the file as opened or last saved, are
+/// the save as it stands: each moved place given the record its group names,
+/// then every row's new value, its old one what the player held.
+fn assert_rows_tell_the_save(session: &Session) {
     let changes = session.unsaved_changes().unwrap();
-    assert!(changes.players.is_empty(), "rows: {:?}", changes.players);
-    assert_eq!(changes.moves, traded, "the trade is back");
-    assert!(session.undo(), "the move undone");
-    assert!(!session.is_dirty(), "everything is taken back");
-    assert!(session.unsaved_changes().unwrap().moves.is_empty());
+    let mut players = session.baseline_players.clone();
+    for place in changes.moves.iter().flat_map(|(_, places)| places) {
+        let record = moved_record(
+            &session.baseline_players[&place.origin],
+            &session.baseline_players[&place.id],
+        );
+        players.insert(place.id, record);
+    }
+    for (id, diffs) in &changes.players {
+        let player = players.get_mut(id).unwrap();
+        for diff in diffs {
+            apply_player(player, diff).unwrap();
+        }
+    }
+    for player in session.file().players() {
+        assert_eq!(player, &players[&player.id], "{}'s rows", player.id);
+    }
+}
+
+// The Stats section alone onto a move of three: each player gets his own
+// height and abilities back and keeps the name he took. Whether the move
+// ends depends on how many of the players' abilities differ, so both a few
+// and more are tried. Either way the rows say what the players hold.
+#[test]
+fn a_stats_import_onto_moved_players_lists_what_they_hold() {
+    for abilities_apart in [false, true] {
+        let mut session = told_apart(&format!("import_stats_{abilities_apart}"));
+        if abilities_apart {
+            for n in 1..=3u8 {
+                let player = session.file.player_mut(70100 + u32::from(n)).unwrap();
+                player.stats.speed = 60 + n;
+                player.basic.weight = 70 + n;
+            }
+            save_in_place(&mut session);
+        }
+        let mut document = TeamToml::parse(&session.export_team(701).unwrap()).unwrap();
+        keep_sections(
+            &mut document,
+            Sections {
+                stats: true,
+                aesthetics: false,
+                gameplan: false,
+            },
+        );
+        session.move_player(701, 0, 2);
+
+        import_document(&mut session, &document);
+
+        for n in 1..=3u8 {
+            let player = session.file().player(70100 + u32::from(n)).unwrap();
+            assert_eq!(player.basic.height, 170 + n, "premise: his own height");
+            let taken = format!("P{:02}", n % 3 + 1);
+            assert_eq!(player.name, taken, "premise: the name he took");
+        }
+        assert_rows_tell_the_save(&session);
+    }
 }
 
 // One player of a trade of three holds his own record again, the other two
@@ -933,17 +1274,7 @@ fn a_player_order_row_put_back_keeps_each_players_edits() {
 // own place.
 #[test]
 fn a_trade_on_two_rosters_groups_both_places_and_puts_them_back() {
-    let mut session = told_apart("put_back_two_rosters");
-    // Team 702's first slot rostered to player 70101 (already on 701's).
-    let mut team = session.file().team(702).unwrap().clone();
-    team.roster[0].player_id = 70101;
-    session.edit_team(1, team);
-    let other = session.file().team(702).unwrap().roster[1].player_id;
-    assert_ne!(other, 70101, "premise: slot 1 holds another player");
-    let mut edited = session.file().player(other).unwrap().clone();
-    edited.name = "NINE".to_owned();
-    session.edit_player(2, edited);
-    save_in_place(&mut session);
+    let (mut session, other) = a_player_on_two_rosters("put_back_two_rosters");
     session.move_player(702, 0, 1);
 
     let changes = session.unsaved_changes().unwrap();
@@ -967,21 +1298,29 @@ fn a_trade_on_two_rosters_groups_both_places_and_puts_them_back() {
     );
 }
 
-/// `told_apart` with team 702's slot 0 rostered to 70101, its slot-1
-/// player renamed and saved, then the two moves that make a trade no
-/// single roster holds whole: 701's slots 0 and 1, then 702's. Returns
-/// the session, the 702 slot-1 player's id, and the three players' ids
-/// with their names before the moves.
-fn trade_spanning_two_rosters(test: &str) -> (Session, u32, Vec<(u32, String)>) {
+/// `told_apart` with team 702's slot 0 rostered to 70101, who is on 701's
+/// too, and its slot-1 player renamed `NINE`, saved: the session and that
+/// player's id.
+fn a_player_on_two_rosters(test: &str) -> (Session, u32) {
     let mut session = told_apart(test);
     let mut team = session.file().team(702).unwrap().clone();
     team.roster[0].player_id = 70101;
     session.edit_team(1, team);
     let other = session.file().team(702).unwrap().roster[1].player_id;
+    assert_ne!(other, 70101, "premise: slot 1 holds another player");
     let mut edited = session.file().player(other).unwrap().clone();
     edited.name = "NINE".to_owned();
     session.edit_player(2, edited);
     save_in_place(&mut session);
+    (session, other)
+}
+
+/// `a_player_on_two_rosters`, then the two moves that make a trade no
+/// single roster holds whole: 701's slots 0 and 1, then 702's. Returns
+/// the session, the 702 slot-1 player's id, and the three players' ids
+/// with their names before the moves.
+fn trade_spanning_two_rosters(test: &str) -> (Session, u32, Vec<(u32, String)>) {
+    let (mut session, other) = a_player_on_two_rosters(test);
     let names: Vec<(u32, String)> = [70101, 70102, other]
         .map(|id| (id, session.file().player(id).unwrap().name.clone()))
         .to_vec();
