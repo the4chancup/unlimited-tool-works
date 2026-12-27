@@ -6198,8 +6198,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       versions red (`sk_mips/.tmp/perturb_madesize.log`). The full checks of the three crates passed
       (`.tmp/lead/verify_s4mips.log`); merged into main as `fa7042dc9`. Not run on Linux
     - [x] **N1mips** 2026-12-27, Neon's round, before Astra's: 4 of 10 concerns accepted, its loop ends (`.tmp/lead/rulings_n1mips.md`); fixed in `n1compiler`
-    - [ ] **A3mips** [after S4mips] Astra's loop (Tier 1) over `mainmeet`'s code and what `s4mipsfix` added, which its
-      earlier rounds came before
+    - [x] **A3mips** 2026-12-27, Astra's round (Tier 1) over `mainmeet`'s code and what `s4mipsfix` added, which its
+      earlier rounds came before: 25 of 38 concerns accepted, six defects among them that a member meets
+      (`.tmp/lead/lowswe_rulings/A3mips_duck_rulings.md`). What it found wrong in the documents is corrected
+      - [ ] **a3mipsfix** what that round asks for: a link that names a kit set and misses kit 1's texture when `Common/` also holds a file
+        named `kitN`, a compressed normal map with a level of its own written as a color texture on PES 15 to 17, a fade list longer than the
+        levels a file holds, the size of a texture with a level file in Sizes, a closest name that is the level file's, a folder whose name looks
+        like a list, and tests. An Opus sidekick's, brief `.tmp/lead/brief_a3mipsfix.md`, launched once one of the four at work has ended
+        - [ ] **S1a3mipsfix** its SWE-2 round (Tier 1)
+        - [ ] **A4mips** [after S1a3mipsfix] Astra's next round, over those fixes
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
   teammate whose kit shows; `star_rating = -7` keeps the 7, "only for special occasions"
@@ -10397,8 +10404,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [~] **ckneon3** the gates over what was merged since `e8b9b250b`: `n1uptexts`, `n1upgrader`, `n1gameplan`, `n1shell`, `packfixes` and
                         `n1forms`. Its mutants wait for `patchfreeze`, which answers the last run's. The gates passed on Windows, on `9fce54ca5`; on Linux
                         one test failed, a crash message's, whose paths were spelled with `\` (`.tmp/process/pipeline_20261227c.log`). The test's
-                        paths are respelled: it passes on Windows (`.tmp/lead/unclean_text.log`), and its run on Linux waits for the VPS
-                        (`.tmp/lead/unclean_text_linux.log`). The Linux gates run whole again with the next pipeline
+                        paths are respelled (`0fd0943a0`), and it passes on both (`.tmp/lead/unclean_text.log`, `.tmp/lead/unclean_text_linux.log`).
+                        The Linux gates run whole again with the next pipeline
                       - [~] **ckneon2** the checkpoint from `524359b45` to `e8b9b250b`: `n1pack`, `n1models`, `n1editor`, `c79fixes` and `n1checks`
                         (`.tmp/process/pipeline_20261227b.log`), then its mutants (`.tmp/process/mutants_20261227b.log`): twelve missed, all in `save_editor`
                         - [~] **ckneon2surv** (with `patchfreeze`) the tests that catch them: a row for each subject of an import's note (`note_subject`), and the

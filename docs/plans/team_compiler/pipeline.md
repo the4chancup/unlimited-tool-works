@@ -105,20 +105,20 @@ their own beside the texture, where anyone copying the folder sees them:
 - `_mips_alpha<a0>-<a1>-...` on the texture's own name multiplies
   each level's alpha by its value over 255, from level 0, the last value repeating for every
   smaller level: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, halves level 2's
-  alpha and makes level 3 and below transparent, the usual fade. A DDS or FTEX texture that
+  alpha and makes level 3 and below transparent, the usual fade. A list longer than the levels that
+  the texture is written with is a `texture_mip_level_missing`. A DDS or FTEX texture that
   holds one level gets the others made when the list has several values, since an image editor
   often saves one level and the fade would otherwise be lost with no word. Materials still name it
   `body` (a `body.png` beside it is `texture_stem_conflict`). Each level is generated from
   the unmultiplied chain, so level 3 is not made from level 2's halved alpha; a level an
-  override file gives is taken as drawn. Values past the smallest level are
-  `texture_mip_level_missing`; a value over 255 or a malformed list is `texture_mip_invalid`;
+  override file gives is taken as drawn. A value over 255 or a malformed list is `texture_mip_invalid`;
   a normal-role texture is `texture_mip_invalid` too, since DXT5nm's alpha holds a normal
   component. We use a name, not a text file beside the texture, because a separate file is
   one more thing a copy can lose, the failure these files exist to end.
 - The override files and the alpha list are part of the conversion cache's key, so a
   `body.png` cached without them is not reused once they appear, and two folders with the
   same `body.png` and different levels get their own textures. BC1 eligibility reads every
-  emitted level, so a faded level keeps the texture in BC3.
+  emitted level, so a faded level keeps a block-compressed texture in BC3.
 - For the checks that compare a folder's textures, an override file and an alpha list belong to
   their texture. Two shared folders a player combines conflict (`shared_texture_conflict`) when
   they hold one texture with different levels or lists, and `pants_kit1_mip2.png` is no member

@@ -55,8 +55,8 @@
   numbered with a space instead of a hyphen: `15 Snuffy`, `05 Bob.png`, `p1 Lakers`.
 - **Compiler**: a texture's smaller versions, which the game shows from farther away, can now be
   images of your own beside it (`body_mip2.png`), and a list of values in the texture's name
-  now fades them (`body_mips_alpha255-255-127-0.png`), so a model can show or hide with the
-  camera's distance.
+  now fades the ones made from it (`body_mips_alpha255-255-127-0.png`), so a model can show or
+  hide with the camera's distance.
 - **Compiler**: a player can now wear another player's face. Put an empty file named after that
   player's ID (`7511.copy`) in his folder.
 - **Export upgrader**: a player who wears another player's face in the save now keeps it: the
