@@ -147,7 +147,7 @@ const BUILD_HELP = {
           "code": "kit_config_fpc_adjusted",
           "effect": "The FPC values are written into the built config. Your file is not changed, and a compile never removes them.",
           "severity": "Info",
-          "when": "A player folder carries `fpc_on`, and a kit config lacks the FPC values, whether it is one the export supplies (the goalkeeper kit's included) or the installed one of a kit a `Midcup` export does not hold."
+          "when": "A player folder carries `fpc_on`, and a kit config lacks the FPC values: one the export supplies (the goalkeeper kit's included) or, with a `Midcup` export, the installed one in place of a kit config that the export does not supply."
         },
         {
           "code": "kit_config_fpc_unpatched",
@@ -187,9 +187,9 @@ const BUILD_HELP = {
         },
         {
           "code": "kit_layout_converted",
-          "effect": "The sock parts of `kit`, and of its `kit_mask` or `kit_srm`, are moved to the layout of the version compiled for, and the other textures are untouched.",
+          "effect": "The sock parts of `kit`, and of its `kit_mask` or `kit_srm`, are moved to the layout of the version compiled for.",
           "severity": "Info",
-          "when": "The kit's layout marker says its main texture was drawn for PES 2015 to 2017 (`pre-fox`) or PES 2018 to 2021 (`fox`), and the compile is for the other group."
+          "when": "The kit's layout marker says its textures were drawn for PES 2015 to 2017 (`pre-fox`) or PES 2018 to 2021 (`fox`), and the compile is for the other group."
         },
         {
           "code": "collar_id_invalid",
@@ -243,7 +243,7 @@ const BUILD_HELP = {
           "code": "link_combined",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "A player folder holds a link file and models of its own for the same part (face, boots or gloves), so the shared folder's models are built into the player's own set."
+          "when": "A player's link builds the shared folder's models into his own. A face link always does, and a boots or gloves link does when he has models for the same part (on PES 2015 to 2017, only in a folder with `ingame_face.toml` or a `.copy` link)."
         },
         {
           "code": "settings_toml_invalid",
@@ -627,7 +627,7 @@ const BUILD_HELP = {
           "code": "portrait_header_rewritten",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "A `.dds` portrait under a DX10 extension header was written under the plain header of its format (the one the game reads), its pixels unchanged. A portrait with the DX10 header crashed PES 2019."
+          "when": "A `.dds` portrait's DX10 extension header was rewritten, its pixels unchanged, because a portrait with such a header crashed PES 2019. The new one is the plain header of its format or, for BC4, BC5 and BC7, which have no plain one, a DX10 header in its standard form."
         },
         {
           "code": "material_texture_unused",
@@ -829,9 +829,9 @@ const BUILD_HELP = {
         },
         {
           "code": "template_override_unreadable",
-          "effect": "The compile stops before any export is read, and the previous CPK is kept. Fix or remove the file.",
+          "effect": "The run stops before it reads or writes anything else, so the previous CPK is kept. Fix or remove what the line's `path` names.",
           "severity": "Fatal",
-          "when": "A file of the data folder's `templates/` exists but cannot be read, or is a bin that does not parse as its kind."
+          "when": "The data folder's `templates/` or a file in it cannot be read, or a bin in it does not parse as its kind."
         },
         {
           "code": "template_override_active",
@@ -1033,9 +1033,9 @@ const BUILD_HELP = {
         },
         {
           "code": "deploy_target_unwritable",
-          "effect": "Deployment is skipped, so the CPK is left in the output folder and the save is not touched. Run Unlimited Tool Works as administrator and compile again.",
+          "effect": "Deployment is skipped, so the CPK is left in the output folder and the save is not touched. The line's `error` says why: free some space on the drive, or run Unlimited Tool Works as administrator, then compile again.",
           "severity": "Error",
-          "when": "The `download/` folder, or the old CPK in it, cannot be written (usually a game installed under `Program Files`, which needs administrator rights)."
+          "when": "The `download/` folder, or the old CPK in it, cannot be written, usually because the game is under `Program Files`, which needs administrator rights, or because its drive is full."
         },
         {
           "code": "overrides_active",

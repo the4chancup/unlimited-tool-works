@@ -97,7 +97,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_config_fpc_adjusted",
         CatalogSeverity::Info,
-        r#"A player folder carries `fpc_on`, and a kit config lacks the FPC values, whether it is one the export supplies (the goalkeeper kit's included) or the installed one of a kit a `Midcup` export does not hold."#,
+        r#"A player folder carries `fpc_on`, and a kit config lacks the FPC values: one the export supplies (the goalkeeper kit's included) or, with a `Midcup` export, the installed one in place of a kit config that the export does not supply."#,
         r#"The FPC values are written into the built config. Your file is not changed, and a compile never removes them."#,
     ),
     (
@@ -139,8 +139,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_layout_converted",
         CatalogSeverity::Info,
-        r#"The kit's layout marker says its main texture was drawn for PES 2015 to 2017 (`pre-fox`) or PES 2018 to 2021 (`fox`), and the compile is for the other group."#,
-        r#"The sock parts of `kit`, and of its `kit_mask` or `kit_srm`, are moved to the layout of the version compiled for, and the other textures are untouched."#,
+        r#"The kit's layout marker says its textures were drawn for PES 2015 to 2017 (`pre-fox`) or PES 2018 to 2021 (`fox`), and the compile is for the other group."#,
+        r#"The sock parts of `kit`, and of its `kit_mask` or `kit_srm`, are moved to the layout of the version compiled for."#,
     ),
     (
         "collar_id_invalid",
@@ -193,7 +193,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "link_combined",
         CatalogSeverity::Info,
-        r#"A player folder holds a link file and models of its own for the same part (face, boots or gloves), so the shared folder's models are built into the player's own set."#,
+        r#"A player's link builds the shared folder's models into his own. A face link always does, and a boots or gloves link does when he has models for the same part (on PES 2015 to 2017, only in a folder with `ingame_face.toml` or a `.copy` link)."#,
         r#"Nothing to do."#,
     ),
     (
@@ -577,7 +577,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "portrait_header_rewritten",
         CatalogSeverity::Info,
-        r#"A `.dds` portrait under a DX10 extension header was written under the plain header of its format (the one the game reads), its pixels unchanged. A portrait with the DX10 header crashed PES 2019."#,
+        r#"A `.dds` portrait's DX10 extension header was rewritten, its pixels unchanged, because a portrait with such a header crashed PES 2019. The new one is the plain header of its format or, for BC4, BC5 and BC7, which have no plain one, a DX10 header in its standard form."#,
         r#"Nothing to do."#,
     ),
     (
@@ -781,8 +781,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "template_override_unreadable",
         CatalogSeverity::Fatal,
-        r#"A file of the data folder's `templates/` exists but cannot be read, or is a bin that does not parse as its kind."#,
-        r#"The compile stops before any export is read, and the previous CPK is kept. Fix or remove the file."#,
+        r#"The data folder's `templates/` or a file in it cannot be read, or a bin in it does not parse as its kind."#,
+        r#"The run stops before it reads or writes anything else, so the previous CPK is kept. Fix or remove what the line's `path` names."#,
     ),
     (
         "template_override_active",
@@ -1009,12 +1009,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "deploy_target_unwritable",
         CatalogSeverity::Error,
-        r#"The `download/` folder, or the old CPK in it, cannot be written (usually a game installed under `Program Files`, which needs administrator rights)."#,
+        r#"The `download/` folder, or the old CPK in it, cannot be written, usually because the game is under `Program Files`, which needs administrator rights, or because its drive is full."#,
         concat!(
             "Deployment is skipped, so the CPK is left in the output folder and the save is not \
-             touched. Run ",
+             touched. The line's `error` says why: free some space on the drive, or run ",
             studio_core::app_name!(),
-            " as administrator and compile again."
+            " as administrator, then compile again."
         ),
     ),
     (

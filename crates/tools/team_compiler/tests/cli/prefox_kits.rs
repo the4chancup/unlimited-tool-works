@@ -83,6 +83,24 @@ fn a_pes_17_kit_without_a_mask_gets_the_bundled_template_as_it_is() {
     assert!(!entries.contains_key(&kit_texture("u0714p1_mask")));
 }
 
+// TC-KIT-21
+#[test]
+fn a_pes_17_midcup_kit_without_a_mask_packs_none() {
+    let sandbox = Sandbox::new("prefox_kit_midcup_no_mask");
+    let export = "co Midcup Mask";
+    write_kit(&sandbox, export, "p1");
+
+    let entries = compile_pes17(&sandbox, export, &CLEAN);
+
+    // The template would lay over the mask the game has installed for the kit.
+    assert!(entries.contains_key(&pre_fox_kit_texture("u0714p1")));
+    assert!(
+        !entries.contains_key(&pre_fox_kit_texture("u0714p1_mask")),
+        "{:?}",
+        entries.keys()
+    );
+}
+
 // TC-KIT-23
 #[test]
 fn pes_17_kit_configs_are_loose_files_and_no_uniform_parameter_bin_is_written() {

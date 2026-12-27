@@ -12,7 +12,7 @@ use model_convert::NativeModelBundle;
 use model_convert::convert_hand_split;
 use pes_model::format::mtl::{MaterialSet, MtlStyle};
 
-use super::conversion::{failed, pre_fox_model_written, reported};
+use super::conversion::{about_material, failed, pre_fox_model_written, reported};
 use super::{CompileContext, Finding, TaskFailure};
 
 /// A model after the hand auto-split, each part written as a `.model` for `ctx.version`.
@@ -35,7 +35,8 @@ pub(super) struct SplitModel {
 /// the wrists and converted for `ctx.version` (`convert_hand_split`). The parsed forms are
 /// charged to the run's memory budget at `source_len`, the source's size, while they live.
 /// What the conversion reports that the member is told is noted in `findings` naming the
-/// model (`reported`); `model_hand_split` naming the model and the gloves made (`glove_l`,
+/// model (`reported`), but for the losses about a material of a `.model`, whose parts keep the
+/// member's own `.mtl`; `model_hand_split` naming the model and the gloves made (`glove_l`,
 /// `glove_r` or both) is the caller's, pushed where the split's parts are packed. A model or
 /// `.mtl` the split cannot read, convert or write fails the task with
 /// `model_conversion_failed`, naming the model.
@@ -51,6 +52,10 @@ pub(super) fn split_face_model(
         // estimate of each form, while they are built.
         let _split_charge = ctx.budget.charge(source_len);
         let bundle = read().map_err(|error| failed(name, error))?;
+        let keeps_own_mtl = match &bundle {
+            NativeModelBundle::PreFox { .. } => true,
+            NativeModelBundle::Fox { .. } => false,
+        };
         let split =
             convert_hand_split(bundle, ctx.version).map_err(|error| failed(name, error.into()))?;
         let mut materials: Option<MaterialSet> = None;
@@ -82,6 +87,10 @@ pub(super) fn split_face_model(
             materials: Vec::new(),
             style: MtlStyle::default(),
         });
+        let mut losses = split.findings;
+        if keeps_own_mtl {
+            losses.retain(|loss| !about_material(loss));
+        }
         (
             SplitModel {
                 body: written.0,
@@ -89,7 +98,7 @@ pub(super) fn split_face_model(
                 glove_r: written.2,
                 materials,
             },
-            split.findings,
+            losses,
         )
     };
     findings.extend(losses.iter().filter_map(|loss| reported(name, loss)));
@@ -165,13 +174,17 @@ mod tests {
     }
 
     fn context() -> CompileContext {
+        context_for(PesVersion::Pes17)
+    }
+
+    fn context_for(version: PesVersion) -> CompileContext {
         CompileContext::new(
-            PesVersion::Pes17,
+            version,
             1,
             Templates::embedded(),
             InstalledPaths::Unknown,
             EntryTarget::GamePaths {
-                engine: PesVersion::Pes17.engine(),
+                engine: version.engine(),
             },
             MemoryBudget::new(usize::MAX),
             false,
@@ -219,6 +232,48 @@ mod tests {
                 assert!(source_materials.contains(material), "{material}");
             }
         }
+    }
+
+    #[test]
+    fn a_split_model_reports_no_material_loss_and_a_split_fmdl_its_own() {
+        // A shader no family rule names is a loss about a material. A `.model`'s own `.mtl` is
+        // packed, whatever the conversion made of it; an FMDL's materials are the conversion's.
+        // PES 15 has no `dsk_deltoid_l`, so a body weighing on it is converted.
+        let ctx = context_for(PesVersion::Pes15);
+        let mut model = parsed(&fixture("body.model"));
+        let bone = model
+            .bones
+            .iter_mut()
+            .find(|bone| bone.name == "sk_chest")
+            .unwrap();
+        "dsk_deltoid_l".clone_into(&mut bone.name);
+        let source = model.to_file().unwrap().write().unwrap();
+        let mut set = MaterialSet::read(&fixture("body.mtl")).unwrap();
+        set.materials[0].shader = "Unknown_Shader".to_owned();
+        let mtl = set.write();
+        let file = fmdl::FmdlFile::read(&fixture("body.fmdl")).unwrap();
+        let mut model = fmdl::Model::from_file(&file).unwrap();
+        model.materials[0].shader = "unknown_shader".to_owned();
+        let fmdl = model.to_file().unwrap().write();
+        let codes = |name: &str, bundle: NativeModelBundle| {
+            let mut findings = Vec::new();
+            let Ok(_) = split_face_model(name, || Ok(bundle), 1, &ctx, &mut findings) else {
+                panic!("{name} splits");
+            };
+            findings
+                .into_iter()
+                .map(|(code, _)| code)
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(
+            codes("body.model", pre_fox_bundle(&source, &mtl).unwrap()),
+            [Code::BoneFoldedForVersion, Code::SkeletonRetargeted]
+        );
+        assert_eq!(
+            codes("body.fmdl", fox_bundle(&fmdl, None).unwrap()),
+            [Code::MaterialFamilyApproximated, Code::SkeletonRetargeted]
+        );
     }
 
     #[test]

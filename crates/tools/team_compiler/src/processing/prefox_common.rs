@@ -149,7 +149,9 @@ pub(super) fn common_models(
     let mut names = BTreeSet::new();
     for (name, _) in &written {
         if !names.insert(vtree::fold_name(name)) {
-            return Err(anyhow::anyhow!("two files of Common/ are packed as {name}").into());
+            return Err(
+                anyhow::anyhow!("two files of {}/ are packed as {name}", folder.as_str()).into(),
+            );
         }
     }
     let mut entries: Vec<Entry> = written

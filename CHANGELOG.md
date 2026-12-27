@@ -172,6 +172,8 @@
   and had it stretched down to his ankles when his folder held no `face.xml`. The game loads
   `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always
   packed under those names.
+- **Compiler**: on PES 2015 to 2017, a texture of `Common/` that a `.mtl` named by another
+  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game.
 - **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
   game, opened to an empty list with no reason given. It now shows a warning saying so, and the
   command line's `check-aatf`, `export-toml --all-teams` and `export-teams-list` refuse it. In the

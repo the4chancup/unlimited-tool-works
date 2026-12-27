@@ -3193,16 +3193,21 @@ fn a_bc7_portrait_is_encoded_to_bc3_on_pes_18_and_re_headered_on_pes_21() {
     let export = "co Midcup Portrait";
     // A 128x128 single-level BC7 DDS under a DX10 header, arbitrary blocks: the cup's
     // BC7 portraits' shape. Its DXGI id is 99 (BC7_UNORM_SRGB), which reads as BC7 too,
-    // so the rewrite has a header to change.
-    let mut source = ftex::dds::header_bytes(PixelFormat::Bc7, 128, 128, 1);
-    assert_eq!(source.len(), 148, "a DX10 header");
-    source[128..132].copy_from_slice(&99u32.to_le_bytes());
+    // so the rewrite has a header to change. Slot 06's is 98 (BC7_UNORM), the header the
+    // rewrite would write: it has nothing to change.
     let blocks: Vec<u8> = (0..=u8::MAX).cycle().take(128 * 128).collect();
-    source.extend_from_slice(&blocks);
-    sandbox.write(
-        &format!("exports/{export}/Players/05 - A/portrait.dds"),
-        &source,
-    );
+    let mut unchanged = Vec::new();
+    for (slot, dxgi) in [("05 - A", 99u32), ("06 - B", 98)] {
+        let mut source = ftex::dds::header_bytes(PixelFormat::Bc7, 128, 128, 1);
+        assert_eq!(source.len(), 148, "a DX10 header");
+        source[128..132].copy_from_slice(&dxgi.to_le_bytes());
+        source.extend_from_slice(&blocks);
+        sandbox.write(
+            &format!("exports/{export}/Players/{slot}/portrait.dds"),
+            &source,
+        );
+        unchanged = source;
+    }
     sandbox.complete(&format!("exports/{export}"));
 
     // PES 18, which reads BC1-BC3 only: the source is decoded and encoded like a raster
@@ -3259,5 +3264,9 @@ fn a_bc7_portrait_is_encoded_to_bc3_on_pes_18_and_re_headered_on_pes_21() {
         *portrait == expected,
         "PES 21: {} bytes, not the source's blocks under the canonical header",
         portrait.len()
+    );
+    assert!(
+        entries["common/render/symbol/player/71406.dds"] == unchanged,
+        "PES 21: slot 06's portrait as it was given"
     );
 }

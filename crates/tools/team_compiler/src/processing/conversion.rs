@@ -46,9 +46,15 @@ impl ConvertedMaterials {
     fn reports(self, loss: &loss::Finding) -> bool {
         match self {
             ConvertedMaterials::Converted => true,
-            ConvertedMaterials::StockCollar => !matches!(loss.subject, Subject::Material(_)),
+            ConvertedMaterials::StockCollar => !about_material(loss),
         }
     }
+}
+
+/// Whether the conversion's `loss` is about a material: a model packed with another material
+/// set than the conversion's leaves such a loss out, since it describes nothing in the output.
+pub(super) fn about_material(loss: &loss::Finding) -> bool {
+    matches!(loss.subject, Subject::Material(_))
 }
 
 /// A model converted for a PES 15-17 target: an FMDL, or a `.model` the pre-check found posed
@@ -142,7 +148,7 @@ pub(super) fn model_for_pre_fox(
     findings.extend(
         losses
             .iter()
-            .filter(|loss| !matches!(loss.subject, Subject::Material(_)))
+            .filter(|loss| !about_material(loss))
             .filter_map(|loss| reported(name, loss)),
     );
     Ok(converted.model)
@@ -258,7 +264,8 @@ pub(super) fn model_for_fox(
 /// pre-check for `ctx.version`: `None` when re-binding would change nothing, and the caller
 /// packs `bytes` as they are; otherwise the FMDL moved onto the version's skeleton and the
 /// skeleton the conversion writes, if any. Charged, reported and failed as `fmdl_for_pre_fox`
-/// is, the FMDL written checked by `fmdl`'s check.
+/// is, the FMDL written checked by `fmdl`'s check; `material_family_approximated` alone is not
+/// reported, each material's shader being written as it was.
 pub(super) fn fmdl_for_fox(
     name: &str,
     bytes: &[u8],
@@ -276,7 +283,14 @@ pub(super) fn fmdl_for_fox(
         }
         fox_written(name, bundle, ctx.version, ConvertedMaterials::Converted)?
     };
-    findings.extend(losses.iter().filter_map(|loss| reported(name, loss)));
+    findings.extend(
+        losses
+            .iter()
+            // The family is a guess that only a change of engine writes a shader from. The
+            // other losses stand: a material split by its meshes' flags is written as two.
+            .filter(|loss| loss.code != "material_family_approximated")
+            .filter_map(|loss| reported(name, loss)),
+    );
     Ok(Some(converted))
 }
 
@@ -833,6 +847,45 @@ mod tests {
                 Code::BoneFoldedForVersion,
                 Code::SkeletonRetargeted
             ]
+        );
+    }
+
+    #[test]
+    fn an_fmdl_moved_for_fox_reports_no_approximated_material_and_its_split_one() {
+        // The cap posed on PES 21's skeleton, its material under a shader no family rule names
+        // and drawn by two meshes of different shadow flags.
+        let file = fmdl::FmdlFile::read(&cap_for_fox(PesVersion::Pes21).model).unwrap();
+        let mut model = fmdl::Model::from_file(&file).unwrap();
+        model.materials[0].shader = "unknown_shader".to_owned();
+        let mut second = model.meshes[0].clone();
+        second.shadow_flags ^= 1;
+        let index = model.meshes.len();
+        model.meshes.push(second);
+        model.mesh_groups[0].meshes.push(index);
+        let source = model.to_file().unwrap().write();
+        let mut findings = Vec::new();
+        let Ok(Some(converted)) = fmdl_for_fox(
+            "cap.fmdl",
+            &source,
+            None,
+            &context(PesVersion::Pes18),
+            &mut findings,
+        ) else {
+            panic!("the cap's FMDL converts for PES 18");
+        };
+        // The shader is written as it was, so nothing was approximated; the split is written too.
+        let written =
+            fmdl::Model::from_file(&fmdl::FmdlFile::read(&converted.model).unwrap()).unwrap();
+        let shaders: Vec<&str> = written
+            .materials
+            .iter()
+            .map(|material| material.shader.as_str())
+            .collect();
+        assert_eq!(shaders, ["unknown_shader"; 2]);
+        let codes: Vec<Code> = findings.into_iter().map(|(code, _)| code).collect();
+        assert_eq!(
+            codes,
+            [Code::MaterialSplitByFlags, Code::SkeletonRetargeted]
         );
     }
 

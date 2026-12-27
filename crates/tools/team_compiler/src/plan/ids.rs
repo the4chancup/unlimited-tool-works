@@ -29,7 +29,7 @@ const EXCLUSIVE_COUNT: u16 = 23;
 /// The shared folders of one kind a team's block has IDs for: the block's remainder after the
 /// exclusive ones. An export needing more is `boots_id_pool_exhausted` or
 /// `gloves_id_pool_exhausted`.
-pub(crate) const SHARED_COUNT: u16 = BLOCK_SIZE - EXCLUSIVE_COUNT;
+const SHARED_COUNT: u16 = BLOCK_SIZE - EXCLUSIVE_COUNT;
 
 /// One team's planned boots and gloves IDs. Boots and gloves are disjoint game namespaces
 /// (`boots/k0625/`, `glove/g0625/`), so one block serves both.
