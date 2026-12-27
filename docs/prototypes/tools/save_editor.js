@@ -3012,12 +3012,13 @@ const SET_PIECES = [["free_kick_long", "Long free kick"],
 // record's whole units - the snap, since a finer drop cannot be stored); a
 // slot's spot is its badge's centre, through the screen's own mapping (fitted
 // on a capture), the attack end (high y) at the top. The keeper is drawn at the
-// screen's keeper spot, not through the mapping. yMin is the outfielders'
-// lowest row: rows 0 to 3 are the keeper's area alone, and the game holds a
-// dragged outfielder at y 4 however low the pointer goes (PES 2017, checked
-// in game), so the snap does too.
-const PITCH = { w: 320, h: 384, xu: 104, yu: 48, yMin: 4,
+// screen's keeper spot, not through the mapping.
+const PITCH = { w: 320, h: 384, xu: 104, yu: 48,
   x0: 12.8, xs: 2.827, y0: 363.8, ys: 6.793, keeperY: 358.5 };
+// The range the game moves an outfielder in, smaller than the grid: rows 0 to
+// 3 are the keeper's area alone, and a drag stops at y 4 however low the
+// pointer goes (PES 2017, checked in game).
+const MOVABLE = { x: [5, 99], y: [4, 47] };
 // A pointer's position on the pitch, in its drawing's units (through the
 // canvas's shown width, so the window's scale is accounted for).
 const pitchPoint = (cv, e) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width;
@@ -3027,12 +3028,14 @@ const pitchY = y => PITCH.y0 - y * PITCH.ys;
 // A ruleset whose cup plays an exe that keeps any formation (PES 2017's Whack
 // Patch) sets illegal_formations: the pitch then sets a starter's spot and
 // position apart, as 4ccEditor-1's Tactics tab does, and an outfielder may
-// stand on any stored row (plans/save_editor/tactics.md "Illegal formations").
+// stand on any stored spot (plans/save_editor/tactics.md "Illegal formations").
 const illegalFormations = () => !!RULESETS[D.ruleset].illegal_formations;
-const outfieldYMin = () => illegalFormations() ? 0 : PITCH.yMin;
-const snapXY = (px, py) => [
-  Math.min(PITCH.xu, Math.max(0, Math.round((px - PITCH.x0) / PITCH.xs))),
-  Math.min(PITCH.yu, Math.max(outfieldYMin(), Math.round((PITCH.y0 - py) / PITCH.ys)))];
+const outfieldRange = () => illegalFormations()
+  ? { x: [0, PITCH.xu], y: [0, PITCH.yu] } : MOVABLE;
+const within = ([min, max], v) => Math.min(max, Math.max(min, v));
+const snapXY = (px, py) => { const range = outfieldRange(); return [
+  within(range.x, Math.round((px - PITCH.x0) / PITCH.xs)),
+  within(range.y, Math.round((PITCH.y0 - py) / PITCH.ys))]; };
 
 // ---- The active AATF ruleset's tiers (crates/libs/aatf/rulesets/*.rhai) ----
 // The quick actions are one "Make X" button per tier in the file's order plus
@@ -7297,15 +7300,17 @@ function hitMarker(t, px, py, skip = -1) {
 // illegal formation check's figures (`formation_rule.rs`), a marker's reach
 // from its badge's centre to the side and to its foot.
 const CLOSE_ACROSS = 8, CLOSE_UP_DOWN = 2;
+const offPitch = (px, py) => px < 0 || py < 0 || px > PITCH.w || py > PITCH.h;
 // The starter that the held marker `d` would swap with: the one under the
 // pointer, else, with the pointer over nobody, the one the held marker would
 // stand on (the top one of several), so that no drop leaves two starters on
 // each other. The keeper is never one, his slot's position and spot being fixed.
+// Off the pitch, where a release is no drop on it, there is none.
 // Under a ruleset that allows illegal formations there is none: the patched
 // game keeps two starters on one spot, so a release over a teammate lands
 // there like any release on the grass.
 function dropTarget(t, d) {
-  if (illegalFormations()) return -1;
+  if (illegalFormations() || offPitch(d.px, d.py)) return -1;
   const f = tacFormation(t).players;
   const i = hitMarker(t, d.px, d.py, d.i);
   if (i >= 0) return f[i].position === "GK" ? -1 : i;
@@ -7797,7 +7802,7 @@ document.addEventListener("pointerup", e => {
   // the pitch: he stays.
   const cv = document.getElementById("pitch");
   const [lx, ly] = pitchPoint(cv, e);
-  if (lx < 0 || ly < 0 || lx > cv.width || ly > cv.height) { render(); return; }
+  if (offPitch(lx, ly)) { render(); return; }
   [d.px, d.py] = [lx, ly];
   const onto = dropTarget(t, d);
   if (onto >= 0) { swapOnPitch(t, d.i, onto); render(); return; }
@@ -7892,7 +7897,7 @@ function slotPopover(t) {
   // The keeper's slot is fixed: Edit mode does not move him.
   // Each field is a stepper: an arrow either side of the number steps it by one, clamped
   // into the range (a stored spot past it steps back in), each arrow disabled at its end.
-  // Y's range starts at the outfielders' lowest row (`outfieldYMin`), as a drag's does.
+  // The range is a drag's (`outfieldRange`).
   // The three share the number box's old width, so the popover is no wider. The arrows
   // take no focus (tabindex -1): Tab goes from X to Y, and the arrow keys step a number.
   const arrow = (glyph, onclick, disabled, title) => {
@@ -7917,6 +7922,7 @@ function slotPopover(t) {
           if (!Number.isNaN(n) && n >= min && n <= max) set(n); } }),
       arrow("⏵", () => set(Math.max(min, Math.min(max, v + 1))), keeper || v >= max, title)));
   };
+  const range = outfieldRange();
   return h("div", { class: "tpopover",
       style: "left:" + pop.x + "px; top:" + pop.y + "px" },
     h("div", { class: "strong" }, ...(p ? nameSpans(p.name) : ["(empty roster slot)"]),
@@ -7932,8 +7938,8 @@ function slotPopover(t) {
         { disabled: s.position === "GK", title: s.position === "GK" ? "He is the goalkeeper already"
           : "Swaps him into goal; the keeper takes his slot" })),
     h("div", { class: "row" },
-      num("X", () => s.x, v => { s.x = v; }, 0, PITCH.xu),
-      num("Y", () => s.y, v => { s.y = v; }, outfieldYMin(), PITCH.yu),
+      num("X", () => s.x, v => { s.x = v; }, ...range.x),
+      num("Y", () => s.y, v => { s.y = v; }, ...range.y),
       " ", button("Close", () => { S.slotPop = null; render(); })));
 }
 

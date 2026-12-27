@@ -488,7 +488,8 @@ fn under_illegal_formations_a_marker_dropped_on_another_lands_at_the_snapped_spo
 }
 
 /// A drop beside a teammate: who is held and by which point of his
-/// marker, where he would land, and what the release does.
+/// marker, where he would land, whose marker the pointer is over, and what
+/// the release does.
 struct BesideDrop {
     /// What the case shows.
     name: &'static str,
@@ -498,6 +499,9 @@ struct BesideDrop {
     press: egui::Vec2,
     /// The spot he would land on.
     landing: (u8, u8),
+    /// The other slot whose marker the pointer is then over, `None` on the
+    /// grass.
+    over: Option<usize>,
     /// The slot the release swaps him with, `None` where he lands.
     swaps: Option<usize>,
     /// The pitch's Portraits checkbox.
@@ -508,9 +512,9 @@ struct BesideDrop {
 
 impl BesideDrop {
     /// Runs the drop on team 701's formation 1, one of its slots moved
-    /// first where `moved` gives one. The pointer is over no other
-    /// marker, the swap mark is on the starter swapped with before the
-    /// release, and the release does what the mark said.
+    /// first where `moved` gives one. The swap mark is on the starter
+    /// swapped with before the release, nothing is written until then, and
+    /// the release does what the mark said.
     fn check(&self, moved: Option<(usize, (u8, u8))>) {
         let name = self.name;
         let mut window = Headless::sized(600.0, 450.0);
@@ -546,15 +550,18 @@ impl BesideDrop {
             canvas.contains(pointer)
                 && centres.iter().enumerate().all(|(other, centre)| {
                     other == self.held
-                        || !marker_rect(*centre, canvas, self.portraits).contains(pointer)
+                        || marker_rect(*centre, canvas, self.portraits).contains(pointer)
+                            == (self.over == Some(other))
                 }),
-            "{name}: premise: the pointer is on the grass"
+            "{name}: premise: the pointer is on the grass, or over that one marker"
         );
 
         let events = pointer_at(press, true);
         window.pitch(version, &mut tactics, &mut view, &roster, events);
         let events = vec![egui::Event::PointerMoved(pointer)];
-        let (shapes, _) = window.pitch_shapes(version, &mut tactics, &mut view, &roster, events);
+        let (shapes, changed) =
+            window.pitch_shapes(version, &mut tactics, &mut view, &roster, events);
+        assert!(!changed, "{name}: a held marker writes nothing");
         match self.swaps {
             Some(target) if self.portraits => assert_swap_mark_on(&shapes, centres[target]),
             Some(target) => assert_badge_brackets(&shapes, centres[target]),
@@ -588,6 +595,7 @@ fn a_marker_let_go_beside_a_teammate_swaps_with_him() {
         held: 5,
         press: egui::vec2(-24.0, -55.0),
         landing: (60, 36),
+        over: None,
         swaps: Some(8),
         portraits: true,
         illegal_formations: false,
@@ -641,6 +649,15 @@ fn a_marker_let_go_beside_a_teammate_swaps_with_him() {
         ..corner
     }
     .check(Some((6, (66, 35))));
+    // The same CMF stands above, out of reach of the spot, and the pointer
+    // is over his marker: he is the one pointed at.
+    BesideDrop {
+        name: "over one, beside another",
+        over: Some(6),
+        swaps: Some(6),
+        ..corner
+    }
+    .check(Some((6, (50, 40))));
 }
 
 // The illegal formation rule's two starters on each other are this
@@ -1397,7 +1414,8 @@ fn a_marker_released_off_the_pitch_changes_nothing() {
 // egui reports a release to the closest widget within its 5-point
 // search radius, so a marker released 3 points off the pitch
 // beside an edge marker's box is still off the pitch: no swap with that
-// marker, no move to the snapped edge point.
+// marker, no move to the snapped edge point, and no swap mark before the
+// release, though the spot he would land on is beside that teammate.
 #[test]
 fn a_marker_released_off_the_pitch_beside_an_edge_marker_stays() {
     let mut window = Headless::sized(600.0, 450.0);
@@ -1422,22 +1440,29 @@ fn a_marker_released_off_the_pitch_beside_an_edge_marker_stays() {
         (edge_box.right() - canvas.right()).abs() < 0.01,
         "premise: his box meets the canvas' right edge"
     );
-    let onto = egui::pos2(canvas.right() + 3.0, edge_box.center().y);
+    let from = marker_point(&nodes, &players, index);
+    let offset = press_offset(canvas, players[index], from);
+    let level = badge_centre(canvas.min, players[edge]).y + offset.y;
+    let onto = egui::pos2(canvas.right() + 3.0, level);
     assert!(!canvas.contains(onto), "premise: a release off the pitch");
     assert!(
         edge_box.distance_to_pos(onto) < 5.0,
         "premise: within egui's search radius of his box"
     );
-    let from = marker_point(&nodes, &players, index);
-
-    let changed = window.drag_pitch(
-        from,
-        onto,
-        PesVersion::Pes21,
-        &mut tactics,
-        &mut view,
-        &roster,
+    let (x, y) = snap(onto - offset, canvas.min, &outfield_range(false));
+    assert!(
+        players[edge].x.abs_diff(x) <= CLOSE_ACROSS && players[edge].y.abs_diff(y) <= CLOSE_UP_DOWN,
+        "premise: the spot he would land on is beside that teammate"
     );
+
+    let version = PesVersion::Pes21;
+    let events = pointer_at(from, true);
+    window.pitch(version, &mut tactics, &mut view, &roster, events);
+    let events = vec![egui::Event::PointerMoved(onto)];
+    let (shapes, _) = window.pitch_shapes(version, &mut tactics, &mut view, &roster, events);
+    assert!(selected_arms(&shapes).is_empty(), "no swap mark");
+    let events = pointer_at(onto, false);
+    let (_, changed) = window.pitch(version, &mut tactics, &mut view, &roster, events);
     assert!(!changed, "a release off the pitch writes nothing");
     assert_eq!(tactics, before, "and nothing moved");
 }

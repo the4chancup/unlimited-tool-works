@@ -2623,7 +2623,7 @@ fn hold_row(
 // meant only to move shows the swap before the release and can be
 // steered off it. Over another marker the brackets show, painted after
 // every shape of the dragged marker, and his badge fades; over the
-// grass, neither.
+// grass away from every teammate, neither.
 #[test]
 fn a_drag_over_another_marker_marks_the_swap_and_dims_the_dragged() {
     let mut window = Headless::sized(600.0, 450.0);
@@ -2751,6 +2751,19 @@ fn a_drag_over_another_marker_marks_the_swap_and_dims_the_dragged() {
 
     // Held over the grass instead: no brackets, full opacity.
     let grass = grass_point(canvas, &players, egui::Rect::NOTHING);
+    let (x, y) = snap(
+        grass - press_offset(canvas, players[dragged], from),
+        canvas.min,
+        &outfield_range(false),
+    );
+    assert!(
+        players.iter().enumerate().all(|(other, slot)| {
+            other == dragged
+                || slot.x.abs_diff(x) > CLOSE_ACROSS
+                || slot.y.abs_diff(y) > CLOSE_UP_DOWN
+        }),
+        "premise: he would land beside no teammate"
+    );
     let (_, shapes) = window.frame(vec![egui::Event::PointerMoved(grass)], |ui| {
         pitch(
             ui,

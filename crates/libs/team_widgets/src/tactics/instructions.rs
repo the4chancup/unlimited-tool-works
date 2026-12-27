@@ -144,14 +144,7 @@ fn target_chip(
     let targetable = current.is_some_and(|inst| inst.takes_player());
     let marking = current == Some(Instruction::TightMarking);
     let armed = view.assign == Some(mode);
-    // `target_text`'s wording except a byte the table does not decode
-    // (`current == None`, read as no target), so the chip and the
-    // changes row cannot drift.
-    let text = if current.is_none() {
-        "No target".to_owned()
-    } else {
-        target_text(current, entry.player, keeper, roster)
-    };
+    let text = target_text(current, entry.player, keeper, roster);
     let title = if marking {
         "Its target is an opponent, picked in a match"
     } else if !targetable {
@@ -314,9 +307,7 @@ pub(super) fn instruction_table(
 }
 
 /// The instruction byte `tactics` stores on `side` at `index` of
-/// `preset`, decoded; `None` where the version or the entry holds none —
-/// `target_text` then reads the byte as a player's, as the tab's `None`
-/// arm does.
+/// `preset`, decoded; `None` where the version or the entry holds none.
 pub(super) fn instruction_at(
     version: PesVersion,
     tactics: &TeamTactics,
@@ -350,8 +341,9 @@ pub(crate) fn shown_target(instruction: Option<Instruction>, target: u8, keeper:
 
 /// The target chip's text under the instruction in force: "An opponent"
 /// for a held Tight Marking (its byte is the opposing formation's slot,
-/// not one of ours), "No target" under an instruction that takes none
-/// (the game reads no target there), "Unassigned" for an unset byte —
+/// not one of ours), "No target" under an instruction that takes none or
+/// that the version's table does not decode (`None`; the game reads no
+/// target there), "Unassigned" for an unset byte —
 /// and for a Counter Target whose byte names the keeper, which
 /// `shown_target` reads as none — the roster slot's name else.
 /// `keeper` is the shown preset's (`super::keeper`); `target_chip`'s
@@ -366,9 +358,14 @@ pub(crate) fn target_text(
     let shown = shown_target(instruction, target, keeper);
     match instruction {
         Some(Instruction::TightMarking) => "An opponent".to_owned(),
-        Some(inst) if !inst.takes_player() => "No target".to_owned(),
-        _ if shown == NO_TARGET => "Unassigned".to_owned(),
-        _ => name_at(roster, shown).to_owned(),
+        Some(inst) if inst.takes_player() => {
+            if shown == NO_TARGET {
+                "Unassigned".to_owned()
+            } else {
+                name_at(roster, shown).to_owned()
+            }
+        }
+        Some(_) | None => "No target".to_owned(),
     }
 }
 

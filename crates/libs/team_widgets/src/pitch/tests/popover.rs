@@ -556,9 +556,8 @@ fn a_preset_switch_closes_the_popover() {
     assert_eq!(view.popover, None, "a preset switch closes the popover");
 }
 
-// `close_popover` is the host's close, for a view that stops drawing the
-// pitch (the Save editor leaving the team view): the next pitch drawn has
-// no popover.
+// `close_popover` and `leave_pitch` are the host's closes: the next pitch
+// drawn has no popover.
 #[test]
 fn close_popover_closes_the_open_popover() {
     let mut window = Headless::sized(600.0, 450.0);
