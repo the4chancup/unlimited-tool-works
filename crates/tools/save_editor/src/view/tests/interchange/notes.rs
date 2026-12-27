@@ -383,6 +383,65 @@ fn apply_stays_inside_the_shortest_window_with_a_pairing_and_notes() {
     );
 }
 
+// Another file picked starts both lists at their tops, however far the last
+// file's were scrolled.
+#[test]
+fn another_file_starts_its_pairing_and_its_notes_at_the_top() {
+    let (mut view, mut window, _) = squad_short_window("interchange_lists_at_top", SQUAD_19);
+    // Each list's heading, with its first row's place under it: the slot of
+    // the pairing's, the notes' first group.
+    let lists = |window: &mut Headless, view: &mut SaveView| {
+        let nodes = panel_nodes(window, view);
+        let first = |of: &dyn Fn(&accesskit::Node) -> bool| {
+            nodes
+                .iter()
+                .filter(|node| of(node))
+                .filter_map(accesskit::Node::bounds)
+                .min_by(|a, b| a.y0.total_cmp(&b.y0))
+                .expect("both lists are drawn")
+        };
+        let text = |node: &accesskit::Node, start: &str| {
+            node.value().is_some_and(|value| value.starts_with(start))
+        };
+        [
+            (
+                first(&|node| text(node, "Who gets which record")),
+                first(&|node| node.value() == Some("01")),
+            ),
+            (
+                first(&|node| text(node, "Import notes (")),
+                first(&|node| node.role() == Role::DisclosureTriangle),
+            ),
+        ]
+        .map(|(heading, row)| (heading, row.y0 - heading.y0))
+    };
+    let places =
+        |window: &mut Headless, view: &mut SaveView| lists(window, view).map(|(_, place)| place);
+    let tops = places(&mut window, &mut view);
+    for (heading, _) in lists(&mut window, &mut view) {
+        let at = egui::pos2(heading.x0 as f32 + 20.0, heading.y1 as f32 + 40.0);
+        let wheel = egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: egui::vec2(0.0, -3.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        };
+        window.frame(vec![egui::Event::PointerMoved(at), wheel], |ui| {
+            show(ui, &mut view, &|| Vec::new())
+        });
+        idle_frames(&mut window, &mut view, 30);
+    }
+    let scrolled = places(&mut window, &mut view);
+    assert!(
+        scrolled[0] < tops[0] && scrolled[1] < tops[1],
+        "premise: both lists scrolled from {tops:?}: {scrolled:?}"
+    );
+    let other = beside_save(&view, "other.4ccs", &lib_fixture(SQUAD_19));
+    pick(&mut window, &mut view, other);
+    assert_eq!(places(&mut window, &mut view), tops);
+}
+
 // A squad file of the save's own version brings no notes, so the pairing
 // list has the room above the Sections row to itself: even in the
 // shortest window that room is over the list's cap, and the list reaches

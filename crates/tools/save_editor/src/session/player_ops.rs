@@ -456,17 +456,18 @@ mod tests {
     // PES 2019 shows a name only with the edited-player flag set: a tier
     // with a colour sets it whether or not the name had that colour, one
     // without sets it when it takes another tier's colour off the name, and
-    // leaves it clear on a name it does not change.
+    // leaves it as it was on a name it does not change.
     #[test]
     fn apply_tier_sets_the_edited_player_flag_with_a_colour_or_a_changed_name() {
         let rules = aatf::builtin("vtl12f").expect("a built-in ruleset");
-        for (tier, coloured_before, coloured_after, flag) in [
-            ("gold", false, true, true),
-            ("gold", true, true, true),
-            ("regular", true, false, true),
-            ("regular", false, false, false),
+        for (tier, coloured_before, flag_before, coloured_after, flag) in [
+            ("gold", false, false, true, true),
+            ("gold", true, false, true, true),
+            ("regular", true, false, false, true),
+            ("regular", false, false, false, false),
+            ("regular", false, true, false, true),
         ] {
-            let case = format!("{tier}_{coloured_before}");
+            let case = format!("{tier}_{coloured_before}_{flag_before}");
             let mut session = open(PesVersion::Pes19, &format!("apply_tier_flag_{case}"));
             let player = session.file.player_mut(70101).unwrap();
             let plain = player.name.clone();
@@ -478,7 +479,7 @@ mod tests {
                 }
             };
             player.name = name(coloured_before);
-            player.edit_flags.player = false;
+            player.edit_flags.player = flag_before;
             let before = player.clone();
 
             session.apply_tier(&rules, &[(701, 0)], tier).unwrap();

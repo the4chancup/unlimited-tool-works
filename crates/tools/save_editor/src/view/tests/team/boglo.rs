@@ -497,6 +497,16 @@ fn click_set(window: &mut Headless, view: &mut SaveView) {
 /// One box of `BogloFields`, by its field.
 type BogloBox = fn(BogloFields<'_>) -> &accesskit::Node;
 
+/// The group beside `title`'s stays on its first option, `when`.
+fn assert_other_unchanged(nodes: &[accesskit::Node], title: &str, when: &str) {
+    let other = if title == "Boot IDs" {
+        "Glove IDs"
+    } else {
+        "Boot IDs"
+    };
+    assert_picked(nodes, other, "Set all to the same ID:", false, when);
+}
+
 /// The boots and gloves IDs Set writes on a player, `None` as it was.
 type Written = [Option<u32>; 2];
 
@@ -537,6 +547,7 @@ fn an_id_changed_in_a_box_picks_its_option() {
         assert_picked(&nodes, title, option, false, "premise: opened");
         let nodes = type_into(&mut window, &mut view, field(boglo_fields(&nodes)), "60");
         assert_picked(&nodes, title, option, true, "typed");
+        assert_other_unchanged(&nodes, title, "typed");
         click_set(&mut window, &mut view);
         for (slot, ids) in written.iter().enumerate() {
             let expected = [0, 1].map(|id| ids[id].unwrap_or(before[slot][id]));
@@ -563,6 +574,7 @@ fn an_id_changed_in_a_box_picks_its_option() {
         }
         let nodes = draw(&mut window, &mut view);
         assert_picked(&nodes, title, option, true, "stepped");
+        assert_other_unchanged(&nodes, title, "stepped");
         click_set(&mut window, &mut view);
         assert_eq!(
             worn(&view, 0),
@@ -570,6 +582,43 @@ fn an_id_changed_in_a_box_picks_its_option() {
             "one step, by the wheel: {by_wheel}"
         );
     }
+}
+
+// The last act counts: an ID typed picks its option over another picked by
+// hand, and a click on `Unchanged` after it stands, so Set writes nothing.
+// SE-GUI-23
+#[test]
+fn an_id_typed_and_a_click_each_pick_over_the_other() {
+    let (mut view, mut window, nodes) = open_boglo("boglo_typed_and_clicked");
+    let before = [worn(&view, 0), worn(&view, 1)];
+    let title = "Boot IDs";
+    let [start, same] = ["Set values starting from:", "Set all to the same ID:"];
+    click(&mut window, group_radio(&nodes, title, start), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_picked(&nodes, title, start, true, "premise: clicked");
+
+    let field = boglo_fields(&nodes).boots;
+    let nodes = type_into(&mut window, &mut view, field, "60");
+    assert_picked(&nodes, title, same, true, "typed");
+
+    click(
+        &mut window,
+        group_radio(&nodes, title, "Unchanged"),
+        &mut view,
+    );
+    draw(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_picked(&nodes, title, same, false, "clicked again");
+    click_set(&mut window, &mut view);
+    assert!(
+        before.iter().all(|[boots, _]| *boots != 60),
+        "premise: 60 would show"
+    );
+    assert_eq!(
+        [worn(&view, 0), worn(&view, 1)],
+        before,
+        "nothing is written"
+    );
 }
 
 // A box that only took the keyboard and gave it up picks nothing: Set

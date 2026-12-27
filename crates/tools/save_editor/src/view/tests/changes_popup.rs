@@ -997,10 +997,10 @@ fn the_list_opens_under_the_label_at_its_left_edge() {
 }
 
 /// The PES 21 fixture with team 701's first eight players named `P01` to
-/// `P08`, with the edited flag a name shows under, and 171 to 178 cm tall,
-/// open on team 701's list: the fixture's
-/// placeholders are identical records, which a drag would trade without
-/// a trace.
+/// `P08`, the player's edited flag set, without which the game shows no
+/// edited name, and 171 to 178 cm tall, open on team 701's list: the
+/// fixture's placeholders are identical records, which a drag would trade
+/// without a trace.
 fn told_apart(test: &str) -> SaveView {
     let path = fixture(PesVersion::Pes21, test);
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
