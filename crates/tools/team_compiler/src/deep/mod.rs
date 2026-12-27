@@ -244,7 +244,8 @@ struct KeptCommon {
     /// a link reaches are, so a Common path into a `Common/` subfolder resolves among them
     /// (`materials::supply`), on both engines.
     texture_belows: BTreeSet<String>,
-    /// The stems, folded, the installed CPKs loaded before the run's hold in the team's Common
+    /// The paths below `Common/` without their extensions, folded (`hair`, `jessie/hair`), of
+    /// the textures that the installed CPKs loaded before the run's hold in the team's Common
     /// output, each kit set's member under its set's `kitN` reference key too; `None` when
     /// that lookup cannot be made or the export has no team ID.
     installed: Option<BTreeSet<String>>,

@@ -297,8 +297,8 @@ fn a_close_asked_over_a_rulesets_dialog_can_be_cancelled() {
         rank("save_editor_unsaved") > rank("save_editor_rules_remove"),
         "the question over the rulesets' dialog"
     );
-    let cancel = modal_button(&pairs, "Unsaved changes", "Cancel").clone();
-    click(&mut window, &cancel, &mut view);
+    let cancel = modal_button(&pairs, "Unsaved changes", "Cancel");
+    click(&mut window, cancel, &mut view);
     assert!(view.prompt.is_none(), "Cancel answered the question");
     assert!(view.rules_dialog.is_some(), "the dialog under it stays");
     assert_edit_kept(&view, &path);

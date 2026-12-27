@@ -286,6 +286,7 @@ pub(super) fn show(
         bands,
         shown_rows,
         box_pressed,
+        next_move,
     } = scroll_cells(
         ui,
         &draw,
@@ -333,7 +334,14 @@ pub(super) fn show(
         ui.visuals().widgets.noninteractive.bg_stroke,
         egui::StrokeKind::Inside,
     );
-    edits.extend(active_cell(ui, file.version(), &bands, &table, selection));
+    edits.extend(active_cell(
+        ui,
+        file.version(),
+        &bands,
+        &table,
+        next_move,
+        selection,
+    ));
     edits
 }
 
@@ -392,6 +400,10 @@ struct Scrolled {
     shown_rows: std::ops::Range<usize>,
     /// The row and column of the cell whose box was pressed.
     box_pressed: Option<(usize, usize)>,
+    /// How far the cells move by the next draw, since egui places them
+    /// before it scrolls. `None` when this draw asked for the scroll that
+    /// shows the active cell: egui works that one out only in the next.
+    next_move: Option<egui::Vec2>,
 }
 
 /// The scroll area over the whole table: the sorted columns' tint, the
@@ -455,8 +467,10 @@ fn scroll_cells(
             (origin, shown_rows, box_pressed)
         });
     let (content_min, shown_rows, box_pressed) = output.inner;
+    let bands = Bands::new(output.inner_rect, content_min, heading_height, content);
     Scrolled {
-        bands: Bands::new(output.inner_rect, content_min, heading_height, content),
+        next_move: (!reveal).then(|| bands.offset - output.state.unclamped_offset()),
+        bands,
         shown_rows,
         box_pressed,
     }
@@ -547,6 +561,11 @@ fn frozen_cells(
         .skip(shown_rows.start)
     {
         let y = bands.row(index);
+        // Ids of the row's own, for the reason the scrolled cells have theirs.
+        let row_id = frozen_ui.scope_id().with(("squad frozen cells", row.slot));
+        let mut row_ui = frozen_ui.new_child(egui::UiBuilder::new().scope_id(row_id).max_rect(
+            egui::Rect::from_x_y_ranges(bands.frozen_band().x_range(), y),
+        ));
         let row_marks = table.marks.map(|source| source.row(row.slot));
         let name_mark = row_marks.and_then(|marks| {
             live_marks::field_mark(&marks, |kind| {
@@ -555,25 +574,25 @@ fn frozen_cells(
         });
         let pos_mark =
             row_marks.and_then(|marks| live_marks::field_mark(&marks, columns::pos_carries));
-        frozen_ui.put(
+        row_ui.put(
             bands.frozen(Frozen::Number, y),
             egui::Label::new(egui::RichText::new(player_list::roster_place(row.slot)).weak())
                 .wrap_mode(egui::TextWrapMode::Extend),
         );
         let name_cell = bands.frozen(Frozen::Name, y);
-        paint_cell_mark(&mut frozen_ui, name_cell, name_mark, true);
+        paint_cell_mark(&mut row_ui, name_cell, name_mark, true);
         let mut name = egui::text::LayoutJob::default();
         match row.player {
             Some(player) => append_name(&mut name, &player.name, &body),
             None => name.append("?", 0.0, plain_format(body.clone())),
         }
         put_left(
-            &mut frozen_ui,
+            &mut row_ui,
             name_cell.shrink2(egui::vec2(CELL_PAD, 0.0)),
             egui::Label::new(name).truncate(),
         );
         let pos_cell = bands.frozen(Frozen::Pos, y);
-        paint_cell_mark(&mut frozen_ui, pos_cell, pos_mark, false);
+        paint_cell_mark(&mut row_ui, pos_cell, pos_mark, false);
         // A medal player's registered position: his tier's outline inside
         // the cell's edge, clear of the line under the row (the draft's
         // `td.medal::after`), indexed by roster slot — a sort reorders
@@ -583,7 +602,7 @@ fn frozen_cells(
             .copied()
             .flatten()
         {
-            frozen_ui.painter().rect_stroke(
+            row_ui.painter().rect_stroke(
                 egui::Rect::from_min_max(
                     pos_cell.min + egui::vec2(1.0, 1.0),
                     pos_cell.max - egui::vec2(1.0, 2.0),
@@ -596,7 +615,7 @@ fn frozen_cells(
         let typed_over =
             index == picked.active_row && selection.cell.column == 0 && selection.typing.is_some();
         if !typed_over {
-            frozen_ui.put(
+            row_ui.put(
                 pos_cell,
                 egui::Label::new(columns::position(row)).wrap_mode(egui::TextWrapMode::Extend),
             );
@@ -638,13 +657,15 @@ fn frozen_cells(
     }
 }
 
-/// The active cell, where its list opens and text is typed. Returns the
-/// edit a pick from the list makes.
+/// The active cell, where its list opens and text is typed. The list closes
+/// when `next_move` ([`Scrolled::next_move`]) takes the whole cell out of
+/// view, or leaves it there. Returns the edit a pick from the list makes.
 fn active_cell(
     ui: &mut egui::Ui,
     version: PesVersion,
     bands: &Bands,
     table: &TableModel,
+    next_move: Option<egui::Vec2>,
     selection: &mut SelectionState,
 ) -> Option<Edit> {
     let (rows, cols) = (table.rows, table.columns);
@@ -676,6 +697,9 @@ fn active_cell(
         });
     if double_clicked && has_list(version, cols, selection.cell.column) {
         egui::Popup::open_id(ui.ctx(), list);
+    }
+    if next_move.is_some_and(|by| !rect.translate(by).intersect(band).is_positive()) {
+        egui::Popup::close_id(ui.ctx(), list);
     }
     let mut edit = None;
     if egui::Popup::is_id_open(ui.ctx(), list)

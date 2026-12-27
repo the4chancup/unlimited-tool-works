@@ -427,14 +427,16 @@ pub(super) fn gesture(
 }
 
 /// Makes the table, at `rect`, the screen's one keyboard widget: it takes
-/// the keyboard whenever no widget holds it and no popup, menu or dialog
-/// is open (`free` answers for the view's own), and keeps Tab and the
-/// arrows from moving it on. egui takes the keyboard back after a frame
-/// from an ID no widget has, so the table is one. Returns that ID.
+/// the keyboard whenever no widget holds it, no popup, menu or dialog is
+/// open (`free` answers for the view's own) and no floating window has the
+/// keys, and keeps Tab and the arrows from moving it on. egui takes the
+/// keyboard back after a frame from an ID no widget has, so the table is
+/// one. Returns that ID.
 pub(super) fn take_keyboard(ui: &egui::Ui, rect: egui::Rect, free: bool) -> egui::Id {
     let id = ui.scope_id().with("squad table");
     ui.interact(rect, id, egui::Sense::focusable_noninteractive());
     let free = free
+        && !studio_core::widgets::window_has_keys(ui.ctx())
         && !egui::Popup::is_any_open(ui.ctx())
         && ui.memory(|memory| memory.top_modal_layer()).is_none();
     ui.memory_mut(|memory| {

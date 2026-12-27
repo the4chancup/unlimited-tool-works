@@ -215,7 +215,11 @@ pub(super) fn take_keys(
             moved = move_active(table, settled.active_row, step, selection);
         }
     }
-    reveal |= moved;
+    // The wheel can take the text being typed out of view: the next letter
+    // brings it back.
+    let typed =
+        selection.typing.is_some() && ui.input(|input| input.events.iter().any(changes_typed_text));
+    reveal |= moved || typed;
     // A key may have moved the active cell: its row is found again.
     let active_row = if moved {
         rows.iter()
@@ -263,6 +267,21 @@ pub(super) fn take_keys(
         reveal,
         picked,
     }
+}
+
+/// Whether `event` changes the text in the field that holds the keyboard.
+fn changes_typed_text(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Text(_)
+            | egui::Event::Cut
+            | egui::Event::Paste(_)
+            | egui::Event::Key {
+                key: egui::Key::Backspace | egui::Key::Delete,
+                pressed: true,
+                ..
+            }
+    )
 }
 
 /// The letter or digit typed this frame while the table, `table_id`, holds

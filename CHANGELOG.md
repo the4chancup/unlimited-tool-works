@@ -149,6 +149,8 @@
   his name. Copy/swap stats now leaves each
   player's mark as it was, so copying stats from an unmarked player no longer hides the
   target's name.
+- **Save editor**: the list of a whole cup's aesthetics patch, and that of its unsaved changes, could
+  freeze the window for several seconds. They now open faster.
 - **Compiler**: a referee with no face model, whose body model brings his head, showed the
   game's own referee head floating over it. He now gets an empty face, as a team player in the
   same case does.
@@ -236,6 +238,9 @@
   save now stays as it was.
 - **Compiler**: on PES 2019 to 2021, the thighs of a player made on PES 2015's body are no longer
   pulled out of shape.
+- **Save editor**: Live AATF's mark for a card that the rules require, or for an unused free card, now
+  stands on the panel that shows the card. It could stand on Skills or Tricks instead.
+- **All tools**: picking an entry of a dropdown with the keyboard now closes the dropdown.
 - **All tools**: the window no longer flashes white as it closes.
 - **All tools**: a button that opens a folder no longer opens Documents instead when the folder's
   path holds a comma or `..`, was typed with `/`, or is not a full path.
@@ -253,6 +258,10 @@
   underneath it, and pressing it while an update downloads no longer hides the download.
 - **Save editor**: when the unsaved changes list or the close prompt is scrolled sideways, the
   lines between its rows no longer run past its left edge.
+- **Save editor**: another aesthetics patch opened after you scrolled the first now starts at the top of
+  its list, where its warnings are.
+- **Save editor**: the previews of **Generate settings.toml** and **Generate in-game face** no longer
+  break long lines, and scroll sideways instead.
 - **Save editor**: a long File menu that fits the window no longer shows a scroll bar for a
   moment as it opens, which moved its shortcuts to the right.
 - **Save editor**: the Player menu's help no longer says **Show default body** shows a player

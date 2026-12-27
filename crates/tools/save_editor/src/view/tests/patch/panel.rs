@@ -23,6 +23,14 @@ fn panel_cell(window: &mut Headless, view: &mut SaveView, text: &str) -> Option<
     at_most_one(matches, &format!("the {text:?} cell")).cloned()
 }
 
+/// The panel's window as last drawn.
+fn panel_rect(window: &Headless) -> egui::Rect {
+    window
+        .ctx
+        .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_patch")))
+        .expect("the panel's area")
+}
+
 /// `panel_cell` on the row that also shows `near` — two players' rows can
 /// carry the same item text (each lists his own missing "Copy from ID"), so
 /// the row-mate's value picks the right one.
@@ -163,16 +171,29 @@ fn a_whole_cups_patch_scrolls_under_its_buttons() {
     };
     let buttons = |window: &mut Headless, view: &mut SaveView| {
         let found = ["Open patch\u{2026}", "Apply"].map(|label| bounds(window, view, label));
+        // The panel grows round a row too wide for it, past the pane's edge.
+        let pane = egui::Rect::from_min_size(egui::Pos2::ZERO, window.screen);
+        let sides = panel_rect(window).intersect(pane).x_range();
         for button in found {
             assert!(
                 button.y0 >= 0.0 && button.y1 <= f64::from(height),
                 "{button:?} in the pane"
             );
+            assert!(
+                button.x0 >= f64::from(sides.min) && button.x1 <= f64::from(sides.max),
+                "{button:?} between the panel's sides in the pane, {sides:?}"
+            );
         }
         found
     };
     let before = buttons(&mut window, &mut view);
-    let summary = bounds(&mut window, &mut view, "patch.toml: 40 teams, 40 players");
+    let counts = "patch.toml: 40 teams, 40 players";
+    let summary = bounds(&mut window, &mut view, counts);
+    assert!(
+        summary.y0 >= before[1].y1,
+        "the summary {summary:?} under Apply {:?}",
+        before[1]
+    );
 
     let skip = "Team 1000 /zz/ is not in this save: its players are skipped.";
     let last = format!(
@@ -205,17 +226,93 @@ fn a_whole_cups_patch_scrolls_under_its_buttons() {
         "the skips scrolled away with the rows"
     );
     assert_eq!(buttons(&mut window, &mut view), before, "the buttons stay");
+    let still = bounds(&mut window, &mut view, counts);
+    assert_eq!(still, summary, "the summary stays");
 
     let text = many_teams(&view, 10, 40);
     let path = write_patch(&view, &text);
     open_patch(&mut window, &mut view, path);
+    let players = |view: &SaveView| view.session.as_ref().unwrap().file().players().to_vec();
+    let unpatched = players(&view);
     let apply = panel_button(&mut window, &mut view, "Apply").expect("the Apply button");
     click(&mut window, &apply, &mut view);
     idle_frames(&mut window, &mut view, 3);
     buttons(&mut window, &mut view);
+    let first = bounds(&mut window, &mut view, skip);
+    assert!(first.y0 >= summary.y1, "the first skip still in view");
     let applied = "Applied. The changes stay unsaved until you click Save.";
     let line = bounds(&mut window, &mut view, applied);
     assert!(line.y1 <= f64::from(height), "{line:?} in the pane");
+    assert_ne!(players(&view), unpatched, "premise: the patch is applied");
+    assert_eq!(undo_entries(&mut window, &mut view), 1, "one undo entry");
+    assert_eq!(players(&view), unpatched, "one undo takes it all back");
+}
+
+// A newly opened patch starts at the top of its list, whose first lines say
+// what is left out, however far the last one was scrolled down and sideways;
+// the same file picked again is a new one too. The patch then keeps its
+// place while the window is drawn again, the save is edited and the patch
+// is applied.
+#[test]
+fn a_newly_opened_patch_starts_at_its_top_and_then_keeps_its_place() {
+    let (mut view, _) = open_save(PesVersion::Pes21, "patch_opens_at_top");
+    let mut window = Headless::sized(DEFAULT_PANE.x, 600.0 - 24.0);
+    // A name long enough for a row wider than the panel.
+    let mut wide = player_entry(&view, 70101);
+    wide.name = "WARLOCK ROCKIN' IN THE HOUSE TONIGHT".to_owned();
+    view.session.as_mut().unwrap().edit_players(vec![wide]);
+    let text = many_teams(&view, 3, 40);
+    let path = previewed(&mut window, &mut view, &text);
+    let place = |window: &mut Headless, view: &mut SaveView| {
+        let skip = "Team 1000 /zz/ is not in this save: its players are skipped.";
+        let bounds = panel_cell(window, view, skip)
+            .and_then(|cell| cell.bounds())
+            .expect("the first warning");
+        (bounds.x0, bounds.y0)
+    };
+    let top = place(&mut window, &mut view);
+    let at = panel_rect(&window).center();
+    // The list scrolled right and down: the first warning's new place.
+    let scrolled = |window: &mut Headless, view: &mut SaveView| {
+        let wheel = egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: egui::vec2(-1.0, -3.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::default(),
+        };
+        window.frame(vec![egui::Event::PointerMoved(at), wheel], |ui| {
+            show(ui, view, &|| Vec::new())
+        });
+        idle_frames(window, view, 30);
+        let place = place(window, view);
+        assert!(
+            place.0 < top.0 && place.1 < top.1,
+            "premise: scrolled both ways from {top:?}: {place:?}"
+        );
+        place
+    };
+    let other = path.with_file_name("other.toml");
+    std::fs::copy(&path, &other).unwrap();
+    for picked in [&other, &other] {
+        scrolled(&mut window, &mut view);
+        open_patch(&mut window, &mut view, picked.clone());
+        assert_eq!(place(&mut window, &mut view), top, "a new patch's top");
+    }
+
+    let kept = scrolled(&mut window, &mut view);
+    assert_eq!(place(&mut window, &mut view), kept, "drawn again");
+    let mut edited = player_entry(&view, 70102);
+    edited.basic.height = if edited.basic.height == 170 { 171 } else { 170 };
+    view.session.as_mut().unwrap().edit_players(vec![edited]);
+    assert_eq!(place(&mut window, &mut view), kept, "the save edited");
+    let apply = panel_button(&mut window, &mut view, "Apply").expect("the Apply button");
+    click(&mut window, &apply, &mut view);
+    // The wide rows are gone, so the list has nowhere to scroll sideways.
+    // egui fits its place to that once it has drawn it.
+    idle_frames(&mut window, &mut view, 1);
+    let applied = place(&mut window, &mut view);
+    assert_eq!(applied, (top.0, kept.1), "applied, as far down as it was");
 }
 
 // A row's Item click scrolls the list to the player it selects, `Nearest`:
@@ -573,13 +670,9 @@ fn the_tables_columns_and_lines_fit_each_columns_widest_cell() {
         (new_left - old_right - gap).abs() <= 0.25,
         "New value one gap right of the widest old value: {new_left}, {old_right}"
     );
-    let panel = window
-        .ctx
-        .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_patch")))
-        .expect("the panel's area");
     // The panel shrinks to its rows, while their scroll area's clip runs on
     // to the panel's greatest height.
-    let panel = panel.with_max_y(window.screen.y);
+    let panel = panel_rect(&window).with_max_y(window.screen.y);
     let lines = separator_lines(&window, &shapes, panel);
     let rows = cells.iter().filter(|(text, _)| text.contains(" \u{b7} "));
     assert_eq!(
@@ -593,4 +686,59 @@ fn the_tables_columns_and_lines_fit_each_columns_widest_cell() {
             "the line at {y} runs from {item_left} to {new_right}: {left} to {right}"
         );
     }
+}
+
+// In the shortest pane a member sees, a long patch whose first warning is
+// wider than the panel: the warning wraps inside it, with the table under
+// it and without. Applied, the line that says so stays in view under the
+// list, which makes room for it: the panel grows no taller.
+// SE-GUI-18
+#[test]
+fn a_long_warning_wraps_inside_the_panel_and_the_applied_line_stays_under_the_list() {
+    let (mut view, _) = open_save(PesVersion::Pes21, "patch_long_warning");
+    let height = 600.0 - 24.0;
+    let mut window = Headless::sized(DEFAULT_PANE.x, height);
+    let name = "a team whose name runs on ".repeat(6);
+    let text = many_teams(&view, 3, 40).replacen("/zz/", &name, 1);
+    previewed(&mut window, &mut view, &text);
+    let bounds = |window: &mut Headless, view: &mut SaveView, text: &str| {
+        panel_cell(window, view, text)
+            .and_then(|cell| cell.bounds())
+            .unwrap_or_else(|| panic!("{text:?} is drawn"))
+    };
+    let skipped = "is not in this save: its players are skipped.";
+    // The long warning's bounds and a short one's height.
+    let warnings = |window: &mut Headless, view: &mut SaveView| {
+        idle_frames(window, view, 3);
+        let long = bounds(window, view, &format!("Team 1000 {name} {skipped}"));
+        let short = bounds(window, view, &format!("Team 1001 /zz/ {skipped}"));
+        let panel = panel_rect(window);
+        assert!(
+            long.x0 >= f64::from(panel.left()) && long.x1 <= f64::from(panel.right()),
+            "the warning inside the panel: {long:?} in {panel:?}"
+        );
+        let line = short.y1 - short.y0;
+        assert!(
+            long.y1 - long.y0 >= 2.0 * line,
+            "premise: the warning is wider than the panel: {long:?}"
+        );
+        (long, line)
+    };
+    warnings(&mut window, &mut view);
+    let bottom = panel_rect(&window).bottom();
+
+    let apply = panel_button(&mut window, &mut view, "Apply").expect("the Apply button");
+    click(&mut window, &apply, &mut view);
+    let (long, line) = warnings(&mut window, &mut view);
+    let applied = "Applied. The changes stay unsaved until you click Save.";
+    let applied = bounds(&mut window, &mut view, applied);
+    assert_eq!(panel_rect(&window).bottom(), bottom, "the panel's height");
+    assert!(
+        applied.y1 <= f64::from(bottom) && bottom <= height,
+        "{applied:?} inside the panel, which ends at {bottom}"
+    );
+    assert!(
+        applied.y0 - long.y1 >= 10.0 * line,
+        "ten more warnings at least between {long:?} and {applied:?}"
+    );
 }

@@ -69,8 +69,8 @@ The table works like a spreadsheet:
 - Players of the team shown here that were selected together on another screen come as
   their cells in one column.
 
-A click on a heading sorts the rows here, not in the save. A third click brings back the
-roster's order.
+A click on a heading, `#` and `Name` aside, sorts the rows here, not in the save. A third click
+brings back the roster's order.
 
 **Copy and paste**
 

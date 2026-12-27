@@ -508,11 +508,6 @@ struct Measured {
     widths: [f32; 3],
     /// The header row's three cells' sizes.
     heads: [egui::Vec2; 3],
-    /// Each row's Item cell size, aligned with the rows.
-    items: Vec<egui::Vec2>,
-    /// Each row's two value cells' text sizes (a colour's swatch stands
-    /// beside the text, not in it), aligned with the rows.
-    values: Vec<[egui::Vec2; 2]>,
     /// Each row's top in content space, the header's first, the
     /// `TEXT_ROW_SPACING` gap between them counted in.
     tops: Vec<f32>,
@@ -521,11 +516,15 @@ struct Measured {
 }
 
 impl TableLayout {
-    /// The table's `Measured`, measuring it on first use: every cell's
-    /// galley once, the same layout job `Label` runs (`Extend`, the
-    /// ui's own text valign), so the sizes are the drawn cells'. Columns
-    /// and rows take at least the interact size, as an interactive cell
-    /// would.
+    /// The table's `Measured`, measuring it on first use from the sizes the
+    /// cells are drawn at (`galley_size`). Columns and rows take at least
+    /// the interact size, as an interactive cell would.
+    ///
+    /// A whole cup's patch has tens of thousands of rows, too many to lay
+    /// out each cell of. Its names, labels and values are few and repeat,
+    /// so each distinct one is laid out once. The `<item> · <label>` texts
+    /// hardly repeat, so only those that can be the widest are laid out
+    /// (`widest_item`).
     fn measured(&mut self, ui: &egui::Ui, rows: &[&ChangeRow]) -> &Measured {
         self.measured.get_or_insert_with(|| {
             let cell_min = ui.spacing().interact_size;
@@ -538,30 +537,34 @@ impl TableLayout {
                 widths[column] = widths[column].max(size.x);
                 head_height = head_height.max(size.y);
             }
-            let mut items = Vec::with_capacity(rows.len());
-            let mut values = Vec::with_capacity(rows.len());
+            let mut names: HashMap<&str, egui::Vec2> = HashMap::new();
+            let mut labels: HashMap<&str, f32> = HashMap::new();
+            let mut values: HashMap<&str, egui::Vec2> = HashMap::new();
+            let mut limits = Vec::with_capacity(rows.len());
             let mut heights = Vec::with_capacity(rows.len() + 1);
             heights.push(head_height);
-            for ChangeRow { item, term } in rows {
-                let item_size = galley_size(ui, format!("{item} · {}", term.label));
-                let [old_swatch, new_swatch] = swatches(term);
-                let old = galley_size(ui, egui::RichText::new(term.old.as_str()).monospace());
-                let new = galley_size(ui, egui::RichText::new(term.new.as_str()).monospace());
-                let old_whole = value_size(old, old_swatch);
-                let new_whole = value_size(new, new_swatch);
-                items.push(item_size);
-                values.push([old, new]);
-                widths[0] = widths[0].max(item_size.x);
-                widths[1] = widths[1].max(old_whole.x);
-                widths[2] = widths[2].max(new_whole.x);
-                heights.push(
-                    item_size
-                        .y
-                        .max(old_whole.y)
-                        .max(new_whole.y)
-                        .max(cell_min.y),
-                );
+            for &row in rows {
+                let ChangeRow { item, term } = row;
+                let name = *names
+                    .entry(item)
+                    .or_insert_with(|| galley_size(ui, item_text(item, STAND_IN)));
+                let label = *labels
+                    .entry(&term.label)
+                    .or_insert_with(|| label_width(ui, &term.label));
+                limits.push((name.x + label + SUM_ROUNDING, row));
+                let mut height = cell_min.y.max(name.y);
+                let texts = [term.old.as_str(), term.new.as_str()];
+                for (column, (text, swatch)) in texts.into_iter().zip(swatches(term)).enumerate() {
+                    let size = *values
+                        .entry(text)
+                        .or_insert_with(|| galley_size(ui, value_text(text)));
+                    let whole = value_size(size, swatch);
+                    widths[1 + column] = widths[1 + column].max(whole.x);
+                    height = height.max(whole.y);
+                }
+                heights.push(height);
             }
+            widths[0] = widths[0].max(widest_item(ui, limits));
             let mut tops = Vec::with_capacity(heights.len());
             let mut top = 0.0;
             for &height in &heights {
@@ -571,13 +574,59 @@ impl TableLayout {
             Measured {
                 widths,
                 heads,
-                items,
-                values,
                 tops,
                 heights,
             }
         })
     }
+}
+
+/// The label that every item is measured with, so that its width can be
+/// taken with each label it meets. Any one Latin letter serves.
+const STAND_IN: &str = "x";
+
+/// How far an Item cell's width can lie from the sum `measured` makes of
+/// it. egui rounds each text's width to `GUI_ROUNDING`, so each is off by
+/// half of that at most, and four are involved: the item's, the label's
+/// two (`label_width`) and the cell's own.
+const SUM_ROUNDING: f32 = 2.0 * egui::emath::GUI_ROUNDING;
+
+/// The most that `label` adds to an item's width in place of `STAND_IN`:
+/// the space before the label is kerned with its first letter, so the
+/// label's own width would not do. After a name in another script than
+/// Latin the font kerns the label itself by another table, some labels a
+/// point wider, so the label is measured after either. The Cyrillic letter
+/// stands for every other script: the font has one table for them all.
+fn label_width(ui: &egui::Ui, label: &str) -> f32 {
+    let [latin, other] = ["", "\u{416}"].map(|name| {
+        galley_size(ui, item_text(name, label)).x - galley_size(ui, item_text(name, STAND_IN)).x
+    });
+    latin.max(other)
+}
+
+/// The width of the widest Item cell, `limits` holding the most each row's
+/// can be. The rows are laid out from the greatest limit down, until none
+/// left can pass the widest found.
+fn widest_item(ui: &egui::Ui, mut limits: Vec<(f32, &ChangeRow)>) -> f32 {
+    limits.sort_unstable_by(|(a, _), (b, _)| b.total_cmp(a));
+    let mut widest = 0.0_f32;
+    for (limit, ChangeRow { item, term }) in limits {
+        if limit <= widest {
+            break;
+        }
+        widest = widest.max(galley_size(ui, item_text(item, &term.label)).x);
+    }
+    widest
+}
+
+/// An Item cell's text.
+fn item_text(item: &str, label: &str) -> String {
+    format!("{item} \u{b7} {label}")
+}
+
+/// A value cell's text.
+fn value_text(value: &str) -> egui::RichText {
+    egui::RichText::new(value).monospace()
 }
 
 /// The row's two swatch colours, `None`s for a non-colour row.
@@ -607,7 +656,7 @@ fn galley_size(ui: &egui::Ui, text: impl Into<egui::WidgetText>) -> egui::Vec2 {
 /// row per `ChangeRow`, the Item cell `<item> · <label>` and the values
 /// in monospace, a team colour's each after its swatch, no line wrapped.
 /// Only the header and the rows `ui`'s clip shows are laid out (`layout`
-/// measured every cell's size and place once), each with its line. A
+/// measured the columns and every row's place once), each with its line. A
 /// thin line in the separators' stroke parts each row from the next, the
 /// header's included, centred in the row gap across the table's width,
 /// so a tall row's values stay with its item. A
@@ -682,7 +731,8 @@ pub(super) fn changes_table<'a>(
         // at the clip's top once the row itself is above it.
         let gap_bottom = row_top + row_height + TEXT_ROW_SPACING;
         if gap_bottom >= clip.min.y && row_top <= clip.max.y {
-            let size = measured.items[index];
+            let text = item_text(&row.item, &row.term.label);
+            let size = galley_size(ui, text.as_str());
             // A multi-line row's Item sits on the values' first line;
             // every other row's cells are centred in the row's height.
             let tall = row.term.old.contains('\n') || row.term.new.contains('\n');
@@ -693,7 +743,7 @@ pub(super) fn changes_table<'a>(
             };
             let rect = egui::Rect::from_min_size(egui::pos2(col_x[0], y), size);
             let tip = switch.and_then(|tips| tips.get(index)).copied().flatten();
-            let mut item = cell(format!("{} · {}", row.item, row.term.label));
+            let mut item = cell(text);
             if tip.is_some() {
                 item = item.sense(egui::Sense::click());
             }
@@ -718,7 +768,6 @@ pub(super) fn changes_table<'a>(
                     row_top,
                     row_height,
                     cell_value,
-                    measured.values[index][column],
                     ("value", index, column),
                 );
             }
@@ -772,17 +821,16 @@ fn value_size(text: egui::Vec2, swatch: Option<egui::Color32>) -> egui::Vec2 {
 /// (the draft's `.chswatch`): a 12-point square of the colour, its
 /// corners the theme's radius, framed by the 1-point dark edge the
 /// appearance palettes' swatches draw, so a colour near the panel's own
-/// still shows its square, and 5 points clear of the numbers. `size` is the
-/// text's galley size as the first frame measured it.
+/// still shows its square, and 5 points clear of the numbers.
 fn draw_value(
     ui: &mut egui::Ui,
     x: f32,
     row_top: f32,
     row_height: f32,
     (value, swatch): (&str, Option<egui::Color32>),
-    size: egui::Vec2,
     id_salt: impl egui::AsIdSalt,
 ) {
+    let size = galley_size(ui, value_text(value));
     let whole = value_size(size, swatch);
     let group =
         egui::Rect::from_min_size(egui::pos2(x, row_top + (row_height - whole.y) / 2.0), whole);
@@ -803,12 +851,7 @@ fn draw_value(
         text_left += SWATCH + SWATCH_GAP;
     }
     let text = egui::Rect::from_min_size(egui::pos2(text_left, group.top()), size);
-    put_cell(
-        ui,
-        text,
-        id_salt,
-        cell(egui::RichText::new(value).monospace()),
-    );
+    put_cell(ui, text, id_salt, cell(value_text(value)));
 }
 
 /// A cell of the changes table: `text` on one line, or a `Player order`
@@ -1036,5 +1079,288 @@ pub(super) fn edit_mode_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
         }
     } else if cancel || response.should_close() {
         view.edit_mode_question = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    use pes_savefile::settings_toml::{SettingKey, leaf_path};
+    use pes_savefile::{EditFile, fixture_save};
+    use pes_version::PesVersion;
+
+    use super::*;
+
+    /// Names of the fixture saves' players and teams: narrow and wide
+    /// letters, accents, a Greek letter after Latin ones, a Cyrillic name
+    /// and one whose first letter is Japanese.
+    const NAMES: [&str; 7] = [
+        "PLACEHOLDER",
+        "WARLOCK ROCKIN\u{2019} IN THE HOUSE TONIGHT",
+        "Darién Gap",
+        "ZDZISŁAW BEKSIŃSKI",
+        "Cookies&Creamπ",
+        "МАТРЁШКА БОЧИ",
+        " /暁Records/",
+    ];
+
+    /// `contents` drawn once in a window of the app's own fonts and style,
+    /// tall enough for a few dozen rows, no text laid out before: what it
+    /// returned, and what was painted.
+    fn drawn<R>(
+        theme: egui::Theme,
+        scale: f32,
+        mut contents: impl FnMut(&mut egui::Ui) -> R,
+    ) -> (R, Vec<egui::epaint::ClippedShape>) {
+        let ctx = egui::Context::default();
+        studio_core::theme::install(&ctx);
+        ctx.set_theme(theme);
+        // The scale is taken at the end of a frame.
+        ctx.set_pixels_per_point(scale);
+        ctx.run_ui(egui::RawInput::default(), |_| ())
+            .drop_without_applying_deltas();
+        assert_eq!(ctx.pixels_per_point(), scale, "premise: the scale is taken");
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1200.0, 3000.0),
+            )),
+            ..Default::default()
+        };
+        let mut result = None;
+        let mut output = ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| result = Some(contents(ui)));
+        });
+        let shapes = std::mem::take(&mut output.shapes);
+        output.drop_without_applying_deltas();
+        (result.expect("the frame ran"), shapes)
+    }
+
+    /// The labels of the rows a patch can list: every look key's, and the
+    /// names', the model IDs' and the flag's.
+    fn labels() -> Vec<String> {
+        let mut labels: Vec<String> = SettingKey::ALL
+            .iter()
+            .filter_map(|key| {
+                terms::look_label(PesVersion::Pes21, &leaf_path("appearance", &key.spec()))
+            })
+            .collect();
+        labels.extend(
+            [
+                "Name",
+                "Shirt name",
+                "Boots ID",
+                "Gloves ID",
+                "Copy from ID",
+                "Edited player",
+            ]
+            .map(str::to_owned),
+        );
+        labels.sort();
+        labels.dedup();
+        labels
+    }
+
+    fn row(item: &str, label: &str, old: &str, new: &str) -> ChangeRow {
+        ChangeRow {
+            item: item.to_owned(),
+            term: Term {
+                label: label.to_owned(),
+                old: old.to_owned(),
+                new: new.to_owned(),
+                swatches: None,
+            },
+        }
+    }
+
+    /// Every cell of every row laid out: the columns' widths, each row's
+    /// top and height with the header's first, and each cell's text size.
+    struct RowByRow {
+        widths: [f32; 3],
+        tops: Vec<f32>,
+        heights: Vec<f32>,
+        cells: Vec<[egui::Vec2; 3]>,
+    }
+
+    fn row_by_row(ui: &egui::Ui, rows: &[&ChangeRow]) -> RowByRow {
+        let least = ui.spacing().interact_size;
+        let mut widths = [least.x; 3];
+        let mut heights = vec![least.y];
+        let mut cells = Vec::new();
+        for (column, text) in ["Item", "Old value", "New value"].into_iter().enumerate() {
+            let size = galley_size(ui, text);
+            widths[column] = widths[column].max(size.x);
+            heights[0] = heights[0].max(size.y);
+        }
+        for ChangeRow { item, term } in rows {
+            let sizes = [
+                galley_size(ui, format!("{item} · {}", term.label)),
+                galley_size(ui, egui::RichText::new(&term.old).monospace()),
+                galley_size(ui, egui::RichText::new(&term.new).monospace()),
+            ];
+            // A swatch is 12 points wide and stands 5 clear of its text.
+            let beside = [0.0, 1.0, 1.0].map(|value| match term.swatches {
+                Some(_) => 17.0 * value,
+                None => 0.0,
+            });
+            let mut height = least.y;
+            for column in 0..3 {
+                widths[column] = widths[column].max(beside[column] + sizes[column].x);
+                height = height.max(sizes[column].y);
+            }
+            heights.push(height);
+            cells.push(sizes);
+        }
+        let mut tops = Vec::new();
+        let mut top = 0.0;
+        for height in &heights {
+            tops.push(top);
+            top += height + TEXT_ROW_SPACING;
+        }
+        RowByRow {
+            widths,
+            tops,
+            heights,
+            cells,
+        }
+    }
+
+    /// The table measures as its rows laid out one by one do, and draws
+    /// each cell there: under names in several scripts, with every label a
+    /// patch lists, a value of several lines, an empty one and a colour's.
+    #[test]
+    fn the_table_measures_as_every_row_laid_out_does() {
+        let mut rows: Vec<ChangeRow> = NAMES
+            .iter()
+            .zip(labels().iter().cycle().step_by(5))
+            .map(|(name, label)| row(name, label, "Short Winter Long", "7"))
+            .collect();
+        rows.push(row("/3/", "Player order", "01 A\n02 B\n03 C", "01 C\n02 A"));
+        rows.push(row("PLACEHOLDER", "Shirt name", "", "PATCHED"));
+        rows.push(ChangeRow {
+            item: "/3/".to_owned(),
+            term: Term {
+                swatches: Some([egui::Color32::RED, egui::Color32::GREEN]),
+                ..row("", "Color 1", "255 255 255 25", "255 255 255").term
+            },
+        });
+        let rows: Vec<&ChangeRow> = rows.iter().collect();
+        for (theme, scale) in [(egui::Theme::Dark, 1.0), (egui::Theme::Light, 1.5)] {
+            let ((expected, corner, gap), shapes) = drawn(theme, scale, |ui| {
+                let expected = row_by_row(ui, &rows);
+                let mut layout = TableLayout::default();
+                let measured = layout.measured(ui, &rows);
+                assert_eq!(measured.widths, expected.widths, "{theme:?}'s widths");
+                assert_eq!(measured.tops, expected.tops, "{theme:?}'s tops");
+                assert_eq!(measured.heights, expected.heights, "{theme:?}'s heights");
+                let corner = ui.cursor().min;
+                changes_table(ui, rows.iter().copied(), None, &mut layout);
+                (expected, corner, ui.spacing().item_spacing.x)
+            });
+            let texts: Vec<&egui::epaint::TextShape> = shapes
+                .iter()
+                .filter_map(|clipped| match &clipped.shape {
+                    egui::Shape::Text(text) => Some(text),
+                    _ => None,
+                })
+                .skip(3)
+                .collect();
+            assert_eq!(texts.len(), 3 * rows.len(), "premise: every cell is drawn");
+            for (index, (row, texts)) in rows.iter().zip(texts.chunks(3)).enumerate() {
+                let height = expected.heights[index + 1];
+                let mut left = corner.x;
+                for (column, text) in texts.iter().enumerate() {
+                    let size = expected.cells[index][column];
+                    let swatch = if column > 0 && row.term.swatches.is_some() {
+                        17.0
+                    } else {
+                        0.0
+                    };
+                    // A row of several lines keeps its item on the first.
+                    let down = if column == 0 && row.term.old.contains('\n') {
+                        0.0
+                    } else {
+                        (height - size.y) / 2.0
+                    };
+                    let at = egui::pos2(left + swatch, corner.y + expected.tops[index + 1] + down);
+                    let cell = text.galley.text();
+                    assert_eq!(text.galley.size(), size, "{cell:?}'s size");
+                    assert!(
+                        (text.pos - at).length() <= 0.5 / scale,
+                        "{cell:?} at {:?}, not {at:?}",
+                        text.pos
+                    );
+                    left += expected.widths[column] + gap;
+                }
+            }
+        }
+    }
+
+    /// The Item column is as wide as its widest cell laid out whole,
+    /// whichever of two rows close in width holds it: the parts' sum alone
+    /// can rank them the other way.
+    #[test]
+    fn the_item_column_fits_the_widest_of_two_close_rows() {
+        let labels = labels();
+        drawn(egui::Theme::Dark, 1.0, |ui| {
+            for name in NAMES {
+                let mut ranked: Vec<(f32, &str)> = labels
+                    .iter()
+                    .map(|label| (galley_size(ui, label.as_str()).x, label.as_str()))
+                    .collect();
+                ranked.sort_by(|a, b| a.0.total_cmp(&b.0));
+                for close in ranked.windows(3) {
+                    let rows: Vec<ChangeRow> = close
+                        .iter()
+                        .map(|(_, label)| row(name, label, "1", "2"))
+                        .collect();
+                    let rows: Vec<&ChangeRow> = rows.iter().collect();
+                    assert_eq!(
+                        TableLayout::default().measured(ui, &rows).widths,
+                        row_by_row(ui, &rows).widths,
+                        "{name:?} with {close:?}"
+                    );
+                }
+            }
+        });
+    }
+
+    /// The texts laid out to measure a table grow with its players and its
+    /// fields, not with its rows.
+    #[test]
+    fn a_long_table_is_measured_from_its_few_distinct_texts() {
+        let file = EditFile::from_bytes(&fixture_save(PesVersion::Pes19)).expect("the fixture");
+        let names: HashSet<String> = (1..=23)
+            .filter_map(|slot| file.player(70100 + slot))
+            .map(|player| display_name(&player.name))
+            .collect();
+        let labels = labels();
+        let rows: Vec<ChangeRow> = names
+            .iter()
+            .flat_map(|name| labels.iter().map(|label| row(name, label, "off", "on")))
+            .collect();
+        let rows: Vec<&ChangeRow> = rows.iter().collect();
+        let laid_out = |ui: &egui::Ui| ui.ctx().fonts(|fonts| fonts.num_galleys_in_cache());
+        let ((before, after), _) = drawn(egui::Theme::Dark, 1.0, |ui| {
+            let before = laid_out(ui);
+            TableLayout::default().measured(ui, &rows);
+            (before, laid_out(ui))
+        });
+        // Each name once, each label after two names, the two stand-ins,
+        // the three heads and the two values; then the widest item, at most
+        // with every label.
+        let most = names.len() + 2 * labels.len() + 2 + 3 + 2 + labels.len();
+        assert!(
+            rows.len() > 4 * most,
+            "premise: {} rows, at most {most} texts",
+            rows.len()
+        );
+        assert!(
+            after - before <= most,
+            "{} texts laid out for {} rows, at most {most}",
+            after - before,
+            rows.len()
+        );
     }
 }

@@ -105,6 +105,9 @@ pub(super) struct Column {
     key: String,
     /// The cell's read (the draft's `kind` and `get`).
     pub(super) cell: CellRead,
+    /// The active ruleset's free cards (`abilities::free_cards`), one list
+    /// for the table's columns: the free cards' suggestion marks these.
+    free: Arc<[aatf::Card]>,
 }
 
 /// The frozen Pos column's selection key (the draft's `registered`).
@@ -175,7 +178,7 @@ pub(super) enum CellRead {
 /// A `SKILLS` card's short name, index-aligned with `SKILLS`: the game
 /// has no short names, so these are the editor's own, one word in the
 /// name's capitals, for the Cards Short toggle's narrower chips.
-pub(crate) const SKILL_SHORT: [&str; 41] = [
+pub(in crate::view) const SKILL_SHORT: [&str; 41] = [
     "Scissors",
     "FlipFlap",
     "Marseille",
@@ -221,7 +224,7 @@ pub(crate) const SKILL_SHORT: [&str; 41] = [
 
 /// A `COM_STYLES` card's short name, index-aligned with `COM_STYLES`, on
 /// `SKILL_SHORT`'s terms.
-pub(crate) const COM_STYLE_SHORT: [&str; 7] = [
+pub(in crate::view) const COM_STYLE_SHORT: [&str; 7] = [
     "Trickster",
     "MazingRun",
     "Speeding",
@@ -420,11 +423,11 @@ pub(crate) enum CardsShown {
 
 impl CardsShown {
     /// The modes in the toggle's order.
-    pub(crate) const CHOICES: [CardsShown; 3] =
+    pub(super) const CHOICES: [CardsShown; 3] =
         [CardsShown::All, CardsShown::Owned, CardsShown::Short];
 
     /// The segment's text.
-    pub(crate) fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             CardsShown::All => "All",
             CardsShown::Owned => "Owned",
@@ -455,7 +458,7 @@ impl CardsShown {
 /// and cards), the `squad_groups` keys ticked and the Cards toggle's
 /// mode — `columns`, `grid::show` and `widths` all read it.
 pub(super) struct Shown<'a> {
-    /// The active ruleset, for the aside group's title.
+    /// The active ruleset, for the aside group and the free cards.
     pub(super) rules: Option<&'a ActiveRules>,
     /// The `squad_groups` setting: the group keys shown.
     pub(super) groups: &'a [String],
@@ -479,6 +482,12 @@ pub(super) struct Shown<'a> {
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> Vec<Column> {
     let stored = schema_for(version).player_field_set();
+    let free: Arc<[aatf::Card]> = shown
+        .rules
+        .into_iter()
+        .flat_map(|active| abilities::free_cards(active.rules.ruleset()))
+        .copied()
+        .collect();
     let text =
         |group, key: &str, heading: &'static str, field, cell: fn(&RowRead) -> String| Column {
             group,
@@ -487,6 +496,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             field,
             key: key.to_owned(),
             cell: CellRead::Text(cell),
+            free: free.clone(),
         };
     let mut columns = vec![
         text(
@@ -523,6 +533,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             field: None,
             key: "captain".to_owned(),
             cell: CellRead::Captain,
+            free: free.clone(),
         },
         text(
             Group::Main,
@@ -557,6 +568,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             field: Some(small.field),
             key: key.to_owned(),
             cell: CellRead::Small(index),
+            free: free.clone(),
         });
     }
     columns.push(text(
@@ -595,6 +607,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             field: Some(PlayerField::PlayablePosition(at as u8)),
             key: format!("pos:{code}"),
             cell: CellRead::Rating(at),
+            free: free.clone(),
         });
     }
     for (index, stat) in ABILITY_STATS.iter().enumerate() {
@@ -605,6 +618,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             field: Some(ABILITY_FIELDS[index]),
             key: format!("stat:{stat}"),
             cell: CellRead::Ability(index),
+            free: free.clone(),
         });
     }
     // The cards the ruleset keeps apart stand under their own group; a
@@ -624,6 +638,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             field: Some(PlayerField::Skill(index as u8)),
             key: format!("{}:{skill}", Group::Skills.key()),
             cell: CellRead::Skill(index),
+            free: free.clone(),
         });
     }
     if let Some((title, cards)) = &aside {
@@ -639,6 +654,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
                     SKILLS[usize::from(index)]
                 ),
                 cell: CellRead::Skill(usize::from(index)),
+                free: free.clone(),
             });
         }
     }
@@ -650,6 +666,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             field: Some(PlayerField::ComStyle(index as u8)),
             key: format!("{}:{style}", Group::Com.key()),
             cell: CellRead::ComStyle(index),
+            free: free.clone(),
         });
     }
     columns.retain(|column| column.field.is_none_or(|field| stored.contains(&field)));
@@ -693,6 +710,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
                 place,
                 short: shown.cards == CardsShown::Short,
             },
+            free: free.clone(),
         });
     }
     columns
@@ -709,6 +727,7 @@ pub(super) fn at(columns: &[Column], at: usize) -> Option<Column> {
             field: Some(PlayerField::RegisteredPosition),
             key: POS_KEY.to_owned(),
             cell: CellRead::Text(|row| position(row).to_owned()),
+            free: Arc::default(),
         });
     };
     columns.get(at).cloned()
@@ -742,15 +761,16 @@ fn player_field(field: live_marks::MarkedField) -> Option<PlayerField> {
 /// Whether `kind` marks `card`, which the player holds: a rule that
 /// counts cards marks those it counts (the skill cap and the minimum count
 /// the cards set apart as skills, and no COM playing style), a required
-/// card the one it names, any other rule the cards of the group it is
-/// about.
-fn marks_card(kind: &aatf::ViolationKind, card: HeldCard) -> bool {
+/// card the one it names, the free cards' suggestion the ruleset's `free`
+/// cards, any other rule the cards of the group it is about.
+fn marks_card(kind: &aatf::ViolationKind, card: HeldCard, free: &[aatf::Card]) -> bool {
     use aatf::ViolationKind as K;
     use live_marks::MarkedField as F;
     match kind {
         K::Cards { .. } => true,
         K::MinCards { .. } | K::SkillCardCap { .. } => !matches!(card, HeldCard::ComStyle(_)),
         K::Unused { allowance, .. } if allowance == "cards" => true,
+        K::Unused { allowance, .. } if allowance == "free_cards" => free.contains(&card.card()),
         K::RequiredCard { card: required } => card.card() == *required,
         _ => match live_marks::marked_field(kind) {
             Some(F::Skills) => matches!(card, HeldCard::Skill(_)),
@@ -797,10 +817,9 @@ impl Column {
         match &self.cell {
             CellRead::Skill(_) | CellRead::ComStyle(_) => self
                 .card()
-                .is_some_and(|card| card.held(player) && marks_card(kind, card)),
-            CellRead::Held { cards, place, .. } => {
-                held_card(cards, player, *place).is_some_and(|card| marks_card(kind, card))
-            }
+                .is_some_and(|card| card.held(player) && marks_card(kind, card, &self.free)),
+            CellRead::Held { cards, place, .. } => held_card(cards, player, *place)
+                .is_some_and(|card| marks_card(kind, card, &self.free)),
             CellRead::Rating(at) => {
                 matches!(
                     live_marks::marked_field(kind),

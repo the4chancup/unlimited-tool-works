@@ -8,23 +8,24 @@ use super::grid::{CELL_PAD, CHIP_TEXT_PAD, HELD_PAD};
 use super::headings::HEADING_UP_PAD;
 
 /// The egui memory id the measured column widths are kept under: one
-/// entry, the last team shown, the save's revision, the ruleset and the
-/// Show row's choices it measured — a ruleset change moves cards
-/// between Skills and the aside group, and two Show choices can give
-/// the same number of held columns with other cards in them, so the
-/// same widths would land on other columns.
+/// entry, the last team shown, the save's revision, the ruleset, the
+/// Show row's choices and the screen scale it measured — a ruleset change
+/// moves cards between Skills and the aside group, and two Show choices
+/// can give the same number of held columns with other cards in them, so
+/// the same widths would land on other columns.
 const WIDTHS_ID: &str = "save_editor squad column widths";
 
 /// What `widths` keeps under `WIDTHS_ID`: the team, the save's revision,
 /// the ruleset's key (its built-in stem or imported file name), the Show
-/// row's groups and Cards mode the measure is of, then the measure
-/// itself.
+/// row's groups and Cards mode the measure is of, the screen's pixels per
+/// point it was taken at, then the measure itself.
 type KeptWidths = (
     u32,
     u64,
     Option<String>,
     Vec<String>,
     columns::CardsShown,
+    f32,
     (Vec<f32>, f32),
 );
 
@@ -38,9 +39,9 @@ type KeptWidths = (
 /// comes from every heading the save's version has, the columns the
 /// Show row hides among them, so no Show choice moves the table; the
 /// widths still come from the shown columns. Measured once per shown
-/// team, ruleset and Show choices at a save's revision and kept under
-/// `WIDTHS_ID`: a frame runs per input event, and the font pass over
-/// every column's every row is too much for one.
+/// team, ruleset, Show choices and screen scale at a save's revision and
+/// kept under `WIDTHS_ID`: a frame runs per input event, and the font
+/// pass over every column's every row is too much for one.
 pub(super) fn widths(
     ui: &egui::Ui,
     session: &Session,
@@ -52,13 +53,15 @@ pub(super) fn widths(
     let id = egui::Id::unique(WIDTHS_ID);
     let revision = session.revision();
     let ruleset = shown.rules.map(|active| active.key.as_str());
+    let scale = ui.ctx().pixels_per_point();
     let kept = ui.ctx().data(|data| data.get_temp::<KeptWidths>(id));
-    if let Some((at_team, at_revision, at_ruleset, at_groups, at_cards, measured)) = kept
+    if let Some((at_team, at_revision, at_ruleset, at_groups, at_cards, at_scale, measured)) = kept
         && at_team == team_id
         && at_revision == revision
         && at_ruleset.as_deref() == ruleset
         && at_groups == shown.groups
         && at_cards == shown.cards
+        && at_scale == scale
     {
         return measured;
     }
@@ -123,19 +126,21 @@ pub(super) fn widths(
             }
         })
         .collect();
-    // The cards-held run's one heading spans its columns: the run is at
-    // least as wide as `Cards held` with the cells' padding, any room
-    // it needs beyond its chips going to its last column.
-    let held_at: Vec<usize> = cols
-        .iter()
-        .enumerate()
-        .filter_map(|(at, column)| matches!(column.cell, CellRead::Held { .. }).then_some(at))
-        .collect();
-    if let Some(&last) = held_at.last() {
-        let need = galley(columns::HELD_HEADING).size().x + 2.0 * CELL_PAD;
-        let have: f32 = held_at.iter().map(|&at| widths[at]).sum();
+    // A group's name spans its columns, and so does the cards-held run's one
+    // heading: the group is at least as wide as either with the cells'
+    // padding, the room missing going to its last column.
+    let mut end = 0;
+    for run in cols.chunk_by(|a, b| a.group == b.group) {
+        let start = end;
+        end += run.len();
+        let mut text = galley(run[0].group.title()).size().x;
+        if run[0].group == columns::Group::Held {
+            text = text.max(galley(columns::HELD_HEADING).size().x);
+        }
+        let need = text + 2.0 * CELL_PAD;
+        let have: f32 = widths[start..end].iter().sum();
         if have < need {
-            widths[last] += need - have;
+            widths[end - 1] += need - have;
         }
     }
     let measured = (widths, head_height + HEADING_UP_PAD);
@@ -145,6 +150,7 @@ pub(super) fn widths(
         ruleset.map(str::to_owned),
         shown.groups.to_vec(),
         shown.cards,
+        scale,
         measured.clone(),
     );
     ui.ctx().data_mut(|data| {
@@ -245,7 +251,7 @@ mod tests {
             let id = egui::Id::unique(WIDTHS_ID);
             ctx.data_mut(|data| {
                 let mut kept = data.get_temp::<KeptWidths>(id).expect("a measure is kept");
-                kept.5 = mark.clone();
+                kept.6 = mark.clone();
                 data.insert_temp(id, kept);
             });
         };
@@ -293,6 +299,14 @@ mod tests {
         entry.stats.finishing = entry.stats.finishing.wrapping_add(1);
         session.edit_players(vec![entry]);
         assert_ne!(measure(&ctx, &session, &shown, 722), mark, "an edit");
+
+        overwrite();
+        ctx.set_pixels_per_point(1.25);
+        assert_ne!(
+            measure(&ctx, &session, &shown, 722),
+            mark,
+            "another screen scale"
+        );
     }
 
     // A column of held cards leaves its widest chip's text 7 points each

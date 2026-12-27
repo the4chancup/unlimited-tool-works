@@ -1306,6 +1306,40 @@ fn a_hidden_apart_cell_does_not_hide_the_shown_one() {
     );
 }
 
+// A click on All or on None leaves every item of the Show row where it stands,
+// on the frame of the click and on the next. Neither frame is drawn again: a
+// row measured at another width would be, and egui draws a frame only so many
+// times before it shows it wherever the row then is.
+#[test]
+fn the_show_row_stays_in_place_at_a_click_on_all_or_none() {
+    let (mut view, mut window) = squad_selection_window("squad_show_place", 1600.0, DEFAULT_PANE.y);
+    let place = |nodes: &[accesskit::Node]| {
+        let short = node_labeled(nodes, Role::Button, "Short");
+        (label_bounds(nodes, "Show"), short.bounds())
+    };
+    for button in ["None", "All"] {
+        let nodes = draw(&mut window, &mut view);
+        let before = place(&nodes);
+        let at = match button {
+            "All" => centre(groups_all(&nodes)),
+            _ => centre(node_labeled(&nodes, Role::Button, button)),
+        };
+        let passes = window.ctx.cumulative_pass_nr();
+        let clicked = click_at(&mut window, at, &mut view);
+        assert_eq!(
+            view.squad_groups.is_empty(),
+            button == "None",
+            "premise: the click on {button}"
+        );
+        assert_eq!(place(&clicked), before, "the frame {button} is clicked on");
+        let next = draw(&mut window, &mut view);
+        assert_eq!(place(&next), before, "the frame after {button}");
+        // The press, the release and the frame after.
+        let drawn = window.ctx.cumulative_pass_nr() - passes;
+        assert_eq!(drawn, 3, "the passes of three frames, {button} clicked");
+    }
+}
+
 // An empty run of held columns is as wide as its `Cards held` heading:
 // with only the COM playing styles group shown and no player holding a
 // COM style, the one held column still holds the heading's text.

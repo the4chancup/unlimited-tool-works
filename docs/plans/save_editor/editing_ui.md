@@ -524,7 +524,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     wrapped sentence does not move Copy and Swap from under the pointer.
   - While the window is open, the list's selection moving (a click, Up or Down, a team row
     giving its first player) sets the destination: the source is chosen once, the
-    destination per copy. Ctrl+C and Ctrl+V work under it as they do without it.
+    destination per copy. A press in the window takes the arrows, and on Squad Ctrl+V, until the
+    list or the table is clicked ("The Squad screen", "The keys and the floating windows").
   - The field set is the parity table's Copy player stats row, for Copy and for Swap.
 - **Every action that writes a file or the clipboard publishes a notice**, in the form
   `core/gui.md` "Status bar" gives (the thing first, then what was done to it): Save and
@@ -620,8 +621,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
        - letters pick the first nation, by ID, whose name starts with them in any letter
          case, so S, A and N land there too (members rarely know the IDs); a space continues
          a name already begun, so `SOUTH S` passes `87 - SOUTH AFRICA` for `312 - SOUTH SUDAN`;
-       - a second's pause, or a key of the other kind, starts a new run, and any other key
-         does nothing;
+       - a second's pause, or a key of the other kind, starts a new run;
+       - Enter, or Space with no run under way, picks the row that holds the keyboard and
+         closes the list;
        - one undo takes back every pick made while the list was open, however long the
          pauses between them;
        - Escape puts back the nation held when the list opened and closes it, leaving
@@ -1237,7 +1239,8 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   column of dashes would take the room the table exists to save. The slot, the name and the
   registered position stay at the left, and the two heading rows at the top, while the rest
   scrolls both ways. The name is not edited here, but on Stats.
-- **Headings** read upwards, so a column is only as wide as its values, and give their full
+- **Headings** read upwards, so a column is only as wide as its values (a group's last one is
+  wider when the group would else be narrower than its name), and give their full
   name in a tooltip that opens at once, since a member scanning for a column cannot wait for
   egui's usual delay. A position's heading is its code, read across. Their row is as tall as
   the longest heading the save's version has, shown or not, so the Show row's boxes and the
@@ -1313,10 +1316,12 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 - **The keys and the floating windows.** Help, Copy/swap stats, the Comparator and the popped-out
   Live AATF stand over the table without holding it still, so a press decides who has the keys.
   A window takes them when it opens and when it is pressed; a press on the table, or anywhere
-  else outside the windows, gives them back, and so does closing the last window. So Space pressed
-  with Help in front flips no card behind it. The rule is not "no window open", because Live AATF and
-  the Comparator are kept open beside the table while it is edited. A click on a Live AATF row that
-  moves the active cell gives the keys back too, since the member goes there to correct the value.
+  else outside the windows, gives them back, and so does closing the last window. So with Help
+  in front Space flips no card behind it, and Ctrl+V writes in no cell. The rule is not "no window
+  open", because Live AATF and the Comparator are kept open beside the table while it is edited. A
+  click on a player's Live AATF row gives the keys back too, since the member goes there to correct
+  the value. The player list's Up and Down follow the same rule on the other screens; Ctrl+V does not
+  there, being the Edit menu's shortcut on the selected player, as Ctrl+Z is.
 - **What scrolls away.** The wheel turned while a list is open closes the list once its cell is
   out of view: a pick would otherwise go to a cell nobody sees. Text being typed stays when its cell
   is scrolled away, so that a member can compare it with another row, and the next letter typed
@@ -1336,7 +1341,8 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   warning or suggestion) faint behind its value, so the table keeps its size, and hovering
   the cell lists the rules. A rule on a whole group marks the cells that break it: the A and
   B ratings, or the held cards the rule counts. The skill cap counts tricks and no COM playing
-  style; the card budget counts both. A rule no shown cell carries (a stat total, a name's colours, a
+  style; the card budget counts both; an unused free card marks the free cards the player holds. A
+  rule no shown cell carries (a stat total, a name's colours, a
   hidden group's rule, a fielded position) marks the name, at its cell's right end. A
   team-wide issue (a tier count, a height quota) has no cell: the dock lists it first, as on
   the other screens, and stays under the table on this one.

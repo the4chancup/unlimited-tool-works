@@ -887,18 +887,42 @@ fn a_red_label_s_window_gives_its_row_s_message_when_no_finding_does() {
     let (why, question) = ("The save holds no team named /a/", "Reassign the ID?");
     let mut scene = Scene::new();
     let body = vec![message(why, Tone::Error), message(question, Tone::Warning)];
-    scene.rows = vec![Row {
+    let mut row = Row {
         body: RowBody::Messages(body),
         ..a_row()
-    }];
+    };
+    row.label.outline = Some(Outline::Error);
+    scene.rows = vec![row];
     let label = scene.idle().one("/a/").center();
     let (_, drawn) = scene.click(label);
     assert!(shows(&drawn, "/a/"), "premise: the label's window");
-    let state = drawn.one("Checked").center();
+    let state = drawn.one("Error");
     let [_, said] = drawn.all(why)[..] else {
         panic!("the row's and the window's: {:?}", drawn.all(why))
     };
-    assert!(said.top() > state.y, "{said:?} under the state {state:?}");
+    assert!(
+        said.top() >= state.bottom(),
+        "{said:?} under the state {state:?}"
+    );
+    let colors: Vec<egui::Color32> = drawn
+        .shapes
+        .iter()
+        .filter_map(|shape| match shape {
+            Shape::Text(text) if text.galley.text() == why => {
+                Some(text.galley.job.sections[0].format.color)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        colors,
+        [dark().error_fg_color; 2],
+        "the row's, the window's"
+    );
+    assert!(
+        drawn.one("No findings.").top() >= said.bottom(),
+        "the findings' line stays, under it"
+    );
     assert_eq!(drawn.all(question).len(), 1, "the row's alone");
 
     let code = finding("team_name_unknown", Severity::Error, folder("a"), &[]);

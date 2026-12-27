@@ -53,13 +53,13 @@ use crate::view::{
     info_strip, live_marks, member_ids, selected_members, selected_player,
 };
 
-/// The Profile grid's registered-position combo.
+/// The Main stats panel's registered-position combo.
 pub(super) const REGISTERED_POSITION_LABEL: &str = "Registered position";
-/// The Profile grid's playing-style picker.
+/// The Main stats panel's playing-style combo.
 pub(super) const PLAYING_STYLE_LABEL: &str = "Playing style";
-/// The Profile grid's stronger-foot combo.
+/// The Main stats panel's `Left | Right` toggle for the stronger foot.
 pub(super) const STRONGER_FOOT_LABEL: &str = "Stronger foot";
-/// The Profile grid's stronger-hand combo.
+/// The Main stats panel's `Left | Right` toggle for the stronger hand.
 pub(super) const STRONGER_HAND_LABEL: &str = "Stronger hand";
 
 /// The playable positions' ratings, `(label, stored)` pairs: a stored
@@ -202,7 +202,7 @@ enum CardList {
 /// each a `column` of framed panels `PANEL_GAP` apart and `GROUP_GAP`
 /// under the title's line, `COLUMN_GAP` between columns.
 #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
-pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
+pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some((team_id, slot, player_id)) = selected_player(view) else {
         return;
     };
@@ -279,6 +279,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     } else {
         None
     };
+    let panels = rules
+        .as_ref()
+        .map(|active| live_marks::CardPanels::of(active.rules.ruleset()));
     let marks = if locks.is_some() {
         None
     } else {
@@ -290,6 +293,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 ruleset: active.rules.ruleset(),
                 version,
             },
+            panels: panels.as_ref(),
         })
     };
     let Some(session) = session.as_mut() else {
@@ -403,18 +407,13 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         // then COM playing styles, their two columns 158 wide.
         let mut second = column(ui, second_rect, |ui| {
             // The cards the ruleset keeps apart.
-            let aside = rules
-                .as_ref()
-                .and_then(|active| aside_cards(active.rules.ruleset()));
+            let aside = panels.as_ref().and_then(|panels| panels.aside.as_ref());
             let mut panels = vec![panel_frame(ui, |ui| {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing = spacing;
                     if let Some(index) = skills_panel(
                         ui,
-                        (
-                            rules.as_ref(),
-                            aside.as_ref().map(|(_, cards)| cards.as_slice()),
-                        ),
+                        (rules.as_ref(), aside.map(|(_, cards)| cards.as_slice())),
                         badge,
                         session,
                         (team_id, slot, marks, locks),
@@ -425,7 +424,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     }
                 });
             })];
-            if let Some((title, aside)) = aside.as_ref() {
+            if let Some((title, aside)) = aside {
                 panels.push(panel(
                     ui,
                     spacing,
@@ -713,7 +712,7 @@ fn card_box_inset(ui: &egui::Ui) -> f32 {
 
 /// `end_row` after `index` pairs (1-based) of `per_row` are done, so a row
 /// takes as many pairs as `per_row` allows.
-pub(crate) fn maybe_end_row(ui: &mut egui::Ui, index: usize, per_row: usize) {
+pub(super) fn maybe_end_row(ui: &mut egui::Ui, index: usize, per_row: usize) {
     if index.is_multiple_of(per_row) {
         ui.end_row();
     }
@@ -1196,7 +1195,7 @@ fn list_row(
 
 /// `response`'s click makes `index` the registered position of each of
 /// `players`' entries (the draft's `.plabel`, the same undoable edit as
-/// General info's Registered position combo); on a held position's own
+/// Main stats' Registered position combo); on a held position's own
 /// label it writes nothing, so no empty undo entry — unless `differs`,
 /// the group's flag while its registered positions differ, when a click
 /// writes `index` to every member, the first player's own position's
@@ -1570,22 +1569,25 @@ pub(super) fn aside_cards(ruleset: &aatf::Ruleset) -> Option<(&'static str, Vec<
         indices.dedup();
         return Some(("Tricks", indices));
     }
-    indices.extend(
-        ruleset
-            .specials
-            .iter()
-            .flat_map(|special| std::iter::once(&special.then).chain(special.then.choice.iter()))
-            .flat_map(|effects| effects.free_cards.iter())
-            .filter_map(skill_index),
-    );
+    indices.extend(free_cards(ruleset).filter_map(skill_index));
     indices.sort_unstable();
     indices.dedup();
     (!indices.is_empty()).then_some(("Free cards", indices))
 }
 
+/// Every card one of `ruleset`'s `free_cards` effects names, a choice's
+/// options included, as often as they name it.
+pub(super) fn free_cards(ruleset: &aatf::Ruleset) -> impl Iterator<Item = &aatf::Card> {
+    ruleset
+        .specials
+        .iter()
+        .flat_map(|special| std::iter::once(&special.then).chain(special.then.choice.iter()))
+        .flat_map(|effects| effects.free_cards.iter())
+}
+
 /// `card`'s index when it is a skill; a COM style is no aside card (it
 /// stays under COM playing styles).
-fn skill_index(card: &aatf::Card) -> Option<u8> {
+pub(super) fn skill_index(card: &aatf::Card) -> Option<u8> {
     match card {
         aatf::Card::Skill(index) => Some(*index),
         aatf::Card::ComStyle(_) => None,
@@ -1664,7 +1666,7 @@ fn own_badge(rules: &aatf::Rules, team: &TeamView, slot: u8) -> OwnBadge {
 /// value it draws unless told not to, and a stored value past the range
 /// would come back changed on the frame that drew it (drawing a player
 /// never edits him).
-pub(crate) fn number<T: egui::emath::Numeric>(
+pub(super) fn number<T: egui::emath::Numeric>(
     ui: &mut egui::Ui,
     session: &mut Session,
     player_id: u32,
@@ -1742,13 +1744,13 @@ pub(super) fn locked_number(ui: &mut egui::Ui, size: egui::Vec2) {
 /// `add_enabled` dims (a hover-sensed label paints the plain text colour);
 /// `CLICK` alone, not `Sense::click()`, whose focus bit would offer a
 /// focus the disabled label can never take.
-pub(crate) fn gated_label(ui: &mut egui::Ui, text: &str, tooltip: String) -> egui::Response {
+pub(super) fn gated_label(ui: &mut egui::Ui, text: &str, tooltip: String) -> egui::Response {
     add_enabled(ui, false, egui::Label::new(text).sense(egui::Sense::CLICK))
         .on_disabled_hover_text(tooltip)
 }
 
 /// The tooltip naming the first version that stores `field` (`PES NN+`).
-pub(crate) fn gating_tooltip(field: PlayerField) -> String {
+pub(super) fn gating_tooltip(field: PlayerField) -> String {
     format!(
         "PES {}+",
         first_version_with(field)

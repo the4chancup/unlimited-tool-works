@@ -677,8 +677,7 @@ fn a_substitution_pick_then_a_slider_drag_undo_as_two_entries() {
     // The combo right of the Substitution label, opened by an AccessKit
     // click; its items join the tree the frame after. The pick is a
     // second AccessKit click (a pointer click does not reach a popup
-    // item), then a pointer click on a label closes the popup it
-    // leaves open.
+    // item), which closes the popup.
     let (_, ids, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let combo = node_id_right_of(&ids, "Substitution", Role::ComboBox);
     action_click(&mut window, &mut view, combo);
@@ -705,18 +704,6 @@ fn a_substitution_pick_then_a_slider_drag_undo_as_two_entries() {
         3,
         "the pick is written"
     );
-    // A pointer click on a label closes the popup the pick left open.
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let heading = label_bounds(&nodes, "Formation settings");
-    click_at(
-        &mut window,
-        egui::pos2(
-            ((heading.x0 + heading.x1) / 2.0) as f32,
-            ((heading.y0 + heading.y1) / 2.0) as f32,
-        ),
-        &mut view,
-    );
-
     let stored_compact = before.presets[0].sliders.compactness;
     drag_slider(&mut window, &mut view, "Compactness", stored_compact);
     let after = team_entry(&view, 701).tactics;

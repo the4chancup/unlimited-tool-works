@@ -1301,6 +1301,49 @@ fn a_typed_number_clamps_to_the_fields_stored_width() {
     );
 }
 
+// A number typed under a field's lowest lands on the lowest: Form counts
+// from 1, so a 0 stores the game's 1, which the save holds as 0.
+#[test]
+fn a_number_typed_under_a_fields_lowest_lands_on_the_lowest() {
+    let path = fixture(PesVersion::Pes17, "number_under_the_lowest");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::new();
+    assert_ne!(
+        player_entry(&view, 70101).stats.form,
+        0,
+        "premise: Form is above its lowest"
+    );
+    let nodes = draw(&mut window, &mut view);
+    type_number(
+        &mut window,
+        &mut view,
+        control_right_of(&nodes, "Form"),
+        "0",
+    );
+    assert_eq!(player_entry(&view, 70101).stats.form, 0);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(control_right_of(&nodes, "Form").value(), Some("1"));
+}
+
+// A shirt number past 255 is held to the width the save stores: 255 up to
+// PES 2018, whose number is one byte, and as typed from PES 2019 on.
+#[test]
+fn a_shirt_number_past_255_is_clamped_until_pes_2018() {
+    for (version, stored) in [(PesVersion::Pes18, 255), (PesVersion::Pes19, 300)] {
+        let path = fixture(version, &format!("shirt_number_300_{version:?}"));
+        let mut view = SaveView::new();
+        view.open(&path);
+        let mut window = Headless::new();
+        let number = |view: &SaveView| team_entry(view, 701).roster[0].number;
+        assert_ne!(number(&view), stored, "premise: {version:?}");
+        let nodes = draw(&mut window, &mut view);
+        let field = control_right_of(&nodes, "Shirt number");
+        type_number(&mut window, &mut view, field, "300");
+        assert_eq!(number(&view), stored, "{version:?}");
+    }
+}
+
 // The save's own Name field bounds an edit (a PES 21 save takes 47 to 61
 // bytes, a name past 46 tinted with the cut the older versions make).
 #[test]
@@ -1710,7 +1753,7 @@ fn the_player_header_tops_the_player_view_alone() {
     }
 }
 
-// A field's label in the General info panels and in Ability stats is
+// A field's label in General info, Main stats and Ability stats is
 // drawn in the normal text colour, as the checkboxes' labels are: every
 // field label the panels name — the pairs', the combos', the counted
 // labels', Ability stats' — and the team view's Name and Short name paint the

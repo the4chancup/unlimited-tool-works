@@ -324,6 +324,108 @@ fn card_rules_mark_the_cards_they_name() {
     }
 }
 
+// The free cards' suggestion marks the free cards a player holds, skills
+// and COM styles alike, whatever group they stand in, and his name when he
+// holds none. VGL 26's free cards, Heading and the captain's Captaincy,
+// stand under Skills beside a Tricks group. VTL 11's stand under Free cards,
+// No Look Pass among them, but for Long Ranger, a COM style; of the trick
+// skills it leaves Sombrero out, which stands under Skills.
+#[test]
+fn the_free_cards_suggestion_marks_the_free_cards_held() {
+    let path = gd_named("squad_marks_free_cards");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let slot = slot_of(&view, 722, 72203);
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    view.selected = Some(Selection::Player(722, slot));
+    press_squad(&mut window, &mut view);
+    view.live_suggestions = true;
+    // The cards he holds under each ruleset, and those of them marked.
+    let cases: [(&str, &[&str], &[&str]); 6] = [
+        ("vgl26", &["scissors_feint"], &[]),
+        ("vgl26", &["scissors_feint", "heading"], &["heading"]),
+        ("vtl11", &["sombrero"], &[]),
+        ("vtl11", &["sombrero", "no_look_pass"], &["no_look_pass"]),
+        ("vtl11", &["sombrero", "long_ranger"], &["long_ranger"]),
+        (
+            "vtl11",
+            &["no_look_pass", "long_ranger", "trickster"],
+            &["no_look_pass", "long_ranger"],
+        ),
+    ];
+    for (ruleset, held, free) in cases {
+        let what = format!("{ruleset}, holding {held:?}");
+        crate::view::edit_player(view.session.as_mut().unwrap(), 72203, 1, |player| {
+            player.skills = pes_savefile::model::PlayerSkills::default();
+            for card in held {
+                match aatf::Card::try_from((*card).to_owned()).expect("a card") {
+                    aatf::Card::Skill(at) => player.skills.skills[usize::from(at)] = true,
+                    aatf::Card::ComStyle(at) => player.skills.com_styles[usize::from(at)] = true,
+                }
+            }
+        });
+        // Live AATF off while the ruleset is picked, so no real check starts.
+        view.live_aatf = false;
+        view.aatf_ruleset = ruleset.to_owned();
+        for shown in [CardsShown::All, CardsShown::Owned] {
+            view.squad_cards = shown;
+            draw(&mut window, &mut view);
+            view.live_aatf = true;
+            let kind = aatf::ViolationKind::Unused {
+                allowance: "free_cards".to_owned(),
+                used: 0,
+                allowed: 1,
+            };
+            let suggestion = violation(Some(slot), aatf::Severity::Suggestion, kind);
+            let result = held_result(&view, 722, vec![suggestion]);
+            let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
+            // The middles of the cards he holds: their columns', or the chips'
+            // of the cards-held columns.
+            let cells = row_cells(&nodes, "P72203");
+            let at = |card: &str| {
+                let name = card_name(card);
+                let bounds = match shown {
+                    // Heading is an ability's column too, left of the cards'.
+                    CardsShown::All => {
+                        column_headings(&nodes)
+                            .into_iter()
+                            .rfind(|(heading, _)| *heading == name)
+                            .unwrap_or_else(|| panic!("premise: {what}: {name}'s column"))
+                            .1
+                    }
+                    CardsShown::Owned | CardsShown::Short => cells
+                        .iter()
+                        .find(|node| node.value() == Some(name.as_str()))
+                        .and_then(|node| node.bounds())
+                        .unwrap_or_else(|| panic!("premise: {what}: {name}'s chip")),
+                };
+                (bounds.x0 + bounds.x1) / 2.0
+            };
+            let marks = row_marks(&shapes, &nodes, "P72203");
+            let on_name = column_marks(&shapes, &nodes, "P72203", "Name").len();
+            assert_eq!(
+                on_name,
+                usize::from(free.is_empty()),
+                "{what}, {shown:?}: the name's mark"
+            );
+            // Each other mark's card: the one whose middle is nearest.
+            let mut marked: Vec<&str> = marks
+                .iter()
+                .filter(|(_, centre)| f64::from(centre.x) > heading_bounds(&nodes, "Pos").x0)
+                .map(|(_, centre)| {
+                    let away = |card: &str| (at(card) - f64::from(centre.x)).abs();
+                    *held
+                        .iter()
+                        .min_by(|a, b| away(a).total_cmp(&away(b)))
+                        .expect("a card held")
+                })
+                .collect();
+            marked.sort_by_key(|marked| held.iter().position(|card| card == marked));
+            assert_eq!(marked, free, "{what}, {shown:?}: the cards marked");
+        }
+    }
+}
+
 // A rule on one field marks that field's column, and a rule no column
 // carries marks the name.
 #[test]
@@ -465,7 +567,7 @@ fn a_hidden_groups_rule_marks_the_name() {
     );
 }
 
-// A cell's tooltip lists its own rules in the check's order, and the
+// A cell's tooltip lists its own rules in the dock's order, and the
 // next cell's lists none of them.
 #[test]
 fn the_tooltip_lists_the_cells_rules_alone() {

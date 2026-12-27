@@ -724,9 +724,7 @@ fn the_popovers_position_pick_writes_the_slot() {
 
 // The popover writes the shown preset's shown formation, not a fixed
 // one: an X and a Y edit and a position pick on preset 2's
-// In-possession change that slot there alone. The edits come first: the
-// combo's two-row list stays open after an AccessKit pick, over the X
-// field.
+// In-possession change that slot there alone.
 #[test]
 fn the_popovers_writes_land_in_the_shown_preset_and_formation() {
     let mut window = Headless::sized(600.0, 450.0);

@@ -104,7 +104,8 @@ SE-GUI-73  GIVEN the save open and team 701's player on slot 04 dragged onto slo
                 GIVEN a second, separate pair of the team swapped THEN the list holds two
                 `Player order` rows; GIVEN the save written THEN the list is empty and a
                 later move's row compares against the written order;
-                GIVEN the team's Team TOML exported, three of its players then moved round and the
+                GIVEN the team's Team TOML exported, with every player's edited-player flag set,
+                three of its players then moved round and the
                 file imported THEN the list is empty, a Height edited on one of the three
                 lists that row alone, and boots that a compile then gives each of them stay
                 his own after Reload and Save; GIVEN the edit and the import undone THEN the
@@ -428,7 +429,9 @@ SE-GUI-52  GIVEN the PES 17 save open on All teams, team 701's (/3/) last player
                 list's first, selected WHEN Up is pressed THEN nothing moves; GIVEN a player's
                 Height field holding the keyboard WHEN Down is pressed THEN the selection
                 stays; GIVEN Help just opened WHEN Down is pressed THEN the selection stays, and
-                once the list has been clicked, Help still open, it moves; WHEN Down is pressed on a row below the list's view THEN the list
+                once the list has been clicked, Help still open, it moves; GIVEN Live AATF popped
+                out WHEN one of its players' rows is clicked and Down pressed THEN the next
+                player is selected; WHEN Down is pressed on a row below the list's view THEN the list
                 scrolls so the selected row shows, and no widget holds the keyboard after a
                 press that moved the selection; GIVEN All teams's last row selected WHEN Down is
                 pressed THEN nothing moves; GIVEN the Bump all stats dialog,
@@ -1319,7 +1322,12 @@ SE-GUI-121 GIVEN Squad on /gd/, 72203 holding Heading, that card's cell clicked 
            THEN he still holds Heading, and nothing is typed over the cell; WHEN the same cell is
                 clicked, Help still open, and Space pressed THEN he no longer holds it; WHEN Help is
                 clicked and Space pressed THEN nothing changes; WHEN Help is closed and Space
-                pressed THEN he holds it again; GIVEN Live AATF popped out and a stat's cell active WHEN one of
+                pressed THEN he holds it again; GIVEN 88 copied from a stat's cell and another
+                player's active WHEN Help is opened and Ctrl+V pressed THEN nothing changes; WHEN the
+                cell is clicked, Help still open, and Ctrl+V pressed THEN it has 88; WHEN a third
+                player's cell is clicked, then Help, and Ctrl+V pressed THEN nothing changes; WHEN
+                Edit > Paste is picked THEN that cell has 88; GIVEN Live AATF
+                popped out and a stat's cell active WHEN one of
                 its rows is clicked, 88 typed and Enter pressed THEN that row's player has 88 in
                 the active cell's column
 SE-GUI-122 GIVEN Squad on /gd/, the list of 72203's Pos cell open

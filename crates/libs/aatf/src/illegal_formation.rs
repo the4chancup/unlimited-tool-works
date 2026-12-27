@@ -70,7 +70,7 @@ mod tests {
     use crate::file::assemble;
     use crate::templates::{builtin, templates};
 
-    /// The LB's formation slot in team 701's sets, on PES 17, 19 and 21.
+    /// The LB's formation slot in team 701's sets, on every version.
     const LB_SLOT: usize = 4;
     /// The LB's position byte.
     const LB: u8 = 2;
@@ -175,7 +175,7 @@ mod tests {
     }
 
     #[test]
-    fn pes_2019_warns_as_pes_2017_does_and_pes_2021_never() {
+    fn pes_2019_warns_as_pes_2017_does_and_no_other_version_does() {
         let mut file = fixture(PesVersion::Pes19);
         assert_eq!(
             warnings(&file, &spring26()),
@@ -185,11 +185,30 @@ mod tests {
         lb_beyond_the_line(&mut file, 0, 0);
         assert_eq!(warnings(&file, &spring26()), [lb_warning(1, 1)]);
 
-        let mut file = fixture(PesVersion::Pes21);
-        lb_beyond_the_line(&mut file, 0, 0);
-        for template in templates() {
-            let rules = builtin(template.stem).expect("a built-in ruleset");
-            assert_eq!(warnings(&file, &rules), [], "{}", template.stem);
+        for version in [
+            PesVersion::Pes15,
+            PesVersion::Pes16,
+            PesVersion::Pes18,
+            PesVersion::Pes20,
+            PesVersion::Pes21,
+        ] {
+            let mut file = fixture(version);
+            lb_beyond_the_line(&mut file, 0, 0);
+            let set = &file.team(701).expect("team 701").tactics.presets[0].formations[0];
+            assert_eq!(
+                set.illegal_breaks(),
+                [FormationBreak::OutsideMovableRange { slot: LB_SLOT }],
+                "premise: {version:?}'s fielded set breaks the rule"
+            );
+            for template in templates() {
+                let rules = builtin(template.stem).expect("a built-in ruleset");
+                assert_eq!(
+                    warnings(&file, &rules),
+                    [],
+                    "{version:?}, {}",
+                    template.stem
+                );
+            }
         }
     }
 

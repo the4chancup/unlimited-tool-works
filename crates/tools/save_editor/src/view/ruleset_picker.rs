@@ -387,10 +387,12 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 .on_hover_text(IMPORT_TOOLTIP)
                 .clicked()
             {
-                // An AccessKit pick is no pointer click, so the popup's
-                // close-on-click never sees it: close it here.
-                ui.close();
                 asked = Some(RulesDialog::Pick);
+            }
+            // egui by itself closes the list on the pointer's click alone,
+            // not on a row pressed from the keyboard or by a screen reader.
+            if picked.is_some() || matches!(asked, Some(RulesDialog::Pick)) {
+                ui.close();
             }
         })
         .response

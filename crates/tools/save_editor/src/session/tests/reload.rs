@@ -238,6 +238,42 @@ fn a_reload_and_save_after_an_import_put_a_move_back_trades_nothing() {
     }
 }
 
+// The same with three players moved round and one of them edited, before the
+// team was exported or after the import: his edit does not bring the trade
+// back, so each keeps the boots the compile gave him.
+#[test]
+fn a_reload_and_save_after_an_import_ended_a_move_keeps_each_players_boots() {
+    for edited_before in [true, false] {
+        let mut session = told_apart(&format!("reload_import_edit_{edited_before}"));
+        if edited_before {
+            raise(&mut session, 70101);
+        }
+        let exported = session.export_team(701).unwrap();
+        session.move_player(701, 0, 2);
+        import_onto_701(&mut session, &exported);
+        if !edited_before {
+            raise(&mut session, 70101);
+        }
+        let path = own_path(&session);
+        let looks = [(70101, "P01", 41), (70102, "P02", 42), (70103, "P03", 43)];
+        game_writes(&path, |file| {
+            for (id, _, boots) in looks {
+                file.player_mut(id).unwrap().appearance.boots_id = boots;
+            }
+        });
+
+        session.reload_and_save(&path).expect("the reload and save");
+
+        for (id, name, boots) in looks {
+            let player = saved_player(&path, id);
+            assert_eq!(player.name, name, "{id}'s name");
+            assert_eq!(player.appearance.boots_id, boots, "{id}'s boots");
+        }
+        assert_eq!(saved_player(&path, 70101).basic.height, 190, "the edit");
+        assert_no_unsaved_changes(&session);
+    }
+}
+
 // Save as while the game runs: the opened file's bytes are unchanged,
 // the new path holds both sides' changes, and the session's file is the
 // new path.
@@ -467,17 +503,7 @@ fn a_reload_and_save_keeps_a_team_edit_and_the_games_team_change() {
 // right and the third player's game change lands too.
 #[test]
 fn a_reload_and_save_trades_a_player_on_two_rosters() {
-    let mut session = told_apart("reload_two_rosters");
-    // Team 702's first slot rostered to player 70101 (already on 701's).
-    let mut team = session.file().team(702).unwrap().clone();
-    team.roster[0].player_id = 70101;
-    session.edit_team(1, team);
-    let other = session.file().team(702).unwrap().roster[1].player_id;
-    assert_ne!(other, 70101, "premise: slot 1 holds another player");
-    let mut edited = session.file().player(other).unwrap().clone();
-    edited.name = "NINE".to_owned();
-    session.edit_player(2, edited);
-    save_in_place(&mut session);
+    let (mut session, other) = a_player_on_two_rosters("reload_two_rosters");
     session.move_player(702, 0, 1);
     let path = own_path(&session);
     game_writes(&path, |file| {
