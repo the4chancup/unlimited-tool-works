@@ -43,10 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
+- The paid rounds: Neon's, one at a time (now `sh7`), over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - Release 0.0.3 (`REL003`), the next one: the ruleset of Tag Team Cup 7 (`ttc7`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1n1squad` and what it asks for, `squadfix2`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1a3mipsfix`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
@@ -4362,9 +4362,9 @@ and no phase closes with one outstanding.
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
     - [ ] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
-      PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. It waits for the files. The Autumn Cup's were
-      expected in the git repository of its DLC, cloned whole on 2026-12-27, but no commit of it holds an export: only the finished CPKs, the game's
-      program and the updater. The card `autumn-exports-source` asks where they are. The Winter Cup's come once members have sent them
+      PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
+      repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
+      each Midcup; the repository of its DLC holds none. The Winter Cup's come once members have sent them
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -6203,7 +6203,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         named `kitN`, a compressed normal map with a level of its own written as a color texture on PES 15 to 17, a fade list longer than the
         levels a file holds, the size of a texture with a level file in Sizes, a closest name that is the level file's, a folder whose name looks
         like a list, and tests. An Opus sidekick's, landed first time. The lead ran its checks again with main merged in (`.tmp/lead/a3mipsfix_checks.log`)
-        - [ ] **S1a3mipsfix** its SWE-2 round (Tier 1), queued in four parts (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1a3mipsfix_a.md` to
+        - [~] **S1a3mipsfix** its SWE-2 round (Tier 1), in four parts (`4cc-studio-temp/sk_a3mipsfix/.tmp/S1a3mipsfix_a.md` to
           `_d.md`; don't move that worktree)
         - [ ] **A4mips** [after S1a3mipsfix] Astra's next round, over those fixes
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
@@ -12120,7 +12120,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
       - [ ] **N2sh** [after S1n1shell and S1n1forms] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
-      - [ ] **sh7** the shared windows, modals, log, docks and strips: its brief is written, for Neon (`.tmp/lead/astra_queue.md`, 19)
+      - [~] **sh7** the shared windows, modals, log, docks and strips: Neon reads them since 2026-12-27 (`4cc-studio-temp/review_areas/.tmp/sh7.md`)
     - [~] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
       models converted between the two families, textures. Their briefs are written for `0bbd7cd3b` (`4cc-studio-temp/review_areas/.tmp/`)
       - [x] **li3** 2026-12-27, a player's `settings.toml`, read, checked and written with its comments. 7 of 9 concerns accepted, one of them on a
@@ -12128,9 +12128,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **li3fix** 2026-12-27 (`37df080d1`, merge `0a41339f4`), what it asks for, by the lead: Generate settings.toml sets a key on the line that lists
           it with a `#`, where it wrote the key a second time; a test, two functions for sixteen repeated rows, and four texts. 1,612 tests
           and clippy pass, eight wrong versions are red (`.tmp/lead/li3fix_checks.log`)
-          - [ ] **S1li3fix** the free round over it (Tier 1), with `ckneon8rest` and `S1untriaged13`: to be queued, its brief written
-            (`.tmp/lead/S1li3fix_brief_draft.md`)
+          - [ ] **S1li3fix** the free round over it (Tier 1), with `ckneon8rest` and `S1untriaged13`: queued since 2026-12-27
+            (`4cc-studio-temp/sk_seextras2b/.tmp/S1li3fix.md`; don't move that worktree)
           - [ ] **N2li3** [after S1li3fix] Neon's second round, over the fixes
+      - [x] **li4** 2026-12-27, a team's TOML: the team, its tactics, and the values between two versions. 4 of 7 concerns accepted, one of them on a
+        real input, so its loop ends (`.tmp/lead/rulings_n1li4.md`)
+        - [ ] **li4fix** what it asks for, by the lead: an instruction that the other version lacks becomes Off with no player beside it; rows for the keys
+          that a version lacks and for the sliders' ranges; a wrong sentence cut from the plan
+          - [ ] **S1li4fix** [after li4fix] the free round over it (Tier 1)
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
         input, so its loop ends (`.tmp/lead/rulings_n1li7.md`). Two are about a kind of model that none of the 7,922 at hand is
         (`.tmp/lead/li7_census.py`, `li7_thighs.py`)
@@ -12181,7 +12186,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **N2se6** [after S3n1editor] the next round over the fixes of `N1se6`, which are merged (`n1editor`)
       - [ ] **N2tw3** [after S2n1gameplan] the next round over the fixes of `N1tw3` and `N1se9`, in one brief
     - [~] **squadtable** the Squad table. `A2sqsparse`'s brief, written over a part of it, is a start. Ruled: `sq1` and `sq2`, twelve accepted
-      - [ ] **N2sq2** [after S1n1squad] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
+      - [ ] **N2sq2** [after S2n1squad] the next round over the fixes of `N1sq1` and `N1sq2`, in one brief
     - [/] **rulesets** the rules and the Ruleset editor. The VTL12 Friendlies ruleset, its fixtures and `FIXDUP`'s shared test
       helpers have had their paid round, ahead of the rest (`A1vtl12f`). Ruled: `ru1`, `ru2` and its second round, and no other is owed; and `ru3`
       and `ru4`, whose fixes wait for Phase 20 (`ru3fixes`)
@@ -12386,15 +12391,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **n1squad** 2026-12-27 (`5928a5ab4`, merge `442d003e4`), the Squad table: a key pressed over Help that changes the save behind it
       (`N1sq1-1`), a list that lets Tab press a control behind it, a heading over its neighbour's (`N1sq2`), and what a scroll draws wrong or
       loses sight of (`N1sq1`). An Opus sidekick's, one rework. Tested together with `n1rules` (`.tmp/lead/squadrules_checks.log`)
-      - [~] **S1n1squad** its SWE-2 round (Tier 1: it writes a member's save), in four parts, running since 2026-12-27 16:33
-        (`4cc-studio-temp/sk_n1squad/.tmp/S1n1squad_a.md` to `_d.md`; don't move that worktree)
-        - [~] **squadfix2** what it asks for, by the lead: so far Pos's open list, which a fast scroll sideways closed though Pos stays in view; tests
-          that Page Down gives the player list the keys with Help in front and that Delete brings a typed cell back into view; and five texts put right
-          (`dd038005c` on `sk/squadfix2`, in `sk_n1gameplan`), and tests that a click on `#` or `Name` leaves the table's sort alone and that a typed value
-          is a new one (`e5e6b257d`). The tests and clippy pass, and the wrong versions are red (`.tmp/lead/squadfix2_checks.log`,
-          `squadfix2d_checks.log`, `squadfix2e_checks.log`). Merged once the three runs of parts a and d have ended
-        - [ ] **S2n1squad** [after squadfix2] the second round, over what it changed: eight concerns accepted so far, one of them on a real input. Its brief
-          is drafted (`.tmp/lead/S2n1squad_brief_draft.md`)
+      - [x] **S1n1squad** 2026-12-27, its SWE-2 round (Tier 1: it writes a member's save), in four parts: eight concerns accepted, one of them on a real
+        input (`.tmp/lead/lowswe_rulings/S1n1squad_a_duck_rulings.md` to `_d`)
+        - [x] **squadfix2** 2026-12-27 (`dd038005c`, `e5e6b257d`, `a061d49ca`, merge `c545b7d5d`), what it asks for, by the lead: Pos's open list no longer
+          closes on a scroll sideways; the rest is tests and texts. The tests and clippy pass, and the wrong versions are red
+          (`.tmp/lead/squadfix2_checks.log` to `squadfix2g.log`)
+        - [ ] **S2n1squad** the second round, over what it changed: queued since 2026-12-27 (`4cc-studio-temp/sk_n1squad/.tmp/S2n1squad.md`;
+          don't move that worktree)
       - [x] **squadlook** 2026-12-27, a look at both in the built window (`.tmp/lead/look18b/`, `.tmp/lead/look19/`): the headings keep in step with a sideways
         scroll, a key pressed over Help changes nothing behind it, and a click on a Live AATF line stays on Squad. A long name runs over its
         own cross, as the plan has it (a mark stands behind its value). The mark of a missing card stands on the panel that shows the card: Free cards for

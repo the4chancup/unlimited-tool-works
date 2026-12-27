@@ -1336,7 +1336,8 @@ SE-GUI-121 GIVEN Squad on /gd/, 72203 holding Heading, that card's cell clicked 
 SE-GUI-122 GIVEN Squad on /gd/, the list of 72203's Pos cell open
            WHEN Tab, Shift+Tab, Left and Right are pressed in turn
            THEN the keyboard stays on the list's entry, and Enter picks it; GIVEN the list open again
-                WHEN the wheel scrolls its cell out of view THEN the list closes and nothing is
+                WHEN the wheel scrolls the table sideways THEN the list stays open, as Pos stays in
+                view; WHEN the wheel scrolls its cell out of view THEN the list closes and nothing is
                 written; GIVEN 8 typed over 72203's Speed WHEN the wheel scrolls the cell out of
                 view THEN it stays out of view until the next digit is typed, which brings it back,
                 both digits in it
