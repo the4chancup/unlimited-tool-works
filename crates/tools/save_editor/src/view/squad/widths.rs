@@ -33,9 +33,9 @@ type KeptWidths = (
 /// column as wide as its widest text — an upward heading counting its
 /// line height, the headings that read across (the positions' codes)
 /// their width, a row's value its width — plus `CELL_PAD` each side,
-/// and the row as tall as the longest upward heading's text plus
-/// `HEADING_UP_PAD` (the draft's `.sqheads th`; the headings read
-/// upwards so a column is only as wide as its values). The row's height
+/// a group's last column wider where the group would else be narrower
+/// than its name, and the row as tall as the longest upward heading's
+/// text plus `HEADING_UP_PAD` (the draft's `.sqheads th`). The row's height
 /// comes from every heading the save's version has, the columns the
 /// Show row hides among them, so no Show choice moves the table; the
 /// widths still come from the shown columns. Measured once per shown

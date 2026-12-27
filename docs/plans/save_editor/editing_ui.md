@@ -1320,8 +1320,9 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   in front Space flips no card behind it, and Ctrl+V writes in no cell. The rule is not "no window
   open", because Live AATF and the Comparator are kept open beside the table while it is edited. A
   click on a player's Live AATF row gives the keys back too, since the member goes there to correct
-  the value. The player list's Up and Down follow the same rule on the other screens; Ctrl+V does not
-  there, being the Edit menu's shortcut on the selected player, as Ctrl+Z is.
+  the value, and so does an undo that moves the selection. On the other screens the player list's Up and
+  Down follow the same rule. Page Up and Page Down do not: they act with a window in front, and give the
+  list the keys. Nor does Ctrl+V there, being the Edit menu's shortcut on the selected player, as Ctrl+Z is.
 - **What scrolls away.** The wheel turned while a list is open closes the list once its cell is
   out of view: a pick would otherwise go to a cell nobody sees. Text being typed stays when its cell
   is scrolled away, so that a member can compare it with another row, and the next letter typed
