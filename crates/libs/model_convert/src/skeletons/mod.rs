@@ -10,7 +10,7 @@
 mod fold;
 mod render_parents;
 /// Skeleton retargeting: conforming an IR model to another version's skeleton.
-pub mod retarget;
+pub(crate) mod retarget;
 
 use std::sync::LazyLock;
 
@@ -156,18 +156,11 @@ pub(crate) fn version_bone_hand_first<'a>(
         .find_map(|skeleton| skeleton.bone(name))
 }
 
-/// Whether `name` is a bone some version's tables know (PES20 is PES21).
+/// Whether `name` is a bone some version's tables know.
 pub(crate) fn is_standard(name: &str) -> bool {
-    [
-        PesVersion::Pes15,
-        PesVersion::Pes16,
-        PesVersion::Pes17,
-        PesVersion::Pes18,
-        PesVersion::Pes19,
-        PesVersion::Pes21,
-    ]
-    .iter()
-    .any(|version| version_bone(skeletons(*version), name).is_some())
+    PesVersion::ALL
+        .into_iter()
+        .any(|version| version_bone(skeletons(version), name).is_some())
 }
 
 /// Whether `name` is a body-only bone: some version's body skeleton has it, and neither hand
