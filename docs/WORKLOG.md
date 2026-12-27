@@ -12201,7 +12201,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Tab press a control behind it, the Show row drawn past the edge, a heading over its neighbour's (`N1sq2`), a key pressed over Help that
       changes the save behind it (`N1sq1-1`); Live AATF's marks on the panel that lacks the card (`N1se4-1`, `N1se4-2`); and the list of
       what a team breaks: a click on `Fielded position` that stays on Squad (`N1tw1-1`), and lines that say something else than the rule
-      (`N1tw1-4` to `N1tw1-7`)
+      (`N1tw1-4` to `N1tw1-7`). After `n1gameplan`; the draft of the sentences and of the headings is done
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** [after areas] the version bump, the tag `v0.1.0` and the release workflow
