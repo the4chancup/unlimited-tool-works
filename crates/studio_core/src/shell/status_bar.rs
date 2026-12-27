@@ -108,6 +108,8 @@ impl StatusBar {
     /// slots are as wide as what they hold and the notice's slot is the rest.
     /// `activities` are the not-active tools' activity texts in
     /// sidebar order (the active tool's run strip already shows its own).
+    /// A text cut to its slot shows whole in a tooltip, which egui's label brings by itself:
+    /// one added here would show it twice.
     /// `monitor_of` names the monitor the window stands on, from the frame's
     /// viewport and zoom (`window_size::monitor_under`), asked only when Reset window is
     /// clicked. Returns the clicked action's effect for the shell to apply: the
@@ -117,7 +119,7 @@ impl StatusBar {
         &mut self,
         ui: &mut egui::Ui,
         activities: &[String],
-        monitor_of: impl FnOnce(&egui::ViewportInfo, f32) -> Option<egui::Rect>,
+        monitor_of: impl FnOnce(&egui::ViewportInfo, f32) -> Option<window_size::FitMonitor>,
     ) -> Option<ActionEffect> {
         self.expire(ui);
         let mut dismissed = false;
@@ -152,8 +154,7 @@ impl StatusBar {
                     ))
                     .layout(egui::Layout::right_to_left(egui::Align::Center)),
                 |ui| {
-                    ui.add(egui::Label::new(&texts).truncate())
-                        .on_hover_text(&texts);
+                    ui.add(egui::Label::new(&texts).truncate());
                 },
             );
         }
@@ -225,8 +226,7 @@ impl StatusBar {
                                         .font(text_font.clone()),
                                 )
                                 .truncate(),
-                            )
-                            .on_hover_text(&notice.text);
+                            );
                             if let Some(action) = &notice.action
                                 && ui.add(egui::Button::new(&action.label)).clicked()
                             {
@@ -266,7 +266,7 @@ impl StatusBar {
     fn left_slot(
         &mut self,
         ui: &mut egui::Ui,
-        monitor_of: impl FnOnce(&egui::ViewportInfo, f32) -> Option<egui::Rect>,
+        monitor_of: impl FnOnce(&egui::ViewportInfo, f32) -> Option<window_size::FitMonitor>,
     ) -> (f32, Option<ActionEffect>) {
         let (viewport, screen_rect) =
             ui.input(|input| (input.viewport().clone(), input.raw.screen_rect));

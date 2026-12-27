@@ -1,6 +1,5 @@
 //! The settings menu, as the draft `docs/prototypes/index.html` draws it: an `egui::Modal`
-//! the sidebar's gear opens, as does a notice's
-//! `ActionEffect::OpenSettings`. It holds the common grid every tool shares — one row
+//! the sidebar's gear opens. It holds the common grid every tool shares — one row
 //! per `CommonSettings` field a member edits, in the draft's order and wording — then
 //! one `CollapsingHeader` per registered tool that has a settings form, its body the
 //! tool's `settings_view`. A section is drawn when the tool's `has_settings_view()` is true.

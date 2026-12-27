@@ -25,7 +25,7 @@ use toml::{Table, Value};
 use toml_edit::{DocumentMut, Item as EditItem, Table as EditTable};
 
 /// The key of the common section; no tool may use it as its id.
-pub const COMMON_KEY: &str = "common";
+pub(crate) const COMMON_KEY: &str = "common";
 
 /// Everything the settings file holds.
 #[derive(Debug, Clone, Default)]

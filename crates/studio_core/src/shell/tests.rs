@@ -1412,17 +1412,26 @@ fn a_shell_reopened_right_after_its_check_checks_again() {
     );
 }
 
-/// A shell starting as version 0.0.2 over the settings of `dir`, whose
-/// `last_run_version` is `stored` and whose file is not written yet, after its
+/// Writes `dir`'s settings file as a window of version `stored` left it, or one
+/// that stored no version, and returns the file's path.
+#[cfg(not(target_arch = "wasm32"))]
+fn settings_last_run_by(dir: &TestDir, stored: Option<&str>) -> PathBuf {
+    let mut settings = test_settings(dir.path());
+    settings.common.last_run_version = stored.map(str::to_owned);
+    let file = dir.path().join(crate::settings::SETTINGS_FILE_NAME);
+    settings.save(&file).unwrap();
+    file
+}
+
+/// A shell starting as version 0.0.2 over the settings `file` of `dir`, after its
 /// first frame: the app, its context and that frame's nodes.
 #[cfg(not(target_arch = "wasm32"))]
 fn started_as_0_0_2(
     dir: &TestDir,
-    stored: Option<&str>,
+    file: &Path,
 ) -> (StudioApp, egui::Context, Vec<egui::accesskit::Node>) {
     let (a, calls_a) = stub("a", "A", None);
-    let mut settings = test_settings(dir.path());
-    settings.common.last_run_version = stored.map(str::to_owned);
+    let settings = Settings::load(file).unwrap();
     let Shell { mut app, .. } = shell_with(
         settings,
         vec![a],
@@ -1449,9 +1458,8 @@ fn a_newer_versions_first_start_shows_updated_to_and_records_its_version() {
         (Some("not a version"), false),
     ] {
         let dir = TestDir::new(&format!("updated_to_{}", stored.unwrap_or("none")));
-        let file = dir.path().join(crate::settings::SETTINGS_FILE_NAME);
-        assert!(!file.exists(), "the premise: no settings file yet");
-        let (_app, _egui_ctx, nodes) = started_as_0_0_2(&dir, stored);
+        let file = settings_last_run_by(&dir, stored);
+        let (_app, _egui_ctx, nodes) = started_as_0_0_2(&dir, &file);
         assert_eq!(
             has_text(&nodes, "Updated to v0.0.2 pre-alpha"),
             notice,
@@ -1475,11 +1483,36 @@ fn a_newer_versions_first_start_shows_updated_to_and_records_its_version() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_second_start_of_the_same_version_leaves_the_settings_file_as_it_was() {
+    let dir = TestDir::new("second_start");
+    let file = settings_last_run_by(&dir, Some("0.0.2"));
+    let written = fs::read(&file).unwrap();
+    // Set back, since a write of the same bytes shows in the time alone.
+    let set_back = std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+    fs::File::options()
+        .write(true)
+        .open(&file)
+        .unwrap()
+        .set_modified(set_back)
+        .unwrap();
+
+    started_as_0_0_2(&dir, &file);
+    assert_eq!(
+        fs::metadata(&file).unwrap().modified().unwrap(),
+        set_back,
+        "the file was not written"
+    );
+    assert_eq!(fs::read(&file).unwrap(), written);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 // ST-UPD-06
 #[test]
 fn the_updated_to_notices_whats_new_opens_the_help_on_the_changelog() {
     let dir = TestDir::new("updated_whats_new");
-    let (mut app, egui_ctx, nodes) = started_as_0_0_2(&dir, Some("0.0.1"));
+    let file = settings_last_run_by(&dir, Some("0.0.1"));
+    let (mut app, egui_ctx, nodes) = started_as_0_0_2(&dir, &file);
     assert_eq!(app.help_window.showing(), None, "the help window is closed");
     click(&egui_ctx, &mut app, entry(&nodes, "What's new"));
     idle(&egui_ctx, &mut app, 2);

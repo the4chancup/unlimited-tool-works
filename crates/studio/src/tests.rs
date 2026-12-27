@@ -1,6 +1,8 @@
 use std::fs;
 
-use studio_core::{CliError, HelpSection, PipelineEvent, PipelineEventEnvelope, RunId};
+use studio_core::{
+    CliError, HelpSection, Notice, NoticeKind, PipelineEvent, PipelineEventEnvelope, RunId,
+};
 
 use super::*;
 use crate::test_dir::TestDir;
@@ -33,6 +35,44 @@ fn a_crash_test_shows_no_dialog() {
             panic!("a crash test showed a dialog: {text}")
         });
     }
+}
+
+// A file dropped on the exe is refused by the parser, with nowhere to print it.
+#[test]
+fn a_refused_launch_is_printed_where_it_can_be_read_and_shown_in_a_dialog_elsewhere() {
+    let dropped = ["UTW.exe", r"C:\exports\co Midcup Map.zip"];
+    let Err(error) = parse_launch(&tools(), dropped.map(OsString::from)) else {
+        panic!("the premise: a file is no command")
+    };
+    let text = error.to_string();
+    assert!(text.starts_with("error: "), "{text}");
+    for readable in [true, false] {
+        let (mut printed, mut shown) = (None, None);
+        tell_refused_launch(
+            readable,
+            &text,
+            |text| printed = Some(text.to_owned()),
+            |level, text| shown = Some(format!("{level:?}: {text}")),
+        );
+        assert_eq!(printed, readable.then(|| text.clone()), "{readable}");
+        assert_eq!(
+            shown,
+            (!readable).then(|| format!("Error: {text}")),
+            "{readable}"
+        );
+    }
+}
+
+// The test's own standard error is one handed down, and its process, which has a console,
+// can attach to no other.
+#[cfg(windows)]
+#[test]
+fn an_error_can_be_read_through_a_standard_error_handed_down() {
+    assert!(
+        !attach_parent_console(),
+        "the premise: nothing to attach to"
+    );
+    assert!(error_can_be_read());
 }
 
 // The registry repeats the tools' own labels and icons: a registered tool's rail glyph is
@@ -253,7 +293,8 @@ fn reported(case: &str, reply: Option<&Receiver<CheckReply>>, skipped: Option<&s
     written
 }
 
-/// A tool whose one command emits a line and succeeds, for the update notice's run tests.
+/// A tool whose one command emits a line, publishes a notice and succeeds, for the run
+/// tests of the notices.
 /// With `fetch_called`, the receiving end of a fake fetch's channel, the command then
 /// waits for the fetch and returns 0 when it was called during the run, 1 when it was
 /// dropped uncalled (the channel's one sender gone) and 2 when `GUARD` passed first.
@@ -293,6 +334,11 @@ impl StudioTool for NoticeTool {
             export_revision: None,
             made_at: None,
             event: PipelineEvent::Output("the notice tool's line".to_owned()),
+        });
+        ctx.notify(Notice {
+            text: "the notice tool's notice".to_owned(),
+            kind: NoticeKind::Info,
+            action: None,
         });
         Ok(
             match self.fetch_called.as_ref().map(|rx| rx.recv_timeout(GUARD)) {
@@ -465,9 +511,9 @@ fn the_notice_is_the_last_line_of_a_tool_commands_run() {
     );
 }
 
-// A command that succeeds, the usual case, gets the notice after its own
-// output too.
-// ST-CLI-05
+// A command that succeeds, the usual case, gets the update's notice after its own output
+// too, a notice the command publishes included.
+// ST-CLI-01, ST-CLI-05
 #[test]
 fn the_notice_follows_the_output_of_a_command_that_succeeds() {
     let dir = TestDir::new("update_after_success");
@@ -499,10 +545,13 @@ fn the_notice_follows_the_output_of_a_command_that_succeeds() {
     );
     assert_eq!(code.unwrap(), 0);
     let written = fs::read_to_string(&path).unwrap();
+    let mut lines: Vec<&str> = written.lines().collect();
+    assert_eq!(lines.pop(), Some(notice.as_str()), "the notice as the last");
+    // The line and the tool's own notice are printed by a thread each, in either order.
+    lines.sort_unstable();
     assert_eq!(
-        written.lines().collect::<Vec<_>>(),
-        ["the notice tool's line", notice.as_str()],
-        "the tool's line, then the notice as the last"
+        lines,
+        ["the notice tool's line", "the notice tool's notice"]
     );
     assert_eq!(
         String::from_utf8(stderr).unwrap(),

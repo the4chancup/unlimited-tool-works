@@ -47,8 +47,13 @@ replaced = ["set_relaunch", "set_relaunch_values"]
 
 [[code]]
 file = "crates/studio_core/src/files.rs"
-functions = ["select_command", "explorer_path"]
-replaced = ["explorer_path"]
+functions = ["folder_command", "select_command", "explorer_path", "quoted"]
+replaced = ["explorer_path", "quoted"]
+
+[[code]]
+file = "crates/studio/src/main.rs"
+functions = ["error_can_be_read"]
+replaced = ["error_can_be_read"]
 
 [[code]]
 file = "crates/dev/test_runner/src/job.rs"
@@ -124,17 +129,8 @@ why = """\
 file = "crates/studio/src/main.rs"
 function = "attach_parent_console"
 why = """\
-    its `replace attach_parent_console with ()` line is excluded by .cargo/mutants.toml; its body \
+    its `replace attach_parent_console -> bool` lines are excluded by .cargo/mutants.toml; its body \
     holds no other mutant\
-"""
-
-[[exempt]]
-file = "crates/studio_core/src/files.rs"
-function = "folder_command"
-why = """\
-    its `cfg`s pick the program's name and respell the folder for explorer; its one extra mutant, `command.arg(folder);`, is killed \
-    on Linux by `open_folder_runs_the_system_s_file_manager_on_the_folder`, which asserts the \
-    arguments\
 """
 
 # A test only Windows runs, and either the code only it reaches (`catches`) or why it catches
@@ -288,12 +284,29 @@ catches = [
 [[test]]
 file = "crates/studio_core/src/files.rs"
 name = "open_folder_runs_the_system_s_file_manager_on_the_folder"
+catches = [
+    "crates/studio_core/src/files.rs: folder_command",
+    "crates/studio_core/src/files.rs: explorer_path",
+    "crates/studio_core/src/files.rs: quoted",
+]
+
+[[test]]
+file = "crates/studio_core/src/files.rs"
+name = "explorer_gets_a_whole_path_with_neither_a_slash_nor_a_parent_step"
 catches = ["crates/studio_core/src/files.rs: explorer_path"]
 
 [[test]]
 file = "crates/studio_core/src/files.rs"
 name = "show_in_folder_runs_the_file_manager_on_the_file_s_folder_selecting_the_file"
-catches = ["crates/studio_core/src/files.rs: select_command"]
+catches = [
+    "crates/studio_core/src/files.rs: select_command",
+    "crates/studio_core/src/files.rs: quoted",
+]
+
+[[test]]
+file = "crates/studio/src/tests.rs"
+name = "an_error_can_be_read_through_a_standard_error_handed_down"
+catches = ["crates/studio/src/main.rs: error_can_be_read"]
 
 [[test]]
 file = "crates/studio_core/src/settings/common.rs"

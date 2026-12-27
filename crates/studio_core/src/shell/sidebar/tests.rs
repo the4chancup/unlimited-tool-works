@@ -14,6 +14,7 @@ use crate::pes_process::RunningPes;
 use crate::settings::{Settings, Theme};
 use crate::shell::test_harness::*;
 use crate::shell::{StudioApp, about};
+use crate::status::NoticeKind;
 use crate::tool::PlannedTool;
 
 mod access;
@@ -2745,6 +2746,64 @@ fn the_switch_notice_offers_fix_pes_path_only_when_the_exe_sits_elsewhere() {
             .all(|node| node.label() != Some("Fix PES path")),
         "no action for a folder that does not exist"
     );
+}
+
+#[test]
+fn the_switch_notice_tells_the_folders_apart_and_not_their_spellings() {
+    let dir = test_dir("autoswitch_spelling");
+    let (running_folder, running_exe) = running_pes_2019(&dir);
+    fs::create_dir_all(&running_folder).unwrap();
+    fs::write(&running_exe, b"").unwrap();
+    fn probe() -> Vec<RunningPes> {
+        vec![RunningPes {
+            version: PesVersion::Pes19,
+            exe: Some(running_pes_2019(&test_dir_path("autoswitch_spelling")).1),
+        }]
+    }
+
+    let name = "Pro Evolution Soccer 2019";
+    for (case, folder, kind) in [
+        (
+            "same_folder",
+            running_folder.join("..").join(name),
+            NoticeKind::Info,
+        ),
+        (
+            "no_folder",
+            dir.join("installed").join(name),
+            NoticeKind::Warning,
+        ),
+    ] {
+        assert_ne!(folder, running_folder, "{case}: the premise");
+        let (a, calls_a) = stub("a", "A", None);
+        let mut settings = test_settings(&dir);
+        settings.common.pes_version = PesVersion::Pes21;
+        settings.common.pes_folder_path = folder.display().to_string();
+        let data = TestDir::new(&format!("autoswitch_spelling_data_{case}"));
+        let Shell { mut app, .. } = shell_with(
+            settings,
+            vec![a],
+            &[],
+            Some(data.path().to_path_buf()),
+            vec![calls_a],
+        );
+        app.sidebar.probe = probe;
+        let egui_ctx = test_context();
+        frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(0.0));
+        let out = frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(5.0));
+
+        assert_eq!(
+            has_label(&out.nodes, "Fix PES path"),
+            kind == NoticeKind::Warning,
+            "{case}: the action"
+        );
+        let visuals = &egui_ctx.global_style().visuals;
+        assert_eq!(
+            painted_color(text_shape(&out, "Switched to PES 2019, which is running")),
+            crate::theme::notice_color(kind, visuals),
+            "{case}: the colour of {kind:?}"
+        );
+    }
 }
 
 #[test]
