@@ -45,9 +45,8 @@ below, and only there: a copy kept here fell behind.
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
-- Release 0.0.3 (`REL003`), the next one: the ruleset of Tag Team Cup 7 (`ttc7`: `fixtures`), the two windows hidden (`hidewin`), a CPK of
-  `download` that could not be replaced by hand (`cpkheld`), the overalls of PES 2021 (`ovr21`) and the saves of a PC with OneDrive (`onedrive`).
-- What Neon's round over the shared windows asked for (`sh7fix`).
+- Release 0.0.3 (`REL003`), the next one: the two windows hidden (`hidewin`), the overalls of PES 2021 (`ovr21`), the saves of a PC with
+  OneDrive (`onedrive`) and the notice for a save of an unofficial PES version (`unofficial`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1a3mipsfix`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -56,6 +55,7 @@ below, and only there: a copy kept here fell behind.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
+- The ruleset of Tag Team Cup 7 (`ttc7`), merged: it waits on its free review and on the cup's organizer.
 - The Compiler: what a member does from an export's row (`rows`), its exports checked again when their folder changes (`watcher`)
   and Sizes (`sizes`), all built and waiting on reviews; its cells during a run (`run`), built and waiting on the maintainer's
   look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the suite's own collars (`collarids`).
@@ -12127,8 +12127,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **N2sh** [after S1n1shell and S1n1forms] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
       - [x] **sh7** 2026-12-27, the shared windows, modals, log, docks and strips. 2 of 8 concerns accepted, so its loop ends
         (`.tmp/lead/rulings_n1sh7.md`)
-        - [~] **sh7fix** what it asks for, by the lead (`sk/sh7fix`, in `held_music`): the log's `↓ N new` counts only the lines that the filter shows, and
-          a test of the wheel back to the bottom. Its free round is `N2sh`'s
+        - [x] **sh7fix** 2026-12-27 (`14fbd55e2`, merge `fe7944ef4`), what it asks for: the log's `↓ N new` counts only the lines that the filter
+          shows, and a test of the wheel back to the bottom. Its free round is `N2sh`'s
     - [~] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
       models converted between the two families, textures. Their briefs are written for `0bbd7cd3b` (`4cc-studio-temp/review_areas/.tmp/`)
       - [x] **li3** 2026-12-27, a player's `settings.toml`, read, checked and written with its comments. 7 of 9 concerns accepted, one of them on a
@@ -12432,24 +12432,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   rulesets of the VTL12 Friendlies (`VTL12F`) and of Tag Team Cup 7, PES 2021 supported (`PES21GAME`, whose checks in the game are all done), and
   the windows of the Compiler and of the Export upgrader hidden. It was skipped from 2026-12-12 to 2026-12-27. Tag Team Cup 7's exports are due
   2027-01-03 at 15:59 UTC, so it is cut as early before that as its reviews allow. What it needs now:
-  - [~] **ttc7** Tag Team Cup 7's ruleset (plan `aatf_rules.md` "Tag Team Cup 7" and its Coverage table; the pages as read, and the cup's
+  - [/] **ttc7** Tag Team Cup 7's ruleset (plan `aatf_rules.md` "Tag Team Cup 7" and its Coverage table; the pages as read, and the cup's
     logo, in `.tmp/lead/ttc7/`):
     - [x] **cmp** 2026-12-27, the page read rule by rule against the schema and the 4cc's rules page: the Coverage table. No new field is needed
-    - [x] **data** 2026-12-27, `rulesets/ttc7.rhai`, by the lead, with the cup's logo, committed on `sk/ttc7` (in `sk_mips`), not merged. Tried on two real
+    - [x] **data** 2026-12-27, `rulesets/ttc7.rhai`, by the lead, with the cup's logo (`199547ebb`). Tried on two real
       PES 2017 saves: next to Autumn 26's rules, the findings differ only where the two rulesets do (`.tmp/lead/ttc7/try/`)
     - [x] **wire** 2026-12-27, in the same commit: the list of `templates.rs`, before DBC7; the drafts; the specification; the changelog; the tests that count
       the built-in rulesets, and the summary's golden files
-    - [~] **fixtures** a legal team, and a test on both sides of each row of the Coverage table: an Opus sidekick's, running since 2026-12-27
-    - [ ] **S1ttc7** [after fixtures] the free round over it (Tier 2)
+    - [x] **fixtures** 2026-12-27 (`21794a8dd`, merge `260c50592`), a legal team, and a test on both sides of each row of the Coverage table. An Opus
+      sidekick's, landed the first time
+    - [ ] **S1ttc7** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_mips/.tmp/S1ttc7.md`; don't move that worktree)
     - [ ] **askorg** what the cup's organizer should confirm: six players at 185 cm and five at 180, as the page's table says and its list does not;
       and that the cup plays the patched PES 2017 that keeps any formation, since the ruleset allows illegal ones (the card `ttc7-organizer`)
   - [~] **hidewin** the two windows shown only in a `-dev` build: what `296b97406` opened is put back behind the version (ST-SIDE-12 and ST-SIDE-13),
     with their settings, `--gui compiler compile`, the two launchers of 0.0.2 (without `--legacy-ids`, which is gone), the readme and the help.
     An Opus sidekick's, running since 2026-12-27 (`sk/hidewin`, in `sk_seextras2c`)
-  - [~] **cpkheld** a bug that a member reported on 0.0.2, which the maintainer passed on (2026-12-27), and that main had too: with a save open, a CPK can't be moved into
-    `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Tried on test files, Explorer's move
-    is refused and a copy is not (`.tmp/lead/cpkheld_try.py`). Now they are open only while portraits are read. By the lead (`sk/cpkheld`, in `sk_n1gameplan`)
-    - [ ] **S1cpkheld** [after cpkheld] the free round over it (Tier 2)
+  - [x] **cpkheld** 2026-12-27 (`5275b9261`, merge `95dc31cc1`), a bug that a member reported on 0.0.2, which the maintainer passed on: with a save open, a CPK
+    couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
+    only while something is read from it
+    - [ ] **S1cpkheld** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_n1gameplan/.tmp/S1cpkheld.md`; don't move that worktree)
   - [~] **ovr21** the maintainer's report on 0.1.0-test.3 (2026-12-27): a VTL12 Friendlies goalkeeper at 67 on PES 2021, where the game shows 66. The
     editor used PES 2016's formula on every version. PES 2021's own is now read from its executable: it gives all 202 overalls read in that
     game. PES 2020 holds the same tables, and PES 2017 to 2019 PES 2016's (`.tmp/lead/ovr21/`). By the lead (`sk/ovr21`, in `ovr21`)
@@ -12459,9 +12460,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **onedrive** a member's report that the maintainer passed on (2026-12-27): UTW goes to OneDrive's Documents folder and not to the PC's own. Windows names
     OneDrive's once its backup is on, and the games save where Windows says, but the saves from before can stay in the other. Both are now looked in,
     and the save changed last is taken. By the lead, on the same branch
-  - [ ] **unofficial** the maintainer's request (2026-12-27): to the right of the version, the status bar says in amber that the open save's PES version is
-    not officially supported ("something like (PES xx not officially supported)"). A draft first, then the build. The official versions are the
-    ones a release has promised: PES 2017 and PES 2019, and PES 2021 from 0.0.3 on
+  - [~] **unofficial** the maintainer's request (2026-12-27): to the right of the version, the status bar says in amber that the open save's PES version is
+    not officially supported ("something like (PES xx not officially supported)"). The official versions are the ones a release has promised: PES 2017
+    and PES 2019, and PES 2021 from 0.0.3 on. Drafted and built by the lead (`sk/unofficial`, in `held_music`)
+    - [ ] **S1unofficial** [after unofficial] the free round over it (Tier 2)
   - [ ] **version** main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3 to the
     VTL12 organizer, who has to be told of it
   - [ ] **log003** [after hidewin] the changelog's `[Unreleased]` section cut in two: what 0.0.3 ships, approved by the maintainer, and the lines on the
