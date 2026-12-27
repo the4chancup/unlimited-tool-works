@@ -288,6 +288,42 @@ description = "in new: formation_pictures_flat: false becomes true | removed: fa
 why = "Tool::view, the one caller of show, sets the field from the formation_pictures_flat setting before each draw, and nothing reads it between new and that"
 
 [[exclude]]
+path = "crates/tools/save_editor/src/view/mod.rs"
+kind = "bool"
+description = "in new: formation_pictures_settings: false becomes true | removed: false"
+why = "as formation_pictures_flat's: Tool::view, the one caller of show, sets the field from its setting before each draw, and nothing reads it between new and that"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/mod.rs"
+kind = "bool"
+description = "in new: squad_all: false becomes true | removed: false"
+why = "only leave_squad reads it, called only while Squad shows, and page_toggle, the one place that shows Squad, sets it just before"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/info_strip.rs"
+kind = "call"
+description = "in page_toggle: the clear() statement is deleted | removed: view.group.clear();"
+why = "both of them: with a team's row selected the group is off (group_on), and show empties it before the next list draws, which has also happened before a player's screen is picked from a team's row"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/info_strip.rs"
+kind = "bool"
+description = "in nation_row: ui.data(|data| data.get_temp(open)).unwrap_or arg 1: false becomes true | removed: false"
+why = "the flag is stored each time a player's row is drawn, so it is missing only on his first draw, and only an open list reads it: his list, whose id is his own, cannot be open before it was ever drawn"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/info_strip.rs"
+kind = "bool"
+description = "in side_row: segment_row arg 4: false becomes true | removed: false"
+why = "add_sized makes each side interact_size.y tall, more than a small or a plain button of one line asks for: the frames are the same with either, at rest, hovered and disabled; re-check if the text or the row's height changes"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/player_list.rs"
+kind = "call"
+description = "in show: the clear() statement is deleted | removed: view.group.clear();"
+why = "a double click is also a click, so team_row emptied the group earlier in the same frame"
+
+[[exclude]]
 path = "crates/tools/save_editor/src/view/player_list.rs"
 kind = "call"
 description = "in step_selection: the clear() statement is deleted | removed: view.group.clear();"
@@ -304,6 +340,12 @@ path = "crates/tools/save_editor/src/view/player_list.rs"
 kind = "call"
 description = "in team_row: the clear() statement is deleted | removed: selection.group.clear();"
 why = "with a team's row selected every reader takes the group as off (group_on), and the next frame's show empties it; the arrow and page keys, which run before that, empty it themselves"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/portraits.rs"
+kind = "call"
+description = "in restart: the clear() statement is deleted | removed: self.images.clear();"
+why = "a cfg(test) field: no program code has it, and the tests read an image only once its new answer has replaced it"
 
 [[exclude]]
 path = "crates/tools/save_editor/src/view/portraits.rs"

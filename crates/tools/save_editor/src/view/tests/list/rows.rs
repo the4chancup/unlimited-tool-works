@@ -480,7 +480,8 @@ fn the_selected_rows_edge_stands_inside_the_lists_frame() {
 // SE-GUI-37's team-row dot: a team's own unsaved changes mark its row's
 // right end — after a short-name edit the `●` paints there in the
 // warning colour, right of the painted name — and no player row's label
-// carries one (the dot is no part of the row's AccessKit label).
+// carries one (the dot is no part of the row's AccessKit label). The row's
+// tooltip says what the dot means.
 // SE-GUI-37
 #[test]
 fn the_team_rows_dot_paints_at_the_rows_right_end() {
@@ -532,6 +533,17 @@ fn the_team_rows_dot_paints_at_the_rows_right_end() {
             .iter()
             .all(|label| !label.contains('\u{25cf}')),
         "no player row's label carries one"
+    );
+    assert_eq!(
+        tooltip_containing(
+            &mut window,
+            &mut view,
+            egui::pos2(bounds.x0 as f32 + 40.0, row_centre as f32),
+            "Double-click to filter"
+        )
+        .as_deref(),
+        Some("/3/\nUnsaved changes\nDouble-click to filter to this team"),
+        "the changed team's tooltip"
     );
 }
 

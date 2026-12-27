@@ -527,7 +527,8 @@ fn the_category_radios_draw_their_edges_inside_the_menu_popup() {
 // The teams' scroll area is as tall as any dropdown's list (the theme's
 // `combo_height`, the draft's `.combo-pop > div`), the separator and the four category
 // radios standing under it inside the popup, their height added to the
-// list's, not taken from it.
+// list's, not taken from it. The popup is as wide as the selector, and a
+// screen reader finds the teams in a list box, as in any dropdown.
 // SE-GUI-83
 #[test]
 fn the_dropdowns_teams_scroll_in_a_full_lists_height() {
@@ -538,8 +539,15 @@ fn the_dropdowns_teams_scroll_in_a_full_lists_height() {
     view.open(&path);
     let mut window = Headless::new();
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let selector = selector_combo(&nodes).bounds().expect("the selector");
     click(&mut window, selector_combo(&nodes), &mut view);
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        popup_rows(&pairs).first().and_then(|(_, row)| row.label()),
+        Some("All teams"),
+        "the list box's first row"
+    );
+    let nodes: Vec<accesskit::Node> = pairs.into_iter().map(|(_, node)| node).collect();
     let list = f64::from(window.ctx.global_style().spacing.combo_height);
 
     // Premise: the save holds more teams than the list's height of rows
@@ -585,6 +593,11 @@ fn the_dropdowns_teams_scroll_in_a_full_lists_height() {
                 .min_by(|a, b| a.area().total_cmp(&b.area()))
         })
         .expect("the popup's area");
+    assert!(
+        (f64::from(popup.left()) - selector.x0).abs() <= 0.5
+            && (f64::from(popup.right()) - selector.x1).abs() <= 0.5,
+        "the popup spans the selector: {popup:?}, {selector:?}"
+    );
     for label in ["All", "4cc", "VGL", "Invitational"] {
         let bounds = radio(&nodes, label).bounds().expect("bounds");
         assert!(

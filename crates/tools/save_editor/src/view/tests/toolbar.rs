@@ -5,7 +5,7 @@
 
 use super::changes_popup::{click_label, three_changes};
 use super::file_menu::save_as_stub;
-use super::tactics::formation_copy_swap;
+use super::tactics::{formation_copy_swap, preset_copy_swap};
 use super::*;
 
 /// The x of each toolbar separator's line, left to right: the vertical
@@ -336,6 +336,8 @@ fn an_entry_chosen_without_the_pointer_closes_its_menu() {
     };
     for (menu, entry) in [
         ("Team", "Set player names to positions"),
+        ("Edit", "Undo"),
+        ("Edit", "Copy"),
         ("Team", "Clear visual flags"),
         ("Player", "Set all stats\u{2026}"),
         ("Player", "Hide default body (Enable FPC)"),
@@ -354,6 +356,11 @@ fn an_entry_chosen_without_the_pointer_closes_its_menu() {
     }
 
     open_team_view(&mut window, &mut view, 701);
+    for entry in ["Copy to 2", "Swap with 2"] {
+        let nodes = draw(&mut window, &mut view);
+        click(&mut window, preset_copy_swap(&nodes), &mut view);
+        choose_open_entry(&mut window, &mut view, entry);
+    }
     let nodes = draw(&mut window, &mut view);
     click(&mut window, formation_copy_swap(&nodes), &mut view);
     choose_open_entry(&mut window, &mut view, "Copy to In-possession");
@@ -847,6 +854,20 @@ fn the_menus_are_disabled_with_no_save_open() {
             "{entry} is disabled"
         );
     }
+
+    // Page Down closes an open menu here as it does over a save.
+    assert!(
+        egui::Popup::is_any_open(&window.ctx),
+        "premise: the Edit menu is open"
+    );
+    window.frame(
+        vec![key(egui::Key::PageDown, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    assert!(
+        !egui::Popup::is_any_open(&window.ctx),
+        "Page Down closed the menu"
+    );
 }
 
 // With a save open but no row selected (the cup's teams all outside the

@@ -271,7 +271,7 @@ fn the_second_halfs_labels_share_one_column_and_captain_stands_on_it() {
         .max_by(|a, b| a.radius.total_cmp(&b.radius))
         .expect("Captain's circle");
     assert!(
-        (f64::from(circle.center.x) - (weight.x0 + weight.x1) / 2.0).abs() <= 0.5,
+        (f64::from(circle.center.x) - (weight.x0 + weight.x1) / 2.0).abs() <= 0.25,
         "the circle centred over Weight's box ({:?} vs {weight:?})",
         circle.center
     );

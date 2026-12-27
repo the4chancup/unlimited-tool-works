@@ -172,6 +172,44 @@ fn undo_and_redo_step_the_edits_back_and_forth() {
     );
 }
 
+// Two quick wheel notches over a number are one step: Ctrl+Z takes both
+// back and Ctrl+Y gives both again. A Ctrl+Y between two of them ends the
+// first one's step, although it has nothing to redo.
+#[test]
+fn quick_notches_are_one_step_until_ctrl_y_parts_them() {
+    let mut view = SaveView::new();
+    view.open(&fixture(PesVersion::Pes21, "notches_redo"));
+    let mut window = Headless::new();
+    let nodes = draw(&mut window, &mut view);
+    let weight = centre(right_of_label(&nodes, "Weight", Role::SpinButton)[0]);
+    let ctrl_y = |window: &mut Headless, view: &mut SaveView| {
+        window.frame(vec![key(egui::Key::Y, egui::Modifiers::CTRL, true)], |ui| {
+            show(ui, view, &|| Vec::new())
+        });
+    };
+    let (_, before) = basics(&view);
+
+    notch(&mut window, &mut view, weight, true);
+    notch(&mut window, &mut view, weight, true);
+    assert_eq!(basics(&view).1, before + 2, "the two notches");
+    ctrl_z(&mut window, &mut view);
+    assert_eq!(basics(&view).1, before, "one Ctrl+Z takes both back");
+    ctrl_y(&mut window, &mut view);
+    assert_eq!(basics(&view).1, before + 2, "Ctrl+Y gives both again");
+    ctrl_z(&mut window, &mut view);
+
+    notch(&mut window, &mut view, weight, true);
+    assert!(
+        !view.session.as_ref().unwrap().can_redo(),
+        "premise: nothing to redo"
+    );
+    ctrl_y(&mut window, &mut view);
+    notch(&mut window, &mut view, weight, true);
+    assert_eq!(basics(&view).1, before + 2, "premise: a notch each side");
+    ctrl_z(&mut window, &mut view);
+    assert_eq!(basics(&view).1, before + 1, "the second notch alone undone");
+}
+
 /// Whether the Edit menu's Undo and Redo are enabled, the menu opened to
 /// read them.
 fn history_entries(window: &mut Headless, view: &mut SaveView) -> (bool, bool) {

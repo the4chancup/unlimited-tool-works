@@ -682,6 +682,24 @@ fn separate_swaps_are_separate_groups() {
     );
 }
 
+// 701's group comes before 702's, as the teams stand in the save, although
+// the walk over 701's places meets 702's trade first: 70101, on both rosters,
+// traded on 702, stands on 701's place 1, before the swap of places 3 and 4.
+#[test]
+fn a_shared_players_trade_stays_after_the_earlier_teams_groups() {
+    let (mut session, other) = a_player_on_two_rosters("move_groups_order");
+    session.move_player(701, 2, 3);
+    session.move_player(702, 0, 1);
+
+    assert_eq!(
+        session.unsaved_changes().unwrap().moves,
+        [
+            (701, vec![place(2, 70103, 70104), place(3, 70104, 70103)]),
+            (702, vec![place(0, 70101, other), place(1, other, 70101)]),
+        ]
+    );
+}
+
 // Players moved, then their team imported from the file exported before the
 // move: each holds his own record again, so nothing is unsaved. The import
 // undone brings the trade back, the move undone ends it.

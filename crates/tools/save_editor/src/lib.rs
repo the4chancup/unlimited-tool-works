@@ -314,7 +314,6 @@ impl StudioTool for Tool {
                     .labelled_by(label.id)
                     .on_hover_text(AESTHETICS_FROM_EXPORTS_TIP)
                     .changed();
-                ui.end_row();
             });
         // The table as read with only the changed key replaced, so any
         // other key survives.
