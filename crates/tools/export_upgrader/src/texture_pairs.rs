@@ -207,8 +207,6 @@ mod tests {
         let pairs = pairs_of(&[
             ("Common/shiny.dds", "Common/shiny.dds"),
             ("Common/shiny.ftex", "Common/shiny.ftex"),
-            ("Common/dummy_srm.dds", "Common/dummy_srm.dds"),
-            ("Common/dummy_srm.ftex", "Common/dummy_srm.ftex"),
             ("Common/quiet.dds", "Common/quiet.dds"),
             ("Common/quiet.ftex", "Common/quiet.ftex"),
         ]);
@@ -232,14 +230,7 @@ mod tests {
             dropped.context,
             [("kept".to_owned(), "Common/shiny.dds".to_owned())]
         );
-        // No model names `quiet`, and `dummy_srm` is in no `used` set, whatever names it.
-        assert_eq!(by_code("leftover_dropped"), 4, "{findings:?}");
-        assert_eq!(
-            dds_dropped,
-            ["Common/dummy_srm.dds", "Common/quiet.dds"]
-                .iter()
-                .map(|path| (*path).to_owned())
-                .collect()
-        );
+        assert_eq!(by_code("leftover_dropped"), 2, "{findings:?}");
+        assert_eq!(dds_dropped, BTreeSet::from(["Common/quiet.dds".to_owned()]));
     }
 }

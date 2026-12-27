@@ -634,9 +634,9 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    `Common/kit1/armor_bsm.dds`, where the link resolves.
 
    **References kept as game paths.** A Common-path reference is reported
-   (`common_reference_kept`, W, on the `.mtl`, the reference as written in the context,
-   `reference`: an installed CPK may hold it, so it is no unmigrated content) and left a game
-   path, its Common respelled `team_common_folder/` as above, when:
+   (`common_reference_kept`, W, on the `.mtl` or `.fmdl`, once for each reference, which the
+   context gives as written, `reference`: an installed CPK may hold it, so it is no unmigrated
+   content) and left a game path, its Common respelled `team_common_folder/` as above, when:
 
    - its texture is not in the input's `Common/` (a texture of its stem in the directory it
      names; two there conflict in `Common/` and are both dropped, so they count as none); or

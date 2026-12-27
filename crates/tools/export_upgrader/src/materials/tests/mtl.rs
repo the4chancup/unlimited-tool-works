@@ -279,6 +279,24 @@ fn a_shared_folder_mtl_reference_to_a_missing_common_file_is_kept() {
 }
 
 #[test]
+fn each_missing_common_file_of_an_mtl_is_reported_once() {
+    let hair = "model/character/uniform/common/XXX/hair.dds";
+    let skin = "model/character/uniform/common/XXX/skin.dds";
+    let rewrites = plan(
+        &[("face", "Players/07 - A/face.mtl")],
+        &[],
+        &[("face", &mtl(&[hair, hair, skin]))],
+    );
+    assert_eq!(codes(&rewrites), ["common_reference_kept"; 2]);
+    let named: Vec<&str> = rewrites
+        .findings
+        .iter()
+        .map(|finding| finding.context[0].1.as_str())
+        .collect();
+    assert_eq!(named, [hair, skin]);
+}
+
+#[test]
 fn two_references_in_one_mtl_link_their_own_common_files() {
     let rewrites = plan(
         &[("face", "Players/07 - A/face.mtl")],
