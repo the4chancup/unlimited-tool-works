@@ -12452,7 +12452,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       175 cm is for every stat or none (the card `ttc7-organizer`)
   - [~] **hidewin** the two windows shown only in a `-dev` build: what `296b97406` opened is put back behind the version (ST-SIDE-12 and ST-SIDE-13),
     with their settings, `--gui compiler compile`, the two launchers of 0.0.2 (without `--legacy-ids`, which is gone), the readme and the help.
-    An Opus sidekick's, running since 2026-12-27 (`sk/hidewin`, in `sk_seextras2c`)
+    An Opus sidekick's of 2026-12-27, reviewed whole by the lead (`96c27c4d6` on `sk/hidewin`, in `sk_seextras2c`), its checks running with main merged in
+    - [ ] **S1hidewin** [after hidewin] the free round over it (Tier 2)
   - [x] **cpkheld** 2026-12-27 (`5275b9261`, merge `95dc31cc1`), a bug that a member reported on 0.0.2, which the maintainer passed on: with a save open, a CPK
     couldn't be moved into `download` over one of the same name, since the Save editor kept every listed CPK open for the portraits. Now one is open
     only while something is read from it
@@ -12472,13 +12473,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **S1unofficial** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/held_music/.tmp/S1unofficial.md`; don't move that worktree)
   - [x] **pitchkeys** 2026-12-27, the maintainer's request for 0.0.3: after a click on a player of the Gameplan pitch, the arrow keys move him by steps
     as the arrow buttons of his popover do. 2,768 tests and clippy pass, ten wrong versions are red (`.tmp/lead/pitchkeys_checks.log`)
-    - [ ] **S1pitchkeys** the free round over it and the notice's short form (Tier 2)
+    - [ ] **S1pitchkeys** the free round over it and the notice's short form (Tier 2), queued among the first
+      (`4cc-studio-temp/review_scripts/.tmp/S1pitchkeys.md`; don't move that worktree)
+    - [ ] **look** the keys and the shorter notice in the built window, and the picture of the card `unofficial-save-notice` made again
   - [ ] **version** main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3 to the
     VTL12 organizer, who has to be told of it
   - [ ] **log003** [after hidewin] the changelog's `[Unreleased]` section cut in two: what 0.0.3 ships, approved by the maintainer, and the lines on the
     two windows, kept for 0.1.0. The fixes for a PES version that no release had made official go out (the maintainer, 2026-12-27): PES 2021's
     White skin and PES 2015's Motion flag are two of them
-  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1ttc7, S1cpkheld, S1unofficial, S1ovr21, S1pitchkeys, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1ttc7, S1cpkheld, S1unofficial, S1ovr21, S1pitchkeys, S1hidewin, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
