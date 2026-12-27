@@ -849,8 +849,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     the flag, and so does a Make button whose tier recolours the name. The Team menu's Set edited
     flag covers a team, which is what a member sets it for.
 - **Contents 1:1 with 4ccEditor's tabs**, which are the parity contract, but for stronger
-  hand. 4ccEditor draws it on its Appearance tab; the player view draws it in General info,
-  beside the gameplay values it is one of. Star rating and playing attitude, which affect no play,
+  hand. 4ccEditor draws it on its Appearance tab; the player view draws it in Main stats,
+  beside the stronger foot. Star rating and playing attitude, which affect no play,
   stand on the Appearance screen, in its Presentation group.
   - **The numbers** are the game's, in 4ccEditor's ranges: abilities 40 to 99, form 1 to 8,
     injury resistance 1 to 3, weak foot usage and accuracy 1 to 4 (these four stored one
@@ -997,11 +997,6 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   id's label and its box, stand a space apart (3 points). The ids' grid cells are padded 4
   points on each side (so 12 before Manager ID, 8 between the ids), and each id's box is 46 wide
   (the draft's `.info-grid` number box; egui's is 40).
-
-  A stroke line under the row sets the team's fields apart from the Tactics (the draft's
-  `.sep`, 8 points from the boxes around it). It is drawn 11 points under the row's controls
-  and 10.5 over the Tactics' first, since the draft's id cells pad their boxes and its Tactics
-  bar is taller than its buttons.
 
   Then the Tactics editor (`tactics.md`), whose bench list shows the players only (12 for a 4cc
   team), not the 21 bench-order entries with 9 `(empty)`.

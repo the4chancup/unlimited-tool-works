@@ -162,8 +162,8 @@ It prints as the other commands do, one finding per line (`dpfilelist_cpk_rename
 - 0 when it is done or only listed;
 - 2 when the PES folder or its `download/` is not a folder;
 - 3 when a file cannot be read or written, naming it, after which what was done before stays
-  done (the list is replaced last, so a failure leaves the old list in place, and running the
-  command again finishes the work: a file already renamed is no longer under its old name).
+  done. The list is replaced last, so a failure leaves the old list in place; what running the command
+  again then does is in `pipeline.md`, "DpFileList upgrade".
 
 The optional positional argument is an exports-root override for that invocation; when omitted,
 both commands use the common `exports_folder_path`. It is not a single-export path and is never

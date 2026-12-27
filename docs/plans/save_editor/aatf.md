@@ -235,8 +235,9 @@ What this editor adds on top of the lib:
       foot's usage and the `Accuracy` box for its accuracy (the rules file's `weak_foot` word
       reports the two as rows of their own), the Injury resistance field, the Height field for
       the height (a player below his `up_to` bracket's top could be taller), the COM styles
-      for `com`, the Tricks or Free cards panel for the tricks and the free cards, and the
-      skills for any other card group.
+      for `com`, the Tricks panel for the tricks, and for the free cards the panel that shows them: Free cards
+      where the ruleset has that panel, else the COM styles when every free card is one, else
+      the skills. Any other card group marks the skills.
 
     A field several rows are about carries one mark, its tooltip their lines as the dock shows
     them, one per line. One function maps a kind to its field, a match with an arm per kind (a

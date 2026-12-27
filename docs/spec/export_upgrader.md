@@ -645,7 +645,7 @@ to moving, flattening, or removing files describe that draft, not destructive ed
        `.mtl` and the link mirroring `Common/` cannot agree).
 
    The compiler then finds the file in an installed CPK's Common when a midcup export ships
-   without it (`fmdl_texture_not_found`'s lookup), reading `team_folder` as the team's ID there.
+   without it (`fmdl_texture_not_found`'s lookup), reading `team_common_folder` as the team's ID there.
 
    **FMDL texture directories.** An FMDL texture whose stem is **not in the model's folder but
    is in the input's `Common/`** gets the same stem and link, whatever directory the FMDL named.
@@ -696,7 +696,7 @@ to moving, flattening, or removing files describe that draft, not destructive ed
 
    A shared folder's FMDL is linked as a player folder's, the Fox compile reading a shared
    folder's links. A `Common/` FMDL gets the shared `.mtl` rule (its Common references kept,
-   respelled `team_folder`, reported when `Common/` lacks the texture, its other directories
+   respelled `team_common_folder/`, reported when `Common/` lacks the texture, its other directories
    kept). An FMDL that does not read is copied as it is. This applies to structural migration,
    not only optional glTF conversion.
 
@@ -1490,9 +1490,9 @@ Fixtures cover:
   the Note (e.g. a folder "Numbers" whose Note names `/co/`), one without any Note falls back to
   the first-word key;
 - the logo comparison: the two real pairs closest to the 40 % line from the survey behind
-  step 7. The worst-scoring downscale (`/omg/` VGL26, a shifted `_r` at 30 %) asserts no
+  step 7. The worst-scoring downscale (`/omg/` VGL26, a shifted `_r` at 32 %) asserts no
   `logo_small.png` and `logo_small_dropped`, and the closest deliberate variant (`/vrg/` VGL26,
-  a different drawing at 53 %) asserts `logo_small.png` and `logo_small_carried`. Real files,
+  a different drawing at 54 %) asserts `logo_small.png` and `logo_small_carried`. Real files,
   not synthesized ones, so the threshold is checked against what authors actually shipped; the
   asserted shares are the measured ones, so a change to the resampler or the tolerance shows up
   as a failing number.
@@ -1909,14 +1909,14 @@ EU-MDL-20  GIVEN Portraits/player_71405.dds and player_XXX05.dds, of different b
            THEN player_XXX05.dds, the second by name, is the only file reported as
                 unmigrated content, nothing is written, and the exit code is 1
 EU-MDL-02  GIVEN the Logo folder of /omg/'s VGL26 export, whose _r is a downscale of its _r_ll
-                with 30 % of pixels differing
+                with 32 % of pixels differing
            WHEN the export is upgraded
            THEN the root logo.png is its _r_ll image, the output holds no logo_small.png and no
-                _r_l image, and logo_small_dropped is reported with the share 30 %
-EU-MDL-03  GIVEN the Logo folder of /vrg/'s VGL26 export, 53 % of pixels differing
+                _r_l image, and logo_small_dropped is reported with the share 32 %
+EU-MDL-03  GIVEN the Logo folder of /vrg/'s VGL26 export, 54 % of pixels differing
            WHEN the export is upgraded
            THEN the root holds logo.png and logo_small.png, its _r image, and logo_small_carried
-                is reported with the share 53 %
+                is reported with the share 54 %
 EU-MDL-04  GIVEN a Logo folder holding _r_l and _r images and no _r_ll
            WHEN the export is upgraded
            THEN logo.png is the _r_l image, logo_fallback is reported naming it, no
