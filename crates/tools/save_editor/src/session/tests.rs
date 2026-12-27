@@ -466,7 +466,7 @@ type Group = (u32, Vec<MovedPlace>);
 
 /// A move that trades two of `told_apart`'s players and one that moves three
 /// round: the slot `move_player` drags slot 0 onto, and the group it makes.
-/// The three are there because a trade of two is the same in both directions.
+/// The second is there because a trade of two is the same in both directions.
 fn moves_of_two_and_three() -> [(u8, Vec<Group>); 2] {
     [
         (
@@ -554,6 +554,7 @@ fn a_move_of_equal_records_leaves_no_group() {
     session.move_player(701, 0, 1);
 
     assert_unsaved(&session, &[], &[], "moved");
+    assert!(!session.is_dirty(), "nothing to save");
     assert!(!session.can_undo(), "no undo step");
 }
 
@@ -894,6 +895,25 @@ fn an_import_ends_only_the_move_it_puts_back() {
     }
 }
 
+// Two separate pairs moved, and a file with the players of both: the one
+// import ends the two trades.
+#[test]
+fn an_import_ends_every_move_it_puts_back() {
+    let mut session = told_apart("import_two_moves");
+    let exported = session.export_team(701).unwrap();
+    session.move_player(701, 0, 1);
+    session.move_player(701, 3, 4);
+    assert_eq!(
+        session.unsaved_changes().unwrap().moves.len(),
+        2,
+        "premise: two groups"
+    );
+
+    import_onto_701(&mut session, &exported);
+
+    assert_unsaved(&session, &[], &[], "imported");
+}
+
 // A player on two rosters traded with one of the other team's: an import of
 // the first team cannot name that one, who keeps the record he took, so the
 // trade stands as it does for a file that leaves him out.
@@ -911,7 +931,9 @@ fn an_import_leaves_a_move_with_a_player_of_another_team() {
         [(702, vec![place(0, 70101, other), place(1, other, 70101)])]
     );
     let rows: Vec<u32> = changes.players.iter().map(|(id, _)| *id).collect();
-    assert_eq!(rows, [70101], "his own record against the other's");
+    assert_eq!(rows, [70101]);
+    // His values are his own again, listed against the other's record.
+    assert_rows_tell_the_save(&session);
 }
 
 /// The unsaved changes, written onto the file as opened or last saved, are
@@ -939,9 +961,10 @@ fn assert_rows_tell_the_save(session: &Session) {
 }
 
 // The Stats section alone onto a move of three: each player gets his own
-// height and abilities back and keeps the name he took. Whether the move
-// ends depends on how many of the players' abilities differ, so both a few
-// and more are tried. Either way the rows say what the players hold.
+// height and abilities back and keeps the name he took. With the height
+// alone apart, as many fields are given back as the names leave traded, so
+// the move stands. With two abilities more apart it ends. Either way the
+// rows say what the players hold.
 #[test]
 fn a_stats_import_onto_moved_players_lists_what_they_hold() {
     for abilities_apart in [false, true] {
@@ -973,6 +996,9 @@ fn a_stats_import_onto_moved_players_lists_what_they_hold() {
             let taken = format!("P{:02}", n % 3 + 1);
             assert_eq!(player.name, taken, "premise: the name he took");
         }
+        let [_, (_, group)] = moves_of_two_and_three();
+        let left = if abilities_apart { vec![] } else { group };
+        assert_eq!(session.unsaved_changes().unwrap().moves, left);
         assert_rows_tell_the_save(&session);
     }
 }

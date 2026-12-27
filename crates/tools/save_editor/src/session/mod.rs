@@ -48,10 +48,9 @@ use crate::session::undo::{Change, UndoStack};
 /// never stale across saves.
 static NEXT_REVISION: AtomicU64 = AtomicU64::new(1);
 
-/// The undo merge key every sealed operation's changes go under
-/// (`edit_entries`' callers, which are `edit_players`, `fix_database` and
-/// the team operations, an import, and a trade of records, a drag's or a
-/// put-back's): each is one sealed entry, never part of a widget's open
+/// The undo merge key every sealed operation's changes go under (an edit of
+/// several players or teams, an import, and a trade of records, a drag's or
+/// a put-back's): each is one sealed entry, never part of a widget's open
 /// gesture; a widget's key is its `egui::Id` value, never `u64::MAX`.
 const SEALED_KEY: u64 = u64::MAX;
 
