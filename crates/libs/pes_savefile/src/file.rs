@@ -1039,6 +1039,18 @@ mod tests {
         assert_found_as_scanned(&mut file, id);
     }
 
+    /// An entry given the id of a loaded one that stands after it does not
+    /// take his place.
+    #[test]
+    fn a_loaded_player_is_found_before_an_earlier_entry_given_his_id() {
+        let (mut file, _) = open(PesVersion::Pes21);
+        let loaded = file.players()[4].clone();
+        file.players_mut()[1].id = loaded.id;
+        assert_eq!(scanned(&file, loaded.id), Some(1), "premise: he is second");
+        assert_ne!(file.players()[1], loaded, "premise: told apart");
+        assert_eq!(file.player(loaded.id), Some(&loaded));
+    }
+
     /// Two payloads at one instant get different salts: the payload seeds
     /// the hash, so two teams exported inside one clock tick still get
     /// different file keys.
