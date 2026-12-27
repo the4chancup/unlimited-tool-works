@@ -418,8 +418,8 @@ fn to_toml_refuses_a_player_key_outside_01_to_99() {
 /// A resolved look on every version round-trips: a `[teams.players.NN]`
 /// built whole (`name`, the IDs, every key the version holds changed off
 /// its default where the test sets one) writes and parses back equal.
-/// PES 15 holds the `pes15_` keys the later versions drop; PES 21 alone
-/// holds `dribbling`.
+/// PES 15 holds the `pes15_` keys the later versions drop; PES 20 and 21
+/// alone hold `dribbling`.
 #[test]
 fn every_version_round_trips() {
     for version in FIXTURES {

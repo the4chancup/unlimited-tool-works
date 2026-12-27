@@ -395,17 +395,13 @@ fn absolute(root: &str, table: KeyTable) -> String {
     }
 }
 
-/// Everything the value walk did not consume is refused. A leaf is known
-/// iff its dotted path is `name` or some key's; a table is known iff its
-/// path is `appearance` or some key's table. The first unknown item is
-/// `UnknownKey`; a table position holding a non-table is `WrongType`.
+/// The first key at the top level of a `settings.toml` that is none of its
+/// own is refused as `UnknownKey`. The keys inside `[appearance]` are not
+/// looked at: [`parse_appearance`] has refused the unknown ones already.
 fn reject_unknown(document: &DocumentMut) -> Result<(), SettingsError> {
-    for (name, item) in document.iter() {
+    for (name, _) in document.iter() {
         match name {
-            "name" | "shirt_name" => {}
-            "appearance" => {
-                reject_unknown_table(item, "appearance", None, AppearanceDocument::Settings)?;
-            }
+            "name" | "shirt_name" | "appearance" => {}
             _ if SettingKey::ALL
                 .iter()
                 .any(|key| key.spec().table == KeyTable::Top && key.spec().name == name) => {}
@@ -419,10 +415,11 @@ fn reject_unknown(document: &DocumentMut) -> Result<(), SettingsError> {
     Ok(())
 }
 
-/// The recursive half of [`reject_unknown`] and [`parse_appearance`]: `root`
-/// is the appearance table's own dotted path, `sub` the name of the table
-/// under it being walked (`None` for the appearance table itself), `document`
-/// which keys the walk holds.
+/// Refuses the first leaf or table of the appearance table `item`, or of a
+/// table under it, that no key held by `document` has: `UnknownKey`, or
+/// `WrongType` for a value where a table belongs. `root` is the appearance
+/// table's own dotted path, `sub` the name of the table under it being
+/// walked (`None` for the appearance table itself).
 ///
 /// Tables are compared by name, never by their dotted paths: this runs for
 /// every key of every player, and a path built for each key of the table took
