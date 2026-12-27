@@ -383,9 +383,12 @@ exclude_re = [
     # pipes, which need none, so either answer passes them on every platform. Its check is
     # ST-RUN-04's manual run.
     "studio/src/main\\.rs:\\d+:\\d+: replace attach_parent_console -> bool with (true|false)",
-    # studio: `error_can_be_read` answers `true` off Windows, and on Windows wherever a test runs,
-    # since a test's standard error is one handed down. `false` is measured.
-    "studio/src/main\\.rs:\\d+:\\d+: replace error_can_be_read -> bool with true",
+    # studio: `error_can_be_read` picks between stderr and the system's dialog. Its unit test
+    # fails on an answer of `false`, but the command-line tests start the program itself, which
+    # then opens its dialog on the desktop of whoever runs the mutants and waits for a click.
+    # `true` is what it answers wherever a test runs.
+    "studio/src/main\\.rs:\\d+:\\d+: replace error_can_be_read -> bool with (true|false)",
+    "studio/src/main\\.rs:\\d+:\\d+: .* in error_can_be_read",
     # studio: `print_events` gives the progress bar its terminal target at the first event that
     # gives the line its counters (`draw && !drawing`). The tests read the line's text from the
     # counters and draw to no terminal, so a bar that never gets its target passes them. Its
