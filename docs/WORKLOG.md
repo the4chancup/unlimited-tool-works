@@ -4379,8 +4379,13 @@ and no phase closes with one outstanding.
         the hair of a player seen from afar, which those versions have no use for. The ruling is in the plan
         (`plans/team_compiler/pipeline.md`, "A member's `face.xml` on PES 18 to 21"). The same gap was found on the referees' exports ("a member's own
         `face.xml` is ignored")
-        - [~] **cupxml1** the pairing, the models no entry lists, and the distant hair: an Opus sidekick on it since 2026-12-27 23:11, in `cupfix1`'s
-          worktree, on `sk/cupxml1` (`.tmp/lead/brief_cupxml1.md`). Merged after `cut003`, with a changelog line
+        - [~] **cupxml1** the pairing, the models no entry lists, and the distant hair: an Opus sidekick's (`4cc-studio-temp/sk_a3mipsfix`, `sk/cupxml1`),
+          its whole diff read by the lead on 2026-12-28, whose own run of the tests is under way. For PES 2019 the Autumn exports leave out 87 folders
+          and not 181 any more. Merged after `cut003`, with a changelog line
+        - [ ] **cupmerge** [after cupxml1] what `cupxml1` brings out: once each model takes its own `.mtl`, two `.mtl` files of a folder often define one
+          name differently, and the merge for PES 18 to 21 refuses it (`merge_material_conflict`), so 13 players lose their face, /mlp/ 01 and 15 and
+          /o/ 20 among them, who had one before, with one `.mtl` for all their models. PES 2017 loads each model with its own. So a converted model's material
+          gets a name of its own at the merge when another part defines that name differently. Before 0.1.0, since it would be a step back for those three
         - [ ] **S1cupxml1** [after cupxml1] the free round over it (Tier 1: the models in a CPK)
         - [ ] **cupxml2** [after cupxml1] the models of `Common/` that an entry names with no link, and the types that a model's name does not say. Four of
           `/fit/`'s players have one entry each, at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw the model at every distance
@@ -6269,7 +6274,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           ends (`.tmp/lead/lowswe_rulings/S1a3mipsfix_a_duck_rulings.md` to `_d_duck_rulings.md`)
         - [~] **a3mipsfix2** what it asks for: a third kit in a test of TC-CMN-21, the scene that its two tests share in one helper, six
           gaps in the tests that compile hand-made levels, and five texts; with what `S1li5fix` asks for. An Opus sidekick on it since
-          2026-12-27 23:39 (`4cc-studio-temp/sk_a3mipsfix2`, branch `sk/a3mipsfix2`, from `sk/libfixes`, so it merges after it)
+          2026-12-27 23:39 (`4cc-studio-temp/sk_a3mipsfix2`, branch `sk/a3mipsfix2`, from `sk/libfixes`, so it merges after it). It read the brief before
+          items 5 and 6 were corrected, so its review compares those two tests with the brief as it stands, and has them reworked where they differ
         - [ ] **A4mips** [after a3mipsfix2] Astra's next round, over those fixes
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
@@ -10480,7 +10486,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         - [x] **ckneon7rest** 2026-12-27 (merge `74dc3375e`), the tests that answer them, by the lead: a player found at the place
                           the load gave him, the gaps between a rules file's errors, and a failed check that must not read as a pass. Six wrong versions
                           are red (`.tmp/lead/ckneon7rest_checks.log`)
-                          - [ ] **S1ckneon7rest** its review: queued, in part b of `S1li5fix`
+                          - [x] **S1ckneon7rest** 2026-12-28, its review, in part b of `S1li5fix`
                       - [x] **ckneon6** 2026-12-27, the gates over what was merged from `c79e4e2b6` to `0bbd7cd3b`: `packfixes2`, `patchtidy`, `mutdialog`,
                         `bundletest`, `ckneon2rest` and `rulescroll`. Passed here and on the VPS (`.tmp/process/pipeline_20261227g.log`)
                       - [x] **ckneon5** 2026-12-27, the gates over what was merged from `8829d6dd1` to `c79e4e2b6`: `patchread`, `seextras2`, `starfix` and
@@ -10499,7 +10505,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         - [x] **ckneon2rest** 2026-12-27 (`ce9b2596a`, merge `d00934ace`), the 18 answered, by the lead: those that change nothing the program does are
                           left out with their reason, one line that did nothing is gone, and the others get an assertion each, seen red on its wrong version
                           (`.tmp/lead/ckneon2rest_checks2.log`)
-                          - [ ] **S1ckneon2rest** its review: queued, in part b of `S1li5fix`
+                          - [x] **S1ckneon2rest** 2026-12-28, its review, in part b of `S1li5fix`
                         - [x] **bundletest** 2026-12-27 (`2ee0eef38`, merge `44783ff25`), by the lead: two tests of `studio_core` failed wherever the source's
                           folder has a name ending in `.tmp`, as cargo-mutants gives its copies, so no mutant of the crate was tried. They pass from such a
                           folder now, and still fail on a message that names the temporary file (`.tmp/lead/bundletest_perturb.log`)
@@ -12235,8 +12241,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **li5fix** 2026-12-27 (`ca0ea78b3`, merge `60b4d5d89`), what it asks for, by the lead: a Team TOML refused for a look its version lacks
           names the player, a skill listed twice is refused as that, and two tests that were missing. 5,002 tests and clippy pass, four wrong
           versions are red (`.tmp/lead/li5fix_checks.log`)
-          - [ ] **S1li5fix** the free round over it (Tier 1), with `S1ckneon7rest` and `S1ckneon2rest` as its second part, queued after `S1li2fix`
-            (`4cc-studio-temp/sk_n1checks/.tmp/S1li5fix_a.md` and `_b.md`; don't move that worktree)
+          - [x] **S1li5fix** 2026-12-28, the free round over it (Tier 1), with `S1ckneon7rest` and `S1ckneon2rest` as its second part: 11 accepted over both,
+            none on a real input, so its loop ends (`.tmp/lead/lowswe_rulings/S1li5fix_a_duck_rulings.md` and `_b_duck_rulings.md`). The fixes ride with
+            `a3mipsfix2`
       - [x] **li2** 2026-12-27, an export validated: what is reported, and what each finding drops. 8 of 11 concerns accepted, two of them on a
         real input, so a second round is owed (`.tmp/lead/rulings_n1li2.md`)
         - [x] **li2fix** 2026-12-27 (`f4ee74eb3`, merge `1e4be5bf9`), what it asks for, by the lead: no Error in a player folder that `players.txt` leaves
