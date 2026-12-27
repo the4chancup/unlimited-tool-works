@@ -10,7 +10,7 @@
 use std::ops::RangeInclusive;
 
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
-use pes_savefile::model::formation_rule::{MOVABLE_X, MOVABLE_Y};
+use pes_savefile::model::formation_rule::{CLOSE_ACROSS, CLOSE_UP_DOWN, MOVABLE_X, MOVABLE_Y};
 use pes_savefile::model::tactics::{Formation, FormationSlot, TeamTactics};
 use pes_version::PesVersion;
 use studio_core::theme::{self, Palette};
@@ -18,7 +18,7 @@ use studio_core::widgets::{
     add_enabled_ui, cycle_choice, lock_selection, resting_edge, wheel_steps,
 };
 
-use crate::names::append_name;
+use crate::names::{append_name, fill_plain};
 use crate::tactics::{
     Assign, FieldedMark, OpenSlot, RosterRow, TacticsView, bar_selector_spacing, name_at,
     raw_name_at, toggle_edges,
@@ -398,10 +398,12 @@ fn lock_to_fielded(tactics: &TeamTactics, view: &mut TacticsView) -> bool {
 /// empty slot, or a host that reads none); nothing is written
 /// until the release. While a marker or a lineup row is held over a
 /// marker, the player its release would swap with carries the selected
-/// player's corner brackets, the swap mark. The keeper's marker
-/// (position 0) is neither a drag source nor a marker's swap target; his
-/// spot is fixed. `version` is the open save's (`swap_in`'s instruction
-/// decode, and the pitch its formation screen draws).
+/// player's corner brackets, the swap mark; so does the teammate a held
+/// marker would land almost on, whom its release swaps with too
+/// (`swap_target`). The keeper's marker (position 0) is neither a drag
+/// source nor a marker's swap target; his spot is fixed. `version` is the
+/// open save's (`swap_in`'s instruction decode, and the pitch its
+/// formation screen draws).
 ///
 /// `illegal_formations` is the active ruleset's flag: its cup plays a
 /// game that keeps any formation, so the pitch sets a starter's spot and
@@ -428,6 +430,7 @@ pub fn pitch(
         lock_to_fielded(tactics, view);
         // The answer is the deep compare, as `tactics_settings`' is.
         let before = tactics.clone();
+        view.shows(ui.scope_id());
         // The popover's slot is of the scope, preset and formation it
         // opened on; a change of any of them closes it.
         if view.popover.is_some_and(|open| {
@@ -588,15 +591,15 @@ pub fn pitch(
                 tactics.starting_eleven.swap(from, onto);
             }
             // A dragged marker's release reads `swap_target` — the same
-            // pick the swap mark shows: over another outfield starter
-            // the two slots exchange position and spot in the shown
-            // formation alone, each player staying in his slot, as the
-            // game's drag does (the starting-eleven exchange, which
-            // reaches every formation, is the lineup rows'); over the
-            // grass, his own spot or the keeper he moves to the spot the
-            // held marker stood at, the release point less the press's
-            // offset, taking the position the rule gives there, as his
-            // badge showed it. Under illegal formations there is no swap
+            // pick the swap mark shows: over another outfield starter, or
+            // landing beside one, the two slots exchange position and spot
+            // in the shown formation alone, each player staying in his
+            // slot, as the game's drag does (the starting-eleven exchange,
+            // which reaches every formation, is the lineup rows');
+            // elsewhere on the grass, his own spot or the keeper he moves
+            // to the spot the held marker stood at, the release point less
+            // the press's offset, taking the position the rule gives there,
+            // as his badge showed it. Under illegal formations there is no swap
             // and no rule: the patched game keeps two starters on one
             // spot, so he lands at the snapped spot over a teammate as on
             // the grass, his position kept. A release egui also reports
@@ -609,21 +612,29 @@ pub fn pitch(
                     .is_some_and(egui::Response::clicked) =>
             {
                 if let Some(pos) = ui.ctx().pointer_interact_pos() {
+                    let offset = previous
+                        .filter(|held| held.slot == from)
+                        .map_or(egui::Vec2::ZERO, |held| held.offset);
+                    let (x, y) = snap(pos - offset, canvas.min, &range);
                     let overalls = overalls_of(roster, tactics, from);
                     let formation =
                         &mut tactics.presets[view.preset.min(2)].formations[view.formation.min(2)];
                     let onto = if illegal_formations {
                         None
                     } else {
-                        swap_target(&players, &centres, canvas, pos, from, view.portraits)
+                        swap_target(
+                            &players,
+                            &centres,
+                            canvas,
+                            pos,
+                            (x, y),
+                            from,
+                            view.portraits,
+                        )
                     };
                     match onto {
                         Some(onto) => formation.players.swap(from, onto),
                         None => {
-                            let offset = previous
-                                .filter(|held| held.slot == from)
-                                .map_or(egui::Vec2::ZERO, |held| held.offset);
-                            let (x, y) = snap(pos - offset, canvas.min, &range);
                             if !illegal_formations {
                                 formation.players[from].position =
                                     drop_rule::dropped_position(formation, from, x, y, overalls);
@@ -670,11 +681,20 @@ pub fn pitch(
         // transparent over him and his corners are painted over both.
         // Under illegal formations a marker's release swaps nothing, so
         // there is none.
-        let swap = dragged.filter(|_| !illegal_formations).and_then(|index| {
-            ui.ctx()
-                .pointer_interact_pos()
-                .and_then(|pos| swap_target(&players, &centres, canvas, pos, index, view.portraits))
-        });
+        let swap = held
+            .filter(|_| !illegal_formations)
+            .and_then(|(index, slot)| {
+                let pos = ui.ctx().pointer_interact_pos()?;
+                swap_target(
+                    &players,
+                    &centres,
+                    canvas,
+                    pos,
+                    (slot.x, slot.y),
+                    index,
+                    view.portraits,
+                )
+            });
         // A held lineup row's pick is `marker_at`'s: a row's drop swaps
         // out whoever it lands on, the keeper too and under every
         // ruleset. A starter's row over his own marker marks no one,
@@ -816,11 +836,11 @@ pub fn pitch(
 
 /// One formation painted still on `canvas`, `PITCH` in size, as a
 /// picture of the team's formations shows it (the draft's `paintPitch`
-/// with `live` off): the turf and its lines, a marker per starter, Live
-/// AATF's crosses where `roster` carries marks, and the formation's name
-/// in the corner. It draws none of the pitch widget's states: no drag,
-/// darkening, corners, join fill or popover, and a name wider than its
-/// badge holds still at the badge's left, as with Scroll off.
+/// with `live` off): the turf and its lines, a marker per starter and the
+/// formation's name in the corner. It draws none of the pitch widget's
+/// states: no drag, darkening, corners, join fill, popover or Live AATF
+/// cross, and a name wider than its badge holds still at the badge's
+/// left, as with Scroll off.
 ///
 /// `view.preset` and `view.formation` pick the formation painted, which
 /// may be one the preset does not field; `view.portraits` says whether
@@ -876,13 +896,6 @@ pub fn still_pitch(
         paint_marker(&painter, palette, &paint, spot, 0.0);
     }
     paint_formation_name(&painter, canvas, formation, palette);
-    for index in order {
-        let position = formation.players[index].position;
-        let marks = slot_marks(roster, tactics, view.preset.min(2), index, position);
-        if !marks.is_empty() {
-            paint_marks_cross(&painter, palette, &view, centres[index], &marks);
-        }
-    }
 }
 
 /// The per-position overalls on the roster row of the starter in
@@ -991,23 +1004,36 @@ fn marker_at(
 /// `dropTarget`): the marker drawn on top among the others — `skip` is
 /// the dragged one's own spot, never a target — unless it is the
 /// keeper's (position 0), whose slot's position and spot are fixed, so
-/// over him there is none. The swap mark and the drop both read it, so
-/// they always agree.
+/// over him there is none. With `pos` over no marker it is the outfield
+/// teammate the dragged one would stand on at `landing`, the snapped spot
+/// a release here gives him: within the illegal formation rule's reach,
+/// the one drawn on top of several. The pointer alone would not do, since
+/// a starter held by the edge of his portrait lands away from it. The
+/// swap mark and the drop both read it, so they always agree.
 fn swap_target(
     players: &[FormationSlot; 11],
     centres: &[egui::Pos2; 11],
     canvas: egui::Rect,
     pos: egui::Pos2,
+    landing: (u8, u8),
     skip: usize,
     portraits: bool,
 ) -> Option<usize> {
-    draw_order(centres)
-        .into_iter()
-        .rev()
-        .find(|&index| {
-            index != skip && marker_rect(centres[index], canvas, portraits).contains(pos)
-        })
-        .filter(|&index| players[index].position != 0)
+    let mut top_first = draw_order(centres);
+    top_first.reverse();
+    let others = || top_first.iter().copied().filter(|&index| index != skip);
+    let outfield = |index: usize| players[index].position != 0;
+    if let Some(over) =
+        others().find(|&index| marker_rect(centres[index], canvas, portraits).contains(pos))
+    {
+        return outfield(over).then_some(over);
+    }
+    let (x, y) = landing;
+    others().find(|&index| {
+        outfield(index)
+            && players[index].x.abs_diff(x) <= CLOSE_ACROSS
+            && players[index].y.abs_diff(y) <= CLOSE_UP_DOWN
+    })
 }
 
 /// The badge's rect around its centre (50 x 14).
@@ -1535,11 +1561,7 @@ fn paint_marker(
         raw_name_at(roster, roster_slot),
         &egui::FontId::proportional(12.0),
     );
-    for section in &mut job.sections {
-        if section.format.color == egui::Color32::PLACEHOLDER {
-            section.format.color = palette.pitch_text;
-        }
-    }
+    fill_plain(&mut job, palette.pitch_text);
     let galley = painter.layout_job(job);
     let size = galley.size();
     let wide = !name_fits(size.x);

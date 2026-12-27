@@ -215,6 +215,13 @@
 
 ### Minor fixes
 
+- **Save editor**: on the Gameplan screen, a role you had clicked, such as Captain, stayed selected after you
+  went to another team, so clicking one of its players there made him its captain. It is now
+  dropped when you leave the team's pitch.
+- **Save editor**: on the Gameplan pitch, a player dropped right beside a teammate now swaps with him,
+  where the two ended up almost on top of each other, an illegal formation.
+- **Save editor**: a team's name now shows its color codes as text (`\x11c` and eight hex digits), as a
+  player's name does, so you can see and edit them.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
   PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
 - **Compiler and Save editor**: PES 2021 has no White skin, since the game draws it as Light. The

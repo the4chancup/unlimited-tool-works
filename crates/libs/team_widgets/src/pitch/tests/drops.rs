@@ -8,7 +8,8 @@ use pes_savefile::model::instruction::Instruction;
 use pes_savefile::schema::instruction;
 use pes_version::PesVersion;
 
-use super::paint::badge_rects;
+use super::paint::{assert_swap_mark_on, badge_rects, selected_arms};
+use super::popover::assert_badge_brackets;
 use super::*;
 use crate::test_support::{Headless, fixture_rows, fixture_tactics, roster_rows};
 
@@ -441,22 +442,23 @@ fn under_illegal_formations_a_marker_dropped_on_another_lands_at_the_snapped_spo
     let canvas = canvas_rect(&nodes);
     let at = marker_point(&nodes, &players, from);
     let over = marker_point(&nodes, &players, onto);
+    let (x, y) = snap(
+        over - press_offset(canvas, players[from], at),
+        canvas.min,
+        &outfield_range(true),
+    );
     assert_eq!(
         swap_target(
             &players,
             &centres_of(canvas, &players),
             canvas,
             over,
+            (x, y),
             from,
             true
         ),
         Some(onto),
         "premise: with the flag off the release would swap the two"
-    );
-    let (x, y) = snap(
-        over - press_offset(canvas, players[from], at),
-        canvas.min,
-        &outfield_range(true),
     );
     assert_ne!(
         (x, y),
@@ -483,6 +485,162 @@ fn under_illegal_formations_a_marker_dropped_on_another_lands_at_the_snapped_spo
         tactics, expect,
         "he lands at the snapped spot with his position; the other's slot stays"
     );
+}
+
+/// A drop beside a teammate: who is held and by which point of his
+/// marker, where he would land, and what the release does.
+struct BesideDrop {
+    /// What the case shows.
+    name: &'static str,
+    /// The slot held.
+    held: usize,
+    /// The press's offset from his badge centre.
+    press: egui::Vec2,
+    /// The spot he would land on.
+    landing: (u8, u8),
+    /// The slot the release swaps him with, `None` where he lands.
+    swaps: Option<usize>,
+    /// The pitch's Portraits checkbox.
+    portraits: bool,
+    /// The ruleset's flag.
+    illegal_formations: bool,
+}
+
+impl BesideDrop {
+    /// Runs the drop on team 701's formation 1, one of its slots moved
+    /// first where `moved` gives one. The pointer is over no other
+    /// marker, the swap mark is on the starter swapped with before the
+    /// release, and the release does what the mark said.
+    fn check(&self, moved: Option<(usize, (u8, u8))>) {
+        let name = self.name;
+        let mut window = Headless::sized(600.0, 450.0);
+        window.illegal_formations = self.illegal_formations;
+        let mut tactics = fixture_tactics(PesVersion::Pes21);
+        tactics.presets[0].formations[0] = formation_701_1();
+        if let Some((slot, (x, y))) = moved {
+            let slot = &mut tactics.presets[0].formations[0].players[slot];
+            (slot.x, slot.y) = (x, y);
+        }
+        let mut view = TacticsView {
+            portraits: self.portraits,
+            ..TacticsView::default()
+        };
+        let rows = fixture_rows(PesVersion::Pes21);
+        let roster = roster_rows(&rows);
+        let before = tactics.clone();
+        let players = before.presets[0].formations[0].players;
+        let version = PesVersion::Pes21;
+        let (nodes, _) = window.pitch(version, &mut tactics, &mut view, &roster, vec![]);
+        let canvas = canvas_rect(&nodes);
+        let centres = centres_of(canvas, &players);
+        let order = draw_order(&centres);
+        let press = badge_centre(canvas.min, players[self.held]) + self.press;
+        let (x, y) = self.landing;
+        let pointer = spot_centre(canvas, x, y) + self.press;
+        assert_eq!(
+            marker_at(press, canvas, &centres, &order, self.portraits),
+            Some(self.held),
+            "{name}: premise: the press is on his marker"
+        );
+        assert!(
+            canvas.contains(pointer)
+                && centres.iter().enumerate().all(|(other, centre)| {
+                    other == self.held
+                        || !marker_rect(*centre, canvas, self.portraits).contains(pointer)
+                }),
+            "{name}: premise: the pointer is on the grass"
+        );
+
+        let events = pointer_at(press, true);
+        window.pitch(version, &mut tactics, &mut view, &roster, events);
+        let events = vec![egui::Event::PointerMoved(pointer)];
+        let (shapes, _) = window.pitch_shapes(version, &mut tactics, &mut view, &roster, events);
+        match self.swaps {
+            Some(target) if self.portraits => assert_swap_mark_on(&shapes, centres[target]),
+            Some(target) => assert_badge_brackets(&shapes, centres[target]),
+            None => assert!(selected_arms(&shapes).is_empty(), "{name}: no swap mark"),
+        }
+        let events = pointer_at(pointer, false);
+        window.pitch(version, &mut tactics, &mut view, &roster, events);
+        let mut expect = before;
+        let expected = &mut expect.presets[0].formations[0].players;
+        match self.swaps {
+            Some(target) => expected.swap(self.held, target),
+            // The rows hold no overalls, so his position stays.
+            None => (expected[self.held].x, expected[self.held].y) = (x, y),
+        }
+        assert_eq!(tactics, expect, "{name}: the release");
+    }
+}
+
+// A starter let go beside a teammate swaps with him, the pointer over
+// nobody: held by the edge of his portrait, he would land almost on him.
+// The reach is the illegal formation check's, 8 across and 2 up or down
+// of the spot he would land on; a unit further he lands there. The
+// teammate marked before the release is the one the release takes.
+// SE-GUI-12
+#[test]
+fn a_marker_let_go_beside_a_teammate_swaps_with_him() {
+    // The DMF, slot 5, held by his portrait's top left corner, and the
+    // AMF at (52, 34), slot 8.
+    let corner = BesideDrop {
+        name: "8 across and 2 up",
+        held: 5,
+        press: egui::vec2(-24.0, -55.0),
+        landing: (60, 36),
+        swaps: Some(8),
+        portraits: true,
+        illegal_formations: false,
+    };
+    corner.check(None);
+    for case in [
+        BesideDrop {
+            name: "9 across",
+            landing: (61, 36),
+            swaps: None,
+            ..corner
+        },
+        BesideDrop {
+            name: "3 up",
+            landing: (60, 37),
+            swaps: None,
+            ..corner
+        },
+        BesideDrop {
+            name: "8 across and 2 down the other way, held by his name",
+            press: egui::vec2(8.0, 18.0),
+            landing: (44, 32),
+            ..corner
+        },
+        BesideDrop {
+            name: "just above him with the portraits off, held by his badge",
+            press: egui::Vec2::ZERO,
+            landing: (52, 36),
+            portraits: false,
+            ..corner
+        },
+        BesideDrop {
+            name: "8 across and 2 up of the keeper at (52, 3)",
+            landing: (60, 5),
+            swaps: None,
+            ..corner
+        },
+        BesideDrop {
+            name: "under illegal formations",
+            swaps: None,
+            illegal_formations: true,
+            ..corner
+        },
+    ] {
+        case.check(None);
+    }
+    // The CMF in slot 6 stands nearer the spot, but the AMF's marker is
+    // drawn over his.
+    BesideDrop {
+        name: "two within reach",
+        ..corner
+    }
+    .check(Some((6, (66, 35))));
 }
 
 // The illegal formation rule's two starters on each other are this
@@ -2418,6 +2576,35 @@ fn a_held_starter_rated_nowhere_darkens_the_whole_pitch() {
     roster[usize::from(tactics.starting_eleven[8])].rated = None;
     let (_, dims) = held_dims(&mut window, &mut tactics, &mut view, &roster, 8, (30, 26));
     assert_eq!(dims, [], "no ratings at all: nothing darkened");
+}
+
+// PARTY HARD rated A at two positions whose areas overlap, CMF and AMF:
+// AMF's row (y 26 to 34, x 21 to 83) lies inside CMF's (y 16 to 34, the
+// pitch's whole width), so what is lit is CMF's area, y 34.5 to 15.5.
+// Every other point is darkened once, and none inside it.
+#[test]
+fn two_overlapping_rated_areas_darken_no_point_twice() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let mut tactics = fixture_tactics(PesVersion::Pes21);
+    let mut view = TacticsView::default();
+    let rows = fixture_rows(PesVersion::Pes21);
+    let mut roster = roster_rows(&rows);
+    party_hard(&mut tactics, &mut roster);
+    let mut rated = [false; 13];
+    rated[usize::from(position_byte("CMF"))] = true;
+    rated[usize::from(position_byte("AMF"))] = true;
+    roster[usize::from(tactics.starting_eleven[8])].rated = Some(rated);
+    let (canvas, dims) = held_dims(&mut window, &mut tactics, &mut view, &roster, 8, (30, 26));
+    let areas = super::lit_area::lit_rects(canvas, &rated);
+    assert!(
+        areas.len() == 2 && overlap(areas[0], areas[1]) > 0.0,
+        "premise: two overlapping areas"
+    );
+    let lit = egui::Rect::from_min_max(
+        egui::pos2(canvas.left(), canvas.top() + SPOT_Y0 - SPOT_YS * 34.5),
+        egui::pos2(canvas.right(), canvas.top() + SPOT_Y0 - SPOT_YS * 15.5),
+    );
+    check_dims(canvas, lit, &dims);
 }
 
 // The lit area again, for a rated position whose whole row sits inside

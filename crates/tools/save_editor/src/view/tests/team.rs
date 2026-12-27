@@ -428,6 +428,100 @@ fn the_pickers_rgb_fields_read_and_take_the_stored_channels() {
     );
 }
 
+// While a colour is dragged in the picker, the numbers beside it are the
+// colour under the pointer, as its swatch is; the save takes it at the
+// release.
+// SE-GUI-10
+#[test]
+fn the_numbers_beside_a_colour_follow_a_drag_in_the_picker() {
+    let path = fixture(PesVersion::Pes21, "team_colour_drag");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    open_team_view(&mut window, &mut view, 701);
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, colour_fields(&nodes)[0], &mut view);
+    let nodes = draw(&mut window, &mut view);
+    let before = colour_numbers(&nodes, "Color 1").value().map(str::to_owned);
+    let stored = team_entry(&view, 701).colors;
+    let square = node_labeled(&nodes, Role::Slider, "saturation and value")
+        .bounds()
+        .expect("the square's bounds");
+    // The square's top right corner: the full colour.
+    let press = centre(node_labeled(&nodes, Role::Slider, "saturation and value"));
+    let held = egui::pos2(square.x1 as f32 - 1.0, square.y0 as f32 + 1.0);
+    window.frame(pointer_at(press, true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    window.frame(vec![egui::Event::PointerMoved(held)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        team_entry(&view, 701).colors,
+        stored,
+        "premise: nothing is stored before the release"
+    );
+    let dragged = colour_numbers(&nodes, "Color 1").value().map(str::to_owned);
+    assert_ne!(dragged, before, "the numbers follow the drag");
+
+    window.frame(pointer_at(held, false), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let color = team_entry(&view, 701).colors.expect("colours")[0];
+    assert_eq!(
+        dragged.as_deref(),
+        Some(format!("{:>2} {:>2} {:>2}", color.red, color.green, color.blue).as_str()),
+        "they were the colour the release stored"
+    );
+}
+
+// A team's name shows its colour codes as typed text, `\x11` and the
+// digits, as a player's does, so a member can read and edit them; the
+// save holds the code's own byte.
+// SE-GUI-10
+#[test]
+fn a_team_names_colour_code_reads_and_edits_as_typed_text() {
+    let path = crate::test_support::scratch("team_name_code").join("EDIT00000000");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    file.team_mut(701).unwrap().name = "\u{11}cb7bec5ff/3/".to_owned();
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    open_team_view(&mut window, &mut view, 701);
+    let nodes = draw(&mut window, &mut view);
+    let field = bar_name_field(&nodes);
+    assert_eq!(
+        field.value(),
+        Some("\\x11cb7bec5ff/3/"),
+        "the code shows as typed text"
+    );
+    click(&mut window, field, &mut view);
+    // As much more as the field stores, its two codes a byte each where
+    // the box spells them in four: the typed text is longer than the limit.
+    let limit = schema_for(PesVersion::Pes21)
+        .team
+        .texts
+        .iter()
+        .find(|spec| spec.text == TeamText::Name)
+        .expect("every version stores the team name")
+        .len;
+    let rest = "A".repeat(usize::try_from(limit).unwrap() - "\u{11}cb7bec5ff/3/\u{11}d".len());
+    window.frame(
+        vec![
+            key(egui::Key::End, egui::Modifiers::NONE, true),
+            egui::Event::Text(format!("\\x11d{rest}")),
+        ],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    assert_eq!(
+        team_entry(&view, 701).name,
+        format!("\u{11}cb7bec5ff/3/\u{11}d{rest}"),
+        "both codes are stored with their own byte"
+    );
+}
+
 // The kit slots' grid spaces its rows by the gap between their boxes, as
 // the draft's does: each slot's two number boxes stand 6 under the slot
 // above's, 24 apart top to top.

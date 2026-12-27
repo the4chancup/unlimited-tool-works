@@ -873,7 +873,8 @@ fn colour_2s_channels_merge_into_one_row() {
 }
 
 /// A name edit's two diffs in `compare_teams`' order: the side-effect
-/// flag as the report row, the `Team` row.
+/// flag as the report row, the `Team` row, whose colour codes are spelled
+/// as the name's box spells them.
 #[test]
 fn a_name_edit_is_a_team_row_plus_the_flags_report_row() {
     let version = PesVersion::Pes17;
@@ -895,14 +896,14 @@ fn a_name_edit_is_a_team_row_plus_the_flags_report_row() {
             TeamDiff::Text {
                 text: TeamText::Name,
                 old: "/3/".to_owned(),
-                new: "/3/X".to_owned(),
+                new: "/\u{11}cb7bec5ff3\u{11}d/".to_owned(),
             },
         ],
         &team_name,
     );
     assert_eq!(terms.len(), 2);
     assert_term(&terms[0].0, "Edited name", "off", "on");
-    assert_term(&terms[1].0, "Name", "/3/", "/3/X");
+    assert_term(&terms[1].0, "Name", "/3/", "/\\x11cb7bec5ff3\\x11d/");
 }
 
 /// A rival's row names the club, or Off; a banner's shows its text. The

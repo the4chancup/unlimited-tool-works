@@ -998,11 +998,6 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   points on each side (so 12 before Manager ID, 8 between the ids), and each id's box is 46 wide
   (the draft's `.info-grid` number box; egui's is 40).
 
-  A stroke line under the row sets the team's fields apart from the Tactics (the draft's
-  `.sep`, 8 points from the boxes around it). It is drawn 11 points under the row's controls
-  and 10.5 over the Tactics' first, since the draft's id cells pad their boxes and its Tactics
-  bar is taller than its buttons.
-
   Then the Tactics editor (`tactics.md`), whose bench list shows the players only (12 for a 4cc
   team), not the 21 bench-order entries with 9 `(empty)`.
 - Version-gated widgets render disabled with a tooltip ("PES 19+") rather than

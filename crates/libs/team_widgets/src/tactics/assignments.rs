@@ -187,6 +187,10 @@ pub(super) struct RoleSpec {
     set: fn(&mut SetPieceTakers, u8),
 }
 
+/// The joining players' label, over their chips and in the unsaved
+/// changes' rows.
+pub(super) const JOIN_ATTACK_LABEL: &str = "Join the attack";
+
 /// The six set-piece takers and the captain, in the draft's order.
 pub(super) const SET_PIECES: [RoleSpec; 7] = [
     RoleSpec {
@@ -282,7 +286,7 @@ pub(super) fn player_assignments(
     // "Join the attack" shows its three players as three rows, one per
     // joining player — `Unassigned` where fewer join — all three the
     // one picker's chips.
-    ui.label("Join the attack");
+    ui.label(JOIN_ATTACK_LABEL);
     let join_armed = view.assign == Some(Assign::Join);
     let members: Vec<u8> = joined
         .iter()

@@ -8,7 +8,7 @@ use pes_savefile::interchange::team_toml::labels::{POSITIONS, card_name, stat_na
 use pes_savefile::model::{FormationBreak, FormationLine};
 use pes_version::PesVersion;
 
-use crate::names::append_name;
+use crate::names::{append_name, fill_plain};
 use crate::pitch::FORMATIONS;
 
 /// The failing glyph (`✖`, U+2716): the suite's symbols font holds it.
@@ -589,17 +589,6 @@ pub fn player_head_job(
     job
 }
 
-/// `job`'s `PLACEHOLDER` sections — the plain runs `append_name` leaves —
-/// recoloured `color` (the widget's own text colour, which
-/// `TextFormat::default()`'s gray is not).
-fn fill_plain(job: &mut egui::text::LayoutJob, color: egui::Color32) {
-    for section in &mut job.sections {
-        if section.format.color == egui::Color32::PLACEHOLDER {
-            section.format.color = color;
-        }
-    }
-}
-
 /// One group's header: `Player {id} - {number} - {name}` for a rostered
 /// player (`player_head_job`), `Slot NN` (the roster slot counted from 1) for one the
 /// host lists no player for, `Team-wide issues` for the team's own rows.
@@ -619,7 +608,7 @@ fn group_header(ui: &mut egui::Ui, team: &TeamViolations<'_>, slot: Option<u8>) 
             ),
         },
     };
-    head_label(ui, job);
+    ui.label(job);
 }
 
 /// `job` drawn as one label, a name's plain runs (the `PLACEHOLDER` sections

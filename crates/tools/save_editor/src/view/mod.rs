@@ -1143,10 +1143,11 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
                             Some(Selection::Team(_)) => team::show(ui, view),
                             Some(Selection::Player(..)) | None => {
                                 // The pitch that owns the slot popover is gone
-                                // with the team view: close it here, since its
+                                // with the team view: end it here, since its
                                 // own outside-press handling no longer runs and
-                                // the arrows' gate reads it.
-                                view.tactics.close_popover();
+                                // the arrows' gate reads it, and the pick armed
+                                // on that pitch with it.
+                                view.tactics.leave_pitch();
                                 // The player last shown on his team is the row
                                 // the toggle's player screens go back to from
                                 // the team's row.

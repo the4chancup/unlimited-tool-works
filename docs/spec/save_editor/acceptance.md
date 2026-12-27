@@ -75,7 +75,8 @@ SE-TOML-05 GIVEN a Team TOML, exported from the PES 21 fixture save, of a team b
            THEN the --out save holds the team as converted for PES 18 (both written at the
                 top) with every other byte unchanged, each converted or dropped value is
                 printed as a note line (an edit flag PES 18 lacks, set to false, is dropped
-                with none), and the exit code is 0
+                with none), and the exit code is 0; WHEN --out names a folder THEN the exit code
+                is 3 and no note line is printed
 SE-TOML-06 GIVEN a Team TOML with a player name longer than the target version's name field
            WHEN it is imported
            THEN it exits 0, --out holds the name cut to the field at whole characters and
@@ -84,7 +85,9 @@ SE-TOML-06 GIVEN a Team TOML with a player name longer than the target version's
 SE-TOML-07 withdrawn: no save is stripped, and Team TOML has no `stripped` key (step 8.36b)
 SE-TOML-08 GIVEN a Team TOML whose [team] id the PES 21 fixture save lacks
            WHEN it is imported
-           THEN it is refused naming the team, with exit code 2, and --out is not written
+           THEN it is refused naming the team, with exit code 2, and --out is not written;
+                GIVEN one whose manager_id is another team's in that save, or no manager's of it,
+                THEN it is refused the same way, naming both teams or the team and the ID
 SE-TOML-09 GIVEN a copy of the PES 21 fixture save
            WHEN export-toml --team 714 is run with --out naming that copy
            THEN it is refused with exit code 2, and the copy is unchanged

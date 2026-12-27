@@ -3,7 +3,10 @@
 //! output compared byte for byte under its own salt. A match puts the
 //! member's problem in what the editor writes or in the game; a
 //! `Stale` step or a `Differs` write puts it in a change the journal
-//! never saw or reads differently. The same bundle read serves
+//! never saw or reads differently. A `Differs` write may also come of a
+//! step the replay passes over, a note with no `op`: a change of a team,
+//! a roster or the tactics, or an applied aesthetics patch. The same
+//! bundle read serves
 //! `unpack-session`, which writes the kept files back as files under a
 //! new or empty folder.
 
@@ -69,8 +72,8 @@ pub(crate) enum Outcome {
         only_replayed: Vec<u32>,
         /// Ids the written save alone has.
         only_written: Vec<u32>,
-        /// The first byte the two files differ at, when `players` is
-        /// empty.
+        /// The first byte the two files differ at, when the three lists
+        /// are empty.
         first_byte: Option<usize>,
     },
     /// A step's old value is not what the replayed entry holds: the
@@ -144,8 +147,8 @@ fn replaced(ops: &[Option<Op>], at: usize, output: usize) -> bool {
 /// The `wrote` compare: the replayed `file` re-encrypted under the kept
 /// output's own salt and compared byte for byte (every write salts
 /// afresh, so no other salt could reproduce it). A mismatch lists the
-/// comparator's rows, or the first differing byte when every row
-/// matches.
+/// comparator's rows and the players one save alone has, or the first
+/// differing byte when there are none.
 fn compare_write(
     bundle: &Bundle,
     file: &EditFile,
@@ -174,7 +177,9 @@ fn compare_write(
     let written = EditFile::from_bytes(&kept.bytes).map_err(|error| not_a_save(&error))?;
     let diff =
         compare(file, &written).map_err(|error| ReplayError::at(at, step, error.to_string()))?;
-    let first_byte = diff.players.is_empty().then(|| {
+    let same_players =
+        diff.players.is_empty() && diff.only_in_a.is_empty() && diff.only_in_b.is_empty();
+    let first_byte = same_players.then(|| {
         replayed
             .iter()
             .zip(&kept.bytes)
@@ -192,8 +197,10 @@ fn compare_write(
 }
 
 /// Replays `bundle`'s journal: the `save-editor` steps' ops applied to
-/// the kept input in journal order (op-less steps are notes and are
-/// skipped), each kept output's write compared at its step.
+/// the kept input in journal order, each kept output's write compared at
+/// its step. A step with no op is a note and is skipped: a change of a
+/// team, a roster or the tactics, or an applied aesthetics patch. A write
+/// after one can differ with nothing missing from the journal.
 pub(crate) fn replay(bundle: &Bundle) -> Result<Vec<Outcome>, ReplayError> {
     let mut outcomes = Vec::new();
     let studio = studio_core::shell::version_label();
@@ -718,6 +725,7 @@ mod tests {
             Outcome::Differs {
                 only_replayed,
                 only_written,
+                first_byte,
                 ..
             },
         ] = outcomes.as_slice()
@@ -726,6 +734,7 @@ mod tests {
         };
         assert_eq!(only_replayed, &[70102]);
         assert_eq!(only_written, &[9_999_999]);
+        assert_eq!(*first_byte, None, "the lists say what differs");
     }
 
     // The Height step's op with its `old` raised by one is `Stale` at

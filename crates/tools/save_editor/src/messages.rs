@@ -13,7 +13,6 @@ use pes_savefile::interchange::team_toml::ImportNote;
 use pes_savefile::model::names::display_name;
 use pes_savefile::model::roster_order_player_id;
 use pes_savefile::ops::compare::{PlayerDiff, TeamDiff};
-use pes_version::PesVersion;
 use studio_core::{CatalogRow, Disposition, Message, MessageCode, Scope, Severity};
 use team_widgets::violations::{
     ListedPlayer, Wording, player_label, rule_name, sentence, violation_detail,
@@ -27,11 +26,11 @@ pub(crate) const TOOL_ID: &str = "save-editor";
 pub(crate) enum Code {
     /// `export-toml` wrote one team's file (`team`, `path`).
     TeamExported,
-    /// `import-toml`: in a team file of another version, a key the save's version does not
-    /// store; dropped (`path`).
+    /// `import-toml`: a key of the team file dropped for the save's version (`path`; `CATALOG`
+    /// says when).
     ImportKeyNotInVersion,
-    /// `import-toml`: a value the save's version cannot store (an instruction it lacks);
-    /// written as off (`path`, `label`).
+    /// `import-toml`: a value of the team file written as off for the save's version (`path`,
+    /// `label`; `CATALOG` says which).
     ImportValueNotEncodable,
     /// `import-toml`: a shirt number above the save's version's highest, or, in a team file of
     /// another version, a face type above its cap, a motion above its last, or a skin colour
@@ -412,19 +411,6 @@ pub(crate) fn import_note(note: &ImportNote) -> Message {
     }
 }
 
-/// The refusal's sentence for two saves of different versions, each named as a
-/// member reads it (`PES 2021`): the CLI's `diff` refusal.
-pub(crate) fn version_mismatch_sentence(
-    first_role: &str,
-    first: PesVersion,
-    second_role: &str,
-    second: PesVersion,
-) -> String {
-    format!(
-        "{first_role} is a {first} save and {second_role} a {second} one, but both must be of the same version"
-    )
-}
-
 /// One `diff` row's texts: the field by its schema name (`BootsId`, `FacialHairType`,
 /// `Name`; `face_run` for the run's bits no field names, whose values are the two runs'
 /// fingerprints) and the old and new values. The JSON report carries the three strings;
@@ -597,6 +583,8 @@ pub(crate) fn message(code: Code, context: Vec<(&'static str, String)>) -> Messa
 
 #[cfg(test)]
 mod tests {
+    use pes_version::PesVersion;
+
     use super::*;
 
     #[test]

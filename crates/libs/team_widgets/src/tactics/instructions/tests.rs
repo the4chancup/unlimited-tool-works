@@ -17,7 +17,76 @@ use crate::test_support::{
 #[test]
 fn each_combo_lists_its_side_less_tight_marking() {
     let mut window = Headless::sized(800.0, 1200.0);
-    for version in [PesVersion::Pes17, PesVersion::Pes19, PesVersion::Pes21] {
+    // Each version's two lists, in its stored table's order.
+    for (version, attack_list, defence_list) in [
+        (
+            PesVersion::Pes17,
+            vec![
+                "Unassigned",
+                "Hug the Touchline",
+                "False No. 9",
+                "False Full-Backs",
+                "Attacking Full-Backs",
+                "Wing Rotation",
+                "Tiki-Taka",
+                "Centering Targets",
+            ],
+            vec![
+                "Unassigned",
+                "Swarm the Box",
+                "Deep Defensive Line",
+                "Gegenpress",
+                "Counter Target",
+            ],
+        ),
+        (
+            PesVersion::Pes19,
+            vec![
+                "Unassigned",
+                "Hug the Touchline",
+                "False No. 9",
+                "False Full-Backs",
+                "Attacking Full-Backs",
+                "Wing Rotation",
+                "Tiki-Taka",
+                "Centering Targets",
+                "Defensive",
+                "False Winger",
+            ],
+            vec![
+                "Unassigned",
+                "Swarm the Box",
+                "Deep Defensive Line",
+                "Gegenpress",
+                "Counter Target",
+                "Wing-Back",
+            ],
+        ),
+        (
+            PesVersion::Pes21,
+            vec![
+                "Unassigned",
+                "Hug the Touchline",
+                "False No. 9",
+                "False Full-Backs",
+                "Attacking Full-Backs",
+                "Wing Rotation",
+                "Tiki-Taka",
+                "Centering Targets",
+                "Defensive",
+                "False Winger",
+                "Anchoring",
+            ],
+            vec![
+                "Unassigned",
+                "Swarm the Box",
+                "Deep Defensive Line",
+                "Gegenpress",
+                "Counter Target",
+                "Wing-Back",
+            ],
+        ),
+    ] {
         let mut tactics = fixture_tactics(version);
         // Every chip shows a name, so no "Unassigned" chip counts
         // as an offered item below; defence 2 holds an attacking
@@ -91,35 +160,9 @@ fn each_combo_lists_its_side_less_tight_marking() {
                 .map(|(_, node)| node)
                 .collect();
             let drawn = button_labels(&popup, |_| true);
-            // PES 2021's lists, from the draft's `instructionsFor`:
-            // the stored table's order, its own side plus `Off`, less
-            // Tight Marking.
-            let mut expected: Vec<&str> = match (version, side) {
-                (PesVersion::Pes21, InstructionSide::Attack) => vec![
-                    "Unassigned",
-                    "Hug the Touchline",
-                    "False No. 9",
-                    "False Full-Backs",
-                    "Attacking Full-Backs",
-                    "Wing Rotation",
-                    "Tiki-Taka",
-                    "Centering Targets",
-                    "Defensive",
-                    "False Winger",
-                    "Anchoring",
-                ],
-                (PesVersion::Pes21, InstructionSide::Defence) => vec![
-                    "Unassigned",
-                    "Swarm the Box",
-                    "Deep Defensive Line",
-                    "Gegenpress",
-                    "Counter Target",
-                    "Wing-Back",
-                ],
-                _ => offered(version, side, false)
-                    .iter()
-                    .map(|inst| instruction_label(*inst))
-                    .collect(),
+            let mut expected = match side {
+                InstructionSide::Attack => attack_list.clone(),
+                InstructionSide::Defence => defence_list.clone(),
             };
             if wrong_side {
                 expected.push("Hug the Touchline");
@@ -740,6 +783,56 @@ fn a_pick_keeps_the_target_only_between_two_that_take_one_of_ours() {
         assert_eq!(
             entry.player, kept,
             "{held:#04x} to {picked:?}: the target byte"
+        );
+    }
+}
+
+// A pick of an instruction that takes none of ours puts back the byte the
+// entry was opened with only where the opened instruction took no target:
+// a player's slot, or the opponent's under Tight Marking, left under an
+// instruction that takes none is a byte the game never writes there, so
+// 255 goes in.
+#[test]
+fn a_target_less_pick_never_leaves_the_opened_instructions_target() {
+    let version = PesVersion::Pes21;
+    let encode = |inst| instruction::encode(version, inst).expect("PES 21 stores it");
+    let rows = fixture_rows(version);
+    let roster = roster_rows(&rows);
+    for (opened, target, picked, expected) in [
+        (Instruction::CounterTarget, 5, Instruction::Off, NO_TARGET),
+        (Instruction::TightMarking, 5, Instruction::Off, NO_TARGET),
+        (Instruction::Gegenpress, 0, Instruction::Off, 0),
+        (Instruction::Gegenpress, 0xFF, Instruction::Off, NO_TARGET),
+    ] {
+        let mut window = Headless::sized(800.0, 1200.0);
+        let mut tactics = fixture_tactics(version);
+        named_assignments(&mut tactics);
+        *first_instruction(&mut tactics, InstructionSide::Defence) = AdvancedInstruction {
+            instruction: encode(opened),
+            player: target,
+        };
+        window.opened_tactics = Some(tactics.clone());
+        let mut view = TacticsView::default();
+        let (nodes, _) = window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
+        let combo = combo_row(&nodes, 0)[1];
+        click(
+            &mut window,
+            combo,
+            version,
+            &mut tactics,
+            &mut view,
+            &roster,
+        );
+        let (ids, _) = window.tactics_ids(version, &mut tactics, &mut view, &roster, vec![]);
+        let item = entry_id(&ids, Role::Button, instruction_label(picked));
+        window.action_click_tactics(item, version, &mut tactics, &mut view, &roster);
+        assert_eq!(
+            *first_instruction(&mut tactics, InstructionSide::Defence),
+            AdvancedInstruction {
+                instruction: encode(picked),
+                player: expected,
+            },
+            "opened {opened:?} over {target}"
         );
     }
 }
