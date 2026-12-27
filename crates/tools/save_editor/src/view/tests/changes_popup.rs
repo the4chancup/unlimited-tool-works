@@ -6,6 +6,7 @@
 use pes_savefile::interchange::team_toml::TeamToml;
 use pes_savefile::model::channel_to_show;
 
+use super::interchange::{apply, export, picked};
 use super::list::top_list_row;
 use super::prompt::table_rows;
 use super::*;
@@ -885,7 +886,8 @@ fn the_list_opens_under_the_label_at_its_left_edge() {
 }
 
 /// The PES 21 fixture with team 701's first eight players named `P01` to
-/// `P08` and 171 to 178 cm tall, open on team 701's list: the fixture's
+/// `P08`, with the edited flag a name shows under, and 171 to 178 cm tall,
+/// open on team 701's list: the fixture's
 /// placeholders are identical records, which a drag would trade without
 /// a trace.
 fn told_apart(test: &str) -> SaveView {
@@ -894,6 +896,7 @@ fn told_apart(test: &str) -> SaveView {
     for n in 1..=8u8 {
         let player = file.player_mut(70100 + u32::from(n)).unwrap();
         player.name = format!("P{n:02}");
+        player.edit_flags.player = true;
         player.basic.height = 170 + n;
     }
     file.save(&path).unwrap();
@@ -1079,6 +1082,49 @@ fn a_dragged_player_is_one_player_order_row() {
             &["04 P04", "05 P05", "06 P06", "07 P07"],
         )]
     );
+}
+
+// Three players dragged round, then the team imported in the window from the
+// file exported before the drag: the move's row is gone, and an edit of one
+// of the three is his one row. Undo takes back the edit, then the import,
+// which brings the row back.
+// SE-GUI-73
+#[test]
+fn an_import_from_before_a_drag_ends_its_player_order_row() {
+    let mut view = told_apart("changes_list_import");
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1400.0);
+    let exported = export(&view, 701);
+    drag_row(&mut window, &mut view, "01 CB P01", "03 CB P03");
+    let moved = order_row(
+        &["01 P01", "02 P02", "03 P03"],
+        &["01 P02", "02 P03", "03 P01"],
+    );
+    assert_eq!(
+        both_lists(&mut window, &mut view),
+        std::slice::from_ref(&moved),
+        "premise: the drag moved three"
+    );
+
+    picked(&mut window, &mut view, "3.toml", exported.as_bytes());
+    apply(&mut window, &mut view);
+    assert!(!view.is_dirty(), "every player holds his own values again");
+    assert!(no_moves(&view), "the import ended the move");
+
+    let mut edited = player_entry(&view, 70101);
+    edited.basic.height = 190;
+    view.session.as_mut().unwrap().edit_player(1, edited);
+    assert_eq!(
+        both_lists(&mut window, &mut view),
+        [(
+            "P01 · Height".to_owned(),
+            "171".to_owned(),
+            "190".to_owned()
+        )]
+    );
+
+    choose(&mut window, &mut view, "Edit", "Undo");
+    choose(&mut window, &mut view, "Edit", "Undo");
+    assert_eq!(both_lists(&mut window, &mut view), [moved]);
 }
 
 /// The name of the player the selection's slot holds (`slot_player` on
