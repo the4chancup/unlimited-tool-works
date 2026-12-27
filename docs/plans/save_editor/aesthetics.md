@@ -96,7 +96,7 @@ aesthetics** but through the switch:
   Team TOML and legacy squad imports (the section checkbox is disabled, gameplay and tactics
   import as before).
 
-  Copy and Swap stats need no lock: they never move a look, the free-kick motion included. A
+  Copy/swap stats needs no lock: it never moves a look, the free-kick motion included. A
   roster drag is not a look's edit: it moves a whole player to another slot, his looks with
   him, and the next patch writes each id's looks from its export.
 - **Apply aesthetics patch** is the one aesthetics write open by default:

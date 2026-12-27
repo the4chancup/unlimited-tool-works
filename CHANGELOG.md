@@ -145,7 +145,8 @@
   again: rename it once in the game.
 - **Save editor**: PES 2019 shows a player's own name only when the save marks him as edited,
   and PLACEHOLDER otherwise. Importing a Team TOML file that changes a player's name or shirt
-  name now marks him, as renaming him in the game does. Copy/swap stats now leaves each
+  name now marks him, as renaming him in the game does, and so does a Make button that colors
+  his name. Copy/swap stats now leaves each
   player's mark as it was, so copying stats from an unmarked player no longer hides the
   target's name.
 - **Compiler**: a referee with no face model, whose body model brings his head, showed the

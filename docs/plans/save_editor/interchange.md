@@ -88,10 +88,12 @@ the editor exposes them as:
   it read as a note on the group before it, and repeated what the heading and its groups
   say. The code's groups stand indented under its heading.
 
-  A group is one key in words (its last part as the views name it: a stat at the save's
-  version, a skill by its card name, a motion, an edit flag and a preset's instructions with
-  what they belong to: `Manager ID`, `Tight Possession`, `Dribbling motion`,
-  `Preset 1 attacking instructions`) with its number of players. It lists each player's place,
+  A group is one key in words, with its number of players. The words are the field's label on
+  its screen or in the table of changes (`Hair length`, `Skin`), a stat's name at the save's
+  version (`Tight Possession`), a skill's card name, or a motion, an edit flag or a preset's key
+  with what it belongs to (`Dribbling motion`, `Preset 1 fluid formation`,
+  `Preset 1 attacking instructions`). A key that no screen labels reads as its last part
+  (`Kit slots`). The group lists each player's place,
   name and what the note carries (an instruction's or a style's name, a changed value's
   `19 → 0`, a text value as the views spell it, `Custom → Light`, never with its TOML
   quotes, and a shortened name as the game will show it, `→ PARTY HA`). A team key's group lists nothing, its notes' details following its subject on

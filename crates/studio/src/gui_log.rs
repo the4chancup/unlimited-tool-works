@@ -700,7 +700,7 @@ mod tests {
 
     // ST-RUN-09, ST-RUN-10
     #[test]
-    fn last_session_reads_the_logs_last_non_empty_line() {
+    fn last_session_reads_the_logs_last_line() {
         let version = "Unlimited Tool Works v0.0.1 pre-alpha";
         for marker in [CLOSING_LINE, CRASH_REPORTED_LINE] {
             let clean = format!("{version}\nINFO  session: {marker}");

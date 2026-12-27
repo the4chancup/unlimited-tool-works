@@ -10279,9 +10279,10 @@ function ixValue(x) {
   const m = /^"(.*)"$/.exec(x || "");
   return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : x;
 }
-// A note's key in words: its last part as the views name it (a stat at the
-// save's version, a skill as its card), a motion, an edit flag and a
-// preset's instructions named with what they belong to.
+// A note's key in words: a look by its label in the changes list, a stat at
+// the save's version, a skill as its card, a motion, an edit flag and a
+// preset's instructions named with what they belong to, and any other key by
+// its last part.
 function ixSubject(path) {
   const seg = path.replace(/^players\.\d+\./, "").split(".");
   const last = seg[seg.length - 1], parent = seg[seg.length - 2];
@@ -10291,6 +10292,8 @@ function ixSubject(path) {
     : last === "form" ? formLabel() : words(last);
   if (parent === "skills") return cardName(last);
   if (parent === "motion") return words(last) + " motion";
+  if (seg[0] === "appearance")
+    return fieldTerm(pascal((parent === "hair" ? "hair_" : "") + last)).label;
   if (parent === "edit_flags") return words(last) + " edit flag";
   if (parent === "instructions")
     return words(seg[seg.length - 3]) + " " + (last === "attack" ? "attacking" : "defending") + " instructions";
