@@ -307,6 +307,78 @@ fn a_column_takes_what_its_control_takes() {
     }
 }
 
+// A version's own bounds and nations: its shirt numbers' greatest, and a nation that another
+// version has and it lacks. Age, Height and Weight take 0 on every one.
+#[test]
+fn a_column_takes_what_its_version_holds() {
+    // The greatest shirt number, a nation listed and one not.
+    for (version, top_shirt, listed, missing) in [
+        (PesVersion::Pes15, 255_u32, 100_u16, 4_u16),
+        (PesVersion::Pes21, 65535, 4, 100),
+    ] {
+        assert_eq!(
+            u32::from(info_strip::roster_number_max(schema_for(version))),
+            top_shirt,
+            "premise: {version:?}'s shirt numbers"
+        );
+        let nations = crate::nations::nations(version);
+        let has = |nation| nations.iter().any(|&(id, _)| id == nation);
+        assert!(
+            has(listed) && !has(missing),
+            "premise: {version:?} lists {listed} and not {missing}"
+        );
+        let path = fixture(version, "squad_typing_version");
+        let mut file = EditFile::load(&path).unwrap();
+        let team = cup_teams(&file).next().expect("a cup team").clone();
+        let slot = team.roster.iter().position(|slot| slot.player_id != 0);
+        let slot = slot.expect("a player on the team");
+        let id = team.roster[slot].player_id;
+        file.player_mut(id).unwrap().name = "Typed".to_owned();
+        file.save(&path).unwrap();
+        let mut view = SaveView::new();
+        view.open(&path);
+        view.selected = Some(Selection::Player(team.id, slot as u8));
+        let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+        press_squad(&mut window, &mut view);
+        let shirt = |view: &SaveView, _: u32| {
+            let file = view.session.as_ref().unwrap().file();
+            u32::from(file.team(team.id).unwrap().roster[slot].number)
+        };
+        type Read<'a> = &'a dyn Fn(&SaveView, u32) -> u32;
+        let cases: [(&str, u32, u32, Read); 5] = [
+            (info_strip::NUMBER_LABEL, top_shirt, top_shirt + 1, &shirt),
+            (info_strip::AGE_LABEL, 0, 100_000, &|view, id| {
+                player(view, id).basic.age.into()
+            }),
+            (info_strip::HEIGHT_LABEL, 0, 100_000, &|view, id| {
+                player(view, id).basic.height.into()
+            }),
+            (info_strip::WEIGHT_LABEL, 0, 100_000, &|view, id| {
+                player(view, id).basic.weight.into()
+            }),
+            (
+                info_strip::NATION_LABEL,
+                listed.into(),
+                missing.into(),
+                &|view, id| player(view, id).basic.nationality.into(),
+            ),
+        ];
+        for (heading, taken, refused, read) in cases {
+            assert_ne!(read(&view, id), taken, "premise: {heading} is not {taken}");
+            for typed in [taken, refused] {
+                pick(&mut window, &mut view, "Typed", heading);
+                type_text(&mut window, &mut view, &typed.to_string());
+                press(&mut window, &mut view, egui::Key::Enter);
+                assert_eq!(
+                    read(&view, id),
+                    taken,
+                    "{version:?}: {typed} typed over {heading}"
+                );
+            }
+        }
+    }
+}
+
 // The shirt number is the team's and the age the player's: one Undo takes both back.
 #[test]
 fn a_block_over_the_teams_and_the_players_values_is_one_undo_step() {
@@ -476,6 +548,49 @@ fn typing_scrolls_the_active_cell_into_view() {
     );
     press(&mut window, &mut view, egui::Key::Enter);
     assert_eq!(player(&view, 72205).basic.age, 44);
+}
+
+// The wheel takes the cell typed in out of view, where it stays until a key changes the text: a
+// digit, Backspace or a paste brings it back, a key that only moves the caret does not.
+// SE-GUI-122
+#[test]
+fn the_next_letter_typed_brings_the_cell_back_into_view() {
+    let (mut view, mut window) = squad_selection_window("squad_typing_away", 1600.0, 500.0);
+    let heading = stat_name(PesVersion::Pes21, "speed");
+    pick(&mut window, &mut view, "P72203", &heading);
+    type_text(&mut window, &mut view, "8");
+    let key = |which| key(which, egui::Modifiers::NONE, true);
+    for (what, event, text) in [
+        ("a digit", egui::Event::Text("5".to_owned()), "85"),
+        ("Backspace", key(egui::Key::Backspace), "8"),
+        ("a paste", egui::Event::Paste("77".to_owned()), "877"),
+        ("Backspace again", key(egui::Key::Backspace), "87"),
+    ] {
+        wheel_down(&mut window, &mut view, 2000.0);
+        press(&mut window, &mut view, egui::Key::End);
+        for _ in 0..3 {
+            draw(&mut window, &mut view);
+        }
+        let nodes = draw(&mut window, &mut view);
+        assert!(view.squad_typing.is_some(), "premise: still typed in");
+        assert!(
+            !cell_shows(&nodes, "P72203", &heading),
+            "the cell stays out of view before {what}"
+        );
+        window.frame(vec![event], |ui| show(ui, &mut view, &|| Vec::new()));
+        draw(&mut window, &mut view);
+        let nodes = draw(&mut window, &mut view);
+        assert!(
+            cell_shows(&nodes, "P72203", &heading),
+            "{what} brings the cell back"
+        );
+        let field = nodes
+            .iter()
+            .any(|node| node.role() == Role::TextInput && node.value() == Some(text));
+        assert!(field, "{text} in the field after {what}");
+    }
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(speed(&view, 72203), 87, "the whole text is written");
 }
 
 // The active cell may be one that takes no typed text: the block's others still take it.

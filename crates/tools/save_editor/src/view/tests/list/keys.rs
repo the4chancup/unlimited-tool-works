@@ -757,6 +757,86 @@ fn the_arrows_walk_the_lists_rows_across_the_team_rows() {
     );
 }
 
+// Help just opened has the keys: Down leaves the selection where it is until
+// a click on the list gives them back, Help still open.
+// SE-GUI-52
+#[test]
+fn down_moves_nothing_while_help_has_the_keys() {
+    let path = fixture(PesVersion::Pes17, "arrow_keys_help");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::All;
+    view.selected = Some(Selection::Player(701, 0));
+    let mut window = Headless::new();
+    draw(&mut window, &mut view);
+    let down = || vec![key(egui::Key::ArrowDown, egui::Modifiers::NONE, true)];
+    frame_with_help(&mut window, &mut view, Vec::new());
+    frame_with_help(&mut window, &mut view, down());
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 0)),
+        "Down with Help just opened moved nothing"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    let mut rows: Vec<egui::Pos2> = nodes
+        .iter()
+        .filter(|node| player_row(node))
+        .map(centre)
+        .collect();
+    rows.sort_by(|a, b| a.y.total_cmp(&b.y));
+    // 701's third player's, its players being the list's first.
+    let at = rows[2];
+    frame_with_help(&mut window, &mut view, Vec::new());
+    let (help, _) = click_with_help(&mut window, &mut view, at);
+    assert!(!help.contains(at), "premise: Help does not cover the row");
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 2)),
+        "premise: the click selected the row"
+    );
+    frame_with_help(&mut window, &mut view, down());
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 3)),
+        "Down once the list is clicked, Help still open"
+    );
+}
+
+// A click on a row of the popped-out Live AATF selects its player in the list
+// and gives the list the keys, so Down goes on from him.
+// SE-GUI-52
+#[test]
+fn down_goes_on_from_a_player_clicked_in_the_popped_out_live_aatf() {
+    let mut view = SaveView::new();
+    view.open(&fixture(PesVersion::Pes21, "arrow_keys_live"));
+    view.team = TeamChoice::Team(722);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::new();
+    draw(&mut window, &mut view);
+    let row = super::super::squad::windows::popped_out_row(&mut window, &mut view);
+    let down = || vec![key(egui::Key::ArrowDown, egui::Modifiers::NONE, true)];
+    window.frame(down(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(722, 0)),
+        "premise: the window has the keys once it opens"
+    );
+
+    click_at(&mut window, row, &mut view);
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(722, 14)),
+        "premise: the click selected the row's player"
+    );
+    window.frame(down(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(722, 15)),
+        "Down after the click moves to the next player"
+    );
+}
+
 // SE-GUI-52
 #[test]
 fn up_on_the_lists_first_row_moves_nothing() {

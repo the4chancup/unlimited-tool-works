@@ -175,7 +175,7 @@ pub(super) enum CellRead {
 /// A `SKILLS` card's short name, index-aligned with `SKILLS`: the game
 /// has no short names, so these are the editor's own, one word in the
 /// name's capitals, for the Cards Short toggle's narrower chips.
-pub(crate) const SKILL_SHORT: [&str; 41] = [
+pub(in crate::view) const SKILL_SHORT: [&str; 41] = [
     "Scissors",
     "FlipFlap",
     "Marseille",
@@ -221,7 +221,7 @@ pub(crate) const SKILL_SHORT: [&str; 41] = [
 
 /// A `COM_STYLES` card's short name, index-aligned with `COM_STYLES`, on
 /// `SKILL_SHORT`'s terms.
-pub(crate) const COM_STYLE_SHORT: [&str; 7] = [
+pub(in crate::view) const COM_STYLE_SHORT: [&str; 7] = [
     "Trickster",
     "MazingRun",
     "Speeding",
@@ -420,11 +420,11 @@ pub(crate) enum CardsShown {
 
 impl CardsShown {
     /// The modes in the toggle's order.
-    pub(crate) const CHOICES: [CardsShown; 3] =
+    pub(super) const CHOICES: [CardsShown; 3] =
         [CardsShown::All, CardsShown::Owned, CardsShown::Short];
 
     /// The segment's text.
-    pub(crate) fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             CardsShown::All => "All",
             CardsShown::Owned => "Owned",

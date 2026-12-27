@@ -52,12 +52,44 @@ pub fn show_window<R>(
     shown
 }
 
-/// The window layers `show_window` drew: `last` the pass before, `this` the
-/// pass so far. Kept in egui's memory under `drawn_id()`.
+/// Whether a floating window has the keys, so that a view under it takes none
+/// that no widget holds. A window takes them when it opens and when it is
+/// pressed. A press outside the windows gives them back, and so does closing
+/// the last one. A press on a menu, a list or a tooltip changes nothing,
+/// since a window may have opened it. The answer is the last pass's.
+pub fn window_has_keys(ctx: &egui::Context) -> bool {
+    ctx.data(|data| data.get_temp::<Drawn>(drawn_id()))
+        .is_some_and(|drawn| drawn.has_keys)
+}
+
+/// Gives the keys a floating window has back to the view under it, for a
+/// click in the window that sends the user there.
+pub fn release_window_keys(ctx: &egui::Context) {
+    ctx.data_mut(|data| {
+        // Before the first window there is nothing to give back, and a record
+        // made here would keep `record_drawn` from adding `front_the_drawn`.
+        if let Some(mut drawn) = data.get_temp::<Drawn>(drawn_id()) {
+            drawn.has_keys = false;
+            drawn.released = true;
+            data.insert_temp(drawn_id(), drawn);
+        }
+    });
+}
+
+/// The windows `show_window` drew, and whether one has the keys. Kept in
+/// egui's memory under `drawn_id()`.
 #[derive(Clone, Default)]
 struct Drawn {
+    /// The layers drawn the pass before.
     last: Vec<egui::LayerId>,
+    /// The layers drawn in the pass so far.
     this: Vec<egui::LayerId>,
+    /// A window has the keys (`window_has_keys`).
+    has_keys: bool,
+    /// `release_window_keys` was called in this pass. A touchpad's tap can
+    /// press and release in one pass, and the press alone would give the
+    /// window the keys again as that pass ends.
+    released: bool,
 }
 
 fn drawn_id() -> egui::Id {
@@ -89,17 +121,22 @@ fn record_drawn(ctx: &egui::Context, layer: egui::LayerId) {
 /// The highest of them is in front from the next pass, which egui is asked
 /// for at once. A pass that drew a window the pass before did not raises
 /// nothing, because egui brings a window that appears to the front itself.
+/// Whether a window has the keys (`window_has_keys`) is settled here too.
 /// This pass's windows then become the next pass's `last`, so a pass that
 /// drew no window leaves `last` empty with nothing to special-case.
 fn front_the_drawn(ctx: &egui::Context) {
     let mut drawn = ctx
         .data(|data| data.get_temp::<Drawn>(drawn_id()))
         .unwrap_or_default();
+    let appeared = drawn.this.iter().any(|layer| !drawn.last.contains(layer));
+    let released = std::mem::take(&mut drawn.released);
+    drawn.has_keys =
+        !released && !drawn.this.is_empty() && (appeared || keys_after_press(ctx, &drawn));
     if let Some(top) = ctx.top_layer_id()
         && !drawn.this.is_empty()
         && drawn.last.contains(&top)
         && !drawn.this.contains(&top)
-        && drawn.this.iter().all(|layer| drawn.last.contains(layer))
+        && !appeared
     {
         for layer in &drawn.this {
             ctx.move_to_top(*layer);
@@ -108,6 +145,24 @@ fn front_the_drawn(ctx: &egui::Context) {
     }
     drawn.last = std::mem::take(&mut drawn.this);
     ctx.data_mut(|data| data.insert_temp(drawn_id(), drawn));
+}
+
+/// Whether one of `drawn`'s windows has the keys after this pass's press:
+/// as before when there was none, or one on a layer that is neither a window
+/// nor the view under them.
+fn keys_after_press(ctx: &egui::Context, drawn: &Drawn) -> bool {
+    let pressed = ctx.input(|input| {
+        let pointer = &input.pointer;
+        pointer.any_pressed().then(|| pointer.interact_pos())
+    });
+    let Some(at) = pressed.flatten() else {
+        return drawn.has_keys;
+    };
+    match ctx.layer_id_at(at) {
+        Some(layer) if drawn.this.contains(&layer) => true,
+        Some(layer) if layer.order != egui::Order::Background => drawn.has_keys,
+        _ => false,
+    }
 }
 
 /// Sets the global style's `widgets.open.weak_bg_fill`, the colour egui
@@ -472,6 +527,103 @@ mod tests {
             [bar],
             "Back's title bar once opened again, at {window:?}"
         );
+    }
+
+    /// The windows `keys_after` draws: a title, and the top of a window 20
+    /// points from the left.
+    type Titled = (&'static str, f32);
+    const A: Titled = ("A", 20.0);
+    const B: Titled = ("B", 200.0);
+    /// A point in A, one in B, one in `keys_after`'s list, and one beside all
+    /// three.
+    const IN_A: egui::Pos2 = egui::pos2(40.0, 90.0);
+    const IN_B: egui::Pos2 = egui::pos2(40.0, 270.0);
+    const IN_LIST: egui::Pos2 = egui::pos2(320.0, 40.0);
+    const BESIDE: egui::Pos2 = egui::pos2(500.0, 350.0);
+
+    /// One frame of `windows` and, over them, a list as a menu opens one,
+    /// `inside` run after the windows: whether a window has the keys once it
+    /// ends.
+    fn keys_after(
+        ctx: &egui::Context,
+        events: Vec<egui::Event>,
+        windows: &[Titled],
+        inside: impl Fn(&egui::Context),
+    ) -> bool {
+        run(ctx, events, |ctx| {
+            for &(title, y) in windows {
+                let window = egui::Window::new(title)
+                    .collapsible(false)
+                    .fixed_pos([20.0, y]);
+                show_window(ctx, window, tall_contents);
+            }
+            egui::Area::new(egui::Id::unique("list"))
+                .order(egui::Order::Foreground)
+                .fixed_pos([300.0, 20.0])
+                .show(ctx, |ui| ui.allocate_space(egui::vec2(60.0, 60.0)));
+            inside(ctx);
+            None
+        });
+        window_has_keys(ctx)
+    }
+
+    #[test]
+    fn a_press_decides_whether_a_window_has_the_keys() {
+        let ctx = context(egui::Theme::Dark);
+        let press = |at| click_at(at)[0].clone();
+        for (step, (what, events, windows, has_keys)) in [
+            ("no window yet", Vec::new(), &[][..], false),
+            ("A opens", Vec::new(), &[A], true),
+            ("nothing is pressed", Vec::new(), &[A], true),
+            ("a press beside A", press(BESIDE), &[A], false),
+            ("nothing is pressed again", Vec::new(), &[A], false),
+            (
+                "a press on the list, A without",
+                press(IN_LIST),
+                &[A],
+                false,
+            ),
+            ("a press on A", press(IN_A), &[A], true),
+            ("a press on the list, A with", press(IN_LIST), &[A], true),
+            ("a second press beside A", press(BESIDE), &[A], false),
+            ("B opens over A", Vec::new(), &[A, B], true),
+            ("a press beside both", press(BESIDE), &[A, B], false),
+            ("a press on B", press(IN_B), &[A, B], true),
+            ("B closes, A left", Vec::new(), &[A], true),
+            ("the last one closes", Vec::new(), &[], false),
+            ("A opens again", Vec::new(), &[A], true),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            assert_eq!(
+                keys_after(&ctx, events, windows, |_| {}),
+                has_keys,
+                "step {step}: {what}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_keys_given_back_stay_back_until_the_next_press() {
+        let ctx = context(egui::Theme::Dark);
+        // Before the first window there is nothing to give back, and the
+        // window opened next still takes the keys.
+        release_window_keys(&ctx);
+        assert!(!window_has_keys(&ctx));
+        assert!(keys_after(&ctx, Vec::new(), &[A], |_| {}), "A opens");
+
+        // A click whose press and release come in one frame, as a touchpad's
+        // tap can, and whose handler gives the keys back.
+        let [press, release] = click_at(IN_A);
+        let tap = press.iter().cloned().chain(release).collect();
+        let given_back = keys_after(&ctx, tap, &[A], |ctx| {
+            release_window_keys(ctx);
+            assert!(!window_has_keys(ctx), "given back at once");
+        });
+        assert!(!given_back, "the tap's press does not take them again");
+        assert!(!keys_after(&ctx, Vec::new(), &[A], |_| {}), "nor does rest");
+        assert!(keys_after(&ctx, press, &[A], |_| {}), "the next press does");
     }
 
     #[test]

@@ -1381,6 +1381,8 @@ fn toolbar(
     // the selection's copy is the text, not the save's target. A paste
     // carries the system clipboard's text;
     // `Event::PasteImage` means the clipboard holds an image, no text.
+    // On Squad a paste writes into cells, as typing does, so like typing
+    // it does nothing while a floating window has the keys.
     let copy_key = !typing
         && !ui
             .ctx()
@@ -1393,7 +1395,7 @@ fn toolbar(
                 .iter()
                 .any(|event| matches!(event, egui::Event::Copy))
         });
-    let pasted = if typing {
+    let pasted = if typing || (view.squad && studio_core::widgets::window_has_keys(ui.ctx())) {
         None
     } else {
         ui.input(|input| {
@@ -1431,7 +1433,8 @@ fn toolbar(
     // with them. The modal and gesture gates are the page keys'. Two
     // popups egui's registry never sees (the unsaved-changes list and the
     // tactics' slot popover, both the view's own state drawn through
-    // `egui::Popup`) hold them off the same way.
+    // `egui::Popup`) hold them off the same way, and so does a floating
+    // window that has the keys.
     let arrow_step = if modal_up
         || gesture
         || view.session.is_none()
@@ -1440,6 +1443,7 @@ fn toolbar(
         || view.tactics.popover_area().is_some()
         || ui.ctx().memory(|memory| memory.focused()).is_some()
         || egui::Popup::is_any_open(ui.ctx())
+        || studio_core::widgets::window_has_keys(ui.ctx())
     {
         None
     } else {

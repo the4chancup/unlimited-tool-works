@@ -269,6 +269,28 @@ fn ctrl_c_then_ctrl_v_copies_a_players_stats_onto_the_selected_row() {
     assert_eq!(player_entry(&view, b), b_before, "one undo restores B");
 }
 
+// On the list's screens Ctrl+V is the Edit menu's shortcut on the selected
+// row: it pastes with Help just opened too.
+// SE-GUI-56
+#[test]
+fn ctrl_v_onto_a_list_row_pastes_with_help_just_opened() {
+    let path = stats_fixture("clip_help_open");
+    let (mut window, mut view) = open_window(&path);
+    view.team = TeamChoice::Team(701);
+    let expected = copy_stats_result(&path, 70101, 70102);
+    click_player_row(&mut window, &mut view, 701, 0);
+    let copied = copy(&mut window, &mut view);
+    click_player_row(&mut window, &mut view, 701, 1);
+    frame_with_help(&mut window, &mut view, Vec::new());
+    assert!(
+        studio_core::widgets::window_has_keys(&window.ctx),
+        "premise: Help has the keys"
+    );
+    let paste = vec![egui::Event::Paste(copied)];
+    frame_with_help(&mut window, &mut view, paste);
+    assert_eq!(player_entry(&view, 70102), expected);
+}
+
 /// `rows` selected together on `view`'s save, as `select_gd_group` sets a
 /// group: `selected` the first row, each row's player asserted, the group
 /// asserted on. The rows' player ids, in order.

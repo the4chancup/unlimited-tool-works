@@ -682,14 +682,14 @@ exclude_re = [
     # save_editor: the scrolled rows' regions start at the frozen columns' edge. Started left of it,
     # they reach under the frozen rows' own, made later, which take the pointer. Pinned to its line:
     # the row's right edge, a line below, has the same column and stays measured.
-    "save_editor/src/view/squad/grid\\.rs:903:33: replace \\+ with -",
+    "save_editor/src/view/squad/grid\\.rs:927:33: replace \\+ with -",
     # save_editor: the column under the pointer: `<=` differs only with the pointer exactly on an
     # edge.
     "save_editor/src/view/squad/grid\\.rs:\\d+:55: replace < with <= in cells",
     # save_editor: a text laid out from the left starts at 0, so its start added or taken away is
     # the same.
     "save_editor/src/view/squad/headings\\.rs:\\d+:39: replace - with \\+ in heading$",
-    # save_editor: the `Cards held` run: at equality the room added is 0.
+    # save_editor: a group as wide as its name: at equality the room added is 0.
     "save_editor/src/view/squad/widths\\.rs:\\d+:17: replace < with <= in widths",
     # test_runner: the probe's `sum` only keeps its page-touching loop from being optimized
     # away (`black_box`); its value is never printed or returned, so `*=` (which keeps it 0)

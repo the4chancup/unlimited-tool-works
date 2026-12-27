@@ -2332,6 +2332,38 @@ fn draw(window: &mut Headless, view: &mut SaveView) -> Vec<accesskit::Node> {
     nodes
 }
 
+/// One frame with `events` and Help open over the view: a window of the
+/// test's own, drawn as the shell draws its Help. Returns its rect and the
+/// frame's nodes.
+fn frame_with_help(
+    window: &mut Headless,
+    view: &mut SaveView,
+    events: Vec<egui::Event>,
+) -> (egui::Rect, Vec<accesskit::Node>) {
+    let (rect, nodes, _) = window.frame(events, |ui| {
+        show(ui, view, &|| Vec::new());
+        let help = egui::Window::new("Help")
+            .collapsible(false)
+            .fixed_pos([500.0, 300.0]);
+        studio_core::widgets::show_window(ui.ctx(), help, |ui| ui.label("Contents"))
+            .expect("Help is open")
+            .response
+            .rect
+    });
+    (rect, nodes)
+}
+
+/// A click at `at` with Help open over the view, as `frame_with_help` draws
+/// it: the release frame's rect and nodes.
+fn click_with_help(
+    window: &mut Headless,
+    view: &mut SaveView,
+    at: egui::Pos2,
+) -> (egui::Rect, Vec<accesskit::Node>) {
+    frame_with_help(window, view, pointer_at(at, true));
+    frame_with_help(window, view, pointer_at(at, false))
+}
+
 /// One frame with no input, `WHEEL_DRAIN_STEP` after the last: its nodes.
 fn drain_frame(window: &mut Headless, view: &mut SaveView) -> Vec<accesskit::Node> {
     let (_, pairs, _) = window.frame_after(WHEEL_DRAIN_STEP, Vec::new(), |ui| {

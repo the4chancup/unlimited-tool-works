@@ -360,6 +360,17 @@ fn a_scrolled_tables_parts_line_up() {
         "no edge at GK's left in {edges:?}"
     );
 
+    // No group's edge stands past the table's right end, on the scroll bar or
+    // in the window's margin.
+    let window_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, window.screen);
+    for (x, top, _) in down(&lines(&shapes, window_rect.expand(1.0e5), edge)) {
+        assert!(
+            top < table.min.y - 0.5 || x < inner.max.x,
+            "an edge at {x}, past {}",
+            inner.max.x
+        );
+    }
+
     // Two lines cross the headings, and one runs between each two rows in
     // view, none past the bar.
     let crossing = across(&lines(&shapes, table, faint));
@@ -416,6 +427,143 @@ fn a_scrolled_tables_parts_line_up() {
         table.min + egui::vec2(5.0, 5.0),
     );
     assert!(band.is_some() && border > band, "{border:?} over {band:?}");
+}
+
+// The active Pos cell half under the headings, or half under the bar, is cut
+// there with no border along the cut, its other three sides drawn.
+#[test]
+fn an_active_pos_cell_that_is_cut_has_no_border_along_the_cut() {
+    let (mut view, mut window) = squad_selection_window("squad_bands_active", 1224.0, 500.0);
+    let visuals = window.ctx.global_style().visuals.clone();
+    for (name, under_headings) in [("P72206", true), ("P72212", false)] {
+        // Scrolled to where the cell shows whole, then to where it is cut.
+        scroll(&mut window, &mut view, egui::vec2(0.0, 2000.0));
+        scroll(&mut window, &mut view, egui::vec2(0.0, -60.0));
+        press_cell(&mut window, &mut view, name, "Pos");
+        let (nodes, shapes) = frame(&mut window, &mut view);
+        let (_, inner) = table_and_view(&window, &nodes, &shapes);
+        let cell = table_cell_bounds(&nodes, name, "Pos");
+        let cut_at = if under_headings {
+            heading_bounds(&nodes, "Pos").y1 as f32
+        } else {
+            inner.max.y
+        };
+        let middle = (cell.y0 + cell.y1) as f32 / 2.0;
+        scroll(&mut window, &mut view, egui::vec2(0.0, cut_at - middle));
+
+        let (nodes, shapes) = frame(&mut window, &mut view);
+        let cell = table_cell_bounds(&nodes, name, "Pos");
+        assert!(
+            (cell.y0 as f32 + 5.0..cell.y1 as f32 - 5.0).contains(&cut_at),
+            "premise: {name}'s cell from {} to {} is cut at {cut_at}",
+            cell.y0,
+            cell.y1
+        );
+        let borders: Vec<(egui::Rect, egui::Rect)> = shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape)
+                    if shape.stroke.width == 2.0
+                        && shape.stroke.color == visuals.selection.stroke.color =>
+                {
+                    Some((shape.rect, clipped.clip_rect))
+                }
+                _ => None,
+            })
+            .collect();
+        let [(border, clip)] = borders[..] else {
+            panic!("one active cell, not {borders:?}");
+        };
+        // The border runs inside its rect, so a side shows when the clip
+        // reaches the rect's edge.
+        let sides = [
+            ("left", clip.min.x <= border.min.x),
+            ("right", clip.max.x >= border.max.x),
+            ("top", clip.min.y <= border.min.y),
+            ("bottom", clip.max.y >= border.max.y),
+        ];
+        let cut_side = if under_headings { "top" } else { "bottom" };
+        for (side, shows) in sides {
+            assert_eq!(shows, side != cut_side, "{name}'s {side} side");
+        }
+        let clipped_at = if under_headings {
+            clip.min.y
+        } else {
+            clip.max.y
+        };
+        assert_near(clipped_at, cut_at, "where the border is cut");
+    }
+}
+
+// A group's name stands inside its own columns, however few and narrow they
+// are, beside the frozen columns or scrolled to the table's end.
+#[test]
+fn a_groups_name_stands_inside_its_own_columns() {
+    let official = aatf::official_file();
+    let (before, rest) = official.split_once("tricks: [").expect("the tricks");
+    let (_, after) = rest.split_once(']').expect("their end");
+    let path = gd_named("squad_bands_names");
+    let mut file = EditFile::load(&path).unwrap();
+    for id in gd_ids(&file) {
+        // Bhutan: one digit.
+        file.player_mut(id).unwrap().basic.nationality = 4;
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(1224.0, 500.0);
+    press_squad(&mut window, &mut view);
+    for (tricks, group, columns, across) in [
+        (
+            "",
+            "General info",
+            &[
+                info_strip::NUMBER_LABEL,
+                info_strip::AGE_LABEL,
+                info_strip::NATION_LABEL,
+            ][..],
+            0.0,
+        ),
+        (
+            "\"scissors_feint\"",
+            "Tricks",
+            &["Scissors Feint"],
+            -10_000.0,
+        ),
+        // Without tricks, the two cards the official rules give for free.
+        ("", "Free cards", &["Malicia", "Captaincy"], -10_000.0),
+    ] {
+        let rules = format!("{before}tricks: [{tricks}]{after}");
+        pick_imported(&mut view, &format!("{group}.4ccrules"), &rules);
+        draw(&mut window, &mut view);
+        scroll(&mut window, &mut view, egui::vec2(across, 0.0));
+        let (nodes, shapes) = frame(&mut window, &mut view);
+        let (table, inner) = table_and_view(&window, &nodes, &shapes);
+        let name = text(&texts(&shapes, table), group).rect;
+        let cells: Vec<accesskit::Rect> = columns
+            .iter()
+            .map(|heading| heading_bounds(&nodes, heading))
+            .collect();
+        // Every column but the last keeps the width its own cells take.
+        let own = (cells[0].x1 - cells[0].x0) * cells.len() as f64;
+        assert!(
+            own < f64::from(name.width()) + 8.0,
+            "premise: {group}'s columns alone take {own}, its name {}",
+            name.width()
+        );
+        let (left, right) = (cells[0].x0 as f32, cells[cells.len() - 1].x1 as f32);
+        assert!(
+            left >= table.min.x + 232.0 - 0.5 && right <= inner.max.x + 0.5,
+            "premise: {group}'s columns are in view"
+        );
+        assert!(
+            name.min.x >= left + 3.5 && name.max.x <= right - 3.5,
+            "{group} from {} to {}, its columns from {left} to {right}",
+            name.min.x,
+            name.max.x
+        );
+    }
 }
 
 // In a window taller than the rows, the Pos cells' tint and the lines run

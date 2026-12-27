@@ -179,8 +179,14 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let session = view.session.as_mut().expect("checked above");
     let rows = selection::list(session.file(), &view.team, &view.filter, view.team_category);
     // The selected row's index and the reveal `reveal_selected` asks for,
-    // when one is set and the row is listed: scrolled to below.
-    let reveal = std::mem::take(&mut view.reveal_selected).and_then(|reveal| {
+    // when one is set and the row is listed: scrolled to below. A row
+    // clicked in a floating window takes the member to the list, as to the
+    // Squad table, so the window gives the keys back.
+    let asked = view.reveal_selected.take();
+    if asked.is_some() {
+        studio_core::widgets::release_window_keys(ui.ctx());
+    }
+    let reveal = asked.and_then(|reveal| {
         rows.iter()
             .position(|row| Some(row_selection(*row)) == view.selected)
             .map(|index| (index, reveal))
