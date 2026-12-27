@@ -73,7 +73,11 @@ model's own name. Where the search picks another one, the model's materials are 
 will say of a folder's `.model` files what it says on PES 15 to 17:
 
 - a `.model` that an entry lists is converted with the `.mtl` that the entry names, in place of the search's;
-- a `.model` that no entry lists is left out, with `xml_model_unlisted`. The hair that the game loads by name is kept, with its `hair.mtl`;
+- a `.model` that no entry lists is left out, with `xml_model_unlisted`. The hair that the game loads by name is kept, with its `hair.mtl`, but
+  for `hair_d_win32.model`, which is compiled into nothing on PES 18 to 21, with an xml or without. It is the hair of the low-detail player that the
+  older games draw far away, and its material is in the game's own `hair_d.mtl`;
+- an Error in the xml leaves the folder out, as it does on PES 15 to 17, because a file that can't be followed says nothing about which models to
+  take. The `<dif>` is not read;
 - a model of `Common/` that an entry names is taken as if a `.common` link stood for it in the folder. The game's older engine loads it from the
   path alone, so those exports have no link (51 entries);
 - an entry's type decides between the gloves, the boots and the face where the model's name says another place (47 entries, such as

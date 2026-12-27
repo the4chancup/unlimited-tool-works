@@ -23614,3 +23614,14 @@ seldom named after the models. The search by name took the wrong ones, and 206 f
 the exports that 1.0.0 is tested on. The gap was known from the referees' exports, where it counted as a low priority.
 Not chosen: the Export upgrader renaming the `.mtl` files after the models, which would turn one file that serves several models into copies.
 Plan: `team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)", "A member's `face.xml` on PES 18 to 21"; worklog `cupxml`.
+
+## 2026-12-27 — team_compiler — `hair_d_win32.model` is compiled into nothing on PES 18 to 21, and the xml's Errors hold there
+Decision: on PES 18 to 21 the Compiler leaves out `hair_d_win32.model`, with a `face.xml` or without, and reports nothing. Where it
+follows a member's `face.xml`, what the check calls an Error leaves the folder out as on PES 15 to 17, but for the `<dif>`, which is not read.
+Why: of the 168 player folders of the Autumn 26 exports left out over a material on PES 2019, 26 fail on that model, whose material
+`modD_phone` no `hair.mtl` defines. The game defines it in its own `face/common/hair_d.mtl`, beside a folder of `modD` and `low_` files
+(`character/d`), so it is the hair of the low-detail player drawn far away. That use is inferred from the files, not seen in the game. PES 18 to 21
+have no counterpart, and a converted `hair_high` is drawn at every distance. An xml that cannot be followed says nothing about which
+models to take, so guessing there would bring back the wrong materials.
+Not chosen: giving the model `hair.mtl`'s material, which would draw a second hair over the first.
+Plan: `team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)", "A member's `face.xml` on PES 18 to 21", edited; worklog `cupxml1`.

@@ -4374,11 +4374,21 @@ and no phase closes with one outstanding.
       each. The Autumn Cup's 29 clean ones, which hold 639 players, then compiled for PES 2019 in 22 seconds and left out 206 folders, most of them
       players'. For PES 2017 the same compile leaves out 103. What stands in the way:
       - [ ] **cupxml** on PES 18 to 21 the Compiler ignores a member's `face.xml`, so a model gets another `.mtl` than the one the xml names, its materials
-        are not found and the player is left out: 382 such errors for PES 2019 against 76 for PES 2017. The ruling is in the plan
+        are not found and the player is left out: 168 players' folders for PES 2019 against 68 for PES 2017. 26 of them fail on `hair_d_win32.model`,
+        the hair of a player seen from afar, which those versions have no use for. The ruling is in the plan
         (`plans/team_compiler/pipeline.md`, "A member's `face.xml` on PES 18 to 21"). The same gap was found on the referees' exports ("a member's own
         `face.xml` is ignored")
-        - [ ] **cupxml1** [after cupfix1] the pairing, and the models no entry lists. In `cupfix1`'s worktree
-        - [ ] **cupxml2** [after cupxml1] the models of `Common/` that an entry names with no link, and the types that a model's name does not say
+        - [ ] **cupxml1** [after cupfix1] the pairing, the models no entry lists, and the distant hair. In `cupfix1`'s worktree. The brief is ready
+          (`.tmp/lead/brief_cupxml1.md`), and so are the texts of the specification (`.tmp/lead/cupxml1_docs.edits`), which need main merged into the
+          branch first. Merged after `cut003`, with a changelog line
+        - [ ] **S1cupxml1** [after cupxml1] the free round over it (Tier 1: the models in a CPK)
+        - [ ] **cupxml2** [after cupxml1] the models of `Common/` that an entry names with no link, and the types that a model's name does not say. Four of
+          `/fit/`'s players have one entry each, at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw the model at every distance
+        - [ ] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
+          and from the far camera, to see that his hair is there at both
+      - [ ] **cupdif** 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
+        bundled one in its place. There are only 17 different ones in all. To find out in the game, on a few of these players, whether that changes how they look: the
+        two engines use a diff differently (the plan's "A face made for the other engine", `plans/model_conversion/conversion.md`)
       - [~] **cupfix1** `cupmips`, `cuplinks` and `cupnames` in one slice, an Opus sidekick's (`.tmp/lead/brief_cupfix1.md`, `sk/cupfix1` in
         `sk_a3mipsfix`). It merges after 0.0.3 is cut (`cut003`)
       - [ ] **S1cupfix1** [after cupfix1] the free round over it (Tier 1: textures and exports)
@@ -4390,8 +4400,12 @@ and no phase closes with one outstanding.
       - [ ] **cupnames** a zip with a folder whose name Windows can't hold is refused whole, on both of `/an/`'s exports. The Export upgrader should
         clean the name, as it does for a player's
       - [ ] **cupmats** models that use a material their `.mtl` does not define, on PES 2017 too: 76 in the Autumn Cup's exports and 27 in the qualifiers'. The
-        Compiler leaves the player out, but the cup was played with them. To find out: what the game draws there, and then who mends it, the upgrader or
-        the member
+        Compiler leaves the player out, but the cup was played with them. At least one team means it: 20 of `/vrpg/`'s players pair a stock head with a
+        `.mtl` that holds an empty `<materialset>`, which hides the head only if the game draws no such mesh. Our catalog says that it draws one with a
+        fallback material, which nobody has seen. If the look below shows nothing drawn, such a mesh becomes a Warning and is left out of the models
+        converted for PES 18 to 21, in place of the player
+        - [ ] **cupmatslook** in the game, on PES 2017: a player of `/vrpg/` with that empty `.mtl` (`05 - TROLLFACE`), compiled with `pass_through`, beside one of
+          `/vmg/`'s with a single mesh of that kind (`05 - Mafia Works`, whose model lacks `medic`)
       - [ ] **cupfaces** 30 players have a mesh past the 21,845 faces that the `.model` format is held to. On PES 18 to 21, where the model is converted
         anyway, the mesh could be split
       - [ ] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
