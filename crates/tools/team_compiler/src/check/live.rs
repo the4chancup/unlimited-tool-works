@@ -384,7 +384,6 @@ impl LiveCheck {
     fn drop_rows(&mut self) {
         self.rows.clear();
         self.layouts.clear();
-        self.reading.clear();
         self.seen = None;
         self.teams_list_file = None;
         self.rows_version += 1;

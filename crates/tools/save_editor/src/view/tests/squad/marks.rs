@@ -116,6 +116,12 @@ fn the_official_rulesets_marks_on_gd() {
         let on_pos = column_marks(&shapes, &nodes, &name, "Pos");
         assert_eq!(on_pos.len(), 1, "{name}'s Pos cell carries one mark");
         assert_eq!(on_pos[0].0, ERROR, "{name}'s Pos mark is the error's");
+        let pos = heading_bounds(&nodes, "Pos");
+        assert!(
+            (f64::from(on_pos[0].1.x) - (pos.x0 + pos.x1) / 2.0).abs() < 2.0,
+            "{name}'s Pos mark {:?} is centred in {pos:?}",
+            on_pos[0].1
+        );
         // The starters' fielded position has no column: the name carries it.
         let on_name: Vec<&str> = column_marks(&shapes, &nodes, &name, "Name")
             .into_iter()

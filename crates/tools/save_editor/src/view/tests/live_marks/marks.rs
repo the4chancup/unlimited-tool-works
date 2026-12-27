@@ -452,6 +452,14 @@ fn a_cards_mark_stands_on_the_panel_that_draws_it() {
         ("noaside.4ccrules", com_alone.replace("tricks", "moves")),
         ("com.4ccrules", com_alone),
         ("tricks.4ccrules", with_free("rabona", "double_touch")),
+        // A required card that the ruleset's own panel does not draw.
+        (
+            "skill.4ccrules",
+            with_free("malicia", "heading").replace(
+                "free_cards: [\"malicia\"]",
+                "require_cards: [\"super_sub\"]",
+            ),
+        ),
     ] {
         let rules = aatf::Rules::load(&text).expect("the edited file loads");
         pick_imported(&mut view, name, &text);
@@ -511,6 +519,7 @@ fn a_cards_mark_stands_on_the_panel_that_draws_it() {
         ("free", "Skills"),
         ("free", "Tricks"),
         ("required", "Free cards"),
+        ("required", "Skills"),
     ];
     assert_eq!(
         seen.into_iter().collect::<Vec<_>>(),

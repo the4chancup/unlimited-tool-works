@@ -809,6 +809,24 @@ why = "refresh, the one reader, returns first while no file is picked, and pick,
 [[exclude]]
 path = "crates/tools/save_editor/src/view/patch.rs"
 kind = "bool"
+description = "in new: list_undrawn: false becomes true | removed: false"
+why = "list, the one reader, is drawn only while a patch is loaded, and load, the one way to load one, sets the flag true"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/session/mod.rs"
+kind = "call"
+description = "in moves_taken_back: the insert() statement is deleted | removed: counted.insert(id);"
+why = "each player of a group then finds the same group again, so took holds its pairs once for each: trade, and the undo of a Move, read every origin before the first write, and writing a pair twice writes the same origin"
+
+[[exclude]]
+path = "crates/studio_core/src/widgets/wheel.rs"
+kind = "bool"
+description = "in default: taken: false becomes true | removed: false"
+why = "the first turn of the wheel sets the flag false before it is read, and until then it zeroes a vertical scroll that is zero already"
+
+[[exclude]]
+path = "crates/tools/save_editor/src/view/patch.rs"
+kind = "bool"
 description = "in new: refusal_recorded: false becomes true | removed: false"
 why = "refresh, the one reader, returns first while no patch is loaded, and load, the one way to load one, sets the flag false"
 

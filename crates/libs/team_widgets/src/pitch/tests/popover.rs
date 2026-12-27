@@ -577,10 +577,16 @@ fn close_popover_closes_the_open_popover() {
         "premise: the popover is open"
     );
 
+    let open = view.popover.take();
+    view.popover.clone_from(&open);
     view.close_popover();
     window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, vec![]);
     assert_eq!(view.popover, None, "closed by the host");
     assert_eq!(popover_rect(&window.ctx, &view), None, "nothing drawn");
+
+    view.popover = open;
+    view.leave_pitch();
+    assert_eq!(view.popover, None, "closed as the pitch is left");
 }
 
 // An armed pick is of the pitch it was armed on. The next pitch drawn
