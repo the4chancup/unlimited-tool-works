@@ -194,8 +194,9 @@
 - **Compiler and Export upgrader**: a damaged `.ftex` texture whose size does not match the data it
   holds now fails with an error on that file, where it could close the program or write a cut or
   padded texture.
-- **Compiler**: a damaged `.fmdl` model with a face count far larger than its file holds now fails
-  with an error on that file, where it closed the program.
+- **Compiler and Export upgrader**: a damaged `.fmdl` model with a face count far larger than its
+  file holds no longer closes the program. The Compiler now gives an error on that file, and the
+  Export upgrader copies it as it is.
 - **Compiler**: on PES 2018 to 2021, the referees' marker on the grass never showed in a match,
   because it was written under a name the game doesn't load for referees. It now shows, with the
   picture of the export's own `ref_marker.dds`.

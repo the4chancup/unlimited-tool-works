@@ -292,8 +292,8 @@ pub struct Probe {
 ///   that is no byte-aligned 8-bit field inside the pixel, or no channel
 ///   mask at all;
 /// - a block texture past the decoder's 4 GiB limit;
-/// - an FTEX cube map or volume, or an FTEX whose size is zero or whose mip
-///   count runs past its full chain.
+/// - an FTEX cube map or volume, or an FTEX whose mip count runs past its
+///   full chain.
 pub fn probe(bytes: &[u8], format: SourceFormat) -> Result<Probe, ConvertError> {
     match format {
         SourceFormat::Dds => {

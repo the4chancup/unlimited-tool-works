@@ -1066,14 +1066,48 @@ mod tests {
     #[test]
     fn a_raw_frame_record_declaring_more_than_its_mip_is_refused() {
         // The first frame's record declares an uncompressed size past the
-        // end of the file; a record that does not match its mip's size is
-        // a damaged file, refused before any frame is read.
-        let mut ftex = RAW_FRAMES.to_vec();
-        ftex[68..72].copy_from_slice(&0x1000000u32.to_le_bytes()); // rec0 uncompressed size
-        assert!(matches!(
-            ftex_to_dds(&ftex),
-            Err(FtexError::UnsupportedVariant(_))
-        ));
+        // end of the file, then one byte past its mip's 128; a record that
+        // does not match its mip's size is a damaged file, refused before
+        // any frame is read.
+        for declared in [0x1000000u32, 129] {
+            let mut ftex = RAW_FRAMES.to_vec();
+            ftex[68..72].copy_from_slice(&declared.to_le_bytes());
+            assert!(
+                matches!(
+                    ftex_to_dds(&ftex),
+                    Err(FtexError::UnsupportedVariant(
+                        "a mip's recorded size does not match the header"
+                    ))
+                ),
+                "{declared}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_frame_shorter_than_its_mip_by_more_than_the_slack_is_refused() {
+        // The records' sizes are right in each, and one damaged byte leaves
+        // the first mip's frame short of its size: a chunk count of 1 for 2,
+        // a first chunk whose two sizes read 0, and a chunk of 128 bytes
+        // that reads as a raw one of 12.
+        for (ftex, offset, undamaged, damaged) in [
+            (BC7, 78, 0x02, 0x01),
+            (BC7, 704, 0xa8, 0x00),
+            (BC1, 162, 0x80, 0x0c),
+        ] {
+            assert_eq!(ftex[offset], undamaged, "offset {offset}");
+            let mut bytes = ftex.to_vec();
+            bytes[offset] = damaged;
+            assert!(
+                matches!(
+                    ftex_to_dds(&bytes),
+                    Err(FtexError::UnsupportedVariant(
+                        "a mip's frame is shorter than its size"
+                    ))
+                ),
+                "offset {offset}"
+            );
+        }
     }
 
     #[test]
@@ -1180,26 +1214,34 @@ mod tests {
                 matches!(ftex_to_dds(&bytes), Err(FtexError::UnsupportedVariant(_))),
                 "offset {offset}"
             );
+            assert!(
+                matches!(info(&bytes), Err(FtexError::UnsupportedVariant(_))),
+                "offset {offset}"
+            );
         }
     }
 
     #[test]
     fn a_chunk_ending_past_its_frame_is_refused() {
         // Mip 0's record says 32 compressed bytes; its one chunk record
-        // at byte 160 says 12 compressed and 128 uncompressed. Raising
-        // the chunk's stored size to 128 makes its frame-relative end
-        // (8 + 128) go past the record's 32, which the chunk-end check
-        // refuses. The mirror damage at byte 162, which the short-frame
-        // check would catch, is not tested: the census found real files
-        // whose tiny last mips read short, so that check was left out.
+        // at byte 160 says 12 compressed and 128 uncompressed, at 8 bytes
+        // into the frame. A stored size of 128 ends past the record's 32,
+        // and so does one of 25, but only with the 8 before it.
         assert!(ftex_to_dds(BC1).is_ok());
         assert_eq!(BC1[160], 0x0c);
-        let mut bytes = BC1.to_vec();
-        bytes[160] = 0x80;
-        assert!(matches!(
-            ftex_to_dds(&bytes),
-            Err(FtexError::UnsupportedVariant(_))
-        ));
+        for stored in [0x80, 25] {
+            let mut bytes = BC1.to_vec();
+            bytes[160] = stored;
+            assert!(
+                matches!(
+                    ftex_to_dds(&bytes),
+                    Err(FtexError::UnsupportedVariant(
+                        "a chunk reads past its frame"
+                    ))
+                ),
+                "{stored}"
+            );
+        }
     }
 
     #[test]
