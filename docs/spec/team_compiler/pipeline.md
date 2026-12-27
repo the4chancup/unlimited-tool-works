@@ -1337,10 +1337,10 @@ not a serial scheduling requirement.
   A variant set serves the export's kit numbers from its fallback (`kitF`, else the lowest
   variant with `kit_variant_missing`): copied into each gap on PES 15-17, written once under
   the reference's spelling on PES 18-21, where FoxDen loads it for a kit without a variant of
-  its own, unless the folder holds a file of that name, which then serves. Per-kit *model* sets collapse to one `face.xml` entry on pre-Fox or to the fallback
-  on Fox (`kit_variant_model_left_out`), until the compiler builds the per-kit packages FoxDen
-  reads. Rules and rationale: "Kit-dependent assets" in the [Unified model format
-  spec](../model_format.md).
+  its own, unless the folder holds a file of that name, which then serves. Per-kit *model* sets
+  collapse to one `face.xml` entry on pre-Fox or to the fallback on Fox
+  (`kit_variant_model_left_out`), until the compiler builds the per-kit packages FoxDen reads.
+  Rules and rationale: "Kit-dependent assets" in the [Unified model format spec](../model_format.md).
 
   How the compiler finds a set: a *variant* is a file whose stem holds the token `kit1` to
   `kit9` (delimited by `_`, `-`, `.` or the stem's ends, spelled exactly so), and the files of

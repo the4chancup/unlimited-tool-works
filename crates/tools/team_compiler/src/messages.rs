@@ -199,7 +199,7 @@ pub(crate) enum Code {
     /// not read: a `face_diff.bin` or `face_diff.xml`, on PES 18-21 a `fcl_hair_sim.fclo`, and
     /// on PES 15-17 a `face.xml`. The folder is a player's with no face model, or with
     /// `ingame_face.toml` or a `.copy` link, a shared face folder with no face model, or a
-    /// shared boots or gloves folder.
+    /// shared boots or gloves folder, whose `face.xml` gets `XmlIgnoredShared` instead.
     FaceFileNotUsed,
     /// A file a model folder admits that no package reads, planning giving it no role (a
     /// `.skl` pairing no model, a `.common` link to a kind

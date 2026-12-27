@@ -46,7 +46,8 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`),
   now the window that freezes on a whole cup's patch (`patchfreeze`, `genwrap`, `ckneon2surv`), the Squad table (`n1squad`),
-  the rules' sentences and marks (`n1rules`) and the moves that an import puts back (`n1editorfix`).
+  the rules' sentences and marks (`n1rules`), the moves that an import puts back (`n1editorfix`) and the hand-made mip levels
+  whose check and compile differ (`a3mipsfix`).
 - The checkpoints over what those rounds changed (`ckneon2`, `ckneon3`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -6201,11 +6202,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **A3mips** 2026-12-27, Astra's round (Tier 1) over `mainmeet`'s code and what `s4mipsfix` added, which its
       earlier rounds came before: 25 of 38 concerns accepted, six defects among them that a member meets
       (`.tmp/lead/lowswe_rulings/A3mips_duck_rulings.md`). What it found wrong in the documents is corrected
-      - [ ] **a3mipsfix** what that round asks for: a link that names a kit set and misses kit 1's texture when `Common/` also holds a file
+      - [~] **a3mipsfix** what that round asks for: a link that names a kit set and misses kit 1's texture when `Common/` also holds a file
         named `kitN`, a compressed normal map with a level of its own written as a color texture on PES 15 to 17, a fade list longer than the
         levels a file holds, the size of a texture with a level file in Sizes, a closest name that is the level file's, a folder whose name looks
-        like a list, and tests. An Opus sidekick's, brief `.tmp/lead/brief_a3mipsfix.md`, launched once one of the four at work has ended,
-        from a main that holds the text fixes of `S1n1checks`, which edit the same two files
+        like a list, and tests. An Opus sidekick's, brief `.tmp/lead/brief_a3mipsfix.md`
         - [ ] **S1a3mipsfix** its SWE-2 round (Tier 1)
         - [ ] **A4mips** [after S1a3mipsfix] Astra's next round, over those fixes
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
@@ -12216,8 +12216,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and
       texts, among them the help's rows on a model's own form. An Opus sidekick's, brief `.tmp/lead/brief_n1checks.md`;
       the two crates' tests and clippy pass (`.tmp/lead/n1checks2.log`). Added by the lead: no `kit_variant_missing` beside such a file on PES 18 to 21
-      - [ ] **S1n1checks** its SWE-2 round (Tier 1: what a compile leaves out and writes), in four parts: a and b are ruled (twelve accepted, a test's
-        assertion and sentences that left something out), their fixes made by the lead; c and d run
+      - [ ] **S1n1checks** its SWE-2 round (Tier 1: what a compile leaves out and writes), in four parts: a, b and c are ruled (thirteen accepted, two
+        gaps in tests and sentences that left something out), their fixes made by the lead but for one test's row, which goes with `a3mipsfix`; d runs
     - [x] **n1compwindow** 2026-12-27, the Compiler's window and the grid: a refused click that showed nothing while the log is collapsed (`N1cw3-2`), the wrong
       folder blamed when a typed team ID can't be saved (`N1cc5-8`), rows of
       a folder that the settings no longer name (`N1cw3-3`), a refused export's reason running off the window (`N1cw1-2`),
