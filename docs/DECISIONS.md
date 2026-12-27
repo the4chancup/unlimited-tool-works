@@ -23522,6 +23522,7 @@ that have a brief stay with Astra, which runs through the Codex CLI alone.
 Why: the maintainer's ruling, who asked to take it easy with them. One round at a time spreads their
 cost, and leaves time to rule each before the next.
 Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model.
+
 ## 2026-12-27 — save_editor — a target byte that the game does not read never changes, whatever brings the preset
 Decision: in the window, a preset's copy and swap, a paste and an import leave the target byte of an instruction that
 has no target as the save held it when opened or last saved, if the instruction held there then had none either.
