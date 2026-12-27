@@ -532,8 +532,9 @@ fn a_cpk_held_open_stops_the_upgrade_naming_it_and_a_second_run_finishes() {
     drop(held_open);
     let error = run.result.as_ref().unwrap_err();
     assert_eq!(error.exit_code, 3, "{error}");
-    let faces = sandbox.display("PES/download/4cc_40_faces.cpk");
-    assert!(error.to_string().contains(&faces), "{error}");
+    let refusal = "cannot rename, perhaps because another program has it open: 4cc_40_faces.cpk to \
+                   4cc_41_teams.cpk";
+    assert!(error.to_string().contains(refusal), "{error}");
     assert_eq!(
         run.messages(),
         [renamed("4cc_38_balls.cpk", "4cc_16_balls.cpk")]

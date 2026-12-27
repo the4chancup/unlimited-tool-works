@@ -658,8 +658,14 @@ a sentence naming:
 
 - every stat, card and playing style as the game names it (`Attacking Prowess`);
 - every tier, bracket and height system by its ruleset label (`Gold`, `Tall`, `Red`);
-- a forbidden shape as a formation (`3-4-3`);
-- a list as words (`GGG, GGSS or SSSSSS`).
+- a forbidden shape as a formation (`3-4-3`), and the formation that has it by the name on its button
+  (`the In-possession formation of preset 1 is a 3-4-3, which the rules forbid`);
+- a list as words (`GGG, GGSS or SSSSSS`);
+- a value past its bound with the bound (`Form 8, over the 4 the rules allow`), the same words for a
+  maximum and for an exact target;
+- a card limit below zero by its cause, since a member can do nothing with a limit of -1: `the extra A
+  positions use up every card the rules allow, and 1 more`, after `2 non-free cards, where` when he
+  holds any.
 
 Live AATF, its marks' tooltips, Multi-team AATF and its copy, and `check-aatf`'s lines all print
 that name and sentence; the sentences replace the ones `spec/aatf_rules.md` "Hints at a valid

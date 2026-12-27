@@ -72,13 +72,17 @@ SE-GUI-05  GIVEN the save open with unsaved changes
            THEN a prompt offers to save, discard or cancel over a table of the changes, one
                 row per changed field (GIVEN a player's Height and Speed edited and a third
                 field edited then undone THEN two rows, each naming him and the field with its
-                old and new value as the view shows them); cancel leaves the session as it
-                was; save writes the edits to the open file, then closes or opens the other
-                save; discard closes or opens it and the open file is unchanged; GIVEN the
+                old and new value as the view shows them); cancel, or a click outside the prompt,
+                closes it and leaves the session as it was; save writes the edits to the open
+                file, then closes or opens the other save; discard closes or opens it and the
+                open file is unchanged; WHEN no other file is picked after Discard THEN the save
+                stays open with its changes; GIVEN the
                 Compiler's view active when the window is closed THEN the close waits,
                 the Save editor becomes the active view and shows the same prompt;
                 GIVEN the write behind Save refused THEN the prompt stays up and the save
-                unsaved, the refusal's dialog over the prompt, its OK clickable;
+                unsaved, the refusal's dialog over the prompt, its OK clickable; GIVEN a dialog
+                about a rules file open when the window is closed THEN the prompt stands over it,
+                its answers clickable;
                 the prompt holds its heading, the table and the three answers, no other
                 line; the players' rows come first, a player on no cup team's roster
                 after the others and those in ID order, then the teams' rows; a colour's
@@ -99,7 +103,12 @@ SE-GUI-73  GIVEN the save open and team 701's player on slot 04 dragged onto slo
                 alone, under the player it was edited on;
                 GIVEN a second, separate pair of the team swapped THEN the list holds two
                 `Player order` rows; GIVEN the save written THEN the list is empty and a
-                later move's row compares against the written order
+                later move's row compares against the written order;
+                GIVEN the team's Team TOML exported, three of its players then moved round and the
+                file imported THEN the list is empty, a Height edited on one of the three
+                lists that row alone, and boots that a compile then gives each of them stay
+                his own after Reload and Save; GIVEN the edit and the import undone THEN the
+                `Player order` row is back
 SE-GUI-74  GIVEN the unsaved changes list open with a player's Height row, a team's Support
            range row and a `Player order` row
            WHEN the X at the end of the Height row is clicked
@@ -170,8 +179,10 @@ SE-GUI-09  GIVEN the official ruleset active
            WHEN Make Gold is clicked on a player
            THEN his fields hold the Gold tier's values as `aatf::apply_tier` sets them
                 (`spec/aatf_rules.md`), as one undoable edit, and check-aatf then reports no
-                violation of the Gold tier's targets for him; GIVEN a tier that gives his name
-                a colour THEN his edited flag is set too; GIVEN one that leaves his name as it
+                violation of the Gold tier's targets for him; GIVEN a tier with a name
+                colour THEN his edited flag is set too, also when his name has that colour
+                already; GIVEN a tier with none, which takes another tier's colour off his
+                name, THEN the flag is set; GIVEN a tier with none and a name it leaves as it
                 was THEN the flag stays as it was; GIVEN the VTL11 ruleset active
                 (bundled, `aatf/rulesets/vtl11.rhai`) THEN the quick actions are Make Gold,
                 Silver, Regular and Buffed in that order, no Bronze or Goalkeeper, and Make
@@ -321,6 +332,10 @@ SE-GUI-13  GIVEN the save open and a second save of the same version picked in t
                 too wide for its column cut with an ellipsis; a comparison with no field row
                 (players in one save alone) paints no head row;
            GIVEN a save of another version picked THEN it is refused naming both versions;
+           GIVEN the picked save opened, or the open save written over it by Save as, THEN nothing
+                is picked and the window asks for a save;
+           GIVEN the pointer over a line that a click does nothing on (a team's heading, a player on
+                no roster) THEN no outline is drawn round it;
            GIVEN the game's own save of the open save's version and recent saves of that version and
                 of another, the open save among them WHEN the Second save list opens THEN it lists
                 `(pick a save)`, the game's save, then the recent saves of that version, newest first,
@@ -412,7 +427,8 @@ SE-GUI-52  GIVEN the PES 17 save open on All teams, team 701's (/3/) last player
                 is pressed THEN 701's last player is selected again; GIVEN 701's team row, the
                 list's first, selected WHEN Up is pressed THEN nothing moves; GIVEN a player's
                 Height field holding the keyboard WHEN Down is pressed THEN the selection
-                stays; WHEN Down is pressed on a row below the list's view THEN the list
+                stays; GIVEN Help just opened WHEN Down is pressed THEN the selection stays, and
+                once the list has been clicked, Help still open, it moves; WHEN Down is pressed on a row below the list's view THEN the list
                 scrolls so the selected row shows, and no widget holds the keyboard after a
                 press that moved the selection; GIVEN All teams's last row selected WHEN Down is
                 pressed THEN nothing moves; GIVEN the Bump all stats dialog,
@@ -797,7 +813,9 @@ SE-GUI-89  GIVEN a cup save open
                 line `<folder>`, with Open folder and Close, and the folder holds one PNG per
                 team; WHEN Stop is pressed after the first picture THEN it reads `Stopped
                 after 1 of 3 pictures, written to:` over `<folder>`, and the folder holds
-                that one picture
+                that one picture; GIVEN two teams of the range whose names differ in capitals alone
+                THEN each one's file is named `<name> (<id>).png`, the file-name line says so when the
+                first team is one of them, and a problem report made after the run holds no picture
 SE-DIF-07  GIVEN SE-GUI-77's save and its second copy
            WHEN diff is run, and with --json
            THEN the report holds the cup player's Height row and nothing of team 300, of
@@ -982,7 +1000,8 @@ SE-GUI-23  GIVEN the save open on a team and the aesthetics editable (the settin
                 the last also by Ctrl+F)
            THEN every player of the team carries the operation's values, as one undoable edit,
                 and the saved file holds them; WHEN an ID is typed in the boots and gloves
-                dialog THEN the option it stands beside is picked
+                dialog, or stepped by an arrow key or the wheel, THEN the option it stands beside
+                is picked
 SE-GUI-35  GIVEN the save open with "Aesthetics from exports" off (the default)
            WHEN the Appearance section (open), the team operations menu, the Savefile menu
                 and the import dialog are drawn
@@ -1029,7 +1048,10 @@ SE-GUI-91  GIVEN the PES 2021 save on /gd/ (722), its player 10 selected (LB; 12
                 filled and the view is titled `2 players`, and the list has not moved; WHEN
                 row 10 is clicked, the window opened again, Every team chosen and Select
                 clicked THEN the selector reads All teams and the list has scrolled just far
-                enough to show row 10, which stands at the list's bottom edge
+                enough to show row 10, which stands at the list's bottom edge; GIVEN the Team
+                selector on /3/ and `72210` typed in the filter WHEN row 10 is clicked, the window
+                opened and Select clicked with /gd/ chosen THEN the selector reads /gd/, the filter
+                is empty and rows 10 and 19 are both in the list
 SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
            WHEN the view is drawn
            THEN it is titled `4 players`, the toggle's Appearance disabled; Height reads 175
@@ -1149,7 +1171,8 @@ SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
                 72210's row is first; GIVEN 72210 a GK, 72204 a CB and 72203 an AMF WHEN the
                 table is sorted by Pos, smallest first, THEN their rows stand in that order;
                 WHEN any other heading is clicked THEN the table is sorted by its own column,
-                the ability stat Heading's and the card Heading's included; GIVEN the table
+                the ability stat Heading's and the card Heading's included; WHEN the pointer rests
+                on # or Name THEN the heading keeps its colour, and a click there sorts nothing; GIVEN the table
                 sorted by Stronger hand WHEN a PES 15 save, which has no such column, is opened
                 and Squad clicked THEN the rows are in roster order and no triangle is drawn;
                 GIVEN SE-GUI-96's held cards and the Cards toggle on Owned WHEN
@@ -1291,6 +1314,33 @@ SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
                 written and the Pos cell stays active; GIVEN every group hidden by the Show
                 row's None and 72203's Pos clicked, WHEN the space right of Pos is clicked THEN
                 no cell is drawn selected
+SE-GUI-121 GIVEN Squad on /gd/, 72203 holding Heading, that card's cell clicked beside its box
+           WHEN Help is opened, Space pressed and 8 typed
+           THEN he still holds Heading, and nothing is typed over the cell; WHEN the same cell is
+                clicked, Help still open, and Space pressed THEN he no longer holds it; WHEN Help is
+                clicked and Space pressed THEN nothing changes; WHEN Help is closed and Space
+                pressed THEN he holds it again; GIVEN Live AATF popped out and a stat's cell active WHEN one of
+                its rows is clicked, 88 typed and Enter pressed THEN that row's player has 88 in
+                the active cell's column
+SE-GUI-122 GIVEN Squad on /gd/, the list of 72203's Pos cell open
+           WHEN Tab, Shift+Tab, Left and Right are pressed in turn
+           THEN the keyboard stays on the list's entry, and Enter picks it; GIVEN the list open again
+                WHEN the wheel scrolls its cell out of view THEN the list closes and nothing is
+                written; GIVEN 8 typed over 72203's Speed WHEN the wheel scrolls the cell out of
+                view THEN it stays out of view until the next digit is typed, which brings it back,
+                both digits in it
+SE-GUI-123 GIVEN a player's shirt number changed, on Gameplan
+           WHEN the item of its row in the unsaved changes list is hovered, then clicked
+           THEN the pointer is a hand and the tooltip `Click to switch to this player`, and the click
+                selects him
+SE-GUI-124 GIVEN a rules file with forty errors
+           WHEN it is imported
+           THEN the errors scroll in their dialog and OK stays on the screen; GIVEN an imported
+                ruleset in use whose copy was deleted from the data folder WHEN it is removed with
+                its × THEN no refusal is shown and the first built-in ruleset is in use, with no
+                notice; GIVEN Live AATF in a window of its own at its first size and a team that
+                passes under `Divegrass Before Christmas 7` THEN Copy to clipboard is whole inside
+                the window, the line before it is cut with an ellipsis, and a hover shows all of it
 SE-GUI-113 GIVEN the PES 17 save open on team 734 under the official rules, on Squad
            WHEN the table is drawn once the players' medal tiers are read
            THEN the Pos cell of each player the rules read as gold, silver or bronze is
@@ -1356,8 +1406,8 @@ SE-GUI-106 GIVEN the PES 2021 save open, a player holding nation 135 selected
                 135 back; WHEN `23 1` is typed THEN 231 is picked, a space ignored in an ID;
                 WHEN `-ital` is typed THEN 215 is picked, a character that is no letter,
                 digit or space ignored; WHEN Down is pressed in the open list, then 231 typed
-                and Enter
-                pressed THEN 231 stays picked; WHEN 231 is typed and Escape pressed, at once or
+                and Enter pressed THEN 231 stays picked and the list closes; WHEN 231 is typed
+                and Escape pressed, at once or
                 over a second later THEN the list closes, the player holds 135 and Undo has
                 nothing new to take back
 SE-GUI-107 GIVEN SE-TOML-11's save
@@ -1405,7 +1455,9 @@ SE-GUI-30  GIVEN the PES 17 save open on a team with violations under the active
                 team-wide row's none, and clicking a row
                 selects that player (a `FieldedNotA` row his team's row, the named preset
                 shown on a formation carrying the cross), a click on a team-wide row
-                selecting nothing; WHEN an edit fixes one of them THEN the list stays,
+                selecting nothing; GIVEN Squad shown and 8 typed over a cell WHEN a `FieldedNotA` row is
+                clicked THEN the typed value is written, Gameplan shows his team's pitch, and the
+                Team selector reads All teams again if it did before Squad; WHEN an edit fixes one of them THEN the list stays,
                 marked `checking…`, until the check returns, its row then gone and N one less,
                 and an undo brings it back; WHEN another team is opened, or another ruleset
                 picked in the toolbar's dropdown, THEN the list and N are that team's, or that
@@ -1469,7 +1521,11 @@ SE-GUI-36  GIVEN SE-GUI-30's save and team, Live AATF on and its first check ret
                 height and the check returns THEN both marks are a check mark and the cross
                 beside the box is gone; WHEN Live AATF is switched off THEN no mark is drawn;
                 WHEN another ruleset is picked THEN the old ruleset's result marks no row and
-                crosses no field, and once the new one's check returns its marks are drawn
+                crosses no field, and once the new one's check returns its marks are drawn; GIVEN VTL12
+                Friendlies picked and a player without Malicia selected THEN the cross stands beside
+                the Free cards header, not beside Skills; GIVEN VGL26 picked, Show suggestions on and a
+                player without the Heading card selected THEN the suggestion's mark stands beside the
+                Skills header, not beside Tricks
 SE-GUI-37  GIVEN the PES 17 save open on team 701
            WHEN the list is drawn
            THEN a team row heads the team's players, naming 701 and the team with its colours

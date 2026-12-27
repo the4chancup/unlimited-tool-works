@@ -2,7 +2,8 @@ The Compiler runs from a terminal opened in the folder that holds `UTW.exe`:
 
 ```text
 UTW compiler check [exports-root] [--export <path>]...
-UTW compiler compile [exports-root] [--mode normal|test|sideload] [--export <path>]... [--no-deploy] [--edit-mode-closed]
+UTW compiler compile [exports-root] [--mode normal|test|sideload] [--export <path>]...
+    [--no-deploy] [--edit-mode-closed]
 UTW compiler upgrade-dpfl [--yes]
 ```
 

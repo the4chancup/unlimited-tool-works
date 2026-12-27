@@ -1447,8 +1447,8 @@ click never starts. A texture task also checks the flag between its textures, si
 them one after another and a folder of large BC7 encodes can be one
 of a run's longest tasks. On a cancel the run's staging is discarded and the previous outputs
 stay as they were. In the grid, every cell returns to its check-phase state (the run put
-nothing in place, so nothing is "done"), and the log's last line says the run was cancelled, so
-a later reader of the log does not take a short run for a finished one.
+nothing in place, so nothing is "done"), and the log's last line says the run was cancelled, with
+no `Run finished` line above it, so a later reader of the log does not take a short run for a finished one.
 
 **Closing the window** asks every tool, not only the one in view, and so does every close the
 shell performs itself (the Compiler's quick-compile close on success included). Ctrl+Q closes
@@ -1814,8 +1814,9 @@ ST-BAR-05   GIVEN a main tool active, the window maximized on a 1920 × 1080 mon
             THEN the window is restored and asked for 1280 × 780, centered on that monitor;
                  GIVEN a special tool declaring 480 × 640 active and its window moved and
                  resized THEN it is asked for 480 × 640, centered; GIVEN a primary monitor of
-                 1920 × 1080 at 100% beside one at 200%, and a window scaled for the second whose
-                 centre lies on neither THEN it is asked for 1280 × 780, centered on the primary
+                 1920 × 1080 at 100% beside one at 200%, and a window scaled for the second THEN it is
+                 asked for 1280 × 780, centered on the second when the window's centre lies there, and on
+                 the primary when it lies on neither
 ST-BAR-02   GIVEN the first tool active and the second reporting a ToolActivity
             WHEN the status bar is drawn
             THEN its right slot shows the second tool's activity, centred in the bar's height;
@@ -2258,7 +2259,10 @@ ST-WHEEL-01 GIVEN a scroll area taller than its view holding a drag value at 180
                  THEN the first item is selected (one step, then clamped, no wrap); GIVEN the
                  value at 180 WHEN two notches down come in one frame THEN it is 179 on that
                  frame and 178 on the next, one step a frame, and stays 178, the offset
-                 unchanged
+                 unchanged; GIVEN notches of such a turn not stepped yet WHEN the pointer leaves
+                 the drag value and comes back THEN it steps no more, and the area has not
+                 scrolled; WHEN a notch turns over it with Shift held THEN it steps nothing and
+                 the area scrolls sideways
 ST-WHEEL-02 GIVEN ST-WHEEL-01's scroll area
             WHEN the wheel turns over the area's empty space and, under 500 ms later, again with
                  the pointer over the drag value
@@ -2301,7 +2305,9 @@ ST-COMBO-01 GIVEN a combo of five items open
             THEN each row is 21 points high and starts where the row above it ends; WHEN a
                  click lands on the line where the second and third rows meet THEN one of
                  the two is picked and the list closes; the same in the Save editor's team
-                 dropdown over the player list
+                 dropdown over the player list; WHEN Down moves the keyboard to a row and Enter is
+                 pressed THEN that row is picked and the list closes, the current row's Enter closing it
+                 too
 ST-CORNER-01 GIVEN the dark theme, then the light one
             WHEN a toolbar menu, a combo's list, a dialog, a tooltip, a button at rest,
                  hovered and pressed, and a text field are drawn

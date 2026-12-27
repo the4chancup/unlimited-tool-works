@@ -19,6 +19,8 @@ pub(crate) const TOOL_ID: &str = "compiler";
 
 /// The codes the tool reports itself, beside the structure pass's issues (whose codes are the
 /// lib's strings): discovery, routing, identity, planning, processing and output findings.
+/// What a finding leaves out, which can differ between a folder, `Common/` and `Collars/` and
+/// between the games, is told in its row of `CATALOG`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Code {
     /// An archive cannot be opened, or its listing is refused.
@@ -65,9 +67,8 @@ pub(crate) enum Code {
     /// (cut-out short sleeves, undershirt-only long sleeves, the tight fit on a model other than
     /// 144 or 160); the config is emitted as written, the game ignoring the option.
     KitConfigOptionIgnored,
-    /// The team's kit-FPC status is On and a kit config lacks the FPC values: a supplied one,
-    /// which they are written into as it is emitted, or the installed one of a kit the team's
-    /// `UniColor.bin` record holds that a `Midcup` export does not, patched in place.
+    /// The team's kit-FPC status is On and a kit config lacks the FPC values: one the export
+    /// supplies, or the installed one that a `Midcup` export supplies none for.
     KitConfigFpcAdjusted,
     /// The team's kit-FPC status is On and a kit its `UniColor.bin` record holds, which a
     /// `Midcup` export does not, has no installed config or one that does not decode: the slot
@@ -124,8 +125,7 @@ pub(crate) enum Code {
     /// the export is skipped, since the compiler cannot tell which one the manager means.
     PortraitConflict,
     /// A player's link makes the shared folder's models parts of his own package
-    /// (`roles::link_combines`): every face link, and a boots or gloves link when he has a model
-    /// of the same package.
+    /// (`roles::link_combines`).
     LinkCombined,
     /// A player's `settings.toml` that is not UTF-8 text or does not parse as the settings
     /// schema; the file is ignored and the folder's models still compile.
@@ -199,7 +199,7 @@ pub(crate) enum Code {
     /// not read: a `face_diff.bin` or `face_diff.xml`, on PES 18-21 a `fcl_hair_sim.fclo`, and
     /// on PES 15-17 a `face.xml`. The folder is a player's with no face model, or with
     /// `ingame_face.toml` or a `.copy` link, a shared face folder with no face model, or a
-    /// shared boots or gloves folder.
+    /// shared boots or gloves folder, whose `face.xml` gets `XmlIgnoredShared` instead.
     FaceFileNotUsed,
     /// A file a model folder admits that no package reads, planning giving it no role (a
     /// `.skl` pairing no model, a `.common` link to a kind
@@ -212,7 +212,8 @@ pub(crate) enum Code {
     SharedFolderNoModel,
     /// A folder's texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a
     /// model set its face's `face.xml` lists, has no variant for a kit number the export
-    /// defines and no `kitF` fallback: the lowest variant serves it.
+    /// defines and no `kitF` fallback, nor on PES 2018 to 2021 a texture of the reference's own
+    /// name (`pants_kitN`): the lowest variant serves it.
     KitVariantMissing,
     /// Per-kit model files (`pants_kit1.fmdl`, `pants_kit2.fmdl`) where no `face.xml` names
     /// the set, so nothing switches models with the kit: on a Fox target, and on PES 2015 to
@@ -258,8 +259,7 @@ pub(crate) enum Code {
     /// `XXX` or another team's name; or a folder after `common_folder/`, `team_folder`
     /// included; or one starting `common/`, a CPK's root folder, which
     /// no reference names; `xml_common_path_invalid`'s rule for a `.mtl`, on every
-    /// target since the spelling is the export's. The `.mtl`'s folder is left out (a
-    /// `Common/` `.mtl`'s, the file alone).
+    /// target since the spelling is the export's.
     MtlCommonPathInvalid,
     /// A member's own `face.xml` whose root element is not `<config>`; the folder is left out.
     XmlRootTagInvalid,
@@ -444,15 +444,13 @@ pub(crate) enum Code {
     /// the task makes is left out (`processing::dropped_unit`).
     ModelConversionFailed,
     /// A model has a vertex more than 5000 units from the origin, which lags the game for the
-    /// whole matchday; its folder is left out (a `Common/` model: the file), whatever
-    /// `pass_through` says. Found on a source by the deep pass, and on a converted model's
-    /// target form by its task, which leaves the model's package out (a collar: the file).
+    /// whole matchday; it is left out whatever `pass_through` says. Found on a source by the
+    /// deep pass, and on a converted model's target form by its task.
     VertexTooFarFromOrigin,
-    /// A model file (`.fmdl` or `.model`) that does not parse; its folder is left out (a
-    /// `Common/` model: the file), whatever `pass_through` says, since it cannot be processed.
+    /// A model file (`.fmdl` or `.model`) that does not parse; it is left out whatever
+    /// `pass_through` says, since it cannot be processed.
     ModelBroken,
-    /// A `.mtl` that does not parse; its folder is left out (a `Common/` file: the file),
-    /// whatever `pass_through` says.
+    /// A `.mtl` that does not parse; it is left out whatever `pass_through` says.
     MtlBroken,
     /// A `Common/` model another representation of its stem beats, which the deep pass does not
     /// read, when the pass drops the winner: the file is left out with it, so planning never
@@ -487,8 +485,7 @@ pub(crate) enum Code {
     /// back in the game's spelling; the old one is refused so that files spelled in it
     /// do not live on. The game's own `dummy_nrm`, `dummy_srm` and `dummy_bsm`, and any
     /// other `dummy_` stem, are none. Every entry is checked, a mesh-unused one's
-    /// included. The model's or `.mtl`'s folder is left out (a `Common/` file's, the
-    /// file alone), and `export-upgrader upgrade` respells it (`model`, an FMDL,
+    /// included. `export-upgrader upgrade` respells it (`model`, an FMDL,
     /// or `file`, a `.mtl`; `texture`, the path as written).
     DummyKitNameOld,
     /// A legacy kit token, the old export format's kit magic (`u0`, three ASCII letters or
@@ -498,9 +495,7 @@ pub(crate) enum Code {
     /// `aesthetics_export::legacy_kit_tokens` makes, where the Export upgrader respells it.
     /// The Studio format spells it `kit1` to `kit9`, `kitN` or `kitF` (`gk_kit…` for a
     /// keeper's). A name is reported once, on the outermost file or folder holding it
-    /// (`path`); a path once per file and distinct path (`file`, `reference`). The folder
-    /// holding it is left out (in `Common/`, the file, or the subfolder so named with every
-    /// file below it).
+    /// (`path`); a path once per file and distinct path (`file`, `reference`).
     KitTokenOld,
     /// A file a task reads cannot be read from its export; what the task makes is left out
     /// (`processing::dropped_unit`).

@@ -939,7 +939,7 @@ fn a_names_symbols_of_no_script_resolve_a_glyph_after_install() {
 
 #[test]
 fn every_symbol_the_views_draw_resolves_a_glyph_after_install() {
-    const SYMBOLS: &str = "→↓↻∉−≠≡≤ⓘ⏴⏵⏷▶▸▾●⚠✔✕✖⠇…›•";
+    const SYMBOLS: &str = "→↓↳↻∉−≠≡≤ⓘ⏴⏵⏷▶▸▾●⚠✔✕✖⠇…›•\u{F100}\u{F101}";
     let ctx = egui::Context::default();
     install(&ctx);
     ctx.run_ui(egui::RawInput::default(), |_| {})

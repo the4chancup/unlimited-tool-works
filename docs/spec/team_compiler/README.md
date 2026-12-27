@@ -700,7 +700,7 @@ TC-CLI-07  GIVEN --export naming a path that does not exist
            WHEN check or compile runs
            THEN it is refused as an invalid invocation naming the path, with exit code 2
 TC-CLI-08  GIVEN an absolute exports_folder_path naming a folder that does not exist
-           WHEN check or compile runs
+           WHEN check or compile runs with no --export
            THEN it is refused before any export is read with the message messages.md gives,
                 naming the path and the settings file, no OS error text, and exit code 2; GIVEN
                 a path that is a file, from the setting or the command line, THEN it is refused
@@ -1942,9 +1942,9 @@ TC-XML-21  GIVEN slot 05's face_high.mtl naming common_folder/uni_pattern_nrm00.
                 written model/character/uniform/common/uniform_sub.model, and the folder is kept
 TC-XML-22  GIVEN Common/legs.model and Common/hair.dds, slot 05's face.xml naming
            common/team_folder/legs.model, slot 06's face_high.mtl naming
-           common/team_folder/hair.dds, slot 07's naming common/uni_pattern_nrm00.dds and
-           slot 08's naming common_folder/team_folder/hair.dds, and Common/hair.dds, with a capital,
-           named by slot 09's face.xml and slot 10's face_high.mtl
+           common/team_folder/hair.dds, slot 07's naming common/uni_pattern_nrm00.dds,
+           slot 08's naming common_folder/team_folder/hair.dds, and slot 09's face.xml and
+           slot 10's face_high.mtl each naming the path Common/hair.dds, its C a capital
            WHEN the export is checked for PES 17, and slot 06's and slot 10's folders (a .model's) for PES 21
            THEN xml_common_path_invalid names slot 05's and slot 09's paths and mtl_common_path_invalid
                 slot 06's, 07's, 08's and 10's, each text naming team_common_folder/, and the
@@ -2354,7 +2354,9 @@ TC-CMN-26  GIVEN slot 05's face model referencing pants_kitN, with pants_kit1.dd
                 hold pants_kit1.ftex and pants_kitN.ftex, pants_kitF's conversion; GIVEN pants_kit1.dds and
                 the member's own pants_kitN.dds, of other bytes, in slot 05's folder and in Common/, beside
                 another team's export, THEN no kit_variant_missing is reported, each pants_kitN.ftex is the
-                member's file's conversion, and both teams are packed
+                member's file's conversion, and both teams are packed; GIVEN a link that names a
+                texture of Common/ in another letter case than its file's THEN the model finds the
+                texture at the path where Common/ packs it
 TC-CMN-27  GIVEN Kits/p1, p2 and p3, and slot 05 holding pants_kit1.model with pants_kit1.mtl
            and pants_kitF.model with pants_kitF.mtl
            WHEN the export is compiled for PES 17
@@ -2920,8 +2922,8 @@ TC-DEP-19  GIVEN TC-DEP-18's list and an enabled refs export
 **Phase 5 scope.** `compile` writes the aesthetics patch to the output folder and applies it to
 the local savefile. On every version, the patch carries:
 
-- every compiled player's look (his resolved `settings.toml` and `ingame_face.toml`, motions
-  included);
+- the look of each compiled player, except one whose files were not written (`pipeline.md`
+  "Aesthetics patch"): his resolved `settings.toml` and `ingame_face.toml`, motions included;
 - his boots and gloves IDs (the default IDs included);
 - the ID of the player whose face he wears, from his `.copy` link;
 - a `write_names` export's names.
@@ -3088,8 +3090,8 @@ TC-REF-19  withdrawn: restated as TC-REF-20 (step 8.36c)
 **The full-look patch**
 
 The full-look aesthetics patch (`spec/pes_savefile/operations.md`
-"Aesthetics patch (new)"): every compiled player's look goes into the patch on every engine,
-and the CPK carries no player table. "The patch" is `<output_folder_path>/aesthetics_patch.toml`.
+"Aesthetics patch (new)"): the look of each compiled player, except one whose files were not
+written, goes into the patch on every engine, and the CPK carries no player table. "The patch" is `<output_folder_path>/aesthetics_patch.toml`.
 
 The scenarios above that observed `PlayerAppearance.bin`, `BootsList.bin` or `GloveList.bin`
 are restated below on the patch. Each restatement names the scenarios it restates, which are
@@ -3179,8 +3181,8 @@ TC-BIN-50  GIVEN a savefile whose 71405 record holds boots 7, and a /co/ export 
            WHEN it is compiled for PES 21
            THEN the patch's 71405 entry holds no boots_id and an [appearance] carrying the two
                 keys, and the savefile's 71405 keeps boots 7 (restates TC-BIN-11, TC-BIN-32);
-                GIVEN him with fpc_on too, THEN the patch holds no entry for him and his whole
-                record stays as it was
+                GIVEN him with fpc_on too, or with fpc_on and a face whose task fails, THEN the
+                patch holds no entry for him and his whole record stays as it was
 TC-BIN-51  GIVEN slot 05 holding glove_l.fmdl and glove_r.fmdl, slots 07 and 08 linking
                 Gloves/Keeper/, and slot 09 alone linking Gloves/Grip/
            WHEN the export is compiled for PES 21

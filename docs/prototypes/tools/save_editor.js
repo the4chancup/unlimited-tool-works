@@ -8743,6 +8743,8 @@ function jumpToTeam(teamId) {
 // is the team view's, showing the named preset on the first of its
 // formations that carries the cross.
 function jumpToCross(teamId, pid, kv) {
+  // Squad shows no pitch: the jump leaves it, as the Gameplan button does.
+  S.squad = false;
   jumpToTeam(teamId);
   const t = selTeam(), preset = Number(kv.preset) - 1, pre = t.tactics.presets[preset];
   const i = t.tactics.starting_eleven.findIndex(r => (rosterPlayer(t, r) || {}).id === pid);
@@ -8988,14 +8990,18 @@ function violationSentence(rule, kv, sev) {
       ? statLabel(v("stat")) + " " + v("value") + ", just over the " + v("target") + " the rules allow"
       : bound(statLabel(v("stat")), v("value"), v("target"));
     case "StatTotal": return "the stats add up to " + v("total") + ", over the limit of " + v("limit");
-    case "Form": return formLabel() + " " + v("value") + ", where the rules want " + v("target");
+    case "Form": return bound(formLabel(), v("value"), v("target"));
     case "InjuryResistance": return bound("Injury Resistance", v("value"), v("max"));
     case "WeakFootUsage": return bound("Weak Foot Usage", v("value"), v("max"));
     case "WeakFootAccuracy": return bound("Weak Foot Accuracy", v("value"), v("max"));
     case "NameColor": return v("expected") === undefined
       ? "name color " + v("color", "none") + ", which belongs to another tier"
       : "name color " + v("color", "none") + ", where his tier wants " + v("expected");
-    case "Cards": return countOf(v("non_free"), "non-free card") + ", over the limit of " + v("limit");
+    // Below zero, the extra A positions took more cards than the player may hold.
+    case "Cards": return Number(v("limit")) >= 0
+      ? countOf(v("non_free"), "non-free card") + ", over the limit of " + v("limit")
+      : (Number(v("non_free")) ? countOf(v("non_free"), "non-free card") + ", where " : "")
+        + "the extra A positions use up every card the rules allow, and " + -v("limit") + " more";
     case "MinCards": return countOf(v("non_free"), "non-free skill card or extra position",
       "non-free skill cards and extra positions") + ", under the minimum of " + v("min");
     case "SkillCardCap": return countOf(v("count"), "skill card") + ", over the cap of " + v("max");
@@ -9017,7 +9023,7 @@ function violationSentence(rule, kv, sev) {
     case "TeamSetting": return "team setting " + v("label") + ": " + (kv.wanted === undefined
       ? v("setting") + " does not hold"
       : (SETTING_WORDS[v("setting")] || v("setting")) + " should be " + (v("wanted") === "true" ? "on" : "off"));
-    case "FormationShape": return "formation " + v("formation") + " of preset " + v("preset") + " is a "
+    case "FormationShape": return "the " + FORMATIONS[v("formation") - 1] + " formation of preset " + v("preset") + " is a "
       + v("shape").replace(/[\[\] ]/g, "").split(",").join("-") + ", which the rules forbid";
     case "Special": return v("label") + ": " + v("text");
     case "Custom": return v("text");
@@ -9335,11 +9341,14 @@ function violationField(rule, kv) {
     case "PlayingStyleRange": return "playing_style";
     case "SkillCardCap": return "skills";
     case "ComStyleCap": return "com_styles";
-    case "RequiredCard": return SKILLS.includes(kv.card) ? "skills" : "com_styles";
+    // The panel that shows the card.
+    case "RequiredCard": return !SKILLS.includes(kv.card) ? "com_styles"
+      : asideCards().cards.includes(kv.card) ? "aside" : "skills";
     case "Cards": case "MinCards": return "cards";
     // A suggestion marks the field whose allowance is unused: a card group the
-    // panel of its cards (the Tricks panel for tricks), the weak foot's pair
-    // its shared label.
+    // panel of its cards (the Tricks panel for tricks; for the free cards the
+    // Free cards panel where the ruleset has it), the weak foot's pair its
+    // shared label.
     case "Unused": switch (kv.allowance) {
       case "cards": return "cards";
       case "a_positions": return "positions";
@@ -9347,7 +9356,13 @@ function violationField(rule, kv) {
       case "weak_foot_accuracy": return "weak_foot_accuracy";
       case "injury_resistance": return "injury_resistance";
       case "com": return "com_styles";
-      case "free_cards": case "tricks": return "aside";
+      case "tricks": return "aside";
+      case "free_cards": {
+        const { title, cards } = asideCards();
+        const free = (RULESETS[D.ruleset].free_specials || []).map(s => s.card);
+        return title === "Free cards" && cards.length ? "aside"
+          : free.length && !free.some(k => SKILLS.includes(k)) ? "com_styles" : "skills";
+      }
       default: return "skills";
     }
   }
@@ -9366,6 +9381,8 @@ function fieldMark(p, ...fields) {
     && fields.includes(violationField(r[3], kvOf(r[4]))));
   if (!rows.length) return null;
   const sev = rows.some(r => r[0] === "Error") ? "err" : rows.some(r => r[0] === "Warning") ? "warn" : "sugg";
+  const rank = { Error: 0, Warning: 1, Suggestion: 2 };
+  rows.sort((a, b) => rank[a[0]] - rank[b[0]]);
   return h("span", { class: "xmark " + sev, "data-mark": fields.join(" "),
     title: rows.map(r => ruleName(r[3]) + ": " + violationSentence(r[3], kvOf(r[4]), r[0])).join("\n") },
     { err: "✖", warn: "⚠", sugg: "ⓘ" }[sev]);

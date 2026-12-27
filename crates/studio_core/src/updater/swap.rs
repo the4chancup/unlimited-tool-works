@@ -260,7 +260,7 @@ pub(super) fn swap(
 mod tests {
     use super::*;
     use crate::shell::test_harness::TestDir;
-    use crate::updater::test_bundle::folder_with;
+    use crate::updater::test_bundle::{folder_with, snapshot};
 
     /// A program folder `name` holding a readme and a launcher, and the
     /// backup folder a swap there sets files aside in.
@@ -344,6 +344,49 @@ mod tests {
             Some("old readme"),
             "the older move is undone"
         );
+    }
+
+    /// A new folder whose place a file of the member's holds stops the update,
+    /// and the undo takes away the folders already made.
+    #[test]
+    fn a_folder_that_cannot_be_made_leaves_the_program_as_it_was() {
+        let exe = exe_file_name();
+        let dir = folder_with(
+            "folder_blocked",
+            &vec![
+                (exe.clone(), "old program"),
+                ("README.txt".to_owned(), "old readme"),
+                ("b_new".to_owned(), "a member's file"),
+            ],
+        );
+        let new = folder_with(
+            "folder_blocked_new",
+            &vec![
+                (exe, "new program"),
+                ("README.txt".to_owned(), "new readme"),
+                ("a_new/a.txt".to_owned(), "a new file"),
+                ("b_new/b.txt".to_owned(), "a new file"),
+            ],
+        );
+        let staged = StagedBundle::list(new.path().to_path_buf()).unwrap();
+        assert_eq!(
+            staged.folders,
+            [Path::new("a_new"), Path::new("b_new")],
+            "premise: the folder that can be made comes first"
+        );
+        let before = snapshot(dir.path());
+        let backups = TestDir::new("updater_folder_blocked_backup");
+
+        let outcome = swap(&staged, dir.path(), backups.path());
+        assert!(
+            matches!(
+                &outcome,
+                Err(InstallError::Swap { step: SwapStep::MakeFolder(path), .. })
+                    if *path == Path::new("b_new")
+            ),
+            "{outcome:?}"
+        );
+        assert_eq!(snapshot(dir.path()), before);
     }
 
     // `read_dir`'s own order is the platform's (creation order, or NTFS's

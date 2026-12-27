@@ -26,8 +26,11 @@ pub const RUN_PAUSE: f64 = 1.0;
 /// line of a mouse wheel, or 50 points of a touchpad's small deltas added
 /// up. A control takes the wheel only while it is hovered, enabled and, for
 /// a combo box, closed; the wheel it takes no scroll area around it scrolls.
-/// A wheel that began by scrolling a pane keeps scrolling it while the
-/// pointer passes over such controls, until it has rested 500 ms, so
+/// The turn ends where the pointer leaves the control: the notches not
+/// stepped yet are dropped, and what egui's smoothing has left scrolls
+/// nothing. With Shift held egui scrolls sideways, so such a turn steps
+/// nothing. A wheel that began by scrolling a pane keeps scrolling it while
+/// the pointer passes over such controls, until it has rested 500 ms, so
 /// scrolling a pane never edits the boxes it sweeps past. One step at most
 /// a frame, the rest of a fast turn coming on the next frames: an editor
 /// seals its undo entry between frames, so each notch is an edit of its own.
@@ -128,6 +131,10 @@ struct Gesture {
     taker: Option<egui::Id>,
     /// When the wheel last scrolled a pane.
     pane_at: f64,
+    /// Whether a control took the last turn up or down: no scroll area gets
+    /// what egui's smoothing has left of it, wherever the pointer went. Not
+    /// `taker`'s to say, which a sideways turn clears while some is left.
+    taken: bool,
     /// The taker's turn not stepped yet, in points, up positive.
     pending: f32,
     /// The control `pending` was turned over. `taker` is cleared at each
@@ -149,6 +156,7 @@ impl Default for Gesture {
             input_at: f64::NEG_INFINITY,
             taker: None,
             pane_at: f64::NEG_INFINITY,
+            taken: false,
             pending: 0.0,
             pending_for: None,
             step_from: 0,
@@ -162,8 +170,10 @@ impl Gesture {
     fn steps(&mut self, ui: &egui::Ui, response: &egui::Response) -> i32 {
         let ctx = ui.ctx();
         let pass = ctx.cumulative_pass_nr();
-        let (turn, now) = ui.input(|input| (wheel_turn(input), input.time));
-        if turn != 0.0 && self.input_pass != pass {
+        let sideways_key = ctx.options(|options| options.input_options.horizontal_scroll_modifier);
+        let ((turn, sideways), now) =
+            ui.input(|input| (wheel_turn(input, sideways_key), input.time));
+        if (turn != 0.0 || sideways) && self.input_pass != pass {
             // The first control drawn in a frame with wheel input files the
             // last input: one no control took scrolled a pane. Every control
             // drawn calls this, so a frame of pane scrolling is filed as long
@@ -175,18 +185,31 @@ impl Gesture {
             self.input_pass = pass;
             self.input_at = now;
             self.taker = None;
+            if turn != 0.0 {
+                self.taken = false;
+            }
         }
         // egui never reports a disabled widget hovered, so a disabled
         // control leaves the wheel to the pane as well.
-        if !response.hovered() || egui::ComboBox::is_open(ctx, response.id) {
-            return 0;
-        }
-        if turn != 0.0 && self.taker.is_none() && now - self.pane_at >= REST {
+        let takes = response.hovered() && !egui::ComboBox::is_open(ctx, response.id);
+        if takes && turn != 0.0 && self.taker.is_none() && now - self.pane_at >= REST {
             if self.pending_for != Some(response.id) {
                 self.pending = 0.0;
                 self.pending_for = Some(response.id);
             }
             self.taker = Some(response.id);
+            self.taken = true;
+        }
+        if self.taken {
+            // The vertical part alone: a touchpad's sideways scroll is no
+            // turn, so it may come long after the control's, and is the pane's.
+            ctx.input_mut(|input| input.smooth_scroll_delta.y = 0.0);
+        }
+        if !takes {
+            if self.pending_for == Some(response.id) {
+                self.pending = 0.0;
+            }
+            return 0;
         }
         if self.taker != Some(response.id) {
             return 0;
@@ -194,8 +217,8 @@ impl Gesture {
         if self.input_pass == pass {
             self.pending += turn;
         }
-        // egui spreads a mouse notch's scroll over the next frames: the
-        // taker keeps every frame's share, so no scroll area moves.
+        // The taker keeps a touchpad's drift sideways too, so no scroll area
+        // moves under the pointer.
         ctx.input_mut(|input| input.smooth_scroll_delta = egui::Vec2::ZERO);
         if self.pending.abs() < NOTCH {
             return 0;
@@ -220,27 +243,35 @@ impl Gesture {
     }
 }
 
-/// This frame's wheel turn, in points, up positive. A mouse wheel's line or
-/// page counts as one notch: egui's line is 40 points on the desktop, so in
-/// points a notch would not step until the second.
-fn wheel_turn(input: &egui::InputState) -> f32 {
-    input
-        .raw
-        .events
-        .iter()
-        .map(|event| match event {
-            egui::Event::MouseWheel {
-                unit,
-                delta,
-                phase: egui::TouchPhase::Move,
-                ..
-            } => match unit {
-                egui::MouseWheelUnit::Point => delta.y,
-                egui::MouseWheelUnit::Line | egui::MouseWheelUnit::Page => delta.y * NOTCH,
-            },
-            _ => 0.0,
-        })
-        .sum()
+/// This frame's wheel turn, in points, up positive, and whether the wheel
+/// also turned with `sideways_key` held: egui scrolls sideways with such a
+/// turn, so it is left out of the points. A mouse wheel's line or page counts
+/// as one notch: egui's line is 40 points on the desktop, so in points a
+/// notch would not step until the second.
+fn wheel_turn(input: &egui::InputState, sideways_key: egui::Modifiers) -> (f32, bool) {
+    let mut turn = 0.0;
+    let mut sideways = false;
+    for event in &input.raw.events {
+        let egui::Event::MouseWheel {
+            unit,
+            delta,
+            phase: egui::TouchPhase::Move,
+            modifiers,
+            ..
+        } = event
+        else {
+            continue;
+        };
+        if modifiers.matches_any(sideways_key) {
+            sideways = true;
+            continue;
+        }
+        turn += match unit {
+            egui::MouseWheelUnit::Point => delta.y,
+            egui::MouseWheelUnit::Line | egui::MouseWheelUnit::Page => delta.y * NOTCH,
+        };
+    }
+    (turn, sideways)
 }
 
 /// The value `steps` places from `current` among `values`, a combo box's
@@ -281,6 +312,10 @@ pub fn cycle_choice<T: PartialEq>(
     current: &T,
     steps: i32,
 ) -> Option<T> {
+    // As in `step_choice`: most frames carry no step.
+    if steps == 0 {
+        return None;
+    }
     let mut values: Vec<T> = values.into_iter().collect();
     let at = values.iter().position(|value| value == current)?;
     let distance = usize::try_from(steps.unsigned_abs()).expect("the targets have a 32-bit usize")
@@ -370,7 +405,10 @@ mod tests {
         value: u8,
         selected: usize,
         drag_enabled: bool,
+        /// How far the area is scrolled down.
         offset: f32,
+        /// How far the area is scrolled right.
+        sideways: f32,
         field_id: egui::Id,
         field_rect: egui::Rect,
         drag_rect: egui::Rect,
@@ -384,9 +422,9 @@ mod tests {
 
     impl Window {
         /// ST-WHEEL-01's window: a drag value at 180 (0 to 255) and a combo
-        /// on the second of five items in a scroll area taller than its view,
-        /// a text field above the area, drawn once so the controls have their
-        /// rects.
+        /// on the second of five items in a scroll area taller and wider than
+        /// its view, a text field above the area, drawn once so the controls
+        /// have their rects.
         fn new() -> Window {
             let mut window = Window {
                 ctx: egui::Context::default(),
@@ -396,6 +434,7 @@ mod tests {
                 selected: 1,
                 drag_enabled: true,
                 offset: 0.0,
+                sideways: 0.0,
                 field_id: egui::Id::NULL,
                 field_rect: egui::Rect::NOTHING,
                 drag_rect: egui::Rect::NOTHING,
@@ -428,14 +467,14 @@ mod tests {
             let mut rects = (egui::Rect::NOTHING, egui::Rect::NOTHING);
             let mut ids = (egui::Id::NULL, egui::Id::NULL);
             let mut stepped = None;
-            let mut offset = 0.0;
+            let mut offset = egui::Vec2::ZERO;
             let mut field = (egui::Id::NULL, egui::Rect::NOTHING);
             let output = self.ctx.run_ui(input, |ui| {
                 // Above the scroll area, so the area's own layout is the
                 // same with the field as without it.
                 let response = ui.text_edit_singleline(&mut text);
                 field = (response.id, response.rect);
-                let shown = egui::ScrollArea::vertical()
+                let shown = egui::ScrollArea::both()
                     .max_height(VIEW_HEIGHT)
                     .show(ui, |ui| {
                         // Room above the controls, so a pane turn of two
@@ -466,9 +505,9 @@ mod tests {
                         }
                         rects = (drag.rect, combo.rect);
                         ids = (drag.id, combo.id);
-                        ui.add_space(1000.0);
+                        ui.allocate_space(egui::vec2(1000.0, 1000.0));
                     });
-                offset = shown.state.clamped_offset().y;
+                offset = shown.state.clamped_offset();
                 stepped = wheel_stepped(ui.ctx());
             });
             output.drop_without_applying_deltas();
@@ -476,7 +515,8 @@ mod tests {
             (self.field_id, self.field_rect) = field;
             self.value = value;
             self.selected = selected;
-            self.offset = offset;
+            self.offset = offset.y;
+            self.sideways = offset.x;
             (self.drag_rect, self.combo_rect) = rects;
             (self.drag_id, self.combo_id) = ids;
             self.stepped = stepped;
@@ -516,12 +556,46 @@ mod tests {
 
     /// A wheel event of `delta` in `unit`, up when positive.
     fn wheel(unit: egui::MouseWheelUnit, delta: f32) -> egui::Event {
+        wheel_event(unit, egui::vec2(0.0, delta), egui::Modifiers::NONE)
+    }
+
+    /// `key` pressed.
+    fn press(key: egui::Key) -> egui::Event {
+        egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        }
+    }
+
+    /// One notch down of a mouse wheel turned with Shift held.
+    fn shift_notch() -> egui::Event {
+        wheel_event(
+            egui::MouseWheelUnit::Line,
+            egui::vec2(0.0, -1.0),
+            egui::Modifiers::SHIFT,
+        )
+    }
+
+    /// A touchpad's scroll of `delta` points.
+    fn touchpad(delta: egui::Vec2) -> egui::Event {
+        wheel_event(egui::MouseWheelUnit::Point, delta, egui::Modifiers::NONE)
+    }
+
+    /// A wheel event of `delta` in `unit` with `modifiers` held.
+    fn wheel_event(
+        unit: egui::MouseWheelUnit,
+        delta: egui::Vec2,
+        modifiers: egui::Modifiers,
+    ) -> egui::Event {
         egui::Event::MouseWheel {
             unit,
-            delta: egui::vec2(0.0, delta),
+            delta,
             phase: egui::TouchPhase::Move,
             source: egui::MouseWheelSource::Wheel,
-            modifiers: egui::Modifiers::default(),
+            modifiers,
         }
     }
 
@@ -606,6 +680,143 @@ mod tests {
         );
     }
 
+    /// The notches a fast turn has left are dropped when the pointer leaves
+    /// the control: they never step it when the pointer comes back, the wheel
+    /// at rest.
+    // ST-WHEEL-01
+    #[test]
+    fn a_turns_rest_is_dropped_when_the_pointer_leaves() {
+        let mut window = Window::new();
+        let at = window.drag_rect.center();
+        window.frame(vec![
+            egui::Event::PointerMoved(at),
+            wheel(egui::MouseWheelUnit::Line, -3.0),
+        ]);
+        assert_eq!(window.value, 179, "premise: the first notch stepped");
+        let empty = window.empty_rect.center();
+        window.frame(vec![egui::Event::PointerMoved(empty)]);
+        window.settle();
+        let back = window.drag_rect.center();
+        window.frame(vec![egui::Event::PointerMoved(back)]);
+        window.settle();
+        assert_eq!(window.value, 179, "the pointer back steps nothing");
+    }
+
+    /// So are they when the combo's list opens: closing it steps nothing.
+    #[test]
+    fn a_turns_rest_is_dropped_when_the_combos_list_opens() {
+        let mut window = Window::new();
+        let at = window.combo_rect.center();
+        window.selected = 0;
+        window.frame(vec![
+            egui::Event::PointerMoved(at),
+            wheel(egui::MouseWheelUnit::Line, -4.0),
+        ]);
+        for events in click_at(at) {
+            window.frame(events);
+        }
+        assert!(
+            egui::Popup::is_any_open(&window.ctx),
+            "premise: the click opened the combo's list"
+        );
+        let selected = window.selected;
+        assert!(selected < 4, "premise: the turn has notches left");
+        window.frame(vec![press(egui::Key::Escape)]);
+        window.settle();
+        assert!(
+            !egui::Popup::is_any_open(&window.ctx),
+            "premise: Escape closed the list"
+        );
+        assert_eq!(window.selected, selected, "the list closed steps nothing");
+    }
+
+    /// egui spreads a notch over the next quarter of a second: what is left of
+    /// one a control took scrolls nothing where the pointer goes meanwhile,
+    /// and a new turn there scrolls as ever.
+    #[test]
+    fn a_control_s_notch_scrolls_nothing_once_the_pointer_left() {
+        let mut window = Window::new();
+        let line = window
+            .ctx
+            .options(|options| options.input_options.line_scroll_speed);
+        window.frame(wheel_notch_at(window.drag_rect.center(), false));
+        assert_eq!(window.value, 179, "premise: the notch stepped");
+        let empty = window.empty_rect.center();
+        window.frame(vec![egui::Event::PointerMoved(empty)]);
+        window.settle();
+        assert_eq!(window.offset, 0.0, "the notch's rest scrolled nothing");
+        window.notch(empty, false);
+        assert!(
+            (window.offset - line).abs() < 0.5,
+            "a new notch scrolls the pane by a line: offset {}",
+            window.offset
+        );
+    }
+
+    /// egui scrolls sideways while Shift is held, over a control too: such a
+    /// turn steps nothing, and the control that took the last turn keeps none
+    /// of it.
+    // ST-WHEEL-01
+    #[test]
+    fn a_turn_with_shift_held_scrolls_sideways_and_steps_nothing() {
+        // Short lines, so the drag value stays under the pointer.
+        const LINE: f32 = 10.0;
+        let mut window = Window::new();
+        window
+            .ctx
+            .options_mut(|options| options.input_options.line_scroll_speed = LINE);
+        window.frame(wheel_notch_at(window.drag_rect.center(), false));
+        assert_eq!(window.value, 179, "premise: the plain notch stepped");
+        // The first comes within the plain notch's smoothing, the second after.
+        for turns in [1.0, 2.0] {
+            window.frame(vec![
+                egui::Event::PointerMoved(window.drag_rect.center()),
+                shift_notch(),
+            ]);
+            window.settle();
+            assert_eq!(window.value, 179, "{turns} with Shift: no step");
+            assert!(
+                (window.sideways - turns * LINE).abs() < 0.5,
+                "{turns} with Shift: the pane went sideways by {}",
+                window.sideways
+            );
+            assert_eq!(window.offset, 0.0, "{turns} with Shift: and not down");
+        }
+    }
+
+    /// A touchpad's scroll is seldom straight: its drift sideways neither ends
+    /// the control's turn nor scrolls the pane.
+    #[test]
+    fn a_touchpads_drift_sideways_leaves_the_control_its_turn() {
+        let mut window = Window::new();
+        window.frame(vec![egui::Event::PointerMoved(window.drag_rect.center())]);
+        for delta in [
+            egui::vec2(2.0, 25.0),
+            egui::vec2(2.0, 0.0),
+            egui::vec2(2.0, 25.0),
+        ] {
+            window.frame(vec![touchpad(delta)]);
+        }
+        window.settle();
+        assert_eq!(window.value, 181, "50 points up step once");
+        assert_eq!(window.sideways, 0.0, "the drift scrolled nothing");
+    }
+
+    /// A touchpad's sideways scroll over the pane is never a control's: it
+    /// scrolls the pane however long ago a control took the last turn.
+    #[test]
+    fn a_sideways_scroll_over_the_pane_is_its_own_after_a_control_s_turn() {
+        let mut window = Window::new();
+        window.notch(window.drag_rect.center(), false);
+        assert_eq!(window.value, 179, "premise: the notch stepped");
+        window.frame(vec![
+            egui::Event::PointerMoved(window.empty_rect.center()),
+            touchpad(egui::vec2(-5.0, 0.0)),
+        ]);
+        window.settle();
+        assert_eq!(window.sideways, 5.0);
+    }
+
     // ST-WHEEL-02
     #[test]
     fn a_wheel_that_began_over_the_pane_keeps_scrolling_until_it_rests() {
@@ -640,8 +851,16 @@ mod tests {
         let mut window = Window::new();
         window.drag_enabled = false;
         window.frame(Vec::new());
-        window.notch(window.drag_rect.center(), true);
+        let line = window
+            .ctx
+            .options(|options| options.input_options.line_scroll_speed);
+        window.notch(window.drag_rect.center(), false);
         assert_eq!(window.value, 180, "the disabled drag value stays");
+        assert!(
+            (window.offset - line).abs() < 0.5,
+            "the disabled drag value leaves the wheel to the pane: offset {}",
+            window.offset
+        );
         window.rest(0.5);
         for events in click_at(window.combo_rect.center()) {
             window.frame(events);
@@ -771,13 +990,6 @@ mod tests {
             window.ctx.egui_wants_keyboard_input(),
             "premise: the drag value holds the keyboard"
         );
-        let press = |key| egui::Event::Key {
-            key,
-            physical_key: None,
-            pressed: true,
-            repeat: false,
-            modifiers: egui::Modifiers::NONE,
-        };
         window.frame(vec![press(egui::Key::ArrowUp)]);
         assert_eq!(window.value, 181, "one ArrowUp added one");
         window.frame(vec![press(egui::Key::ArrowDown)]);
@@ -824,6 +1036,7 @@ mod tests {
     fn a_choice_with_no_step_never_reads_the_list() {
         let collect = || -> Option<u8> { panic!("iterated") };
         assert_eq!(step_choice(std::iter::from_fn(collect), &0, 0), None);
+        assert_eq!(cycle_choice(std::iter::from_fn(collect), &0, 0), None);
     }
 
     #[test]

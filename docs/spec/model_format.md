@@ -143,7 +143,8 @@ Rules:
   On PES 15-17 the compiler copies the fallback into each gap. On PES 18-21 it writes the
   fallback once under the reference's own spelling (`pants_kitN.ftex`, `kitN/armor_bsm.ftex`),
   whatever numbers the export defines, which FoxDen loads for any kit without a variant of its
-  own. Pre-Fox keeps the copies because the exe change that will read `kitN` there is not
+  own. There, a texture that the member named so (`pants_kitN.dds`) is the fallback in its place,
+  with no finding. Pre-Fox keeps the copies because the exe change that will read `kitN` there is not
   written yet. Either way the model never shows a missing texture in game.
 
   A set of `kitF` alone is one fallback for every number, a set like any other. Variants for
@@ -471,7 +472,7 @@ expects, and order states `ztest, zwrite, twosided, alphatest, alpharef, alphabl
 |---|---|---|
 | `material_texture_unused` | I | a role the target engine has no sampler for |
 | `common_link_missing` | E | a `.common` link (model, material file or texture) names a file missing from Common |
-| `kit_variant_missing` | W | a `kitN` reference lacks the variant for a kit number the export defines and its set has no `kitF` (the lowest variant serves it) |
+| `kit_variant_missing` | W | a `kitN` reference lacks the variant for a kit number the export defines and its set has no `kitF`, nor on PES 18-21 a texture of the reference's own name (the lowest variant serves it) |
 | `kit_variant_model_left_out` | W | per-kit model variants on a Fox target (the set's fallback used: `kitF`, else the lowest variant) |
 
 Consequences follow the Compiler's disposition rules (E → folder discarded). The full

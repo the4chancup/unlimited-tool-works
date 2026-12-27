@@ -206,7 +206,7 @@ The commands:
   section left out of the file is untouched, so the CLI has no section flags. A document with no
   `id`, or one the save lacks, is refused.
 - `apply-patch` takes the patch, `--base <EDIT>` and `--out <EDIT>` exactly like `import-toml`.
-  The patch holds each compiled player's whole look on every engine (the `[appearance]`
+  The patch holds, on every engine, the whole look of each compiled player whose files were written (the `[appearance]`
   entry, boots and gloves IDs, `base_copy_id`, and a `write_names` export's names:
   `spec/pes_savefile/operations.md` "Aesthetics patch (new)").
 

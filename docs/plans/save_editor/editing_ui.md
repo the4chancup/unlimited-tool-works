@@ -153,8 +153,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   **Up and Down** move the selection to the list's previous or next row as shown (team rows
   included, so the detail turns to the team view on one), the list scrolling to keep it in
   view, the first and last rows stopping it. They do so while no control holds the keyboard (a
-  focused number steps with them, a text field moves its cursor) and no dialog or popup is
-  open.
+  focused number steps with them, a text field moves its cursor), no dialog or popup is
+  open, and no floating window has the keys ("The Squad screen", "The keys and the floating
+  windows").
 
   **PgUp and PgDn**, from any field (4ccEditor's hidden shortcut, which stepped one player),
   move the selection from team row to team row while the list holds two team rows or more
@@ -287,7 +288,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   `Every team`, the team selector moves to `All teams` and the filter is cleared, so every
   selected row is in the list; a category that leaves one of their teams out widens to
   `All`, as for a selection made elsewhere (`Every team` is every cup team, whatever the
-  category). After Select the list scrolls to the player the window was opened on, as it does
+  category). After his team alone, the filter is cleared too, and a selector that stands on
+  another team moves to his. After Select the list scrolls to the player the window was opened on, as it does
   when the arrow keys move the selection, since among thousands of rows he can be far off
   screen; when he is in view already, nothing moves. Ctrl+click on a player row adds it to the selection or takes
   it out, a lone selected player included, so a selection can also be built without the
@@ -846,7 +848,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
       by a second click (the captain belongs to the slot).
 
     4ccEditor's "Edited/created player" checkbox is not kept: the name and shirt name edits set
-    the flag, and so does a Make button whose tier recolours the name. The Team menu's Set edited
+    the flag, and so does a Make button that changes the name's colour, or whose tier has a colour
+    that the name holds already: without the flag the game doesn't show it. The Team menu's Set edited
     flag covers a team, which is what a member sets it for.
 - **Contents 1:1 with 4ccEditor's tabs**, which are the parity contract, but for stronger
   hand. 4ccEditor draws it on its Appearance tab; the player view draws it in Main stats,
@@ -1138,7 +1141,14 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   side and a long move makes the row taller, not wider. The players' own rows are compared against the record each one
   came from, so a moved player lists only what was edited on him, before or after the move.
   One row per group, not per player, because the players between the two ends of a drag only
-  shifted by one slot, and a row each would bury the one move the member made. A group
+  shifted by one slot, and a row each would bury the one move the member made.
+  An import of the team can give the players of a group their own
+  values back, as when the file was exported before the move. The move then ends with that import, and its row
+  goes: were it kept, Reload and Save would replay it, and each player would get the look that a compile has since given another.
+  To tell, the values that the group's players hold after the import are compared twice: with those they held before it, and with
+  those they would hold had the move been taken back. The move ends when fewer fields differ in the second
+  comparison, counted over the whole group, since an import may bring edits of its own. One undo takes
+  back the import and brings the move's row back. A group
   stands under the first team that rosters any of its players, which is its own team: the
   cup's teams share no player, and no other team is shown ("Only the cup's teams are
   shown" above).
@@ -1300,7 +1310,18 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   shows the player whose row it was on. A player selected outside the table while it shows,
   by a click on a Live AATF row, or by an undo or a redo that moves him, takes the active cell
   to his row, which scrolls into view.
-- **Sorting.** A heading's click sorts the rows by its column, greatest first (▼); a second
+- **The keys and the floating windows.** Help, Copy/swap stats, the Comparator and the popped-out
+  Live AATF stand over the table without holding it still, so a press decides who has the keys.
+  A window takes them when it opens and when it is pressed; a press on the table, or anywhere
+  else outside the windows, gives them back, and so does closing the last window. So Space pressed
+  with Help in front flips no card behind it. The rule is not "no window open", because Live AATF and
+  the Comparator are kept open beside the table while it is edited. A click on a Live AATF row that
+  moves the active cell gives the keys back too, since the member goes there to correct the value.
+- **What scrolls away.** The wheel turned while a list is open closes the list once its cell is
+  out of view: a pick would otherwise go to a cell nobody sees. Text being typed stays when its cell
+  is scrolled away, so that a member can compare it with another row, and the next letter typed
+  brings the cell back into view.
+- **Sorting.** A click on a heading, `#` and `Name` aside, sorts the rows by its column, greatest first (▼); a second
   click sorts smallest first (▲), a third goes back to the roster's order. Cards held sorts
   by how many. Ties keep the roster's order, and the sort moves no record. The registered
   position sorts in the game's order, goalkeeper smallest, since the codes' alphabet mixes

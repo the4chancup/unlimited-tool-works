@@ -1,7 +1,7 @@
 //! `compile` of kits for PES 2017: each kit's textures as DDS under the pre-Fox kit texture
-//! folder, its mask (its own, or the bundled template when it has none) and never its srm, a
-//! kit drawn for the Fox layout re-laid with its mask, the kit configs as loose files with no
-//! `UniformParameter.bin`, and the two color bins written as on every version.
+//! folder, its mask (its own, or in a `Full` export the bundled template when it has none) and
+//! never its srm, a kit drawn for the Fox layout re-laid with its mask, the kit configs as loose
+//! files with no `UniformParameter.bin`, and the two color bins written as on every version.
 
 use std::fs;
 use std::path::Path;
@@ -33,8 +33,8 @@ fn pre_fox_kit_texture(name: &str) -> String {
     format!("common/character0/model/character/uniform/texture/{name}.dds")
 }
 
-/// The bundled mask template, `resources/kits/kit_mask.dds`, which a PES 15-17 kit with no
-/// mask of its own is given.
+/// The bundled mask template, `resources/kits/kit_mask.dds`, which a `Full` export's PES 15-17
+/// kit with no mask of its own is given.
 fn bundled_kit_mask() -> Vec<u8> {
     fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../resources/kits/kit_mask.dds"))
         .unwrap()

@@ -272,8 +272,8 @@ whether the legend is folded or not:
     texture with a `_mips_alpha` list; for any other, DXT1 when its header shows no alpha (no
     alpha channel, nor a PNG's `tRNS`), else DXT5 until a compile;
   - a `_mip` file beside its texture takes nothing, since the game loads only the texture whose
-    level it gives (`pipeline.md` "3. Per-model-folder parallel steps (rayon)"); one that gives
-    no level counts as a texture. The level file's transparency is not read, so a picture
+    level it gives (`pipeline.md` "3. Per-model-folder parallel steps (rayon)"); one with no such texture
+    beside it, or whose suffix is refused, counts as a texture. The level file's transparency is not read, so a picture
     without alpha counts as DXT1 even when a transparent level file makes it a DXT5;
   - any other file takes its size on disk.
 

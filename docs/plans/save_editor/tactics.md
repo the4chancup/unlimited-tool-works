@@ -554,14 +554,17 @@ Win32 original hurt the most):
   The row ends in the count ("4 teams"), right-aligned where the folder row's Browse ends.
   Under it stand the folder row with Browse, the one-team dialog's three boxes, and after them
   the file-name line, which names the first team's file whatever the boxes say. Its labels
-  and fields sit on one grid. An existing file is replaced, the file-name line saying so.
+  and fields sit on one grid. An existing file is replaced, the file-name line saying so. Where two
+  teams of the range would have the same file name, capitals aside, both files carry the team's ID
+  (`<name> (<id>).png`), or one picture would be written over the other.
 
   The dialog then turns into the run's progress ("Writing 2 of 4: /f/ (718)", a ProgressBar,
   Stop, which keeps the pictures written so far) and then its result ("4 pictures written
   to:", or "Stopped after 2 of 4 pictures, written to:", the folder on the line
   under it, then Open folder and Close). The folder has a line of its own because the dialog
   keeps its width through the run, and a long folder would otherwise break the sentence
-  wherever it wraps. The run is the tool's own, so it reports in its view, not the status bar. The teams' portraits are read
+  wherever it wraps. A run's pictures are not kept for a problem report as the one-team dialog's
+  is, since a whole cup's weigh hundreds of megabytes. The run is the tool's own, so it reports in its view, not the status bar. The teams' portraits are read
   before each picture, as the view reads them, so a cell never shows the placeholder where the
   view shows a face.
 

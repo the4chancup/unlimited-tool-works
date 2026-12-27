@@ -217,11 +217,11 @@ enum Dpfl {
 }
 
 /// The window's log: the grid's last check's findings, then the lines of the latest run,
-/// ending with the run's exit code, or with the cancel line when the run stopped for
-/// its Cancel. A finding's line is headed by its row's label
-/// (`Warning - /co/ - `) for an export with a row in the grid, by the export's file name
-/// for one the grid has no row for yet, and by no source for a finding about no export;
-/// the console names the export's file instead.
+/// ending with the run's exit code, or with a line saying that it crashed. A run that stopped
+/// for its Cancel ends with the cancel line, in place of the exit code or after the crash's.
+/// A finding's line is headed by its row's label (`Warning - /co/ - `) for an export with a row
+/// in the grid, by the export's file name for one the grid has no row for yet, and by no source
+/// for a finding about no export; the console names the export's file instead.
 #[derive(Default)]
 pub(crate) struct RunLog {
     /// The check's lines, then the run's.

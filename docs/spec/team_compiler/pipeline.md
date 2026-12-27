@@ -513,7 +513,7 @@ independent parallel task (Red: `export_move.py`):
    On PES 15-17 a `.model`'s pose is its own bone table, so the check needs no companion. The
    face, the shared boots and gloves writer (an `ingame_face` player's parts included) and the
    Common models task run it on every `.model` they pack, a moved model packed beside the
-   member's own `.mtl` (the conversion's material set is dropped: moving bones changes no
+   export's `.mtl` (the conversion's material set is dropped: moving bones changes no
    material). A `.model` whose `.mtl` is a Common file is read with that `.mtl`, which the face
    task's files include for it. A `Common/` `.model` with no `.mtl` in `Common/` is packed as it
    is (a linking player's own `.mtl` may define its materials, or nobody links it; the import
@@ -1337,10 +1337,10 @@ not a serial scheduling requirement.
   A variant set serves the export's kit numbers from its fallback (`kitF`, else the lowest
   variant with `kit_variant_missing`): copied into each gap on PES 15-17, written once under
   the reference's spelling on PES 18-21, where FoxDen loads it for a kit without a variant of
-  its own, unless the folder holds a file of that name, which then serves. Per-kit *model* sets collapse to one `face.xml` entry on pre-Fox or to the fallback
-  on Fox (`kit_variant_model_left_out`), until the compiler builds the per-kit packages FoxDen
-  reads. Rules and rationale: "Kit-dependent assets" in the [Unified model format
-  spec](../model_format.md).
+  its own, unless the folder holds a file of that name, which then serves. Per-kit *model* sets
+  collapse to one `face.xml` entry on pre-Fox or to the fallback on Fox
+  (`kit_variant_model_left_out`), until the compiler builds the per-kit packages FoxDen reads.
+  Rules and rationale: "Kit-dependent assets" in the [Unified model format spec](../model_format.md).
 
   How the compiler finds a set: a *variant* is a file whose stem holds the token `kit1` to
   `kit9` (delimited by `_`, `-`, `.` or the stem's ends, spelled exactly so), and the files of
@@ -1668,8 +1668,9 @@ not a serial scheduling requirement.
    The refs CPK is not the walk's boundary: it holds no working bin, and taking it as the
    earliest CPK would put every CPK listed between it and the team CPK (stadiums, parts,
    midcups) out of the walk. So the walk passes over the installed CPK of its name instead,
-   when the run holds a refs export that is not disabled (the run replaces it, and a refs
-   export's `.common` texture link is therefore never satisfied by an installed texture).
+   when a normal run holds a refs export that is not disabled (the run replaces it, and a refs
+   export's `.common` texture link is therefore never satisfied by an installed texture). A run
+   in test or sideload mode replaces no installed CPK, so it reads that one too.
 
    The refs export's entries never go into the team CPK, the teams parts or the bins CPK. The
    team side is written only when a team export commits something, there are overrides, or, on
@@ -2123,7 +2124,7 @@ not a serial scheduling requirement.
   - from a `write_names` export, his name and shirt name.
 
   A player is left out whole when his folder's models and textures were planned and none was
-  written, or when he has `fpc_on` and his boots or gloves were not written: his look may hide
+  written, or when he has `fpc_on` and his face, boots or gloves were not written: his look may hide
   his body for a model that is not there, and the game would then show him without one. The save
   keeps what it held of him.
 

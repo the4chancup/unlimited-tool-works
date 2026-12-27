@@ -55,8 +55,8 @@
   numbered with a space instead of a hyphen: `15 Snuffy`, `05 Bob.png`, `p1 Lakers`.
 - **Compiler**: a texture's smaller versions, which the game shows from farther away, can now be
   images of your own beside it (`body_mip2.png`), and a list of values in the texture's name
-  now fades them (`body_mips_alpha255-255-127-0.png`), so a model can show or hide with the
-  camera's distance.
+  now fades the ones made from it (`body_mips_alpha255-255-127-0.png`), so a model can show or
+  hide with the camera's distance.
 - **Compiler**: a player can now wear another player's face. Put an empty file named after that
   player's ID (`7511.copy`) in his folder.
 - **Export upgrader**: a player who wears another player's face in the save now keeps it: the
@@ -175,7 +175,7 @@
   `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always
   packed under those names.
 - **Compiler**: on PES 2015 to 2017, a texture of `Common/` that a `.mtl` named by another
-  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game.
+  extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game. It now does.
 - **Compiler**: on PES 2018 to 2021, a texture named `pants_kitN` beside `pants_kit1` stopped the
   whole compile. It now serves the kits that have no texture of their own.
 - **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
@@ -231,7 +231,7 @@
 - **Save editor**: with the 4cc Autumn 26, 4cc Spring 26 or /vg/ League 26 rules, a goalkeeper rated
   below his target was checked as an outfield player, with an outfield player's cards. He is now
   checked as a goalkeeper.
-- **Compiler**: a player with `fpc_on` whose boots or gloves models had an error still got his
+- **Compiler**: a player with `fpc_on` whose face, boots or gloves models had an error still got his
   look in the save, so the game hid his body and showed no model in its place. His look in the
   save now stays as it was.
 - **Compiler**: on PES 2019 to 2021, the thighs of a player made on PES 2015's body are no longer
@@ -239,6 +239,14 @@
 - **All tools**: the window no longer flashes white as it closes.
 - **All tools**: a button that opens a folder no longer opens Documents instead when the folder's
   path holds a comma or `..`, was typed with `/`, or is not a full path.
+- **All tools**: Escape in a setting's text box now puts the old text back as it closes the settings,
+  where it kept the half-typed one.
+- **All tools**: after a fast turn of the mouse wheel over a box, moving the pointer away and back no
+  longer changes its value again. A turn with Shift held, which scrolls sideways, no longer changes it
+  either.
+- **All tools**: a long text in **Report a problem** now scrolls inside its box, where it pushed
+  **Save…** out of the window.
+- **Help**: a search now starts at the top of its results, where it could open halfway down them.
 - **Help**: a table wider than the Help window now wraps its cells, where its last column ran
   past the window's edge and was cut off.
 - **Help**: pressing F1 while a dialog waits for an answer no longer opens the Help window

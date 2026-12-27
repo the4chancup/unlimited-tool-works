@@ -2190,46 +2190,73 @@ fn a_common_path_is_supplied_by_a_texture_directly_in_common_alone() {
 // TC-XML-18, TC-XML-21
 #[test]
 fn a_mtl_naming_a_common_texture_by_another_format_s_extension_names_the_packed_dds() {
-    let sandbox = Sandbox::new("prefox_common_path_png");
-    let export = "co Midcup Shirt";
-    // `Common/kit_shirt.png` goes out as `kit_shirt.dds`, which a player's `.mtl` and a shared
-    // folder's name by the source's name. `common_folder/x.png` is the game's own file.
-    let player = format!("exports/{export}/Players/05 - A");
-    sandbox.write(&format!("{player}/face_high.model"), &card_model());
-    sandbox.write(
-        &format!("{player}/face_high.mtl"),
-        &materials_with_textures("team_common_folder/kit_shirt.png", "common_folder/x.png"),
-    );
-    sandbox.write(&format!("{player}/Crocs.boots"), b"");
-    let crocs = format!("exports/{export}/Boots/Crocs");
-    sandbox.write(&format!("{crocs}/boots.model"), &card_model());
-    sandbox.write(
-        &format!("{crocs}/boots.mtl"),
-        &materials_with_texture("team_common_folder/kit_shirt.png"),
-    );
     let png = dds_convert::encode_png(&[200, 30, 30, 255].repeat(16 * 16), 16, 16).unwrap();
-    sandbox.write(&format!("exports/{export}/Common/kit_shirt.png"), &png);
+    // A 16x16 TGA of 24 bits a pixel: its header, then the pixels.
+    let mut tga = vec![0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 16, 0, 24, 0];
+    tga.extend([30, 30, 200].repeat(16 * 16));
+    // Each texture goes out as a `.dds`, which a player's `.mtl` and a shared folder's name by
+    // the source's name. The export does not hold `fur.png`, which an installed CPK may.
+    // `common_folder/x.png` is the game's own file.
+    for (source, bytes, packed) in [
+        ("kit_shirt.png", Some(png), "kit_shirt.dds"),
+        ("jessie/x.tga", Some(tga), "jessie/x.dds"),
+        ("fur.png", None, "fur.dds"),
+    ] {
+        let sandbox = Sandbox::new(&format!("prefox_common_path_{}", packed.replace('/', "_")));
+        let export = "co Midcup Shirt";
+        let named = format!("team_common_folder/{source}");
+        let player = format!("exports/{export}/Players/05 - A");
+        sandbox.write(&format!("{player}/face_high.model"), &card_model());
+        sandbox.write(
+            &format!("{player}/face_high.mtl"),
+            &materials_with_textures(&named, "common_folder/x.png"),
+        );
+        sandbox.write(&format!("{player}/Crocs.boots"), b"");
+        let crocs = format!("exports/{export}/Boots/Crocs");
+        sandbox.write(&format!("{crocs}/boots.model"), &card_model());
+        sandbox.write(
+            &format!("{crocs}/boots.mtl"),
+            &materials_with_texture(&named),
+        );
+        let missing = [
+            "Players/05 - A (file=face_high.mtl",
+            "Boots/Crocs (file=boots.mtl",
+        ]
+        .map(|at| {
+            format!(
+                "Warning mtl_texture_not_found [Keep] at {at}, texture={named}, materials=card)"
+            )
+        });
+        let mut findings: Vec<&str> = missing.iter().map(String::as_str).collect();
+        let mut common = Vec::new();
+        if let Some(bytes) = bytes {
+            sandbox.write(&format!("exports/{export}/Common/{source}"), &bytes);
+            common.push(packed);
+            findings.clear();
+        }
+        findings.extend(CLEAN);
 
-    let entries = compile_pes17(&sandbox, export, &CLEAN);
+        let entries = compile_pes17(&sandbox, export, &findings);
 
-    let shirt = "model/character/uniform/common/714/kit_shirt.dds";
-    let names: Vec<&str> = common_output(&entries).keys().copied().collect();
-    assert_eq!(names, ["kit_shirt.dds"]);
-    let face = nested_entries(&entries[&face_cpk(5)]);
-    assert_eq!(
-        (
-            sampler_paths(&face[&format!("{}face_high.mtl", face_folder(5))]),
-            sampler_paths(&entries[&format!("{BOOTS_K0625}boots.mtl")]),
-        ),
-        (
-            vec![
-                shirt.to_owned(),
-                "model/character/uniform/common/x.png".to_owned()
-            ],
-            vec![shirt.to_owned()]
-        ),
-        "the player's `.mtl`, then the shared boots'"
-    );
+        let written = entries_under(&entries, COMMON_714);
+        assert_eq!(written.into_keys().collect::<Vec<_>>(), common);
+        let shirt = format!("model/character/uniform/common/714/{packed}");
+        let face = nested_entries(&entries[&face_cpk(5)]);
+        assert_eq!(
+            (
+                sampler_paths(&face[&format!("{}face_high.mtl", face_folder(5))]),
+                sampler_paths(&entries[&format!("{BOOTS_K0625}boots.mtl")]),
+            ),
+            (
+                vec![
+                    shirt.clone(),
+                    "model/character/uniform/common/x.png".to_owned()
+                ],
+                vec![shirt]
+            ),
+            "{source}: the player's `.mtl`, then the shared boots'"
+        );
+    }
 }
 
 /// Writes the export `export`: slot 05 with his own face (`write_slot_05_face`) and
