@@ -19,7 +19,7 @@ use aatf::Ruleset;
 const DRAFTS_ADDRESS: &str = "https://the4chancup.github.io/unlimited-tool-works/prototypes/";
 
 /// A rail section.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Section {
     /// Name, event page and logo, the stat lists (`general`).
     General,

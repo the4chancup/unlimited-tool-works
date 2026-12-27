@@ -383,9 +383,12 @@ exclude_re = [
     # pipes, which need none, so either answer passes them on every platform. Its check is
     # ST-RUN-04's manual run.
     "studio/src/main\\.rs:\\d+:\\d+: replace attach_parent_console -> bool with (true|false)",
-    # studio: `error_can_be_read` answers `true` off Windows, and on Windows wherever a test runs,
-    # since a test's standard error is one handed down. `false` is measured.
-    "studio/src/main\\.rs:\\d+:\\d+: replace error_can_be_read -> bool with true",
+    # studio: `error_can_be_read` picks between stderr and the system's dialog. Its unit test
+    # fails on an answer of `false`, but the command-line tests start the program itself, which
+    # then opens its dialog on the desktop of whoever runs the mutants and waits for a click.
+    # `true` is what it answers wherever a test runs.
+    "studio/src/main\\.rs:\\d+:\\d+: replace error_can_be_read -> bool with (true|false)",
+    "studio/src/main\\.rs:\\d+:\\d+: .* in error_can_be_read",
     # studio: `print_events` gives the progress bar its terminal target at the first event that
     # gives the line its counters (`draw && !drawing`). The tests read the line's text from the
     # counters and draw to no terminal, so a bar that never gets its target passes them. Its
@@ -761,6 +764,10 @@ exclude_re = [
     # studio_core: `size_text`'s `size < MEGABYTE / 10.0` -> `<=`: the threshold is 104857.6,
     # and a size is a whole number of bytes.
     "studio_core/src/shell/report\\.rs:\\d+:\\d+: replace < with <= in size_text",
+    # studio_core: `draw_words` draws the box's border over a text taller than its view. `>` ->
+    # `>=` draws it over one that fits too, whose own border stands there in the same colour. Its
+    # only `>`.
+    "studio_core/src/shell/report\\.rs:\\d+:\\d+: replace > with >= in draw_words",
     # studio_core: `left_slot`'s `viewport.maximized == Some(true)` -> `!=`, in the pair the
     # Reset button remembers a tried window by. The pair is only ever compared with another
     # made the same way, and both forms tell the same windows apart. Its only `==`.
@@ -792,6 +799,12 @@ exclude_re = [
     # `validate`'s is pinned by column, its other `>` staying measured; `decode_dds` has no other.
     "dds_convert/src/lib\\.rs:\\d+:23: replace > with >= in validate",
     "dds_convert/src/dds\\.rs:\\d+:\\d+: replace > with >= in decode_dds",
+    # save_editor: the change table's limits (`SUM_ROUNDING`, `label_width`) decide which rows
+    # `widest_item` lays out. Each of these only raises limits, so more rows are laid out and the
+    # widest is still among them: the width is the same. They are the file's only `*` outside a
+    # function and `label_width`'s only `-`.
+    "save_editor/src/view/prompt\\.rs:\\d+:\\d+: replace \\* with [+/]$",
+    "save_editor/src/view/prompt\\.rs:\\d+:\\d+: replace - with \\+ in label_width",
     # team_compiler: `plan`'s `to < from` -> `<=` differ on a move onto the same name alone, and
     # the filter just above leaves those out. The function's only `<`.
     "team_compiler/src/upgrade\\.rs:\\d+:\\d+: replace < with <= in plan",

@@ -64,6 +64,54 @@ fn the_step_of_the_shallow_checks_names_no_export_read() {
     assert_eq!(check.poll(&ctx), Polled::Ended);
 }
 
+// A run shows as being checked the rows whose ID was entered since a check last said anything of
+// them; an earlier one's would stay marked through the whole run.
+#[test]
+fn a_step_and_the_end_of_a_check_each_settle_the_rows_entered_before() {
+    let temp = sandbox("live_check_entered");
+    let ctx = tool_context(temp.path(), "");
+    let tracer = temp.path().join("exports/egg Midcup Tracer");
+    for (steps_before, settled_by) in [(1, Polled::Step(vec![tracer])), (2, Polled::Ended)] {
+        let mut check = LiveCheck::new(crate::inputs_watch());
+        check.start(&ctx, Reach::Every);
+        poll_until_done(|| !check.has_ended());
+        for _ in 0..steps_before {
+            check.poll(&ctx);
+        }
+        check.mark_entered("egg Midcup Tracer");
+        assert_eq!(check.poll(&ctx), settled_by);
+        check.let_go();
+        assert!(
+            matches!(check.checking(true), Checking::Rows(rows) if rows.is_empty()),
+            "after {settled_by:?}"
+        );
+    }
+}
+
+// The watches of the check before would find again the change that the crashed one was started
+// for, and start another at every tick.
+#[test]
+fn a_check_that_crashes_leaves_no_watch() {
+    let temp = sandbox("live_check_crash_watches");
+    let ctx = tool_context(temp.path(), "");
+    let mut check = LiveCheck::new(watch_inputs);
+    check.start(&ctx, Reach::Every);
+    poll_until_done(|| !check.has_ended());
+    while check.is_running() {
+        check.poll(&ctx);
+    }
+    assert!(!check.watches.is_empty(), "premise: the folder is watched");
+
+    let (_, steps) = unbounded();
+    check.running = Some(Running {
+        steps: Some(steps),
+        thread: std::thread::spawn(|| -> End { panic!("the test's check crashes") }),
+    });
+    poll_until_done(|| !check.has_ended());
+    assert!(matches!(check.poll(&ctx), Polled::Refused(_)));
+    assert!(check.watches.is_empty());
+}
+
 // Taken all at once, the steps before the last would never be drawn.
 #[test]
 fn a_poll_takes_one_step_and_asks_for_a_frame_while_others_wait() {

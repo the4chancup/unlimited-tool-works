@@ -489,6 +489,33 @@ fn opening_another_template_shows_its_lines_in_the_preview() {
     );
 }
 
+// A block scrolled down leaves the next file's at its first line, where
+// its name stands.
+#[test]
+fn another_files_block_opens_at_its_first_line() {
+    let (ctx, _events) = crate::test_support::context();
+    let mut window = Headless::sized(1224.0, 756.0);
+    let mut view = RulesetView::new();
+    open_document(&mut view, template("4cc Autumn 26"));
+    view.show_preview = true;
+    let top = |frame: &Frame| block_line_bounds(frame, "    name:").y0;
+    let first = top(&settled(&mut window, &mut view, &ctx));
+    let scrolled = scroll_until(
+        &mut window,
+        &mut view,
+        &ctx,
+        egui::pos2(1000.0, 400.0),
+        egui::vec2(0.0, -80.0),
+        |frame| top(frame) < first - 100.0,
+    );
+    assert!(scrolled.is_some(), "the wheel scrolls the block");
+    at_rest(&mut window, &mut view, &ctx);
+
+    open_document(&mut view, template("4cc Autumn 26"));
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert_eq!(top(&frame), first, "the other file's block is at its top");
+}
+
 // A ruleset whose `name:` line is wider than the preview's 100 columns
 // reads broken onto a second row where the member should scroll sideways.
 #[test]

@@ -66,7 +66,8 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &RulesetView) {
     });
     ui.spacing_mut().scroll = scroll_bars();
     egui::ScrollArea::both()
-        .id_salt("ruleset_preview")
+        // Another file's block opens at its first line.
+        .id_salt(("ruleset_preview", view.generation))
         .auto_shrink(false)
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
         .show(ui, |ui| {
