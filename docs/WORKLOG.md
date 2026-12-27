@@ -43,8 +43,8 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's, one at a time, over the libraries (now `li5`, of `libs`) and the areas (`areas`: `shell`, `compwindow`, `compchecks`,
-  `comppack`, `upgrader`, `saveeditor`, `squadtable`, `rulesets`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`, now `li2fix`).
+- The paid rounds: Neon's, one at a time, over the libraries (now `li7`, of `libs`) and the areas (`areas`: `shell`, `compwindow`, `compchecks`,
+  `comppack`, `upgrader`, `saveeditor`, `squadtable`, `rulesets`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`, now `li5fix`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1n1squad` and what it asks for, `squadfix2`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -12117,19 +12117,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **sh7** the shared windows, modals, log, docks and strips: its brief is written, for Neon (`.tmp/lead/astra_queue.md`, 19)
     - [~] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
       models converted between the two families, textures. Their briefs are written for `0bbd7cd3b` (`4cc-studio-temp/review_areas/.tmp/`)
-      - [~] **li5** a player in a team's TOML, and the patch that a compile applies to the save. It runs since 2026-12-27 17:41
+      - [~] **li7** models converted between the two families: skeletons, materials, hands split. It runs since 2026-12-27 17:57
+      - [x] **li5** 2026-12-27, a player in a team's TOML, and the patch that a compile applies to the save. 7 of 8 concerns accepted, none a
+        wrong value in a save, so its loop ends (`.tmp/lead/rulings_n1li5.md`)
+        - [~] **li5fix** what it asks for, by the lead (`sk/li5fix`, in `sk_n1checks`): a Team TOML refused for a look its version lacks names the
+          player, a skill listed twice is refused as that, and two tests that were missing
+          - [ ] **S1li5fix** [after li5fix] the free round over it (Tier 1), with the next slice of `pes_savefile`
       - [x] **li2** 2026-12-27, an export validated: what is reported, and what each finding drops. 8 of 11 concerns accepted, two of them on a
         real input, so a second round is owed (`.tmp/lead/rulings_n1li2.md`)
-        - [~] **li2fix** what it asks for, by the lead (`sk/li2fix`, in `sk_n1upgrader`): no Error in a player folder that `players.txt` leaves out, no shared
-          folder said to be linked by nobody when `players.txt` could not be read, a referee export's `colors.txt` reported as unused, and
-          texts of the specification and of the messages' help
-          - [ ] **S1li2fix** [after li2fix] the free round over it (Tier 1), with `S1li1fix`
+        - [x] **li2fix** 2026-12-27 (`f4ee74eb3`, merge `1e4be5bf9`), what it asks for, by the lead: no Error in a player folder that `players.txt` leaves
+          out, no shared folder said to be linked by nobody when `players.txt` could not be read, a referee export's `colors.txt` reported as unused,
+          and texts of the specification and of the messages' help. 3,733 tests and clippy pass, seven wrong versions are red
+          (`.tmp/lead/li2fix_checks.log`)
+          - [ ] **S1li2fix** the free round over it and `li1fix` (Tier 1), queued in two parts (`4cc-studio-temp/sk_n1upgrader/.tmp/S1li2fix_a.md` and
+            `_b.md`; don't move that worktree)
           - [ ] **N2li2** [after S1li2fix] Neon's second round, over the fixes
       - [x] **li1** 2026-12-27, an export's folders and files read: names, IDs, roles, links. 5 of 7 concerns accepted, none on a
         real input, so its loop ends (`.tmp/lead/rulings_n1li1.md`)
         - [x] **li1fix** 2026-12-27 (`6923d2b72`, merge `69e7b645e`), what it asks for, by the lead: `face_high_win32_kit1.model` typed as the face it
           is, one lookup of an export's small files in place of two, and sentences of the specification that dated from before the Export upgrader
-          - [ ] **S1li1fix** [after li2fix] the free round over it (Tier 1), with `S1li2fix`
+          - [ ] **S1li1fix** the free round over it (Tier 1): in `S1li2fix`'s two parts
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
       - [ ] **N2cw5** the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
     - [~] **compchecks** the Compiler's checks, messages and command line: `cc1` to `cc6` are ruled
@@ -12349,7 +12356,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`4cc-studio-temp/sk_n1squad/.tmp/S1n1squad_a.md` to `_d.md`; don't move that worktree)
         - [~] **squadfix2** what it asks for, by the lead: so far Pos's open list, which a fast scroll sideways closed though Pos stays in view; tests
           that Page Down gives the player list the keys with Help in front and that Delete brings a typed cell back into view; and five texts put right
-          (`sk/squadfix2`, in `sk_n1gameplan`). Merged once the round's three runs have ended
+          (`dd038005c` on `sk/squadfix2`, in `sk_n1gameplan`; 2,445 tests and clippy pass, and its wrong versions are red,
+          `.tmp/lead/squadfix2_checks.log`). Merged once the round's three runs have ended
+        - [ ] **S2n1squad** [after squadfix2] the second round, over what it changed: six concerns accepted so far, one of them on a real input
       - [x] **squadlook** 2026-12-27, a look at both in the built window (`.tmp/lead/look18b/`, `.tmp/lead/look19/`): the headings keep in step with a sideways
         scroll, a key pressed over Help changes nothing behind it, and a click on a Live AATF line stays on Squad. A long name runs over its
         own cross, as the plan has it (a mark stands behind its value). The mark of a missing card stands on the panel that shows the card: Free cards for
