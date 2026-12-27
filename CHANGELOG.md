@@ -214,6 +214,8 @@
   at once, where it could stay out of sight until you scrolled down.
 - **Export upgrader**: a referee export is no longer refused because some of its folders are not
   in its referee list. Those folders are left out with a warning.
+- **Save editor**: with a save open, moving a CPK into PES's `download` folder over one of the same name
+  no longer fails with Windows saying that the file is open in another program.
 
 ### Minor fixes
 

@@ -329,6 +329,10 @@ Win32 original hurt the most):
     portrait this way is one of the reasons the editor shows them; read once per PES folder,
     the old ones stayed until UTW restarted.
 
+    A CPK is open only while something is read from it. Windows refuses to move a file over an
+    open one, so with the CPKs held for the session, a member with a save open could not
+    replace one by hand.
+
     A folder, list or CPK that cannot be read leaves every marker with the placeholder, the
     reason logged. A listed CPK that is missing counts as one that cannot be read: the game
     then loads none of `download/`'s CPKs (the Compiler's `dpfilelist_cpk_missing`), so

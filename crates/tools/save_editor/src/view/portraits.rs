@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use anyhow::Context;
 use cpk::{CpkArchive, CpkEntry};
@@ -430,7 +431,7 @@ impl Portraits {
     }
 }
 
-/// The install as a run of pictures shares it, so that its CPKs are opened once and each of its own
+/// The install as a run of pictures shares it, so that its CPKs are indexed once and each of its own
 /// images is read once: `None` until a picture first needs it, an image `Some(None)` when the
 /// install holds none readable.
 #[derive(Default)]
@@ -570,17 +571,42 @@ fn run(
     }
 }
 
-/// The game's portrait index: the CPKs `download/DpFileList.bin` lists, opened, and each
-/// `PORTRAITS`, `PLACEHOLDER` or `PITCH_PACK` entry's archive, a later CPK's entry
-/// overwriting an earlier one's of the path. `folder` is kept for the base CPKs'
-/// paths (`install_file`).
+/// The game's portrait index: the CPKs `download/DpFileList.bin` lists, and each `PORTRAITS`,
+/// `PLACEHOLDER` or `PITCH_PACK` entry they hold, a later CPK's entry overwriting an earlier
+/// one's of the path. `folder` is kept for the base CPKs' paths (`install_file`).
+///
+/// It keeps no CPK open: Windows refuses to move a file over an open one, so a member could not
+/// replace a CPK by hand while a save is open.
 struct Game {
     /// The PES folder the index was read from.
     folder: PathBuf,
-    /// The listed CPKs that exist, in load order.
-    archives: Vec<CpkArchive<BufReader<File>>>,
-    /// Each of those entries' path to (its `archives` index, the entry).
+    /// The listed CPKs, in load order.
+    cpks: Vec<ListedCpk>,
+    /// Each of those entries' path to (its `cpks` index, the entry).
     entries: HashMap<String, (usize, CpkEntry)>,
+}
+
+/// A listed CPK as the index was read from it.
+struct ListedCpk {
+    /// Where it is.
+    path: PathBuf,
+    /// Its size and date then.
+    stamp: (u64, SystemTime),
+}
+
+impl ListedCpk {
+    /// Whether another file has taken its place, in which the index's entries would point at
+    /// other bytes. One that cannot be looked at has not: opening it gives the reason.
+    fn replaced(&self) -> bool {
+        fs::metadata(&self.path)
+            .and_then(|found| stamp(&found))
+            .is_ok_and(|found| found != self.stamp)
+    }
+}
+
+/// The size and date a file is told from its replacement by.
+fn stamp(metadata: &fs::Metadata) -> std::io::Result<(u64, SystemTime)> {
+    Ok((metadata.len(), metadata.modified()?))
 }
 
 impl Game {
@@ -594,13 +620,13 @@ impl Game {
             );
             Game {
                 folder: folder.to_path_buf(),
-                archives: Vec::new(),
+                cpks: Vec::new(),
                 entries: HashMap::new(),
             }
         })
     }
 
-    /// `folder`'s index: `download/DpFileList.bin` read, each listed CPK opened and its
+    /// `folder`'s index: `download/DpFileList.bin` read, then each listed CPK's table, its
     /// `PORTRAITS`, `PLACEHOLDER` and `PITCH_PACK` entries recorded. A folder, list or CPK
     /// that cannot be read is the error:
     /// a listed CPK that is missing is one, the game itself loading none of `download/`'s CPKs
@@ -616,16 +642,20 @@ impl Game {
             .with_context(|| format!("{}: not a list the reader accepts", list.display()))?;
         let mut game = Game {
             folder: folder.to_path_buf(),
-            archives: Vec::new(),
+            cpks: Vec::new(),
             entries: HashMap::new(),
         };
         for name in names {
             let path = download.join(&name);
             let file =
                 File::open(&path).with_context(|| format!("{}: cannot open it", path.display()))?;
+            let stamp = file
+                .metadata()
+                .and_then(|metadata| stamp(&metadata))
+                .with_context(|| format!("{}: cannot read its date", path.display()))?;
             let archive = CpkArchive::open(BufReader::new(file))
                 .with_context(|| format!("{}: not a CPK the reader accepts", path.display()))?;
-            let at = game.archives.len();
+            let at = game.cpks.len();
             for entry in archive.entries() {
                 if entry.path.starts_with(PORTRAITS)
                     || entry.path == PLACEHOLDER
@@ -634,19 +664,38 @@ impl Game {
                     game.entries.insert(entry.path.clone(), (at, entry.clone()));
                 }
             }
-            game.archives.push(archive);
+            game.cpks.push(ListedCpk { path, stamp });
         }
         Ok(game)
+    }
+
+    /// The bytes of `path` in the listed CPKs, `None` when the index has no such entry. The
+    /// index is read again first when the CPK it names has been `replaced`.
+    fn listed_file(&mut self, path: &str) -> anyhow::Result<Option<Vec<u8>>> {
+        if let Some((at, _)) = self.entries.get(path)
+            && self.cpks[*at].replaced()
+        {
+            *self = Game::open(&self.folder);
+        }
+        let Some((at, entry)) = self.entries.get(path) else {
+            return Ok(None);
+        };
+        let cpk = &self.cpks[*at].path;
+        let mut file =
+            File::open(cpk).with_context(|| format!("{}: cannot open it", cpk.display()))?;
+        let bytes = entry
+            .read(&mut file)
+            .with_context(|| format!("{}: cannot read its {path}", cpk.display()))?;
+        Ok(Some(bytes))
     }
 
     /// `player_id`'s portrait decoded, `None` when the index has none or it does not read or
     /// decode (the reason logged).
     fn image(&mut self, version: PesVersion, player_id: u32) -> Option<egui::ColorImage> {
         let path = portrait_path(version, player_id);
-        let (archive, entry) = self.entries.get(&path)?;
-        let decoded = self.archives[*archive]
-            .read(entry)
-            .map_err(anyhow::Error::from)
+        let decoded = self
+            .listed_file(&path)
+            .transpose()?
             .and_then(|bytes| Ok(dds_convert::decode(&bytes, dds_convert::SourceFormat::Dds)?));
         let decoded = match decoded {
             Ok(decoded) => decoded,
@@ -690,8 +739,8 @@ impl Game {
     fn install_file(&mut self, path: &'static str, base: &str) -> anyhow::Result<Vec<u8>> {
         #[cfg(test)]
         INSTALL_READS.with_borrow_mut(|reads| reads.push(path));
-        if let Some((archive, entry)) = self.entries.get(path) {
-            return Ok(self.archives[*archive].read(entry)?);
+        if let Some(bytes) = self.listed_file(path)? {
+            return Ok(bytes);
         }
         let file_path = self.folder.join("Data").join(base);
         let file = File::open(&file_path)
@@ -1079,6 +1128,57 @@ mod tests {
             portraits.decoded_image(75823).expect("decoded").pixels[64 * 128 + 64],
             [255, 255, 255, 255],
         );
+    }
+
+    /// Explorer moves a file over another only while no program has that one open, and an open
+    /// for oneself alone is refused under the same condition. The wait is for a program that
+    /// looks at every new file, such as an antivirus.
+    #[cfg(windows)]
+    // SE-GUI-125
+    #[test]
+    fn a_cpk_is_not_held_once_its_portraits_are_shown() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let ctx = egui::Context::default();
+        let path = portrait_path(PesVersion::Pes21, 75823);
+        let faces: &[(&str, &[u8])] = &[(path.as_str(), FACES)];
+        let folder = pes_folder("portraits_not_held", &[("4cc_40_faces.cpk", faces)]);
+        let mut portraits = Portraits::new();
+        portraits.select(&ctx, &folder, PesVersion::Pes21);
+        served(&mut portraits, &ctx, &[Some(75823)]);
+
+        let cpk = folder.join("download/4cc_40_faces.cpk");
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while let Err(error) = File::options().read(true).share_mode(0).open(&cpk) {
+            assert!(Instant::now() < deadline, "still held: {error}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    // A CPK replaced since the index was read: the next portrait asked for comes from where the
+    // new CPK holds it, not from the old one's place, where another player's now stands.
+    #[test]
+    fn a_replaced_cpk_is_read_by_its_own_table() {
+        let first = portrait_path(PesVersion::Pes21, 71405);
+        let second = portrait_path(PesVersion::Pes21, 75823);
+        let folder = pes_folder(
+            "portraits_replaced",
+            &[("4cc_40_faces.cpk", &[(second.as_str(), FACES)])],
+        );
+        let mut game = Game::open(&folder);
+        let place = |game: &Game| game.entries[&second].1.offset;
+        let before = place(&game);
+        assert!(game.image(PesVersion::Pes21, 75823).is_some());
+        assert_eq!(take_install_reads(), ["DpFileList.bin"], "the index once");
+
+        write_cpk(
+            &folder.join("download/4cc_40_faces.cpk"),
+            &[(first.as_str(), MIDCUP), (second.as_str(), FACES)],
+        );
+        let image = game.image(PesVersion::Pes21, 75823).expect("decoded");
+        close(image.pixels[64 * 128 + 64], [148, 219, 247, 255]);
+        assert_ne!(place(&game), before, "premise: the portrait has moved");
+        assert_eq!(take_install_reads(), ["DpFileList.bin"], "and once again");
     }
 
     // A facepack copied in: read again, its portraits replace the one shown, which stays up
