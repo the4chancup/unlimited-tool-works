@@ -23513,3 +23513,12 @@ Decision: Escape in a path or a text of the settings puts the stored text back. 
 wheel stops counting for a control once the pointer has left it, and one with Shift held is left to the pane, which scrolls sideways.
 Why: a half-typed folder was kept without a word. A wrong launch ended with nothing on screen, as if the program were broken. What was left of a fast turn changed the number when the pointer came back to it.
 Plan: `plans/core/architecture.md` "Windows subsystem", `plans/core/gui.md` "The notch", "The step" and the settings menu's "No Save or Apply"; ST-SET-07, and ST-BAR-05, ST-HELP-02, ST-REP-03 widened.
+
+## 2026-12-27 — reviews — Neon's paid rounds run again, one at a time (maintainer)
+Decision: the stop of 2026-12-22 ends for this project. Tier 1 is SWE-2's loop, then Neon's, then
+Astra's; a Tier 2 area gets one Neon round before a release. The rounds written for Neon and never
+run (`sh7`, `li1` to `li8`) and the second rounds that its fixes owe (`N2…`) go to it. The `A1…` rounds
+that have a brief stay with Astra, which runs through the Codex CLI alone.
+Why: the maintainer's ruling, who asked to take it easy with them. One round at a time spreads their
+cost, and leaves time to rule each before the next.
+Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model.

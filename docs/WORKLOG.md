@@ -43,10 +43,10 @@ below, and only there: a copy kept here fell behind.
 
 **Being worked on now**
 
-- The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
+- The paid rounds: Neon's, one at a time, over the libraries (now `li1`, of `libs`) and the areas (`areas`: `shell`, `compwindow`, `compchecks`,
+  `comppack`, `upgrader`, `saveeditor`, `squadtable`, `rulesets`), and Astra's in the order of `.tmp/lead/astra_queue.md` (now what `A1fcompile` asked for, `a1fcompilefix`); and what Neon's ask for (`neonfixes`).
 - The mutants of what the last three gates covered (`ckneon7`).
-- The review rounds owed: the free ones (`LOWSWE`, now `S1n1gameplan`, with its fixes, `gameplanfix2`) and those of the branches merged late
+- The review rounds owed: the free ones (`LOWSWE`, now `S1n1squad`, and the fixes of the one before, `gameplanfix2`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
@@ -8839,10 +8839,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   ... duck.py --reviewer neon <brief>`, after `git add -A` in the run's folder: since 2026-12-06 Neon runs commands as the
   SWE-2.1 rounds do (the `duck` skill, section 2d). **Back since 2026-12-21** (DECISIONS), after it was set aside
   from 2026-12-10: the rounds below that had not started went to Astra under `A<round><surface>` IDs, all but
-  `extra`, which waited for Neon. **Stopped again since 2026-12-22, until the maintainer says otherwise**
-  (DECISIONS): every round below, and any other owed to Neon, goes to Astra on Codex meanwhile. In order, the cost of a wrong
-  result first:
-  - [ ] **reroute** (held while Neon is stopped) the open Astra rounds that have not started, each weighed by its tier: a
+  `extra`, which waited for Neon. Stopped again on 2026-12-22, and **back since 2026-12-27** (DECISIONS), one round at a time. In
+  order, the cost of a wrong result first:
+  - [ ] **reroute** the open Astra rounds that have not started, each weighed by its tier: a
     Tier 2 surface's one paid round goes to Neon, a Tier 1 surface's loop starts on Neon. Astra loops under
     way finish on Astra with no Neon loop added, and the routes the maintainer chose (the `unread` rounds on
     Codex) stay
@@ -10956,8 +10955,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **A1ftextures** 2026-12-23, split by tier. The model task, which writes the file, is read in `A1fcompile`. The check
         of a missing texture gives Warnings alone, so it is Tier 2 and gone to `areas/compchecks`
       - [x] **N2fcompile** 2026-12-27, Neon's round, before Astra's: 5 of 5 concerns accepted, its loop ends (`.tmp/lead/rulings_n2fcompile.md`); fixed in `n1compiler`
-      - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, over all that the merge changed in it: `marker`, `collars` and
-        `conflict` had their round before it. Its brief is written (`4cc-studio-temp/review_a1dec/.tmp/a1fcompile.md`)
+      - [x] **A1fcompile** 2026-12-27, what a compile plans and writes, over all that the merge changed in it: 16 of 22 concerns accepted, none of
+        them a wrong result from a real export, so its loop ends (`.tmp/lead/rulings_a1fcompile.md`)
+        - [~] **a1fcompilefix** what it asks for, by an Opus sidekick and the lead (`sk/a1fcompilefix`, in `4cc-studio-temp/sk_patchfreeze`; brief
+          `.tmp/lead/brief_a1fcompilefix.md`): the Error of a dropped part says which part, the face, the boots or the gloves; tests that a wrong
+          compile would pass; copies and texts
+        - [ ] **S1a1fcompile** [after a1fcompilefix] the free round over those fixes (Tier 1)
       - [x] **N1fshirt** 2026-12-27, Neon's round, before Astra's: 3 of 3 concerns accepted, its loop ends (`.tmp/lead/rulings_n1fshirt.md`); fixed in `n1save`
       - [ ] **A1fshirt** briefed 2026-12-24 (`4cc-studio-temp/review_a1next/.tmp/a1fshirt.md`): the shirt number imported into the save (Tier 1), in one round with the preset switch, since
         both change what a Team TOML's import writes. The other three squad branches are Tier 2, read with their areas: the first run in
@@ -12107,9 +12110,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
       - [ ] **N2sh** [after S1n1shell and S1n1forms] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
-      - [ ] **sh7** the shared windows, modals, log, docks and strips: its brief is written, and it waits for Astra (`.tmp/lead/astra_queue.md`, 19)
-    - [ ] **libs** the libraries read whole, in eight rounds (`li1` to `li8`): an export's folders and its validation, the TOML files, the patch,
-      the models converted between the two families, textures. Their briefs are written, and wait for Astra as `sh7` does
+      - [ ] **sh7** the shared windows, modals, log, docks and strips: its brief is written, for Neon (`.tmp/lead/astra_queue.md`, 19)
+    - [~] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
+      models converted between the two families, textures. Their briefs are written for `0bbd7cd3b` (`4cc-studio-temp/review_areas/.tmp/`)
+      - [~] **li1** an export's folders and files read: names, IDs, roles, links. It runs since 2026-12-27 17:04
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
       - [ ] **N2cw5** the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
     - [~] **compchecks** the Compiler's checks, messages and command line: `cc1` to `cc6` are ruled
@@ -12223,9 +12227,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       code can't be seen or typed (`N1se9-3`), an exit code and the help of `diff` (`N1se10`), a player dropped almost on another who lands
       there with no swap (`N1tw2-1`), Escape that leaves the slot's window open (`N1tw2-5`), tests and texts. An Opus sidekick's, brief
       `.tmp/lead/brief_n1gameplan.md`; the tests of its crates and clippy pass (`.tmp/lead/n1gameplan_verify.log`)
-      - [~] **S1n1gameplan** its SWE-2 round (Tier 1: it writes a member's save), in five parts (`4cc-studio-temp/sk_n1gameplan/.tmp/S1n1gameplan_a.md` to
-        `_e.md`; don't move that worktree). a and b are ruled, and c and d as far as they are written
-        (`.tmp/lead/lowswe_rulings/S1n1gameplan_a_duck_rulings.md` to `_d_`): sixteen accepted, one of them on what a member sees, so a second round is owed
+      - [x] **S1n1gameplan** 2026-12-27, its SWE-2 round (Tier 1: it writes a member's save), in five parts, ruled
+        (`.tmp/lead/lowswe_rulings/S1n1gameplan_a_duck_rulings.md` to `_e_`): 30 accepted, three of them on what a member sees, so a second round is owed
         - [~] **gameplanfix2** what it asks for, by the lead (`2aad7f36d` on `sk/gameplanfix2`, in `4cc-studio-temp/sk_n1compiler`), merged once the round
           has ended: the swap mark no longer shows for a marker held off the pitch, where letting go does nothing; the target of an instruction that the
           version does not know reads the same on its chip and in the unsaved changes; and the tests and texts that the rulings name. The draft had the
@@ -12233,7 +12236,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           five wrong versions are red (`.tmp/lead/gameplanfix2_checks.log`). Seen in the built window: past the edge no mark shows and nothing changes, and
           beside the same teammate on the pitch the mark shows and the two swap (`.tmp/lead/look21/sheet.png`). From d (`c654670c3`): the help of `diff`
           names the Copy from ID and the playing styles, and the test of a refused manager reads both teams' names and finds the save and its backup
-          untouched. The tests and clippy pass again, and two wrong versions are red (`.tmp/lead/fixes_1227_checks.log`)
+          untouched. The tests and clippy pass again, and two wrong versions are red (`.tmp/lead/fixes_1227_checks.log`). From c (`c97e72274`): a preset
+          copied, swapped, pasted or imported lists no change from "No target" to "No target" (1,980 tests, 14 wrong versions red,
+          `.tmp/lead/unread_checks.log`). Seen in the built window on a real PES 2021 save, whose team 709 holds three such bytes that differ: a copy and
+          a swap list the real changes alone, and a target set by hand is listed (`.tmp/lead/look22/sheet_h.png`, `sheet_j.png`, `sheet_l.png`).
+          Left before the merge: main brought in
         - [ ] **S2n1gameplan** [after gameplanfix2] the second round, over what it changed; its brief is drafted (`.tmp/lead/S2n1gameplan_brief_draft.md`)
     - [x] **n1shell** 2026-12-27 (`19d5525fe`, merge `b54fb5ce2`), the program's start and its main window: a folder typed as `../exports` in the settings opens Documents in Explorer
       (`N1lookfixes-1`), a file dropped on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally
@@ -12319,7 +12326,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **n1squad** 2026-12-27 (`5928a5ab4`, merge `442d003e4`), the Squad table: a key pressed over Help that changes the save behind it
       (`N1sq1-1`), a list that lets Tab press a control behind it, a heading over its neighbour's (`N1sq2`), and what a scroll draws wrong or
       loses sight of (`N1sq1`). An Opus sidekick's, one rework. Tested together with `n1rules` (`.tmp/lead/squadrules_checks.log`)
-      - [ ] **S1n1squad** its SWE-2 round (Tier 1: it writes a member's save), queued in four parts
+      - [~] **S1n1squad** its SWE-2 round (Tier 1: it writes a member's save), in four parts, running since 2026-12-27 16:33
         (`4cc-studio-temp/sk_n1squad/.tmp/S1n1squad_a.md` to `_d.md`; don't move that worktree)
       - [x] **squadlook** 2026-12-27, a look at both in the built window (`.tmp/lead/look18b/`, `.tmp/lead/look19/`): the headings keep in step with a sideways
         scroll, a key pressed over Help changes nothing behind it, and a click on a Live AATF line stays on Squad. A long name runs over its
