@@ -44,9 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1compwindow`,
-  `n1checks`).
-- What the review of the Export upgrader's rows and windows asks for (`c79fixes`).
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1compwindow`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
 
@@ -10548,12 +10546,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           `S1detailwindow`'s, in seven parts, all ruled
                           (`.tmp/lead/lowswe_rulings/S1bc79upgrader_a_duck_rulings.md` to `_g`), one of the accepted on what a
                           member sees: its second round is `S1c79fixes`
-                          - [~] **c79fixes** what those parts ask for, on `sk/c79fixes`, ready to merge: the window of a red
+                          - [x] **c79fixes** 2026-12-27 (merge `b72754af8`), what those parts ask for: the window of a red
                             label says why the export can't be read, where it said `No findings.`; assertions on the labels' paths and
                             words, the portraits' count and the window's first line; and a test that the Logo cell's window
                             names both files of a team with a small logo of its own. All seven parts are in, each wrong version
                             seen to fail, and the built window seen to say what its draft says
-                            - [ ] **S1c79fixes** its SWE-2 round, tier 2, once it is merged
+                            - [ ] **S1c79fixes** its SWE-2 round, tier 2, queued with `S1anchorheld`'s nine lines
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
                         repaint (`7b5efef40`)
                     - [x] **n1cic2look** 2026-12-24, an in-game look, on PES 21, at a face or boots of several `.model` parts
@@ -12063,12 +12061,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **areas** the paid rounds of tier 2, one per area (`RUNBOOK.md` "Review rounds"), each once the free rounds of its changes are
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
-    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1`, `sh2`, `sh4` and `sh5`, 20 accepted
-      - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2` and `N1sh4`, in one brief
+    - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh5`, 27 accepted
+      - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2`, `N1sh3` and `N1sh4`, in one brief
     - [~] **compwindow** the Compiler's window and the grid: `cw1` to `cw5` are ruled, 23 accepted
       - [ ] **N2cw5** [after n1compwindow] the next round over the fixes of `N1cw1` to `N1cw5`, in one brief
     - [~] **compchecks** the Compiler's checks, messages and command line: `cc1` to `cc6` are ruled
-      - [ ] **N2cc4** [after n1checks] the next round over the fixes of `N1cc4` and `N1cc5`, in one brief
+      - [ ] **N2cc4** the next round over the fixes of `N1cc4` and `N1cc5`, in one brief
     - [~] **comppack** what the Compiler plans, converts and writes, read whole and not by its changes: `cp1` to `cp7` are ruled, 21 accepted,
       and none owes another round
     - [~] **upgrader** the Export upgrader's window, messages and command line. Ruled: `up1` to `up5`
@@ -12114,7 +12112,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`N1se3-1`), a cup's patch whose `Apply` leaves the screen (`N1se6-3`), names and tests. An Opus sidekick's, brief
       `.tmp/lead/brief_n1editor.md`; the three crates' tests and clippy pass (`.tmp/lead/n1editor_verify.log`). `N1se3-4` was not made: egui
       already draws the question over the rules' dialog (a test holds it)
-      - [ ] **S1n1editor** its SWE-2 round (Tier 1: it writes a member's save)
+      - [ ] **S1n1editor** its SWE-2 round (Tier 1: it writes a member's save), queued in four parts
       - [ ] **n1editorlook** a look in the built window at its three dialogs, beside their draft: the boots and gloves IDs, the aesthetics patch,
         `Generate settings.toml`
     - [ ] **n1gameplan** the Save editor's Gameplan and Team screens and its command line: a role armed on one team that a click
@@ -12122,8 +12120,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       code can't be seen or typed (`N1se9-3`), an exit code and the help of `diff` (`N1se10`), a player dropped almost on another who lands
       there with no swap (`N1tw2-1`), Escape that leaves the slot's window open (`N1tw2-5`), tests and texts
     - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), a file dropped
-      on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally (`N1sh1-9`), tests
-    - [ ] **n1upgrader** [after c79fixes] the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
+      on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally (`N1sh1-9`), a long notice shown
+      twice in its tooltip (`N1sh3-5`), F1 that hides an update's download (`N1sh3-3`), the running game's folder taken for another when it is
+      typed in small letters (`N1sh3-4`), a window sized wrong by Reset window between monitors of two scalings (`N1sh3-1`), tests
+    - [ ] **n1upgrader** the Export upgrader: one function in place of two for the read with a save, and tests of the save lost
       before the click and of the question asked at every upgrade without it (`N1eachflags`, `N1saveargs`); what `N1refusedrow`,
       `N1lookfixes`, `S3parallelrun` and the area's rounds ask for there, among them a Note with five team colours, whose fifth the Compiler warns
       about (`N1up2-3`), a second click on Upgrade that turns finished rows red (`N1up1-1`), and every export read again at each letter typed in
@@ -12135,11 +12135,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       picture of a whole cup's run kept in memory and copied beside it (`N1se5-2`), one team's picture written over another's of the same
       name (`N1se5-6`), and a test of a player's own portrait in one (`N1se5-14`)
       - [ ] **N2se7** [after n1lists] the next round over the fixes of `N1se7` and `N1se8`, in one brief
-    - [~] **n1checks** the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
+    - [x] **n1checks** 2026-12-27 (merge `5f257e862`), the Compiler's checks: a file named `pants_kitN.dds` beside a kit's own stops the whole compile (`N1cc1-1`), a
       path typed `Common/hair.dds` passes and the game finds nothing there (`N1cc3-3`), a warning on a shared face whose texture each player
-      brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), the wrong folder blamed when a typed team ID can't be saved
-      (`N1cc5-8`), tests and texts, among them the help's rows on a model's own form
-    - [~] **n1compwindow** the Compiler's window and the grid: a refused click that shows nothing while the log is collapsed (`N1cw3-2`), rows of
+      brings (`N1cc4-10`), fade values lost on a `.dds` of one level (`N1cc2-7`), tests and
+      texts, among them the help's rows on a model's own form. An Opus sidekick's, brief `.tmp/lead/brief_n1checks.md`;
+      the two crates' tests and clippy pass (`.tmp/lead/n1checks2.log`). Added by the lead: no `kit_variant_missing` beside such a file on PES 18 to 21
+      - [ ] **S1n1checks** its SWE-2 round (Tier 1: what a compile leaves out and writes), queued in four parts
+    - [~] **n1compwindow** the Compiler's window and the grid: a refused click that shows nothing while the log is collapsed (`N1cw3-2`), the wrong
+      folder blamed when a typed team ID can't be saved (`N1cc5-8`), rows of
       a folder that the settings no longer name (`N1cw3-3`), a refused export's reason running off the window (`N1cw1-2`),
       an error that the member fixed stays on its cell until the next compile (`N1cw4-1`),
       the Checking colours kept through a compile started during the check (`N1cw4-4`), that check going on beside the compile (`N1cw5-1`), a
@@ -12987,6 +12990,11 @@ points there.
 - [ ] **SAVEHANG** open, seen once: on 2026-12-24 at 18:16 the Save editor's window froze behind its Save dialog (a Texport's) and never came back, using no CPU.
   Cause not found: Windows refused the debugger. At that moment 10 GB were being copied on the drive of PES 2021, a script of ours had just moved
   the game's CPKs into another folder while the editor held them open, and another had typed into the dialog as it opened. A minute after the copy, the same steps on the same save worked. To be looked into if it comes back
+- [ ] **VPSTMP** open: on 2026-12-27 at 03:06 the mutation driver on the VPS stopped and failed at each restart. A shard stopped in the
+  middle of a `pipeline` test (`copy_in_leftover_held`) left the folder that the test locks, and the driver's cleanup, which should unlock what
+  it can't delete, fails on Linux itself: Python hands it `os.open`, which takes one argument more than the cleanup gives
+  (`remove_tree` in Bonsai's `mutation/mutants.py`). The folder was unlocked by hand. The fix is Bonsai's, and any shard stopped in that test
+  brings it back until then
 - [ ] **COMPACTHANG** open: on 2026-12-24 the lead's request to compact its context was carried out 28 minutes late (13:37 to 14:05). The IDE slows the
   timers of a window that is hidden and was not the last one used, so it read the session's messages up to 42 minutes behind, the
   request among them. Found by the cycle's lead, who has the fix. Until it is applied, bringing the window to the front lets

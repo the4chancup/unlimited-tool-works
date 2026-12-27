@@ -4184,6 +4184,7 @@ function onKey(e) {
   }
   if (e.key === "Escape" && S.picker) { closePicker(); render(); }
   if (e.key === "Escape" && S.changesPop) { S.changesPop = false; render(); }
+  if (e.key === "Escape" && S.slotPop) { S.slotPop = null; render(); }
   // PgUp and PgDn: with two team rows or more in the list (ALL, or a filter
   // several teams match) they move the selection from team row to team row,
   // one per press, PgUp from a player to his own team's row first; with at
@@ -7282,14 +7283,26 @@ function hitMarker(t, px, py, skip = -1) {
   }
   return -1;
 }
-// The starter a dragged marker would swap with: the keeper is never one, his
-// slot's position and spot being fixed. Under a ruleset that allows illegal
-// formations there is none: the patched game keeps two starters on one spot,
-// so a release over a teammate lands there like any release on the grass.
-function dropTarget(t, px, py, skip) {
+// How near each other two starters stand on each other, in stored units: the
+// illegal formation check's figures (`formation_rule.rs`), a marker's reach
+// from its badge's centre to the side and to its foot.
+const CLOSE_ACROSS = 8, CLOSE_UP_DOWN = 2;
+// The starter that the held marker `d` would swap with: the one under the
+// pointer, else, with the pointer over nobody, the one the held marker would
+// stand on (the top one of several), so that no drop leaves two starters on
+// each other. The keeper is never one, his slot's position and spot being fixed.
+// Under a ruleset that allows illegal formations there is none: the patched
+// game keeps two starters on one spot, so a release over a teammate lands
+// there like any release on the grass.
+function dropTarget(t, d) {
   if (illegalFormations()) return -1;
-  const i = hitMarker(t, px, py, skip);
-  return i >= 0 && tacFormation(t).players[i].position === "GK" ? -1 : i;
+  const f = tacFormation(t).players;
+  const i = hitMarker(t, d.px, d.py, d.i);
+  if (i >= 0) return f[i].position === "GK" ? -1 : i;
+  const [x, y] = heldSpot(d);
+  const near = drawOrder(t).reverse().find(j => j !== d.i && f[j].position !== "GK"
+    && Math.abs(f[j].x - x) <= CLOSE_ACROSS && Math.abs(f[j].y - y) <= CLOSE_UP_DOWN);
+  return near === undefined ? -1 : near;
 }
 // A held marker's badge centre: the pointer less the press's offset, snapped
 // to the stored grid, so he moves a whole unit at a time (2.8 px across, 6.8
@@ -7525,7 +7538,7 @@ function paintPitch(g, t, f0, live) {
   // and his corners are drawn over both.
   // A lineup row held over the pitch marks the starter its drop swaps out
   // the same way (`S.lineupOver`, set by the canvas's dragover).
-  const target = d && d.moved ? dropTarget(t, d.px, d.py, d.i)
+  const target = d && d.moved ? dropTarget(t, d)
     : live && S.lineupOver !== undefined ? S.lineupOver : -1;
   const crosses = [];
   // A Counter Target pick marks the outfield players alone, and a pick whose
@@ -7775,7 +7788,8 @@ document.addEventListener("pointerup", e => {
   const cv = document.getElementById("pitch");
   const [lx, ly] = pitchPoint(cv, e);
   if (lx < 0 || ly < 0 || lx > cv.width || ly > cv.height) { render(); return; }
-  const onto = dropTarget(t, lx, ly, d.i);
+  [d.px, d.py] = [lx, ly];
+  const onto = dropTarget(t, d);
   if (onto >= 0) { swapOnPitch(t, d.i, onto); render(); return; }
   const [x, y] = snapXY(lx - d.ox, ly - d.oy);
   const pos = ruledPosition(t, tacFormation(t), d.i, x, y,
@@ -7851,7 +7865,7 @@ function benchList(t) {
 // the slots' players), the coordinate fields and Close. Its top-right corner
 // sits on the marker's bottom-left corner as it was when opened, and it stays
 // there while the player moves, so the X and Y arrows stay under the pointer;
-// a press outside it closes it.
+// a press outside it and Escape close it.
 // The Position combo's list: the positions the slot's spot offers (the
 // game's Select Position menu lists the same), his own first when the spot
 // offers neither of them. Under a ruleset allowing illegal formations, every
@@ -7886,6 +7900,9 @@ function slotPopover(t) {
     return h("span", {}, label + " ", h("span", { class: "spin" },
       arrow("⏴", () => set(Math.min(max, Math.max(min, v - 1))), keeper || v <= min, title),
       h("input", { type: "number", min, max, value: v, disabled: keeper, title,
+        // Escape gives up the number typed, and leaves the popover open.
+        onkeydown: e => { if (e.key === "Escape") {
+          e.stopPropagation(); e.target.value = v; e.target.blur(); } },
         onchange: e => { const n = parseInt(e.target.value, 10);
           if (!Number.isNaN(n) && n >= min && n <= max) set(n); } }),
       arrow("⏵", () => set(Math.max(min, Math.min(max, v + 1))), keeper || v >= max, title)));
