@@ -23554,3 +23554,9 @@ Why: the page is mostly the 4cc's text, and two readings of one sentence would r
 other. The table's total of 4224 cm fits its own counts alone, which are the 4cc's Green heights. Four silvers are in the squad and
 three may play, which no field of the schema says.
 Plan: `plans/aatf_rules.md` "Tag Team Cup 7" and "Coverage of the Tag Team Cup 7 rules" added.
+
+## 2026-12-27 — ruleset_editor — Divegrass Before Christmas 7's ruleset stays in the list as an example of a complex one
+Decision: DBC7 stays among the built-in rulesets, in the Save editor's list and as a Ruleset editor template (the maintainer).
+Why: its cup is over, so nobody needs it for a check, but it shows how far a ruleset can go. The plan had it leave the list
+when the cup ended.
+Plan: `plans/ruleset_editor.md` "The editor" (the start page's templates) edited.
