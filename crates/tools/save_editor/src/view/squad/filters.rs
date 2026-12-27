@@ -65,7 +65,10 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) -> egui::Rect {
                         // Every group, the one this ruleset has no box for
                         // included: another ruleset's table shows it.
                         let all = ui.button("All").clicked();
-                        if all || ui.button("None").clicked() {
+                        // Drawn whether `All` was clicked or not: left out, it
+                        // would shorten the row for that pass.
+                        let none = ui.button("None").clicked();
+                        if all || none {
                             for key in default_squad_groups() {
                                 set_group(&mut view.squad_groups, &key, all);
                             }

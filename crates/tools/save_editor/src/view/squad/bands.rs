@@ -172,19 +172,21 @@ pub(super) fn paint_pos_tint(ui: &egui::Ui, bands: &Bands) {
 
 /// The frozen cells' selection paint: a group row's # and Name filled, the
 /// Pos cell washed or edged when column 0 is its selected or active one.
-/// Painted under the grid lines and the frozen text.
+/// Painted under the grid lines and the frozen text, and cut at the frozen
+/// band: a border of the cell's own part in view would run along the cut.
 pub(super) fn paint_frozen_selection(
-    ui: &egui::Ui,
+    ui: &mut egui::Ui,
     bands: &Bands,
     shown_rows: Range<usize>,
     picked: &Picked,
 ) {
+    let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(bands.frozen_band()));
+    ui.shrink_clip_rect(bands.frozen_band());
     for index in shown_rows {
-        let row_rect = bands.frozen_row(index);
-        if !row_rect.is_positive() {
+        if !bands.frozen_row(index).is_positive() {
             continue;
         }
-        let row = row_rect.y_range();
+        let row = bands.row(index);
         let row_picked = picked
             .rows
             .as_ref()
@@ -197,7 +199,7 @@ pub(super) fn paint_frozen_selection(
             }
         }
         paint_selection(
-            ui,
+            &ui,
             bands.frozen(Frozen::Pos, row),
             picked.cells.contains(&(index, 0)),
             picked.active == Some((index, 0)),
@@ -209,7 +211,8 @@ pub(super) fn paint_frozen_selection(
 /// `border-bottom`), a group's first column's left edge and the frozen
 /// columns' right edge in the frame's `stroke`. They are cell borders in
 /// the draft: they end at the last row's bottom, not the frame's, when the
-/// rows end above it. `runs` is [`group_runs`](super::grid::group_runs)' answer.
+/// rows end above it, and none stands past the table's right end. `runs`
+/// is [`group_runs`](super::grid::group_runs)' answer.
 pub(super) fn paint_lines(
     ui: &egui::Ui,
     bands: &Bands,
@@ -234,7 +237,7 @@ pub(super) fn paint_lines(
     }
     for &(first, _) in runs {
         let x = bands.x(placed[first].x);
-        if x >= bands.frozen_right() {
+        if (bands.frozen_right()..bands.columns_right()).contains(&x) {
             ui.painter().vline(x, inner.min.y..=rows_bottom, edge);
         }
     }

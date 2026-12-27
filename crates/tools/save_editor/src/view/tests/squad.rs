@@ -1779,6 +1779,47 @@ fn a_cell_keeps_its_node_when_a_column_leaves_the_view() {
     assert_eq!(after, before);
 }
 
+// The frozen cells and the groups' names are the same nodes too: a row's `#`,
+// name and Pos once a row above it left the view, and a group's name once the
+// group before it did.
+#[test]
+fn the_frozen_cells_and_the_groups_names_keep_their_nodes_through_a_scroll() {
+    let (mut view, mut window) = squad_selection_window("squad_frozen_node", 1282.0, 500.0);
+    let mut ids_after = |by: egui::Vec2| {
+        wheel_by(&mut window, &mut view, by);
+        let (_, ids, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let nodes: Vec<accesskit::Node> = ids.iter().map(|(_, node)| node.clone()).collect();
+        let id_at = |bounds: Option<accesskit::Rect>| {
+            let found = ids
+                .iter()
+                .find(|(_, node)| node.role() == Role::Label && node.bounds() == bounds);
+            found.expect("a label of the frame").0
+        };
+        let frozen: Vec<_> = row_cells(&nodes, "P72209")
+            .into_iter()
+            .take(3)
+            .map(|cell| (cell.value().map(str::to_owned), id_at(cell.bounds())))
+            .collect();
+        let group = id_at(Some(label_bounds(&nodes, "Playable positions")));
+        let first_row = squad_rows(&nodes).remove(0).1;
+        let general = label_value(&nodes, "General info");
+        (frozen, group, first_row, general)
+    };
+    let (frozen, group, first_row, general) = ids_after(egui::Vec2::ZERO);
+    let texts: Vec<_> = frozen.iter().map(|(text, _)| text.as_deref()).collect();
+    assert_eq!(
+        texts,
+        [Some("09"), Some("P72209"), Some("CB")],
+        "premise: 72209's `#`, name and Pos"
+    );
+    assert!(general, "premise: General info's columns are in view");
+    let (frozen_after, group_after, first_row_after, general) = ids_after(egui::vec2(200.0, 20.0));
+    assert_ne!(first_row, first_row_after, "premise: a row left the view");
+    assert!(!general, "premise: a group's name left it");
+    assert_eq!(frozen_after, frozen, "72209's frozen cells");
+    assert_eq!(group_after, group, "the name of Playable positions");
+}
+
 // Scrolled by steps that are no whole number of pixels, a heading keeps
 // its place over its column's cells at every frame.
 // SE-GUI-95
@@ -2655,9 +2696,14 @@ fn slot_of(view: &SaveView, team: u32, player_id: u32) -> u8 {
 /// The wheel turned `points` down over the table and the scroll run to its end: the last
 /// frame's nodes.
 fn wheel_down(window: &mut Headless, view: &mut SaveView, points: f32) -> Vec<accesskit::Node> {
+    wheel_by(window, view, egui::vec2(0.0, points))
+}
+
+/// `wheel_down` both ways: the table scrolled `by` that much right and down.
+fn wheel_by(window: &mut Headless, view: &mut SaveView, by: egui::Vec2) -> Vec<accesskit::Node> {
     let wheel = egui::Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,
-        delta: egui::vec2(0.0, -points),
+        delta: -by,
         phase: egui::TouchPhase::Move,
         source: egui::MouseWheelSource::Wheel,
         modifiers: egui::Modifiers::NONE,
@@ -2669,6 +2715,29 @@ fn wheel_down(window: &mut Headless, view: &mut SaveView, points: f32) -> Vec<ac
         nodes = drain_frame(window, view);
     }
     nodes
+}
+
+/// How far `name`'s cell under `heading` is from being half covered by the
+/// headings over it and, but for a Pos cell, by the frozen columns left of it.
+fn to_half_covered(nodes: &[accesskit::Node], name: &str, heading: &str) -> egui::Vec2 {
+    let edge = heading_bounds(nodes, "Pos");
+    let cell = table_cell_bounds(nodes, name, heading);
+    egui::vec2(
+        ((cell.x0 + cell.x1) / 2.0 - edge.x1) as f32,
+        ((cell.y0 + cell.y1) / 2.0 - edge.y1) as f32,
+    )
+}
+
+/// Whether a part of `name`'s cell under `heading` stands clear of the
+/// headings and of the frozen columns.
+fn cell_shows(nodes: &[accesskit::Node], name: &str, heading: &str) -> bool {
+    let drawn = |node: &accesskit::Node| node.role() == Role::Label && node.value() == Some(name);
+    if !nodes.iter().any(drawn) || !has_heading(nodes, heading) {
+        return false;
+    }
+    let edge = heading_bounds(nodes, "Pos");
+    let cell = table_cell_bounds(nodes, name, heading);
+    cell.y1 > edge.y1 + 0.5 && (heading == "Pos" || cell.x1 > edge.x1 + 0.5)
 }
 
 /// Each cell selected apart, as its roster slot and its column's key.
@@ -3639,3 +3708,4 @@ mod medals;
 mod shown;
 mod sort;
 mod typing;
+pub(super) mod windows;

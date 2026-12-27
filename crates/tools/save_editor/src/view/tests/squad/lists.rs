@@ -316,6 +316,128 @@ fn the_arrows_stay_inside_the_open_list() {
     }
 }
 
+// Pressed on the frame after the list opens or once it has rested, Tab and the
+// arrows across leave the keyboard on the entry it is on, whichever that is,
+// and Enter then picks it.
+// SE-GUI-122
+#[test]
+fn tab_and_the_arrows_across_stay_on_the_open_lists_entry() {
+    let (mut view, mut window) = squad("squad_lists_tab");
+    let last = POSITIONS[POSITIONS.len() - 1];
+    for marked in [POSITIONS[0], POSITIONS[6], last] {
+        let mut entry = player(&view, 72203).clone();
+        entry.positions.registered = pos_code(marked);
+        view.session.as_mut().unwrap().edit_players(vec![entry]);
+        // Once: a second click so soon would be a double-click, which opens
+        // the list too.
+        pick(&mut window, &mut view, "P72203", "Pos");
+        for (which, modifiers) in [
+            (egui::Key::Tab, egui::Modifiers::NONE),
+            (egui::Key::Tab, egui::Modifiers::SHIFT),
+            (egui::Key::ArrowLeft, egui::Modifiers::NONE),
+            (egui::Key::ArrowRight, egui::Modifiers::NONE),
+        ] {
+            for rest in [0, 2] {
+                let what = format!("{which:?} with {modifiers:?} on {marked}, {rest} frames in");
+                draw(&mut window, &mut view);
+                press(&mut window, &mut view, egui::Key::Enter);
+                for _ in 0..rest {
+                    draw(&mut window, &mut view);
+                }
+                press_key(&mut window, &mut view, which, modifiers);
+                assert_eq!(
+                    list_focus(&mut window, &mut view).as_deref(),
+                    Some(marked),
+                    "{what}"
+                );
+                press(&mut window, &mut view, egui::Key::Enter);
+                assert!(
+                    !egui::Popup::is_any_open(&window.ctx),
+                    "{what}: Enter picked from the list"
+                );
+                assert_eq!(pos(&view, 72203), pos_code(marked), "{what}: its entry");
+            }
+        }
+    }
+}
+
+// The wheel takes the list's cell out of view, under the headings or under the
+// frozen columns: the list stays while a part of the cell shows, then closes.
+// SE-GUI-122
+#[test]
+fn an_open_list_closes_once_its_cell_is_out_of_view() {
+    for (heading, along) in [
+        ("Pos", egui::vec2(0.0, 1.0)),
+        ("Playing style", egui::vec2(1.0, 0.0)),
+    ] {
+        let (mut view, mut window) = squad_selection_window("squad_lists_scrolled", 1224.0, 500.0);
+        pick(&mut window, &mut view, "P72203", heading);
+        press(&mut window, &mut view, egui::Key::Enter);
+        let nodes = draw(&mut window, &mut view);
+        let cell = table_cell_bounds(&nodes, "P72203", heading);
+        let to_half = to_half_covered(&nodes, "P72203", heading) * along;
+        let nodes = wheel_by(&mut window, &mut view, to_half);
+        assert!(
+            cell_shows(&nodes, "P72203", heading),
+            "premise: half of {heading} shows"
+        );
+        assert!(
+            egui::Popup::is_any_open(&window.ctx),
+            "{heading}'s list with half its cell in view"
+        );
+        let half = egui::vec2((cell.x1 - cell.x0) as f32, (cell.y1 - cell.y0) as f32) / 2.0;
+        let nodes = wheel_by(
+            &mut window,
+            &mut view,
+            (half + egui::Vec2::splat(2.0)) * along,
+        );
+        assert!(
+            !cell_shows(&nodes, "P72203", heading),
+            "premise: nothing of {heading} shows"
+        );
+        assert!(
+            !egui::Popup::is_any_open(&window.ctx),
+            "{heading}'s list closed with its cell"
+        );
+        assert!(
+            !view.session.as_ref().unwrap().can_undo(),
+            "{heading}: nothing was written"
+        );
+    }
+}
+
+// Enter on a cell scrolled out of view opens its list, which stays open while
+// the table scrolls back to the cell.
+#[test]
+fn a_list_opened_on_a_cell_out_of_view_stays_while_the_table_scrolls_to_it() {
+    for (heading, away, entry) in [
+        ("Pos", egui::vec2(0.0, 2000.0), "LB"),
+        ("Playing style", egui::vec2(2000.0, 0.0), "Goal Poacher"),
+    ] {
+        let (mut view, mut window) = squad_selection_window("squad_lists_away", 1224.0, 500.0);
+        pick(&mut window, &mut view, "P72203", heading);
+        let nodes = wheel_by(&mut window, &mut view, away);
+        assert!(
+            !cell_shows(&nodes, "P72203", heading),
+            "premise: {heading} is scrolled away"
+        );
+        press(&mut window, &mut view, egui::Key::Enter);
+        for frame in 0..4 {
+            assert!(
+                egui::Popup::is_any_open(&window.ctx),
+                "{heading}'s list, {frame} frames after Enter"
+            );
+            draw(&mut window, &mut view);
+        }
+        let nodes = draw(&mut window, &mut view);
+        assert!(
+            cell_shows(&nodes, "P72203", heading),
+            "{heading} is back in view"
+        );
+        node_labeled(&nodes, Role::Button, entry);
+    }
+}
+
 // Picking the value the active cell already marks still writes the
 // group's other rows, and a PES 16 style stores the version's value.
 #[test]

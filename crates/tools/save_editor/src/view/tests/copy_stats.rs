@@ -320,11 +320,8 @@ fn the_list_selection_picks_each_destination() {
         slot_label(&player_entry(&view, 70101), 0),
         "premise: the Destination was A"
     );
-    click(
-        &mut window,
-        row(&nodes, &slot_label(&c_before, 2)),
-        &mut view,
-    );
+    let c_row = centre(row(&nodes, &slot_label(&c_before, 2)));
+    click_at(&mut window, c_row, &mut view);
     let nodes = draw(&mut window, &mut view);
     assert_eq!(
         view.selected,
@@ -349,8 +346,10 @@ fn the_list_selection_picks_each_destination() {
         "C holds B's field set"
     );
 
-    // Down and Up move the selection the same way: the Destination
-    // follows to the next player (slot 3) and back to C.
+    // The click on Copy gave the window the keys, and one on C's row gives
+    // them back. Down and Up then move the selection the same way: the
+    // Destination follows to the next player (slot 3) and back to C.
+    click_at(&mut window, c_row, &mut view);
     window.frame(
         vec![key(egui::Key::ArrowDown, egui::Modifiers::NONE, true)],
         |ui| show(ui, &mut view, &|| Vec::new()),
