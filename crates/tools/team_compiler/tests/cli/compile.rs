@@ -331,6 +331,16 @@ pub(crate) fn kit_texture(name: &str) -> String {
     format!("Asset/model/character/uniform/texture/#windx11/{name}.ftex")
 }
 
+/// The texture of a kit compiled on Fox with no main texture of its own: the repository's
+/// `placeholder_kit.dds`, converted.
+pub(crate) fn placeholder_kit_texture() -> Vec<u8> {
+    let placeholder = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../resources/kits/placeholder_kit.dds"),
+    )
+    .unwrap();
+    ftex::dds_to_ftex(&placeholder, ftex::ColorSpace::Normal).unwrap()
+}
+
 /// The player id of every face in the sandbox's compiled CPK, sorted.
 pub(crate) fn compiled_players(sandbox: &Sandbox) -> Vec<u32> {
     let mut players: Vec<u32> = cpk_paths(&sandbox.root.join("output/4cc_99_test.cpk"))

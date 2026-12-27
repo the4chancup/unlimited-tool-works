@@ -48,8 +48,8 @@ use crate::plan::{
     BuildManifest, BuildTask, ExportToPlan, overrides, patch as plan_patch, plan_run,
 };
 use crate::processing::{
-    CompileContext, EntryTarget, TEST_BINS_PREFIX, TaskBatch, TaskFiles, dropped_unit,
-    process_task, task_scope,
+    CompileContext, EntryTarget, TEST_BINS_PREFIX, TaskBatch, TaskFailure, TaskFiles,
+    failure_message, process_task,
 };
 use crate::reader::{self, ContentSource, ExportSource, SourceFailure, SourceKind, SourceRevision};
 use crate::settings::SavefilePath;
@@ -637,11 +637,9 @@ fn build(
     let referees = match (mode, refs) {
         (OutputMode::Normal { .. }, Some(refs)) => {
             let path = staging.folder().join(deploy::cpk_file_name(refs));
-            Some(Referees::cpk(path, referee_tasks, version.engine()))
+            Some(Referees::cpk(path, referee_tasks))
         }
-        (OutputMode::Sideload { .. }, _) => {
-            Some(Referees::in_sink(referee_tasks, version.engine()))
-        }
+        (OutputMode::Sideload { .. }, _) => Some(Referees::in_sink(referee_tasks)),
         (OutputMode::Normal { .. }, None) | (OutputMode::Test, _) => None,
     };
     if let Some(referees) = referees {
@@ -1421,8 +1419,8 @@ fn write_batches(
 
 /// The batch of `task`, the manifest's task number `index`, processed over `files`, the
 /// coordinator's read of it. A file that could not be read fails the task with
-/// `source_read_failed` naming it, on the task's scope, dropping the task's unit as a failed
-/// processing does (`dropped_unit`), and the task is not processed.
+/// `source_read_failed` naming it, reported as a failed processing is (`failure_message`), and
+/// the task is not processed.
 fn task_batch(
     index: usize,
     task: BuildTask,
@@ -1438,11 +1436,12 @@ fn task_batch(
             uniparam: None,
             uni_color: None,
             configless_kit: None,
-            messages: vec![tool_message(
-                Code::SourceReadFailed,
-                task_scope(&task),
-                dropped_unit(&task.kind),
-                vec![("path", failure.path), ("error", failure.error)],
+            messages: vec![failure_message(
+                &task,
+                TaskFailure {
+                    code: Code::SourceReadFailed,
+                    context: vec![("path", failure.path), ("error", failure.error)],
+                },
             )],
             finished: Instant::now(),
             permit: None,
@@ -2373,15 +2372,15 @@ mod tests {
     fn a_file_that_cannot_be_read_fails_its_task_naming_it() {
         let source = tracer_source();
         let tracer = source.path.clone();
-        // The tracer's player folder holds no `face_high.fmdl`.
-        let folder = player(&["face_high.fmdl"]);
+        // The tracer's player folder holds no `kit_boots.fmdl`.
+        let folder = player(&["kit_boots.fmdl"]);
         let task = BuildTask {
             export_id: ExportId(4),
             team_id: 792,
             kind: TaskKind::Models {
                 folder,
-                package: ModelPackage::Face,
-                ids: vec![PackageKey::Id(79205)],
+                package: ModelPackage::Boots,
+                ids: vec![PackageKey::Id(625)],
                 kits: Vec::new(),
             },
             charge: 0,
@@ -2411,12 +2410,13 @@ mod tests {
                 path: ScopePath::new(PLAYER).unwrap(),
             }
         );
-        let path = tracer.join(format!("{PLAYER}/face_high.fmdl"));
-        assert_eq!(
-            message.context[0],
-            ("path".to_owned(), path.display().to_string())
-        );
-        assert_eq!(message.context[1].0, "error");
+        let path = tracer.join(format!("{PLAYER}/kit_boots.fmdl"));
+        let [read, (error, _), part] = message.context.as_slice() else {
+            panic!("{:?}", message.context);
+        };
+        assert_eq!(*read, ("path".to_owned(), path.display().to_string()));
+        assert_eq!(error, "error");
+        assert_eq!(*part, ("part".to_owned(), "boots".to_owned()));
     }
 
     #[test]

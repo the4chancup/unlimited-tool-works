@@ -30,6 +30,7 @@ use vtree::ScopePath;
 
 use crate::bins::KitColorEntry;
 use crate::bins::installed::InstalledPaths;
+use crate::deep::named_on_folder;
 use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
 use crate::paths::{self, TextureHome};
@@ -195,7 +196,7 @@ impl TaskBatch {
 
 /// Runs `task`, the manifest's task number `index`, over `files`, the bytes of every file it
 /// reads. A task that fails commits nothing: its batch has no entries and reports its
-/// `TaskFailure` on its scope (`task_scope`), with what is left out of the CPK (`dropped_unit`).
+/// `TaskFailure` alone (`failure_message`).
 pub(crate) fn process_task(
     index: usize,
     task: BuildTask,
@@ -383,9 +384,9 @@ pub(crate) fn process_task(
         permit: None,
         output: None,
     };
-    let scope = task_scope(&task);
     match result {
         Ok((output, kit_bins)) => {
+            let scope = task_scope(&task);
             batch.entries = materialize(output, &task, &ctx.target);
             if ctx.compress_dds {
                 wrap_dds(&mut batch.entries);
@@ -404,21 +405,32 @@ pub(crate) fn process_task(
         }
         // A failed task reports its failure alone: a note about a merge whose output is not
         // in the CPK would describe nothing the member can find.
-        Err(failure) => {
-            batch.messages.push(tool_message(
-                failure.code,
-                scope,
-                dropped_unit(&task.kind),
-                failure.context,
-            ));
-        }
+        Err(failure) => batch.messages.push(failure_message(&task, failure)),
     }
     batch
 }
 
+/// The message reporting that `task` failed, whichever step failed (its sources' read or its
+/// processing): `failure`, on the task's scope (`task_scope`), with what is left out of the CPK
+/// (`dropped_unit`). When that is a part of a player's folder, the context ends with the part's
+/// name (`part=gloves`), because a model holding both a face and hands is read by two tasks,
+/// whose failures say the same otherwise.
+pub(crate) fn failure_message(task: &BuildTask, failure: TaskFailure) -> Message {
+    let mut context = failure.context;
+    if let Some(part) = dropped_part(&task.kind) {
+        context.push(("part", part.to_owned()));
+    }
+    tool_message(
+        failure.code,
+        task_scope(task),
+        dropped_unit(&task.kind),
+        context,
+    )
+}
+
 /// The scope a task's findings name: its file for a task of one file
 /// (`TaskKind::is_one_file`), its folder for any other.
-pub(crate) fn task_scope(task: &BuildTask) -> Scope {
+fn task_scope(task: &BuildTask) -> Scope {
     let export_id = task.export_id;
     let path = task.kind.folder_path();
     if task.kind.is_one_file() {
@@ -428,20 +440,31 @@ pub(crate) fn task_scope(task: &BuildTask) -> Scope {
     }
 }
 
-/// What a failed task drops, whichever step failed (its sources' read or its processing):
-/// its file for a task of one file (`TaskKind::is_one_file`; the logo's small files go with
-/// its main one), its part for a player's models task (the folder's others still compile), its
-/// folder for any other: a shared folder has one models task, and its textures go with it.
-pub(crate) fn dropped_unit(kind: &TaskKind) -> Disposition {
+/// What a failed task drops: its file for a task of one file (`TaskKind::is_one_file`; the
+/// logo's small files go with its main one), its part for a player's models task
+/// (`dropped_part`; the folder's others still compile), its folder for any other: a shared
+/// folder has one models task, and its textures go with it.
+fn dropped_unit(kind: &TaskKind) -> Disposition {
     if kind.is_one_file() {
-        return Disposition::DropFile;
+        Disposition::DropFile
+    } else if dropped_part(kind).is_some() {
+        Disposition::DropPart
+    } else {
+        Disposition::DropFolder
     }
-    if let TaskKind::Models { folder, .. } = kind
+}
+
+/// The part of a player's folder that a failed `kind` leaves out, as a finding names it:
+/// `face`, `boots` or `gloves`. `None` for any task but a player's models task.
+fn dropped_part(kind: &TaskKind) -> Option<&'static str> {
+    if let TaskKind::Models {
+        folder, package, ..
+    } = kind
         && let TextureHome::PlayerCommon { .. } = folder.textures
     {
-        return Disposition::DropPart;
+        return Some(package.name());
     }
-    Disposition::DropFolder
+    None
 }
 
 /// Replaces each `.dds` entry of `entries` (the extension in any case) by its bytes
@@ -466,6 +489,12 @@ fn take(files: &mut TaskFiles, file: &FileDescriptor) -> Vec<u8> {
     files
         .remove(&file.path)
         .expect("the coordinator reads every file `TaskKind::files` lists, each once")
+}
+
+/// The models at `paths`, the parts of one merge in its order, as the findings on the model
+/// folder `folder` name them (`named_on_folder`).
+fn part_names<'a>(paths: impl Iterator<Item = &'a ScopePath>, folder: &ScopePath) -> Vec<String> {
+    paths.map(|path| named_on_folder(path, folder)).collect()
 }
 
 /// The models at `positions` in `names`, the order a merge was given them in, joined with `, `:
@@ -1345,7 +1374,8 @@ mod tests {
                 Disposition::DropPart,
                 &[
                     ("bone".to_owned(), "sk_hand_l".to_owned()),
-                    ("parts".to_owned(), "body.fmdl, glove_l.fmdl".to_owned())
+                    ("parts".to_owned(), "body.fmdl, glove_l.fmdl".to_owned()),
+                    ("part".to_owned(), "gloves".to_owned())
                 ][..]
             )
         );
@@ -1463,7 +1493,10 @@ mod tests {
 
     #[test]
     fn a_hand_split_part_that_cannot_be_read_fails_the_task_with_model_conversion_failed() {
-        for package in [ModelPackage::Face, ModelPackage::Gloves] {
+        for (package, part) in [
+            (ModelPackage::Face, "face"),
+            (ModelPackage::Gloves, "gloves"),
+        ] {
             let batch = run_hand_split(hand_split_player(&[]), package, 625, b"not a model");
 
             assert!(batch.entries.is_empty(), "{package:?}");
@@ -1483,39 +1516,54 @@ mod tests {
                 [
                     ("model".to_owned(), "body.fmdl".to_owned()),
                     ("error".to_owned(), error),
-                    ("stage".to_owned(), "conversion".to_owned())
+                    ("stage".to_owned(), "conversion".to_owned()),
+                    ("part".to_owned(), part.to_owned())
                 ]
             );
         }
     }
 
     #[test]
-    fn a_failed_models_task_drops_a_player_s_part_and_a_shared_folder_whole() {
-        for (textures, dropped) in [
-            (
-                TextureHome::PlayerCommon {
-                    folder_name: "05 - A".to_owned(),
-                },
-                Disposition::DropPart,
-            ),
-            (
-                TextureHome::SharedOutput {
-                    package: ModelPackage::Boots,
-                    id: 644,
-                },
-                Disposition::DropFolder,
-            ),
+    fn a_failed_models_task_drops_a_player_s_part_by_name_and_a_shared_folder_whole() {
+        let player_common = TextureHome::PlayerCommon {
+            folder_name: "05 - A".to_owned(),
+        };
+        let shared = TextureHome::SharedOutput {
+            package: ModelPackage::Boots,
+            id: 644,
+        };
+        for (textures, package, part) in [
+            (&player_common, ModelPackage::Face, Some("face")),
+            (&player_common, ModelPackage::Boots, Some("boots")),
+            (&player_common, ModelPackage::Gloves, Some("gloves")),
+            (&shared, ModelPackage::Boots, None),
         ] {
-            let kind = TaskKind::Models {
-                folder: ModelFolder {
-                    textures,
-                    ..player(&["boots.fmdl"])
+            let task = BuildTask {
+                export_id: ExportId(4),
+                team_id: 792,
+                kind: TaskKind::Models {
+                    folder: ModelFolder {
+                        textures: textures.clone(),
+                        ..player(&["boots.fmdl"])
+                    },
+                    package,
+                    ids: vec![PackageKey::Id(644)],
+                    kits: Vec::new(),
                 },
-                package: ModelPackage::Boots,
-                ids: vec![PackageKey::Id(644)],
-                kits: Vec::new(),
+                charge: 0,
+                group: None,
             };
-            assert_eq!(dropped_unit(&kind), dropped);
+            let failure = TaskFailure::from(anyhow::anyhow!("no room"));
+
+            let message = failure_message(&task, failure);
+
+            let dropped = match part {
+                Some(_) => Disposition::DropPart,
+                None => Disposition::DropFolder,
+            };
+            let mut context = vec![("error".to_owned(), "no room".to_owned())];
+            context.extend(part.map(|part| ("part".to_owned(), part.to_owned())));
+            assert_eq!((message.disposition, message.context), (dropped, context));
         }
     }
 
@@ -3010,7 +3058,8 @@ mod tests {
                     (
                         "parts".to_owned(),
                         "a_boots.fmdl, kit_boots.fmdl".to_owned()
-                    )
+                    ),
+                    ("part".to_owned(), "boots".to_owned())
                 ][..]
             )
         );
@@ -3118,7 +3167,8 @@ mod tests {
                     (
                         "parts".to_owned(),
                         "a_boots.fmdl, kit_boots.fmdl".to_owned()
-                    )
+                    ),
+                    ("part".to_owned(), "boots".to_owned())
                 ][..]
             )
         );
@@ -3145,7 +3195,8 @@ mod tests {
                     (
                         "parts".to_owned(),
                         "a_boots.fmdl, kit_boots.fmdl".to_owned()
-                    )
+                    ),
+                    ("part".to_owned(), "boots".to_owned())
                 ][..]
             )
         );
@@ -3221,7 +3272,8 @@ mod tests {
                     (
                         "parts".to_owned(),
                         "Boots/Crocs/boots.fmdl, boots.fmdl".to_owned()
-                    )
+                    ),
+                    ("part".to_owned(), "boots".to_owned())
                 ][..]
             )
         );
@@ -3700,7 +3752,8 @@ mod tests {
                     (
                         "parts".to_owned(),
                         "Common/legs.fmdl, torso.fmdl".to_owned()
-                    )
+                    ),
+                    ("part".to_owned(), "face".to_owned())
                 ][..]
             )
         );
@@ -4186,7 +4239,8 @@ mod tests {
                     (
                         "parts".to_owned(),
                         "fcl_hair.fmdl, x_fcl_hair.fmdl".to_owned()
-                    )
+                    ),
+                    ("part".to_owned(), "face".to_owned())
                 ][..]
             )
         );

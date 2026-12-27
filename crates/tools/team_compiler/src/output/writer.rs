@@ -141,70 +141,48 @@ pub(crate) struct Written {
 
 /// The refs export's tasks being written: into the refs CPK, which no entry of the team side
 /// goes into, in a normal run; with the team side's entries in sideload mode. Whether an entry
-/// of them went in decides whether the referee template tree is written after them.
+/// of them went in decides whether the referee template tree is written after them: a refs
+/// export that commits nothing writes no refs CPK and no tree, so the installed referees stay.
 pub(crate) struct Referees {
     /// The manifest positions of the refs export's tasks: one export's, so one range.
     tasks: Range<usize>,
     /// The refs CPK, created with its first entry; `None` when the refs export's entries go
     /// into the team side's sink with the others (sideload mode).
     cpk: Option<OutputSink>,
-    /// Whether an entry of the tasks went in: a refs export that commits nothing writes no
-    /// refs CPK and no tree, so the installed referees stay.
-    committed: bool,
     /// The paths of the tasks' entries that went in, wherever they went: the tree's file at
     /// one of them is left out, the member's file laying over the template's.
     entry_paths: BTreeSet<String>,
-    /// Whether the referees' marker went in: on PES 18-21 the referee kit configs of the tree
-    /// are then written wearing its collar.
-    marker: bool,
-    /// The game path of the entry that is the marker for the run's engine
-    /// (`paths::referee_marker`): the collar's model on Fox, the prop texture on pre-Fox. The
-    /// entry that notes the marker.
-    marker_path: String,
 }
 
 impl Referees {
-    /// The tasks at the manifest positions `tasks`, compiled for a target of `engine`, their
-    /// entries going into the refs CPK at `path`. Nothing is written yet.
-    pub(crate) fn cpk(path: PathBuf, tasks: Range<usize>, engine: Engine) -> Referees {
+    /// The tasks at the manifest positions `tasks`, their entries going into the refs CPK at
+    /// `path`. Nothing is written yet.
+    pub(crate) fn cpk(path: PathBuf, tasks: Range<usize>) -> Referees {
         Referees {
             tasks,
             cpk: Some(OutputSink::cpk(path)),
-            committed: false,
             entry_paths: BTreeSet::new(),
-            marker: false,
-            marker_path: paths::referee_marker(engine),
         }
     }
 
-    /// The tasks at the manifest positions `tasks`, compiled for a target of `engine`, their
-    /// entries going into the team side's sink with the others.
-    pub(crate) fn in_sink(tasks: Range<usize>, engine: Engine) -> Referees {
+    /// The tasks at the manifest positions `tasks`, their entries going into the team side's
+    /// sink with the others.
+    pub(crate) fn in_sink(tasks: Range<usize>) -> Referees {
         Referees {
             tasks,
             cpk: None,
-            committed: false,
             entry_paths: BTreeSet::new(),
-            marker: false,
-            marker_path: paths::referee_marker(engine),
         }
     }
 
     /// Takes the entry `path` of the task at manifest position `index` when that task is the
-    /// refs export's: noted as committed, its path noted (and as the marker, at the marker's
-    /// path), and written as `bytes` into the refs CPK when there is one. Whether the refs CPK
-    /// took it; an entry it did not take goes to the team side.
+    /// refs export's: its path noted, and written as `bytes` into the refs CPK when there is
+    /// one. Whether the refs CPK took it; an entry it did not take goes to the team side.
     fn add(&mut self, index: usize, path: &str, bytes: &[u8]) -> anyhow::Result<bool> {
         if !self.tasks.contains(&index) {
             return Ok(false);
         }
-        self.committed = true;
         self.entry_paths.insert(path.to_owned());
-        // The path alone tells: only the marker task writes the marker's path (on Fox with the
-        // kits' textures in the same batch, and a batch commits whole or not at all).
-        if path == self.marker_path {
-            self.marker = true;
-        }
         let Some(cpk) = &mut self.cpk else {
             return Ok(false);
         };
@@ -419,18 +397,17 @@ impl CpkOutput {
     ) -> anyhow::Result<bool> {
         let Referees {
             mut cpk,
-            committed,
             entry_paths,
-            marker,
             ..
         } = referees;
-        // The pre-Fox marker is the prop's texture, no collar: the configs keep their own.
-        let configs_wear_marker = marker
-            && match version.engine() {
-                Engine::Fox => true,
-                Engine::PreFox => false,
-            };
-        if committed {
+        let any_committed = !entry_paths.is_empty();
+        let configs_wear_marker = match version.engine() {
+            // The path alone tells: only the marker task writes the marker's path.
+            Engine::Fox => entry_paths.contains(&paths::referee_marker(Engine::Fox)),
+            // The pre-Fox marker is the prop's texture, no collar: the configs keep their own.
+            Engine::PreFox => false,
+        };
+        if any_committed {
             for (path, bytes) in templates.referee_tree(version.engine()) {
                 // Exact comparison, as the CPK's own duplicate check compares. A path a
                 // task's entry already went in at, the marker's among them, holds the member's
@@ -471,7 +448,7 @@ impl CpkOutput {
         match cpk {
             Some(cpk) => {
                 cpk.finish()?;
-                Ok(committed)
+                Ok(any_committed)
             }
             None => Ok(false),
         }

@@ -1048,16 +1048,17 @@ TC-MOD-28  GIVEN slot 05 holding boots.glb, boots.model and skin.png (or linking
                 second compiles the FMDL with no model_gltf_unsupported; check reports it for
                 neither
 TC-MOD-29  GIVEN slot 05 holding a boots .model one of whose bones stores a singular matrix, which
-           the pes_model reader accepts and the conversion to FMDL cannot invert (or a face FMDL
-           whose conversion for PES 17 fails)
+           the pes_model reader accepts and the conversion to FMDL cannot invert (or a .model of a
+           face and hands with such a bone, or a face FMDL whose conversion for PES 17 fails)
            WHEN the export is compiled for PES 21, then again with pass_through on (the FMDL:
                 compiled for PES 17)
-           THEN model_conversion_failed is reported naming the file and that model's package is
-                left out (the face FMDL's: the face CPK); for the boots, the folder's blank face
-                and its textures stand (a task's failure is its package's, as every task
-                failure), and with pass_through on the boots are still left out; the failed
-                package's task ends done with errors and the folder's other tasks done, none
-                error
+           THEN model_conversion_failed is reported naming the file and the part, and that
+                model's package is left out (the face FMDL's: the face CPK); for the boots, the
+                folder's blank face and its textures stand (a task's failure is its package's,
+                as every task failure), and with pass_through on the boots are still left out;
+                the failed package's task ends done with errors and the folder's other tasks
+                done, none error; for the face and hands, it is reported twice, once naming the
+                face and once the gloves, and neither is in the CPK
 TC-MOD-30  GIVEN slot 05 holding a .model with a vertex 6000 units from the origin
            WHEN the export is compiled for PES 21
            THEN vertex_too_far_from_origin is reported naming the .model and the folder dropped
@@ -2615,8 +2616,9 @@ TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one that texture_codec
                 their paths), its kit
                 configs keep the template's collar, and on PES 21 the team CPK's
                 UniformParameter.bin entries of their names equal them; WHEN it is checked
-                instead THEN check gives texture_codec_unsupported on a ref_marker.dds in a
-                format the compiler cannot read, and exits with 1
+                instead THEN check gives texture_codec_unsupported on a ref_marker.dds whose
+                header names a format the compiler cannot read (signed BC5), and exits with 1; one
+                that only the conversion refuses (BC6H) is the compile's finding alone
 TC-REF-09  GIVEN TC-REF-01's refs export
            WHEN the root is compiled for PES 17
            THEN the referee CPK holds common/character0/model/character/face/real/referee001.cpk,

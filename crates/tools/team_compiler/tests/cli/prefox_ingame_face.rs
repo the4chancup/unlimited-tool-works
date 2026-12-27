@@ -338,7 +338,7 @@ fn under_ingame_face_boots_parts_defining_one_material_differently_leave_the_boo
     assert_boots_left_out(
         &sandbox,
         export,
-        "Error merge_material_conflict [DropPart] at Players/05 - A (material=skin, parts=shirt.model, socks.model)",
+        "Error merge_material_conflict [DropPart] at Players/05 - A (material=skin, parts=shirt.model, socks.model, part=boots)",
     );
 }
 
@@ -362,7 +362,7 @@ fn under_ingame_face_boots_parts_naming_one_bone_with_different_transforms_leave
         &sandbox,
         export,
         &format!(
-            "Error skl_merge_conflict [DropPart] at Players/05 - A (bone={}, parts=shirt.model, socks.model)",
+            "Error skl_merge_conflict [DropPart] at Players/05 - A (bone={}, parts=shirt.model, socks.model, part=boots)",
             moved.bones[0].name
         ),
     );

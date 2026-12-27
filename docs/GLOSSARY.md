@@ -100,7 +100,7 @@ terms next to each other rather than in alphabetical order; adjacency is what ma
 
 | Term | Meaning | Owner |
 |---|---|---|
-| **Disposition** | The processing consequence of a message, independent of severity: `Keep`, `DropFile`, `DropSlot`, `DropFolder`, `DropExport`, `AbortRun`. | `spec/team_compiler/messages.md` "Message structure" |
+| **Disposition** | The processing consequence of a message, independent of severity, such as `Keep` or `DropFolder`. | `spec/team_compiler/messages.md` "Message structure" |
 | **`DoneWithErrors`** | Folder outcome when content was written despite Error-level findings (`pass_through`, or `DropFile` with the rest processed). | `spec/core/architecture.md` "Event system" |
 | **Message** | A tool's structured report to the user: `MessageCode` + severity + disposition + scope + context fields. Text is rendered from the tool's catalog, never baked in. | `spec/team_compiler/messages.md` "Message catalog" |
 | **Message catalog** | A tool's table of message codes with template text and remediation hint; `messages.rs` in each tool crate. One condition, one ID. | `spec/team_compiler/messages.md` "Message catalog" |

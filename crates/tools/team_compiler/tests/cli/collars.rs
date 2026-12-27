@@ -75,6 +75,61 @@ fn collar_conflicts(lines: &[String]) -> Vec<&str> {
         .collect()
 }
 
+/// Checks, then compiles, for `version` two exports that each hold `Collars/<file>`: /a/'s
+/// holds the model `firsts`, and /co/'s (`EXPORT`) holds `seconds`, beside a p1 whose config
+/// names collars 30 and 31. Asserts that both commands report the conflict on /co/'s collar
+/// alone, after `read`, the lines on `seconds` itself. Returns the CPK's entries.
+fn compile_collar_conflict(
+    sandbox: &Sandbox,
+    version: PesVersion,
+    file: &str,
+    [firsts, seconds]: [&[u8]; 2],
+    read: &[&str],
+) -> BTreeMap<String, Vec<u8>> {
+    let first = "exports/a Midcup Collars";
+    // Two different models, so the CPK's collar shows whose it is.
+    assert_ne!(firsts, seconds);
+    sandbox.write(&format!("{first}/Collars/{file}"), firsts);
+    sandbox.write(&format!("{EXPORT}/Collars/{file}"), seconds);
+    sandbox.write(&format!("{EXPORT}/Kits/p1/kit.dds"), &tracer_kit());
+    sandbox.write(
+        &format!("{EXPORT}/Kits/p1/config.toml"),
+        b"[shirt]\ncollar = 30\nwinter_collar = 31\n",
+    );
+    sandbox.complete_for(first, version, &[]);
+    sandbox.complete_for(EXPORT, version, &[]);
+    let settings = pes_settings(sandbox, version.number().try_into().unwrap());
+
+    let conflict = format!(
+        "Error collar_id_conflict [DropFile] at Collars/{file} (file={file}, claimant=a Midcup Collars)"
+    );
+    let mut expected = read.to_vec();
+    expected.extend([
+        "Info export_identified [Keep] (team=/co/, id=714)",
+        &conflict,
+    ]);
+    // `check` reports what the compile does: the claim is decided in validation.
+    let check = sandbox.run(&settings, &["check"]);
+    let compile = sandbox.run(&settings, &["compile", "--no-deploy"]);
+    for (run, last) in [(&check, None), (&compile, Some(TEAM_COLORS_MISSING))] {
+        let lines = run.messages();
+        let expected: Vec<&str> = expected.iter().copied().chain(last).collect();
+        assert_eq!(
+            findings_of(&lines, "co Midcup Collars"),
+            expected,
+            "{lines:#?}"
+        );
+        // The conflict is /co/'s alone: /a/ keeps its collar and hears nothing of it.
+        assert_eq!(
+            collar_conflicts(&lines),
+            [format!("co Midcup Collars: {conflict}")],
+            "{lines:#?}"
+        );
+        assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    }
+    compiled(sandbox)
+}
+
 /// The config names of the kits team 714's record in the bundled `UniColor.bin` lists: kit
 /// numbers 0 to 6 and 0x10.
 fn bundled_714_kits() -> Vec<String> {
@@ -157,57 +212,19 @@ fn a_team_s_collar_is_compiled_and_every_kit_config_of_the_team_wears_it_after_f
 #[test]
 fn of_two_exports_replacing_one_collar_the_later_one_loses_it_and_keeps_its_configs() {
     let sandbox = Sandbox::new("collar_conflict");
-    let first = "exports/a Midcup Collars";
-    // Two different models, so the CPK's collar shows whose it is.
     let firsts = clean_model();
     let seconds = tracer_player_file("glove_l.fmdl");
-    assert_ne!(firsts, seconds);
-    sandbox.write(&format!("{first}/Collars/collar_12.fmdl"), &firsts);
-    sandbox.write(&format!("{EXPORT}/Collars/collar_12.fmdl"), &seconds);
-    sandbox.write(&format!("{EXPORT}/Kits/p1/kit.dds"), &tracer_kit());
-    sandbox.write(
-        &format!("{EXPORT}/Kits/p1/config.toml"),
-        b"[shirt]\ncollar = 30\nwinter_collar = 31\n",
-    );
-    sandbox.complete(first);
-    sandbox.complete(EXPORT);
 
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-
-    let lines = run.messages();
-    assert_eq!(
-        findings_of(&lines, "co Midcup Collars"),
-        [
+    let entries = compile_collar_conflict(
+        &sandbox,
+        PesVersion::Pes21,
+        "collar_12.fmdl",
+        [&firsts, &seconds],
+        &[
             "Info fmdl_weights_not_normalized [Keep] at Collars/collar_12.fmdl (file=collar_12.fmdl, count=2)",
-            "Info export_identified [Keep] (team=/co/, id=714)",
-            "Error collar_id_conflict [DropFile] at Collars/collar_12.fmdl (file=collar_12.fmdl, claimant=a Midcup Collars)",
-            TEAM_COLORS_MISSING,
-        ]
-    );
-    assert_eq!(run.exit_code(), 1);
-    // `check` reports the same Error: the claim is decided in validation.
-    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
-    assert_eq!(
-        findings_of(&check.messages(), "co Midcup Collars"),
-        [
-            "Info fmdl_weights_not_normalized [Keep] at Collars/collar_12.fmdl (file=collar_12.fmdl, count=2)",
-            "Info export_identified [Keep] (team=/co/, id=714)",
-            "Error collar_id_conflict [DropFile] at Collars/collar_12.fmdl (file=collar_12.fmdl, claimant=a Midcup Collars)",
         ],
-        "{:#?}",
-        check.messages()
     );
-    assert_eq!(check.exit_code(), 1);
-    // The conflict is /co/'s alone: /a/ keeps its collar and hears nothing of it.
-    let conflict = "co Midcup Collars: Error collar_id_conflict [DropFile] at Collars/collar_12.fmdl (file=collar_12.fmdl, claimant=a Midcup Collars)";
-    assert_eq!(collar_conflicts(&lines), [conflict], "{lines:#?}");
-    assert_eq!(
-        collar_conflicts(&check.messages()),
-        [conflict],
-        "{:#?}",
-        check.messages()
-    );
-    let entries = compiled(&sandbox);
+
     assert!(
         entries.get(COLLAR_12) == Some(&firsts),
         "/a/'s collar, not /co/'s"
@@ -253,6 +270,10 @@ fn of_two_exports_replacing_one_collar_the_later_one_loses_it_and_keeps_its_conf
     let p1 = emitted_config(&entries, "1st", PesVersion::Pes21);
     assert_eq!((p1.shirt.collar, p1.shirt.winter_collar), (30, 31));
     let base = team_configs(&bundled_uniform_parameter(), 714);
+    assert_eq!(
+        configs.keys().collect::<Vec<_>>(),
+        base.keys().collect::<Vec<_>>()
+    );
     for (name, config) in configs {
         if name != p1_name {
             assert_eq!(config, base[&name], "{name}");
@@ -814,58 +835,25 @@ fn a_model_collar_posed_off_the_version_s_skeleton_is_moved_onto_it_and_kept_wra
 
 // TC-CMN-03
 #[test]
-fn of_two_pes_17_exports_replacing_one_collar_the_later_one_loses_it() {
+fn of_two_pes_17_exports_replacing_one_collar_the_later_one_loses_it_and_keeps_its_config() {
     let sandbox = Sandbox::new("collar_pre_fox_conflict");
-    let first = "exports/a Midcup Collars";
-    // Two different models, so the CPK's collar shows whose it is.
     let firsts = pre_fox_model();
-    let seconds = card_model();
-    assert_ne!(firsts, seconds);
-    sandbox.write(&format!("{first}/Collars/collar_12.model"), &firsts);
-    sandbox.write(&format!("{EXPORT}/Collars/collar_12.model"), &seconds);
-    sandbox.complete_for(first, PesVersion::Pes17, &[]);
-    sandbox.complete_for(EXPORT, PesVersion::Pes17, &[]);
 
-    let run = sandbox.run(&pes_settings(&sandbox, 17), &["compile", "--no-deploy"]);
+    let entries = compile_collar_conflict(
+        &sandbox,
+        PesVersion::Pes17,
+        "collar_12.model",
+        [&firsts, &card_model()],
+        &[],
+    );
 
-    let lines = run.messages();
-    assert_eq!(
-        findings_of(&lines, "co Midcup Collars"),
-        [
-            "Info export_identified [Keep] (team=/co/, id=714)",
-            "Error collar_id_conflict [DropFile] at Collars/collar_12.model (file=collar_12.model, claimant=a Midcup Collars)",
-            TEAM_COLORS_MISSING,
-        ],
-        "{lines:#?}"
-    );
-    assert_eq!(run.exit_code(), 1, "{lines:#?}");
-    // `check` reports the same Error: the claim is decided in validation.
-    let check = sandbox.run(&pes_settings(&sandbox, 17), &["check"]);
-    assert_eq!(
-        findings_of(&check.messages(), "co Midcup Collars"),
-        [
-            "Info export_identified [Keep] (team=/co/, id=714)",
-            "Error collar_id_conflict [DropFile] at Collars/collar_12.model (file=collar_12.model, claimant=a Midcup Collars)",
-        ],
-        "{:#?}",
-        check.messages()
-    );
-    assert_eq!(check.exit_code(), 1);
-    // The conflict is /co/'s alone: /a/ keeps its collar and hears nothing of it.
-    let conflict = "co Midcup Collars: Error collar_id_conflict [DropFile] at Collars/collar_12.model (file=collar_12.model, claimant=a Midcup Collars)";
-    assert_eq!(collar_conflicts(&lines), [conflict], "{lines:#?}");
-    assert_eq!(
-        collar_conflicts(&check.messages()),
-        [conflict],
-        "{:#?}",
-        check.messages()
-    );
-    let entries = compiled(&sandbox);
     assert!(
         entries.get(PRE_FOX_COLLAR_12) == Some(&firsts),
         "/a/'s collar, not /co/'s: {:#?}",
         entries.keys()
     );
+    let p1 = emitted_config(&entries, "1st", PesVersion::Pes17);
+    assert_eq!((p1.shirt.collar, p1.shirt.winter_collar), (30, 31));
 }
 
 // The refusal half of TC-CMN-08.

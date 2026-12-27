@@ -28,6 +28,7 @@ use crate::prefox_faces::{
     face_cpk, face_folder, materials_naming, nested_entries, ordered_entries, pes17,
     pre_fox_fixture, sampler_paths, small_dds, write_round_hat, write_slot_05_face,
 };
+use crate::prefox_hand_split::hand_split_fixture;
 use crate::textures::texture_fixture;
 use crate::{Face, clean_model, findings_of, patch_written, sorted_faces};
 
@@ -348,7 +349,7 @@ fn a_fox_model_whose_conversion_fails_leaves_its_part_out_naming_the_model() {
         index: parent,
     };
     let failed = format!(
-        "egg Midcup Tracer: Error model_conversion_failed [DropPart] at Players/05 - The Chad Stormworks Player (model=fcl_hair.fmdl, error={error}, stage=conversion)"
+        "egg Midcup Tracer: Error model_conversion_failed [DropPart] at Players/05 - The Chad Stormworks Player (model=fcl_hair.fmdl, error={error}, stage=conversion, part=face)"
     );
     assert!(lines.contains(&failed), "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
@@ -471,7 +472,12 @@ fn compiled_for(
 
 /// The card head's face model with `edit` applied to its parsed form, written back.
 pub(crate) fn edited_card(edit: impl FnOnce(&mut pes_model::model::Model)) -> Vec<u8> {
-    let file = pes_model::format::PreFoxModel::read(&card_model()).unwrap();
+    edited_model(&card_model(), edit)
+}
+
+/// The `.model` `bytes` with `edit` applied to its parsed form, written back.
+fn edited_model(bytes: &[u8], edit: impl FnOnce(&mut pes_model::model::Model)) -> Vec<u8> {
+    let file = pes_model::format::PreFoxModel::read(bytes).unwrap();
     let mut model = pes_model::model::Model::from_file(&file).unwrap();
     edit(&mut model);
     model.to_file().unwrap().write().unwrap()
@@ -721,7 +727,7 @@ fn a_model_whose_conversion_fails_leaves_its_package_out_even_with_pass_through(
 
         let (code, lines, entries) = compiled_for(&sandbox, 21, extra, export);
 
-        let failed = "Error model_conversion_failed [DropPart] at Players/05 - A (model=boots.model, error=bone 0's stored matrix is singular, stage=conversion)";
+        let failed = "Error model_conversion_failed [DropPart] at Players/05 - A (model=boots.model, error=bone 0's stored matrix is singular, stage=conversion, part=boots)";
         assert!(lines.iter().any(|line| line == failed), "{lines:#?}");
         assert_eq!(code, 1, "pass_through {pass_through}");
         // No boots. The folder's other package, its blank face, and its textures commit as
@@ -740,6 +746,41 @@ fn a_model_whose_conversion_fails_leaves_its_package_out_even_with_pass_through(
             "pass_through {pass_through}"
         );
     }
+}
+
+// TC-MOD-29
+#[test]
+fn a_model_of_a_face_and_hands_whose_conversion_fails_is_reported_for_each_part_by_name() {
+    let export = "co Midcup Hands";
+    let sandbox = Sandbox::new("conversion_singular_hands");
+    let player = slot_05(export);
+    let singular = edited_model(&hand_split_fixture("body.model"), |model| {
+        model.bones[0].matrix = [0.0; 12];
+    });
+    sandbox.write(&format!("{player}/body.model"), &singular);
+    sandbox.write(
+        &format!("{player}/body.mtl"),
+        &hand_split_fixture("body.mtl"),
+    );
+
+    let (code, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+    let errors: Vec<&String> = lines
+        .iter()
+        .filter(|line| line.starts_with("Error"))
+        .collect();
+    let failed = |part: &str| {
+        format!(
+            "Error model_conversion_failed [DropPart] at Players/05 - A (model=body.model, error=bone 0's stored matrix is singular, stage=conversion, part={part})"
+        )
+    };
+    assert_eq!(errors, [&failed("face"), &failed("gloves")]);
+    assert_eq!(code, 1);
+    assert!(
+        entries.keys().all(|path| !path.ends_with(".fpk")),
+        "neither part is in the CPK: {:?}",
+        entries.keys()
+    );
 }
 
 // TC-MOD-29
@@ -1254,7 +1295,7 @@ fn the_skeleton_a_conversion_writes_is_the_boots_or_beside_a_member_s_a_conflict
 
     let (code, lines, entries) = compiled_for(&beside, 21, "", export);
 
-    let conflict = "Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.model)";
+    let conflict = "Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.model, part=boots)";
     assert!(lines.iter().any(|line| line == conflict), "{lines:#?}");
     assert_eq!(code, 1);
     assert!(!entries.contains_key(BOOTS_FPK), "{:?}", entries.keys());

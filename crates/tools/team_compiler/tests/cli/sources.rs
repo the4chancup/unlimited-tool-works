@@ -7,7 +7,9 @@ use kit_config::{KitConfig, KitSlot, TexturePresence, texture_names};
 use pes_version::PesVersion;
 
 use crate::common::Sandbox;
-use crate::compile::{compiled_players, cpk_entries, kit_texture, pes21_settings};
+use crate::compile::{
+    compiled_players, cpk_entries, kit_texture, pes21_settings, placeholder_kit_texture,
+};
 use crate::compile_exports::{UNI_COLOR, bundled_uni_color, with_uni_record};
 use crate::{CLEAN_PLAYER, clean_model, findings_of, snapshot, source_fixture};
 
@@ -122,10 +124,6 @@ fn one_export_as_a_folder_a_zip_and_a_7z_reports_and_compiles_the_same() {
         "the folder's and the 7z's CPKs differ"
     );
 
-    let placeholder = fs::read(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../resources/kits/placeholder_kit.dds"),
-    )
-    .unwrap();
     let names = texture_names(
         714,
         KitSlot::P2,
@@ -154,13 +152,11 @@ fn one_export_as_a_folder_a_zip_and_a_7z_reports_and_compiles_the_same() {
         ]
     );
     assert!(
-        archives[0][&kit_texture("u0714p2")]
-            == ftex::dds_to_ftex(&placeholder, ftex::ColorSpace::Normal).unwrap(),
+        archives[0][&kit_texture("u0714p2")] == placeholder_kit_texture(),
         "the p2 texture is not the placeholder converted"
     );
     assert!(
-        archives[0][&kit_texture("u0714g1")]
-            == ftex::dds_to_ftex(&placeholder, ftex::ColorSpace::Normal).unwrap(),
+        archives[0][&kit_texture("u0714g1")] == placeholder_kit_texture(),
         "the g1 texture is the placeholder converted"
     );
     assert_eq!(

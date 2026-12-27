@@ -44,7 +44,7 @@ use super::prefox_face::{
     FolderPlaces, MaterialPlaces, directory_below, insert, point_converted_materials,
     read_materials, rewritten_materials,
 };
-use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, take};
+use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, part_names, take};
 use crate::deep::named_on_folder;
 use crate::face_xml::{XmlEntry, glove_xml, ratio};
 use crate::messages::Code;
@@ -563,10 +563,7 @@ fn boots_files(
         .iter()
         .zip(parts.iter().map(|part| part.materials))
         .collect();
-    let names: Vec<String> = parts
-        .iter()
-        .map(|part| named_on_folder(part.path, folder))
-        .collect();
+    let names = part_names(parts.iter().map(|part| part.path), folder);
     let (model, materials) = merge(&pairs).map_err(|error| merge_failure(error, &names))?;
     let bytes = model
         .to_file()
