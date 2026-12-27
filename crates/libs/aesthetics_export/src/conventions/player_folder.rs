@@ -1,5 +1,5 @@
 //! The model-name suffix table the structure pass needs ("Model names: a free
-//! part plus a suffix"). Pre-Fox type names join it with the deep pass.
+//! part plus a suffix").
 
 use super::kit_token::without_kit_token;
 
@@ -41,12 +41,14 @@ const MODEL_SUFFIXES: [(&str, ModelSuffix); 9] = [
     ("handr", ModelSuffix::HandR),
 ];
 
-/// A stem's trailing suffix (`ends_with_name` over the table), read without a packed
-/// name's `_win32` first (`without_platform`): `face_high`, `FaceHigh`, `x_hair_high`,
-/// `gloveL` and `face_high_win32` match; `myface_high`, `coral`, `torso`, `xwin32` and
-/// `win32` do not; a per-kit `boots_kit1` or `kit1_boots` is boots on both engines.
+/// A stem's trailing suffix (`ends_with_name` over the table), read without its kit token
+/// (`without_kit_token`), then without a packed name's `_win32` (`without_platform`), which
+/// the token can follow: `face_high`, `FaceHigh`, `x_hair_high`, `gloveL`, `face_high_win32`
+/// and `face_high_win32_kit1` match; `myface_high`, `coral`, `torso`, `xwin32` and `win32` do
+/// not; a per-kit `boots_kit1` or `kit1_boots` is boots on both engines.
 pub fn model_suffix(stem: &str) -> Option<ModelSuffix> {
-    let stem = without_platform(stem);
+    let stem = without_kit_token(stem);
+    let stem = without_platform(&stem);
     MODEL_SUFFIXES
         .into_iter()
         .find(|(spelling, _)| ends_with_name(stem, spelling))
@@ -156,9 +158,11 @@ mod tests {
 
     #[test]
     fn model_suffix_reads_the_stem_tail() {
-        let cases: [(&str, Option<ModelSuffix>); 31] = [
+        let cases: [(&str, Option<ModelSuffix>); 33] = [
             ("face_high", Some(ModelSuffix::FaceHigh)),
             ("face_high_win32", Some(ModelSuffix::FaceHigh)),
+            ("face_high_win32_kit1", Some(ModelSuffix::FaceHigh)),
+            ("boots_kit1_win32", Some(ModelSuffix::Boots)),
             ("Hair_High_WIN32", Some(ModelSuffix::HairHigh)),
             ("oral_glove_l_win32", Some(ModelSuffix::GloveL)),
             ("xwin32", None),

@@ -60,13 +60,10 @@ pub struct ParsedAestheticsExport {
     pub issues: Vec<ValidationIssue>,
 }
 
-/// One canonical file: its value keeps the path it was listed under (the
-/// `SmallMetadata` map is keyed by the raw listing path).
+/// One canonical file: its value keeps the path it was listed under.
 struct FileEntry {
     /// The canonical path the source gave it (pre-normalization).
     source: ScopePath,
-    /// The raw `ListedEntry::path`, for the metadata map lookup.
-    raw: String,
     /// The file's size.
     size: u64,
 }
@@ -190,14 +187,7 @@ pub fn parse_listing(
             // tree and are reported nowhere.
             ListedKind::File { .. } if is_os_artifact(file_name(&path)) => {}
             ListedKind::File { size } => files
-                .insert(
-                    path.clone(),
-                    FileEntry {
-                        source: path,
-                        raw: entry.path.clone(),
-                        size,
-                    },
-                )
+                .insert(path.clone(), FileEntry { source: path, size })
                 .map_err(|error| SourceError::Collision {
                     path: entry.path.clone(),
                     error,
@@ -364,7 +354,6 @@ fn try_flatten_child(tree: &mut CanonicalTree, child: &ScopePath) -> Result<(), 
                 path.clone(),
                 FileEntry {
                     source: entry.source.clone(),
-                    raw: entry.raw.clone(),
                     size: entry.size,
                 },
             )
@@ -430,7 +419,6 @@ fn remove_layer(tree: &mut CanonicalTree, folder: &ScopePath, inner: &ScopePath)
                 new_path,
                 FileEntry {
                     source: entry.source.clone(),
-                    raw: entry.raw.clone(),
                     size: entry.size,
                 },
             )

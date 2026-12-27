@@ -218,7 +218,7 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   | directly in `Collars/` | model files (any model format; the game draws a collar with the kit texture, so it has no textures or materials of its own, `spec/team_compiler/pipeline.md` "Collars"); their `collar_<ID>` name is the compiler's to check, since which IDs exist depends on the target version (`collar_id_invalid`) | `file_type_disallowed` |
   | anywhere in `Kits/all/` | textures directly in it | `kit_all_file_ignored` |
   | anywhere in `Portraits/` | textures named `NN` directly in it (`NN` a slot 01-23, alone or followed by a space or a `-` and any text, as a player folder is numbered) | `portrait_name_invalid` |
-  | at the root | `players.txt`, `notes.txt`, `colors.txt`, `README.txt`, `logo*` textures; a referee export also `refs.txt`, `ref_lists.txt`, `ref_marker.dds` | `root_file_unexpected` |
+  | at the root | `players.txt`, `notes.txt`, `colors.txt`, `README.txt`, `logo*` textures; a team export also the `write_names` marker, a referee export `refs.txt`, `ref_lists.txt`, `ref_marker.dds` | `root_file_unexpected` |
 
   A file below a subfolder the table does not name takes the code of the folder holding that
   subfolder (`Kits/p1/extra/x.dds` is `file_type_disallowed`).
@@ -408,6 +408,7 @@ pub struct RootArtifacts {
     pub team_colors: Option<FileDescriptor>,
     pub notes: Option<FileDescriptor>,
     pub referee_marker: Option<FileDescriptor>,
+    pub write_names: bool,               // the marker of that name
 }
 // Invalid optional root artifacts are absent here but remain in ValidationReport.
 
@@ -654,7 +655,8 @@ pub const ISSUE_CODES: &[&str];               // every code the crate emits
 
 // ---- File kinds (conventions/file_types.rs), from the name alone. A stray `.txt` after a
 // link or marker name is tolerated. The allowlist is, per folder kind, the set of kinds it
-// admits; `Other` is admitted nowhere, and strict_file_type_check changes only the disposition.
+// admits; `Other` is admitted nowhere but as a `.txt` note, and strict_file_type_check changes
+// only the disposition.
 pub enum FileKind {
     Model(ModelFormat),
     Texture,                  // an accepted image extension

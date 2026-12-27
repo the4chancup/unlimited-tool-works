@@ -5,8 +5,7 @@ Part of the [Aesthetics export spec](README.md).
 ## Player folders (the Studio export format)
 
 **This is a primary motivation for the project.** The export format itself is new: it is called
-the **Studio export format** and was designed for Unlimited Tool Works. The Compiler is its
-only consumer, and nothing writes it yet.
+the **Studio export format** and was designed for Unlimited Tool Works.
 
 A "player folder" holds all of a player's models (face, boots, and gloves) in a single folder,
 without the old split into separate Faces/Boots/Gloves item folders. Red's referee export layout
@@ -721,7 +720,7 @@ and compiled for the other therefore shows its sock design displaced around the 
 about 70 px of 2048.
 
 An optional empty **marker file** in the kit folder, named `pre-fox` or `fox` (case-insensitive;
-the Notepad forms `pre-fox.txt` / `fox.txt` are tolerated, as for `ingame_face`), declares which
+the Notepad forms `pre-fox.txt` / `fox.txt` are tolerated, as for `fpc_on`), declares which
 layout the kit's `kit.dds` and its `kit_mask.dds` / `kit_srm.dds` are drawn for.
 
 - When the marker names the other engine than the compile target, the compiler re-lays those

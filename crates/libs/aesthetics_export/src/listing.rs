@@ -52,12 +52,12 @@ pub struct SmallMetadata {
 }
 
 impl SmallMetadata {
-    /// The bytes for a descriptor's `source` path: the map is keyed by raw
-    /// listing paths, so each key is canonicalized before comparing. A
-    /// missing entry is a failed read (`"not read"`), as the roster's.
-    pub(crate) fn bytes_for(&self, file: &crate::parse::FileDescriptor) -> Result<&[u8], String> {
+    /// The bytes of the file whose listing path is `source` once canonical: the
+    /// map is keyed by raw listing paths, so each key is canonicalized before
+    /// comparing. A missing entry is a failed read (`"not read"`).
+    pub(crate) fn bytes_for(&self, source: &vtree::ScopePath) -> Result<&[u8], String> {
         for (key, result) in &self.files {
-            if vtree::ScopePath::new(key).ok().as_ref() == Some(&file.source) {
+            if vtree::ScopePath::new(key).ok().as_ref() == Some(source) {
                 return result.as_deref().map_err(Clone::clone);
             }
         }
