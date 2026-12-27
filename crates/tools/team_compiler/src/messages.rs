@@ -103,8 +103,8 @@ pub(crate) enum Code {
     /// A `Collars/` file whose name is not `collar_<ID>`, or whose ID is no stock collar of the
     /// target version that a kit config can name; the file is left out.
     CollarIdInvalid,
-    /// A `Collars/` file replacing a collar that is taken: by another export, by another file of
-    /// this one, or by the compiler (105, FPC's); the file is left out.
+    /// A second collar of one export, which keeps one, or a `Collars/` file replacing a collar
+    /// that another export or the compiler (105, FPC's) has taken; the file is left out.
     CollarIdConflict,
     /// A non-square logo source was made square; names the file and the mode applied (`fit`
     /// for an untagged file, or its tag).
@@ -297,8 +297,7 @@ pub(crate) enum Code {
     /// A `ratio` of a member's own `face.xml` that is not a number: kept as written.
     XmlRatioInvalid,
     /// A `path` or `material` of a member's own `face.xml` in a form the compiler cannot
-    /// resolve (a face Common path, any other game path): not checked to exist, kept as
-    /// written.
+    /// resolve (a face Common path, any other game path): not checked to exist.
     XmlPathUnchecked,
     /// A member's own `face.xml` with more than one `face_neck` entry: kept as written.
     XmlFaceNeckMultiple,
@@ -433,9 +432,9 @@ pub(crate) enum Code {
     /// no model of the target's own format of its stem beside it, and the compiler does not
     /// read glTF yet: planning leaves the folder out, never compiling the other engine's
     /// `.model` or `.fmdl` beside it instead. A shared folder's is reported on each player
-    /// folder linking it, which is left out with it. A `Collars/` glTF is the exception:
+    /// folder linking it. A `Collars/` glTF is the exception:
     /// validation reports it whatever stands beside it, a model of its name included, in
-    /// `check` and `compile` alike, the file dropped alone. The rest are reported by `compile`
+    /// `check` and `compile` alike. The rest are reported by `compile`
     /// alone, before the folder's tasks are made, so `pass_through` does not apply.
     ModelGltfUnsupported,
     /// A model the compiler must convert (an FMDL for PES 15-17, a `.model` for PES 18-21, or a
@@ -473,9 +472,8 @@ pub(crate) enum Code {
     /// short, a directory with anything after `common_folder/` or one starting
     /// `common/` (the short forms themselves, `team_common_folder/<sub>` and
     /// `common_folder/`, are admitted). Every entry
-    /// of the texture table is checked, a `dummy_` stem's included, and the folder is left
-    /// out (a `Common/` FMDL's, the file alone, its linking players following
-    /// `link_target_dropped`). `export-upgrader upgrade` respells an old FMDL.
+    /// of the texture table is checked, a `dummy_` stem's included. `export-upgrader upgrade`
+    /// respells an old FMDL.
     FmdlCommonPathInvalid,
     /// A texture an export's model names by the kit stand-in's old spelling, the game's:
     /// a stem that, folded, is `dummy_kit` or `dummy_gk_kit`, alone or followed by `_`

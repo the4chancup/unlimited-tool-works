@@ -145,7 +145,7 @@ Rules:
   whatever numbers the export defines, which FoxDen loads for any kit without a variant of its
   own. There, a texture that the member named so (`pants_kitN.dds`) is the fallback in its place,
   with no finding. Pre-Fox keeps the copies because the exe change that will read `kitN` there is not
-  written yet. Either way the model never shows a missing texture in game.
+  written yet.
 
   A set of `kitF` alone is one fallback for every number, a set like any other. Variants for
   numbers the export does not define are emitted as they are (harmless).
