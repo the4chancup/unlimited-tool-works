@@ -233,7 +233,7 @@ pub(crate) enum Code {
     /// written `uniform_sub` instead (`face_xml::version_type`).
     XmlUniformPes15,
     /// A face's `face_diff.xml` that is not base64 text or a `<dif>` holding it, a `<dif>` of a
-    /// member's own `face.xml` that holds no base64 text, or a face diff (decoded, or a
+    /// member's own `face.xml` that holds no valid base64 text, or a face diff (decoded, or a
     /// `face_diff.bin`) without the magic `FACE` or shorter than its header gives; the folder
     /// holding it is left out.
     FaceDiffInvalid,

@@ -49,9 +49,10 @@ pub(crate) struct TextureSources<'a> {
     /// which a Common path below a subfolder resolves at (`supply`), with `installed`
     /// answering for the installed CPKs'.
     pub(crate) common_below: &'a BTreeSet<String>,
-    /// The stems the installed CPKs listed before the run's hold in the team's Common output;
-    /// `None` when that lookup cannot be made or the export has no team ID, which holds
-    /// nothing.
+    /// The paths below `Common/` without their extensions, folded (`hair`, `jessie/hair`), of
+    /// the textures that the installed CPKs listed before the run's hold in the team's Common
+    /// output; `None` when that lookup cannot be made or the export has no team ID, which
+    /// holds nothing.
     pub(crate) installed: Option<&'a BTreeSet<String>>,
 }
 

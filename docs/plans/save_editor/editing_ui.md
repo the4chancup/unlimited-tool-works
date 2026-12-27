@@ -620,8 +620,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
        - letters pick the first nation, by ID, whose name starts with them in any letter
          case, so S, A and N land there too (members rarely know the IDs); a space continues
          a name already begun, so `SOUTH S` passes `87 - SOUTH AFRICA` for `312 - SOUTH SUDAN`;
-       - a second's pause, or a key of the other kind, starts a new run, and any other key
-         does nothing;
+       - a second's pause, or a key of the other kind, starts a new run;
+       - Enter, or Space with no run under way, picks the row that holds the keyboard and
+         closes the list;
        - one undo takes back every pick made while the list was open, however long the
          pauses between them;
        - Escape puts back the nation held when the list opened and closes it, leaving

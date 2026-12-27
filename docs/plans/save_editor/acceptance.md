@@ -104,7 +104,8 @@ SE-GUI-73  GIVEN the save open and team 701's player on slot 04 dragged onto slo
                 GIVEN a second, separate pair of the team swapped THEN the list holds two
                 `Player order` rows; GIVEN the save written THEN the list is empty and a
                 later move's row compares against the written order;
-                GIVEN the team's Team TOML exported, three of its players then moved round and the
+                GIVEN the team's Team TOML exported, with every player's edited-player flag set,
+                three of its players then moved round and the
                 file imported THEN the list is empty, a Height edited on one of the three
                 lists that row alone, and boots that a compile then gives each of them stay
                 his own after Reload and Save; GIVEN the edit and the import undone THEN the
