@@ -1552,6 +1552,32 @@ fn a_settings_toml_refuses_the_in_game_face_s_keys() {
     }
 }
 
+/// A key is read in its own table alone: in another one, and under a table
+/// nested in a table, it is an unknown key.
+#[test]
+fn a_key_in_another_table_is_an_unknown_key() {
+    for (text, key) in [
+        ("[appearance]\nneck_length = 1\n", "appearance.neck_length"),
+        (
+            "[appearance.physique]\nskin_color = \"olive\"\n",
+            "appearance.physique.skin_color",
+        ),
+        (
+            "[appearance.strip]\nneck_length = 1\n",
+            "appearance.strip.neck_length",
+        ),
+        (
+            "[appearance.physique.physique]\nneck_length = 1\n",
+            "appearance.physique.physique",
+        ),
+    ] {
+        match PlayerSettings::parse(text) {
+            Err(SettingsError::UnknownKey { key: got }) => assert_eq!(got, key, "{text:?}"),
+            other => panic!("{text:?}: expected UnknownKey, got {other:?}"),
+        }
+    }
+}
+
 /// A moved key's reported path is its `ingame_face.toml` one — the `key` of
 /// an `OutOfRange` (and so of a `RefusedValue` or `NarrowedValue`, which it
 /// feeds) names the file the key lives in.
