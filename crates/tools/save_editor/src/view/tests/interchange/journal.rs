@@ -101,7 +101,7 @@ fn a_squad_file_is_a_kept_pick_too() {
 }
 
 // Apply names the file applied and its target beside the field lines
-// `edit_entries` records.
+// `import_entries` records.
 #[test]
 fn an_apply_names_the_file_and_target_in_the_journal() {
     let recorder = Recorder::default();

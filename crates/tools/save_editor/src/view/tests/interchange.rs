@@ -68,7 +68,7 @@ fn beside_save(view: &SaveView, name: &str, bytes: &[u8]) -> PathBuf {
 
 /// The Team TOML text of team `id` of the open save, as the command line
 /// exports it.
-fn export(view: &SaveView, id: u32) -> String {
+pub(super) fn export(view: &SaveView, id: u32) -> String {
     view.session
         .as_ref()
         .expect("an open save")
@@ -208,7 +208,12 @@ fn pick(window: &mut Headless, view: &mut SaveView, path: PathBuf) {
 }
 
 /// The panel open from the menu with `bytes` picked as `name`.
-fn picked(window: &mut Headless, view: &mut SaveView, name: &str, bytes: &[u8]) -> PathBuf {
+pub(super) fn picked(
+    window: &mut Headless,
+    view: &mut SaveView,
+    name: &str,
+    bytes: &[u8],
+) -> PathBuf {
     let path = beside_save(view, name, bytes);
     open_panel(window, view);
     pick(window, view, path.clone());
@@ -266,7 +271,7 @@ fn apply_button(window: &mut Headless, view: &mut SaveView) -> accesskit::Node {
 }
 
 /// A click on Apply.
-fn apply(window: &mut Headless, view: &mut SaveView) {
+pub(super) fn apply(window: &mut Headless, view: &mut SaveView) {
     let button = apply_button(window, view);
     assert!(!button.is_disabled(), "premise: Apply is enabled");
     click(window, &button, view);

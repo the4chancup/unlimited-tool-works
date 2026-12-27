@@ -93,8 +93,15 @@ impl Session {
         let mut entry = stored.clone();
         rules.apply_tier(reading, player, tier, &mut entry)?;
         // The tier's colour is part of the name, and a name shows in game
-        // only with the edited-player flag set.
-        if entry.name != stored.name {
+        // only with the edited-player flag set. A save can hold the colour
+        // with the flag clear, so a tier with a colour sets the flag even
+        // where the name does not change.
+        let coloured = rules
+            .ruleset()
+            .tiers
+            .iter()
+            .any(|held| held.id == tier && held.name_color.is_some());
+        if coloured || entry.name != stored.name {
             entry.edit_flags.player = true;
         }
         Ok(entry)
@@ -447,28 +454,39 @@ mod tests {
     }
 
     // PES 2019 shows a name only with the edited-player flag set: a tier
-    // whose colour changes the name sets it, and one that leaves the name
-    // as it was leaves the flag clear.
+    // with a colour sets it whether or not the name had that colour, one
+    // without sets it when it takes another tier's colour off the name, and
+    // leaves it clear on a name it does not change.
     #[test]
-    fn apply_tier_sets_the_edited_player_flag_with_a_changed_name() {
+    fn apply_tier_sets_the_edited_player_flag_with_a_colour_or_a_changed_name() {
         let rules = aatf::builtin("vtl12f").expect("a built-in ruleset");
-        for (tier, renamed) in [("gold", true), ("regular", false)] {
-            let mut session = open(PesVersion::Pes19, &format!("apply_tier_flag_{tier}"));
+        for (tier, coloured_before, coloured_after, flag) in [
+            ("gold", false, true, true),
+            ("gold", true, true, true),
+            ("regular", true, false, true),
+            ("regular", false, false, false),
+        ] {
+            let case = format!("{tier}_{coloured_before}");
+            let mut session = open(PesVersion::Pes19, &format!("apply_tier_flag_{case}"));
             let player = session.file.player_mut(70101).unwrap();
+            let plain = player.name.clone();
+            let name = |coloured: bool| {
+                if coloured {
+                    format!("\u{11}ccc9900ff{plain}")
+                } else {
+                    plain.clone()
+                }
+            };
+            player.name = name(coloured_before);
             player.edit_flags.player = false;
             let before = player.clone();
 
             session.apply_tier(&rules, &[(701, 0)], tier).unwrap();
 
             let after = session.file().player(70101).unwrap();
-            assert_ne!(after, &before, "premise: {tier} changes him");
-            let name = if renamed {
-                format!("\u{11}ccc9900ff{}", before.name)
-            } else {
-                before.name.clone()
-            };
-            assert_eq!(after.name, name, "{tier}: the name");
-            assert_eq!(after.edit_flags.player, renamed, "{tier}: the flag");
+            assert_ne!(after, &before, "premise: {case} changes him");
+            assert_eq!(after.name, name(coloured_after), "{case}: the name");
+            assert_eq!(after.edit_flags.player, flag, "{case}: the flag");
         }
     }
 

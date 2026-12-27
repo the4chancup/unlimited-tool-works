@@ -457,6 +457,10 @@ mod tests {
             found_in(&sixth, &used),
             [on_05("fmdl_texture_not_found", round, "./skin.dds")]
         );
+        let fifth = [&links[..], &skins[..1], &[round]].concat();
+        let mut on_06 = on_05("fmdl_texture_not_found", round, "./skin.dds");
+        on_06.1 = "Players/06 - B".to_owned();
+        assert_eq!(found_in(&fifth, &used), [on_06]);
     }
 
     #[test]

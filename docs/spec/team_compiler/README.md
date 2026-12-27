@@ -1942,9 +1942,9 @@ TC-XML-21  GIVEN slot 05's face_high.mtl naming common_folder/uni_pattern_nrm00.
                 written model/character/uniform/common/uniform_sub.model, and the folder is kept
 TC-XML-22  GIVEN Common/legs.model and Common/hair.dds, slot 05's face.xml naming
            common/team_folder/legs.model, slot 06's face_high.mtl naming
-           common/team_folder/hair.dds, slot 07's naming common/uni_pattern_nrm00.dds and
-           slot 08's naming common_folder/team_folder/hair.dds, and Common/hair.dds, with a capital,
-           named by slot 09's face.xml and slot 10's face_high.mtl
+           common/team_folder/hair.dds, slot 07's naming common/uni_pattern_nrm00.dds,
+           slot 08's naming common_folder/team_folder/hair.dds, and slot 09's face.xml and
+           slot 10's face_high.mtl each naming the path Common/hair.dds, its C a capital
            WHEN the export is checked for PES 17, and slot 06's and slot 10's folders (a .model's) for PES 21
            THEN xml_common_path_invalid names slot 05's and slot 09's paths and mtl_common_path_invalid
                 slot 06's, 07's, 08's and 10's, each text naming team_common_folder/, and the

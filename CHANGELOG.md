@@ -55,8 +55,8 @@
   numbered with a space instead of a hyphen: `15 Snuffy`, `05 Bob.png`, `p1 Lakers`.
 - **Compiler**: a texture's smaller versions, which the game shows from farther away, can now be
   images of your own beside it (`body_mip2.png`), and a list of values in the texture's name
-  now fades them (`body_mips_alpha255-255-127-0.png`), so a model can show or hide with the
-  camera's distance.
+  now fades the ones made from it (`body_mips_alpha255-255-127-0.png`), so a model can show or
+  hide with the camera's distance.
 - **Compiler**: a player can now wear another player's face. Put an empty file named after that
   player's ID (`7511.copy`) in his folder.
 - **Export upgrader**: a player who wears another player's face in the save now keeps it: the
@@ -149,6 +149,8 @@
   his name. Copy/swap stats now leaves each
   player's mark as it was, so copying stats from an unmarked player no longer hides the
   target's name.
+- **Save editor**: the list of a whole cup's aesthetics patch, and that of its unsaved changes, could
+  freeze the window for several seconds. They now open faster.
 - **Compiler**: a referee with no face model, whose body model brings his head, showed the
   game's own referee head floating over it. He now gets an empty face, as a team player in the
   same case does.
@@ -253,6 +255,10 @@
   underneath it, and pressing it while an update downloads no longer hides the download.
 - **Save editor**: when the unsaved changes list or the close prompt is scrolled sideways, the
   lines between its rows no longer run past its left edge.
+- **Save editor**: another aesthetics patch opened after you scrolled the first now starts at the top of
+  its list, where its warnings are.
+- **Save editor**: the previews of **Generate settings.toml** and **Generate in-game face** no longer
+  break long lines, and scroll sideways instead.
 - **Save editor**: a long File menu that fits the window no longer shows a scroll bar for a
   moment as it opens, which moved its shortcuts to the right.
 - **Save editor**: the Player menu's help no longer says **Show default body** shows a player

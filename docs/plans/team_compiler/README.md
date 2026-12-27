@@ -769,15 +769,17 @@ TC-TEX-27  GIVEN a 256x256 body.png beside body_mip7-9.png; body_mip2.png and bo
                 texture_mip_overlap, the third texture_mip_invalid; a lone body_mip2.png reports nothing; GIVEN the
                 third with a body_mip0.png of 100x60 THEN texture_not_pow2 is reported on it too, and GIVEN
                 pass_through on THEN body_mip0.png is written as a texture of its own and gives body none of its levels
-TC-TEX-28  GIVEN an opaque 1024x1024 body_mips_alpha255-255-127-0.png, which the model uses as `body`
+TC-TEX-28  GIVEN an opaque 256x256 body_mips_alpha255-255-127-0.png, which the model uses as `body`
            WHEN it is compiled for PES 21
            THEN the written texture is BC3, its levels 0 and 1 opaque, level 2 at half alpha, level 3 and below
                 transparent, and for PES 17 the DDS written has the same levels; GIVEN body_mips_alpha255-0.png in
                 Common/ THEN the body written there is faded too, and in Common/jessie/ the model a `.common` link names
                 finds it; GIVEN a texture transparent in part THEN the list multiplies each pixel's own alpha; GIVEN
                 body_mip1.png beside body_mips_alpha255-0.png THEN level 1 is that image, not faded; GIVEN
-                a 16x16 body_mips_alpha255-127-0.dds holding one level THEN the texture written has its five
-                levels, faded by the list, on PES 21 and on PES 17; GIVEN
+                a 16x16 body_mips_alpha255-127-0.dds holding one level, or the same as an .ftex, THEN the texture
+                written has its five levels, faded by the list, on PES 21 and on PES 17; GIVEN it holding two levels
+                THEN it is written with those two and texture_mip_level_missing is reported on it; GIVEN skin.png in a
+                subfolder named body_mips_alpha255-0/ THEN no finding names it; GIVEN
                 body_mips_alpha255-300.png, or such a list on the model's normal map, THEN texture_mip_invalid is
                 reported, and with pass_through on the first is written under its whole name
 TC-TEX-29  GIVEN a player whose `.common` link names Common/jessie/body.png, with a green body_mip2.png and an

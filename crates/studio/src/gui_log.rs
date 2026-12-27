@@ -880,13 +880,13 @@ mod tests {
     fn unclean_text_with_a_dump_names_the_log_and_the_dump() {
         assert_eq!(
             unclean_text(
-                Path::new("C:\\data\\utw.old.log"),
-                Some(Path::new("C:\\data\\utw.dmp")),
+                Path::new("C:/data/utw.old.log"),
+                Some(Path::new("C:/data/utw.dmp")),
             ),
             "The last session did not close normally. If it crashed, please post these two files \
              on the /aesco/ server or the divegrass thread:\n\
-             C:\\data\\utw.old.log\n\
-             C:\\data\\utw.dmp\n\
+             C:/data/utw.old.log\n\
+             C:/data/utw.dmp\n\
              The log shows your home folder as ~, which keeps your user name out of it, but \
              utw.dmp may still show your user name."
         );
