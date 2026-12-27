@@ -841,9 +841,10 @@ impl Column {
     }
 
     /// Whether the heading reads upwards (the draft's `.rot`): a
-    /// position's code and the cards-held run's heading read across.
+    /// position's code reads across. Not asked of the cards-held run, whose
+    /// one heading its callers draw and measure by themselves.
     pub(super) fn reads_up(&self) -> bool {
-        !matches!(self.group, Group::Positions | Group::Held)
+        !matches!(self.group, Group::Positions)
     }
 
     /// The values the column's list offers, each as the save stores it and

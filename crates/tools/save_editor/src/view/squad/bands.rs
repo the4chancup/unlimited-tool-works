@@ -231,7 +231,7 @@ pub(super) fn paint_lines(
     ui.painter().hline(across.clone(), head_row.max, faint);
     for index in shown_rows {
         let y = bands.row_top(index + 1);
-        if y > head_row.max && y <= inner.max.y {
+        if y <= inner.max.y {
             ui.painter().hline(across.clone(), y, faint);
         }
     }
