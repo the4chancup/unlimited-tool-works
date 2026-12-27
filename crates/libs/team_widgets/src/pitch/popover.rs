@@ -838,7 +838,11 @@ mod tests {
                     Role::ComboBox => vec![],
                     _ => vec![egui::Event::Text("7".to_owned())],
                 };
+                let before = tactics.clone();
                 window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, typed);
+                if role == Role::SpinButton {
+                    assert_ne!(tactics, before, "{open_in_it}: written as it is typed");
+                }
                 let typed = tactics.clone();
                 assert!(
                     egui::Popup::is_any_open(&window.ctx)

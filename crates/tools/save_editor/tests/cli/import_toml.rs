@@ -333,9 +333,7 @@ fn a_manager_the_save_cannot_take_is_refused_with_nothing_written() {
         let text = format!("[team]\nid = {CO}\nmanager_id = {manager}\n");
         fs::write(sandbox.path("manager.toml"), text).unwrap();
         let run = sandbox.import("manager.toml", "EDIT", "OUT");
-        run.assert_refused(2, &[]);
-        let error = format!("{:#}", run.result.as_ref().unwrap_err().error);
-        assert!(names.iter().all(|name| error.contains(name)), "{error}");
+        run.assert_refused(2, &names);
         for (name, held) in there {
             let now = fs::read(sandbox.path(name)).unwrap();
             assert_eq!(now, held.as_bytes(), "{name} is untouched");
