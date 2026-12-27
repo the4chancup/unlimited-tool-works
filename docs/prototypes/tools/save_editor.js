@@ -4241,10 +4241,13 @@ function onKey(e) {
   }
   // Up and Down walk the list's rows as shown, team rows included, while no
   // control holds the keyboard (a focused number steps with them instead)
-  // and no dialog or popup is open; the first and last rows stop it.
-  if ((e.key === "ArrowUp" || e.key === "ArrowDown") && S.save && !e.ctrlKey && !e.metaKey
-      && !e.altKey && !document.activeElement.matches("input, select, textarea")
+  // and no dialog or popup is open; the first and last rows stop it. With a
+  // pitch player's popover open, the four arrow keys move him instead.
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key) && S.save && !e.ctrlKey
+      && !e.metaKey && !e.altKey && !document.activeElement.matches("input, select, textarea")
       && !document.querySelector(".modal-bg") && !S.picker && !S.changesPop) {
+    if (S.slotPop) { e.preventDefault(); stepOpenSlot(e.key); return; }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") return;
     const rows = [...document.querySelectorAll(".plist .rows .prow")];
     const at = rows.findIndex(r => r.classList.contains("on"));
     const next = at < 0 ? null : rows[at + (e.key === "ArrowDown" ? 1 : -1)];
@@ -7909,6 +7912,19 @@ function popoverChoices(f, i) {
   if (illegalFormations()) return POSITIONS.filter(x => x !== "GK");
   const s = f.players[i], choices = spotChoices(f, i, s.x, s.y);
   return choices.includes(s.position) ? choices : [s.position, ...choices];
+}
+// An arrow key's step of the open popover's player, the way it points on the pitch: what a
+// click on that way's arrow beside X or Y does.
+function stepOpenSlot(key) {
+  const t = selTeam(), f = tacFormation(t), i = S.slotPop.i, s = f.players[i];
+  const [axis, by] = { ArrowLeft: ["x", -1], ArrowRight: ["x", 1],
+    ArrowDown: ["y", -1], ArrowUp: ["y", 1] }[key];
+  const [min, max] = outfieldRange()[axis];
+  if (s.position === "GK" || (by < 0 ? s[axis] <= min : s[axis] >= max)) return;
+  edit("formation " + axis.toUpperCase(), () => {
+    s[axis] = within([min, max], s[axis] + by);
+    s.position = ruledPosition(t, f, i, s.x, s.y, s.position); });
+  render();
 }
 function slotPopover(t) {
   const pop = S.slotPop; if (!pop) return null;

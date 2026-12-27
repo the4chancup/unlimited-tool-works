@@ -43,7 +43,7 @@ fn an_open_save_of_an_unofficial_version_is_named_beside_the_version_number() {
         // The second tool's save, the first tool's view being the one shown.
         *calls[1].open_save_version.lock().unwrap() = Some(save);
         let out = frame(&egui_ctx, &mut app, Vec::new(), true);
-        let text = format!("(PES {} not officially supported)", save.year());
+        let text = format!("(PES{} not officially supported)", save.number());
         if marked {
             assert_eq!(bottom_texts(&out.nodes), [version.as_str(), &text]);
             assert_eq!(
@@ -60,7 +60,7 @@ fn an_open_save_of_an_unofficial_version_is_named_beside_the_version_number() {
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     let mark = nodes
         .iter()
-        .find(|node| node.value() == Some("(PES 2018 not officially supported)"))
+        .find(|node| node.value() == Some("(PES18 not officially supported)"))
         .expect("the mark is drawn");
     frame(&egui_ctx, &mut app, hover(mark), true);
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;

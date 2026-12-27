@@ -70,6 +70,13 @@ Win32 original hurt the most):
   X to Y, and a focused number steps with the arrow keys, by the suite's rule. A nudge by
   one is a click there, where a drag of egui's `DragValue`, which has no arrows of its own,
   overshoots it.
+  While the popover is open, the keyboard's arrow keys step X and Y as well, each key the way it
+  points on the pitch: Left and Right step X, Up and Down step Y, Up being towards the opponents' goal. A key
+  does nothing where the arrow button for that way is disabled, and a run of presses is one undo
+  step. The keys go elsewhere while a number of the popover is being typed, its position list is
+  open, or a dialog or a floating window (Help) has the keyboard. Once the popover is closed, Up
+  and Down walk the player list again.
+
   The number and its two arrows are joined into one box as wide as the number box was (52
   points: each arrow 12, the number 28, room for `104`), so the popover is no wider
   (`slotPopover`'s `num`, the draft's `.spin`).

@@ -296,9 +296,12 @@ impl StatusBar {
                     let [first, second, last] = OFFICIAL_VERSIONS.map(PesVersion::year);
                     ui.add(
                         egui::Label::new(
-                            egui::RichText::new(format!("({version} not officially supported)"))
-                                .small()
-                                .color(ui.visuals().warn_fg_color),
+                            egui::RichText::new(format!(
+                                "(PES{} not officially supported)",
+                                version.number()
+                            ))
+                            .small()
+                            .color(ui.visuals().warn_fg_color),
                         )
                         .selectable(false),
                     )

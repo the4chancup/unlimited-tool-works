@@ -47,6 +47,8 @@
   (PES 2019 and later), which lets a team use all three presets in a match, and Auto Lineup Select
   (PES 2017 and later), which lets the game pick the lineup. An imported team was left with those
   of the team it replaced. A copied Gameplan now carries the two settings too.
+- **Save editor**: after a click on a player of the Gameplan pitch, the arrow keys now move him one
+  step at a time.
 - **Save editor**: a team's colors now show as their red, green and blue from 0 to 63
   (`10 20 30`), the numbers the game's Team Colour screen shows, no longer as a hex color.
   The color picker's R, G and B fields now show and take the same numbers for a team

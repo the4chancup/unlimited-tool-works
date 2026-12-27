@@ -784,7 +784,7 @@ More rules that keep it worth the row:
   methods that polled for it and the notice action that switched the version. A state a
   member must see is drawn in the tool's own view, where it is true for as long as it shows.
 - **An open save of an unofficial PES version is named beside the version number.** While a tool
-  has a save open from a version that no release has promised, `(PES 2018 not officially
+  has a save open from a version that no release has promised, `(PES18 not officially
   supported)` stands to the right of the version, in the same small text and the warning's amber.
   It stays there in every tool's view until that save is closed or another takes its place. The
   official versions are PES 2017, 2019 and 2021, and its tooltip names them.
@@ -1853,7 +1853,7 @@ ST-BAR-08   withdrawn: no notice action switches the PES version (0.0.2-sel)
 ST-BAR-09   GIVEN a tool with a save open from PES 2015, 2016, 2018 or 2020, another tool's view
                  shown
             WHEN the status bar is drawn
-            THEN `(PES 2018 not officially supported)`, with that save's version, stands to the right
+            THEN `(PES18 not officially supported)`, with that save's version, stands to the right
                  of the version number in the warning amber, and its tooltip names the official
                  versions; GIVEN the save closed, or one of PES 2017, 2019 or 2021 open, THEN it is
                  not drawn

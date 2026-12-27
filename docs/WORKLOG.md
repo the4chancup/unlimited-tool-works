@@ -6299,7 +6299,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   Prerequisites: 8.36c and 8.36d (the full-look aesthetics patch, checked in game on PES
   2019), before the PES 2019 rehearsal; the readme's VGL section gains the patch's place in
   the organizer's order and the AATF check of the official save (the plan's paragraph)
-  - [ ] 0.0.2-pes19 the Save editor's writes on PES 2019 checked in game before the readme
+  - [x] 0.0.2-pes19 2026-12-27 (closed: each check below had been done by 2026-12-05) the Save editor's writes on PES 2019 checked in game before the readme
     calls PES 2019 supported (the maintainer, 2026-11-16: VGL 27's managers use it there).
     Already seen on PES 2019: an unchanged import leaves the save byte for byte, and the
     edited-player flag gates a name (0.0.2-se19; `spec/pes_savefile/model.md` "What the
@@ -12156,6 +12156,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **li7fix** 2026-12-27 (`c91bdbd0f`, merge `b822794f7`), what it asks for, by the lead: a test that a damaged bone matrix is refused, and
           sentences of the specification. 2,544 tests and clippy pass, two wrong versions are red (`.tmp/lead/li7fix_checks.log`)
           - [ ] **S1li7fix** [after li7fix] the free round over it (Tier 1): with the next slice over the same crate, since no behaviour changes
+      - [x] **li8** 2026-12-27, textures read, resized, compressed and written, and the kit's own settings file. 4 of 8 concerns accepted, none on a
+        real input, so its loop ends (`.tmp/lead/rulings_n1li8.md`)
+        - [ ] **li8fix** what it asks for: two texts, the pictures of four tests given three different channels, and a rounding and the levels' other
+          channels tested. After what 0.0.3 needs. Then a free round over it (Tier 1)
       - [x] **li5** 2026-12-27, a player in a team's TOML, and the patch that a compile applies to the save. 7 of 8 concerns accepted, none a
         wrong value in a save, so its loop ends (`.tmp/lead/rulings_n1li5.md`)
         - [x] **li5fix** 2026-12-27 (`ca0ea78b3`, merge `60b4d5d89`), what it asks for, by the lead: a Team TOML refused for a look its version lacks
@@ -12444,7 +12448,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       sidekick's, landed the first time
     - [ ] **S1ttc7** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/sk_mips/.tmp/S1ttc7.md`; don't move that worktree)
     - [ ] **askorg** what the cup's organizer should confirm: six players at 185 cm and five at 180, as the page's table says and its list does not;
-      and that the cup plays the patched PES 2017 that keeps any formation, since the ruleset allows illegal ones (the card `ttc7-organizer`)
+      that the cup plays the patched PES 2017 that keeps any formation, since the ruleset allows illegal ones; and that the +6 of a player at
+      175 cm is for every stat or none (the card `ttc7-organizer`)
   - [~] **hidewin** the two windows shown only in a `-dev` build: what `296b97406` opened is put back behind the version (ST-SIDE-12 and ST-SIDE-13),
     with their settings, `--gui compiler compile`, the two launchers of 0.0.2 (without `--legacy-ids`, which is gone), the readme and the help.
     An Opus sidekick's, running since 2026-12-27 (`sk/hidewin`, in `sk_seextras2c`)
@@ -12462,14 +12467,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **N1onedrive** [after S1ovr21] the paid round over it, small (Tier 1: the lookup decides which save a compile writes to), with the next round of the
       savefile's
   - [x] **unofficial** 2026-12-27 (`3fe3f0d4e`, merge `8570e4cc5`), the maintainer's request: to the right of the version, the status bar says in amber that
-    the open save's PES version is not officially supported. The official ones are PES 2017, 2019 and 2021. Its card: `unofficial-save-notice`
+    the open save's PES version is not officially supported. The official ones are PES 2017, 2019 and 2021. Its card: `unofficial-save-notice`.
+    The version in its short form, `PES18`, since the maintainer's answer that day
     - [ ] **S1unofficial** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/held_music/.tmp/S1unofficial.md`; don't move that worktree)
+  - [x] **pitchkeys** 2026-12-27, the maintainer's request for 0.0.3: after a click on a player of the Gameplan pitch, the arrow keys move him by steps
+    as the arrow buttons of his popover do. 2,768 tests and clippy pass, ten wrong versions are red (`.tmp/lead/pitchkeys_checks.log`)
+    - [ ] **S1pitchkeys** the free round over it and the notice's short form (Tier 2)
   - [ ] **version** main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3 to the
     VTL12 organizer, who has to be told of it
   - [ ] **log003** [after hidewin] the changelog's `[Unreleased]` section cut in two: what 0.0.3 ships, approved by the maintainer, and the lines on the
     two windows, kept for 0.1.0. The fixes for a PES version that no release had made official go out (the maintainer, 2026-12-27): PES 2021's
     White skin and PES 2015's Motion flag are two of them
-  - [ ] **cut003** [after hidewin, version, log003, S1ttc7, S1cpkheld, S1unofficial, S1ovr21, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1ttc7, S1cpkheld, S1unofficial, S1ovr21, S1pitchkeys, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
     maintainer's yes
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished

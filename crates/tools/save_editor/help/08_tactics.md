@@ -18,6 +18,11 @@ row onto the other's in the list under the pitch instead.
 A bench player dropped on a starter takes his place and every job he held (set
 pieces, joining the attack, instruction targets). The captain stays who he was.
 
+**Moving a player a step at a time**
+
+Click a player on the pitch to open his details. The arrow keys then move him one step at a
+time, as the arrows beside **X** and **Y** do.
+
 **When the cup allows illegal formations**
 
 Some cups play a patched game that keeps any formation, and their ruleset says

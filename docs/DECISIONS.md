@@ -23586,3 +23586,14 @@ Why: a fault on another version is no fault of a release, and a member can't kno
 state in the tool's own view, but this one says how far the program itself can be trusted with the save, so it stands beside the
 program's version, where a screenshot shows both.
 Plan: `plans/core/gui.md` "Status bar" and ST-BAR-09 added.
+
+## 2026-12-27 — studio_core — the notice of an unofficial PES version names it in its short form
+Decision: the status bar's text is `(PES18 not officially supported)`, in place of "PES 2018" (the maintainer, who found it way too
+long). PES 2019 stays among the official versions: its in-game checks are done, as the maintainer asked before counting it.
+Plan: `plans/core/gui.md` "Status bar" and ST-BAR-09 edited.
+
+## 2026-12-27 — team_widgets — the arrow keys move the pitch player whose popover is open
+Decision: after a click on a starter, the four arrow keys step his X and Y by one, as the popover's arrow buttons do (the maintainer
+asked for it, for 0.0.3). Each key moves him the way it points on the pitch. Only the open popover gives him the keys: a dragged
+player has none, since the drag opens no popover and Up and Down would then stop walking the player list with nothing showing why.
+Plan: `plans/save_editor/tactics.md` "Tactics editor" and SE-GUI-126 added.

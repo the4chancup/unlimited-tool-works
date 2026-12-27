@@ -2923,7 +2923,7 @@ function renderStatus() {
   if (save && !OFFICIAL_VERSIONS.includes(save))
     left.append(h("span", { class: "warn small", id: "unofficial-save",
       title: "Officially supported: PES 2017, 2019 and 2021. With any other version, some things may not work as they should." },
-      `(PES ${save} not officially supported)`));
+      `(PES${save.slice(2)} not officially supported)`));
   // A frameless button in the version's own small weak text, so it reads as
   // part of the bar: the window back to its default size, centred, a
   // maximized one restored first. Absent while the window is at that size.
