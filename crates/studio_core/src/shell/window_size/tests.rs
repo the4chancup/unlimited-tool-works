@@ -1274,18 +1274,16 @@ fn only_a_maximized_place_whose_scales_all_match_skips_the_resend() {
     );
 }
 
-// ST-BAR-05
-#[test]
-fn reset_window_centres_the_window_on_the_monitor_it_stands_on() {
+/// What a click on Reset window asks for, on `mixed_desk`, of a window at the 4K's 200%
+/// whose outer rectangle starts at `outer_min`: the inner size and the outer position.
+fn reset_on_the_mixed_desk(outer_min: egui::Pos2) -> (egui::Vec2, egui::Pos2) {
     let Shell { mut app, _dir, .. } = shell();
     app.monitors = mixed_desk;
     let egui_ctx = test_context();
-    // A 1400 x 800-point window on the 4K at 200%, its outer rectangle's centre
-    // at pixels (3816, 939): off the fitted design size, so the button is drawn,
-    // and wider than the design width, so the zoom stays 1.
+    // 1400 x 800 points: off the fitted design size, so the button is drawn, and wider
+    // than the design width, so the zoom stays 1.
     let input = |events: Vec<egui::Event>| {
         let size = egui::vec2(1400.0, 800.0);
-        let outer_min = egui::pos2(1200.0, 50.0);
         let mut input = raw_input(events, true, None, None);
         input.screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size));
         let info = input
@@ -1316,9 +1314,17 @@ fn reset_window_centres_the_window_on_the_monitor_it_stands_on() {
     else {
         panic!("the fit's size, then its position: {commands:?}");
     };
-    assert_eq!(*size, DEFAULT_SIZE, "the 4K's 1920 x 1080 points hold it");
+    (*size, *top_left)
+}
+
+// ST-BAR-05
+#[test]
+fn reset_window_centres_the_window_on_the_monitor_it_stands_on() {
+    // The outer rectangle's centre at pixels (3816, 939), on the 4K.
+    let (size, top_left) = reset_on_the_mixed_desk(egui::pos2(1200.0, 50.0));
+    assert_eq!(size, DEFAULT_SIZE, "the 4K's 1920 x 1080 points hold it");
     // The outer rectangle the commands ask for, in the screen's pixels at 200%.
-    let outer = egui::Rect::from_min_size(*top_left, *size + DECORATIONS) * 2.0;
+    let outer = egui::Rect::from_min_size(top_left, size + DECORATIONS) * 2.0;
     let second = egui::Rect::from_min_size(egui::pos2(1920.0, -327.0), egui::vec2(3840.0, 2160.0));
     assert!(
         second.contains_rect(outer),
@@ -1330,27 +1336,23 @@ fn reset_window_centres_the_window_on_the_monitor_it_stands_on() {
     );
 }
 
+// ST-BAR-05
 #[test]
 fn a_window_centred_on_no_monitor_stands_on_the_primary() {
-    // Its outer rectangle's centre at pixels (6000, 500), right of the 4K.
-    let viewport = egui::ViewportInfo {
-        native_pixels_per_point: Some(2.0),
-        outer_rect: Some(egui::Rect::from_center_size(
-            egui::pos2(3000.0, 250.0),
-            egui::vec2(1000.0, 600.0),
-        )),
-        ..Default::default()
-    };
-    let desk = mixed_desk(&eframe::Frame::_new_kittest());
+    // The outer rectangle's centre at pixels (6000, 500), right of the 4K.
+    let (size, top_left) = reset_on_the_mixed_desk(egui::pos2(2292.0, -169.5));
     assert_eq!(
-        monitor_under(&viewport, 1.0, &desk),
-        Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            egui::vec2(960.0, 540.0)
-        )),
-        "the primary's pixels in the window's points at 200%"
+        size, DEFAULT_SIZE,
+        "the primary's 1920 x 1080 points hold it"
     );
-    assert_eq!(monitor_under(&viewport, 1.0, &[]), None, "no window to ask");
+    // The position in the screen's pixels, from the window's points at 200%; the size as
+    // the window has it on the primary, at 100%.
+    let outer = egui::Rect::from_min_size(top_left * 2.0, size + DECORATIONS);
+    let primary = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1920.0, 1080.0));
+    assert!(
+        (outer.center() - primary.center()).length() < 0.01,
+        "{outer:?} is centred on the primary {primary:?}"
+    );
 }
 
 // ST-WIN-04

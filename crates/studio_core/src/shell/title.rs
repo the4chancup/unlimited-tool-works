@@ -210,6 +210,27 @@ mod tests {
         );
     }
 
+    #[test]
+    fn with_two_tools_at_work_the_title_names_the_one_shown_first() {
+        let Shell {
+            mut app,
+            ctx,
+            calls,
+            _dir,
+            ..
+        } = shell();
+        let egui_ctx = test_context();
+        calls[0].set_activity("A", None, Duration::from_secs(3));
+        calls[1].set_activity("B", None, Duration::from_secs(72));
+        ctx.switch_to_tool("b");
+
+        let out = frame(&egui_ctx, &mut app, Vec::new(), true);
+        assert_eq!(
+            titles(&out),
+            [format!("B · 01:12 · A · 00:03 - {}", crate::APP_NAME)]
+        );
+    }
+
     // The scenario's title-detail clause: the open file's path brackets the
     // active tool's idle title; the busy title keeps its own text.
     // ST-TTL-01

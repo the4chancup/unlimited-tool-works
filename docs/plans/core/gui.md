@@ -364,9 +364,10 @@ Top to bottom:
      the first detected wins. The switch writes the ordinary persisted setting: the selector
      always reflects the setting, no shadow session state.
 
-     The poll also knows the running exe's *path*. When it differs from the resolved
+     The poll also knows the running exe's *path*. When its folder is another one than the resolved
      `pes_folder_path` (e.g. the selector sits red/amber while the real install runs from
-     elsewhere), the same notice offers a **"Fix PES path"** action that rewrites the PES folder
+     elsewhere), and not the same one in other letter case or spelling, the same notice offers a
+     **"Fix PES path"** action that rewrites the PES folder
      from the running process, strictly opt-in via the notice's button, never applied
      automatically. It rewrites:
      - the main row, `pes_folder_path`, with the `**` placeholder put back where the folder's

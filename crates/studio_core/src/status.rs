@@ -177,8 +177,6 @@ pub struct NoticeAction {
 pub enum ActionEffect {
     /// Open a folder in the system file browser.
     OpenFolder(PathBuf),
-    /// Open the settings menu.
-    OpenSettings,
     /// Open the help window at a target.
     OpenHelp(HelpTarget),
     /// Make another tool the active view.
@@ -216,6 +214,11 @@ mod tests {
         assert_eq!(activity.text(), "The Compiler · waiting for you");
         activity.waiting = false;
         assert_eq!(activity.text(), "The Compiler · 48/48 · 01:12");
+    }
+
+    #[test]
+    fn a_run_past_an_hour_goes_on_in_minutes() {
+        assert_eq!(elapsed_text(Duration::from_secs(62 * 60 + 5)), "62:05");
     }
 
     #[test]

@@ -10,7 +10,7 @@ use crate::settings::{CommonSettings, Settings, Theme, pes_folder_pattern};
 use crate::shell::StudioApp;
 use crate::shell::sidebar::SETTINGS_LABEL;
 use crate::shell::test_harness::*;
-use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind};
+use crate::status::ActionEffect;
 use crate::tool::{CliError, StudioTool, ToolContext};
 use crate::widgets::queue_pick;
 
@@ -881,42 +881,6 @@ fn a_blocking_tool_disables_the_menu_version_row_with_its_reason() {
         has_text(&nodes, "A: a compile is running"),
         "the disabled hover is the blocking tool's reason"
     );
-}
-
-// A notice's `ActionEffect::OpenSettings` opens the menu on the active tool's
-// section, like the gear.
-#[test]
-fn a_notice_with_open_settings_opens_the_menu_on_the_active_tool() {
-    let (a, calls_a) = stub("a", "A", None);
-    let (b, calls_b) = stub("b", "B", None);
-    let dir = TestDir::new("settings_notice");
-    let Shell { mut app, ctx, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a, b],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a, calls_b],
-    );
-    ctx.switch_to_tool("b");
-    ctx.notify(Notice {
-        text: "choose".to_owned(),
-        kind: NoticeKind::Info,
-        action: Some(NoticeAction {
-            label: "Open settings".to_owned(),
-            effect: ActionEffect::OpenSettings,
-        }),
-    });
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    assert_eq!(app.active, 1);
-    click(&egui_ctx, &mut app, entry(&nodes, "Open settings"));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
-    assert!(
-        has_text(&nodes, "B settings body"),
-        "the menu opened on the active tool's section"
-    );
-    assert!(!has_text(&nodes, "A settings body"));
 }
 
 // A row label's tooltip leads with the settings key, then the row's tip (the

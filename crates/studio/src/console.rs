@@ -1,6 +1,6 @@
 //! The CLI's event and notice printers: each drains its channel on its own thread while a
 //! command runs. Events' lines go to stdout, as `studio_core::EventLines` formats them.
-//! Notices' texts go to stderr: the status bar's right slot, rendered as lines. On a terminal
+//! Notices' texts go to stderr: the status bar's middle slot, rendered as lines. On a terminal
 //! stderr the event printer also draws the run's progress line and leaves its summary;
 //! piped, it prints stdout alone. With a run's log (`--log-file`) both printers also write
 //! every line to it, and stdout leaves the Info findings out.

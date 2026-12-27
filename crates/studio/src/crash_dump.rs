@@ -48,8 +48,8 @@ pub(crate) const DUMP_WRITTEN_ENDING: &str = "beside this log";
 /// session as simply unclean.
 const DUMP_FAILED_LINE: &str = "the crash dump could not be written";
 
-/// The hidden argument the monitor is started with, followed by the data location and
-/// the socket's path.
+/// The hidden argument the monitor is started with, followed by the data location, the
+/// socket's path and the number of the window's slot.
 const MONITOR_ARG: &str = "--crash-monitor";
 /// The hidden argument running the crash test's trigger, followed by which crash.
 const CRASH_TEST_ARG: &str = "--crash-test";

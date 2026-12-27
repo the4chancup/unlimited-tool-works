@@ -377,9 +377,12 @@ exclude_re = [
     "studio/src/main\\.rs:\\d+:19: replace > with (>=|<) in main",
     # studio: `attach_parent_console` binds the process to the console of the terminal that
     # started it, which only a real console shows: the CLI tests read the exe's output through
-    # pipes, which need none, so the empty body passes them on every platform. Its check is
+    # pipes, which need none, so either answer passes them on every platform. Its check is
     # ST-RUN-04's manual run.
-    "studio/src/main\\.rs:\\d+:\\d+: replace attach_parent_console with \\(\\)",
+    "studio/src/main\\.rs:\\d+:\\d+: replace attach_parent_console -> bool with (true|false)",
+    # studio: `error_can_be_read` answers `true` off Windows, and on Windows wherever a test runs,
+    # since a test's standard error is one handed down. `false` is measured.
+    "studio/src/main\\.rs:\\d+:\\d+: replace error_can_be_read -> bool with true",
     # studio: `print_events` gives the progress bar its terminal target at the first event that
     # gives the line its counters (`draw && !drawing`). The tests read the line's text from the
     # counters and draw to no terminal, so a bar that never gets its target passes them. Its

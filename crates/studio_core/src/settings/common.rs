@@ -258,14 +258,16 @@ impl From<WindowPlace> for [f32; 6] {
     }
 }
 
+/// What the native window reads: the browser build remembers no place.
+#[cfg(not(target_arch = "wasm32"))]
 impl WindowPlace {
     /// The outer position, in physical pixels.
-    pub fn position(&self) -> egui::Pos2 {
+    pub(crate) fn position(&self) -> egui::Pos2 {
         egui::pos2(self.x, self.y)
     }
 
     /// The inner size, in points at zoom 1.
-    pub fn size(&self) -> egui::Vec2 {
+    pub(crate) fn size(&self) -> egui::Vec2 {
         egui::vec2(self.width, self.height)
     }
 }

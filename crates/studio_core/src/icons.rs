@@ -38,16 +38,16 @@ pub const RULESET_EDITOR: &str = "\u{EB7A}";
 /// The DB generator's sidebar glyph: a database with the plus.
 pub const DB_GENERATOR: &str = "\u{E1DE}";
 /// The sidebar's Settings button: a gear.
-pub const GEAR: &str = "\u{E270}";
+pub(crate) const GEAR: &str = "\u{E270}";
 /// The sidebar's Help button: a question mark in a circle.
-pub const QUESTION: &str = "\u{E3E8}";
+pub(crate) const QUESTION: &str = "\u{E3E8}";
 /// The status bar notice's dismiss button: an X.
 pub const X: &str = "\u{E4F6}";
 /// The sidebar's Report a problem entry and the status bar's settings-save
 /// condition: a warning triangle.
-pub const WARNING: &str = "\u{E4E0}";
+pub(crate) const WARNING: &str = "\u{E4E0}";
 /// The status bar's update-available condition: an arrow down onto a tray.
-pub const DOWNLOAD_SIMPLE: &str = "\u{E20C}";
+pub(crate) const DOWNLOAD_SIMPLE: &str = "\u{E20C}";
 /// A dock's pop-out button: an arrow out of a square, the docked list opening in a
 /// window of its own.
 pub const POP_OUT: &str = "\u{E5DE}";
