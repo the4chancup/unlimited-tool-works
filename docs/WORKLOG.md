@@ -46,6 +46,7 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
   `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - The mutants over the latest merges (`ckneon2`).
+- The second free round over the Save editor's moves, imports and patch window (`S2n1editor`), and its fixes (`editorfix2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
@@ -12165,8 +12166,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       already draws the question over the rules' dialog (a test holds it)
       - [x] **S1n1editor** 2026-12-27, its SWE-2 round (Tier 1: it writes a member's save), in four parts: thirteen accepted, three of
         them on what a member meets (`.tmp/lead/lowswe_rulings/S1n1editor_a_duck_rulings.md`, `_b_`, `_c_` and `_d_`), so another round is owed
-      - [ ] **S2n1editor** the next round, over the fixes of `patchfreeze` and `n1editorfix`, queued 2026-12-27 in five parts
-        (`4cc-studio-temp/sk_patchfreeze/.tmp/S2n1editor_a.md` to `_e.md`; don't move that worktree)
+      - [~] **S2n1editor** the next round, over the fixes of `patchfreeze` and `n1editorfix`, in five parts
+        (`4cc-studio-temp/sk_patchfreeze/.tmp/S2n1editor_a.md` to `_e.md`; don't move that worktree): a and b are ruled
+        (`.tmp/lead/lowswe_rulings/S2n1editor_a_duck_rulings.md` and `_b_`)
+        - [~] **editorfix2** what it asks for, by the lead (`sk/editorfix2` in `4cc-studio-temp/sk_n1uptexts`), merged once the round has ended. From a and b:
+          tests that saw no difference between a right and a wrong version (an import that ends two moves, one of the Stats section alone, a tier
+          without a colour on a renamed player), and two comments
       - [x] **n1editorfix** 2026-12-27 (`73f81af27`, merge `452d3b8f6`), what that round asks for. From part a: two players moved and put back by an import
         counted as moved again once one of them was edited, and Reload and Save then gave each the other's new look; and a tier given again to a name
         that has its colour already left it hidden in the game. From part d: two tests of the boots and gloves dialog. An Opus sidekick's, brief
@@ -13051,6 +13056,12 @@ points there.
   `crates/libs/aatf/src/fixtures/`; they are now helpers in its `mod.rs`, 361 lines fewer. The same 462 tests pass, four
   wrong versions are red (`4cc-studio-temp/held_music/.tmp/perturb_fixdup.log`), and the full checks passed
   (`.tmp/lead/verify_fixdup.log`). It changes no behaviour, so its review joins `A1vtl12f`, over the same files
+- [x] **MUTDIALOG** 2026-12-27 (merge `af8fa5990`): a mutant of the PC's driver opened three message boxes on the maintainer's screen, and each kept
+  its test waiting for a click. It was a wrong version of `error_can_be_read`, which picks between stderr and the system's dialog. By the lead: the
+  function is left out of the mutation runs, and its unit test, which opens nothing, fails on the three wrong versions (`.tmp/lead/mutdialog_perturb.log`)
+  - [ ] **S1mutdialog** the review of those exclusions: with the next round over the mutation settings
+  - [ ] **MUTDIALOG/driver** [after Bonsai's lead is awake] the maintainer's idea, for Bonsai: the driver notices a dialog that a mutant opens, closes it and
+    names the mutant. The request is written, with the evidence (`.tmp/lead/bonsai_requests.md`)
 - [ ] **GITHELP** open: git's help page of `diff` opened by itself in the maintainer's browser on 2026-12-27, some time before 11:00. Cause not found: the
   commands of the reviews since the day before, of the sidekicks that morning, and of the lead from 08:00 to 10:00 (the page's file was last read at 08:24)
   hold no `git diff --help`, no crate of ours starts git, and what
