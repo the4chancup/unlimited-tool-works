@@ -16,6 +16,74 @@ fn cursor_over(egui_ctx: &egui::Context, app: &mut StudioApp, text: &str) -> egu
     frame(egui_ctx, app, hover(node), true).platform.cursor_icon
 }
 
+// ST-BAR-09
+#[test]
+fn an_open_save_of_an_unofficial_version_is_named_beside_the_version_number() {
+    let Shell {
+        mut app,
+        calls,
+        _dir,
+        ..
+    } = shell();
+    let egui_ctx = test_context();
+    egui_ctx.all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
+    let version = crate::shell::version_label();
+    let plain = frame(&egui_ctx, &mut app, Vec::new(), true);
+    assert_eq!(bottom_texts(&plain.nodes), [version.as_str()]);
+
+    for (save, marked) in [
+        (PesVersion::Pes15, true),
+        (PesVersion::Pes16, true),
+        (PesVersion::Pes17, false),
+        (PesVersion::Pes18, true),
+        (PesVersion::Pes19, false),
+        (PesVersion::Pes20, true),
+        (PesVersion::Pes21, false),
+    ] {
+        // The second tool's save, the first tool's view being the one shown.
+        *calls[1].open_save_version.lock().unwrap() = Some(save);
+        let out = frame(&egui_ctx, &mut app, Vec::new(), true);
+        let text = format!("(PES {} not officially supported)", save.year());
+        if marked {
+            assert_eq!(bottom_texts(&out.nodes), [version.as_str(), &text]);
+            assert_eq!(
+                painted_color(text_shape(&out, &text)),
+                egui_ctx.global_style().visuals.warn_fg_color,
+                "in the warning amber"
+            );
+        } else {
+            assert_eq!(bottom_texts(&out.nodes), [version.as_str()], "{save}");
+        }
+    }
+
+    *calls[1].open_save_version.lock().unwrap() = Some(PesVersion::Pes18);
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    let mark = nodes
+        .iter()
+        .find(|node| node.value() == Some("(PES 2018 not officially supported)"))
+        .expect("the mark is drawn");
+    frame(&egui_ctx, &mut app, hover(mark), true);
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    assert!(
+        nodes.iter().any(|node| node.value()
+            == Some(
+                "Officially supported: PES 2017, 2019 and 2021. With any other version, some \
+                 things may not work as they should."
+            )),
+        "the tooltip names the official versions"
+    );
+
+    *calls[1].open_save_version.lock().unwrap() = None;
+    let closed = frame(&egui_ctx, &mut app, Vec::new(), true);
+    assert!(
+        !closed
+            .nodes
+            .iter()
+            .any(|node| node.value().is_some_and(|text| text.starts_with("(PES"))),
+        "gone with the save"
+    );
+}
+
 /// The condition's icon is a glyph, not text a member selects, and its text
 /// is not selectable either: resting the pointer on either leaves the default
 /// cursor, where a selectable label would ask for the text cursor.

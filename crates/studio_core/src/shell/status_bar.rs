@@ -7,6 +7,8 @@
 
 use std::time::Duration;
 
+use pes_version::PesVersion;
+
 use crate::shell::window_size;
 use crate::status::{ActionEffect, Notice, ShellCondition};
 
@@ -15,6 +17,11 @@ use crate::status::{ActionEffect, Notice, ShellCondition};
 /// with an action stays until the action or the dismiss is clicked, or
 /// [`StatusBar::tool_shown`] drops it.
 const NOTICE_SECONDS: f64 = 5.0;
+
+/// The PES versions that a release has promised to support. An open save of any other is
+/// marked beside the version number.
+const OFFICIAL_VERSIONS: [PesVersion; 3] =
+    [PesVersion::Pes17, PesVersion::Pes19, PesVersion::Pes21];
 
 /// The bar's state across frames: the conditions currently held and the latest notice.
 #[derive(Default)]
@@ -106,6 +113,7 @@ impl StatusBar {
 
     /// Draws the row's slots, the middle taking what the sides leave: the left and right
     /// slots are as wide as what they hold and the notice's slot is the rest.
+    /// `save_version` is the PES version of the save a tool has open.
     /// `activities` are the not-active tools' activity texts in
     /// sidebar order (the active tool's run strip already shows its own).
     /// A text cut to its slot shows whole in a tooltip, which egui's label brings by itself:
@@ -118,6 +126,7 @@ impl StatusBar {
     pub(super) fn show(
         &mut self,
         ui: &mut egui::Ui,
+        save_version: Option<PesVersion>,
         activities: &[String],
         monitor_of: impl FnOnce(&egui::ViewportInfo, f32) -> Option<window_size::FitMonitor>,
     ) -> Option<ActionEffect> {
@@ -125,7 +134,7 @@ impl StatusBar {
         let mut dismissed = false;
         let bar = ui.max_rect();
         let spacing = ui.spacing().item_spacing.x;
-        let (left_right, mut effect) = self.left_slot(ui, monitor_of);
+        let (left_right, mut effect) = self.left_slot(ui, save_version, monitor_of);
         // Right: the other tools' activities, at their text's width capped at a third
         // of the bar (an activity line is short; the cap keeps a long one from taking
         // the notice's room), packed against the right edge and truncating past the
@@ -255,7 +264,8 @@ impl StatusBar {
         effect
     }
 
-    /// The left slot: the version, always, then the Reset window button while
+    /// The left slot: the version, always, then the open save's PES version when
+    /// it is not an official one, then the Reset window button while
     /// the window sits off the main class's fitted design size, then one
     /// icon-and-text entry per held condition, each carrying its tooltip and at
     /// most one action: a `link` condition's text in the link blue, clickable
@@ -266,6 +276,7 @@ impl StatusBar {
     fn left_slot(
         &mut self,
         ui: &mut egui::Ui,
+        save_version: Option<PesVersion>,
         monitor_of: impl FnOnce(&egui::ViewportInfo, f32) -> Option<window_size::FitMonitor>,
     ) -> (f32, Option<ActionEffect>) {
         let (viewport, screen_rect) =
@@ -279,6 +290,23 @@ impl StatusBar {
                         .small()
                         .weak(),
                 );
+                if let Some(version) = save_version
+                    && !OFFICIAL_VERSIONS.contains(&version)
+                {
+                    let [first, second, last] = OFFICIAL_VERSIONS.map(PesVersion::year);
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(format!("({version} not officially supported)"))
+                                .small()
+                                .color(ui.visuals().warn_fg_color),
+                        )
+                        .selectable(false),
+                    )
+                    .on_hover_text(format!(
+                        "Officially supported: PES {first}, {second} and {last}. With any other \
+                         version, some things may not work as they should."
+                    ));
+                }
                 let window = (
                     viewport.maximized == Some(true),
                     screen_rect.map(|rect| rect.size()),
