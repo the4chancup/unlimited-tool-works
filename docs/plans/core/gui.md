@@ -791,7 +791,7 @@ More rules that keep it worth the row:
 
   We put it in the bar and not in the Save editor's view, though that view is where a state
   otherwise belongs, because it says how far this version of UTW can be trusted with the save. A
-  screenshot sent with a report then shows both.
+  screenshot sent with a report then shows both versions.
 - **Never modal, never a question.** Anything needing a decision (updater consent, the teams-list
   merge review) is a dialog. The bar announces; it does not ask.
 - **Empty state is static, not blank**: `v1.2.0` in small text, the one always-visible version
@@ -1863,8 +1863,8 @@ ST-BAR-04   GIVEN four notices published in turn, one of each kind (Success, Inf
                  and a condition's text keep the body weight
 ST-BAR-07   withdrawn: no tool keeps a standing notice (0.0.2-sel)
 ST-BAR-08   withdrawn: no notice action switches the PES version (0.0.2-sel)
-ST-BAR-09   GIVEN a tool with a save open from PES 2015, 2016, 2018 or 2020, another tool's view
-                 shown
+ST-BAR-09   GIVEN a tool with a save open from PES 2015, 2016, 2018 or 2020, its own view or another
+                 tool's shown
             WHEN the status bar is drawn
             THEN `(PES18 not officially supported)`, with that save's version, stands to the right
                  of the version number in the warning amber, and its tooltip names the official

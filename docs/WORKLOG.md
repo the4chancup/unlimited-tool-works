@@ -46,12 +46,13 @@ below, and only there: a copy kept here fell behind.
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
   `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
 - Release 0.0.3 (`REL003`), the next one: built, its free reviews queued or running.
-- What the reviews of the libraries found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`).
+- What the first trial on the Autumn Cup's exports found (`cupexports`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
 
+- What the reviews of the libraries found (`libfixes`: `li6fix`, `li8fix`, `fshirtfix`): fixed on a branch, which waits for 0.0.3's cut.
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
 - Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
   tested in PES 2021 (`PES21GAME`).
@@ -4363,11 +4364,67 @@ and no phase closes with one outstanding.
     - [x] **facts21** 2026-12-24, the same questions on PES 2021, in `n1cic2look`'s session: a name shows only with the player's edited flag set, and Defensive, Anchoring and Counter
       Target all show Off when the goalkeeper is their target (`.tmp/lead/ingame_n1cic2/run/findings.md`; the facts are in `docs/spec/pes_savefile/model.md`). The live save, the
       system file and the test slot are back, their hashes read again by the lead
-    - [ ] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
+    - [/] **cupexports** 1.0.0's test data, the exports of the Autumn and Winter Cups, taken the way members will take them: upgraded from Red's format, compiled for
       PES 2019, then seen in the game (plan `core/development_plan.md` "Development Plan"). Run on copies. The Autumn Cup's exports are in two git
       repositories, `autumn2026-exports` and the qualifiers' `autumn2026q-exports`, which hold each export's first and corrected versions and a tag for
-      each Midcup; the repository of its DLC holds none. The first is cloned and checked out, but for two players' folders of `AN`, whose names Windows can't
-      hold (one has a `?`, one ends in a space): see too what the upgrader does with such a name in a zip. The second is cloned, not checked out yet. The Winter Cup's come once members have sent them
+      each Midcup; the repository of its DLC holds none. Both are cloned and checked out, but for two players' folders of `AN`, whose names Windows can't
+      hold (one has a `?`, one ends in a space). For the trial, `.tmp/lead/cupexports/make_inputs.py` makes a zip of each team straight from git, those two
+      folders included, and `upgrade_all.py` beside it upgrades them all. The Winter Cup's come once members have sent them.
+      First trial 2026-12-27 (`.tmp/cupexports/run1/`), all 40 exports of the Autumn Cup and its qualifiers: 35 upgrade clean, in at most five seconds
+      each. The Autumn Cup's 29 clean ones, which hold 639 players, then compiled for PES 2019 in 22 seconds and left out 206 folders, most of them
+      players'. For PES 2017 the same compile leaves out 103. What stands in the way:
+      - [ ] **cupxml** on PES 18 to 21 the Compiler ignores a member's `face.xml`, so a model gets another `.mtl` than the one the xml names, its materials
+        are not found and the player is left out: 168 players' folders for PES 2019 against 68 for PES 2017. 26 of them fail on `hair_d_win32.model`,
+        the hair of a player seen from afar, which those versions have no use for. The ruling is in the plan
+        (`plans/team_compiler/pipeline.md`, "A member's `face.xml` on PES 18 to 21"). The same gap was found on the referees' exports ("a member's own
+        `face.xml` is ignored")
+        - [ ] **cupxml1** [after cupfix1] the pairing, the models no entry lists, and the distant hair. In `cupfix1`'s worktree. The brief is ready
+          (`.tmp/lead/brief_cupxml1.md`), and so are the texts of the specification (`.tmp/lead/cupxml1_docs.edits`), which need main merged into the
+          branch first. Merged after `cut003`, with a changelog line
+        - [ ] **S1cupxml1** [after cupxml1] the free round over it (Tier 1: the models in a CPK)
+        - [ ] **cupxml2** [after cupxml1] the models of `Common/` that an entry names with no link, and the types that a model's name does not say. Four of
+          `/fit/`'s players have one entry each, at `level="4"`: to find out what PES 2017 draws there, since PES 2019 would draw the model at every distance
+        - [ ] **cupxmllook** [after cupxml1] in the game, on PES 2019: a player whose `.mtl` only his xml names, and one with a `hair_d_win32.model`, near
+          and from the far camera, to see that his hair is there at both
+      - [ ] **cupdif** 348 of the 359 players' `face.xml` files hold a face diff (`<dif>`) with no `face_diff.bin` beside it, and PES 18 to 21 get the
+        bundled one in its place. There are only 17 different ones in all. To find out in the game, on a few of these players, whether that changes how they look: the
+        two engines use a diff differently (the plan's "A face made for the other engine", `plans/model_conversion/conversion.md`)
+      - [/] **cupfix1** `cupmips`, `cuplinks` and `cupnames` in one slice, an Opus sidekick's, reviewed whole by the lead and committed on `sk/cupfix1` on
+        2026-12-27 (`56042e8e7`). The lead added the case of a portrait, whose header stated more levels than the file holds. On the real exports none of
+        the 17 textures is refused any more, and `/an/`'s export of the cup itself upgrades. `/cgl/`'s still needs `cupkitlinks`. It merges after 0.0.3 is
+        cut (`cut003`), with a changelog line
+      - [ ] **S1cupfix1** the free round over it (Tier 1: textures and exports), queued in two parts (`4cc-studio-temp/held_music/.tmp/S1cupfix1_a.md`
+        and `_b`; don't move that worktree)
+      - [/] **cupmips** a DDS whose smallest levels are a few bytes short is refused whole (`buffer is truncated`), and only by a compile, not by a check:
+        17 textures of three exports, seven of `/mu/`'s ten kits among them. The program that wrote them sizes a level by its pixels and not by whole
+        blocks. The cup was played with them, so the levels that are whole should be kept
+      - [/] **cuplinks** the Export upgrader renames a link to a kit-dependent model as if it were a file: `/cgl/`'s `kitS_u0XXXp0.model.common` becomes
+        `kitS_kitF`, which nothing in `Common/` is, where it means `kitS_kitN`. Eight players, and the whole export is refused
+      - [ ] **cupkitlinks** [after cupxml/cupxml1] a model of `Common/` with one version for each kit (`kitS_kit1.model`, `kitS_kit2.model`) can't be used through a link
+        named `kitS_kitN.model.common`: a link finds a kit's versions for textures only. Eight of `/cgl/`'s players use one, so their export is still
+        refused once `cuplinks` has given the link its right name. 18 of `/an/`'s name such a model in their `face.xml` and are left out
+        (`xml_model_not_found`). Three places have to learn it: the check of the links, the `face.xml` that the Compiler writes, and the reading of a
+        member's own. The scenario EU-MDL-46 and its test wait in `.tmp/lead/cupkitlinks_eu_mdl_46.md`
+      - [/] **cupnames** a zip with a folder whose name Windows can't hold is refused whole, on both of `/an/`'s exports. The Export upgrader should
+        clean the name, as it does for a player's
+      - [ ] **cupmats** models that use a material their `.mtl` does not define, on PES 2017 too, where the cup was played with them and the Compiler leaves
+        the player out: 73 folders of the Autumn Cup and its qualifiers. In 43 of them no such mesh can be seen (`.tmp/lead/undef17b.txt`, by
+        `cupexports/undefined_meshes.py`): it is one triangle of half a millimetre or less, or has no face, or the name is used by no mesh. 20 are `/vrpg/`'s,
+        whose stock head turned out to be four such triangles a kilometre under the pitch
+        - [ ] **cupmats1** [after cupxml/cupxml1] those 43: a material counts only on a mesh that can be seen (plan `plans/team_compiler/pipeline.md`, "A material
+          that no `.mtl` defines, on a mesh nobody can see"). It touches what `cupxml1` does. Merged after `cut003`, with a changelog line
+        - [ ] **S1cupmats1** [after cupmats1] the free round over it (Tier 1: the models in a CPK)
+        - [ ] **cupmatslook** the other 30, in the game, on PES 2017: what it draws for a real mesh with such a material. Most are a part of the kit that the
+          `face.xml` types `shirt` (ten of `/h/`'s players), `collar` (four of `/mlp/`'s) or `uniform`, which the game may draw with the kit's own material. One
+          player of each type, each beside a copy of himself whose missing material is defined in flat green. The CPK, the save and the brief are ready
+          (`.tmp/lead/ingame_mats17/`). It needs the free review queue stopped
+        - [ ] **cupmats2** [after cupmatslook] what the look says for those 30, on PES 15 to 17 and in the conversion for PES 18 to 21
+      - [ ] **cupfaces** 30 players have a mesh past the 21,845 faces that the `.model` format is held to. On PES 18 to 21, where the model is converted
+        anyway, the mesh could be split
+      - [ ] **cupgloves** `/xs/`'s gloves folder holds skates and socks, which its `glove.xml` types: the format has no place for such a model in a gloves
+        folder, so the export is refused. The player who wears them could get them in his own folder
+      - [ ] **cuplist** the bundled teams list lacks three teams of the cup's save: 772 `/qst/`, 773 `/wsr/` and 851 `/trash/`. Before 1.0.0
+      `/k/`'s qualifiers export is refused rightly: its player 10 wears boots 900, which no folder has, and one boots folder is left without a wearer.
 - [x] **testlist** 2026-12-23, with this line's commit: a test fails when nothing runs a tracked `*_test.py`
   (`scripts/gates/wsl_tests_test.py`), and the justfile's two lists of them are one recipe, `script-tests`. Five tests ran nowhere.
   Four pass, and need packages that CI does not install: a commit that changes what they cover runs them (`bonsai.toml`). The fifth
@@ -12154,8 +12211,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         a real input, so its loop ends (`.tmp/lead/rulings_n1li6.md`)
         - [~] **li6fix** (with `li8fix` and `fshirtfix`, in `libfixes`) what it asks for: a test over the seven versions that applies and reverses all that two entries differ in, three small tests, and the
           texts that the code outgrew
-          - [~] **libfixes** the three fix slices in one, an Opus sidekick's (`.tmp/lead/brief_libfixes.md`, `sk/libfixes` in `review_areas`)
-          - [ ] **S1libfixes** [after libfixes] the free round over it (Tier 1)
+          - [/] **libfixes** the three fix slices in one, an Opus sidekick's (`.tmp/lead/brief_libfixes.md`), reviewed and committed on its branch (`sk/libfixes`,
+            `a7863c179`): 2,812 tests and clippy pass (`.tmp/lead/libfixes_checks.log`). It is merged after 0.0.3 is cut (`cut003`)
+          - [ ] **S1libfixes** the free round over it (Tier 1), in three parts, queued since 2026-12-27 (`4cc-studio-temp/review_areas/.tmp/`; don't move
+            that worktree)
+          - It stays out of main until 0.0.3 is cut (`cut003`), since it is Tier 1 code whose reviews would still be owed. So 0.0.3 ships with the
+            one fault it mends that a member can meet: the Import window can say that a team already holds every value when some could not be taken
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
         input, so its loop ends (`.tmp/lead/rulings_n1li7.md`). Two are about a kind of model that none of the 7,922 at hand is
         (`.tmp/lead/li7_census.py`, `li7_thighs.py`)
@@ -12477,7 +12538,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **unofficial** 2026-12-27 (`3fe3f0d4e`, merge `8570e4cc5`), the maintainer's request: to the right of the version, the status bar says in amber that
     the open save's PES version is not officially supported. The official ones are PES 2017, 2019 and 2021. Its card: `unofficial-save-notice`.
     The version in its short form, `PES18`, since the maintainer's answer that day
-    - [ ] **S1unofficial** the free round over it (Tier 2), queued among the first (`4cc-studio-temp/held_music/.tmp/S1unofficial.md`; don't move that worktree)
+    - [x] **S1unofficial** the free round over it (Tier 2), ruled 2026-12-27: 4 of 13 accepted, none about what a member sees, so the loop ends
+      (`.tmp/lead/lowswe_rulings/S1unofficial_duck_rulings.md`)
+    - [x] **unofficialfix** 2026-12-27, what it asked for: the test now also reads the text's size, its place beside a held condition, and the
+      notice in the view of the tool that has the save; two comments say what the bar holds. Three wrong versions are red, 778 tests and clippy pass
+      (`.tmp/lead/unofficialfix_checks.log`)
   - [x] **pitchkeys** 2026-12-27, the maintainer's request for 0.0.3: after a click on a player of the Gameplan pitch, the arrow keys move him by steps
     as the arrow buttons of his popover do. 2,768 tests and clippy pass, ten wrong versions are red (`.tmp/lead/pitchkeys_checks.log`)
     - [ ] **S1pitchkeys** the free round over it and the notice's short form (Tier 2), queued among the first
@@ -12491,8 +12556,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **log003** 2026-12-27, the changelog's `[Unreleased]` section holds what 0.0.3 ships, and the plan ("Release 0.0.3") keeps the lines on the two
     windows for 0.1.0. What only reached a PES version that no release had made official is out (the maintainer, 2026-12-27). It waits for the
     maintainer's yes on the text (the card `changelog-003`); a line that lands before the cut is named there
-  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1ttc7, S1cpkheld, S1unofficial, S1ovr21, S1pitchkeys, S1hidewin, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
-    maintainer's yes
+  - [ ] **cut003** [after hidewin, pitchkeys, version, log003, S1ttc7, S1cpkheld, S1ovr21, S1pitchkeys, S1hidewin, N1onedrive] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+    maintainer's yes. `sk/libfixes` merges after it
 
   What was done for it before it was skipped, and since. It was to hold the fixes and finished
   features since 0.0.2, with work still in flight hidden from members (the maintainer asked 2026-12-03):

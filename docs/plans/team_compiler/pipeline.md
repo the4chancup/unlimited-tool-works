@@ -67,6 +67,41 @@ guidance, not a compile blocker.
 
 What exists of this is in `spec/team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)".
 
+**A member's `face.xml` on PES 18 to 21.** Today the file is ignored there (`xml_ignored_fox`), and a `.model` takes the `.mtl` that the
+search by name finds. Red's exports put that knowledge in the xml: of the 1,446 entries of the Autumn 26 exports, 55 name a `.mtl` that has the
+model's own name. Where the search picks another one, the model's materials are not in it, and the player is left out. On PES 18 to 21 the file
+will say of a folder's `.model` files what it says on PES 15 to 17:
+
+- a `.model` that an entry lists is converted with the `.mtl` that the entry names, in place of the search's;
+- a `.model` that no entry lists is left out, with `xml_model_unlisted`. The hair that the game loads by name is kept, with its `hair.mtl`, but
+  for `hair_d_win32.model`, which is compiled into nothing on PES 18 to 21, with an xml or without. It is the hair of the low-detail player that the
+  older games draw far away, and its material is in the game's own `hair_d.mtl`;
+- an Error in the xml leaves the folder out, as it does on PES 15 to 17, because a file that can't be followed says nothing about which models to
+  take. The `<dif>` is not read;
+- a model of `Common/` that an entry names is taken as if a `.common` link stood for it in the folder. The game's older engine loads it from the
+  path alone, so those exports have no link (51 entries);
+- an entry's type decides between the gloves, the boots and the face where the model's name says another place (47 entries, such as
+  `glovel_xeno.model` typed `gloveL`).
+
+An FMDL is not the xml's to choose: it carries its own materials, and one that takes the place of a `.model` of its name is compiled as today.
+`xml_ignored_fox` stays for a folder with no `.model` to compile, where the file says nothing.
+
+We follow the xml in the Compiler, and do not have the Export upgrader rename the `.mtl` files after the models: one file often serves several
+models of a folder, so it would become several copies, which a member would then have to edit together.
+
+**A material that no `.mtl` defines, on a mesh nobody can see.** Today every material name of a `.model` must be in its `.mtl`
+(`model_material_undefined`, which leaves the folder out). Members hide the head by putting in its place a model with one tiny triangle for each
+of the head's materials, often far below the pitch, beside a `.mtl` that is empty or belongs to another model. So a name will count only
+when a mesh that can be seen uses it: one with at least one face, whose vertices span a millimetre or more on some axis. In the Autumn 26 exports the
+largest of the tiny ones spans 0.54 mm, and the smallest real mesh with a missing material 10 mm.
+
+- For PES 15 to 17 the model is packed as it is.
+- For PES 18 to 21 the conversion needs a definition for every name, so the names that only such meshes use get a plain one, and the meshes stay. We
+  do not drop them instead, because they are often all that the model holds, and a head with nothing in it would be a case of its own.
+
+A mesh that can be seen, with a material that its `.mtl` lacks, leaves the folder out as today, until a look in the game shows what PES 2017
+draws there (worklog `cupmatslook`).
+
 In **Format conversion** (step 1): duplicate sources within the selected representation are
 ambiguous and drop the folder (`model_source_ambiguous`).
 

@@ -138,7 +138,7 @@ pub trait StudioTool {
         None
     }
 
-    /// The PES version of the save the tool has open: the status bar says so when that
+    /// The PES version of the save the tool has open for editing: the status bar says so when that
     /// version is not officially supported, whichever tool's view is shown. Default: none.
     fn open_save_version(&self) -> Option<PesVersion> {
         None
