@@ -450,9 +450,10 @@ fn player_tier_is_none_exactly_where_check_team_reports_no_tier() {
 
 /// A registered goalkeeper rated under every tier's target is read as a
 /// goalkeeper, not as the regular the search ends on: every data block
-/// with a tier for goalkeepers, at a height of each bracket.
+/// with a tier for goalkeepers, at 180 cm, the one height VGL26 takes a
+/// regular at, and on either side of it.
 #[test]
-fn a_goalkeeper_is_read_as_one_whatever_his_rating() {
+fn a_goalkeeper_under_every_target_is_read_as_one() {
     for (name, block) in [
         ("autumn26", include_str!("../../rulesets/autumn26.rhai")),
         ("autumn25", include_str!("../../rulesets/autumn25.rhai")),

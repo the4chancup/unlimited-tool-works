@@ -669,9 +669,9 @@ Where the data reads differently from `aatf.cpp`, on purpose:
   they are one.
 - A player whose rating fits no tier's target is placed by expected rating rather than by
   `aatf.cpp`'s thresholds, so an illegal player can be reported against a different tier; both
-  report the player. A registered goalkeeper is read as one whatever his rating: every ruleset
-  with a goalkeeper tier keeps him out of the regular's, which a goalkeeper under his target
-  would else fall to, with a regular's cards.
+  report the player. A registered goalkeeper under his target is still read as a goalkeeper:
+  every ruleset with a goalkeeper tier keeps him out of the regular tier, whose cards he would
+  otherwise be checked against.
 
 Where the transcription's reading and the cup's written rules differ, the file follows the wiki's
 Appendix:Rules as edited on 2026-10-06 (`DECISIONS.md`, 2026-10-21):

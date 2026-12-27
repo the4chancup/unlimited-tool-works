@@ -10422,7 +10422,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         here and on the VPS, with two mutants missed (`.tmp/process/pipeline_20261226i.log`)
                         - [x] **anchorheld** 2026-12-26 (merge `c8198b123`), the two answered: an assertion that an upgrade never tells the shell it
                           waits for an answer, and a condition on the Squad table's block that decided nothing, taken out
-                          - [ ] **S1anchorheld** its SWE-2 round, tier 2, in the one of `S1c79fixes`: it is nine lines
+                          - [x] **S1anchorheld** 2026-12-27, its SWE-2 round, tier 2, in the one of `S1c79fixes`: nothing found in its nine lines
                       - [x] **ckstrips** 2026-12-26, the checkpoint with its mutants from `c46c61a19` to `0ecc93ed9`: the fixes of `S1wiring`, `blanklist` and
                         `S1swatchd`. Passed here and on the VPS, with no mutant missed (`.tmp/process/pipeline_20261226g.log`)
                       - [x] **ckreadychecks** 2026-12-26, the checkpoint with its mutants from `3eafafa57` to `05fe75b5e`: the fixes of
@@ -10572,7 +10572,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                             words, the portraits' count and the window's first line; and a test that the Logo cell's window
                             names both files of a team with a small logo of its own. All seven parts are in, each wrong version
                             seen to fail, and the built window seen to say what its draft says
-                            - [ ] **S1c79fixes** its SWE-2 round, tier 2, queued with `S1anchorheld`'s nine lines
+                            - [x] **S1c79fixes** 2026-12-27, its SWE-2 round, tier 2, with `S1anchorheld`'s nine lines
+                              (`.tmp/lead/lowswe_rulings/S1c79fixes_duck_rulings.md`): a test that did not read the message's colour, a scenario
+                              without its exception; its loop ends. The lead's fixes
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
                         repaint (`7b5efef40`)
                     - [x] **n1cic2look** 2026-12-24, an in-game look, on PES 21, at a face or boots of several `.model` parts
@@ -12149,7 +12151,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       already draws the question over the rules' dialog (a test holds it)
       - [x] **S1n1editor** 2026-12-27, its SWE-2 round (Tier 1: it writes a member's save), in four parts: thirteen accepted, three of
         them on what a member meets (`.tmp/lead/lowswe_rulings/S1n1editor_a_duck_rulings.md`, `_b_`, `_c_` and `_d_`), so another round is owed
-      - [ ] **S2n1editor** the next round, over the fixes of `patchfreeze` and `n1editorfix`
+      - [ ] **S2n1editor** the next round, over the fixes of `patchfreeze` and `n1editorfix`, queued 2026-12-27 in five parts
+        (`4cc-studio-temp/sk_patchfreeze/.tmp/S2n1editor_a.md` to `_e.md`; don't move that worktree)
       - [x] **n1editorfix** 2026-12-27 (`73f81af27`, merge `452d3b8f6`), what that round asks for. From part a: two players moved and put back by an import
         counted as moved again once one of them was edited, and Reload and Save then gave each the other's new look; and a tier given again to a name
         that has its colour already left it hidden in the game. From part d: two tests of the boots and gloves dialog. An Opus sidekick's, brief
