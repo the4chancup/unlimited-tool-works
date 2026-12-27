@@ -311,8 +311,8 @@ fn a_fix_of_an_entry_gone_since_the_check_gives_the_reason_in_the_log() {
     fs::remove_file(&gone).unwrap();
     scene.click_labeled(&nodes, SETTINGS);
     let line = scene.tool.run_log.texts().pop().unwrap();
-    let start = "Error - cannot rename, perhaps because another program has it open: \
-                 settings.toml.txt to settings.toml: ";
+    let start = "Error - cannot rename, because it is no longer there: settings.toml.txt to \
+                 settings.toml: ";
     assert!(line.starts_with(start), "{line}");
     assert!(
         line.ends_with("(os error 2)"),

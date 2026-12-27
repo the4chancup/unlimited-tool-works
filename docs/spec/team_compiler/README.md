@@ -2925,8 +2925,8 @@ TC-DEP-19  GIVEN TC-DEP-18's list and an enabled refs export
 **Phase 5 scope.** `compile` writes the aesthetics patch to the output folder and applies it to
 the local savefile. On every version, the patch carries:
 
-- the look of each compiled player, except one whose files were not written (`pipeline.md`
-  "Aesthetics patch"): his resolved `settings.toml` and `ingame_face.toml`, motions included;
+- the look of each player it keeps (`pipeline.md` "Aesthetics patch"): his resolved
+  `settings.toml` and `ingame_face.toml`, motions included;
 - his boots and gloves IDs (the default IDs included);
 - the ID of the player whose face he wears, from his `.copy` link;
 - a `write_names` export's names.
@@ -3093,8 +3093,8 @@ TC-REF-19  withdrawn: restated as TC-REF-20 (step 8.36c)
 **The full-look patch**
 
 The full-look aesthetics patch (`spec/pes_savefile/operations.md`
-"Aesthetics patch (new)"): the look of each compiled player, except one whose files were not
-written, goes into the patch on every engine, and the CPK carries no player table. "The patch" is `<output_folder_path>/aesthetics_patch.toml`.
+"Aesthetics patch (new)"): the players' looks go into the patch on every engine, and the CPK
+carries no player table. "The patch" is `<output_folder_path>/aesthetics_patch.toml`.
 
 The scenarios above that observed `PlayerAppearance.bin`, `BootsList.bin` or `GloveList.bin`
 are restated below on the patch. Each restatement names the scenarios it restates, which are
@@ -3184,8 +3184,9 @@ TC-BIN-50  GIVEN a savefile whose 71405 record holds boots 7, and a /co/ export 
            WHEN it is compiled for PES 21
            THEN the patch's 71405 entry holds no boots_id and an [appearance] carrying the two
                 keys, and the savefile's 71405 keeps boots 7 (restates TC-BIN-11, TC-BIN-32);
-                GIVEN him with fpc_on too, or with fpc_on and a face whose task fails, THEN the
-                patch holds no entry for him and his whole record stays as it was
+                GIVEN him with fpc_on too, or with fpc_on, his boots written and a face whose
+                task fails, THEN the patch holds no entry for him and his whole record stays as
+                it was
 TC-BIN-51  GIVEN slot 05 holding glove_l.fmdl and glove_r.fmdl, slots 07 and 08 linking
                 Gloves/Keeper/, and slot 09 alone linking Gloves/Grip/
            WHEN the export is compiled for PES 21

@@ -573,6 +573,7 @@ fn rename_refused_because(kind: io::ErrorKind) -> &'static str {
         io::ErrorKind::CrossesDevices => {
             "because the two are on different drives, so move it there yourself"
         }
+        io::ErrorKind::NotFound => "because it is no longer there",
         _ => "perhaps because another program has it open",
     }
 }
@@ -682,15 +683,13 @@ mod tests {
         for (target, refusal) in [
             (
                 temp.path().join("4cc_41_teams.cpk"),
-                "cannot rename, perhaps because another program has it open: 4cc_40_faces.cpk to \
-                 4cc_41_teams.cpk"
+                "cannot rename, because it is no longer there: 4cc_40_faces.cpk to 4cc_41_teams.cpk"
                     .to_owned(),
             ),
             (
                 unused.join("4cc_40_faces.cpk"),
                 format!(
-                    "cannot move, perhaps because another program has it open: 4cc_40_faces.cpk \
-                     to {}",
+                    "cannot move, because it is no longer there: 4cc_40_faces.cpk to {}",
                     unused.display()
                 ),
             ),

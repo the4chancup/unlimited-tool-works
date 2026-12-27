@@ -512,7 +512,7 @@ independent parallel task (Red: `export_move.py`):
 
    On PES 15-17 a `.model`'s pose is its own bone table, so the check needs no companion. The
    face, the shared boots and gloves writer (an `ingame_face` player's parts included) and the
-   Common models task run it on every `.model` they pack, a moved model packed beside the
+   Common models task run it on every `.model` they pack, a moved model keeping the
    export's `.mtl` (the conversion's material set is dropped: moving bones changes no
    material). A `.model` whose `.mtl` is a Common file is read with that `.mtl`, which the face
    task's files include for it. A `Common/` `.model` with no `.mtl` in `Common/` is packed as it
@@ -769,9 +769,10 @@ independent parallel task (Red: `export_move.py`):
    Glass shader's 2D `GlassReflection_Tex_SRGB`), so the Fox form is drawn by nothing, and the
    rule keeps Red's harmless output rather than adding a finding for it.
 
-   A texture's role comes from its stem: one ending in `_nrm` (any case) is a normal map, any
-   other is color, the suffix of the role table in the [Unified model format
-   spec](../model_format.md) and of the game's own maps (`skin_nrm`, `oral_nrm`, `dummy_nrm`).
+   A texture's role comes from its stem, its kit token left out (`pants_nrm_kit1`): one ending in
+   `_nrm` (any case) is a normal map, any other is color, the suffix of the role table in the
+   [Unified model format spec](../model_format.md) and of the game's own maps (`skin_nrm`,
+   `oral_nrm`, `dummy_nrm`).
    It is not read from the sampler of the model naming it: a stem is converted once per folder,
    whichever models and samplers name it, by a task that reads no model.
 
@@ -2123,10 +2124,9 @@ not a serial scheduling requirement.
   - the ID of the player whose face he wears, from his `.copy` link;
   - from a `write_names` export, his name and shirt name.
 
-  A player is left out whole when his folder's models and textures were planned and none was
-  written, or when he has `fpc_on` and his face, boots or gloves were not written: his look may hide
-  his body for a model that is not there, and the game would then show him without one. The save
-  keeps what it held of him.
+  A player is left out whole when his folder holds models and none of them was written, or when he
+  has `fpc_on` and his face, boots or gloves failed: his look may hide his body for a model that is
+  not there, and the game would then show him without one. The save keeps what it held of him.
 
   It is written with the CPKs as one more file of the run's publication, test and sideload
   trees included (none when the run publishes nothing, the previous patch staying as it was; a
@@ -2179,10 +2179,10 @@ not a serial scheduling requirement.
   can be lost without a word, and the warning would come after it.
 
   This matters mostly for **sideload mode**, whose whole point is compiling while PES stays
-  open: model iterations land through sideloading, and the savefile half of the export (each
-  compiled player's look and IDs, and a `write_names` export's names) lands with the flag or the
-  click, or with the next compile told to write it or made with PES closed. In normal mode a
-  running PES already fails deployment on the locked CPK, so the rule adds nothing there.
+  open: model iterations land through sideloading, and the savefile half of the export (what the
+  aesthetics patch holds) lands with the flag or the click, or with the next compile told to write
+  it or made with PES closed. In normal mode a running PES already fails deployment on the locked
+  CPK, so the rule adds nothing there.
 
   The compiler shares its words with the Save editor's writing commands, so the two read as one
   rule:

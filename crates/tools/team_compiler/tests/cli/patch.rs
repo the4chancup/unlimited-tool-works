@@ -1,8 +1,7 @@
 //! The `aesthetics_patch.toml` `compile` writes to the output folder on every engine
-//! (`spec/pes_savefile/operations.md` "Aesthetics patch"): the resolved look and boots and
-//! gloves IDs of each compiled player, except one whose files were not written, a `write_names`
-//! export's names, the `.bak` an earlier patch is moved to when the run holds none, and
-//! `patch_write_failed` aborting the run.
+//! (`spec/pes_savefile/operations.md` "Aesthetics patch"): the players' resolved looks and boots
+//! and gloves IDs, a `write_names` export's names, the `.bak` an earlier patch is moved to when
+//! the run holds none, and `patch_write_failed` aborting the run.
 
 use std::collections::BTreeMap;
 use std::fs;

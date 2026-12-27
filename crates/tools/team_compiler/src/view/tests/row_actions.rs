@@ -194,10 +194,8 @@ fn a_rename_the_system_refuses_gives_its_reason_in_the_log() {
     fs::remove_dir_all(&export).unwrap();
     click_labeled(&mut window, &nodes, "Full", &mut tool, &ctx);
     let line = tool.run_log.texts().pop().unwrap();
-    let named = format!(
-        "Error - cannot rename, perhaps because another program has it open: {folder} to \
-         {tagged}: "
-    );
+    let named =
+        format!("Error - cannot rename, because it is no longer there: {folder} to {tagged}: ");
     assert!(line.starts_with(&named), "{line}");
     assert!(
         line.ends_with("(os error 2)"),

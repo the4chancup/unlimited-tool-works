@@ -111,8 +111,8 @@ struct FaceModel<'a> {
 }
 
 /// Where a face model's packed bytes and its `.mtl` come from. One value carries both, so a
-/// converted `.model` is never packed with a member's `.mtl`, nor a member's with a converted
-/// one.
+/// `.model` converted from an FMDL is never packed with a member's `.mtl`, nor a member's with a
+/// conversion's material set.
 enum FaceSource<'a> {
     /// The member's own model, packed from its file, or moved onto the version's skeleton
     /// when the conversion pre-check flags it (`model_for_pre_fox`); named with the `.mtl`

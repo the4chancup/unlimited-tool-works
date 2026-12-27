@@ -789,10 +789,10 @@ the patch, and the savefile builder applies the patch to the official save.
 The Compiler writes the file to the output folder with the CPKs a compile publishes, its
 header naming the CPKs (empty for a sideload tree, which publishes loose files).
 
-A compile with nothing to put in it (no player left with a key, once those whose files were not
-written are out) writes none and moves an earlier patch to `aesthetics_patch.toml.bak`, one
-backup replaced each time. The write happens once the run's outputs are in place, so a run that
-publishes nothing leaves the previous CPK and its patch alone.
+A compile with nothing to put in it (no player left with a key) writes none and moves an earlier
+patch to `aesthetics_patch.toml.bak`, one backup replaced each time. The write happens once the
+run's outputs are in place, so a run that publishes nothing leaves the previous CPK and its patch
+alone.
 
 The compiler's own savefile stage is "apply the patch just produced to the local save" (see
 "Savefile update" in the [Compiler spec](../team_compiler/pipeline.md)). It is one path,
@@ -805,8 +805,7 @@ rows and no save is stripped.
 
 A patch's `players.NN` is player id `team id × 100 + NN`, the export's savefile identity
 (`spec/aesthetics_export/player_folders.md` "Savefile identity"), whatever roster slot he
-holds, so the patch lands on the player whose models the CPK carries. Per compiled player an
-entry holds:
+holds, so the patch lands on the player whose models the CPK carries. A player's entry holds:
 
 - the **`[appearance]` tables**, the `PlayerSettings` schema as his `settings.toml` and
   `ingame_face.toml` give it together (the face, hair and iris from the latter), every key the
