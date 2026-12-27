@@ -156,7 +156,8 @@ pub(super) fn names_export_file(value: &str) -> bool {
 
 /// `mtl_texture_not_found` and `mtl_texture_unused_missing` on `scope` for the `.mtl` whose
 /// `materials` are read, which the findings name `name`: one finding per distinct texture path
-/// (compared as written, in the order the `.mtl` first names it) that `sources` do not supply,
+/// (compared as written, in the order the `.mtl` first names it) that some of `sources`, each
+/// what one compile of the `.mtl` at `mtl` finds, do not supply,
 /// naming the file, the path as written and the materials naming it, in the `.mtl`'s order.
 /// When one of those materials is among `used`, the names the meshes of the models paired with
 /// the `.mtl` bind, it is `mtl_texture_not_found`, else `mtl_texture_unused_missing`; both keep
@@ -169,8 +170,8 @@ pub(super) fn names_export_file(value: &str) -> bool {
 /// alike). A path naming the kit stand-in's old spelling (a stem that, folded, is
 /// `dummy_kit` or `dummy_gk_kit`, alone or `_`-suffixed, whatever its directory) is
 /// `dummy_kit_name_old`, discarding the same; one path gets both findings when it trips
-/// both rules. In a `.mtl` the Export upgrader respells (`super::kit_token_checked`, the
-/// `.mtl`'s path `sources.below` names), a path naming a file of the export
+/// both rules. In a `.mtl` the Export upgrader respells (`super::kit_token_checked`), a path
+/// naming a file of the export
 /// (`names_export_file`, or a bare name), other than a Common one naming a texture the
 /// game supplies (`paths::game_supplied`), and holding a legacy kit token
 /// (`aesthetics_export::legacy_kit_tokens`, the path as written) is `kit_token_old`,
@@ -182,7 +183,8 @@ pub(super) fn texture_findings(
     name: &str,
     materials: &[MaterialRead],
     used: &BTreeSet<&str>,
-    sources: &TextureSources,
+    mtl: &ScopePath,
+    sources: &[TextureSources],
     scope: &IssueScope,
 ) -> Vec<ContentFinding> {
     // Each distinct path with the materials naming it, in the order the `.mtl` names them.
@@ -246,10 +248,9 @@ pub(super) fn texture_findings(
             // the file name.
             let game_supplied_in_common = matches!(reference(path), Reference::Common { .. })
                 && crate::paths::game_supplied(texture_lookup::split(path).1);
-            // `below.2` is the `.mtl`'s own export path.
             if into_export
                 && !game_supplied_in_common
-                && super::kit_token_checked(sources.below.2)
+                && super::kit_token_checked(mtl)
                 && !legacy_kit_tokens(path).is_empty()
             {
                 findings.push(ContentFinding {
@@ -260,7 +261,10 @@ pub(super) fn texture_findings(
                     pass_through_eligible: false,
                 });
             }
-            if !findings.is_empty() || supply(path, sources) != Supply::Missing {
+            let supplied = sources
+                .iter()
+                .all(|sources| supply(path, sources) == Supply::Supplied);
+            if !findings.is_empty() || supplied {
                 return findings;
             }
             let code = if naming.iter().any(|material| used.contains(material)) {
@@ -288,7 +292,8 @@ pub(super) fn texture_findings(
 /// collects them (`processing::prefox_face::face`), built once per folder (`held_textures`) and
 /// sliced per file (`of` for a `.mtl`, `folders` for an FMDL).
 pub(crate) struct HeldTextures {
-    /// The model folder.
+    /// The folder whose files' paths are resolved: the model folder, or a shared folder it
+    /// combines (`for_source`).
     folder: ScopePath,
     /// Its textures (`PlayerFile::Texture`) by the folder of its tree holding each, those of
     /// the shared folders its packages are built from at each file's path below its folder,
@@ -314,6 +319,15 @@ impl HeldTextures {
     /// as the texture present in the directory `below` sits in, as the Models task reads it.
     pub(crate) fn insert_link(&mut self, below: &str) {
         self.textures.insert_link(true, below);
+    }
+
+    /// These textures for the files of the combined shared folder at `source`, which `of`
+    /// then resolves from their own folders in it.
+    pub(super) fn for_source(self, source: &ScopePath) -> HeldTextures {
+        HeldTextures {
+            folder: source.clone(),
+            ..self
+        }
     }
 
     /// The texture folders and the folder `of` resolves a file's paths from (`self.folder`):
@@ -835,7 +849,8 @@ mod tests {
             "face.mtl",
             materials,
             &used.iter().copied().collect(),
-            &sources,
+            &mtl,
+            &[sources],
             &scope,
         )
     }
@@ -1017,7 +1032,8 @@ mod tests {
             "x.mtl",
             &[material("head", &[path])],
             &BTreeSet::from(["head"]),
-            &sources,
+            &mtl,
+            &[sources],
             &scope,
         );
 
@@ -1074,7 +1090,8 @@ mod tests {
             "face.mtl",
             &[material("head", &[path])],
             &BTreeSet::from(["head"]),
-            &sources,
+            &mtl,
+            &[sources],
             &scope,
         );
 

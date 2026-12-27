@@ -325,7 +325,8 @@ pub(crate) fn texture_variant_sets<'a>(
 /// export defines and the set lacks, on that folder (`spec/model_format.md` "Kit-dependent
 /// assets"). The decision is `check`'s and `compile`'s alike, made once here: a compile's
 /// textures tasks complete the same sets against the same numbers without reporting. Empty
-/// for an export that defines no kit number.
+/// for an export that defines no kit number, and on PES 18-21 for a set whose reference the
+/// folder holds as a texture of the member's own (`pants_kitN`), which serves every gap.
 ///
 /// The folders walked are planning's: each mapped player folder that plans a package
 /// (`plans_a_package`), his own textures then each combined folder's, as `resolve_path`
@@ -362,6 +363,7 @@ pub(crate) fn texture_variant_messages(
         messages.extend(variant_messages(
             &paths,
             &kits,
+            engine,
             export_id,
             player.path.clone(),
         ));
@@ -379,6 +381,7 @@ pub(crate) fn texture_variant_messages(
             messages.extend(variant_messages(
                 &paths,
                 &kits,
+                engine,
                 export_id,
                 folder.path.clone(),
             ));
@@ -403,16 +406,19 @@ pub(crate) fn texture_variant_messages(
             .filter(|(index, _)| !level_files.contains(index))
             .map(|(_, below)| below)
             .collect();
-        messages.extend(variant_messages(&paths, &kits, export_id, directory));
+        messages.extend(variant_messages(
+            &paths, &kits, engine, export_id, directory,
+        ));
     }
     messages
 }
 
 /// The `kit_variant_missing` messages of one folder's texture `paths`, each set's fallback
-/// serving the kit numbers `kits` it lacks, on `folder`.
+/// serving the kit numbers `kits` it lacks on a target of `engine`, on `folder`.
 fn variant_messages(
     paths: &[String],
     kits: &[u8],
+    engine: Engine,
     export_id: ExportId,
     folder: ScopePath,
 ) -> Vec<Message> {
@@ -424,6 +430,10 @@ fn variant_messages(
     for set in texture_variant_sets(paths.iter().map(String::as_str)) {
         // A `kitF` fallback serves the gaps silently; only a variant fallback is reported.
         if set.kit_fallback {
+            continue;
+        }
+        let reference = vtree::fold_name(&set.reference);
+        if engine == Engine::Fox && paths.iter().any(|path| vtree::fold_name(path) == reference) {
             continue;
         }
         for &kit in kits {
@@ -918,6 +928,33 @@ mod tests {
             None,
         );
         assert!(variant_messages(&export, PesVersion::Pes21).is_empty());
+    }
+
+    #[test]
+    fn a_member_s_own_kit_n_texture_serves_its_set_s_gaps_on_fox_alone() {
+        // Kits 1 and 2: `pants` lacks kit 2, and so does `socks`, which has no such file.
+        let files = [
+            ("Players/05 - A/face_high.fmdl", 1),
+            ("Players/05 - A/pants_kit1.dds", 1),
+            ("Players/05 - A/pants_KITN.dds", 1),
+            ("Players/05 - A/socks_kit1.dds", 1),
+        ];
+        let gap = |stem: &str| {
+            (
+                "Players/05 - A".to_owned(),
+                format!("{stem}_kitN"),
+                "2".to_owned(),
+                format!("{stem}_kit1"),
+            )
+        };
+        for (version, gaps) in [
+            (PesVersion::Pes21, vec![gap("socks")]),
+            (PesVersion::Pes17, vec![gap("pants"), gap("socks")]),
+        ] {
+            let kits = ["Kits/p1", "Kits/p2"];
+            let export = resolved_for("co Midcup Kits", version, &files, &kits, None);
+            assert_eq!(variant_messages(&export, version), gaps, "{version:?}");
+        }
     }
 
     #[test]

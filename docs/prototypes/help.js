@@ -73,7 +73,7 @@ const BUILD_HELP = {
         },
         {
           "code": "export_disabled",
-          "effect": "The export is not compiled, and it does not count toward the duplicate-referees check.",
+          "effect": "The export is not compiled, and it does not count as a second export of its team or as a second `refs` export.",
           "severity": "Info",
           "when": "The export's root holds a `NO_USE` or `NO_USE.txt` marker file."
         },
@@ -199,9 +199,9 @@ const BUILD_HELP = {
         },
         {
           "code": "collar_id_conflict",
-          "effect": "The file is left out, and no kit wears it.",
+          "effect": "The file is left out. Keep one collar in the export, with a number nobody else uses.",
           "severity": "Error",
-          "when": "The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 105."
+          "when": "The export brings another collar already, or the collar's number is taken: by another team's export, or by the compiler, which keeps 105."
         },
         {
           "code": "logo_fit_applied",
@@ -247,13 +247,13 @@ const BUILD_HELP = {
         },
         {
           "code": "settings_toml_invalid",
-          "effect": "The file is ignored, and the save keeps the look it has for him. His models still build.",
+          "effect": "The file is ignored. The save keeps the look it has for him, whatever his `ingame_face.toml` says, and his boots and gloves IDs, unless a model or a link of his gives one. His models still build.",
           "severity": "Error",
           "when": "A player's `settings.toml` cannot be read. The in-game face's keys (`iris_color`, `[face]` and `[hair]`) belong in `ingame_face.toml`."
         },
         {
           "code": "ingame_face_toml_invalid",
-          "effect": "Its keys are ignored, and the save keeps the look it has for him. He still gets the in-game face.",
+          "effect": "Its keys are ignored. The save keeps the look it has for him, whatever his `settings.toml` says, and his boots and gloves IDs, unless a model or a link of his gives one. He still gets the in-game face.",
           "severity": "Error",
           "when": "A player's `ingame_face.toml` cannot be read."
         },
@@ -387,7 +387,7 @@ const BUILD_HELP = {
           "code": "kit_variant_missing",
           "effect": "The lowest variant fills the gap. It is copied under the missing number's name on PES 2015 to 2017 (for a model set, the files the lowest variant's entries name), and written once as `pants_kitN` on PES 2018 to 2021.",
           "severity": "Warning",
-          "when": "A texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a model set a `face.xml` lists, has no variant for a kit number the export defines and no `kitF` fallback."
+          "when": "A texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a model set a `face.xml` lists, has no variant for a kit number the export defines and no `kitF` fallback, nor on PES 2018 to 2021 a file of your own named `pants_kitN`."
         },
         {
           "code": "kit_variant_model_left_out",
@@ -415,9 +415,9 @@ const BUILD_HELP = {
         },
         {
           "code": "face_diff_invalid",
-          "effect": "The folder is left out.",
+          "effect": "The folder is left out. The line's `reason` says what is wrong.",
           "severity": "Error",
-          "when": "A `face_diff.bin`, or the decoded content of a `face_diff.xml`, is not a face diff, or the `face_diff.xml` is not base64 text or a `<dif>` holding it."
+          "when": "A `face_diff.bin`, a `face_diff.xml` or the `<dif>` of a member's own `face.xml` holds no face diff the game can read. The last two hold it as base64 text."
         },
         {
           "code": "xml_dif_conflict",
@@ -435,7 +435,7 @@ const BUILD_HELP = {
           "code": "mtl_texture_not_found",
           "effect": "The folder is still built, because the game still loads a face with a missing texture. Check the player in the game.",
           "severity": "Warning",
-          "when": "A material a mesh uses names a texture that is not in the folder, nor, for a path into the team's Common, in `Common/` or an earlier CPK."
+          "when": "A material a mesh uses names a texture that is not in the folder, nor, for a path into the team's Common, in `Common/` or an earlier CPK. A `Faces/` folder can leave a texture to the players who link it, if every one of them has it."
         },
         {
           "code": "mtl_texture_unused_missing",
@@ -445,9 +445,9 @@ const BUILD_HELP = {
         },
         {
           "code": "mtl_common_path_invalid",
-          "effect": "The `.mtl`'s folder is left out. For a `.mtl` in `Common/`, only the file is left out. Write the team's Common as `team_common_folder/`. An export upgraded before 0.0.2 needs upgrading again, from the original old export.",
+          "effect": "The `.mtl`'s folder is left out. A `Common/` `.mtl` is left out alone on PES 2015 to 2017, while on PES 2018 to 2021 every folder that uses it is left out instead. Write the team's Common as `team_common_folder/`. An export upgraded before 0.0.2 needs upgrading again, from the original old export.",
           "severity": "Error",
-          "when": "A `.mtl` texture path into the common folder names a folder there other than `team_folder`: a team ID, `XXX` or a team's name, for instance."
+          "when": "A `.mtl` names a texture by a path into the common folder that starts with `common/` or `Common/`, has a folder after `common_folder/` (even `common_folder/team_folder/`), or has a folder other than `team_folder` after `model/character/uniform/common/` (a team ID, `XXX` or a team's name, for instance)."
         },
         {
           "code": "xml_root_tag_invalid",
@@ -477,7 +477,7 @@ const BUILD_HELP = {
           "code": "xml_common_path_invalid",
           "effect": "The folder is left out. Write the team's Common as `team_common_folder/`. An export upgraded before 0.0.2 needs upgrading again, from the original old export.",
           "severity": "Error",
-          "when": "A `path` or `material` of a member's `face.xml` into the common folder names a folder there other than `team_folder`: a team ID, `XXX` or a team's name, for instance."
+          "when": "A `path` or `material` of a member's `face.xml` goes into the common folder but starts with `common/` or `Common/`, has a folder after `common_folder/` (even `common_folder/team_folder/`), or has a folder other than `team_folder` after `model/character/uniform/common/` (a team ID, `XXX` or a team's name, for instance)."
         },
         {
           "code": "xml_oral_prefix_missing",
@@ -517,7 +517,7 @@ const BUILD_HELP = {
         },
         {
           "code": "xml_path_unchecked",
-          "effect": "Kept as written.",
+          "effect": "Kept as written, but a `common_folder/` path is written out in full (`model/character/uniform/common/`).",
           "severity": "Warning",
           "when": "A `path` or `material` of a member's `face.xml` is in a form the compiler cannot resolve (a game path such as `model/character/face/common/`), so the compiler does not check that it exists."
         },
@@ -573,7 +573,7 @@ const BUILD_HELP = {
           "code": "texture_not_pow2",
           "effect": "It is left out, as for `texture_too_small`.",
           "severity": "Error",
-          "when": "On PES 2018 to 2021, neither the width nor the height of a texture is a power of two (256, 512, 1024), unless it is a `.dds` or `.ftex` without mip levels. A portrait needs both, on every version."
+          "when": "On PES 2018 to 2021, neither the width nor the height of a texture is a power of two (256, 512, 1024), unless it is a `.dds` or `.ftex` that has no mip levels and gets none from a `_mip` file or a `_mips_alpha` list. A portrait needs both, on every version."
         },
         {
           "code": "texture_not_div4",
@@ -751,13 +751,13 @@ const BUILD_HELP = {
         },
         {
           "code": "vertex_too_far_from_origin",
-          "effect": "If the export's own file has it, the folder is left out (a `Common/` file is left out alone). If a converted model has it, that part of a player's folder (face, boots or gloves) is left out, or the whole shared folder, or the collar file alone. All of this happens even with `pass_through` on.",
+          "effect": "If the export's own file has it, the folder is left out (a `Common/` or `Collars/` file is left out alone). If a converted model has it, that part of a player's folder (face, boots or gloves) is left out, or the whole shared folder, or the collar file alone. All of this happens even with `pass_through` on.",
           "severity": "Error",
           "when": "A model has a vertex more than 5000 units from the origin, which lags the game for the whole matchday (an export's file is checked as it is, a converted one in its target form)."
         },
         {
           "code": "model_broken",
-          "effect": "The folder is left out (a `Common/` file is left out alone), even with `pass_through` on.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), even with `pass_through` on.",
           "severity": "Error",
           "when": "A model file (`.fmdl` or `.model`) cannot be read."
         },
@@ -787,27 +787,27 @@ const BUILD_HELP = {
         },
         {
           "code": "fmdl_common_path_invalid",
-          "effect": "The model's folder is left out (a `Common/` file is left out alone). Write the team's Common as `team_common_folder/`, or `team_folder` in the long form. `export-upgrader upgrade` respells an `.fmdl` that names an old folder, in an old export (a Midcup export, for a model on its own).",
+          "effect": "The model's folder is left out (a `Common/` or `Collars/` file is left out alone). Write the team's Common as `team_common_folder/`, or `team_folder` in the long form. `export-upgrader upgrade` respells an `.fmdl` that names an old folder, in an old export (a Midcup export, for a model on its own).",
           "severity": "Error",
-          "when": "An `.fmdl` names a texture in a folder below the game's common folder other than `team_folder` (the team's Common) or `sourceimages`: `000`, a team ID, `XXX` or a team's name, for instance."
+          "when": "An `.fmdl` names a texture by a path into the common folder that starts with `common/` or `Common/`, has a folder after `common_folder/` (even `common_folder/team_folder/`), or has a folder other than `team_folder` (the team's Common) or `sourceimages` after `/Assets/pes16/model/character/common/` (`000`, a team ID, `XXX` or a team's name, for instance)."
         },
         {
           "code": "dummy_kit_name_old",
-          "effect": "The folder is left out (a `Common/` file is left out alone). Name the texture `team_kit` in the model (`team_gk_kit` for a keeper's); `export-upgrader upgrade` respells it in an old export (a Midcup export, for a model on its own).",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone, but on PES 2018 to 2021 a `Common/` `.mtl` takes every folder that uses it instead). Name the texture `team_kit` in the model or `.mtl` (`team_gk_kit` for a keeper's); `export-upgrader upgrade` respells it in an old export (a Midcup export, for a model on its own).",
           "severity": "Error",
           "when": "A model or `.mtl` names the team's kit texture by its old name, `dummy_kit` or `dummy_gk_kit`."
         },
         {
           "code": "kit_token_old",
-          "effect": "The folder is left out (in `Common/`, only that file or folder is). Spell the token `kit1` to `kit9`, `kitN` or `kitF` (`gk_kit` and the same ending for a keeper's); `export-upgrader upgrade` respells it in an old export (a Midcup export, for a model on its own).",
+          "effect": "The folder is left out (in `Common/`, only that file or folder is, but on PES 2018 to 2021 an old token inside a `Common/` `.mtl` takes every folder that uses it instead). Spell the token `kit1` to `kit9`, `kitN` or `kitF` (`gk_kit` and the same ending for a keeper's); `export-upgrader upgrade` respells it in an old export (a Midcup export, for a model on its own).",
           "severity": "Error",
           "when": "The name of a file or folder, or a path that a model, a `.mtl` or a `face.xml` names, holds the old kit token: `u0`, three letters or digits, then `p` or `g` and a digit (`kit6_u0827p0.dds`)."
         },
         {
           "code": "folder_pack_failed",
-          "effect": "An Error leaves that out: a file, a folder, or one part of a player (face, boots or gloves). A Fatal stops the compile and nothing is written.",
-          "severity": "Error or Fatal",
-          "when": "A folder's files, `Common/`'s, or a single file such as a portrait or the logo could not be packed for the output, or the run's output could not be written."
+          "effect": "What could not be packed is left out: a file, a folder, or one part of a player (face, boots or gloves). The line's `error` says why.",
+          "severity": "Error",
+          "when": "A folder's files, `Common/`'s, or a single file such as a portrait or the logo could not be packed for the output."
         },
         {
           "code": "dpfilelist_missing",
@@ -973,7 +973,7 @@ const BUILD_HELP = {
         },
         {
           "code": "dpfilelist_replaced",
-          "effect": "The old list is kept beside it as `DpFileList.bin.bak`, replacing an older backup.",
+          "effect": "The old list, when there was one, is kept beside it as `DpFileList.bin.bak`, replacing an older backup.",
           "severity": "Info",
           "when": "The DpFileList upgrade replaced the game's `DpFileList.bin` with the official one."
         },
@@ -1041,7 +1041,7 @@ const BUILD_HELP = {
           "code": "overrides_active",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "The data folder's `overrides/` holds files, and each goes into the CPK at its path under the folder (into `livecpk\\` in `--mode sideload`)."
+          "when": "The data folder's `overrides/` holds files, and each goes into the CPK at its path under the folder (into `livecpk/` in `--mode sideload`)."
         },
         {
           "code": "teamnotes_write_failed",
@@ -1057,139 +1057,139 @@ const BUILD_HELP = {
         },
         {
           "code": "fmdl_mesh_over_bone_limit",
-          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard bone limit of the format, so the game cannot load it."
+          "when": "A mesh of an `.fmdl` is over a hard bone limit of the format, so the game cannot load it."
         },
         {
           "code": "fmdl_mesh_over_vertex_limit",
-          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard vertex limit of the format, so the game cannot load it."
+          "when": "A mesh of an `.fmdl` is over a hard vertex limit of the format, so the game cannot load it."
         },
         {
           "code": "fmdl_mesh_over_face_limit",
-          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "In PES 2018 to 2021, a mesh of an `.fmdl` is over a hard face limit of the format, so the game cannot load it."
+          "when": "A mesh of an `.fmdl` is over a hard face limit of the format, so the game cannot load it."
         },
         {
           "code": "fmdl_face_index_out_of_range",
-          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "In PES 2018 to 2021, a face of an `.fmdl` names a vertex that does not exist."
+          "when": "A face of an `.fmdl` names a vertex that does not exist."
         },
         {
           "code": "fmdl_mesh_unassigned",
-          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "In PES 2018 to 2021, no mesh group of an `.fmdl` lists one of its meshes, so the file would not contain it."
+          "when": "No mesh group of an `.fmdl` lists one of its meshes, so the file would not contain it."
         },
         {
           "code": "fmdl_bone_slot_out_of_range",
           "effect": "Nothing to do.",
           "severity": "Warning",
-          "when": "In PES 2018 to 2021, a vertex is weighted to a bone slot past the mesh's bone group, so the game ignores that weight (the game's own models do this)."
+          "when": "A vertex of an `.fmdl` is weighted to a bone slot past the mesh's bone group, so the game ignores that weight (the game's own models do this)."
         },
         {
           "code": "fmdl_mesh_empty",
           "effect": "Nothing to do.",
           "severity": "Warning",
-          "when": "In PES 2018 to 2021, a mesh of an `.fmdl` has no faces."
+          "when": "A mesh of an `.fmdl` has no faces."
         },
         {
           "code": "fmdl_duplicate_bone_name",
           "effect": "Nothing to do.",
           "severity": "Warning",
-          "when": "In PES 2018 to 2021, an `.fmdl` has two bones of one name, which makes merges and `.skl` matching ambiguous."
+          "when": "An `.fmdl` has two bones of one name, which makes merges and `.skl` matching ambiguous."
         },
         {
           "code": "fmdl_weights_not_normalized",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "In PES 2018 to 2021, a vertex's weights sum to neither 255 nor 0."
+          "when": "The weights of an `.fmdl` vertex sum to neither 255 nor 0."
         },
         {
           "code": "fmdl_material_unused",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "In PES 2018 to 2021, an `.fmdl` has a material that no mesh uses."
+          "when": "An `.fmdl` has a material that no mesh uses."
         },
         {
           "code": "model_mesh_over_bone_limit",
-          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "In PES 2015 to 2017, a mesh of a `.model` is over a hard bone limit of the format, so the game cannot load it."
+          "when": "A mesh of a `.model` is over a hard bone limit of the format, so the game cannot load it."
         },
         {
           "code": "model_mesh_over_vertex_limit",
-          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "In PES 2015 to 2017, a mesh of a `.model` is over a hard vertex limit of the format, so the game cannot load it."
+          "when": "A mesh of a `.model` is over a hard vertex limit of the format, so the game cannot load it."
         },
         {
           "code": "model_mesh_over_face_limit",
-          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "In PES 2015 to 2017, a mesh of a `.model` is over a hard face limit of the format, so the game cannot load it."
+          "when": "A mesh of a `.model` is over a hard face limit of the format, so the game cannot load it."
         },
         {
           "code": "model_face_index_out_of_range",
-          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
+          "effect": "The folder is left out (a `Common/` or `Collars/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
-          "when": "In PES 2015 to 2017, a face of a `.model`, at any detail level, names a vertex that does not exist."
+          "when": "A face of a `.model`, at any detail level, names a vertex that does not exist."
         },
         {
           "code": "model_bone_slot_out_of_range",
           "effect": "Nothing to do.",
           "severity": "Warning",
-          "when": "In PES 2015 to 2017, a vertex is weighted to a bone slot past the mesh's bone group."
+          "when": "A vertex of a `.model` is weighted to a bone slot past the mesh's bone group."
         },
         {
           "code": "model_mesh_empty",
           "effect": "Nothing to do.",
           "severity": "Warning",
-          "when": "In PES 2015 to 2017, a mesh of a `.model` has no faces."
+          "when": "A mesh of a `.model` has no faces."
         },
         {
           "code": "model_duplicate_bone_name",
           "effect": "Nothing to do.",
           "severity": "Warning",
-          "when": "In PES 2015 to 2017, a `.model` has two bones of one name."
+          "when": "A `.model` has two bones of one name."
         },
         {
           "code": "model_lod_record_mismatch",
           "effect": "Nothing to do.",
           "severity": "Warning",
-          "when": "In PES 2015 to 2017, a `.model`'s level-of-detail record disagrees with its meshes' levels."
+          "when": "A `.model`'s level-of-detail record disagrees with its meshes' levels."
         },
         {
           "code": "model_weights_not_normalized",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "In PES 2015 to 2017, a vertex's weights do not sum to 1."
+          "when": "The weights of a `.model` vertex do not sum to 1."
         },
         {
           "code": "model_degenerate_face",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "In PES 2015 to 2017, a face of a `.model` uses one vertex twice."
+          "when": "A face of a `.model` uses one vertex twice."
         },
         {
           "code": "model_material_unused",
           "effect": "Nothing to do.",
           "severity": "Info",
-          "when": "In PES 2015 to 2017, a `.model` has a material name that no mesh uses."
+          "when": "A `.model` has a material name that no mesh uses."
         },
         {
           "code": "mtl_material_duplicate",
-          "effect": "The folder is left out.",
+          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
           "when": "A `.mtl` lists one material twice."
         },
         {
           "code": "mtl_state_invalid",
-          "effect": "The folder is left out.",
+          "effect": "The folder is left out (a `Common/` file is left out alone), but `pass_through` packs it as it is.",
           "severity": "Error",
           "when": "A `.mtl` state value is out of range (a `ztest` other than 1, or a `blendmode` or `alphablend` other than 0 or 1)."
         },
@@ -1255,8 +1255,8 @@ const BUILD_HELP = {
         },
         {
           "code": "source_read_failed",
-          "effect": "An optional root file that cannot be read is left out. A portrait, logo, collar or referee marker that cannot be read is left out alone, while a file its folder cannot do without takes the folder with it. If a player's model passes the check and cannot be read by the compile, only its part (face, boots or gloves) is left out. When required metadata cannot be read or the source is unusable, the export is left out. A failure of the run's own output stops the compile.",
-          "severity": "Error or Fatal",
+          "effect": "An optional root file that cannot be read is left out. A portrait, logo, collar or referee marker that cannot be read is left out alone, while a file its folder cannot do without takes the folder with it. If a player's model passes the check and cannot be read by the compile, only its part (face, boots or gloves) is left out. When required metadata cannot be read or the source is unusable, the export is left out.",
+          "severity": "Error",
           "when": "A file of the export could not be read when it was needed."
         },
         {
@@ -1267,15 +1267,15 @@ const BUILD_HELP = {
         },
         {
           "code": "team_name_unknown",
-          "effect": "The export is not compiled. Check the name against the `teams_list_path` file, or add the team to it.",
+          "effect": "The export is not compiled. Check the name against the teams list, or add the team to it.",
           "severity": "Error",
-          "when": "The export's first word names no team in the `teams_list_path` file."
+          "when": "The export's first word names no team in the teams list (the `teams_list_path` file)."
         },
         {
           "code": "teams_list_read_only",
           "effect": "The teams list is not changed. Make that folder writable or fix the file, then type the ID again.",
           "severity": "Warning",
-          "when": "An ID typed into an export's ID cell in the grid could not be added to the teams list: the folder that holds the `teams_list_path` file is missing or cannot be written to, or the file cannot be read as a teams list."
+          "when": "An ID typed into an export's ID cell in the grid could not be added to the teams list (the `teams_list_path` file): the folder that holds the file is missing or cannot be written to, or the file cannot be read as a teams list."
         },
         {
           "code": "export_tag_missing",
@@ -1333,9 +1333,9 @@ const BUILD_HELP = {
         },
         {
           "code": "player_number_duplicate",
-          "effect": "Both folders are left out.",
+          "effect": "All of those folders are left out.",
           "severity": "Error",
-          "when": "Without `players.txt`, two player folder names claim the same slot."
+          "when": "Without `players.txt`, two or more player folder names claim the same slot."
         },
         {
           "code": "file_type_disallowed",
@@ -1423,21 +1423,21 @@ const BUILD_HELP = {
         },
         {
           "code": "texture_stem_conflict",
-          "effect": "The folder is left out (the model folder or the kit, or `all/` itself, so no kit inherits from it). In `Portraits/` and `Common/` the two files are left out.",
+          "effect": "The folder is left out (the model folder or the kit, or `all/` itself, so no kit inherits from it). In `Portraits/` and `Common/` only those files are left out.",
           "severity": "Error",
-          "when": "Two images in one folder share a name, whatever their extensions (`hair.dds` beside `hair.png`, beside the link `hair.png.common`, or beside `hair_mips_alpha255-0.png`, which is `hair` too), or two in `Portraits/` share a number."
+          "when": "Two or more images in one folder share a name, whatever their extensions (`hair.dds` beside `hair.png`, beside the link `hair.png.common`, or beside `hair_mips_alpha255-0.png`, which is `hair` too), or two or more in `Portraits/` share a number."
         },
         {
           "code": "fmdl_name_invalid",
-          "effect": "The folder is left out.",
+          "effect": "The folder is left out. Rename the model, and any `.common` link to it, to end with `boots` in `Boots/`, or with `glove_l`, `glove_r`, `handL` or `handR` in `Gloves/` (`new_boots.fmdl`).",
           "severity": "Error",
-          "when": "In PES 2018 to 2021, a model anywhere in a shared `Boots/` or `Gloves/` folder, or one a `.common` link there stands for, has a name that does not resolve to that category's allowed names."
+          "when": "In PES 2018 to 2021, a model anywhere in a shared `Boots/` or `Gloves/` folder, or one a `.common` link there stands for, has a name that does not end with that kind of part."
         },
         {
           "code": "model_name_invalid",
-          "effect": "The folder is left out.",
+          "effect": "The folder is left out. Rename the model to end with `boots` in `Boots/`, or with `glove_l`, `glove_r`, `handL` or `handR` in `Gloves/` (`new_boots.model`).",
           "severity": "Error",
-          "when": "In PES 2015 to 2017, a model anywhere in a shared `Boots/` or `Gloves/` folder lacks that category's suffix."
+          "when": "In PES 2015 to 2017, a model anywhere in a shared `Boots/` or `Gloves/` folder has a name that does not end with that kind of part."
         },
         {
           "code": "edithair_unsupported",
@@ -1459,9 +1459,9 @@ const BUILD_HELP = {
         },
         {
           "code": "kit_slot_duplicate",
-          "effect": "Both kits are left out; neither is picked.",
+          "effect": "All of those kits are left out; none is picked.",
           "severity": "Error",
-          "when": "Two `Kits/` subfolders resolve to the same slot (`p1/` and `p1 - Lakers/`)."
+          "when": "Two or more `Kits/` subfolders resolve to the same slot (`p1/` and `p1 - Lakers/`)."
         },
         {
           "code": "kit_texture_name_invalid",
@@ -1527,7 +1527,7 @@ const BUILD_HELP = {
           "code": "logo_role_duplicate",
           "effect": "No logo is built for the team.",
           "severity": "Error",
-          "when": "Two files claim the same logo role (two `logo*`, or two `logo_small*`)."
+          "when": "Two or more files claim the same logo role (several `logo*`, or several `logo_small*`)."
         },
         {
           "code": "logo_small_without_main",
@@ -1557,7 +1557,7 @@ const BUILD_HELP = {
       "title": "The Compiler",
       "topics": [
         {
-          "body": "An export is a folder, a `.zip` or a `.7z` that holds one team's models, kits and images:\n\n```text\nco Full Spring 2026/\n    Players/05 - Bob/        a folder per player: his models, textures and settings\n    Faces/  Boots/  Gloves/  models several players wear\n    Common/                  models and textures any player can use\n    Kits/p1/                 a folder per kit: p1 to p9, and g1 for the goalkeeper\n    Portraits/05.png\n    Collars/collar_12.fmdl\n    logo.png\n    colors.txt               the team's colors\n    notes.txt                a note for whoever compiles the cup\n```\n\nThe window checks the exports by itself, and again a moment after anything in the exports folder\nchanges. To add an export, drop it on the Compiler's window, which copies it into that folder.\n\n**The export's name**\n\nThe first word is the team (`co` for /co/) and the second says what the export covers:\n\n- `Full` is everything the team has for the cup. It replaces the team's kits: one the\n  export does not hold is no longer offered in the game.\n- `Midcup` adds to what is installed. A kit folder in it can leave out `config.toml`, the `kit`\n  texture or `colors.txt`, and the kit keeps the installed one.\n\nAn export whose name has neither is not compiled. Its row in the window then has a button for\neach, which renames the export.\n\nThe name of a referee export has `refs` as its first word and needs no second one.\n\n**Names inside the export**\n\nSome wrong names have a button that corrects them: a file with an extra `.txt`, which Windows may\nhide (`settings.toml.txt`, `players.txt.txt`), a portrait named `player_05.dds` and a player folder\nnamed `15_Snuffy`. Click the cell or the team's name that shows the problem, then **Rename** under the\nproblem's text. A `.zip` or `.7z` export has no such button.\n\n**Players**\n\nA player folder's name starts with his number, from 1 to 23 (`05`, `05 Bob` or `05 - Bob`). A\n`players.txt` beside `Players` can give the numbers instead, one line per player: `05 Bob` gives\nnumber 5 to the folder `Bob`. It must then list every folder, and can list one folder under\nseveral numbers.\n\nA model's name says which part of the player it is:\n\n- boots: `boots`, or a name ending in `_boots` (`kit_boots.fmdl`);\n- gloves: `glove_l`, `glove_r`, `handL` or `handR`, or a name ending in `_` and one of them;\n- the face: any other name.\n\nOn PES 2018 to 2021 several models for one part are merged into one, so the materials they have in\ncommon must be the same in all of them, and so must their bones.\n\nA player folder can sort its files into subfolders of any name. `settings.toml`,\n`ingame_face.toml`, `fpc_on`, `fpc_off`, `face.xml`, `face_diff.bin`, `face_diff.xml`,\n`fcl_hair_sim.fclo`, a `.copy` link and the `portrait` image are the exception: they go directly in\nthe player's folder.\n\n**A player with no face model**\n\nHe shows no head in the game, because his body model is expected to bring one. For the head the\ngame builds itself, add an `ingame_face.toml` to his folder. It sets his face, hair and iris, and an\nempty one gives the game's default face.\n\n**A player with another player's face**\n\nAdd an empty file named after the other player's ID plus `.copy`: with `7511.copy` in his folder, he\nhas the face and hair of player 7511. A teammate's ID is the team's ID followed by his two-digit\nnumber. The game shows that face in place of his own, so his folder cannot also have a `face_high`,\n`hair_high` or `oral` model, a `.face` link or an `ingame_face.toml`.\n\n**Models several players wear**\n\nPut the model in a folder of its own under `Faces`, `Boots` or `Gloves`, then add an empty file with\nthat folder's name to each player who wears it: `Crocs.boots` stands for `Boots/Crocs`,\n`Longhair.face` for `Faces/Longhair`, and `Keeper.gloves` for `Gloves/Keeper`. A player can link one\nfolder of each kind, and wears it together with any models of his own for that part.\n\nA team has room for 17 shared `Boots` folders and 17 shared `Gloves` folders. One that a single\nplayer links does not count.\n\n**The `Common` folder**\n\nA player uses a file of `Common` through an empty file named after it plus `.common`, at the same\nplace in his folder: `hair.dds.common` stands for `Common/hair.dds`, and `face/torso.fmdl.common`\nfor `Common/face/torso.fmdl`. The game then loads one copy of the texture for the whole team.\n\nA model or `.mtl` can also name a texture there by its path, starting with `team_common_folder/`.\nThe game's own common textures start with `common_folder/`.\n\n**Textures**\n\nAny of `.dds`, `.ftex`, `.png`, `.jpg`, `.bmp`, `.webp`, `.tga`, `.tif` and `.jxl` works, on every PES\nversion. The sizes the game can load are:\n\n- PES 2015 to 2017: width and height a multiple of 4. A kit's main texture needs powers of two (512,\n  1024, 2048), up to 2048.\n- PES 2018 to 2021: width or height a power of two.\n- Portraits: width and height a power of two.\n\nA normal map saved as an uncompressed `.dds` or `.ftex` needs a name ending in `_nrm`\n(`skin_nrm.dds`), because the game only reads compressed ones.\n\n**Mip levels of your own**\n\nThe farther the camera is from a texture, the smaller the copy of it the game draws, called a mip level: level 0 is the texture\nitself, level 1 half its size, level 2 a quarter, and so on. The Compiler makes these levels from the texture, unless it is a\n`.dds` or `.ftex` that carries its own. You can give your own, to make a part fade or change with the distance, and then every\nlevel you do not give is made from the texture, even when the `.dds` or `.ftex` carried its own:\n\n- An image named after the texture plus `_mip2` gives level 2 (`body_mip2.png`, beside `body.png`). `_mip2-4` gives levels 2 to\n  4, and `_mip3+` level 3 and every smaller one. The image can be any size: it is resized to each level.\n- `_mips_alpha` and a list of values at the end of the texture's own name fade its levels one by one, 255 keeping a level as it is\n  and 0 making it invisible: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, makes level 2 half transparent and every\n  smaller level invisible. A level given by a `_mip` image is used as drawn, not faded, and its name leaves out `_mips_alpha` and\n  the list: `body_mip1.png` beside `body_mips_alpha255-255-127-0.png`. Models still name the texture `body`. A normal map cannot\n  be faded this way.\n\n**Textures that change with the kit**\n\nA model that names the texture `team_kit` shows the kit being worn (`team_gk_kit` for a\ngoalkeeper's).\n\nFor a texture of your own per kit, name the files `pants_kit1.dds`, `pants_kit2.dds` and so on, and\nhave the model name `pants_kitN`. A kit with no file of its own gets `pants_kitF.dds`. On PES 2015 to\n2017 the models of a player's face can change with the kit in the same way (`pants_kit1.model`).\n\n**Materials (`.mtl`)**\n\nA `.model` uses the `.mtl` whose name is the start or the end of its own (`body.mtl` for\n`body_high.model`), else `materials.mtl`, else any other. One in the model's own subfolder comes\nbefore one in the player's folder.\n\n**Models made for the other games**\n\nPES 2015 to 2017 load `.model` files and PES 2018 to 2021 load `.fmdl` files. Each is converted for\nthe other games, unless one of the same name is already there in the right format. `.glb` and\n`.gltf` models are not read yet.\n\nA `.skl` named after an `.fmdl` gives its skeleton. Without one, the model is taken to be on PES\n2021's.\n\nMetal materials converted for PES 2015 to 2017 reflect a built-in image. To replace it, add a texture\nnamed `env` (`env.png`) to the folder.\n\n**Your own `face.xml`**\n\nOn PES 2015 to 2017 a face is listed in a `face.xml`, which the Compiler writes from the models' names. A\nplayer folder can hold its own instead, and only the models and `.mtl` files it names are then\nused. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are\npacked whether or not the xml lists them, because the game loads them by name. The xml names a\nfile of the folder as `./body.model`.\n\n**Kits**\n\nA kit folder can carry a label after its number (`p1 - Lakers`). It holds:\n\n- the textures: `kit`, `kit_back`, `kit_chest`, `kit_leg`, `kit_name`, and `kit_mask` for PES 2015 to\n  2017 or `kit_srm` for PES 2018 to 2021;\n- `config.toml`, the kit config;\n- `colors.txt`, the kit's two colors in the game's menus. Without it, a `Full` export takes them from\n  the `kit` texture;\n- an empty file `icon_<N>` (`icon_7`) for the kit's icon in the menus, up to 23.\n\nA texture in `Kits/all` is used by every kit that lacks it.\n\nThe socks are laid out differently on the kits of PES 2015 to 2017 and of PES 2018 to 2021. If a kit\nwas drawn for the other games, add an empty file named `pre-fox` (drawn for PES 2015 to 2017) or\n`fox` (for PES 2018 to 2021) to its folder, and the socks are moved to where they belong.\n\n**Colors**\n\nA `colors.txt` holds one color per line, as `#c11200` or `193 18 0`, after a label if you like\n(`Shirt: #c11200`). The one at the export's root gives the team's colors, up to four. A color it does\nnot give stays as installed.\n\n**Logo**\n\nThe logo can have any size: the Compiler makes the three the game needs from it. A `logo_small`\nimage beside it is used for the smallest.\n\nAn image that is not square is fitted inside a transparent square. Name it `logo_crop` to cut its\nsides off instead, or `logo_stretch` to stretch it.\n\n**Portraits**\n\nA portrait is an image named by the player's number in `Portraits` (`05.png`, `05 - Bob.png`), or one\nnamed `portrait` in his folder.\n\n**Custom collars**\n\n`Collars/collar_12.fmdl` replaces the game's collar 12, and every kit of the team wears it. An export\ncan bring one collar, and two teams cannot replace the same one. Collar 105 is taken.\n\n**Hidden bodies (FPC)**\n\nAn empty file `fpc_on` in a player's folder hides his body, so that his own model takes its place.\nEvery kit config of the team then gets the values this needs. The Compiler never takes them out\nagain: when the team stops using FPC, change them in the kit configs yourself.\n\nA player with `fpc_on` shows the team's kit only if one of his models uses a texture that changes\nwith it (`kitN` or `team_kit`). When none does, the Compiler writes his star rating as 0, so that the\npre-match screen, where members look at a kit while picking one, is more likely to show a\nteammate who wears it. A player with a `.copy` link keeps his rating. For any other player to keep\nhis, put a minus before it in his `settings.toml` (`star_rating = -7`), but only on special\noccasions. The star rating exists from PES 2019 on.\n\n**Referees**\n\nA `refs` export holds its referees in `Players`, with the same shared folders as a team's. Its\n`players.txt` is required and gives each folder its slots, from 1 to 35: a referee with more\nslots shows up more often. A `ref_marker.dds` beside it (the cup's logo, say) is drawn on the\nground under every referee.\n\nThe referees go into a CPK of their own, which also holds their kits. The\n**Refs CPK name** setting names it.\n\n**For whoever compiles the cup**\n\nA compile gathers the `notes.txt` of the exports it compiles into `teamnotes.txt` in the output folder.\n\nTwo folders you can add to the data folder change what a compile makes. The data folder is where the\napp keeps its settings: `data` beside `UTW.exe`, or `%APPDATA%\\unlimited-tool-works` if you chose your\nuser folder at the first start (`~/.config/unlimited-tool-works` on Linux).\n\n- `overrides` holds files that go in as they are, each at its path below that folder\n  (`overrides/common/etc/TeamColor.bin`). They win over the exports' own.\n- `templates` holds files that replace the Compiler's built-in ones:\n\n| File | Replaces |\n|---|---|\n| `TeamColor.bin`, `UniColor.bin` | The team and kit color files, when no installed CPK has them |\n| `UniformParameter18.bin`, `UniformParameter19.bin` | The kit config file, when no installed CPK has it (PES 2018, and PES 2019 to 2021) |\n| `placeholder_kit.dds` | The texture of a kit that has none |\n| `kit_mask.dds` | The mask of a kit that has none, on PES 2015 to 2017 |\n| `body.skl` | The skeleton of boots and hair that have none |\n| `face_diff.bin`, `fcl_hair_sim.fclo` | The same files of a face that has none |\n| `dummy.model`, `dummy.mtl` | The invisible neck of a PES 2015 to 2017 face that has none |\n| `env.dds` | The image converted metal materials reflect |\n| `uniform.mtl` | The materials a `.model` collar is read with |\n| `DpFileList.bin` | The cup's official list of CPKs |\n| `placeholder.cpk` | The empty CPK written for an entry of that list that has none |\n| `referees_fox/`, `referees_prefox/` | The files of the referees CPK, each at its path in it (PES 2018 to 2021, and PES 2015 to 2017) |\n\nThe team colors, kit colors and kit configs build on those of the CPKs that `DpFileList.bin`\nlists before the one being compiled, and in Cup DLC mode on those of the bins CPK\ninstalled in the game, so the teams this compile does not touch keep theirs.\n\n**An export in the old format**\n\nAn export in the old format is not compiled. In the window, click **Upgrade** on its row: the\nexport moves to the `old_exports` folder beside the app, and the Export upgrader opens. Click\n**Upgrade** there too. The upgraded copy goes into the exports folder, so it then has a row of its\nown here.\n\n**Two exports of one team**\n\nWhen two exports are for the same team, neither is compiled. In the window, click **Disable** or\n**Move to unused** on the row of the one you don't want. **Enable** brings a disabled one back.\n",
+          "body": "An export is a folder, a `.zip` or a `.7z` that holds one team's models, kits and images:\n\n```text\nco Full Spring 2026/\n    Players/05 - Bob/        a folder per player: his models, textures and settings\n    Faces/  Boots/  Gloves/  models several players wear\n    Common/                  models and textures any player can use\n    Kits/p1/                 a folder per kit: p1 to p9, and g1 for the goalkeeper\n    Portraits/05.png\n    Collars/collar_12.fmdl\n    logo.png\n    colors.txt               the team's colors\n    notes.txt                a note for whoever compiles the cup\n```\n\nThe window checks the exports by itself, and again a moment after anything in the exports folder\nchanges. To add an export, drop it on the Compiler's window, which copies it into that folder.\n\n**The export's name**\n\nThe first word is the team (`co` for /co/) and the second says what the export covers:\n\n- `Full` is everything the team has for the cup. It replaces the team's kits: one the\n  export does not hold is no longer offered in the game.\n- `Midcup` adds to what is installed. A kit folder in it can leave out `config.toml`, the `kit`\n  texture or `colors.txt`, and the kit keeps the installed one.\n\nAn export whose name has neither is not compiled. Its row in the window then has a button for\neach, which renames the export.\n\nThe name of a referee export has `refs` as its first word and needs no second one.\n\n**Names inside the export**\n\nSome wrong names have a button that corrects them: a file with an extra `.txt`, which Windows may\nhide (`settings.toml.txt`, `players.txt.txt`), a portrait named `player_05.dds` and a player folder\nnamed `15_Snuffy`. Click the cell or the team's name that shows the problem, then **Rename** under the\nproblem's text. A `.zip` or `.7z` export has no such button.\n\n**Players**\n\nA player folder's name starts with his number, from 1 to 23 (`05`, `05 Bob` or `05 - Bob`). A\n`players.txt` beside `Players` can give the numbers instead, one line per player: `05 Bob` gives\nnumber 5 to the folder `Bob`. It must then list every folder, and can list one folder under\nseveral numbers.\n\nA model's name says which part of the player it is:\n\n- boots: `boots`, or a name ending in `_boots` (`kit_boots.fmdl`);\n- gloves: `glove_l`, `glove_r`, `handL` or `handR`, or a name ending in `_` and one of them;\n- the face: any other name.\n\nOn PES 2018 to 2021 several models for one part are merged into one, so the materials they have in\ncommon must be the same in all of them, and so must their bones.\n\nA player folder can sort its files into subfolders of any name. `settings.toml`,\n`ingame_face.toml`, `fpc_on`, `fpc_off`, `face.xml`, `face_diff.bin`, `face_diff.xml`,\n`fcl_hair_sim.fclo`, a `.copy` link and the `portrait` image are the exception: they go directly in\nthe player's folder.\n\n**A player with no face model**\n\nHe shows no head in the game, because his body model is expected to bring one. For the head the\ngame builds itself, add an `ingame_face.toml` to his folder. It sets his face, hair and iris, and an\nempty one gives the game's default face.\n\n**A player with another player's face**\n\nAdd an empty file named after the other player's ID plus `.copy`: with `7511.copy` in his folder, he\nhas the face and hair of player 7511. A teammate's ID is the team's ID followed by his two-digit\nnumber. The game shows that face in place of his own, so his folder cannot also have a `face_high`,\n`hair_high` or `oral` model, a `.face` link or an `ingame_face.toml`.\n\n**Models several players wear**\n\nPut the model in a folder of its own under `Faces`, `Boots` or `Gloves`, then add an empty file with\nthat folder's name to each player who wears it: `Crocs.boots` stands for `Boots/Crocs`,\n`Longhair.face` for `Faces/Longhair`, and `Keeper.gloves` for `Gloves/Keeper`. A player can link one\nfolder of each kind, and wears it together with any models of his own for that part.\n\nA team has room for 17 shared `Boots` folders and 17 shared `Gloves` folders. One that a single\nplayer links does not count.\n\n**The `Common` folder**\n\nA player uses a file of `Common` through an empty file named after it plus `.common`, at the same\nplace in his folder: `hair.dds.common` stands for `Common/hair.dds`, and `face/torso.fmdl.common`\nfor `Common/face/torso.fmdl`. The game then loads one copy of the texture for the whole team.\n\nA model or `.mtl` can also name a texture there by its path, starting with `team_common_folder/`.\nThe game's own common textures start with `common_folder/`.\n\n**Textures**\n\nAny of `.dds`, `.ftex`, `.png`, `.jpg`, `.bmp`, `.webp`, `.tga`, `.tif` and `.jxl` works, on every PES\nversion. The sizes the game can load are:\n\n- PES 2015 to 2017: width and height a multiple of 4. A kit's main texture needs powers of two (512,\n  1024, 2048), up to 2048.\n- PES 2018 to 2021: width or height a power of two.\n- Portraits: width and height a power of two.\n\nA normal map saved as an uncompressed `.dds` or `.ftex` needs a name ending in `_nrm`\n(`skin_nrm.dds`), because the game only reads compressed ones.\n\n**Mip levels of your own**\n\nThe farther the camera is from a texture, the smaller the copy of it the game draws, called a mip level: level 0 is the texture\nitself, level 1 half its size, level 2 a quarter, and so on. The Compiler makes these levels from the texture, unless it is a\n`.dds` or `.ftex` that carries its own. You can give your own, to make a part fade or change with the distance:\n\n- An image named after the texture plus `_mip2` gives level 2 (`body_mip2.png`, beside `body.png`). `_mip2-4` gives levels 2 to\n  4, and `_mip3+` level 3 and every smaller one. The image can be any size: it is resized to each level. Every level no image\n  gives is then made from the texture, even when the `.dds` or `.ftex` carried its own.\n- `_mips_alpha` and a list of values at the end of the texture's own name fade its levels one by one, 255 keeping a level as it is\n  and 0 making it invisible: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, makes level 2 half transparent and every\n  smaller level invisible. A level given by a `_mip` image is used as drawn, not faded, and its name leaves out `_mips_alpha` and\n  the list: `body_mip1.png` beside `body_mips_alpha255-255-127-0.png`. Models still name the texture `body`. A `.dds` or `.ftex`\n  that carries smaller levels has its own faded, and one that carries none gets them made if the list has two values or more. A\n  normal map cannot be faded this way.\n\n**Textures that change with the kit**\n\nA model that names the texture `team_kit` shows the kit being worn (`team_gk_kit` for a\ngoalkeeper's).\n\nFor a texture of your own per kit, name the files `pants_kit1.dds`, `pants_kit2.dds` and so on, and\nhave the model name `pants_kitN`. A kit with no file of its own gets `pants_kitF.dds`. On PES 2015 to\n2017 the models of a player's face can change with the kit in the same way (`pants_kit1.model`).\n\n**Materials (`.mtl`)**\n\nA `.model` uses the `.mtl` whose name is the start or the end of its own (`body.mtl` for\n`body_high.model`), else `materials.mtl`, else any other. One in the model's own subfolder comes\nbefore one in the player's folder.\n\n**Models made for the other games**\n\nPES 2015 to 2017 load `.model` files and PES 2018 to 2021 load `.fmdl` files. Each is converted for\nthe other games, unless one of the same name is already there in the right format. `.glb` and\n`.gltf` models are not read yet.\n\nA `.skl` named after an `.fmdl` gives its skeleton. Without one, the model is taken to be on PES\n2021's.\n\nMetal materials converted for PES 2015 to 2017 reflect a built-in image. To replace it, add a texture\nnamed `env` (`env.png`) to the folder.\n\n**Your own `face.xml`**\n\nOn PES 2015 to 2017 a face is listed in a `face.xml`, which the Compiler writes from the models' names. A\nplayer folder can hold its own instead, and only the models and `.mtl` files it names are then\nused. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are\npacked whether or not the xml lists them, because the game loads them by name. The xml names a\nfile of the folder as `./body.model`.\n\n**Kits**\n\nA kit folder can carry a label after its number (`p1 - Lakers`). It holds:\n\n- the textures: `kit`, `kit_back`, `kit_chest`, `kit_leg`, `kit_name`, and `kit_mask` for PES 2015 to\n  2017 or `kit_srm` for PES 2018 to 2021;\n- `config.toml`, the kit config;\n- `colors.txt`, the kit's two colors in the game's menus. Without it, a `Full` export takes them from\n  the `kit` texture;\n- an empty file `icon_<N>` (`icon_7`) for the kit's icon in the menus, up to 23.\n\nA texture in `Kits/all` is used by every kit that lacks it.\n\nThe socks are laid out differently on the kits of PES 2015 to 2017 and of PES 2018 to 2021. If a kit\nwas drawn for the other games, add an empty file named `pre-fox` (drawn for PES 2015 to 2017) or\n`fox` (for PES 2018 to 2021) to its folder, and the socks are moved to where they belong.\n\n**Colors**\n\nA `colors.txt` holds one color per line, as `#c11200` or `193 18 0`, after a label if you like\n(`Shirt: #c11200`). The one at the export's root gives the team's colors, up to four. A color it does\nnot give stays as installed.\n\n**Logo**\n\nThe logo can have any size: the Compiler makes the three the game needs from it. A `logo_small`\nimage beside it is used for the smallest.\n\nAn image that is not square is fitted inside a transparent square. Name it `logo_crop` to cut its\nsides off instead, or `logo_stretch` to stretch it.\n\n**Portraits**\n\nA portrait is an image named by the player's number in `Portraits` (`05.png`, `05 - Bob.png`), or one\nnamed `portrait` in his folder.\n\n**Custom collars**\n\n`Collars/collar_12.fmdl` replaces the game's collar 12, and every kit of the team wears it. An export\ncan bring one collar, and two teams cannot replace the same one. Collar 105 is taken.\n\n**Hidden bodies (FPC)**\n\nAn empty file `fpc_on` in a player's folder hides his body, so that his own model takes its place.\nEvery kit config of the team then gets the values this needs. The Compiler never takes them out\nagain: when the team stops using FPC, change them in the kit configs yourself.\n\nA player with `fpc_on` shows the team's kit only if one of his models uses a texture that changes\nwith it (`kitN` or `team_kit`). When none does, the Compiler writes his star rating as 0, so that the\npre-match screen, where members look at a kit while picking one, is more likely to show a\nteammate who wears it. A player with a `.copy` link keeps his rating. For any other player to keep\nhis, put a minus before it in his `settings.toml` (`star_rating = -7`), but only on special\noccasions. The star rating exists from PES 2019 on.\n\n**Referees**\n\nA `refs` export holds its referees in `Players`, with the same shared folders as a team's. Its\n`players.txt` is required and gives each folder its slots, from 1 to 35: a referee with more\nslots shows up more often. A `ref_marker.dds` beside it (the cup's logo, say) is drawn on the\nground under every referee.\n\nThe referees go into a CPK of their own, which also holds their kits. The\n**Refs CPK name** setting names it.\n\n**For whoever compiles the cup**\n\nA compile gathers the `notes.txt` of the exports it compiles into `teamnotes.txt` in the output folder.\n\nTwo folders you can add to the data folder change what a compile makes. The data folder is where the\napp keeps its settings: `data` beside `UTW.exe`, or `%APPDATA%\\unlimited-tool-works` if you chose your\nuser folder at the first start (`~/.config/unlimited-tool-works` on Linux).\n\n- `overrides` holds files that go in as they are, each at its path below that folder\n  (`overrides/common/etc/TeamColor.bin`). They win over the exports' own.\n- `templates` holds files that replace the Compiler's built-in ones:\n\n| File | Replaces |\n|---|---|\n| `TeamColor.bin`, `UniColor.bin` | The team and kit color files, when no installed CPK has them |\n| `UniformParameter18.bin`, `UniformParameter19.bin` | The kit config file, when no installed CPK has it (PES 2018, and PES 2019 to 2021) |\n| `placeholder_kit.dds` | The texture of a kit that has none |\n| `kit_mask.dds` | The mask of a kit that has none, on PES 2015 to 2017 |\n| `body.skl` | The skeleton of boots and hair that have none |\n| `face_diff.bin`, `fcl_hair_sim.fclo` | The same files of a face that has none |\n| `dummy.model`, `dummy.mtl` | The invisible neck of a PES 2015 to 2017 face that has none |\n| `env.dds` | The image converted metal materials reflect |\n| `uniform.mtl` | The materials a `.model` collar is read with |\n| `DpFileList.bin` | The cup's official list of CPKs |\n| `placeholder.cpk` | The empty CPK written for an entry of that list that has none |\n| `referees_fox/`, `referees_prefox/` | The files of the referees CPK, each at its path in it (PES 2018 to 2021, and PES 2015 to 2017) |\n\nThe team colors, kit colors and kit configs build on those of the CPKs that `DpFileList.bin`\nlists before the one being compiled, and in Cup DLC mode on those of the bins CPK\ninstalled in the game, so the teams this compile does not touch keep theirs.\n\n**An export in the old format**\n\nAn export in the old format is not compiled. In the window, click **Upgrade** on its row: the\nexport moves to the `old_exports` folder beside the app, and the Export upgrader opens. Click\n**Upgrade** there too. The upgraded copy goes into the exports folder, so it then has a row of its\nown here.\n\n**Two exports of one team**\n\nWhen two exports are for the same team, neither is compiled. In the window, click **Disable** or\n**Move to unused** on the row of the one you don't want. **Enable** brings a disabled one back.\n",
           "slug": "exports",
           "title": "What goes in an export"
         },

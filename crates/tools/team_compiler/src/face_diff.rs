@@ -21,7 +21,7 @@ pub(crate) enum FaceDiffError {
     RootNotDif(String),
     /// A `<dif>` holding child elements, Konami's structured form, which is not supported.
     DifHoldsElements,
-    /// A `face_diff.xml` with no base64 text, blank or empty.
+    /// A `face_diff.xml` or a `<dif>` with no base64 text, blank or empty.
     NoBase64,
     /// Base64 text that does not decode.
     Base64(DecodeError),
@@ -138,7 +138,9 @@ impl fmt::Display for FaceDiffError {
             FaceDiffError::DifHoldsElements => {
                 write!(f, "its <dif> holds elements instead of base64 text")
             }
-            FaceDiffError::NoBase64 => write!(f, "the file holds no base64 text"),
+            FaceDiffError::NoBase64 => {
+                write!(f, "the face diff is empty: it holds no base64 text")
+            }
             FaceDiffError::Base64(DecodeError::InvalidByte(_, byte)) => write!(
                 f,
                 "the base64 text holds {:?} where base64 cannot",
@@ -213,9 +215,12 @@ mod tests {
         );
         assert_eq!(
             reason(from_xml(b"<dif> </dif>")),
-            "the file holds no base64 text"
+            "the face diff is empty: it holds no base64 text"
         );
-        assert_eq!(reason(from_xml(b"")), "the file holds no base64 text");
+        assert_eq!(
+            reason(from_xml(b"")),
+            "the face diff is empty: it holds no base64 text"
+        );
         assert_eq!(reason(from_xml(b"\xFF\xFE")), "the file is not UTF-8 text");
         assert_eq!(
             reason(from_xml(b"<dif>RkFD")),

@@ -176,6 +176,8 @@
   packed under those names.
 - **Compiler**: on PES 2015 to 2017, a texture of `Common/` that a `.mtl` named by another
   extension than `.dds` (`team_common_folder/kit_shirt.png`) did not show in the game.
+- **Compiler**: on PES 2018 to 2021, a texture named `pants_kitN` beside `pants_kit1` stopped the
+  whole compile. It now serves the kits that have no texture of their own.
 - **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
   game, opened to an empty list with no reason given. It now shows a warning saying so, and the
   command line's `check-aatf`, `export-toml --all-teams` and `export-teams-list` refuse it. In the

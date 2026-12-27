@@ -127,14 +127,26 @@ pub(crate) const UNIFORM_COMMON: &str = "model/character/uniform/common/";
 pub(crate) const TEAM_FOLDER: &str = "team_folder";
 
 /// The team's Common written short in a `path`/`material` value or an FMDL's texture
-/// directory: `team_common_folder/`, one folder, compared ASCII case-insensitively.
+/// directory: `team_common_folder/`, one folder.
 pub(crate) const TEAM_COMMON_FOLDER: &str = "team_common_folder/";
 
 /// The game's own Common folder written short in a `path`/`material` value or an
-/// FMDL's texture directory: `common_folder/`, compared as written.
+/// FMDL's texture directory: `common_folder/`.
 pub(crate) const COMMON_FOLDER: &str = "common_folder/";
 
-/// What the `path` or `material` value `value` names (`Reference`).
+/// A CPK's root folder, which holds the game's Common folders and which no reference names: a
+/// value or a texture directory starting with it is refused.
+pub(crate) const CPK_ROOT: &str = "common/";
+
+/// What follows `prefix`, one of the Common folder prefixes, at the start of `value`, the two
+/// compared ASCII case-insensitively; `None` when `value` starts otherwise.
+pub(crate) fn after_prefix<'a>(value: &'a str, prefix: &str) -> Option<&'a str> {
+    let (head, rest) = value.split_at_checked(prefix.len())?;
+    head.eq_ignore_ascii_case(prefix).then_some(rest)
+}
+
+/// What the `path` or `material` value `value` names (`Reference`), its Common folder prefix
+/// in any letter case (`after_prefix`).
 pub(crate) fn reference(value: &str) -> Reference {
     if let Some(path) = value.strip_prefix("./")
         && path
@@ -145,22 +157,15 @@ pub(crate) fn reference(value: &str) -> Reference {
         let (directory, name) = split(path);
         return Reference::Local(format!("{directory}{}", name.replace('*', "win32")));
     }
-    // `common` is a CPK's root folder (`common/character1/…`), not a reference prefix: a
-    // value starting `common/` names the archive and is refused.
-    if value.starts_with("common/") {
+    if after_prefix(value, CPK_ROOT).is_some() {
         return Reference::CommonInvalid;
     }
-    if let Some(path) = value
-        .get(..TEAM_COMMON_FOLDER.len())
-        .filter(|prefix| prefix.eq_ignore_ascii_case(TEAM_COMMON_FOLDER))
-        .map(|_| &value[TEAM_COMMON_FOLDER.len()..])
-    {
+    if let Some(path) = after_prefix(value, TEAM_COMMON_FOLDER) {
         return common_rest(value, path);
     }
-    let rest = value
-        .strip_prefix(UNIFORM_COMMON)
+    let rest = after_prefix(value, UNIFORM_COMMON)
         .map(|rest| (rest, true))
-        .or_else(|| value.strip_prefix(COMMON_FOLDER).map(|rest| (rest, false)));
+        .or_else(|| after_prefix(value, COMMON_FOLDER).map(|rest| (rest, false)));
     let Some((rest, long_form)) = rest else {
         return Reference::Unchecked(value.to_owned());
     };
@@ -941,6 +946,7 @@ mod tests {
             "team_common_folder/legs_*.model",
             "model/character/uniform/common/team_folder/legs_*.model",
             "model/character/uniform/common/Team_Folder/legs_*.model",
+            "Model/Character/Uniform/Common/team_folder/legs_*.model",
         ] {
             assert_eq!(
                 reference(value),
@@ -983,6 +989,11 @@ mod tests {
             "common/specular.dds",
             "common/character1/model/character/uniform/common/714/x.dds",
             "common/",
+            "Common/hair.dds",
+            "COMMON/team_folder/hair.dds",
+            "Common_Folder/797/x.dds",
+            "Common_Folder/team_folder/legs.model",
+            "Model/Character/Uniform/Common/797/x.dds",
         ] {
             assert_eq!(reference(invalid), Reference::CommonInvalid, "{invalid}");
         }
@@ -991,6 +1002,8 @@ mod tests {
             ("common_folder/specular.dds", "specular.dds"),
             ("model/character/uniform/common/legs.model", "legs.model"),
             ("common_folder/team_folder", "team_folder"),
+            ("Common_Folder/specular.dds", "specular.dds"),
+            ("Model/Character/Uniform/Common/legs.model", "legs.model"),
         ] {
             assert_eq!(
                 reference(value),
@@ -1021,6 +1034,8 @@ mod tests {
             "team_common_folder/",
             "team_common_folder/a/",
             "model/character/uniform/common/team_folder/",
+            "commonwealth/x.dds",
+            "Common_Folders/x.dds",
         ] {
             assert_eq!(
                 reference(unchecked),

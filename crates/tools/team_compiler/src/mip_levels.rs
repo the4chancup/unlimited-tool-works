@@ -78,6 +78,13 @@ pub(crate) fn alpha_name(stem: &str) -> Option<(&str, Vec<u8>)> {
     (texture_role(base) != TextureRole::Normal).then_some((base, values))
 }
 
+/// Whether `stem` carries a `_mips_alpha` list (`alpha_name`) of several values, which gives
+/// the texture the full chain even when its file holds the top level alone
+/// (`dds_convert::with_levels`).
+pub(crate) fn alpha_makes_levels(stem: &str) -> bool {
+    alpha_name(stem).is_some_and(|(_, values)| values.len() > 1)
+}
+
 /// `stem` as the texture it names: the base of a well-formed `_mips_alpha` name
 /// (`alpha_name`), else `stem` itself.
 pub(crate) fn texture_stem(stem: &str) -> &str {

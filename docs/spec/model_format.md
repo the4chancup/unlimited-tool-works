@@ -131,8 +131,8 @@ Rules:
   `kit2/armor_bsm.dds` is the set `kitN/armor_bsm`, which a model names as `./kitN/armor_bsm`,
   one folder per kit holding a whole set of a kit's textures under their plain names. In
   `Common/`, a player's `kitN/` folder of links reaches it ("Link files").
-- **A `kitN` reference never exists as a file** in the export (on PES 18-21 the output
-  holds the set's fallback under it, below). Wherever a path is looked up (a `./` texture
+- **A `kitN` reference needs no file** in the export (on PES 18-21 the output holds the set's
+  fallback under it, below, or a texture that the member named so). Wherever a path is looked up (a `./` texture
   path, a `.common` link's target, a Common path), a `kitN` stem or directory names its set and
   is found when a file of the set is.
 - **Every kit number the export defines needs a variant.** The team's `Kits/` folder lists its
