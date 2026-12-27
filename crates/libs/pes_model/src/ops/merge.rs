@@ -21,13 +21,13 @@ use crate::model::Model;
 /// Why several parts could not be merged into one model.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum MergeError {
-    /// Two parts define one material name differently.
-    #[error("material {name} is defined differently in two parts")]
+    /// A material of this name has two different definitions.
+    #[error("material {name} has two different definitions")]
     MaterialConflict {
         /// The conflicting material name.
         name: String,
         /// The positions in `merge`'s slice of the part that first defined the name and
-        /// the one that differs from it.
+        /// the one that differs from it: the same position twice when one part has both.
         parts: [usize; 2],
     },
     /// Two parts carry one bone name with different matrices.
@@ -458,7 +458,8 @@ mod tests {
     }
 
     // `parts` names the part that first defined the name and the one that
-    // differs from it: the middle part lacks the name in conflict.
+    // differs from it, wherever the part that lacks the name in conflict
+    // stands.
     #[test]
     fn a_conflict_names_the_first_definer_and_the_differing_part() {
         let cap = model(CAP);
@@ -467,25 +468,35 @@ mod tests {
         lacking.bones[0].name = "sk_shoulder_l_copy".to_owned();
         let mut moved = cap.clone();
         moved.bones[0].matrix[3] += 1.0;
-        assert_eq!(
-            merge(&[(&cap, &cap_mtl), (&lacking, &cap_mtl), (&moved, &cap_mtl),]),
-            Err(MergeError::SkeletonConflict {
-                name: "sk_shoulder_l".to_owned(),
-                parts: [0, 2],
-            })
-        );
+        for (parts, named) in [
+            ([&cap, &lacking, &moved], [0, 2]),
+            ([&lacking, &cap, &moved], [1, 2]),
+        ] {
+            assert_eq!(
+                merge(&parts.map(|part| (part, &cap_mtl))),
+                Err(MergeError::SkeletonConflict {
+                    name: "sk_shoulder_l".to_owned(),
+                    parts: named,
+                })
+            );
+        }
 
         let mut lacking_set = cap_mtl.clone();
         lacking_set.materials[0].name = "other".to_owned();
         let mut changed_set = cap_mtl.clone();
         changed_set.materials[0].shader = "Other".to_owned();
-        assert_eq!(
-            merge(&[(&cap, &cap_mtl), (&cap, &lacking_set), (&cap, &changed_set),]),
-            Err(MergeError::MaterialConflict {
-                name: cap_mtl.materials[0].name.clone(),
-                parts: [0, 2],
-            })
-        );
+        for (sets, named) in [
+            ([&cap_mtl, &lacking_set, &changed_set], [0, 2]),
+            ([&lacking_set, &cap_mtl, &changed_set], [1, 2]),
+        ] {
+            assert_eq!(
+                merge(&sets.map(|set| (&cap, set))),
+                Err(MergeError::MaterialConflict {
+                    name: cap_mtl.materials[0].name.clone(),
+                    parts: named,
+                })
+            );
+        }
     }
 
     #[test]

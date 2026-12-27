@@ -1801,8 +1801,7 @@ fn folder_tasks(
         return;
     }
     // The template environment map is one of the folder's textures, so a folder holding no
-    // texture of its own still gets a textures task for it. One emitting nothing is not
-    // planned: the writer takes an empty textures batch for a failed one and drops the folder.
+    // texture of its own still gets a textures task for it.
     let has_textures = folder.takes_template_environment_map()
         || !folder_files(&folder, |_, _, _, role| {
             matches!(role, PlayerFile::Texture { .. })

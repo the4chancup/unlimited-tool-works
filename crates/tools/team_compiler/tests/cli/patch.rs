@@ -82,7 +82,7 @@ fn compile_a_player_whose_only_task_fails(name: &str, settings: &[u8]) -> Vec<St
     let lines = run.messages();
     assert_eq!(run.exit_code(), 1, "{lines:#?}");
     let failed = "co Midcup Settle: Error skl_merge_conflict [DropPart] at \
-            Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)";
+            Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl, part=boots)";
     assert!(
         lines.iter().any(|line| line == failed),
         "{failed}: {lines:#?}"

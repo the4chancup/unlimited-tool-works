@@ -35,13 +35,13 @@ fn within_tolerance(a: [f32; 4], b: [f32; 4]) -> bool {
 /// Why several parts could not be merged into one model.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum MergeError {
-    /// Two parts define a material instance of this name differently.
-    #[error("material instance {name} is defined differently in two parts")]
+    /// A material instance of this name has two different definitions.
+    #[error("material instance {name} has two different definitions")]
     MaterialConflict {
         /// The conflicting material name.
         name: String,
         /// The positions in `merge`'s slice of the part that first defined the name and
-        /// the one that differs from it.
+        /// the one that differs from it: the same position twice when one part has both.
         parts: [usize; 2],
     },
     /// A bone present in several parts has a `world_position` differing by
@@ -764,34 +764,43 @@ mod tests {
     }
 
     // `parts` names the part that the merged bone or material comes from and the one that
-    // differs from it: the middle part lacks the name in conflict.
+    // differs from it, wherever the part that lacks the name in conflict stands.
     #[test]
     fn a_conflict_names_the_first_definer_and_the_differing_part() {
-        let mut moved = part(&[("A", None), ("P", None)]);
+        let first = part(&[("A", None), ("P", None)]);
+        let lacking = part(&[("P", None)]);
+        let mut moved = first.clone();
         moved.bones[0].local_position[0] = 1.0;
-        assert_eq!(
-            merge(&[
-                part(&[("A", None), ("P", None)]),
-                part(&[("P", None)]),
-                moved
-            ]),
-            Err(MergeError::SkeletonConflict {
-                name: "A".to_owned(),
-                parts: [0, 2],
-            })
-        );
+        for (parts, named) in [
+            ([&first, &lacking, &moved], [0, 2]),
+            ([&lacking, &first, &moved], [1, 2]),
+        ] {
+            assert_eq!(
+                merge(&parts.map(Model::clone)),
+                Err(MergeError::SkeletonConflict {
+                    name: "A".to_owned(),
+                    parts: named,
+                })
+            );
+        }
 
-        let mut other = part(&[]);
-        other.materials[0].name = "other".to_owned();
+        let first = part(&[]);
+        let mut lacking = part(&[]);
+        lacking.materials[0].name = "other".to_owned();
         let mut changed = part(&[]);
         changed.materials[0].shader = "different".to_owned();
-        assert_eq!(
-            merge(&[part(&[]), other, changed]),
-            Err(MergeError::MaterialConflict {
-                name: "mat".to_owned(),
-                parts: [0, 2],
-            })
-        );
+        for (parts, named) in [
+            ([&first, &lacking, &changed], [0, 2]),
+            ([&lacking, &first, &changed], [1, 2]),
+        ] {
+            assert_eq!(
+                merge(&parts.map(Model::clone)),
+                Err(MergeError::MaterialConflict {
+                    name: "mat".to_owned(),
+                    parts: named,
+                })
+            );
+        }
     }
 
     #[test]

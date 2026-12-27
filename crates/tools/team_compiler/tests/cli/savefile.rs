@@ -1144,7 +1144,7 @@ fn a_player_with_fpc_on_whose_face_fails_keeps_his_look_in_the_save() {
     for (_, folder, _) in players {
         let failed = format!(
             "Error skl_merge_conflict [DropPart] at Players/{folder} (skeleton=differs, \
-             parts=body.fmdl, torso.fmdl)"
+             parts=body.fmdl, torso.fmdl, part=face)"
         );
         assert!(
             lines.iter().any(|line| line.contains(&failed)),

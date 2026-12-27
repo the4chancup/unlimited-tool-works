@@ -560,18 +560,8 @@ fn with_refs_cpk(
     overrides: BTreeMap<String, PathBuf>,
     refs_tasks: Range<usize>,
 ) -> CpkOutput {
-    with_refs_cpk_for(folder, overrides, refs_tasks, Engine::Fox)
-}
-
-/// `with_refs_cpk` for a target of `engine`.
-fn with_refs_cpk_for(
-    folder: &Path,
-    overrides: BTreeMap<String, PathBuf>,
-    refs_tasks: Range<usize>,
-    engine: Engine,
-) -> CpkOutput {
     CpkOutput::new(OutputSink::cpk(folder.join("cup.cpk")), overrides, "", None)
-        .with_referees(Referees::cpk(folder.join("refs.cpk"), refs_tasks, engine))
+        .with_referees(Referees::cpk(folder.join("refs.cpk"), refs_tasks))
 }
 
 /// `entries`, then every game path of the embedded Fox referee template tree but those of
@@ -692,7 +682,7 @@ fn a_run_whose_only_commit_is_the_refs_export_s_writes_the_bins_for_the_referee_
 fn on_pes_17_a_run_whose_only_commit_is_the_refs_export_s_writes_the_refs_cpk_alone() {
     let temp = scratch("writer_refs_alone_pes17");
     let folder = temp.path();
-    let mut output = with_refs_cpk_for(folder, BTreeMap::new(), 0..1, Engine::PreFox);
+    let mut output = with_refs_cpk(folder, BTreeMap::new(), 0..1);
     output.submit(batch(0, &["refs/a.bin"], None)).unwrap();
 
     let (written, _entries, messages, _) = output
@@ -788,7 +778,7 @@ fn a_refs_task_s_entry_at_a_tree_path_replaces_the_tree_s_file_with_no_finding()
     let folder = temp.path();
     let texture = "common/character1/model/character/uniform/common/999/refkit/texture.dds";
     let templates = Templates::embedded();
-    let mut output = with_refs_cpk_for(folder, BTreeMap::new(), 0..1, Engine::PreFox);
+    let mut output = with_refs_cpk(folder, BTreeMap::new(), 0..1);
     output
         .submit(TaskBatch {
             entries: vec![(texture.to_owned(), b"the member's refkit texture".to_vec())],
@@ -858,7 +848,7 @@ fn refs_tree(
     templates: &Templates,
     entries: &[Entry],
 ) -> Vec<(&'static str, Vec<u8>)> {
-    let mut output = with_refs_cpk_for(folder, BTreeMap::new(), 0..1, version.engine());
+    let mut output = with_refs_cpk(folder, BTreeMap::new(), 0..1);
     output
         .submit(TaskBatch {
             entries: entries.to_vec(),
@@ -1018,7 +1008,7 @@ fn the_pre_fox_marker_replaces_the_tree_s_prop_texture_and_the_configs_keep_coll
     let folder = temp.path();
     let marker = paths::referee_marker(Engine::PreFox);
     let templates = Templates::embedded();
-    let mut output = with_refs_cpk_for(folder, BTreeMap::new(), 0..1, Engine::PreFox);
+    let mut output = with_refs_cpk(folder, BTreeMap::new(), 0..1);
     output
         .submit(TaskBatch {
             entries: vec![(marker.clone(), b"the member's marker".to_vec())],
@@ -1143,7 +1133,7 @@ fn referees_without_a_refs_cpk_bring_the_tree_into_the_sink_when_one_of_theirs_c
             "",
             None,
         )
-        .with_referees(Referees::in_sink(0..1, Engine::Fox))
+        .with_referees(Referees::in_sink(0..1))
     };
 
     let mut output = in_sink("committed.cpk");

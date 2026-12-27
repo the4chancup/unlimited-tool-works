@@ -104,7 +104,7 @@
   is about, no longer only his ID.
 - **Compiler**: a message about a name that doesn't exist, such as a link to a missing file, now
   gives the nearest name that does, and a message about something left out now ends with what it
-  was (`folder left out`).
+  was (`folder left out`). When a player's face, boots or gloves are left out, it says which.
 - **Compiler**: a team's kits and collars can now use collar 77, which 0.0.2 kept for the
   referees' marker.
 - **Compiler**: from PES 2019 on, a player with `fpc_on` none of whose models shows the team's kit

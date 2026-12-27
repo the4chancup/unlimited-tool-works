@@ -715,7 +715,7 @@ pub(crate) fn common_file<'a>(
 /// whose target is not in the export (`common_link_missing`'s exception). A `kitN` link
 /// (`kit_path_token`'s `Reference`) whose set `Common/` spells with member tokens
 /// (`kit1`…`kit9`, `kitF`) takes the spelling of the set's first member, its token written
-/// `kitN`: `jessie/kitN/armor_bsm` for `Common/Jessie/kit1/Armor_Bsm.dds`.
+/// `kitN`: `Jessie/kitN/Armor_Bsm` for `Common/Jessie/kit1/Armor_Bsm.dds`.
 pub(crate) fn common_texture_below(common: &[FileDescriptor], below: &str) -> String {
     let key = vtree::fold_name(below);
     // The texture each file is, without its extension and its alpha list.

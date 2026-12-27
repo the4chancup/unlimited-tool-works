@@ -1242,18 +1242,31 @@ fn on_fox_every_referee_kit_config_is_also_its_entry_in_the_team_cpk_s_uniform_p
     assert!(written == base, "every other entry is the bundled base's");
 }
 
+/// The marker's files that a refs CPK for `engine` must not hold: on Fox its collar, unless the
+/// marker went in; on pre-Fox a collar and a Common texture, which no marker is written as.
+fn absent_marker_files(engine: Engine) -> &'static [&'static str] {
+    match engine {
+        Engine::Fox => &[MARKER_COLLAR],
+        Engine::PreFox => &[
+            PRE_FOX_MARKER_MODEL,
+            PRE_FOX_MARKER_MTL,
+            PRE_FOX_EMPTY_COLLAR,
+            PRE_FOX_COMMON_MARKER_TEXTURE,
+        ],
+    }
+}
+
 /// Asserts that the refs CPK `entries` of `sandbox` is the one a compile of `version`
-/// writes without the marker: none of `collars`, no marker texture, every file of the
-/// template tree as it is and every kit config the template's — and on Fox each config
-/// also its `UniformParameter.bin` entry, on the template's collar.
+/// writes without the marker: none of the marker's files (`absent_marker_files`), no marker
+/// texture, every file of the template tree as it is and every kit config the template's — and
+/// on Fox each config also its `UniformParameter.bin` entry, on the template's collar.
 fn assert_markerless_refs_cpk(
     sandbox: &Sandbox,
     entries: &BTreeMap<String, Vec<u8>>,
     version: PesVersion,
-    collars: &[&str],
 ) {
-    for collar in collars {
-        assert!(!entries.contains_key(*collar), "no {collar}");
+    for file in absent_marker_files(version.engine()) {
+        assert!(!entries.contains_key(*file), "no {file}");
     }
     for path in entries.keys() {
         assert!(!path.contains("ref_marker"), "{path}");
@@ -1274,37 +1287,27 @@ fn assert_markerless_refs_cpk(
 }
 
 /// Compiles Ref A without `ref_marker.dds` for `version` in the sandbox `name`, and asserts
-/// that the refs CPK is the one without a marker (`assert_markerless_refs_cpk`). Returns the
-/// sandbox.
-fn assert_compiles_without_marker(name: &str, version: PesVersion, collars: &[&str]) -> Sandbox {
+/// that the refs CPK is the one without a marker (`assert_markerless_refs_cpk`).
+fn assert_compiles_without_marker(name: &str, version: PesVersion) {
     let sandbox = Sandbox::new(name);
     write_refs_with_marker(&sandbox, None);
 
     let (run, entries) = compile_for(&sandbox, version);
 
     assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
-    assert_markerless_refs_cpk(&sandbox, &entries, version, collars);
-    sandbox
+    assert_markerless_refs_cpk(&sandbox, &entries, version);
 }
 
 // TC-REF-08
 #[test]
 fn without_a_ref_marker_the_refs_cpk_holds_no_collar_and_the_template_kit_configs() {
-    assert_compiles_without_marker("ref_no_marker", PesVersion::Pes21, &[MARKER_COLLAR]);
+    assert_compiles_without_marker("ref_no_marker", PesVersion::Pes21);
 }
 
 // TC-REF-08
 #[test]
 fn without_a_ref_marker_a_pes_17_refs_cpk_holds_no_collar_pair_and_the_template_kit_configs() {
-    assert_compiles_without_marker(
-        "ref_no_marker_pes17",
-        PesVersion::Pes17,
-        &[
-            PRE_FOX_MARKER_MODEL,
-            PRE_FOX_MARKER_MTL,
-            PRE_FOX_EMPTY_COLLAR,
-        ],
-    );
+    assert_compiles_without_marker("ref_no_marker_pes17", PesVersion::Pes17);
 }
 
 // TC-REF-04
@@ -1327,13 +1330,8 @@ fn on_pes_17_a_ref_marker_replaces_the_template_prop_texture_and_nothing_else() 
     let marker = &entries[REFEREE_PROP_TEXTURE];
     let expected = convert_for(&tracer_player_file("shirt.dds"), PesVersion::Pes17);
     assert!(*marker == expected, "the marker converted for PES 17");
-    for path in [
-        PRE_FOX_MARKER_MODEL,
-        PRE_FOX_MARKER_MTL,
-        PRE_FOX_EMPTY_COLLAR,
-        PRE_FOX_COMMON_MARKER_TEXTURE,
-    ] {
-        assert!(!entries.contains_key(path), "no {path}");
+    for path in absent_marker_files(Engine::PreFox) {
+        assert!(!entries.contains_key(*path), "no {path}");
     }
     assert_tree_in(&entries, &tree);
     for (path, template) in template_configs(Engine::PreFox) {
@@ -1343,38 +1341,35 @@ fn on_pes_17_a_ref_marker_replaces_the_template_prop_texture_and_nothing_else() 
 
 // TC-REF-08
 #[test]
-fn a_ref_marker_that_fails_conversion_is_reported_and_left_out_with_its_collar() {
-    for (name, version) in [
-        ("ref_marker_failed_pes21", PesVersion::Pes21),
-        ("ref_marker_failed_pes17", PesVersion::Pes17),
-    ] {
-        let sandbox = Sandbox::new(name);
+fn a_ref_marker_that_fails_is_reported_and_left_out_with_its_collar() {
+    let failures = [
         // A codec the converter cannot decode: the deep pass's header checks pass it —
         // the codec refusal is the converter's — so its conversion is what fails.
-        write_refs_with_marker(&sandbox, Some(&texture_fixture("bc6h.dds")));
+        (
+            "codec",
+            texture_fixture("bc6h.dds"),
+            "texture_codec_unsupported",
+        ),
+        // A side under 4 pixels is under one block: `bc1_dds` builds the 2x2 the checks
+        // refuse and the converter takes.
+        ("size", bc1_dds(2, 2), "texture_too_small"),
+    ];
+    for (name, marker, code) in &failures {
+        for version in [PesVersion::Pes21, PesVersion::Pes17] {
+            let sandbox = Sandbox::new(&format!("ref_marker_{name}_pes{}", version.number()));
+            write_refs_with_marker(&sandbox, Some(marker));
 
-        let (run, entries) = compile_for(&sandbox, version);
+            let (run, entries) = compile_for(&sandbox, version);
 
-        let lines = run.messages();
-        assert!(
-            lines.contains(
-                &"refs Cup: Error texture_codec_unsupported [DropFile] at ref_marker.dds \
-                  (file=ref_marker.dds)"
-                    .to_owned()
-            ),
-            "{version}: {lines:#?}"
-        );
-        assert_eq!(run.exit_code(), 1, "{version}");
-        // Ref A still commits, so the refs CPK and its tree are written, without the marker.
-        let collars: &[&str] = match version.engine() {
-            Engine::Fox => &[MARKER_COLLAR],
-            Engine::PreFox => &[
-                PRE_FOX_MARKER_MODEL,
-                PRE_FOX_MARKER_MTL,
-                PRE_FOX_EMPTY_COLLAR,
-            ],
-        };
-        assert_markerless_refs_cpk(&sandbox, &entries, version, collars);
+            let lines = run.messages();
+            let failed = format!(
+                "refs Cup: Error {code} [DropFile] at ref_marker.dds (file=ref_marker.dds)"
+            );
+            assert!(lines.contains(&failed), "{version}, {failed}: {lines:#?}");
+            assert_eq!(run.exit_code(), 1, "{version}, {name}");
+            // Ref A still commits, so the refs CPK and its tree are written, without the marker.
+            assert_markerless_refs_cpk(&sandbox, &entries, version);
+        }
     }
 }
 
@@ -1400,42 +1395,6 @@ fn check_reports_a_ref_marker_whose_codec_the_converter_cannot_read() {
         "{lines:#?}"
     );
     assert_eq!(run.exit_code(), 1, "{lines:#?}");
-}
-
-// TC-REF-08
-#[test]
-fn a_ref_marker_under_one_block_is_dropped_and_the_refs_cpk_is_the_template_s() {
-    for (name, version) in [
-        ("ref_marker_too_small_pes21", PesVersion::Pes21),
-        ("ref_marker_too_small_pes17", PesVersion::Pes17),
-    ] {
-        let sandbox = Sandbox::new(name);
-        // A side under 4 pixels is under one block: `bc1_dds` builds the 2x2 the checks
-        // refuse and the converter takes.
-        write_refs_with_marker(&sandbox, Some(&bc1_dds(2, 2)));
-
-        let (run, entries) = compile_for(&sandbox, version);
-
-        let lines = run.messages();
-        assert!(
-            lines.contains(
-                &"refs Cup: Error texture_too_small [DropFile] at ref_marker.dds \
-                  (file=ref_marker.dds)"
-                    .to_owned()
-            ),
-            "{version}: {lines:#?}"
-        );
-        assert_eq!(run.exit_code(), 1, "{version}");
-        let collars: &[&str] = match version.engine() {
-            Engine::Fox => &[MARKER_COLLAR],
-            Engine::PreFox => &[
-                PRE_FOX_MARKER_MODEL,
-                PRE_FOX_MARKER_MTL,
-                PRE_FOX_EMPTY_COLLAR,
-            ],
-        };
-        assert_markerless_refs_cpk(&sandbox, &entries, version, collars);
-    }
 }
 
 // TC-REF-03

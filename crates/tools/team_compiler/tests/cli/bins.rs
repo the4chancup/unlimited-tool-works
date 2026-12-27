@@ -200,6 +200,16 @@ fn each_bin_comes_from_the_nearest_cpk_listed_below_the_run_s_own() {
     );
 }
 
+/// Writes a complete refs export: `Keeper` in slot 01, holding a face model.
+fn write_refs_keeper(sandbox: &Sandbox) {
+    sandbox.write("exports/refs Cup/players.txt", b"01 Keeper\n");
+    sandbox.write(
+        "exports/refs Cup/Players/Keeper/face_high.fmdl",
+        &clean_model(),
+    );
+    sandbox.complete("exports/refs Cup");
+}
+
 // TC-BIN-05
 #[test]
 fn the_installed_refs_cpk_is_passed_over_when_the_run_holds_a_refs_export() {
@@ -240,12 +250,7 @@ fn the_installed_refs_cpk_is_passed_over_when_the_run_holds_a_refs_export() {
     assert_eq!(run.messages()[..3], bins_sources("4cc_18_referees.cpk"));
     assert!(cpk_entries(&team_cpk)[TEAM_COLOR] == refs_team_color);
 
-    sandbox.write("exports/refs Cup/players.txt", b"01 Keeper\n");
-    sandbox.write(
-        "exports/refs Cup/Players/Keeper/face_high.fmdl",
-        &clean_model(),
-    );
-    sandbox.complete("exports/refs Cup");
+    write_refs_keeper(&sandbox);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
@@ -677,7 +682,9 @@ fn check_warns_on_the_installed_kit_configs_a_normal_compile_would_edit() {
     sandbox.complete(KITS);
     let settings = pes21_settings(&sandbox);
     let assert_warns_on = |settings: &str, slot: &str, why: &str| {
-        let mut messages = sandbox.run(settings, &["check"]).messages();
+        let run = sandbox.run(settings, &["check"]);
+        let mut messages = run.messages();
+        assert_eq!(run.exit_code(), 0, "{why}: {messages:#?}");
         messages.retain(|message| message.contains("kit_config_fpc_unpatched"));
         let warning =
             format!("co Midcup Kits: Warning kit_config_fpc_unpatched [Keep] (slot={slot})");
@@ -688,8 +695,7 @@ fn check_warns_on_the_installed_kit_configs_a_normal_compile_would_edit() {
     let multicpk = format!("{settings}[compiler]\nmulticpk_mode = true\n");
     assert_warns_on(&multicpk, "p1", "the nearest below the bins CPK");
 
-    sandbox.write("exports/refs Cup/players.txt", b"01 Keeper\n");
-    sandbox.complete("exports/refs Cup");
+    write_refs_keeper(&sandbox);
     assert_warns_on(&settings, "p1", "the refs CPK passed over");
 }
 
@@ -1170,7 +1176,7 @@ fn a_player_whose_boots_task_fails_gives_him_no_boots_id() {
     let lines = run.messages();
     assert!(
         lines.iter().any(|line| line
-            == "co Midcup Boots: Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)"),
+            == "co Midcup Boots: Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl, part=boots)"),
         "{lines:#?}"
     );
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
@@ -1858,7 +1864,7 @@ fn a_failed_boots_task_gives_no_id_and_the_look_is_still_written() {
     let lines = run.messages();
     assert!(
         lines.iter().any(|line| line
-            == "co Full Boots: Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)"),
+            == "co Full Boots: Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl, part=boots)"),
         "{lines:#?}"
     );
     let authored = PlayerSettings::parse(toml).unwrap();

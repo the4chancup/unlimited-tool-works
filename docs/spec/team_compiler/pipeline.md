@@ -429,8 +429,7 @@ adapted throughout to the new export format.
      the template environment cubemap as `env.dds` in the folder's texture home, unless a
      source of the folder holds an `env` texture or a texture link of that stem
      (`env.dds.common`), which the sampler then names in the team's Common output as any
-     linked texture (a textures task with nothing to emit is not planned: the writer takes an
-     empty batch for a failed task's);
+     linked texture;
    - the converting package points each converted `Basic_CNSR` material with no
      `EnvironmentMap` sampler at it (the Unified model format spec's `environment` role),
      without consulting the flag: the converter writes `Basic_CNSR` for the family the pass

@@ -21,7 +21,7 @@ use vtree::ScopePath;
 
 use super::conversion::{ConvertedMaterials, failed, fmdl_for_fox, model_for_fox};
 use super::materialize::PackageFiles;
-use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, take};
+use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, part_names, take};
 use crate::deep::named_on_folder;
 use crate::face_diff;
 use crate::messages::Code;
@@ -465,10 +465,7 @@ pub(super) fn package(
         let bytes = match models.as_slice() {
             [model] => model.write(),
             _ => {
-                let names: Vec<String> = parts
-                    .iter()
-                    .map(|part| named_on_folder(&part.path, &folder.path))
-                    .collect();
+                let names = part_names(parts.iter().map(|part| &part.path), &folder.path);
                 let merged = merge_parts(&models, &names)?;
                 findings.push((Code::FmdlMerged, vec![("model", format!("{name}.fmdl"))]));
                 merged.write()
@@ -542,10 +539,7 @@ fn merged_skeleton(
     if resolved.windows(2).all(|pair| pair[0] == pair[1]) {
         return Ok(Some(resolved[0].to_vec()));
     }
-    let names: Vec<String> = parts
-        .iter()
-        .map(|part| named_on_folder(&part.path, folder))
-        .collect();
+    let names = part_names(parts.iter().map(|part| &part.path), folder);
     Ok(Some(merge_skeletons(&resolved, &names)?))
 }
 

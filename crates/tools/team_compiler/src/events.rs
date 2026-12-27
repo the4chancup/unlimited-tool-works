@@ -117,7 +117,9 @@ impl RunEvents {
     /// A task's folder or file ended with `status`, its batch decided (written or
     /// not): the outcome is `task_outcome`'s of the task's findings, except a
     /// model folder's failed task whose folder was written, which the writer
-    /// reports done with errors. An `Error` is thus a folder nothing of which was written.
+    /// reports done with errors. An `Error` is thus a task nothing of which was written, not
+    /// always a whole folder: on PES 15-17 the models and the textures of `Common/` are two
+    /// tasks, and one goes in when the other fails.
     pub(crate) fn folder_status(
         &mut self,
         export_id: ExportId,

@@ -18,8 +18,8 @@ use crate::bins::{
 use crate::common::Sandbox;
 use crate::compile::{
     compiled_kits, compiled_players, compiled_portraits, cpk_entries, kit_texture,
-    pass_through_settings, pes_settings, pes21_settings, pixels_cut_dds, tracer_export, tracer_kit,
-    tracer_player_file, tracer_portrait,
+    pass_through_settings, pes_settings, pes21_settings, pixels_cut_dds, placeholder_kit_texture,
+    tracer_export, tracer_kit, tracer_player_file, tracer_portrait,
 };
 use crate::logo::CO_KITS_FINDINGS;
 use crate::textures::{bc1_dds, texture_fixture};
@@ -2032,18 +2032,36 @@ fn a_full_export_whose_one_player_kit_config_is_invalid_compiles_with_an_empty_o
     sandbox.write(&format!("{export}/{CLEAN_PLAYER}"), &clean_model());
     sandbox.write(&format!("{export}/Kits/p1/kit.dds"), &tracer_kit());
     sandbox.write(&format!("{export}/Kits/p1/config.toml"), b"shirt = 144\n");
+    sandbox.complete(export);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
-    assert_eq!(run.exit_code(), 1);
     let lines = run.messages();
-    let placeholder = "co Full Invalid: Info kit_placeholder [Keep] at Kits/p1 ()";
-    assert!(lines.iter().any(|line| line == placeholder), "{lines:#?}");
-    let invalid = "co Full Invalid: Error kit_config_invalid [DropFolder] at Kits/p1 \
-                   (file=config.toml, error=invalid value for shirt: 144)";
-    assert!(lines.iter().any(|line| line == invalid), "{lines:#?}");
+    let findings = findings_of(&lines, "co Full Invalid");
+    let errors: Vec<&str> = findings
+        .iter()
+        .copied()
+        .filter(|line| line.starts_with("Error"))
+        .collect();
+    assert_eq!(
+        errors,
+        [
+            "Error kit_config_invalid [DropFolder] at Kits/p1 (file=config.toml, error=invalid value for shirt: 144)"
+        ],
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 1);
+    assert!(
+        findings.contains(&"Info kit_placeholder [Keep] at Kits/p1 ()"),
+        "{lines:#?}"
+    );
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     assert!(entries.contains_key(&config_path("1st")));
+    assert!(
+        entries.get(&kit_texture("u0714p1")) == Some(&placeholder_kit_texture()),
+        "p1 wears the placeholder, not the member's shirt: {:#?}",
+        entries.keys()
+    );
 }
 
 // TC-KIT-17
