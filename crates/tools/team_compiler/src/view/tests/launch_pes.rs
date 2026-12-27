@@ -3,6 +3,7 @@
 //! folder, and disabled while that version runs (TC-GUI-36). And `run_pes`: a
 //! compile's end starting the game the compile was for (TC-GUI-37).
 
+use std::cell::RefCell;
 use std::io;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -221,15 +222,17 @@ fn launch_pes_is_disabled_while_the_selected_version_runs() {
     assert_eq!(launched.lock().unwrap().as_slice(), [expected].as_slice());
 }
 
-/// The games `changing_probe` reports.
-static RUNNING_NOW: Mutex<Vec<PesVersion>> = Mutex::new(Vec::new());
+thread_local! {
+    /// The games `changing_probe` reports to the test on this thread, which ticks its tool itself.
+    static RUNNING_NOW: RefCell<Vec<PesVersion>> = const { RefCell::new(Vec::new()) };
+}
 
 /// The probe reporting `RUNNING_NOW`, for a game that starts or closes between two reads.
 fn changing_probe() -> Vec<RunningPes> {
-    let running = RUNNING_NOW.lock().unwrap();
+    let running = RUNNING_NOW.with_borrow(Clone::clone);
     running
-        .iter()
-        .map(|&version| RunningPes { version, exe: None })
+        .into_iter()
+        .map(|version| RunningPes { version, exe: None })
         .collect()
 }
 
@@ -246,7 +249,7 @@ fn launch_pes_follows_each_read_of_the_probe() {
         (vec![PesVersion::Pes19, PesVersion::Pes21], true),
         (vec![PesVersion::Pes19], false),
     ] {
-        *RUNNING_NOW.lock().unwrap() = running.clone();
+        RUNNING_NOW.set(running.clone());
         tool.running_read = None;
         tool.tick(&ctx);
         let log = RunLog::default();
@@ -579,6 +582,41 @@ fn run_pes_starts_nothing_for_a_version_already_running() {
             );
         }
     }
+}
+
+// Each game starts or closes in the seconds between two of the window's own reads of the probe.
+// TC-GUI-37
+#[test]
+fn run_pes_goes_by_the_games_that_run_as_the_compile_ends() {
+    let pes21 = || vec![PesVersion::Pes21];
+    for (name, before, at_end, launches) in [
+        ("view_run_pes_closed_during", pes21(), Vec::new(), 1),
+        ("view_run_pes_started_during", Vec::new(), pes21(), 0),
+    ] {
+        let (_temp, ctx, mut tool, launched) = run_end_scene(name, changing_probe, RUN_PES);
+        let (release, until) = unbounded();
+        tool.run_log = RunLog::in_flight(until).for_game(&ctx);
+        RUNNING_NOW.set(before.clone());
+        tool.tick(&ctx);
+        assert_eq!(tool.detail.running_versions, before, "premise: {name}");
+        RUNNING_NOW.set(at_end);
+        // The run's end is within five seconds of this read, whatever the machine does.
+        tool.running_read = Some(Instant::now() + Duration::from_secs(3600));
+        finish_run(&mut tool, &ctx, release, true);
+        assert_eq!(launched.lock().unwrap().len(), launches, "{name}");
+        assert_eq!(tool.detail.running_versions, pes21(), "{name}: runs now");
+    }
+}
+
+// The probe looks at every process, so an end that starts no game reads nothing.
+#[test]
+fn a_compile_s_end_that_starts_no_game_reads_no_probe() {
+    let (_temp, ctx, mut tool, _launched) =
+        run_end_scene("view_run_pes_no_read", || panic!("the probe is read"), "");
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
+    tool.running_read = Some(Instant::now() + Duration::from_secs(3600));
+    finish_run(&mut tool, &ctx, release, true);
 }
 
 // TC-GUI-37

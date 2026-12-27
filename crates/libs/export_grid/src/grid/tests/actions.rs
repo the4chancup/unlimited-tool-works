@@ -84,6 +84,48 @@ fn a_window_narrower_than_the_grid_scrolls_to_the_last_actions_right_edge() {
     );
 }
 
+// A check that brings a new export's row in above, or a scroll that takes one away, leaves the
+// keyboard where the member had it.
+#[test]
+fn a_button_keeps_the_keyboard_s_focus_when_a_row_comes_above_it() {
+    let acting = Row {
+        actions: vec![plain_button("Disable")],
+        ..team_row()
+    };
+    for (row, label) in [
+        (acting, "Disable"),
+        (asking_row(vec![plain_button("Full")]), "Full"),
+    ] {
+        let mut rows = repeated(&row, 2);
+        let above = rows.remove(0);
+        let mut window = Headless::new();
+        // Where the focused button named `label` stands, if one is.
+        let mut focused = |rows: &[Row], events| {
+            let drawn = window.frame(events, |ui| plain(ui, &COLUMNS, rows, false));
+            let focus = window.ctx.memory(|memory| memory.focused())?;
+            let at = drawn
+                .ids
+                .iter()
+                .position(|id| *id == focus.accesskit_id())?;
+            let node = &drawn.nodes[at];
+            (node.label() == Some(label)).then(|| crate::testing::bounds(node))
+        };
+        focused(&rows, Vec::new());
+        // egui moves the focus over every widget that takes a click, the cells among them.
+        let before = (0..30).find_map(|_| {
+            focused(&rows, vec![key(Key::Tab)]);
+            focused(&rows, Vec::new())
+        });
+        let before = before.unwrap_or_else(|| panic!("premise: Tab reaches {label}"));
+        rows.insert(0, above);
+        for frame in ["first", "second"] {
+            let after = focused(&rows, Vec::new());
+            let lower = before.translate(vec2(0.0, SQUARE + SPACING));
+            assert_eq!(after, Some(lower), "{label}, the {frame} frame after");
+        }
+    }
+}
+
 #[test]
 fn a_press_on_a_button_released_on_the_one_that_took_its_place_reports_nothing() {
     let row = |label| Row {

@@ -2,9 +2,10 @@
 //! result turned there into the row the grid paints (`rows`). The thread hands the rows over in
 //! steps: first every export of the folder, then the shallow checks of the `.7z` exports
 //! (`validation::shallow_check`), then the results of each group of exports checked together
-//! (`seen::Tie`) as soon as they are. The check also watches the exports folder, so that the
-//! window checks again once it has changed: then only the exports that changed are read, with
-//! those whose rows depend on them, and the others keep their rows.
+//! (`seen::Tie`) as soon as they are. The check also watches the exports folder and the teams
+//! list's file, so that the window checks again once either has changed: then only the exports
+//! that changed are read, or whose team's ID did, with those whose rows depend on them, and the
+//! others keep their rows.
 
 pub(crate) mod rows;
 mod seen;
@@ -29,17 +30,20 @@ use crate::check::{InstalledKits, installed_paths};
 use crate::cli::{self, RunInputs};
 use crate::compile;
 use crate::made_sizes::MadeSizes;
-use crate::messages::{Code, tool_message};
+use crate::messages::{Code, TOOL_ID, tool_message};
 use crate::reader::{self, Route, Routed, SourceKind};
+use crate::settings;
 use crate::validation::{
     AfterCheck, CheckedSource, check_routed, run_budget, run_findings, run_pool, shallow_check,
 };
 
 /// What a check's thread gives at its end. The window checks again on a change in the exports
-/// folder or, when that is missing, once it is there, whether the check was refused or not.
+/// folder or in the teams list or, when that folder is missing, once it is there, whether the
+/// check was refused or not.
 struct End {
-    /// The watch over the exports folder, made just before the check listed it.
-    watch: Option<FolderWatch>,
+    /// The watches over the teams list's file and the exports folder, each made just before the
+    /// check read what it watches.
+    watches: Vec<FolderWatch>,
     /// The exports folder, when it is missing.
     missing: Option<PathBuf>,
     /// The text of the `Error - ` line that says why the check was refused.
@@ -122,9 +126,22 @@ pub(crate) enum Reach {
     Every,
 }
 
-/// What makes the watch over the exports folder a check is about to read; `None` when the
-/// folder is not watched.
-pub(crate) type MakeWatch = fn(&Path, &ToolContext) -> Option<FolderWatch>;
+/// What a check watches for changes.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Watched<'a> {
+    /// The exports folder and everything under it.
+    Exports(&'a Path),
+    /// The teams list's file, there or not.
+    TeamsList(&'a Path),
+}
+
+/// What makes the watch over something a check is about to read; `None` when it is not watched.
+pub(crate) type MakeWatch = fn(Watched<'_>, &ToolContext) -> Option<FolderWatch>;
+
+/// The exports each deep check a grid's check made was given, by path, for the test that tells
+/// which ones a check let go never reads.
+#[cfg(test)]
+pub(crate) static DEEP_CHECKED: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
 
 /// What `LiveCheck::poll` found.
 #[derive(Debug, PartialEq)]
@@ -143,7 +160,7 @@ pub(crate) enum Polled {
 }
 
 /// The grid's check: the rows as the last step left them, with its run-scoped findings and its
-/// download refusal, the watch over the exports folder, and the check in flight.
+/// download refusal, the watches over what it read, and the check in flight.
 pub(crate) struct LiveCheck {
     rows: Vec<Row>,
     /// Each row's `Layout` by row key, from the check that made the row: where a run's
@@ -165,12 +182,12 @@ pub(crate) struct LiveCheck {
     /// The file `seen`'s teams list was read from; `None` before a check's first step, or for a
     /// relative `teams_list_path` with no data folder to resolve it in.
     teams_list_file: Option<PathBuf>,
-    /// Makes each check's watch: `watch_exports` in production, none under `cargo test`
-    /// (`exports_watch` in `lib.rs`).
+    /// Makes each check's watches: `watch_inputs` in production, none under `cargo test`
+    /// (`inputs_watch` in `lib.rs`).
     make_watch: MakeWatch,
-    /// The watch the last check that ended made just before it listed the exports folder;
-    /// `None` before a check has ended, after one that crashed, and when it could not be made.
-    watch: Option<FolderWatch>,
+    /// The watches the last check that ended made ([`End::watches`]); none before a check has
+    /// ended, after one that crashed, and of what could not be watched.
+    watches: Vec<FolderWatch>,
     /// The wait for the exports folder, after a check that found it missing and until the next
     /// check starts.
     wait: Option<FolderWait>,
@@ -180,10 +197,14 @@ pub(crate) struct LiveCheck {
     /// refused or replaced before it leaves the reach, so the next one makes up for it. It
     /// starts at every export.
     reach: Reach,
-    /// The keys of the rows drawn as being checked while `reach` is `Changed`: those the last
-    /// step still had to read, but for the ones showing a shallow check, and the row whose
-    /// button or ID field asked for a check since.
+    /// The keys of the rows drawn as being checked while `reach` is `Changed`, or while a run
+    /// goes: those the last step still had to read, but for the ones showing a shallow check,
+    /// and the row whose button or ID field asked for a check since. A run's start leaves it
+    /// `entered`'s alone.
     reading: BTreeSet<String>,
+    /// The keys of the rows whose team's ID was entered since the last step: a run's start keeps
+    /// them in `reading`, or the cell would go back to `???`, as if the ID had been refused.
+    entered: BTreeSet<String>,
     started: bool,
     /// The sizes the window's compiles leave its checks (`RunInputs::made_sizes`).
     made_sizes: Arc<MadeSizes>,
@@ -192,13 +213,14 @@ pub(crate) struct LiveCheck {
 /// A check on its thread.
 struct Running {
     thread: JoinHandle<End>,
-    /// The check's steps, closed at its end. `None` once another check was asked for: the
-    /// thread, no longer heard, ends early (`read_teams`), and the asked-for check then starts.
+    /// The check's steps, closed at its end. `None` once another check was asked for or a run
+    /// started ([`LiveCheck::let_go`]): the thread, no longer heard, ends early (`read_teams`),
+    /// and the check asked for, at the run's end if not before, then starts.
     steps: Option<Receiver<Step>>,
 }
 
 impl LiveCheck {
-    /// No check started, and `make_watch` to make each one's watch.
+    /// No check started, and `make_watch` to make each one's watches.
     pub(crate) fn new(make_watch: MakeWatch) -> LiveCheck {
         LiveCheck {
             rows: Vec::new(),
@@ -209,11 +231,12 @@ impl LiveCheck {
             seen: None,
             teams_list_file: None,
             make_watch,
-            watch: None,
+            watches: Vec::new(),
             wait: None,
             running: None,
             reach: Reach::Every,
             reading: BTreeSet::new(),
+            entered: BTreeSet::new(),
             started: false,
             made_sizes: Arc::default(),
         }
@@ -223,7 +246,7 @@ impl LiveCheck {
     /// are no longer taken, since it may have read the exports before what made the caller ask,
     /// and the asked-for check starts once its thread has ended: never two at once, since each
     /// may hold a decompressed archive. The rows the replaced check handed over stay. A check
-    /// watches the exports folder from before it lists it.
+    /// watches what it reads from before it reads it.
     pub(crate) fn start(&mut self, ctx: &ToolContext, reach: Reach) {
         self.started = true;
         self.reach = self.reach.max(reach);
@@ -249,14 +272,36 @@ impl LiveCheck {
         });
     }
 
-    /// The row keyed `row` is being checked, from now until the first step of the check started
-    /// for it says so itself: the member just changed its export or its team's ID.
+    /// Lets the check in flight go as a run starts: it would read beside the run, for results
+    /// that the check at the run's end makes again. Its thread ends early, its steps no longer
+    /// taken, and no row is being checked, but for one whose ID was entered since the last step.
+    /// `reach` stays, for that later check to make up for this one.
+    pub(crate) fn let_go(&mut self) {
+        if let Some(running) = &mut self.running {
+            running.steps = None;
+        }
+        self.reading.clone_from(&self.entered);
+    }
+
+    /// The member just changed the export of the row keyed `row`, so the row is being checked,
+    /// from now until the first step of the check started for it says so itself.
     pub(crate) fn mark_row(&mut self, row: &str) {
         self.reading.insert(row.to_owned());
     }
 
-    /// The rows drawn as being checked, as far as the steps taken have said.
-    pub(crate) fn checking(&self) -> Checking<'_> {
+    /// The member just entered an ID for the team of the row keyed `row`: as
+    /// [`LiveCheck::mark_row`], and through a run too, up to the check at its end.
+    pub(crate) fn mark_entered(&mut self, row: &str) {
+        self.mark_row(row);
+        self.entered.insert(row.to_owned());
+    }
+
+    /// The rows drawn as being checked, as far as the steps taken have said. While a run goes
+    /// (`during_run`) no check does, and they are the ones marked since it started.
+    pub(crate) fn checking(&self, during_run: bool) -> Checking<'_> {
+        if during_run {
+            return Checking::Rows(&self.reading);
+        }
         if self.running.is_none() {
             return Checking::NoRow;
         }
@@ -268,9 +313,10 @@ impl LiveCheck {
 
     /// Takes the next step of the check in flight, or its end once it has no more. At most one
     /// step a call, so that each is drawn; a frame is asked for at once when more are waiting.
-    /// At the end the check's watch takes the last one's place, or a wait for the exports folder
-    /// when that is missing. A check that is refused or crashes leaves the rows, and a crash
-    /// neither watch nor wait. A replaced check gives nothing: the call that finds
+    /// At the end the check's watches take the last ones' place, with a wait for the exports
+    /// folder when that is missing. A check that is refused or crashes leaves the rows, unless
+    /// it found that folder missing ([`LiveCheck::drop_rows`]), and a crash neither watch nor
+    /// wait. A replaced check gives nothing: the call that finds
     /// its thread ended starts the check that was asked for. Never waits for the check.
     pub(crate) fn poll(&mut self, ctx: &ToolContext) -> Polled {
         let Some(running) = &self.running else {
@@ -314,17 +360,34 @@ impl LiveCheck {
     /// its last instructions.
     fn take_end(&mut self, ctx: &ToolContext) -> Polled {
         let running = self.running.take().expect("the check whose steps closed");
+        self.entered.clear();
         // Dropped whatever the outcome: the change this check was started for would stay
-        // settled in it, and start another check at every tick.
-        self.watch = None;
+        // settled in them, and start another check at every tick.
+        self.watches.clear();
         match running.thread.join() {
             Ok(end) => {
-                self.watch = end.watch;
+                self.watches = end.watches;
+                if end.missing.is_some() {
+                    self.drop_rows();
+                }
                 self.wait = end.missing.map(|folder| FolderWait::new(folder, ctx));
                 end.refused.map_or(Polled::Ended, Polled::Refused)
             }
             Err(_) => Polled::Refused("the grid's check stopped because it crashed".to_owned()),
         }
+    }
+
+    /// Leaves the grid with no row, the exports folder being missing: the rows are those of a
+    /// folder that is gone or that the settings no longer name, and their buttons would act in
+    /// it. `seen` goes with them, or the next check would keep the row of an export that has
+    /// none.
+    fn drop_rows(&mut self) {
+        self.rows.clear();
+        self.layouts.clear();
+        self.reading.clear();
+        self.seen = None;
+        self.teams_list_file = None;
+        self.rows_version += 1;
     }
 
     /// Makes `rows` and `layouts` those of `exports`, in their order, and `reading` the ones
@@ -336,6 +399,7 @@ impl LiveCheck {
             .collect();
         let mut last_layouts = std::mem::take(&mut self.layouts);
         self.reading.clear();
+        self.entered.clear();
         for export in exports {
             let (row, layout) = match export {
                 StepExport::Read(row, layout) => (*row, layout),
@@ -368,18 +432,17 @@ impl LiveCheck {
         }
     }
 
-    /// What has happened in the exports folder, as of `now`, since the last check listed it or
-    /// was refused, or since it found the folder missing: `Settled` once that folder is there.
-    /// `None` while a check is in flight, whose own watch comes at its end, and while
-    /// the folder is neither watched nor waited for.
+    /// What has happened in the exports folder and the teams list, as of `now`, since the last
+    /// check read them or was refused, or since it found the folder missing: `Settled` once that
+    /// folder is there. `None` while a check is in flight, whose own watches come at its end, and
+    /// while nothing is watched or waited for.
     pub(crate) fn folder_change(&self, now: Instant) -> FolderChange {
         if self.is_running() {
             return FolderChange::None;
         }
-        match (&self.watch, &self.wait) {
-            (_, Some(wait)) if !wait.found.is_empty() => FolderChange::Settled,
-            (Some(watch), _) => watch.change(now),
-            _ => FolderChange::None,
+        match &self.wait {
+            Some(wait) if !wait.found.is_empty() => FolderChange::Settled,
+            _ => FolderWatch::change_of_any(&self.watches, now),
         }
     }
 
@@ -440,26 +503,38 @@ impl LiveCheck {
     }
 }
 
-/// The watch over `exports_root` in production. Each change asks `ctx` for a frame, so a
-/// window at rest ticks again. A folder that cannot be watched is a line in the diagnostic
+/// The watch over `watched` in production. Each change asks `ctx` for a frame, so a
+/// window at rest ticks again. What cannot be watched is a line in the diagnostic
 /// log, and its changes show at the next check.
-pub(crate) fn watch_exports(exports_root: &Path, ctx: &ToolContext) -> Option<FolderWatch> {
+pub(crate) fn watch_inputs(watched: Watched<'_>, ctx: &ToolContext) -> Option<FolderWatch> {
     let wake = ctx.clone();
-    match FolderWatch::new(exports_root, move || {
-        wake.request_repaint_after(Duration::ZERO);
-    }) {
+    let wake = move || wake.request_repaint_after(Duration::ZERO);
+    let watch = match watched {
+        Watched::Exports(folder) => FolderWatch::new(folder, wake),
+        Watched::TeamsList(file) => FolderWatch::of_file(file, wake),
+    };
+    match watch {
         Ok(watch) => Some(watch),
         Err(error) => {
-            log::warn!("the grid is not checked again when its exports change: {error}");
+            log::warn!("the grid is not checked again when what it reads changes: {error}");
             None
         }
     }
 }
 
-/// The check a thread runs, with the watch over the exports folder that `make_watch` makes, or
-/// the folder itself when it is missing. The preflight comes first because it creates the
-/// default folder. The watch begins before the folder is listed, so a change made while the
-/// check reads is seen.
+/// The file the settings name for the teams list, whatever it holds; `None` for settings that
+/// cannot be read, and as [`cli::teams_list_path`] says.
+fn named_teams_list(ctx: &ToolContext) -> Option<PathBuf> {
+    // The check that follows is refused for settings that cannot be read, and says why.
+    let settings = settings::from_table(&ctx.tool_settings(TOOL_ID)).ok()?;
+    cli::teams_list_path(&settings.teams_list_path, ctx.paths().data_dir.as_deref())
+}
+
+/// The check a thread runs, with the watches that `make_watch` makes over the teams list and the
+/// exports folder, or that folder itself when it is missing. Each watch begins before what it
+/// watches is read, so a change made while the check reads is seen: the list's before the
+/// preflight, which reads it, and the folder's after, since the preflight creates the default
+/// one.
 fn check_and_watch(
     ctx: &ToolContext,
     make_watch: MakeWatch,
@@ -467,10 +542,12 @@ fn check_and_watch(
     made_sizes: Arc<MadeSizes>,
     steps: &Sender<Step>,
 ) -> End {
+    let list_watch =
+        named_teams_list(ctx).and_then(|file| make_watch(Watched::TeamsList(&file), ctx));
     let inputs = cli::check_inputs(ctx);
     let folder = cli::exports_root(None, &ctx.common(), &ctx.paths().exe_dir);
-    let (watch, missing) = if folder.is_dir() {
-        (make_watch(&folder, ctx), None)
+    let (exports_watch, missing) = if folder.is_dir() {
+        (make_watch(Watched::Exports(&folder), ctx), None)
     } else {
         (None, Some(folder))
     };
@@ -482,7 +559,7 @@ fn check_and_watch(
         check_rows(ctx, &inputs, last, steps)
     });
     End {
-        watch,
+        watches: list_watch.into_iter().chain(exports_watch).collect(),
         missing,
         refused: checked.err().map(|error| format!("{error:#}")),
     }
@@ -574,7 +651,14 @@ fn read_teams(
     let budget = run_budget(inputs);
     // No tasks follow a check, so no archive is kept past its check, only its pictures.
     let after_check = AfterCheck::ReadPictures;
-    let check = |group| check_routed(inputs, installed, group, &budget, pool, after_check);
+    let check = |group: Vec<Routed>| {
+        #[cfg(test)]
+        DEEP_CHECKED
+            .lock()
+            .unwrap()
+            .extend(group.iter().map(|routed| routed.source.path.clone()));
+        check_routed(inputs, installed, group, &budget, pool, after_check)
+    };
     // A `.7z`'s check waits for memory, and one waiting on a worker of the pool could wait for
     // a `.7z` suspended below it on the same worker, which never resumes.
     let (in_turn, at_once): (Vec<_>, Vec<_>) = tied_groups(routed).into_iter().partition(|group| {
@@ -697,7 +781,7 @@ impl LiveCheck {
         let (sender, steps) = unbounded();
         let thread = std::thread::spawn(move || {
             let end = |refused| End {
-                watch: None,
+                watches: Vec::new(),
                 missing: None,
                 refused,
             };
@@ -728,7 +812,7 @@ impl LiveCheck {
                 steps: Some(steps),
             }),
             started: true,
-            ..LiveCheck::new(crate::exports_watch())
+            ..LiveCheck::new(crate::inputs_watch())
         }
     }
 

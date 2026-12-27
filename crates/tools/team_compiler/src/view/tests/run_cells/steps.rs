@@ -81,6 +81,87 @@ fn a_run_s_outcomes_wait_for_the_next_check_when_the_one_after_it_is_replaced() 
     }
 }
 
+/// `message` as the run numbered 9 makes it, the check having numbered the export another way.
+fn as_the_run_s(message: &Message) -> PipelineEvent {
+    let export_id = ExportId(9);
+    let scope = match message.scope.clone() {
+        Scope::Export { .. } => Scope::Export { export_id },
+        Scope::Folder { path, .. } => Scope::Folder { export_id, path },
+        Scope::File { path, .. } => Scope::File { export_id, path },
+        scope @ (Scope::Run | Scope::RosterEntry { .. }) => panic!("no such finding: {scope:?}"),
+    };
+    assert_ne!(scope, message.scope, "premise: numbered another way");
+    PipelineEvent::Message(Message {
+        scope,
+        ..message.clone()
+    })
+}
+
+// A compile makes the check's findings again, each with its button, beside those that only it
+// can make.
+// TC-GUI-05, TC-GUI-12, TC-GUI-48
+#[test]
+fn a_run_s_finding_that_the_check_gives_too_goes_once_its_file_is_mended() {
+    let export = "co Midcup Map";
+    let misnamed = ["Players/03 - B/settings.toml.txt", "players.txt.txt"];
+    let (temp, ctx, mut tool, release) = compiling("run_cells_steps_mended", |root| {
+        for file in misnamed {
+            add_file(root, &format!("{export}/{file}"), b"# Bob's\n");
+        }
+    });
+    // Player 03's cell, then the label: its state, how many of its findings a rename fixes, and
+    // how many are the run's own.
+    let shown = |rows: &[Row]| {
+        let row = keyed(rows, export);
+        [player(row, 3).unwrap(), &row.label].map(|cell| {
+            let messages = || cell.messages.iter();
+            let fixable = messages().filter(|message| crate::fixes::button(row, message).is_some());
+            let failed = messages().filter(|message| message.code.code == "pack_failed");
+            (cell.state, fixable.count(), failed.count())
+        })
+    };
+    assert_eq!(
+        shown(tool.rows()),
+        [(CellState::FullOk, 1, 0); 2],
+        "premise"
+    );
+    let export_id = ExportId(9);
+    let place = player(keyed(tool.rows(), export), 3).unwrap().place.clone();
+    let path = ScopePath::new(&place).unwrap();
+    let mut events = vec![
+        started(9, export),
+        status(9, &place, FolderStatus::Processing),
+        finding("pack_failed", Severity::Error, Scope::Export { export_id }),
+        finding(
+            "pack_failed",
+            Severity::Error,
+            Scope::Folder { export_id, path },
+        ),
+    ];
+    let checked = keyed(tool.live_check.rows(), export);
+    for cell in [player(checked, 3).unwrap(), &checked.label] {
+        events.extend(cell.messages.iter().map(as_the_run_s));
+    }
+    events.extend([
+        status(9, &place, FolderStatus::DoneWithErrors),
+        processed(9),
+        written(3),
+    ]);
+    tool.run_log.append_test_events(events);
+    tool.tick(&ctx);
+    end_run_alone(&mut tool, &ctx, &release);
+    finish_check(&mut tool, &ctx);
+    let compiled = CellState::DoneWithErrors;
+    assert_eq!(shown(tool.rows()), [(compiled, 1, 1); 2], "listed once");
+
+    for file in misnamed {
+        fs::remove_file(temp.path().join("exports").join(export).join(file)).unwrap();
+    }
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(shown(tool.rows()), [(compiled, 0, 1); 2], "mended");
+}
+
 // TC-GUI-12
 #[test]
 fn a_label_s_finding_and_the_portraits_outcome_stay_through_the_steps() {

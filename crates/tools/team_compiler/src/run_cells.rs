@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use export_grid::{CellState, KitIcon, Outline, Position, Row, RowBody};
+use export_grid::{CellState, KitIcon, Outline, Place, Position, Row, RowBody, cell_places};
 use kit_config::KitSlot;
 use studio_core::{Disposition, ExportId, FolderStatus, Message, PipelineEvent, Scope};
 use vtree::ScopePath;
@@ -29,7 +29,7 @@ pub(crate) struct RunCells {
     /// Every event the run sent that a cell can show, in the order they came. The check
     /// after the run places them all again at each of its steps (`place_again`). They go
     ///
-    /// - once that check has ended (`drop_events`); a check that is refused or replaced
+    /// - once that check has ended (`check_ended`); a check that is refused or replaced
     ///   leaves them to the next one;
     /// - when the next compile starts, or the run ends having written nothing (`reset`).
     events: Vec<PipelineEvent>,
@@ -88,7 +88,8 @@ struct CellRun {
     processing_since: Option<f64>,
     /// The worst outcome of the tasks that ended; `None` before one does.
     outcome: Option<TaskOutcome>,
-    /// The run's findings placed in the cell, after the check's.
+    /// The run's findings placed in the cell, after the check's. Those the check gives too go
+    /// once the check after the run has ended (`check_ended`).
     messages: Vec<Message>,
 }
 
@@ -234,11 +235,43 @@ impl RunCells {
         self.version += 1;
     }
 
-    /// Drops the events and keeps `rows`, what they came to: the check after the run has
-    /// ended, so no step is left to place them again for.
-    pub(crate) fn drop_events(&mut self) {
+    /// The check after the run has ended, its rows `checked`: no step is left to place the
+    /// events again for, so they go, and `rows` keeps what they came to. A finding of the run
+    /// that the check gives in the same cell goes too: a compile makes the check's findings
+    /// again, and the run's would stay on the cell once the member has mended the file. What
+    /// the run did to a cell stays, and so does a finding the check does not give, which only a
+    /// compile can make. With no event kept, as at the end of a later check, nothing changes.
+    pub(crate) fn check_ended(&mut self, checked: &[Row]) {
+        if self.events.is_empty() {
+            return;
+        }
         self.events.clear();
         self.placed = 0;
+        for row in checked {
+            let Some(run) = self.rows.get_mut(&row.key) else {
+                continue;
+            };
+            for (place, cell) in cell_places(row) {
+                let run_cell = match place {
+                    Place::Label => Some(&mut run.label),
+                    Place::Position { line, group, index } => {
+                        cell_place(line, group, index).and_then(|place| run.cells.get_mut(&place))
+                    }
+                };
+                let Some(run_cell) = run_cell else {
+                    continue;
+                };
+                let before = run_cell.messages.len();
+                let given = |message: &Message| {
+                    let mut held = cell.messages.iter();
+                    held.any(|held| same_finding(held, message))
+                };
+                run_cell.messages.retain(|message| !given(message));
+                if run_cell.messages.len() < before {
+                    self.version += 1;
+                }
+            }
+        }
     }
 
     /// `event`, one of the run's a cell can show, applied through `layouts`: a
@@ -731,7 +764,7 @@ mod tests {
         cells.place_again(&BTreeMap::new());
         assert!(cells.version() > placed, "premise: kept for the next step");
         let placed = cells.version();
-        cells.drop_events();
+        cells.check_ended(&[]);
         cells.place_again(&BTreeMap::new());
         cells.place(&BTreeMap::new());
         assert_eq!(cells.version(), placed);

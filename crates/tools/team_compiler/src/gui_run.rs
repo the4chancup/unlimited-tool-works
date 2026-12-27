@@ -501,10 +501,9 @@ impl RunLog {
         })
     }
 
-    /// Adds a refusal's line, `Error - ` followed by `error`'s text, at the log's end: a
-    /// run's, or that of a click or a drop that could not do what it is for (the upgrade's
-    /// preview, the output folder, an export's rename). A refused check's is
-    /// `set_check_refusal`'s.
+    /// Adds a refusal's line, `Error - ` followed by `error`'s text, at the log's end: that of a
+    /// click (`Tool::refuse`) or of a drop that could not do what it is for. A refused check's
+    /// is `set_check_refusal`'s.
     pub(crate) fn append_refusal(&mut self, error: &str) {
         self.lines.push(LogLine::plain(Severity::Error, error));
     }
@@ -640,10 +639,10 @@ impl RunLog {
         self.run_cells.place_again(check.layouts());
     }
 
-    /// Drops the compile's cell events, their outcomes kept, once the check after the
-    /// run has ended ([`RunCells::drop_events`]).
-    pub(crate) fn drop_cell_events(&mut self) {
-        self.run_cells.drop_events();
+    /// Leaves the cells to `check`, which has ended, but for the compile's outcomes and what
+    /// only the compile found ([`RunCells::check_ended`]).
+    pub(crate) fn check_ended(&mut self, check: &LiveCheck) {
+        self.run_cells.check_ended(check.rows());
     }
 
     /// Whether the run that ended keeps its cells' outcomes: it wrote files.

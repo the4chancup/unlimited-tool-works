@@ -41,7 +41,7 @@ pub struct Row {
 /// An ID cell, and its tooltip.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IdCell {
-    /// The ID, as the cell shows it, from the teams list ("From teams_list.txt").
+    /// The ID, as the cell shows it, read from the teams list; its tooltip says so.
     Known(String),
     /// An empty cell: an export with no ID (the referees', a balls export's).
     Blank {

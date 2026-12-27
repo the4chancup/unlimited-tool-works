@@ -15,6 +15,7 @@ mod map;
 mod off;
 mod scroll;
 mod sizes;
+mod texts;
 mod ticks;
 
 /// A checked cell showing `text`.
@@ -213,18 +214,34 @@ fn a_run_s_outcomes_keep_their_fill_while_a_check_runs() {
     );
 }
 
+// The light theme's red is dark, so the text on it is the light one.
 #[test]
 fn a_team_the_list_lacks_shows_question_marks_on_the_error_red() {
-    let row = Row {
+    let rows = [Row {
         id: Some(IdCell::Missing { tooltip: None }),
         ..team_row()
-    };
-    let drawn = draw(&COLUMNS, &[row], false);
-    let visuals = dark();
-    assert_eq!(
-        drawn.fill_at(drawn.one("???")),
-        Some(visuals.error_fg_color)
-    );
+    }];
+    for theme in [egui::Theme::Dark, egui::Theme::Light] {
+        let mut window = Headless::new();
+        window.ctx.set_theme(theme);
+        let visuals = window.ctx.style_of(theme).visuals.clone();
+        let colours = palette(&visuals);
+        let text = match theme {
+            egui::Theme::Dark => colours.grid_text_dark,
+            egui::Theme::Light => colours.grid_text_light,
+        };
+        let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+        let cell = drawn.one("???");
+        assert_eq!(
+            drawn.fill_at(cell),
+            Some(visuals.error_fg_color),
+            "{theme:?}"
+        );
+        let painted = text_shape(&drawn, "???").galley.job.sections[0]
+            .format
+            .color;
+        assert_eq!(painted, text, "{theme:?}: its text");
+    }
 }
 
 #[test]
@@ -697,7 +714,7 @@ fn each_id_cell_shows_its_tooltip_on_hover() {
     // Every row's ID cell stands where /a/'s 702 does.
     let at = draw(&COLUMNS, &[team_row()], false).one("702").center();
     for (row, cell, tooltip) in [
-        (team_row(), "702", Some("From teams_list.txt")),
+        (team_row(), "702", Some("From the teams list")),
         (blank, "the blank cell", Some("No ID here")),
         (typing_row("Type its ID"), "the field", Some("Type its ID")),
         (no_team, "???", None),
@@ -714,7 +731,7 @@ fn each_id_cell_shows_its_tooltip_on_hover() {
         let mut shown = Vec::new();
         for _ in 0..5 {
             let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
-            shown = ["From teams_list.txt", "No ID here", "Type its ID"]
+            shown = ["From the teams list", "No ID here", "Type its ID"]
                 .into_iter()
                 .filter(|text| !drawn.all(text).is_empty())
                 .collect();
@@ -1196,6 +1213,15 @@ fn icon_strip(rect: Rect) -> Rect {
         pos2(rect.left() + 2.0, rect.bottom() - 11.0),
         pos2(rect.right() - 2.0, rect.bottom() - 2.0),
     )
+}
+
+/// Whether `cell` shows `icon_row`'s kit icon.
+fn has_icon(drawn: &Drawn, cell: Rect) -> bool {
+    let pattern = pattern_shapes(icon_strip(cell), 7, [Color32::RED, Color32::WHITE]);
+    drawn
+        .shapes
+        .windows(pattern.len())
+        .any(|window| window == pattern)
 }
 
 #[test]

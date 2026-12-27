@@ -16,16 +16,7 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
 
     // Thirty findings on the label: the window, its buttons included, stays on screen, and takes
     // its full height before any other input.
-    scene.rows[0].label.messages = (1..=30)
-        .map(|slot| {
-            finding(
-                "shared_folder_orphaned",
-                Severity::Warning,
-                folder("Boots/Solo"),
-                &[("slot", &format!("{slot:02}"))],
-            )
-        })
-        .collect();
+    scene.rows[0].label.messages = warnings(30);
     let (_, drawn) = scene.click(at.label);
     let window = window_rect(&drawn);
     for button in ["Open folder", "Copy messages"] {
@@ -59,6 +50,32 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
         window.contains(last.center()) && last.bottom() < drawn.one("Open folder").top(),
         "the last finding in the drawn area: {last:?}"
     );
+}
+
+// TC-GUI-09
+#[test]
+fn each_cell_s_findings_scroll_by_themselves() {
+    let mut scene = Scene::new();
+    scene.window.ctx.global_style_mut(|style| {
+        style.scroll_animation = egui::style::ScrollAnimation::none();
+    });
+    let cells = ["p1", "p2"].map(|text| cell(text, "Players/01 - A", warnings(30)));
+    scene.rows = vec![look_row(cells.into())];
+    let drawn = scene.settled();
+    let [one, other] = ["p1", "p2"].map(|text| drawn.one(text).center());
+    let (_, drawn) = scene.click(one);
+    let top = drawn.one("slot=01").top();
+    // To its end, where it stops.
+    scene.frame(wheel(drawn.one("slot=01").center(), vec2(0.0, -6000.0)));
+    scene.wait(1.0);
+    scene.idle();
+    let scrolled = scene.idle().one("slot=01").top();
+    assert!(scrolled < top, "premise: scrolled");
+
+    let (_, drawn) = scene.click(other);
+    assert_eq!(drawn.one("slot=01").top(), top, "the other's, at its top");
+    let (_, drawn) = scene.click(one);
+    assert_eq!(drawn.one("slot=01").top(), scrolled, "where it was left");
 }
 
 #[test]

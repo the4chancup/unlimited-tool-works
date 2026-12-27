@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use studio_core::NoticeKind;
 
+use super::save_question::notices;
 use super::*;
 
 /// The folder export of /co/ dropped in these tests, and two archives of /egg/'s.
@@ -270,6 +271,7 @@ fn a_name_the_exports_folder_holds_is_refused() {
         [CO, SEVEN_Z].map(refusal),
         "the refusals alone"
     );
+    assert_eq!(notices(&scene.requests), [], "one notice each");
 }
 
 // TC-GUI-47

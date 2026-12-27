@@ -47,6 +47,9 @@ const LINE_GAP: f32 = 2.0;
 const NOTE_GAP: f32 = 12.5;
 /// The room above each finding.
 const FINDING_GAP: f32 = 6.0;
+/// The height the paths, the notes and the findings keep, some lines of text, when they need it
+/// and the screen has it: a window left too low for it moves up.
+const LEAST_FINDINGS: f32 = 96.0;
 /// The room above the button that fixes a finding (the draft's `.fix`).
 const FIX_GAP: f32 = 4.0;
 /// The pin, on a pinned cell and in the window's title bar.
@@ -189,10 +192,10 @@ pub struct Detail {
     /// The next `show` scrolls the outlined cell into view.
     scroll_to_outlined: bool,
     /// The pointer's place when Esc or the window's pin closes a window it rests on.
-    /// While the pointer stays there, the first grid cell that appears under it is
-    /// muted, so the cell the window uncovered opens nothing until the pointer leaves
-    /// it: `None` once a cell is muted or the pointer moves on. A cell can take a frame
-    /// to appear, the hit test still seeing the closed window's widgets.
+    /// While the pointer stays there, the first cell that appears under it, the grid's or
+    /// a log line's, is muted, so the cell the window uncovered opens nothing until the
+    /// pointer leaves it: `None` once a cell is muted or the pointer moves on. A cell can
+    /// take a frame to appear, the hit test still seeing the closed window's widgets.
     mute_next: Option<Pos2>,
     /// Whether a popup was open when the grid last drew. A popup drawn before the grid
     /// closes on the same Esc and is gone from egui's open-popup state by the time the
@@ -410,15 +413,17 @@ impl Detail {
     ) -> Option<CellKey> {
         let now = ui.input(|input| input.time);
         let pointed = self.pointed.take();
+        // The cell under the pointer, in the grid or by the log's line.
+        let hovered = found.hovered.as_ref().or(pointed.as_ref());
         if let Some(at) = self.mute_next {
             if ui.input(|input| input.pointer.latest_pos()) != Some(at) {
                 self.mute_next = None;
-            } else if let Some(cell) = &found.hovered {
+            } else if let Some(cell) = hovered {
                 self.mute(cell);
                 self.mute_next = None;
             }
         }
-        self.follow(found.hovered.as_ref().or(pointed.as_ref()), now);
+        self.follow(hovered, now);
         let mut double_clicked = None;
         if let Some(cell) = &found.clicked {
             // egui reports the double-click with the click of its second press, so that
@@ -659,6 +664,7 @@ impl Detail {
             .interactable(pinned && hold_until.is_none())
             .show(ui.ctx(), |ui| {
                 let visuals = ui.visuals().clone();
+                let top = ui.max_rect().top();
                 egui::Frame::window(ui.style())
                     .fill(visuals.panel_fill)
                     .inner_margin(0)
@@ -680,6 +686,7 @@ impl Detail {
                                 row,
                                 cell,
                                 Shown {
+                                    top,
                                     state: shown_state.0,
                                     outline: shown_state.1,
                                     window: columns.window,
@@ -816,10 +823,12 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
     Bar { drag, unpin }
 }
 
-/// What the body draws for the cell: its state and ring as shown (`cells::shown`),
-/// the grid's window look, what its cells are coloured by, the catalog that explains a finding,
-/// the buttons that fix one ([`Sources::fixes`]), and whether those are greyed ([`in_flight`]).
+/// What the body draws for the cell: the top of its window on screen, its state and ring as shown
+/// (`cells::shown`), the grid's window look, what its cells are coloured by, the catalog that
+/// explains a finding, the buttons that fix one ([`Sources::fixes`]), and whether those are greyed
+/// ([`in_flight`]).
 struct Shown<'a> {
+    top: f32,
     state: CellState,
     outline: Option<Outline>,
     window: WindowLook,
@@ -835,8 +844,9 @@ struct Shown<'a> {
 /// draft's `cellNotes`). A row that is off has its own word there, and no codes. Then come, in the
 /// Sizes colouring, its sizes (`sizes::block`), the cell's `From` and `To` paths and notes, and
 /// the findings worst first, or "No findings.". What stands under the sizes scrolls when it would
-/// push the buttons off the screen, each cell's window keeping its own scroll offset. A finding's
-/// code clicked lands in `response`, and so does the button under it.
+/// push the buttons off the screen, each cell's window keeping its own scroll offset. In a window
+/// left low on the screen it keeps [`LEAST_FINDINGS`] all the same. A finding's code clicked lands
+/// in `response`, and so does the button under it.
 fn body(
     ui: &mut egui::Ui,
     key: &CellKey,
@@ -892,18 +902,24 @@ fn body(
     // The room the paths, the notes and the findings may take: what is left below down to the
     // screen's bottom, less the gap, the buttons and the body's lower margin and the frame's
     // stroke.
-    let room = ui.ctx().content_rect().bottom() - ui.cursor().min.y;
+    let screen = ui.ctx().content_rect();
+    let start = ui.cursor().min;
     let below = FINDING_GAP
         + buttons_height(ui)
         + f32::from(BODY_MARGIN)
         + ui.visuals().window_stroke().width;
+    // A window taller than what its place leaves is moved up by egui on the next frame, so the
+    // least height is given whatever is left, but for what a window at the screen's top has not.
+    let least = LEAST_FINDINGS.min(screen.height() - (start.y - shown.top) - below);
+    let height = (screen.bottom() - start.y - below).max(least).max(0.0);
     // The scroll area is given this whole room. By itself it takes what the last frame's window
     // leaves it, and that window stood on another cell and may have been shorter.
-    let size = vec2(ui.available_width(), (room - below).max(0.0));
-    let room = Rect::from_min_size(ui.cursor().min, size);
+    let room = Rect::from_min_size(start, vec2(ui.available_width(), height));
     let mut scrolled = ui.new_child(egui::UiBuilder::new().max_rect(room));
     egui::ScrollArea::vertical()
         .auto_shrink([false, true])
+        // egui's own least height, which knows nothing of the screen.
+        .min_scrolled_height(0.0)
         .id_salt(format!("{} {:?}", key.row, key.place))
         .show(&mut scrolled, |ui| {
             paths_and_notes(ui, cell);

@@ -5,8 +5,10 @@
 use super::autorun::gui_matches;
 use super::grid::codes;
 use super::*;
+use crate::Asked;
 use crate::check::INSTALLED_BINS_CALLS;
-use crate::check::live::watch_exports;
+use crate::check::live::{Watched, watch_inputs};
+use crate::id_cell::Note;
 
 mod steps;
 
@@ -287,15 +289,31 @@ fn the_window_repaints_while_a_check_is_in_flight() {
         let asked = frame(checking);
         assert!(asked <= Duration::from_millis(100), "{checking:?}");
     }
+
+    // A run holds the checks back, so no row is on its way: with nothing else to draw, the
+    // window rests. The first frames under the run ask for repaints of their own.
+    let (_release, until) = unbounded();
+    let log = RunLog::in_flight(until);
+    let reading = BTreeSet::from(["egg Midcup Tracer".to_owned()]);
+    for keys in [&BTreeSet::new(), &reading] {
+        let mut asked = Duration::ZERO;
+        for _ in 0..5 {
+            window.frame(Vec::new(), |ui| {
+                let checking = Checking::Rows(keys);
+                show(ui, &ctx, &log, &mut panel, &[], checking, &mut detail)
+            });
+            asked = window.repaint_delay;
+        }
+        assert!(asked > Duration::from_millis(100), "{keys:?}: {asked:?}");
+    }
 }
 
 #[test]
 fn a_refused_check_is_a_log_line_and_the_grid_keeps_its_rows() {
     let temp = sandbox("view_grid_refused");
-    // An absolute exports folder that does not exist: the preflight refuses it.
-    let missing = temp.path().join("missing");
-    let setting = format!("exports_folder_path = '{}'\n", missing.display());
-    let ctx = tool_context(temp.path(), &setting);
+    // The preflight refuses a teams list that cannot be read.
+    fs::write(temp.path().join("data/teams_list.txt"), "no team\n").unwrap();
+    let ctx = tool_context(temp.path(), "");
     let mut tool = Tool::new();
     let (release_check, check_until) = unbounded();
     tool.live_check = LiveCheck::in_flight(check_until, vec![label_only_row()]);
@@ -338,6 +356,73 @@ fn a_refused_check_s_line_is_replaced_by_the_next_check_s() {
     settings.lock().unwrap().common.exports_folder_path = exports;
     finish_check(&mut tool, &ctx);
     assert_eq!(tool.run_log.texts(), check);
+}
+
+// The rows' buttons act on the exports they were read from, which the settings no longer name.
+#[test]
+fn a_missing_exports_folder_takes_its_rows_until_it_is_back() {
+    let temp = sandbox("view_check_missing_rows");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    add_rostered(root, PAIR[0]);
+    let (ctx, settings, _requests) = tool_context_with_settings(root, PesVersion::Pes21);
+    let exports = settings.lock().unwrap().common.exports_folder_path.clone();
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    // The window pinned on /a/'s row, that row unticked, the only one with a box, and what an
+    // entry left in /egg/'s ID cell.
+    let (listed, unlisted) = (PAIR[0], "egg Midcup Tracer");
+    let both = [listed, unlisted];
+    let label = cell_rect(&nodes, "/a/").center();
+    window.frame(press(label), |ui| tool.view(ui, &ctx));
+    window.frame(release(label), |ui| tool.view(ui, &ctx));
+    tool.detail.picks.toggle_column();
+    tool.detail.picks.toggle(listed.to_owned());
+    tool.id_notes.set(unlisted, Some(Note::NotAnId));
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    assert!(shows_text(&nodes, listed), "premise: the window is open");
+    assert!(button(&nodes, "Compile").is_disabled(), "premise: unticked");
+
+    let by_setting = |tool: &mut Tool, folder: &Path| {
+        settings.lock().unwrap().common.exports_folder_path = folder.to_owned();
+        finish_check(tool, &ctx);
+    };
+    by_setting(&mut tool, &root.join("missing"));
+    assert_eq!(shown_exports(&mut tool), Vec::<String>::new());
+    assert!(tool.live_check.layouts().is_empty());
+    assert_eq!(tool.id_notes.get(unlisted), None);
+    let texts = tool.run_log.texts();
+    assert_eq!(texts.len(), 1, "{texts:?}");
+    assert_eq!(tool.run_log.cell_of(0), None, "the line acts for no cell");
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    assert!(!shows_text(&nodes, listed), "the window went with its cell");
+    assert!(!button(&nodes, "Compile").is_disabled(), "no box is shown");
+
+    by_setting(&mut tool, &exports);
+    assert_eq!(shown_exports(&mut tool), both);
+    assert_eq!(tool.id_notes.get(unlisted), None, "back with no note");
+    assert_eq!(tool.rows()[0].tick, Some(false), "unticked as it was");
+
+    // The folder itself taken away and put back, its exports as they were: the check after it
+    // reads what changed alone, and there is no row to keep.
+    let (folder, away) = (root.join("exports"), root.join("away"));
+    fs::rename(&folder, &away).unwrap();
+    // A relative folder is made again when it is missing, so the setting names it whole.
+    by_setting(&mut tool, &folder);
+    assert_eq!(shown_exports(&mut tool), Vec::<String>::new());
+    fs::rename(&away, &folder).unwrap();
+    settled_check(&mut tool, &ctx);
+    assert_eq!(shown_exports(&mut tool), both);
+    fs::rename(&folder, &away).unwrap();
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(shown_exports(&mut tool), Vec::<String>::new());
+    fs::rename(&away, &folder).unwrap();
+    settled_check(&mut tool, &ctx);
+    assert_eq!(shown_exports(&mut tool), both);
+    assert!(has_cells(&tool.rows()[0]));
 }
 
 // The refusal's line tells the member to create the folder and put their exports inside, and the
@@ -396,7 +481,12 @@ fn a_check_refused_with_its_exports_folder_there_waits_for_a_change_in_it() {
     // A team added by copying another's line, its ID left as it was.
     write_teams_list(temp.path(), "714\t/egg/\n");
     let ctx = tool_context(temp.path(), "");
-    let mut tool = watching_tool();
+    // The exports folder's watch alone, since the list's sees it corrected too.
+    let mut tool = Tool::new();
+    tool.live_check = LiveCheck::new(|watched, ctx| match watched {
+        Watched::Exports(_) => watch_inputs(watched, ctx),
+        Watched::TeamsList(_) => None,
+    });
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
     let refused = tool.run_log.texts();
@@ -420,10 +510,10 @@ fn a_check_refused_with_its_exports_folder_there_waits_for_a_change_in_it() {
 /// A little over the second after which a changed exports folder is checked again.
 const PAST_THE_QUIET_SECOND: Duration = Duration::from_millis(1200);
 
-/// A tool whose checks watch the exports folder, as the program's do.
-fn watching_tool() -> Tool {
+/// A tool whose checks watch the exports folder and the teams list, as the program's do.
+pub(super) fn watching_tool() -> Tool {
     let mut tool = Tool::new();
-    tool.live_check = LiveCheck::new(watch_exports);
+    tool.live_check = LiveCheck::new(watch_inputs);
     tool
 }
 
@@ -439,7 +529,7 @@ fn settled_check(tool: &mut Tool, ctx: &ToolContext) {
 }
 
 /// Ticks `tool` until a change made before the call has settled: no check starts.
-fn no_check_starts(tool: &mut Tool, ctx: &ToolContext, why: &str) {
+pub(super) fn no_check_starts(tool: &mut Tool, ctx: &ToolContext, why: &str) {
     let until = Instant::now() + PAST_THE_QUIET_SECOND;
     poll_until_done(|| {
         tool.tick(ctx);
@@ -476,6 +566,73 @@ fn frame_asked_within_a_second(tool: &Tool, asked: &Mutex<Vec<Duration>>) {
         tool.live_check.is_running() || asked.iter().any(in_time),
         "{asked:?}"
     );
+}
+
+/// What a click on Compile starts, in the mode that writes to the output folder alone.
+pub(super) fn a_compile() -> Asked {
+    Asked::Compile {
+        mode: Mode::Test,
+        quick: false,
+        exports: Vec::new(),
+    }
+}
+
+/// Ticks `tool` until its run has ended and the check after it too.
+pub(super) fn finish_run_and_check(tool: &mut Tool, ctx: &ToolContext) {
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(tool, ctx);
+}
+
+// The check goes on reading beside the compile no longer than it must, and what it would find is
+// the compile's end's to find.
+// TC-GUI-12
+#[test]
+fn a_run_lets_the_check_in_flight_go_and_draws_no_row_as_checked() {
+    type Start = fn(&mut Tool, &ToolContext);
+    let checks: [(&str, Start); 2] = [
+        ("every", |tool, ctx| tool.start_check(ctx, Reach::Every)),
+        ("one row's", |tool, ctx| tool.check_from_row(ctx, PAIR[0])),
+    ];
+    let upgrade: Start = |tool, ctx| {
+        let download = ctx.common().pes_folder().join("download");
+        tool.start_upgrade(ctx, download, BTreeSet::new());
+    };
+    let runs: [(&str, Start); 2] = [
+        ("compile", |tool, ctx| tool.start(ctx, a_compile())),
+        ("upgrade", upgrade),
+    ];
+    for (run, start_run) in runs {
+        for (check, start_check) in checks {
+            let case = format!("{run}, {check} check");
+            let temp = sandbox(&format!("view_let_go_{run}_{}", check.len()));
+            let root = temp.path();
+            install_pes(root);
+            let ctx = tool_context(root, "");
+            let mut tool = Tool::new();
+            let mut window = Headless::new();
+            unseen_break(root, &mut tool, &ctx, &mut window);
+            start_check(&mut tool, &ctx);
+            let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+            assert!(drawn_as_checked(&window, &nodes, "/a/"), "premise: {case}");
+
+            // No `tick` until the end: the run is in flight as far as the window knows.
+            start_run(&mut tool, &ctx);
+            assert!(tool.run_log.is_running(), "premise: {case}");
+            let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+            for team in ["/a/", "/co/", "/egg/"] {
+                assert!(!drawn_as_checked(&window, &nodes, team), "{case}: {team}");
+                assert!(has_cells(row(tool.rows(), team)), "{case}: {team}'s cells");
+            }
+
+            let before = tool.live_check.rows_version();
+            finish_run_and_check(&mut tool, &ctx);
+            one_check_of_every_export(&mut tool, before, &case);
+            assert!(line_unreadable(&mut tool, "/a/"), "{case}: read again");
+        }
+    }
 }
 
 /// The names of the exports the grid shows, in its order.
@@ -550,13 +707,91 @@ fn a_check_s_watch_begins_before_the_folder_is_listed() {
     let temp = sandbox("view_watch_before_listing");
     let ctx = tool_context(temp.path(), "");
     let mut tool = Tool::new();
-    tool.live_check = LiveCheck::new(|exports_root, _| {
-        fs::create_dir(exports_root.join("co Midcup Map")).unwrap();
+    tool.live_check = LiveCheck::new(|watched, _| {
+        if let Watched::Exports(folder) = watched {
+            fs::create_dir(folder.join("co Midcup Map")).unwrap();
+        }
         None
     });
     first_check(&mut tool, &ctx, &mut Headless::new());
     let both = ["co Midcup Map", "egg Midcup Tracer"];
     assert_eq!(shown_exports(&mut tool), both);
+}
+
+// As above, the watch's maker correcting the list.
+// TC-GUI-05
+#[test]
+fn a_check_s_watch_of_the_teams_list_begins_before_the_list_is_read() {
+    let temp = sandbox("view_watch_before_list");
+    fs::write(temp.path().join("data/teams_list.txt"), "no team\n").unwrap();
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    tool.live_check = LiveCheck::new(|watched, _| {
+        if let Watched::TeamsList(file) = watched {
+            fs::write(file, "ID\tName\n799\t/egg/\n").unwrap();
+        }
+        None
+    });
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    let id = &row(tool.rows(), "/egg/").id;
+    assert_eq!(*id, Some(IdCell::Known("799".to_owned())));
+}
+
+// The refusal's line tells the member to correct the list, and the window sees them do it. A list
+// that is not there is not refused: the bundled one stands in for it until it is made.
+// TC-GUI-05
+#[test]
+fn a_teams_list_corrected_or_made_in_an_editor_checks_the_grid_again() {
+    for (test, before) in [
+        ("view_watch_list_corrected", Some("no team\n")),
+        ("view_watch_list_made", None),
+    ] {
+        let temp = sandbox(test);
+        let list = temp.path().join("data/teams_list.txt");
+        match before {
+            Some(text) => fs::write(&list, text).unwrap(),
+            None => fs::remove_file(&list).unwrap(),
+        }
+        let ctx = tool_context(temp.path(), "");
+        let mut tool = watching_tool();
+        first_check(&mut tool, &ctx, &mut Headless::new());
+        let refused = tool.run_log.texts()[0].contains("is not a valid teams list");
+        assert_eq!(refused, before.is_some(), "premise: {test}");
+        no_check_starts(&mut tool, &ctx, "nothing has changed");
+
+        let asked = asked_frames(&ctx);
+        fs::write(&list, "ID\tName\n799\t/egg/\n").unwrap();
+        // A window at rest draws no frame, and ticks nothing, until one is asked for.
+        poll_until_done(|| asked.lock().unwrap().is_empty());
+        settled_check(&mut tool, &ctx);
+        let id = row(tool.rows(), "/egg/").id.clone();
+        assert_eq!(id, Some(IdCell::Known("799".to_owned())), "{test}");
+    }
+}
+
+// The app keeps its settings and its log beside the list.
+// TC-GUI-05, TC-GUI-06
+#[test]
+fn a_team_s_id_changed_in_the_list_has_its_exports_alone_checked_and_another_file_none() {
+    let temp = sandbox("view_watch_list_one_team");
+    let root = temp.path();
+    let ctx = tool_context(root, "");
+    let mut tool = watching_tool();
+    unseen_break(root, &mut tool, &ctx, &mut Headless::new());
+    // The break is a change in the exports folder, though the check after it reads no export.
+    settled_check(&mut tool, &ctx);
+    fs::write(root.join("data/settings.toml"), "# written\n").unwrap();
+    no_check_starts(&mut tool, &ctx, "a file beside the list");
+
+    let list = fs::read_to_string(root.join("data/teams_list.txt")).unwrap();
+    assert!(list.contains("714\t/co/"), "premise");
+    let list = list.replace("714\t/co/", "715\t/co/");
+    fs::write(root.join("data/teams_list.txt"), list).unwrap();
+    settled_check(&mut tool, &ctx);
+    let id = row(tool.rows(), "/co/").id.clone();
+    assert_eq!(id, Some(IdCell::Known("715".to_owned())));
+    assert!(!line_unreadable(&mut tool, "/a/"), "not read");
+    no_check_starts(&mut tool, &ctx, "one check for one change");
 }
 
 // TC-GUI-05

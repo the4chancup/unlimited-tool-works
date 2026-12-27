@@ -180,6 +180,15 @@ fn two_installs(
     (temp, other, ctx, settings)
 }
 
+/// `root`'s exports folder setting made another folder, and its teams list one that cannot be read:
+/// the check this starts is refused, so the grid keeps the rows of the folder before.
+fn name_another_folder_unchecked(root: &Path, settings: &Arc<Mutex<Settings>>) {
+    let elsewhere = root.join("elsewhere");
+    fs::create_dir(&elsewhere).unwrap();
+    fs::write(root.join("data/teams_list.txt"), "no team\n").unwrap();
+    settings.lock().unwrap().common.exports_folder_path = elsewhere;
+}
+
 /// The tracer export, whose player and goalkeeper kit the grid's exports are built from.
 fn tracer() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tracer/studio/egg Midcup Tracer")
@@ -467,6 +476,20 @@ fn press(pos: egui::Pos2) -> Vec<egui::Event> {
 /// The primary button came up at `pos`: egui reports the click on this frame.
 fn release(pos: egui::Pos2) -> Vec<egui::Event> {
     vec![pointer_button(pos, egui::PointerButton::Primary, false)]
+}
+
+/// The pointer at `at`, then the wheel turned there by `notches`, up when it is positive.
+fn wheel_notches(at: egui::Pos2, notches: f32) -> Vec<egui::Event> {
+    vec![
+        egui::Event::PointerMoved(at),
+        egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: egui::vec2(0.0, notches),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        },
+    ]
 }
 
 /// `key` went down, with no modifier.
@@ -858,6 +881,7 @@ mod live_check;
 mod log_panel;
 mod pick;
 mod pictures;
+mod refusals;
 mod rights;
 mod row_actions;
 mod run_cells;

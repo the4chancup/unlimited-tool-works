@@ -11,7 +11,8 @@ use std::sync::Arc;
 use aesthetics_export::{
     AestheticsExportDraft, ExportKind, FileDescriptor, FileKind, FolderDraft,
     ParsedAestheticsExport, PlayerSlot, RefSlot, ResolvedAestheticsExport, ValidatedRoster,
-    folder_slot, is_referee_marker, kit_textures, logo_parts, split_folder_name,
+    folder_slot, is_portrait_name, is_referee_marker, kit_textures, logo_parts, portrait_slot,
+    split_folder_name,
 };
 use egui::{Color32, ColorImage};
 use export_grid::{
@@ -516,7 +517,8 @@ fn draft_layout(parsed: &ParsedAestheticsExport) -> Layout {
             }
         })
     };
-    let mut slots: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
+    // A set, since a roster file may give a folder the same slot on two of its lines.
+    let mut slots: BTreeMap<usize, BTreeSet<u8>> = BTreeMap::new();
     match &parsed.raw_roster {
         Some(roster) => {
             for entry in &roster.entries {
@@ -526,14 +528,14 @@ fn draft_layout(parsed: &ParsedAestheticsExport) -> Layout {
                 };
                 let named = |folder: &FolderDraft| fold_name(folder.path.name()) == fold_name(name);
                 if let Some(index) = draft.players.iter().position(named) {
-                    slots.entry(index).or_default().push(slot);
+                    slots.entry(index).or_default().insert(slot);
                 }
             }
         }
         None => {
             for (index, folder) in draft.players.iter().enumerate() {
                 if let Some(slot) = folder_slot(folder.path.name()) {
-                    slots.entry(index).or_default().push(slot.get());
+                    slots.entry(index).or_default().insert(slot.get());
                 }
             }
         }
@@ -564,7 +566,7 @@ fn draft_layout(parsed: &ParsedAestheticsExport) -> Layout {
         // portrait then takes its slot's tile.
         let mut files = BTreeMap::new();
         for file in &draft.portraits {
-            if let Some(slot) = folder_slot(stem(file.path.name())) {
+            if let Some(slot) = portrait_slot(file) {
                 files.entry(slot.get()).or_insert_with(|| file.clone());
             }
         }
@@ -591,7 +593,7 @@ fn draft_layout(parsed: &ParsedAestheticsExport) -> Layout {
     Layout {
         players: slots
             .into_iter()
-            .map(|(index, slots)| (draft.players[index].path.clone(), slots))
+            .map(|(index, slots)| (draft.players[index].path.clone(), Vec::from_iter(slots)))
             .collect(),
         kits: draft
             .kits
@@ -727,8 +729,8 @@ impl Boxes<'_> {
     }
 }
 
-/// The portrait in the listing of the player at `slot`, in `folder`: a `portrait.*` file
-/// directly in his folder, else a `Portraits/` file named for his slot.
+/// The portrait in the listing of the player at `slot`, in `folder`: a `portrait.*` texture
+/// directly in his folder, else the `Portraits/` file that is his slot's ([`portrait_slot`]).
 fn draft_portrait<'a>(
     parsed: &'a ParsedAestheticsExport,
     folder: &'a FolderDraft,
@@ -736,14 +738,15 @@ fn draft_portrait<'a>(
 ) -> Option<&'a FileDescriptor> {
     let in_folder = folder.files.iter().find(|file| {
         file.path.parent().as_ref() == Some(&folder.path)
-            && stem(file.path.name()).eq_ignore_ascii_case("portrait")
+            && file.kind == FileKind::Texture
+            && is_portrait_name(file.path.name())
     });
     let in_portraits = || {
         parsed
             .draft
             .portraits
             .iter()
-            .find(|file| folder_slot(stem(file.path.name())).map(PlayerSlot::get) == Some(slot))
+            .find(|file| portrait_slot(file).map(PlayerSlot::get) == Some(slot))
     };
     in_folder.or_else(in_portraits)
 }

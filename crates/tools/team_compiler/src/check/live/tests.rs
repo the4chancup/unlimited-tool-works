@@ -54,7 +54,7 @@ fn the_step_of_the_shallow_checks_names_no_export_read() {
     let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources");
     fs::copy(sources.join("egg Midcup Tracer.7z"), &archive).unwrap();
     let ctx = tool_context(temp.path(), "");
-    let mut check = LiveCheck::new(crate::exports_watch());
+    let mut check = LiveCheck::new(crate::inputs_watch());
     check.start(&ctx, Reach::Every);
     poll_until_done(|| !check.has_ended());
     assert_eq!(check.poll(&ctx), Polled::Step(Vec::new()), "the first");
@@ -74,7 +74,7 @@ fn a_poll_takes_one_step_and_asks_for_a_frame_while_others_wait() {
         let asked = Arc::clone(&asked);
         move |delay| asked.lock().unwrap().push(delay)
     });
-    let mut check = LiveCheck::new(crate::exports_watch());
+    let mut check = LiveCheck::new(crate::inputs_watch());
     check.start(&ctx, Reach::Every);
     poll_until_done(|| !check.has_ended());
     let sent = std::mem::take(&mut *asked.lock().unwrap());

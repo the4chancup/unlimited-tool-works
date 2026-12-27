@@ -16,9 +16,17 @@ use crate::validate::{
 };
 use crate::{ExportCoverage, FileKind};
 
-/// `Portraits/NN.*`: a direct texture named by its slot as a player folder is
-/// (`folder_slot`: `NN`, alone or with a label after a hyphen or a space;
-/// `05`, `05 Bob`, `05 - Bob` and `05-Bob` alike).
+/// The slot whose portrait `file`, a file under `Portraits/`, is: a texture directly in that
+/// folder, named by its slot as a player folder is (`folder_slot`: `NN`, alone or with a label
+/// after a hyphen or a space; `05`, `05 Bob`, `05 - Bob` and `05-Bob` alike). `None` for any
+/// other file, which is no portrait.
+pub fn portrait_slot(file: &FileDescriptor) -> Option<PlayerSlot> {
+    let is_portrait = file.kind == FileKind::Texture && file.path.segments().count() == 2;
+    folder_slot(stem(file.path.name())).filter(|_| is_portrait)
+}
+
+/// The `Portraits/` files by slot ([`portrait_slot`]); any other file there is a
+/// `portrait_name_invalid`.
 pub(crate) fn check_portraits(
     draft: &AestheticsExportDraft,
     context: &ValidationContext,
@@ -27,11 +35,7 @@ pub(crate) fn check_portraits(
     let mut portraits = BTreeMap::new();
     let mut slotted: Vec<(PlayerSlot, &FileDescriptor)> = Vec::new();
     for file in &draft.portraits {
-        let slot = folder_slot(stem(file.path.name()));
-        if file.kind == FileKind::Texture
-            && file.path.segments().count() == 2
-            && let Some(slot) = slot
-        {
+        if let Some(slot) = portrait_slot(file) {
             slotted.push((slot, file));
         } else {
             issues.push(issue_in(

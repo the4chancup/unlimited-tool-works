@@ -191,6 +191,43 @@ fn the_sizes_colouring_keeps_the_size_colours_while_a_check_runs() {
     );
 }
 
+#[test]
+fn a_kit_s_icon_goes_by_its_size_in_sizes_and_by_its_state_in_status() {
+    // 8 MB on disk, its size in the game not measured.
+    let sized = Some(CellSize {
+        kind: SizeKind::Kit,
+        disk: 8 * 1_048_576,
+        vram: None,
+    });
+    let (status, sizes) = (Colouring::Status, Colouring::Sizes);
+    for (colouring, unit, checking, size, shown) in [
+        (sizes, Unit::Disk, false, sized, true),
+        (sizes, Unit::Disk, true, sized, true),
+        (sizes, Unit::Disk, false, None, false),
+        (sizes, Unit::Disk, true, None, false),
+        (sizes, Unit::Vram, false, sized, false),
+        (status, Unit::Disk, false, None, true),
+        (status, Unit::Disk, true, sized, false),
+    ] {
+        let mut row = icon_row();
+        let Position::Cell(gk) = &mut kits_mut(&mut row)[0] else {
+            unreachable!("GK is a cell")
+        };
+        gk.size = size;
+        let rows = [row];
+        let painting = Painting {
+            checking: all_or_none(checking),
+            colouring,
+            unit,
+            ..Painting::default()
+        };
+        let drawn =
+            Headless::new().frame(Vec::new(), |ui| plain_with(ui, &COLUMNS, &rows, painting));
+        let case = format!("{colouring:?} {unit:?}, checking {checking}, {size:?}");
+        assert_eq!(has_icon(&drawn, drawn.one("GK")), shown, "{case}");
+    }
+}
+
 // The same row in VRAM: 01's 5 MB and the label's 6 MB are the small green,
 // and the portraits cell, measured on disk alone, takes the Unchecked look.
 #[test]

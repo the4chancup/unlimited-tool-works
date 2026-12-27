@@ -4,6 +4,7 @@
 
 use teams_list::{TeamId, TeamName, TeamsList};
 
+use super::live_check::{a_compile, finish_run_and_check, no_check_starts, watching_tool};
 use super::*;
 
 /// The tracer's `/egg/` export over a teams list that lacks it (`702 /a/`, `714 /co/`), the
@@ -36,6 +37,10 @@ fn id_cell(nodes: &[accesskit::Node]) -> &accesskit::Node {
         .find(|node| node.role() == accesskit::Role::Label && node.value() == Some("???"))
         .expect("an ID cell reads ???")
 }
+
+/// The tooltip of an ID cell whose ID could not be written.
+const READ_ONLY: &str = "teams_list_read_only: the teams list was not changed. Its folder cannot \
+                         be written to, or the file is not a teams list";
 
 /// Every `???` ID cell's node, the rows' top to bottom order.
 fn id_cells(nodes: &[accesskit::Node]) -> Vec<&accesskit::Node> {
@@ -164,6 +169,115 @@ fn the_recheck_a_write_starts_draws_the_id_cell_with_no_field() {
     );
 }
 
+/// Whether the ID cell on the line of the row labelled `label` has a field to type into.
+fn has_field(nodes: &[accesskit::Node], label: &str) -> bool {
+    let line = cell_rect(nodes, label).y_range();
+    let mut fields = nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::TextInput);
+    fields.any(|field| line.contains(centre(field).y))
+}
+
+// TC-GUI-05, TC-GUI-07
+#[test]
+fn an_id_entered_during_a_run_is_checked_after_it_its_row_alone_drawn_as_checked() {
+    let temp = sandbox("view_id_cell_during_run");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    for name in ["3 Midcup Cup", "v Midcup Spring"] {
+        add_player(root, name, "05 - B");
+    }
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let (release_run, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    // By Enter, then by the question's Yes: 702 is /a/'s.
+    let at = id_cell_of(&nodes, "/egg/");
+    type_at(&mut window, &mut tool, &ctx, at, "713");
+    frame(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+    let at = id_cell_of(&nodes, "/3/");
+    type_at(&mut window, &mut tool, &ctx, at, "702");
+    frame(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+    assert_eq!(id_on_disk(root, "egg"), Some(713));
+    assert_eq!(id_on_disk(root, "3"), Some(702));
+
+    for when in ["at once", "after a tick"] {
+        assert!(!tool.live_check.is_running(), "{when}: no check beside it");
+        let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+        for (label, entered) in [("/egg/", true), ("/3/", true), ("/v/", false)] {
+            let drawn = drawn_as_checked(&window, &nodes, label);
+            assert_eq!(drawn, entered, "{when}: {label}");
+            assert_eq!(has_field(&nodes, label), !entered, "{when}: {label}");
+        }
+        tool.tick(&ctx);
+    }
+
+    release_run.send(()).unwrap();
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    for (label, id) in [("/egg/", "713"), ("/3/", "702")] {
+        let known = row(tool.rows(), label).id.clone();
+        assert_eq!(known, Some(IdCell::Known(id.to_owned())), "{label}");
+        assert!(!drawn_as_checked(&window, &nodes, label), "{label}");
+    }
+}
+
+// The compile lets go of the check that the entry had just started.
+// TC-GUI-05, TC-GUI-07
+#[test]
+fn an_id_entered_just_before_a_compile_keeps_its_row_drawn_as_checked() {
+    let temp = sandbox("view_id_cell_before_run");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    add_player(root, "v Midcup Spring", "05 - B");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let at = id_cell_of(&nodes, "/egg/");
+    type_at(&mut window, &mut tool, &ctx, at, "713");
+    frame(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+    tool.start(&ctx, a_compile());
+    assert!(tool.run_log.is_running(), "premise");
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    for (label, entered) in [("/egg/", true), ("/v/", false)] {
+        assert_eq!(drawn_as_checked(&window, &nodes, label), entered, "{label}");
+        assert_eq!(has_field(&nodes, label), !entered, "{label}");
+    }
+
+    finish_run_and_check(&mut tool, &ctx);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    let known = row(tool.rows(), "/egg/").id.clone();
+    assert_eq!(known, Some(IdCell::Known("713".to_owned())));
+    assert!(!drawn_as_checked(&window, &nodes, "/egg/"));
+}
+
+// The write replaces the very file the last check watches.
+// TC-GUI-05
+#[test]
+fn an_id_entered_starts_one_check() {
+    let temp = sandbox("view_id_cell_one_check");
+    list_teams_but_egg(temp.path());
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = watching_tool();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    enter_id(&mut window, &mut tool, &ctx, "713");
+    assert!(tool.live_check.is_running(), "premise: the entry's check");
+    finish_check(&mut tool, &ctx);
+    let known = row(tool.rows(), "/egg/").id.clone();
+    assert_eq!(known, Some(IdCell::Known("713".to_owned())), "premise");
+    no_check_starts(&mut tool, &ctx, "a second check after the entry's");
+}
+
 // TC-GUI-07
 #[test]
 fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
@@ -281,11 +395,9 @@ fn an_entry_over_a_file_that_is_no_teams_list_still_gets_its_note() {
     let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_no_list");
     let root = temp.path();
     fs::write(root.join("data/teams_list.txt"), "no team\n").unwrap();
-    let read_only = "teams_list_read_only: the data folder is not writable, so the teams list was \
-                     not changed";
     for (text, note) in [
         ("abc", "A team ID is a number from 701 to 920"),
-        ("713", read_only),
+        ("713", READ_ONLY),
     ] {
         let nodes = enter_id(&mut window, &mut tool, &ctx, text);
         id_tooltip_is(&mut window, &mut tool, &ctx, &nodes, note);
@@ -618,14 +730,7 @@ fn a_data_folder_that_takes_no_file_empties_the_cell_and_says_so() {
             "{text}: no question before the folder is tested"
         );
         assert!(!shows_text(&nodes, text), "{text}: the field is emptied");
-        id_tooltip_is(
-            &mut window,
-            &mut tool,
-            &ctx,
-            &nodes,
-            "teams_list_read_only: the data folder is not writable, so the teams list was not \
-             changed",
-        );
+        id_tooltip_is(&mut window, &mut tool, &ctx, &nodes, READ_ONLY);
         assert_eq!(
             fs::read_to_string(temp.path().join("data")).unwrap(),
             "a file"
@@ -654,7 +759,7 @@ fn each_id_cell_has_its_tooltip() {
     let blank = egui::pos2(known.center().x, referees.center().y);
     let unknown = centre(id_cell(&nodes));
     for (at, tooltip) in [
-        (known.center(), "From teams_list.txt"),
+        (known.center(), "From the teams list"),
         (blank, "The referee export has no team ID"),
         (
             unknown,
