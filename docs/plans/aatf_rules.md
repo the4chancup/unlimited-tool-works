@@ -583,6 +583,59 @@ It is verified as DBC7's is:
 - **Fixtures.** One for each rule the ruleset adds over VTL11's.
 - **Validation.** One failing file per new load-time rule.
 
+## Tag Team Cup 7
+
+A built-in ruleset in `rulesets/ttc7.rhai` (`spec/aatf_rules.md` "Embedded rulesets") for Tag Team Cup 7, an
+invitational played on PES 2017, its exports due 2027-01-03 at 15:59 UTC. It joins the dropdown as the newest
+invitational, before Divegrass Before Christmas 7, which stays.
+
+Its source of truth is the "Ruleset" section of the wiki page `https://implyingrigged.info/wiki/Tag_Team_Cup_7`, as
+read on 2026-12-27. Most of its sentences are those of the 4cc's own rules page. Where the two pages share a sentence,
+the ruleset reads it as Autumn 26 does, because the 4cc's organizer has answered how those are meant
+(`spec/aatf_rules.md` "The official ruleset").
+
+The page contradicts itself on one point. Its list asks for five players at 185 cm and six at 180, and its table for
+six and five. The ruleset follows the table: its total of 4224 cm is right for its own counts alone, and they are the
+4cc's own Green heights.
+
+## Coverage of the Tag Team Cup 7 rules
+
+| Rule of the page | Schema |
+|---|---|
+| Exactly 23 players | every ruleset's (`SQUAD_SIZE`) |
+| At least one registered goalkeeper, rated A at GK, every other position C | `min_goalkeepers: 1`, `registered_position_a`, `no_b_ratings`; a special gives a player registered at GK `max_a_positions: 1` |
+| An outfielder rated A at his registered position, every other position C | `registered_position_a`, `no_b_ratings` |
+| One captain | `captain_required` |
+| Two golds at 99, four silvers at 89, all outfielders; seventeen regulars at 77, goalkeepers among them | the tiers' `count` and `rate`; a goalkeeper tier that `counts_as` regular, since its card limit differs; a `forbid` special for a medal registered at GK |
+| At most two golds and three silvers on the pitch | a custom check of the starting eleven of each preset: more than three silvers is an error. Two golds is the squad's own number |
+| Attacking Prowess and Defensive Prowess may be lower, never higher | `at_most` |
+| Form 8 for medals, 4 for the others | the tiers' `form`, exact |
+| Injury Resistance 3, 2 and 1 | the tiers' `injury_resistance`, in `at_most` as in Autumn 26 |
+| Weak foot free for medals and for players at 175 cm or below, at most 2 and 2 for the others | the tiers' `weak_foot` in `at_most`; 4 and 4 from the special for the lowest bracket |
+| Non-free cards: 3 for a goalkeeper, 4, 5 and 6 for a regular, a silver and a gold | the tiers' `cards` |
+| Eight trick cards free and without a limit | a `free_cards` special. `max_skill_cards` 41, so no cap: the page has no total, where the 4cc's has ten |
+| A free COM style for a silver, two for a gold | the tiers' `free.com` |
+| The captain's Captaincy card is free | a `free_cards` special |
+| One extra A position free for an outfielder; each further one for a card, never at GK | `a_positions: 2`, the card economy, `gk_not_second_a` |
+| Six players at 194 cm, six at 185, five at 180, six at 175 or below | four brackets and one system with those quotas |
+| No medal at 194 cm | a `forbid` special |
+| A goalkeeper of the 185 cm bracket stands at 189 | Autumn 26's two specials: 189 counts as 185, and 181 to 188 is an error |
+| Players at 175 cm or below: one more card, one more A position, weak foot 4 and 4 | Autumn 26's "Manlets" special |
+| Regulars at 175 cm or below may have 6 more on every stat | a one-option `choice`, for goalkeepers too |
+| In the first preset, every starter stands at one of his A positions | `fielded_at_a: [1]` |
+| Every support setting off but "switch preset tactic" | `team_settings`: automatic substitution, offside trap and attack and defence levels off |
+
+The page's "switch preset tactic" is read as the automatic change of preset, which is left free: PES 2017's save holds
+no other setting of that kind, and the one that PES 2019 added is not in it.
+
+A height below 155 cm is refused too, as the page gives 155 to 174 cm as the lower heights a player may have. An age
+from 15 to 50 and a weight within the official editor's limits are checked as in Autumn 26, though the page names neither.
+
+Illegal formations are allowed, as in Autumn 26 and Divegrass Before Christmas 7, the other cups played on PES 2017.
+
+Nothing in a save shows the rest of the section: whether two teams share a player's name, and how the support settings
+may change after the deadline.
+
 ## Coverage of the VTL12 Friendlies rules
 
 Each rule of the rules page's "Section 3: Squad", with the Friendlies page's one change, beside

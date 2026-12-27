@@ -23534,3 +23534,23 @@ preset copied over one that a swap had just brought listed the same. Ignoring th
 Save writing a change nobody was shown (2026-10-31, on the picked instruction). Applying the rule only where every
 edit is written would let the import panel announce a change that Apply then doesn't make.
 Plan: `docs/plans/save_editor/tactics.md`, "An unread target byte never changes".
+
+## 2026-12-27 — release — 0.0.3 is the next release, for the VTL12 Friendlies and Tag Team Cup 7 (maintainer)
+Decision: a preview 0.0.3 is cut from main before Release 0.1.0. It carries the rulesets of both cups, complete, and the
+Save editor with PES 2021 supported. The Compiler's and the Export upgrader's windows stay hidden, as in 0.0.2: greyed out
+on the sidebar, their command lines and `quick_compile.bat` and `quick_upgrade.bat` working. A build whose version ends in
+`-dev` shows the windows, and main's version goes back to `0.0.3-dev`. Supersedes 2026-12-12 "No 0.0.3".
+Why: the maintainer's ruling. Both cups need the Save editor in January, before the two windows can be ready. That the two
+tools keep their command line and launchers is the lead's reading of "still hide", since 0.0.2 has them and members use them.
+Plan: `plans/core/development_plan.md` "Releases" and its new "Release 0.0.3" edited; "Release 0.1.0" no longer holds PES 2021
+nor VTL12 Friendlies.
+
+## 2026-12-27 — aatf — Tag Team Cup 7 gets a built-in ruleset, read as the 4cc's own rules where the page shares their words
+Decision: `rulesets/ttc7.rhai`, required for 0.0.3 (the maintainer). Its source is the cup's wiki page alone. Where the page
+repeats a sentence of the 4cc's rules, it means what the 4cc's organizer said of it for Autumn 26. Its heights follow the page's
+table (six at 185 cm, five at 180) and not its list, which swaps the two. More than three silvers in a preset's starting eleven is an
+error, by a custom check. Divegrass Before Christmas 7 stays in the list after it.
+Why: the page is mostly the 4cc's text, and two readings of one sentence would refuse a team in one cup that passes in the
+other. The table's total of 4224 cm fits its own counts alone, which are the 4cc's Green heights. Four silvers are in the squad and
+three may play, which no field of the schema says.
+Plan: `plans/aatf_rules.md` "Tag Team Cup 7" and "Coverage of the Tag Team Cup 7 rules" added.

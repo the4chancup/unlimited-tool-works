@@ -11,9 +11,9 @@ the Compiler with compile-time aesthetics (written to the savefile through the
 aesthetics patch), the Save editor and the Export upgrader, on Windows, with the CPU texture
 encoder and the native model formats only.
 
-**No 0.0.3.** The previews end with 0.0.2 (below): what has been built since ships in 0.1.0,
-and until its cut the work goes first to what 0.1.0 needs most, the Compiler and the Export
-upgrader working in full in their windows.
+**0.0.3 comes before it.** One more preview ("Release 0.0.3" below) brings the Save editor to the two cups
+that start in January 2027, without waiting for the Compiler and the Export upgrader to work in full in their
+windows, which is what 0.1.0 needs most.
 
 Phase 8 is the line because it is the first point where the two main tools exist with a GUI,
 and because its own verification (community feedback) needs a distributed build. Every later
@@ -480,6 +480,31 @@ harness (a frame's AccessKit nodes, clicks as press and release frames: `studio_
 tests are the model), the `manual` ones checked on Windows and recorded in the worklog; user
 feedback from the modding community arrives through Release 0.1.0, which follows.
 
+### Release 0.0.3
+
+A preview cut from main, for two cups whose teams need the Save editor before 0.1.0 can be ready: Tag Team Cup 7,
+played on PES 2017, its exports due 2027-01-03 at 15:59 UTC, and the /vt/ League 12 Friendlies, played on PES 2021,
+theirs due 2027-01-17.
+
+**Ships**, with everything else built since 0.0.2:
+
+- the rulesets of both cups, complete (`aatf_rules.md` "Tag Team Cup 7" and "VTL12 Friendlies");
+- a Save editor that supports PES 2021 officially: every edit it writes has been tested against the game itself, on a
+  PES 2021 save the game loads. What is checked in the game is each field group the save's codec writes, read back in
+  Edit mode from a save the Save editor wrote, rather than each control. Every save rewrites every record through that
+  one codec, so a check per control would only repeat its group's; which control sets which field is for the view
+  tests to show.
+
+**Hides the Compiler's and the Export upgrader's windows.** On the sidebar both are greyed out, as in 0.0.2, and both
+still run on the command line and through `quick_compile.bat` and `quick_upgrade.bat`, which work as 0.0.2's did. The
+windows show only in a build whose version ends in `-dev`. We do not cut 0.0.3 from a branch without them, because
+every later fix would then be made twice. That condition is taken out before 0.1.0 is cut.
+
+The changelog's lines about the two windows wait for 0.1.0's section, since no member can see what they describe.
+
+**Verification:** `just release 0.0.3` produces the bundle and its checksum. By hand, on the bundle: the sidebar opens
+neither window, both launchers run, and a team made for each cup is checked under its ruleset.
+
 ### Release 0.1.0
 
 Cut once Phase 8 closes, as an early test release ("Releases" above: testers told of every
@@ -494,15 +519,6 @@ tactical patch from the exports' Team TOMLs, applied only when the organizer say
 the Save editor (Phase 5 logic and the full Phase 8 view), and the
 Export upgrader (Phase 6, structural migration; its glTF pass waits for Phase 7), as the Windows
 portable bundle.
-
-The Save editor in 0.1.0 supports PES 2021 officially: every edit it writes has been tested
-against the game itself, on a PES 2021 save the game loads. What is checked in the game is
-each field group the save's codec writes, read back in Edit mode from a save the Save editor
-wrote, rather than each control. Every save rewrites every record through that one codec, so a check per control
-would only repeat its group's; which control sets which field is for the view tests to show.
-
-The Save editor in 0.1.0 also carries the /vt/ League 12 Friendlies ruleset (`aatf_rules.md`
-"VTL12 Friendlies"). Both are ready by 2027-01-03, two weeks before that cup's export deadline.
 
 Old-format exports reach the compiler through the upgrader. Red's Pre-Studio preview layout
 gets no dedicated input path, since few members are expected to use it. An AET referee

@@ -44,15 +44,16 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's, one at a time, over the libraries (`libs`) and the areas (`areas`: `shell`, `compwindow`, `comppack`,
-  `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`), with its mutants (`ckneon8`).
+  `saveeditor`, `squadtable`), and Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
+- Release 0.0.3 (`REL003`), the next one: the ruleset of Tag Team Cup 7 (`ttc7`).
 - The review rounds owed: the free ones (`LOWSWE`, now `S1n1squad` and what it asks for, `squadfix2`) and those of the branches merged late
   (`HELDA1`) and of 0.0.3's last converge parts (`unread`).
 
 **Started, paused**
 
 - What could still go wrong on the way to 1.0.0 (`lookahead1`): it waits for the maintainer to say what 1.0.0 takes.
-- Release 0.1.0 (`REL010`), with the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor tested in PES 2021 (`PES21GAME`);
-  what 0.0.3, skipped, left to it (`REL003`).
+- Release 0.1.0 (`REL010`), after 0.0.3. Two of its items ship in 0.0.3 already: the VTL12 Friendlies ruleset (`VTL12F`) and the Save editor
+  tested in PES 2021 (`PES21GAME`).
 - The Compiler: what a member does from an export's row (`rows`), its exports checked again when their folder changes (`watcher`)
   and Sizes (`sizes`), all built and waiting on reviews; its cells during a run (`run`), built and waiting on the maintainer's
   look; the rest of its toolbar (`toolbar`), its accepted usability items (8.22), the suite's own collars (`collarids`).
@@ -10401,9 +10402,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           lead, all red on their mutant (`.tmp/lead/gridwords_perturb.log`): the width of the field typed in, a group's name whose columns are
                           scrolled away, the names cut under the headings, and the table's border
                           - [ ] **S1gridtidy** the review of those four assertions: with the round over the next slice of `save_editor`'s tests (`S1seextras`)
-                      - [~] **ckneon8** the gates over what was merged from `b11787ba2` to `60b4d5d89`: `a1fcompilefix`, `li1fix`, `ckneon7rest`, `li2fix`
-                        and `li5fix`. Passed here and on the VPS (`.tmp/process/pipeline_20261227_1816.log`). The mutants since `0bbd7cd3b` run
-                        (`.tmp/process/mutants_20261227f.log`)
+                      - [x] **ckneon8** 2026-12-27, the gates over what was merged from `b11787ba2` to `60b4d5d89`: `a1fcompilefix`, `li1fix`,
+                        `ckneon7rest`, `li2fix` and `li5fix`. Passed here and on the VPS (`.tmp/process/pipeline_20261227_1816.log`). Of the mutants since
+                        `0bbd7cd3b` (`.tmp/process/mutants_20261227f.log`), two were missed, both in `aesthetics_export`
+                        - [x] **ckneon8rest** 2026-12-27 (`37df080d1`, merge `0a41339f4`), the tests that answer them, by the lead: a listed folder that has a
+                          fault beside one that `players.txt` leaves out, and an orphaned shared folder in an export dropped for its name. Three wrong
+                          versions are red. Its review is `S1li3fix`'s
                       - [x] **ckneon7** 2026-12-27, the mutants from `f1c3355c0` to `0bbd7cd3b`, over all that `ckneon4`, `ckneon5` and `ckneon6` gated
                         (`.tmp/process/mutants_20261227e.log`). Five were missed, in `pes_savefile` and `save_editor`
                         - [x] **ckneon7rest** 2026-12-27 (merge `74dc3375e`), the tests that answer them, by the lead: a player found at the place
@@ -11079,8 +11083,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
     2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`074ec9d5a`)
 
-- [/] **REL010** Release 0.1.0, the next release (plan "Releases", "Release 0.1.0"; DECISIONS 2026-12-12
-  "No 0.0.3"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
+- [/] **REL010** Release 0.1.0, the one after 0.0.3 (`REL003`; plan "Releases", "Release 0.1.0"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
   their windows (the maintainer). 0.0.3's open steps (`REL003` below: the converge's Astra rounds, the
   changelog, the manual checks) carry on toward it. Main's version is `0.1.0-dev` since 2026-12-12.
   - [x] **scope** 2026-12-12, what the Compiler's and the Export upgrader's views still lack to work in
@@ -12120,6 +12123,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **sh7** the shared windows, modals, log, docks and strips: its brief is written, for Neon (`.tmp/lead/astra_queue.md`, 19)
     - [~] **libs** the libraries read whole, in eight rounds of Neon's: an export's folders and its validation, the TOML files, the patch, the
       models converted between the two families, textures. Their briefs are written for `0bbd7cd3b` (`4cc-studio-temp/review_areas/.tmp/`)
+      - [x] **li3** 2026-12-27, a player's `settings.toml`, read, checked and written with its comments. 7 of 9 concerns accepted, one of them on a
+        real input, so a second round is owed (`.tmp/lead/rulings_n1li3.md`)
+        - [x] **li3fix** 2026-12-27 (`37df080d1`, merge `0a41339f4`), what it asks for, by the lead: Generate settings.toml sets a key on the line that lists
+          it with a `#`, where it wrote the key a second time; a test, two functions for sixteen repeated rows, and four texts. 1,612 tests
+          and clippy pass, eight wrong versions are red (`.tmp/lead/li3fix_checks.log`)
+          - [ ] **S1li3fix** the free round over it (Tier 1), with `ckneon8rest` and `S1untriaged13`: to be queued, its brief written
+            (`.tmp/lead/S1li3fix_brief_draft.md`)
+          - [ ] **N2li3** [after S1li3fix] Neon's second round, over the fixes
       - [x] **li7** 2026-12-27, models converted between the two families: skeletons, materials, hands split. 5 of 11 concerns accepted, none on a real
         input, so its loop ends (`.tmp/lead/rulings_n1li7.md`). Two are about a kind of model that none of the 7,922 at hand is
         (`.tmp/lead/li7_census.py`, `li7_thighs.py`)
@@ -12401,14 +12412,30 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] **bundle** the draft release's Windows bundle tried on a clean Windows machine, before it is published: extracted to a new
     folder, the questions of the first start, and a fixture export compiled through `quick_compile.bat`
     (`plans/core/development_plan.md` "Release 0.1.0", its verification)
-- [/] **REL003** Release 0.0.3, skipped (the maintainer, 2026-12-12; DECISIONS "No 0.0.3"): no 0.0.3 is cut,
-  and its open steps below now lead to Release 0.1.0 (`REL010`). It was to hold the fixes and finished
-  features since 0.0.2, with work still
-  in flight hidden from members (the maintainer asked 2026-12-03). The Compiler and the
-  Export upgrader stay CLI-only on main's sidebar (ST-SIDE-08, ST-SIDE-11), so the
-  Compiler's view (`GRID`) needs no hiding. The Save editor's Squad screen was hidden at first, and
-  ships since 2026-12-04 (`squad` below).
-  The course, put to the maintainer 2026-12-03:
+- [~] **REL003** Release 0.0.3, the next release (the maintainer, 2026-12-27; plan "Release 0.0.3"; DECISIONS that day): the Save editor with the
+  rulesets of the VTL12 Friendlies (`VTL12F`) and of Tag Team Cup 7, PES 2021 supported (`PES21GAME`, whose checks in the game are all done), and
+  the windows of the Compiler and of the Export upgrader hidden. It was skipped from 2026-12-12 to 2026-12-27. Tag Team Cup 7's exports are due
+  2027-01-03 at 15:59 UTC, so it is cut as early before that as its reviews allow. What it needs now:
+  - [~] **ttc7** Tag Team Cup 7's ruleset (plan `aatf_rules.md` "Tag Team Cup 7" and its Coverage table; the pages as read, and the cup's
+    logo, in `.tmp/lead/ttc7/`):
+    - [x] **cmp** 2026-12-27, the page read rule by rule against the schema and the 4cc's rules page: the Coverage table. No new field is needed
+    - [ ] **data** `rulesets/ttc7.rhai`, by the lead, with the cup's logo
+    - [ ] **wire** [after data] the list of `templates.rs`, before DBC7; the drafts; the specification; the changelog; the tests that count the
+      built-in rulesets, and the summary's golden files
+    - [ ] **fixtures** [after data] a legal team, and a test on both sides of each row of the Coverage table
+    - [ ] **S1ttc7** [after fixtures] the free round over it (Tier 2)
+    - [ ] **askorg** what the cup's organizer should confirm: six players at 185 cm and five at 180, as the page's table says and its list does not
+  - [ ] **hidewin** the two windows shown only in a `-dev` build: what `296b97406` opened is put back behind the version, with ST-SIDE-08 and
+    ST-SIDE-11, their settings, `--gui compiler compile`, the two launchers of 0.0.2 (without `--legacy-ids`, which is gone), the readme and the help
+  - [ ] **version** main's version is `0.0.3-dev` again. The private build 0.1.0-test.3 ranks above 0.0.3, so it never offers 0.0.3 to the
+    VTL12 organizer, who has to be told of it
+  - [ ] **log003** [after hidewin] the changelog's `[Unreleased]` section cut in two: what 0.0.3 ships, approved by the maintainer, and the lines on the
+    two windows, kept for 0.1.0
+  - [ ] **cut003** [after ttc7, hidewin, version, log003] the reviews that 0.0.3 needs, the gates, the tag `v0.0.3` and the release workflow, on the
+    maintainer's yes
+
+  What was done for it before it was skipped, and since. It was to hold the fixes and finished
+  features since 0.0.2, with work still in flight hidden from members (the maintainer asked 2026-12-03):
   - [x] **hide** The Squad screen's segment of the Save editor's toggle left out of the
     release build: shown only when the version ends in `-dev` (plan "The Squad screen",
     DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `d08b70cb`
