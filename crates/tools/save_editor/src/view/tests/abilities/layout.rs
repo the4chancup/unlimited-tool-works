@@ -661,6 +661,15 @@ fn the_layout_toggle_picks_one_of_three_grids() {
     for position in LIST_ORDER {
         let label = label_bounds(&nodes, position);
         assert!(label.y0 > top + 3.0, "{position} on its own row");
+        // A click on it registers the position, so it never reads as off.
+        let node = only(
+            nodes
+                .iter()
+                .filter(|node| node.role() == Role::Label && node.value() == Some(position))
+                .collect(),
+            position,
+        );
+        assert_widget_named(node, Role::Label, position);
         top = label.y0;
         match left {
             None => left = Some(label.x0),

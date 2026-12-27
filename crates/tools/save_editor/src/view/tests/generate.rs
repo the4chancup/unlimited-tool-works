@@ -657,18 +657,30 @@ fn write_is_disabled_until_the_folder_is_a_directory() {
     );
 }
 
-// Each dialog is headed by its menu item's action, so the member sees which
-// of the two files Write puts down.
+// Each dialog is headed by its menu item's action and names, under the
+// folder, the one of the two files that Write puts down.
 #[test]
 fn each_dialog_is_headed_by_its_action() {
     let (mut view, mut window) = open_on(PesVersion::Pes21, "generate_headings", 701, 1);
-    for (item, heading) in [
-        ("Generate settings.toml", "Generate settings.toml"),
-        ("Generate in-game face", "Generate in-game face"),
+    for (item, heading, file) in [
+        (
+            "Generate settings.toml",
+            "Generate settings.toml",
+            "settings.toml",
+        ),
+        (
+            "Generate in-game face",
+            "Generate in-game face",
+            "ingame_face.toml",
+        ),
     ] {
         player_menu_item(&mut window, &mut view, item);
         let nodes = draw(&mut window, &mut view);
         assert!(label_value(&nodes, heading), "the heading {heading:?}");
+        assert!(
+            label_bounds(&nodes, file).y0 >= label_bounds(&nodes, "Folder").y1,
+            "{file} under the folder"
+        );
         click(
             &mut window,
             node_labeled(&nodes, Role::Button, "Cancel"),

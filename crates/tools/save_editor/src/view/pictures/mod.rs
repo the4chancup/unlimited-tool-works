@@ -544,11 +544,16 @@ mod tests {
         EditFile::from_bytes(&fixture_save(version)).expect("the fixture save opens")
     }
 
-    /// The window's dark theme, as `theme::install` sets it.
-    fn dark() -> egui::Visuals {
+    /// The window's `theme`, as `theme::install` sets it.
+    fn themed(theme: egui::Theme) -> egui::Visuals {
         let ctx = egui::Context::default();
         studio_core::theme::install(&ctx);
-        ctx.style_of(egui::Theme::Dark).visuals.clone()
+        ctx.style_of(theme).visuals.clone()
+    }
+
+    /// The window's dark theme.
+    fn dark() -> egui::Visuals {
+        themed(egui::Theme::Dark)
     }
 
     /// `team` of `file` with no ruleset and no PES folder.
@@ -1561,6 +1566,34 @@ mod tests {
             differing.iter().all(|&count| count > 500),
             "his portrait in every cell: {differing:?}"
         );
+    }
+
+    // A picture has the window's look: on the light theme its ground and its
+    // texts are the light theme's, not those of the dark one egui starts on.
+    #[test]
+    fn a_picture_is_painted_in_the_windows_theme() {
+        let file = save(PesVersion::Pes21);
+        let team = file.team(KICK_OFF_ALONE).expect("/f/");
+        for theme in [egui::Theme::Dark, egui::Theme::Light] {
+            let visuals = themed(theme);
+            let (image, shapes) = paint(
+                &bare(&file, team),
+                &visuals,
+                without_portraits(true),
+                &mut GameReads::default(),
+            );
+            assert_eq!(
+                image.get_pixel(0, 0).0,
+                visuals.panel_fill.to_srgba_unmultiplied(),
+                "the ground on {theme:?}"
+            );
+            let preset = ("Preset 1".to_owned(), visuals.strong_text_color());
+            let texts = chrome_texts(&shapes, grid(false));
+            assert!(
+                texts.contains(&preset),
+                "{preset:?} on {theme:?}: {texts:?}"
+            );
+        }
     }
 
     #[test]

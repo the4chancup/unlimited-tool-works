@@ -342,7 +342,6 @@ fn physique_motion_flags_row(
                 .scope_builder(
                     egui::UiBuilder::new().layout(egui::Layout::top_down(egui::Align::Min)),
                     |ui| {
-                        ui.set_min_width(ui.available_width());
                         ui.spacing_mut().item_spacing.y = GROUP_GAP;
                         let mut motion = group_frame.begin(ui);
                         frame_content(&mut motion.content_ui, MOTION_LABEL, |ui| {
@@ -463,16 +462,8 @@ fn fpc_group(
             session.apply_fpc(player_id, fpc::Preset::Unhide, ids);
         }
     });
-    let style = match pes_savefile::ops::fpc::strip_style(player) {
-        Ok(style) => style,
-        Err(error) => {
-            ui.colored_label(
-                ui.visuals().error_fg_color,
-                format!("Cannot check this player's strip: {error}"),
-            );
-            return;
-        }
-    };
+    let style = pes_savefile::ops::fpc::strip_style(player)
+        .expect("a loaded player's face run holds player gloves");
     let findings = fpc::check(&style, hidden);
     if findings.is_empty() {
         ui.weak("No interference found.");
@@ -611,7 +602,6 @@ fn edit_flags_grid(
                 }),
                 None => gated_checkbox(ui, BASE_COPY_LABEL, "PES 15 to 18 only".to_owned()),
             }
-            ui.end_row();
         });
     // Copy from ID's box stands as if centred on a `FLAG_CELL_H` row of its own
     // under the flags, as the draft's grid row draws it. The draft's label
@@ -856,10 +846,7 @@ fn strip_cell(
     ui.allocate_ui_with_layout(
         egui::vec2(FIELD_W, STRIP_ROW_H),
         egui::Layout::left_to_right(egui::Align::Center),
-        |ui| {
-            ui.set_min_size(egui::vec2(FIELD_W, STRIP_ROW_H));
-            strip_field(ui, session, player_id, version, appearance, cell);
-        },
+        |ui| strip_field(ui, session, player_id, version, appearance, cell),
     );
     ui.add_space(CELL_GAP);
 }

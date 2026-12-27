@@ -128,7 +128,6 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                 if dialog.in_folder {
                     response.on_hover_text("Already in the folder: Save replaces it.");
                 }
-                ui.end_row();
             });
             picture_boxes(
                 ui,
