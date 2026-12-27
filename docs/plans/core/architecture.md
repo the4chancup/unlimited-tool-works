@@ -139,6 +139,11 @@ output reaches the terminal it was started from. A window attaches to none, a `-
 included: an attached console stays open while the window runs, which would keep
 `quick_compile.bat`'s console on screen, and closing it would end the window mid-compile.
 
+A file dropped on the exe, or a shortcut with a wrong argument, has no terminal to print to. When
+there is no console to attach to and no error output was handed down by whoever started it, a
+command-line error and a refused `--gui` launch are shown in the dialog of a failed start, with the
+same text and exit code.
+
 Known caveat of this standard arrangement: an *interactive* `cmd.exe` prompt does not wait for
 GUI-subsystem processes, so output can interleave with the returned prompt (batch files,
 `start /wait`, and PowerShell pipelines are unaffected). The caveat is accepted rather than

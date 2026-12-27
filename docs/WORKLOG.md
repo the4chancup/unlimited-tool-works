@@ -12066,7 +12066,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     ruled. They read what no paid round has read since `v0.0.2`, cut into rounds of about 100 KB of diff. What each brief must call
     settled is in `.tmp/lead/astra_queue.md`, by area. The rounds folded in here on 2026-12-23 are closed at their own items
     - [~] **shell** the main window, with the rounds that its three parts of `unread` still owed. Ruled: `sh1` to `sh6`, 32 accepted
-      - [ ] **N2sh** [after n1shell] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
+      - [ ] **N2sh** [after n1shell and n1forms] the next round over the fixes of `N1sh2`, `N1sh3`, `N1sh4` and `N1sh6`, in one brief
       - [ ] **sh7** the shared windows, modals, log, docks and strips: its brief is written, and it waits for Astra (`.tmp/lead/astra_queue.md`, 19)
     - [ ] **libs** the libraries read whole, in eight rounds (`li1` to `li8`): an export's folders and its validation, the TOML files, the patch,
       the models converted between the two families, textures. Their briefs are written, and wait for Astra as `sh7` does
@@ -12141,11 +12141,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       code can't be seen or typed (`N1se9-3`), an exit code and the help of `diff` (`N1se10`), a player dropped almost on another who lands
       there with no swap (`N1tw2-1`), Escape that leaves the slot's window open (`N1tw2-5`), tests and texts. An Opus sidekick's, brief
       `.tmp/lead/brief_n1gameplan.md`
-    - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), a file dropped
-      on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally (`N1sh1-9`), a long notice shown
-      twice in its tooltip (`N1sh3-5`), F1 that hides an update's download (`N1sh3-3`), the running game's folder taken for another when it is
-      typed in small letters (`N1sh3-4`), a window sized wrong by Reset window between monitors of two scalings (`N1sh3-1`), a value changed by
-      the rest of a fast turn of the wheel when the pointer comes back to it (`N1sh6-1`), tests
+    - [ ] **n1shell** the program's start and its main window: a folder typed as `../exports` in the settings opens Documents in Explorer
+      (`N1lookfixes-1`), a file dropped on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally
+      (`N1sh1-9`), a long notice shown twice in its tooltip (`N1sh3-5`), F1 that hides an update's download (`N1sh3-3`), the running game's folder
+      taken for another when it is typed in small letters (`N1sh3-4`), a window sized wrong by Reset window between monitors of two scalings
+      (`N1sh3-1`), tests. An Opus sidekick's, once one of those that run ends, brief `.tmp/lead/brief_n1shell.md`; the plan is done
+    - [ ] **n1forms** what a member types in or turns: Escape in the settings that keeps a half-typed folder (`N1sh4-2`), a long description that
+      pushes Save… out of the problem report (`N1sh2-6`), a search of the help that opens in the middle of its results (`N1sh4-5`), a value
+      changed by the rest of a fast turn of the wheel when the pointer comes back to it (`N1sh6-1`), tests. An Opus sidekick's, its files apart
+      from `n1shell`'s, brief `.tmp/lead/brief_n1forms.md`; the plan and the draft are done
     - [~] **n1upgrader** the Export upgrader's window: a second click on Upgrade that turns finished rows red (`N1up1-1`), every export read
       again at each letter typed in the Save field (`N1up1-7`), a save changed outside that is not read again (`S3parallelrun`), a crash that
       ends in a green notice (`N1sh2-2`), a finding on one player shown on the label or on others (`N1up4-4`, `N1up3-6`), one function in place of two
