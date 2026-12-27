@@ -74,11 +74,14 @@ SE-GUI-05  GIVEN the save open with unsaved changes
                 field edited then undone THEN two rows, each naming him and the field with its
                 old and new value as the view shows them); cancel leaves the session as it
                 was; save writes the edits to the open file, then closes or opens the other
-                save; discard closes or opens it and the open file is unchanged; GIVEN the
+                save; discard closes or opens it and the open file is unchanged; WHEN no other
+                file is picked after Discard THEN the save stays open with its changes; GIVEN the
                 Compiler's view active when the window is closed THEN the close waits,
                 the Save editor becomes the active view and shows the same prompt;
                 GIVEN the write behind Save refused THEN the prompt stays up and the save
-                unsaved, the refusal's dialog over the prompt, its OK clickable;
+                unsaved, the refusal's dialog over the prompt, its OK clickable; GIVEN a dialog
+                about a rules file open when the window is closed THEN the prompt stands over it,
+                its answers clickable;
                 the prompt holds its heading, the table and the three answers, no other
                 line; the players' rows come first, a player on no cup team's roster
                 after the others and those in ID order, then the teams' rows; a colour's
@@ -982,7 +985,8 @@ SE-GUI-23  GIVEN the save open on a team and the aesthetics editable (the settin
                 the last also by Ctrl+F)
            THEN every player of the team carries the operation's values, as one undoable edit,
                 and the saved file holds them; WHEN an ID is typed in the boots and gloves
-                dialog THEN the option it stands beside is picked
+                dialog, or stepped by an arrow key or the wheel, THEN the option it stands beside
+                is picked
 SE-GUI-35  GIVEN the save open with "Aesthetics from exports" off (the default)
            WHEN the Appearance section (open), the team operations menu, the Savefile menu
                 and the import dialog are drawn
