@@ -31,8 +31,8 @@ your change here wins.
 **Saving after a compile**
 
 A compile writes the players' looks into a save, which may be the one you have open. Save then
-reads the file again and adds your changes, so the new looks stay. Where you changed the same look
-here, your change wins.
+reads the file again and adds your changes, so the new looks stay. Where you changed the same thing
+in both, your change here wins.
 
 **Editing several players**
 

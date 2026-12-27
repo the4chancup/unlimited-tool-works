@@ -2232,6 +2232,24 @@ mod tests {
                 other => panic!("{doc}: expected a wrong value, got {other:?}"),
             }
         }
+        for (doc, key) in [
+            (
+                formation("{ position = 0, x = 0, y = 0 }"),
+                format!("{player}.position"),
+            ),
+            (
+                instructions("{ instruction = 0, player = 1 }"),
+                format!("{attack}.instruction"),
+            ),
+        ] {
+            match TeamToml::parse(&doc) {
+                Err(TeamTomlError::WrongType {
+                    key: found,
+                    expected,
+                }) => assert_eq!((found, expected), (key, "a string"), "{doc}"),
+                other => panic!("{doc}: expected WrongType, got {other:?}"),
+            }
+        }
     }
 
     /// The kit slot's bound team id is a 24-bit field: `binding` past

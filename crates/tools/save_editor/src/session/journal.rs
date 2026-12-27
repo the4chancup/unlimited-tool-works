@@ -26,9 +26,9 @@ use crate::session::undo::Change;
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Op {
-    /// A kept input opened as the save replay works from: the session's
-    /// own open, and the file Reload and Save reads again — the merge's
-    /// rows after it apply onto what the game wrote. `input` is the kept
+    /// A kept input opened as the save replay works from: the file the
+    /// session opened, or the one `Session::reload_and_save` read again,
+    /// which the merge's rows after it apply onto. `input` is the kept
     /// input's index in the bundle's `[[input]]` list.
     Open {
         /// The kept input the save was read from.

@@ -1353,9 +1353,9 @@ SE-GUI-27  GIVEN the save open
                 cleared` on one repaired before and edited since); Ctrl+Z restores every
                 record it changed; WHEN it is chosen again
                 THEN it changes nothing, adds no undo step, and the notice reads `Database
-                already fixed.`; GIVEN a PES 21 save whose
-                player 70101 has 70102 as his base copy WHEN the repair runs THEN 70102 is
-                still his base copy, since PES 21's record has no base-copy flag to read
+                already fixed.`; GIVEN a save of any version whose player 70101 has 70102 as
+                his base copy, with the base-copy flag off where the record has one (PES 15 to
+                18), WHEN the repair runs THEN 70102 is still his base copy
 SE-GUI-28  withdrawn: the editor reads the selector for nothing, so no
            version warning shows (0.0.2-sel)
 SE-GUI-29  manual  GIVEN a Texport written by SE-GUI-17's export from a PES 17, 18 and 19 save

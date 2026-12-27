@@ -958,7 +958,8 @@ impl Session {
     /// the kept input and one row per field the merge changed: a
     /// player's row as an operation a bundle replays onto the file read
     /// again, a team's (a shirt number's included) as a note, as
-    /// every team edit is journaled; a merge or a write that fails records neither. The written model becomes the
+    /// every team edit is journaled; a merge or a write that fails records neither
+    /// and keeps no input. The written model becomes the
     /// session's file, `path` its
     /// path, the baselines and a clean `dirty` as after `save_to`, a
     /// fresh `revision`. The undo history is sealed as `save_to` seals it
@@ -984,11 +985,6 @@ impl Session {
                     .context(format!("{}: cannot read the save", path.display())));
             }
         };
-        // The file read again is a journal input like the open's; its
-        // index is the read-again step's op, recorded below once the
-        // merge is written — a failed merge or write leaves no step.
-        let read_again: Arc<[u8]> = bytes.into();
-        let input = keep_read_input(&self.recorder, path, read_again.clone());
         // Nothing else wrote a player or a team when the file read again
         // holds those the baselines hold (the file as opened or
         // last written): what undo restores is those entries alone.
@@ -1083,17 +1079,21 @@ impl Session {
                 .with_context(|| format!("team {id}"))?;
             }
         }
-        // The merge's journal rows, recorded once it is written: the
-        // read-again as an open of the kept input — its op
-        // puts replay on the file read again — then one row per
-        // field each changed entry differs by, the old value that
+        self.write_model(&reread, path)?;
+        // Kept only once the merge is written: each retry of a save that
+        // fails would leave the whole file in the bundle again.
+        let read_len = bytes.len();
+        let input = keep_read_input(&self.recorder, path, bytes.into());
+        // The merge's journal rows: the read-again as an open of the kept
+        // input — its op puts replay on the file read again — then one row
+        // per field each changed entry differs by, the old value that
         // file's (`as_read_again`).
         let mut steps = vec![Step {
             line: format!(
                 "read {} again before saving ({}, {} bytes)",
                 path.display(),
                 reread.version(),
-                read_again.len()
+                read_len
             ),
             op: Some(Op::Open { input }),
         }];
@@ -1114,7 +1114,6 @@ impl Session {
                 steps.extend(team_lines(before, team, schema));
             }
         }
-        self.write_model(&reread, path)?;
         self.changed(steps);
         self.record_written(path);
         self.path = path.to_path_buf();
@@ -1128,7 +1127,6 @@ impl Session {
             self.undo.seal();
         }
         self.dirty = false;
-        self.revision = NEXT_REVISION.fetch_add(1, Ordering::Relaxed);
         Ok(())
     }
 
