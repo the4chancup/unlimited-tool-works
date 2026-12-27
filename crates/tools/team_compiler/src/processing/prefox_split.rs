@@ -26,7 +26,7 @@ pub(super) struct SplitModel {
     /// The union of the parts' material sets, each material once by name, first seen
     /// (body, then `glove_l`, then `glove_r`): what an FMDL source's parts are packed
     /// under, as a whole conversion's set would be. A `.model` source's parts keep the
-    /// member's own `.mtl`, which the face packs as it does for any model.
+    /// export's `.mtl`, which the face packs as it does for any model.
     pub(super) materials: MaterialSet,
 }
 
@@ -36,7 +36,7 @@ pub(super) struct SplitModel {
 /// charged to the run's memory budget at `source_len`, the source's size, while they live.
 /// What the conversion reports that the member is told is noted in `findings` naming the
 /// model (`reported`), but for the losses about a material of a `.model`, whose parts keep the
-/// member's own `.mtl`; `model_hand_split` naming the model and the gloves made (`glove_l`,
+/// export's `.mtl`; `model_hand_split` naming the model and the gloves made (`glove_l`,
 /// `glove_r` or both) is the caller's, pushed where the split's parts are packed. A model or
 /// `.mtl` the split cannot read, convert or write fails the task with
 /// `model_conversion_failed`, naming the model.

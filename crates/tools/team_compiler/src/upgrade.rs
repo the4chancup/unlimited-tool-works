@@ -82,12 +82,12 @@ fn plan(
             .filter(|(from, to)| from != to)
             .collect();
         // A file moves off a name before another takes it: first to last towards lower names,
-        // last to first towards higher ones, and the files moving to lower names go before the
-        // others. So the files stay in their order at each step, and a run cut short is
-        // finished by the next, which reads the installed list again (but skips a group left
-        // with official names alone). A name that list lacks is taken last
-        // to first either way: a file already there is in no group of the next run, whose
-        // other files take the names before it.
+        // last to first towards higher ones, and the files moving to a lower name that the
+        // installed list holds go before the others. So the files stay in their order at each
+        // step, and a run cut short is finished by the next, which reads the installed list
+        // again (but skips a group left with official names alone). A name that list lacks is
+        // taken last to first either way: a file already there is in no group of the next run,
+        // whose other files take the names before it.
         let (lower, others): (Vec<_>, Vec<_>) = moves
             .into_iter()
             .partition(|(from, to)| to < from && installed.contains(to));
@@ -843,10 +843,8 @@ mod tests {
         assert_eq!(fs::read(&path).unwrap(), b"placeholder");
 
         let error = write_new(download, "4cc_61_midcup.cpk", b"another").unwrap_err();
-        assert!(
-            format!("{error:#}").ends_with("because that name is already taken"),
-            "{error:#}"
-        );
+        let refusal = "cannot rename, because the new name is already taken: .4cc_61_midcup.cpk-";
+        assert!(format!("{error:#}").starts_with(refusal), "{error:#}");
         assert_eq!(fs::read(&path).unwrap(), b"placeholder");
         // Neither write leaves its temporary behind.
         assert_eq!(

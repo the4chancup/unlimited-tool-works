@@ -1,8 +1,9 @@
 //! `aesthetics_patch.toml`: the file the Compiler writes to its output
-//! folder with its CPKs, holding every compiled player's resolved look —
-//! his `settings.toml` and `ingame_face.toml` joined into the one
-//! `[appearance]` table, beside the resolved model IDs and a `write_names`
-//! export's names — for the savefile builder to apply, on every version
+//! folder with its CPKs, holding the resolved look of each compiled player,
+//! except one whose files were not written — his `settings.toml` and
+//! `ingame_face.toml` joined into the one `[appearance]` table, beside the
+//! resolved model IDs and a `write_names` export's names — for the savefile
+//! builder to apply, on every version
 //! (`spec/pes_savefile/operations.md` "Aesthetics patch (new)").
 
 use std::collections::BTreeMap;

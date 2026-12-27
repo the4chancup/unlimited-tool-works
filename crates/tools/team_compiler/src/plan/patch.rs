@@ -87,8 +87,8 @@ fn checked(
 
 /// A `[[teams]]` block of the run's `aesthetics_patch.toml` as planning decides it: the
 /// team itself, with each player's boots and gloves IDs provisional, beside what `settle`
-/// decides it by: the export's item rows the IDs came from, each player's own tasks and the
-/// players with `fpc_on`.
+/// decides it by: the export's item rows the IDs came from, each player's own tasks and which
+/// of them is his face, and the players with `fpc_on`.
 pub(crate) struct PlannedPatchTeam {
     /// The patch's `[[teams]]` entry: each `boots_id`/`gloves_id` the one `rows` gives,
     /// a task-gated row's included though the task commits only later.
@@ -102,8 +102,11 @@ pub(crate) struct PlannedPatchTeam {
     /// look, nor is the package of a shared folder compiled on its own, which serves other
     /// players too.
     pub(crate) own_tasks: BTreeMap<u32, Range<usize>>,
+    /// Which of `own_tasks` is each player's face, by player id; a player whose folder plans
+    /// none has no entry.
+    pub(crate) face_tasks: BTreeMap<u32, usize>,
     /// The ids of the players with `fpc_on`, whose look hides their body for the one their
-    /// models bring.
+    /// models bring, in the face, the boots or the gloves.
     pub(crate) fpc_on: BTreeSet<u32>,
 }
 
@@ -111,9 +114,10 @@ impl PlannedPatchTeam {
     /// `entry`, the team's player in slot `slot`, as the batches in `committed` leave it. An ID
     /// whose row does not count (`ItemRow::counts`) is removed, so the save keeps his current
     /// one. `None` when that leaves him nothing to write (`holds_nothing`), when his own folder
-    /// planned tasks and none committed, and when he has `fpc_on` and one of his rows does not
-    /// count. In the last two cases his look could hide his body for a model that was not
-    /// written, and the game would then show him without one.
+    /// planned tasks and none committed, and when he has `fpc_on` and his face's task did not
+    /// commit or one of his rows does not count. In the last two cases his look could hide his
+    /// body for a model that was not written, and the game would then show him without one. His
+    /// textures' task needs no rule: when it fails, the writer commits nothing of his folder.
     fn settled(
         &self,
         slot: u8,
@@ -124,11 +128,16 @@ impl PlannedPatchTeam {
         let nothing_written = self.own_tasks.get(&player_id).is_some_and(|tasks| {
             !tasks.is_empty() && tasks.clone().all(|task| !committed.contains(&task))
         });
+        let face_not_written = self
+            .face_tasks
+            .get(&player_id)
+            .is_some_and(|task| !committed.contains(task));
         let body_not_written = self.fpc_on.contains(&player_id)
-            && self
-                .rows
-                .iter()
-                .any(|row| row.player_id == player_id && !row.counts(committed));
+            && (face_not_written
+                || self
+                    .rows
+                    .iter()
+                    .any(|row| row.player_id == player_id && !row.counts(committed)));
         if nothing_written || body_not_written {
             return None;
         }
@@ -291,8 +300,10 @@ pub(crate) fn settle(teams: Vec<PlannedPatchTeam>, committed: &BTreeSet<usize>) 
 /// the CPK and one that settles to nothing forces none.
 pub(crate) fn settles_to_anything(teams: &[PlannedPatchTeam], committed: &BTreeSet<usize>) -> bool {
     teams.iter().any(|planned| {
-        let mut players = planned.team.players.iter();
-        players.any(|(slot, entry)| planned.settled(*slot, entry.clone(), committed).is_some())
+        let players = &planned.team.players;
+        players
+            .iter()
+            .any(|(slot, entry)| planned.settled(*slot, entry.clone(), committed).is_some())
     })
 }
 
@@ -548,6 +559,7 @@ mod tests {
                     row(ItemTable::Boots, 71408, 12, None),
                 ],
                 own_tasks: BTreeMap::new(),
+                face_tasks: BTreeMap::new(),
                 fpc_on: BTreeSet::new(),
             },
             // Its one player left with nothing: no `[[teams]]` block for it either.
@@ -559,6 +571,7 @@ mod tests {
                 },
                 rows: vec![row(ItemTable::Boots, 79203, 627, Some(2))],
                 own_tasks: BTreeMap::new(),
+                face_tasks: BTreeMap::new(),
                 fpc_on: BTreeSet::new(),
             },
         ];
@@ -606,6 +619,7 @@ mod tests {
             },
             rows: vec![row(ItemTable::Boots, 71405, 627, Some(2))],
             own_tasks: BTreeMap::new(),
+            face_tasks: BTreeMap::new(),
             fpc_on: BTreeSet::new(),
         };
 
@@ -674,6 +688,7 @@ mod tests {
                 },
                 rows: vec![row(ItemTable::Boots, 71405, 644, Some(7))],
                 own_tasks: BTreeMap::from([(71405, own_tasks)]),
+                face_tasks: BTreeMap::new(),
                 fpc_on: BTreeSet::new(),
             };
             assert_settled(planned, committed, stays.then(|| entry.clone()));
@@ -681,22 +696,26 @@ mod tests {
     }
 
     #[test]
-    fn a_player_with_fpc_on_leaves_the_patch_when_his_boots_or_gloves_did_not_commit() {
-        // His face is task 3, his boots 4 and his gloves 5.
+    fn a_player_with_fpc_on_leaves_the_patch_when_his_face_boots_or_gloves_did_not_commit() {
         let entry = PatchPlayer {
             boots_id: Some(625),
             gloves_id: Some(630),
             ..default_entry()
         };
-        let without_boots = PatchPlayer {
-            boots_id: None,
-            ..entry.clone()
-        };
-        for (fpc_on, committed, expected) in [
-            (true, [3, 4, 5].as_slice(), Some(&entry)),
-            (true, &[3, 5], None),
-            (true, &[3, 4], None),
-            (false, &[3, 5], Some(&without_boots)),
+        // His face is task 3, his boots 4, his gloves 5 and his textures 6; task 9 is the gloves
+        // of a shared folder he links.
+        for (fpc_on, face, gloves, failed, leaves) in [
+            (true, Some(3), 5, None, false),
+            (true, Some(3), 5, Some(3), true),
+            (true, Some(3), 5, Some(4), true),
+            (true, Some(3), 5, Some(5), true),
+            (true, Some(3), 5, Some(6), false),
+            (true, Some(3), 9, Some(9), true),
+            (true, None, 5, None, false),
+            (false, Some(3), 5, Some(3), false),
+            (false, Some(3), 5, Some(4), false),
+            (false, Some(3), 5, Some(5), false),
+            (false, Some(3), 5, Some(6), false),
         ] {
             let planned = PlannedPatchTeam {
                 team: PatchTeam {
@@ -706,12 +725,22 @@ mod tests {
                 },
                 rows: vec![
                     row(ItemTable::Boots, 71405, 625, Some(4)),
-                    row(ItemTable::Gloves, 71405, 630, Some(5)),
+                    row(ItemTable::Gloves, 71405, 630, Some(gloves)),
                 ],
-                own_tasks: BTreeMap::from([(71405, 3..6)]),
+                own_tasks: BTreeMap::from([(71405, 3..7)]),
+                face_tasks: face.map(|task| (71405, task)).into_iter().collect(),
                 fpc_on: fpc_on.then_some(71405).into_iter().collect(),
             };
-            assert_settled(planned, committed, expected.cloned());
+            let committed: Vec<usize> = [3, 4, 5, 6, 9]
+                .into_iter()
+                .filter(|task| Some(*task) != failed)
+                .collect();
+            let settled = PatchPlayer {
+                boots_id: entry.boots_id.filter(|_| failed != Some(4)),
+                gloves_id: entry.gloves_id.filter(|_| failed != Some(gloves)),
+                ..entry.clone()
+            };
+            assert_settled(planned, &committed, (!leaves).then_some(settled));
         }
     }
 

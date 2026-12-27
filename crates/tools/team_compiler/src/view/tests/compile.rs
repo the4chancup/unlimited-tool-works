@@ -231,9 +231,14 @@ fn a_cancel_through_the_tool_stops_its_compile() {
         tool.tick(&ctx);
         tool.run_log.is_running()
     });
+    let lines = tool.run_log.texts();
     assert_eq!(
-        tool.run_log.texts().last().map(String::as_str),
+        lines.last().map(String::as_str),
         Some("Warning - The run was cancelled")
+    );
+    assert!(
+        lines.iter().all(|line| !line.contains("Run finished")),
+        "{lines:#?}"
     );
     assert!(
         !holds_cpk(&root.join("output")),

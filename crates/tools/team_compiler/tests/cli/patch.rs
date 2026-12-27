@@ -1,7 +1,8 @@
 //! The `aesthetics_patch.toml` `compile` writes to the output folder on every engine
-//! (`spec/pes_savefile/operations.md` "Aesthetics patch"): every compiled player's resolved
-//! look and boots and gloves IDs, a `write_names` export's names, the `.bak` an earlier
-//! patch is moved to when the run holds none, and `patch_write_failed` aborting the run.
+//! (`spec/pes_savefile/operations.md` "Aesthetics patch"): the resolved look and boots and
+//! gloves IDs of each compiled player, except one whose files were not written, a `write_names`
+//! export's names, the `.bak` an earlier patch is moved to when the run holds none, and
+//! `patch_write_failed` aborting the run.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -139,7 +140,13 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
 #[test]
 fn a_run_whose_only_player_failed_writes_no_cpk_for_his_look() {
     let settings = b"[appearance.motion]\nhunching_dribbling = 2\n";
-    compile_a_player_whose_only_task_fails("patch_only_player_failed", settings);
+    let lines = compile_a_player_whose_only_task_fails("patch_only_player_failed", settings);
+    assert!(
+        lines
+            .iter()
+            .all(|line| !line.contains("settings_toml_invalid")),
+        "the premise, his settings are read: {lines:#?}"
+    );
 }
 
 /// TC-SAV-19's PES 17 export, `co Full Old` (both halves', the patch's and the savefile's),

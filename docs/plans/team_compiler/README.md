@@ -596,7 +596,8 @@ TC-GUI-13  GIVEN a run in flight over two exports
            WHEN Cancel is clicked
            THEN the run ends after the task or texture in progress, no CPK is written or
                 replaced and the previous outputs are as they were, every cell returns to its
-                check colors, and the log's last line says the run was cancelled; GIVEN the CPKs
+                check colors, and the log's last line says the run was cancelled, no line of the
+                log saying that it finished; GIVEN the CPKs
                 already put in place, as while the question about the save waits, THEN the
                 run ends as it would have, a save not yet written left as it was; GIVEN the
                 DpFileList upgrade in flight WHEN the toolbar is drawn THEN there is no

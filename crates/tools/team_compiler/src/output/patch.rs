@@ -1,8 +1,8 @@
 //! `aesthetics_patch.toml`, written into the output folder once the run's outputs are in
-//! place: every compiled player's resolved look and boots and gloves IDs, and a
-//! `write_names` export's names
+//! place: the resolved look and boots and gloves IDs of each compiled player, except one whose
+//! files were not written (`plan::patch::settle`), and a `write_names` export's names
 //! (`spec/pes_savefile/operations.md` "Aesthetics patch"). A run whose patch holds no
-//! entry once its IDs are settled moves an earlier file of the name aside to
+//! entry once it is settled moves an earlier file of the name aside to
 //! `.bak`, so a left-over patch does not speak for a run that wrote none.
 
 use std::fs;

@@ -577,7 +577,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "portrait_header_rewritten",
         CatalogSeverity::Info,
-        r#"A `.dds` portrait's DX10 extension header was rewritten, its pixels unchanged, because a portrait with such a header crashed PES 2019. The new one is the plain header of its format or, for BC4, BC5 and BC7, which have no plain one, a DX10 header in its standard form."#,
+        r#"A `.dds` portrait's DX10 extension header was rewritten, its pixels unchanged, because a portrait with such a header crashed PES 2019."#,
         r#"Nothing to do."#,
     ),
     (
@@ -836,7 +836,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "savefile_missing",
         CatalogSeverity::Warning,
-        r#"The run's patch holds entries (each compiled player's look and his boots and gloves IDs, and his name and shirt name for an export marked `write_names`) and no savefile is configured or found. A configured path naming a folder is `savefile_invalid` instead."#,
+        r#"The run's patch holds entries (for each compiled player, except those whose files were not written: his look, his boots and gloves IDs and, in an export marked `write_names`, his name and shirt name) and no savefile is configured or found. A configured path naming a folder is `savefile_invalid` instead."#,
         concat!(
             "The save step is skipped. To apply the patch to a save yourself, click Apply in Save editor at \
              the end of the message in the window's log, or use `",

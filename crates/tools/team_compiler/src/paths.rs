@@ -530,11 +530,12 @@ pub(crate) fn rename_entry(source: &Path, target: &Path) -> anyhow::Result<()> {
         .try_exists()
         .with_context(|| format!("cannot tell whether {} exists", target.display()))?;
     if taken {
-        let from = source.file_name().unwrap_or_default().to_string_lossy();
-        bail!(
-            "cannot rename {from} to {}, because that name is already taken",
-            target.display()
-        );
+        let because = if source.parent() == target.parent() {
+            "because the new name is already taken"
+        } else {
+            "because the folder already has one"
+        };
+        bail!(rename_refusal(source, target, because));
     }
     rename_over(source, target)
 }
@@ -543,14 +544,26 @@ pub(crate) fn rename_entry(source: &Path, target: &Path) -> anyhow::Result<()> {
 /// already there.
 pub(crate) fn rename_over(source: &Path, target: &Path) -> anyhow::Result<()> {
     fs::rename(source, target).map_err(|error| {
-        let refusal = format!(
-            "cannot rename {} to {}, {}",
-            source.display(),
-            target.display(),
-            rename_refused_because(error.kind())
-        );
+        let refusal = rename_refusal(source, target, rename_refused_because(error.kind()));
         anyhow::Error::new(error).context(refusal)
     })
+}
+
+/// What is said of a rename of `source` to `target` that was refused, `because` being why. That
+/// comes before the names, since the status bar cuts a long line at its end. A folder is named
+/// only when `target`'s is another one, where the file keeps its name.
+fn rename_refusal(source: &Path, target: &Path, because: &str) -> String {
+    let name = |path: &Path| {
+        let name = path.file_name().unwrap_or_default();
+        name.to_string_lossy().into_owned()
+    };
+    let from = name(source);
+    match target.parent() {
+        Some(folder) if source.parent() != Some(folder) => {
+            format!("cannot move, {because}: {from} to {}", folder.display())
+        }
+        _ => format!("cannot rename, {because}: {from} to {}", name(target)),
+    }
 }
 
 /// Why the system refused a rename, as far as the `kind` of its error says, with what to do
@@ -625,10 +638,8 @@ mod tests {
 
         assert_eq!(
             format!("{error:#}"),
-            format!(
-                "cannot rename 4cc_40_faces.cpk to {}, because that name is already taken",
-                teams.display()
-            )
+            "cannot rename, because the new name is already taken: 4cc_40_faces.cpk to \
+             4cc_41_teams.cpk"
         );
         assert_eq!(fs::read(&faces).unwrap(), b"faces");
         assert_eq!(fs::read(&teams).unwrap(), b"teams");
@@ -640,18 +651,25 @@ mod tests {
     }
 
     #[test]
-    fn a_rename_across_drives_blames_the_drives_and_says_what_to_do() {
-        for (kind, because) in [
+    fn a_move_across_drives_blames_the_drives_and_says_what_to_do() {
+        let source = Path::new("exports/co Spring.zip");
+        let target = Path::new("old_exports/co Spring.zip");
+        for (kind, refusal) in [
             (
                 io::ErrorKind::CrossesDevices,
-                "because the two are on different drives, so move it there yourself",
+                "cannot move, because the two are on different drives, so move it there \
+                 yourself: co Spring.zip to old_exports",
             ),
             (
                 io::ErrorKind::PermissionDenied,
-                "perhaps because another program has it open",
+                "cannot move, perhaps because another program has it open: co Spring.zip to \
+                 old_exports",
             ),
         ] {
-            assert_eq!(rename_refused_because(kind), because);
+            assert_eq!(
+                rename_refusal(source, target, rename_refused_because(kind)),
+                refusal
+            );
         }
     }
 
@@ -660,19 +678,28 @@ mod tests {
         let temp = scratch("paths_rename_entry_refused");
         // Nothing at the source: a refusal every system gives.
         let source = temp.path().join("4cc_40_faces.cpk");
-        let target = temp.path().join("4cc_41_teams.cpk");
+        let unused = temp.path().join("unused");
+        for (target, refusal) in [
+            (
+                temp.path().join("4cc_41_teams.cpk"),
+                "cannot rename, perhaps because another program has it open: 4cc_40_faces.cpk to \
+                 4cc_41_teams.cpk"
+                    .to_owned(),
+            ),
+            (
+                unused.join("4cc_40_faces.cpk"),
+                format!(
+                    "cannot move, perhaps because another program has it open: 4cc_40_faces.cpk \
+                     to {}",
+                    unused.display()
+                ),
+            ),
+        ] {
+            let error = rename_entry(&source, &target).unwrap_err();
 
-        let error = rename_entry(&source, &target).unwrap_err();
-
-        let system = error.root_cause().to_string();
-        assert_eq!(
-            format!("{error:#}"),
-            format!(
-                "cannot rename {} to {}, perhaps because another program has it open: {system}",
-                source.display(),
-                target.display()
-            )
-        );
+            let system = error.root_cause().to_string();
+            assert_eq!(format!("{error:#}"), format!("{refusal}: {system}"));
+        }
     }
 
     #[test]
