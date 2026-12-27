@@ -44,7 +44,7 @@ below, and only there: a copy kept here fell behind.
 **Being worked on now**
 
 - The paid rounds: Neon's over tier 1 and over the areas (`areas`: `shell`, `compwindow`, `compchecks`, `comppack`, `upgrader`, `saveeditor`,
-  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`).
+  `squadtable`, `rulesets`), then Astra's in the order of `.tmp/lead/astra_queue.md`; and what Neon's ask for (`neonfixes`: `n1gameplan`).
 - The checkpoint over what those rounds changed (`ckneon2`).
 - The review rounds owed: the free ones (`LOWSWE`) and those of the branches merged late
   (`HELDA1`), of 0.0.3's last converge parts (`unread`) and of the star rating written as 0 (`starzero`).
@@ -12122,10 +12122,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **S1n1editor** its SWE-2 round (Tier 1: it writes a member's save), queued in four parts
       - [ ] **n1editorlook** a look in the built window at its three dialogs, beside their draft: the boots and gloves IDs, the aesthetics patch,
         `Generate settings.toml`
-    - [ ] **n1gameplan** the Save editor's Gameplan and Team screens and its command line: a role armed on one team that a click
+    - [~] **n1gameplan** the Save editor's Gameplan and Team screens and its command line: a role armed on one team that a click
       then gives to another team's player (`N1tw3-2`), a player left under an instruction that takes none (`N1tw3-1`), a team's name whose colour
       code can't be seen or typed (`N1se9-3`), an exit code and the help of `diff` (`N1se10`), a player dropped almost on another who lands
-      there with no swap (`N1tw2-1`), Escape that leaves the slot's window open (`N1tw2-5`), tests and texts
+      there with no swap (`N1tw2-1`), Escape that leaves the slot's window open (`N1tw2-5`), tests and texts. An Opus sidekick's, brief
+      `.tmp/lead/brief_n1gameplan.md`
     - [ ] **n1shell** the main window: a folder typed as `../exports` in the settings opens Documents in Explorer (`N1lookfixes-1`), a file dropped
       on the program's icon that does nothing (`N1sh1-2`), a window that never opened logged as closed normally (`N1sh1-9`), a long notice shown
       twice in its tooltip (`N1sh3-5`), F1 that hides an update's download (`N1sh3-3`), the running game's folder taken for another when it is

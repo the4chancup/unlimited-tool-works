@@ -4231,6 +4231,8 @@ function onKey(e) {
 // a frame at the row's old place.
 function selectRow(row, top) {
   const team = Number(row.dataset.team);
+  // An armed pick ends with the pitch it was armed on: a click on another team's would change that one.
+  if (row.dataset.slot !== undefined || !S.sel || S.sel.team !== team) S.assign = null;
   S.sel = row.dataset.slot === undefined ? { team } : { team, slot: Number(row.dataset.slot) };
   render(); updateLink();
   // After render's own frame puts the list's scroll back: the row comes into view.
@@ -7941,7 +7943,8 @@ function tacticsTab(t) {
   if (locked) S.tac.formation = 0;
   const presetSel = h("span", { class: "row psel wsel", style: "gap:2px" },
     weak("Preset"), [0, 1, 2].map(i =>
-      selectable(String(i + 1), S.tac.preset === i, () => S.tac.preset = i)));
+      selectable(String(i + 1), S.tac.preset === i, () => { S.tac.preset = i;
+        if (S.assign && S.assign.kind === "target") S.assign = null; })));
   const formationSel = h("span", { class: "row fsel wsel" + (locked ? " off" : ""), style: "gap:2px",
       title: locked ? "Formations 2 and 3 are used only while Fluid formation is on"
         : "The game uses formations 2 and 3 only while the preset's fluid formation is on" },

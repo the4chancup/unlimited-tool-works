@@ -204,7 +204,10 @@ SE-GUI-12  GIVEN the team view's Tactics on preset 1, and /vg/ League 27, which 
                 file holds it; WHEN a bench player is dragged onto a pitch player THEN the two
                 swap; WHEN a pitch player is dropped on another on Kick-off THEN the two slots'
                 positions and spots are exchanged in preset 1's Kick-off alone, the starting
-                eleven, the other two formations and presets 2 and 3 unchanged; WHEN an XI row
+                eleven, the other two formations and presets 2 and 3 unchanged; WHEN one held by the
+                edge of his portrait would stand within 8 units across and 2 up or down of a teammate,
+                the pointer over nobody, THEN that teammate carries the swap's brackets, and the
+                release exchanges the two the same way; WHEN an XI row
                 is dropped on another THEN the two players are exchanged in the starting
                 eleven, every formation unchanged; WHEN a set-piece role is assigned from the palette THEN the taker field
                 holds that player; WHEN "players to join attack" is in its assignment mode and
@@ -217,6 +220,15 @@ SE-GUI-112 GIVEN the PES 21 save's team 701 (/3/) on preset 1, Defence 1 set to 
                 carries the candidates' corner brackets, and a click on the keeper leaves the
                 target Unassigned and the pick armed; GIVEN Attack 1 set to Defensive THEN
                 the keeper carries them too, and a click on him makes him its target
+SE-GUI-120 GIVEN the PES 21 save's team 701 (/3/) on Tactics, and the captain's chip clicked
+           WHEN team 718's row is clicked and then a marker of its pitch
+           THEN the marker's popover opens and no captain changes, and so it does after a player's
+                row and team 701's again; GIVEN an instruction's target chip clicked WHEN another
+                preset is picked THEN a marker's click opens its popover and no target changes;
+                GIVEN "Join the attack" armed WHEN a player is clicked and Ctrl+Z pressed THEN the
+                mode is still armed; GIVEN a marker's popover open WHEN Escape is pressed THEN it
+                closes; GIVEN its position list open, or a number half typed in X, THEN the first
+                Escape closes the list or gives the number up, the popover staying
 SE-GUI-42  GIVEN the PES 21 save's team 718 (/f/) on preset 1's Kick-off, that formation and
                 its LMF PARTY HARD's overalls and ratings (LMF A and LWF A) set from the
                 draft's PES 21 sample save (the fixture's teams carry a fresh save's

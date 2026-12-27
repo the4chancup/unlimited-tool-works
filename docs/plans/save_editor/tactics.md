@@ -428,7 +428,10 @@ Win32 original hurt the most):
     the instruction takes one of ours.
 
   No note explains the armed mode: the highlighted chip and the candidates' corner brackets on
-  the pitch say it.
+  the pitch say it. It ends when the pitch of another team or another screen is shown, and an
+  instruction's target also when another preset is, because a click on a marker there would change
+  what the member no longer has in mind. An undo or a save leaves it, so a wrong click in the
+  "Join the attack" mode is undone without arming it again.
 - Copy/swap preset and copy/swap formation are two small menus, on the preset bar and the
   formation bar, each acting on the selected preset or formation: a copy to, then a swap
   with, each of the other two ("Copy to 2", "Copy to 3", "Swap with 2", "Swap with 3" from
