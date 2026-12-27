@@ -1174,11 +1174,11 @@ pub(crate) mod tests {
     /// Asserts that a failed write's `message` names the file asked for, `out`,
     /// and not the temporary file beside it, which the member never made.
     fn assert_names_only(message: &str, out: &Path) {
-        assert!(
-            message.starts_with(&format!("{}: ", out.display())),
-            "the message names the file asked for: {message}"
-        );
-        assert!(!message.contains(".tmp"), "and no other: {message}");
+        let rest = message
+            .strip_prefix(&format!("{}: ", out.display()))
+            .unwrap_or_else(|| panic!("the message names the file asked for: {message}"));
+        // The folder of the file asked for can have such a name itself.
+        assert!(!rest.contains(".tmp"), "and no other: {message}");
     }
 
     // `out` a directory: the write is an error and the temp sibling is
